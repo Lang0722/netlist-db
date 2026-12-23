@@ -56,8 +56,4 @@ class Capped {
     std::size_t more_ = 0;
 };
 
-// The line of `text` that holds the byte `at`, without white space around
-// it, cut to 120 characters (`...` added)
-std::string line_at(std::string_view text, std::size_t at);
-
 } // namespace spice::query

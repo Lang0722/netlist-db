@@ -68,6 +68,17 @@ What a rule checker or a simulator needs and does not have yet
 - **A name with `*` in an `.ic` or a `.nodeset` names no node**: `.ic v(n*)=0.1`
   gives a warning. In HSPICE it is every node whose name fits (`ic_wildcard`).
   No line of 65,870 real netlists has one.
+- **A `.data` block is looked for in more places than HSPICE looks**
+  (`Planner::data_block`, `src/elab/analysis_plans.cc`): at the top level with
+  the branches that are taken, then in the body of any subckt, also of one that
+  no line calls (HSPICE stops: `data_in_unused_body`). Its rows are computed at
+  the top level, so a row that reads a parameter of the body is an error here
+  (`data_body_param`). Two blocks with one name in two levels are no error
+  (HSPICE stops: `data_twice_body`, `data_twice_bodies`, `data_if_twice`). No
+  `.data` block of 60,572 real netlists is in a body.
+- **`runlvl=(t1 r1 ...)` and `tempvec=(t1 temp1 ...)` of a `.tran` line stay
+  text**: they are in `Analysis::params`, and an `AnalysisPlan` does not have
+  them.
 - **The `scale=` of an R, C or L line is not applied to its value**:
   `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside it,
   as a simulator takes it. `resolve_element` answers the effective value, 2e3

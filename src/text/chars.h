@@ -104,6 +104,12 @@ bool starts_with_letter_or_underscore(std::string_view s);
 std::string_view trim_start(std::string_view s);
 std::string_view trim_end(std::string_view s);
 inline std::string_view trim(std::string_view s) { return trim_end(trim_start(s)); }
+
+// Whether `c` is a later byte of a UTF-8 character
+inline bool continues_character(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
+// The line of `text` that holds the byte `at`, without white space around
+// it, cut to 120 characters (`...` added)
+std::string line_at(std::string_view text, std::size_t at);
 inline std::string_view trim_spaces_start(std::string_view s) {
     return s.substr(after_spaces(s, 0));
 }

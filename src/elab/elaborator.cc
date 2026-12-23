@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "elab/analysis_plans.h"
 #include "elab/value_checks.h"
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
@@ -254,6 +255,14 @@ void Elaborator::finish(const Netlist& netlist) {
                         "the top-level `.param` " + quoted(found.problem.value) + " reads " +
                             quoted(found.problem.name) +
                             ", which no top-level `.param` defines: HSPICE rejects the deck");
+    }
+    circuit_.temperatures.push_back(circuit_.temperature);
+    if (circuit_.cells.back().def != nullptr) return; // ElabOptions::subckt
+    AnalysisPlans planned = analysis_plans(netlist, top());
+    circuit_.temperatures = std::move(planned.temperatures);
+    circuit_.analyses = std::move(planned.plans);
+    for (AnalysisProblem& problem : planned.problems) {
+        circuit_problem(problem.is_error, "", std::move(problem.message));
     }
 }
 

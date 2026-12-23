@@ -262,6 +262,15 @@ bool read_tran_number(Cursor& c, Value& number) {
     return read_value_word(c, number);
 }
 
+// Whether the value has pairs: `(t1 x1 t2 x2 ...)`
+bool has_pairs(const Cursor& c, const Value& value) {
+    const Span text = value.written();
+    Cursor in{c.text.substr(0, text.start + text.len), text.start, text.line};
+    std::size_t count = 0;
+    for (Value word; read_value_word(in, word);) ++count;
+    return count > 0 && count % 2 == 0;
+}
+
 // `step stop [step stop ...]`, all with a key or none; then other keys, `uic` and the
 // sweep, in this order. Or `data=`, and the sweep.
 bool read_tran(Cursor& c, Analysis& tran) {
@@ -278,7 +287,11 @@ bool read_tran(Cursor& c, Analysis& tran) {
     }
     tran.uic = read_keyword(c, "uic");
     KeyValue kv;
-    while (!tran.uic && read_key_value_word(c, kv)) {
+    for (Cursor at = c; !tran.uic && read_key_value_word(at, kv); at = c) {
+        // (decks `tran_runlvl`, `tran_runlvl_one`)
+        const bool needs_pairs = is_one_of(text_at(at, kv.key), {"runlvl", "tempvec"});
+        if (needs_pairs && !has_pairs(at, kv.value)) return false;
+        c = at;
         tran.params.push_back(kv);
         tran.uic = read_keyword(c, "uic");
     }

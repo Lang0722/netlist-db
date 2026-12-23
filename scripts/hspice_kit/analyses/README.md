@@ -15,5 +15,6 @@ How a deck shows its answer:
   table shows which one HSPICE found.
 
 `tests/golden.py` compares each deck with netlist-db: whether the deck stops, its
-nodes, its devices and the values of its resistors. The decks have no
+nodes, its devices, the values of its resistors, and the points of its `.print`
+tables with the plans of its analyses. The decks have no
 `expected.json`. `golden/tools/run_hspice.sh <folder>` runs one again.

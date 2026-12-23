@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "spice/analysis_plan.h"
 #include "spice/count.h"
 #include "spice/eval.h"
 #include "spice/netlist.h"
@@ -303,6 +304,11 @@ struct Circuit {
     // their difference
     double temperature = 25;
     double nominal_temperature = 25;
+    // The deck runs each of `analyses` (in netlist order), once at each of `temperatures`, whose
+    // first is `temperature`. Those of the `.alter` runs are not here, and a circuit of
+    // ElabOptions::subckt has none.
+    std::vector<double> temperatures;
+    std::vector<AnalysisPlan> analyses;
 
     // The first problems (at most kMaxProblems). First those of the model cards
     // and of the whole circuit, then those of the lines, a level before the

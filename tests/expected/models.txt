@@ -862,6 +862,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ac_data/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_data_no_hertz/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -877,7 +883,16 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ac_data_temp/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_dec/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_dec_fraction/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_dec_negative/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_dec_uneven/deck.sp
@@ -893,6 +908,12 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_lin_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_lin_fraction/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_lin_negative/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_lin_one/deck.sp
@@ -916,6 +937,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ac_poi/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_poi_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_points_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -937,10 +961,76 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ac_uic/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/data_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_alter/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_alter_only/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_body_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_column_same/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_column_unknown/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_dataform/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_dataform_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/data_expression/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/data_if_both/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_if_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_if_twice_not/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_in_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_in_if/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_in_if_not/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_in_unused_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_rows_no_use/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_other_case/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_row_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_row_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_same_file_twice/data.inc
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_same_file_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_short_no_use/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
@@ -955,6 +1045,30 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/data_twice/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/data_twice_bodies/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_twice_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_twice_body_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_twice_no_use/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_twice_same_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_twice_unused_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_two_calls/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_ac_tran_order/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1001,6 +1115,12 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_fraction/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_near/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_nearer/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_negative/deck.sp
@@ -1067,6 +1187,9 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_lin_one/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_one_back/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_lin_param/deck.sp
@@ -1180,6 +1303,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/dc_source/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/dc_source_name_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_source_value/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1364,7 +1490,49 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ic_words/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/monte_firstrun_fraction/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_firstrun_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_firstrun_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_firstrun_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_fraction/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_half/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_overlap/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_overlap_end/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_range_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_list_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/monte_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_undefined/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_zero/deck.sp
@@ -1400,6 +1568,18 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/op_key/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/op_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_order/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_past/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_same/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/op_time/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1409,7 +1589,16 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/op_two_lines/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/op_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/temp_after_tnom/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_equals/deck.sp
@@ -1428,6 +1617,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/temp_key/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/temp_list_far/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/temp_near_same/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/temp_none/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1437,6 +1632,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/temp_parens_two/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/temp_same_far/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/temp_same_twice/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1446,7 +1644,16 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/temp_two_lines/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/three_dc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/three_tran/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_commas/deck.sp
@@ -1455,10 +1662,19 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/tran_data/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_later/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_data_no_time/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_data_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_same/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_data_sweep/deck.sp
@@ -1468,6 +1684,18 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_delmax_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_end_is_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_end_is_stop/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_end_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_end_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_expression/deck.sp
@@ -1491,18 +1719,48 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/tran_four_start/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_four_start_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_in_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/tran_key_after_start/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_key_after_start_inside/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_key_before_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_key_before_start_inside/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_key_second/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/tran_key_undefined_after_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_keys_pair/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_keys_pair_after_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_keys_two/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_none/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/tran_number_and_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_pair_back/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1520,10 +1778,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_runlvl/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_runlvl_one/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_runlvl_pairs/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1531,6 +1789,9 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_six_dec/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_equal_third/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_start_first/deck.sp
@@ -1557,10 +1818,25 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/tran_start_uic/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_uneven/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_step_is_stop/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_step_large/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_step_near/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_step_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_step_second/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_step_third_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_step_zero/deck.sp
@@ -1596,10 +1872,28 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/tran_tempvec/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_third_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_third_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_three_large/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_three_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_three_start_before/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_three_start_end/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_three_start_large/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_three_start_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_tstep/deck.sp
@@ -1635,10 +1929,82 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/tran_undefined/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven_end/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven_first_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven_near/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_uneven_start/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_unknown_key/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_word_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_ac/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_ac_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_ac_sweep/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_alter/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_param_last/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_same_source/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_sources/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_sweeps/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_dc_sweeps_last/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_op_alter/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_alter/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_if/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_long_short/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_same/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_short_long/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_sweep/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/two_tran_sweep_last/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp

@@ -3,6 +3,7 @@
 
 #include "eval/limits.h"
 #include "query/show.h"
+#include "text/chars.h"
 #include "text/number_text.h"
 
 namespace spice::query {
@@ -13,8 +14,6 @@ using std::string;
 using std::string_view;
 
 constexpr std::size_t kTextMax = 120;
-
-bool continues_character(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
 
 // At most kTextMax characters, then `…`
 string cut(string_view text) {

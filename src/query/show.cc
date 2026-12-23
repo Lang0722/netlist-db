@@ -10,14 +10,6 @@
 
 namespace spice::query {
 
-namespace {
-
-constexpr std::size_t kLineMax = 120;
-
-bool is_continuation(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
-
-} // namespace
-
 std::string def_name(const SubcktDef* def) {
     return def == nullptr ? "(top level)" : qualified_name(*def);
 }
@@ -66,24 +58,6 @@ const char* plural(std::size_t count, const char* one, const char* many) {
 
 std::string counted(std::size_t count, const char* one, const char* many) {
     return std::to_string(count) + " " + plural(count, one, many);
-}
-
-std::string line_at(std::string_view text, std::size_t at) {
-    if (at > text.size()) at = text.size();
-    std::size_t start = at == 0 ? std::string_view::npos : text.rfind('\n', at - 1);
-    start = start == std::string_view::npos ? 0 : start + 1;
-    std::size_t end = text.find('\n', at);
-    if (end == std::string_view::npos) end = text.size();
-    std::string_view line = trim(text.substr(start, end - start));
-    std::size_t cut = 0;
-    std::size_t characters = 0;
-    while (cut < line.size() && characters < kLineMax) {
-        ++cut;
-        while (cut < line.size() && is_continuation(line[cut])) ++cut;
-        ++characters;
-    }
-    if (cut == line.size()) return std::string(line);
-    return std::string(line.substr(0, cut)) + "...";
 }
 
 void append(std::vector<std::string>& caveats, std::vector<std::string> more) {

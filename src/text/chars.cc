@@ -188,6 +188,25 @@ std::string_view trim_end(std::string_view s) {
     return s;
 }
 
+std::string line_at(std::string_view text, std::size_t at) {
+    constexpr std::size_t kLineMax = 120;
+    if (at > text.size()) at = text.size();
+    std::size_t start = at == 0 ? std::string_view::npos : text.rfind('\n', at - 1);
+    start = start == std::string_view::npos ? 0 : start + 1;
+    std::size_t end = text.find('\n', at);
+    if (end == std::string_view::npos) end = text.size();
+    std::string_view line = trim(text.substr(start, end - start));
+    std::size_t cut = 0;
+    std::size_t characters = 0;
+    while (cut < line.size() && characters < kLineMax) {
+        ++cut;
+        while (cut < line.size() && continues_character(line[cut])) ++cut;
+        ++characters;
+    }
+    if (cut == line.size()) return std::string(line);
+    return std::string(line.substr(0, cut)) + "...";
+}
+
 std::size_t key_char_len(std::string_view s) { return class_char_len(s, kKeySet, false); }
 std::size_t formula_char_len(std::string_view s) { return class_char_len(s, kFormulaSet, true); }
 std::size_t word_char_len(std::string_view s) { return class_char_len(s, kWordSet, false); }

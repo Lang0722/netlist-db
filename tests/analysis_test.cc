@@ -240,6 +240,8 @@ TEST(ParsedAnalysis, ALineThatDoesNotRead) {
         {".tran 1n stop=5n", ""},                         // tran_key_second
         {".tran 1n 3n uic=2", "=2"},                      // tran_uic_value
         {".tran tstep=1n tstop=5n", ""},                  // tran_tstep
+        {".tran 1n 10n runlvl=5", "runlvl=5"},            // tran_runlvl_one, tran_runlvl
+        {".tran 1n 10n tempvec=(0 25 5n)", "tempvec=(0 25 5n)"},
         {".tran 1n 2n sweep k 1 2 1 sweep q 1 2 1", "sweep q 1 2 1"}, // tran_two_sweeps
         {".dc", ""},                                      // dc_none
         {".dc v1 0 1", "v1 0 1"},                         // rn_dc_short

@@ -7,8 +7,8 @@
 //   --list         every device instead, instance by instance: kind, path,
 //                  nodes, model, values, parameters (`name=number`, or
 //                  `name={expression}` for one that only a simulation knows);
-//                  then the models, the voltages of `.ic` and `.nodeset`, and
-//                  the temperatures
+//                  then the models, the voltages of `.ic` and `.nodeset`, the
+//                  temperatures, and the analyses with the points of their loops
 //   --nodes        every node instead: its number and full name
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
@@ -148,8 +148,76 @@ class Lister {
 };
 
 void print_temperatures(const Circuit& circuit) {
-    print("temperature\t" + number(circuit.temperature) + "\n");
+    std::string all;
+    for (double t : circuit.temperatures) all += "\t" + number(t);
+    print("temperature" + all + "\n");
     print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
+}
+
+std::string variable_text(const spice::LoopVariable& v) {
+    using Kind = spice::LoopVariable::Kind;
+    switch (v.kind) {
+    case Kind::Parameter: return "parameter " + std::string(v.name);
+    case Kind::Source: {
+        const std::string name(v.source->name());
+        return "source " + (v.instance.empty() ? name : v.instance + "." + name);
+    }
+    case Kind::Temperature: return "temperature";
+    case Kind::Frequency: return "frequency";
+    case Kind::Time: return "time";
+    case Kind::Run: return "run";
+    }
+    return "?";
+}
+
+const char* kind_name(spice::Sweep::Kind kind) {
+    using Kind = spice::Sweep::Kind;
+    switch (kind) {
+    case Kind::Step: return "step";
+    case Kind::Lin: return "lin";
+    case Kind::Dec: return "dec";
+    case Kind::Oct: return "oct";
+    case Kind::Points: return "poi";
+    case Kind::Data: return "data";
+    case Kind::Monte: return "monte";
+    case Kind::Runs: return "list";
+    case Kind::Optimize: return "optimize";
+    }
+    return "?";
+}
+
+// The type of the loop, what it changes, its number of points, and the first of them. With more
+// variables the values of a point are joined: `1e0,2.5e1`
+void print_loop(const spice::Loop& loop) {
+    constexpr spice::Count kShown = 100;
+    std::string row = std::string("loop\t") + kind_name(loop.line->kind) + "\t";
+    for (const spice::LoopVariable& v : loop.variables) {
+        row += (&v == loop.variables.data() ? "" : ", ") + variable_text(v);
+    }
+    row += "\t" + std::to_string(loop.points) + "\t";
+    for (spice::Count point = 0; point < loop.points && point < kShown; ++point) {
+        if (point > 0) row += " ";
+        for (std::size_t k = 0; k < loop.variables.size(); ++k) {
+            row += (k == 0 ? "" : ",") + number(loop.value(point, k));
+        }
+    }
+    if (loop.points > kShown) row += " ... " + number(loop.value(loop.points - 1));
+    print(row + "\n");
+}
+
+void print_analyses(const Circuit& circuit) {
+    for (const spice::AnalysisPlan& plan : circuit.analyses) {
+        const spice::Analysis& line = **plan.line;
+        std::string row = "analysis\t" + std::string(plan.line->text(line.name));
+        for (double time : plan.times) row += "\t" + number(time);
+        for (const spice::AnalysisPlan::Interval& i : plan.intervals) {
+            row += "\t" + number(i.step) + ".." + number(i.stop);
+        }
+        if (plan.start > 0) row += "\tstart=" + number(plan.start);
+        if (line.uic) row += "\tuic";
+        print(row + "\n");
+        for (const spice::Loop& loop : plan.loops) print_loop(loop);
+    }
 }
 
 void list_devices(const Circuit& circuit) {
@@ -169,6 +237,7 @@ void list_devices(const Circuit& circuit) {
               "\t" + number(given->value) + "\n");
     }
     print_temperatures(circuit);
+    print_analyses(circuit);
 }
 
 void list_nodes(const Circuit& circuit) {
@@ -210,6 +279,7 @@ void summary(const Circuit& circuit) {
     count("other devices", circuit.count(&Cell::other_devices));
     count("black boxes", circuit.count(&Cell::black_boxes));
     count("models", circuit.models.size());
+    count("analyses", circuit.analyses.size());
     print_temperatures(circuit);
 }
 

@@ -10,7 +10,8 @@ a kit deck. This script runs `spice_elab --list` on each deck and compares these
 with the circuit. For a deck that HSPICE rejects, the netlist or the circuit must
 have an error, and for one that it runs, neither may have one. The voltage of an
 `.ic` must be that of its node in the operating point, where HSPICE holds it, and the
-temperatures must be those of the operating point.
+temperatures must be those of the operating point. The tables that `.print` gives for a
+`.dc`, an `.ac` and a `.tran` must have the points of the analyses.
 
     python3 tests/golden.py            # every deck
     python3 tests/golden.py NAME...    # these decks, with their differences in full
@@ -63,7 +64,10 @@ KNOWN_BY_REASON = {
     "HSPICE makes nodes in a MOSFET for its drain and source resistance": "mos_positional_all",
     "HSPICE reads the word before the model name of a C line as a node":
         "cap_name_model cap_value_model",
+    "HSPICE leaves a time out of its table for the second point of the sweep": "tran_data_sweep",
     # ---- choices
+    "`dec` from a value below 0 gives points in HSPICE that are no decades: an error here":
+        "dc_dec_cross dc_dec_negative",
     "in HSPICE a `\\` joins the blank after it to the name; the tools that write `\\name\\ ` mean "
     "the end of the name": "name_backslash_end",
     "a `.param` item with no value is a warning, so that the deck keeps its other values (a "
@@ -72,12 +76,10 @@ KNOWN_BY_REASON = {
     "Known differences)": "func_nested_global",
     # ---- to correct
     "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
-    "the numbers of an analysis are not checked": """
-        ac_points_zero ac_start_zero dc_data_unknown dc_dec_zero dc_lin_zero dc_oct_none
-        dc_one_point_zero dc_undefined dc_zero_step monte_zero op_word rn_tran_key tran_four_equal
-        tran_four_start tran_pair_back tran_runlvl tran_runlvl_one tran_start_is_stop
-        tran_start_large tran_step_large tran_step_zero tran_stop_negative tran_stop_step
-        tran_sweep_no_word tran_undefined tran_word_after""",
+    "the `.data` blocks of all levels have one list of names in HSPICE, without those of a "
+    "subckt that no line calls (docs/KNOWN_ISSUES.md)": """
+        data_body_param data_if_twice data_in_unused_body data_twice_bodies data_twice_body
+        data_twice_body_first""",
     "a card name with `&` or `!`: these are operators of a condition too, and the parser rejects a "
     "condition with no quotes before the cards are known": "r_model_amp r_model_bang",
     "an F or an H line in a body can name a V source of a caller, and a K line an inductor by "
@@ -193,19 +195,97 @@ def couplings(listing):
     return {name: " ".join(pair) for name, *pair in names}
 
 
+TABLES = {"dc transfer curves": "dc", "ac analysis": "ac", "transient analysis": "tran"}
+
+
+def printed_points(listing):
+    """What the tables of the first run have in their first column, in the order of the listing:
+    {dc, ac or tran: [(the point of the outer loop, the points of the inner one)]}"""
+    tables = {}
+    kind = outer = None
+    lines = iter(listing.split("job statistics summary")[0].splitlines())
+    for line in lines:
+        heading = re.search(r"\*{6} (.*?) +tnom=", line)
+        if heading:
+            kind = TABLES.get(heading.group(1))
+        point = re.match(r" *\*{3} .*= *(\S+) *\*{3} *$", line)
+        if point:
+            outer = lis2json.parse_value(point.group(1))
+        if line != "x":
+            continue
+        rows = [row.split() for row in iter(lambda: next(lines), "y")]
+        points = [lis2json.parse_value(row[0]) for row in rows[3:] if row]
+        tables.setdefault(kind, []).append((outer, points))
+    return tables
+
+
+def times_of(row):
+    """The times of a row `analysis tran 1e-9..1e-8 start=2e-9`"""
+    times = [0.0]
+    start = stop = 0.0
+    for word in row[2:]:
+        if word.startswith("start="):
+            start = float(word[len("start="):])
+        elif ".." in word:
+            step, stop = map(float, word.split(".."))
+            while times[-1] < stop * (1 - 1e-9):
+                times.append(times[-1] + step)
+    times[-1] = min(times[-1], stop)
+    return [time for time in times if time >= start * (1 - 1e-9)]
+
+
+def planned_points(rows):
+    """What `printed_points` must be, by the analyses in the output of `spice_elab --list`"""
+    temperatures = next(row[1:] for row in rows if row[0] == "temperature")
+    planned = {}
+    for k, row in enumerate(rows):
+        if row[0] != "analysis" or row[1] not in TABLES.values():
+            continue
+        loops = [times_of(row)] if row[1] == "tran" and len(row) > 2 else []
+        for loop in rows[k + 1:]:
+            if loop[0] != "loop":
+                break
+            points = [float(point.split(",")[0]) for point in loop[4].split()]
+            if loop[2] == "time" and points[0] > 0:
+                points.insert(0, 0.0)
+            if loops and loop[1] == "data":  # (the listing has the number of the row)
+                points = list(range(1, len(points) + 1))
+            loops.append(points)
+        inner, outer = (loops + [[None]])[:2]
+        planned.setdefault(row[1], []).append([(point, inner) for _ in temperatures
+                                               for point in outer])
+    return planned
+
+
+def same_points(kind, printed, planned):
+    """Whether the tables `printed` for `kind` are those of `planned`, one or more for each"""
+    def is_near(a, b):
+        return a == b or abs(a - b) <= 1e-4 * abs(b)
+
+    def is_table(a, b):
+        points = b[1]
+        if kind == "tran" and (a[1][-1:] == [0.0] or len(a[1]) < len(points)):
+            # HSPICE can print 0 for the last time, or nothing (`tran_five_past`, `tran_uneven_end`)
+            points = points[:-1] + a[1][len(points) - 1:]
+        return (a[0] is None or b[0] is None or is_near(a[0], b[0])) and len(a[1]) == len(
+            points) and all(map(is_near, a[1], points))
+
+    copies, rest = divmod(len(printed), len(planned))
+    return rest == 0 and all(
+        is_table(table, planned[k // copies]) for k, table in enumerate(printed))
+
+
 def plain(name):
     """A name as the listing has it: `spice_elab` prints it as the deck writes it."""
     return re.sub(r"\\([^A-Za-z0-9\s])", r"\1", name).lower()
 
 
-def circuit(result):
-    """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
+def circuit(rows, counts):
+    """The circuit in the `rows` of `spice_elab --list`: {resistor path: value / m, or None for
     one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines,
-    {K line: its two inductors}, and the two temperatures."""
-    rows = [line.split("\t") for line in
-            result.stdout.decode("utf-8", errors="replace").splitlines()]
-    given = {row[0]: float(row[1]) for row in rows if row[0].endswith("temperature")}
-    temperature, nominal = given["temperature"], given["nominal temperature"]
+    {K line: its two inductors}, and the two temperatures. `counts`: what it has on stderr."""
+    temperature, nominal = (next(float(row[1]) for row in rows if row[0] == name)
+                            for name in ("temperature", "nominal temperature"))
     resistors = {}
     held = {}
     coupled = {}
@@ -223,7 +303,7 @@ def circuit(result):
         if fields[0] == "K":
             coupled[plain(fields[1])] = plain(fields[4]).partition(" k=")[0]
     # (the last line on stderr has the counts; the top level is an instance too)
-    counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
+    counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", counts)
     totals["nodes"] = int(counts.group(1))
     totals["subckt_instances"] = int(counts.group(2)) - 1
     return resistors, totals, held, coupled, (temperature, nominal)
@@ -243,7 +323,9 @@ def differences(folder):
         return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
     found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
     listing = listing_of(folder)
-    resistors, totals, held, coupled, ours_at = circuit(result)
+    rows = [line.split("\t") for line in
+            result.stdout.decode("utf-8", errors="replace").splitlines()]
+    resistors, totals, held, coupled, ours_at = circuit(rows, result.stderr)
     printed_at = temperatures(listing)
     if printed_at is not None and printed_at != ours_at:
         found.append(f"temp and tnom: HSPICE {printed_at}, here {ours_at}")
@@ -267,6 +349,11 @@ def differences(folder):
         for node, value in held.items():
             if node in voltages and abs(voltages[node] - value) > 1e-3 * abs(value):
                 found.append(f"node {node}: HSPICE {voltages[node]}, the `.ic` here {value}")
+    tables = printed_points(listing)
+    for kind, lines in planned_points(rows).items():
+        # (of two lines of one kind the listing has a mix: deck `two_tran_short_long`)
+        if kind in tables and len(lines) == 1 and not same_points(kind, tables[kind], lines[0]):
+            found.append(f"points of the .{kind}: HSPICE {tables[kind]}, here {lines[0]}"[:900])
     for name, pair in couplings(listing).items():
         if coupled.get(name) != pair:
             found.append(f"{name}: HSPICE couples {pair}, here {coupled.get(name)}")

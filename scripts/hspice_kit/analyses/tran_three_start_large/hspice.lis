@@ -1,0 +1,95 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 16:15:21 2026
+
+ **warning** the start is set explicitly, so the third value 1.00000D-08 is ignored
+
+
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * tran_three_start_large: a third number after the stop, and a start
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is voltage   simulation time is     0.     
+    node    =voltage      node    =voltage
+
+ +0:a       =   0.      0:b       =   0.     
+
+ ******
+ * tran_three_start_large: a third number after the stop, and a start
+
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+
+ time         voltage   
+             b          
+    2.00000n  368.3289m 
+    3.00000n  757.2250m 
+    4.00000n  918.5666m 
+    0.        421.4663m 
+y
+  **warning** (deck.sp:7) Measure results may be incorrect since initial start time is non-zero.
+ m1= 973.0489m    at=   5.0000n
+             from=   2.0000n    to=   5.0000n
+  **warning** (deck.sp:8) Measurement time value specified exceeds analysis limit in measure variable m2. .measure has been ignored. Enter a valid value in .measure.
+ m2=   failed
+
+          ***** job concluded
+ ******  
+ * tran_three_start_large: a third number after the stop, and a start
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       3 # elements   =       3
+  # resistors   =       1 # capacitors =       1 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           1
+  transient          0.00           4          34          17 rev=         2
+  readin             0.01
+  errchk             0.01
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         84.00 megabytes
+           total cpu time            0.04 seconds
+           total elapsed time        1.72 seconds
+           job started at     16:15:21 12/23/2026
+           job ended   at     16:15:23 12/23/2026
+           job total runtime         1.72 seconds
+
+
