@@ -173,7 +173,8 @@ void Gather::netlist() {
     for (const NetlistDiagnostic& nd : session_.netlist().diagnostics) {
         const Diagnostic& d = nd.diagnostic;
         const DiagLevel level = d.is_warning() ? DiagLevel::Warning : DiagLevel::Error;
-        if (d.kind == DiagnosticKind::LoneCr || d.kind == DiagnosticKind::Encoding) {
+        if (d.kind == DiagnosticKind::LoneCr || d.kind == DiagnosticKind::Encoding ||
+            d.kind == DiagnosticKind::Semicolon) {
             // About the text of a whole file
             add(level, kind_name(d.kind), "\"" + nd.file->path + "\": " + d.message, nd.file,
                 d.pos.line);

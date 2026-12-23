@@ -8869,9 +8869,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
-error: rb: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
@@ -9025,9 +9023,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
-error: rb: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp

@@ -21,6 +21,7 @@ enum class DiagnosticKind {
     ControlBlock,       // a `.control` block of ngspice, kept as text: HSPICE has none
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
+    Semicolon,          // `;` comments, read as `$` comments: HSPICE has none
     StrayEnds,          // `.ends` with no open `.subckt`
     MissingEnds,        // a `.subckt` body with no `.ends`
     TrailingText,       // text after a complete statement

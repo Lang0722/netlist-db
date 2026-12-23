@@ -69,6 +69,24 @@ TEST(DspfStream, ANoteAboutTheTextIsAtItsLine) {
         << encoding[0].message;
 }
 
+// Also when the first `;` comment is on a parasitic line
+TEST(DspfStream, SemicolonCommentsAreOneError) {
+    TempFolder folder;
+    string dspf = inv_dspf();
+    const string line = "R2 A:1 MN1:G 5";
+    const std::size_t at = dspf.find(line);
+    ASSERT_NE(at, string::npos);
+    dspf.insert(at + line.size(), " ; five");
+    Net net = load(write_deck(folder, "stream_semi", {{"main.sp", kMain}, {"inv.dspf", dspf}}));
+    const std::vector<DiagnosticRow> errors = diags_of_level(net, DiagLevel::Error);
+    ASSERT_EQ(errors.size(), 1u);
+    EXPECT_EQ(errors[0].code, "semicolon_comment");
+    EXPECT_EQ(errors[0].loc.line, 14u);
+    const ElementParams r2 = net.resolve_element("xi.r2").get();
+    ASSERT_FALSE(r2.params.empty());
+    EXPECT_EQ(value_of(r2.params[0]), 5.0);
+}
+
 TEST(DspfStream, ChangedSinceTheLoad) {
     TempFolder folder;
     const string main =

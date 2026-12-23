@@ -87,6 +87,22 @@ TEST(OddLines, ADiagnosticAboutAWordIsAtItsLine) {
                          {"braces", 4}, {"quoted_dollar", 6}, {"duplicate_port", 9}}));
 }
 
+// The `;` comments of a file are one error, about the file: the elements have
+// their values
+TEST(OddLines, SemicolonCommentsOfAFile) {
+    TempFolder folder;
+    Net net = load_text(folder, "semicolons",
+                        "* t\n"
+                        ".param w=2 ; the width\n"
+                        "R1 a b 1k ; one\n"
+                        ".end\n");
+    const std::vector<DiagnosticRow> errors = diags_of_level(net, DiagLevel::Error);
+    ASSERT_EQ(errors.size(), 1u);
+    EXPECT_EQ(errors[0].code, "semicolon_comment");
+    EXPECT_EQ(errors[0].loc.line, 2u);
+    EXPECT_EQ(errors[0].message.find("Line: "), std::string::npos) << errors[0].message;
+}
+
 // An element line with an error is in the answers with its nodes. Each answer
 // about it, and about what is below it, says that the line has an error, and
 // gives no value for what the parser did not read.

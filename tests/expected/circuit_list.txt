@@ -4478,12 +4478,10 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rb	1 0	-	-	m=1e0	
+R	rb	1 0	-	2e3	m=1e0	
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
-error: rb: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
@@ -4526,12 +4524,10 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rb	1 0	-	-	m=1e0	
+R	rb	1 0	-	2e3	m=1e0	
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
-error: rb: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp

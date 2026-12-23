@@ -36,6 +36,7 @@ Diagnostic encrypted(std::size_t lines);
 // Of the text of a whole file: the place is the first line it is about
 Diagnostic encoding();
 Diagnostic lone_cr();
+Diagnostic semicolon();
 // `keyword`: `ends` or `eom`
 Diagnostic stray_ends(std::string_view keyword);
 // `keyword`: `subckt` or `macro`

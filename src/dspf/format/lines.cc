@@ -117,6 +117,7 @@ class Lines::Chunker {
         chunk.text = std::move(decoded.text);
         chunk.notes.first_non_utf8 = decoded.first_non_utf8;
         chunk.notes.first_lone_cr = decoded.lone_cr.empty() ? 0 : decoded.lone_cr.front();
+        chunk.notes.first_semicolon = decoded.semicolon.empty() ? 0 : decoded.semicolon.front();
         return true;
     }
 
@@ -215,6 +216,9 @@ bool Lines::next_chunk() {
     }
     if (notes_.first_lone_cr == 0 && chunk_.notes.first_lone_cr != 0) {
         notes_.first_lone_cr = before + chunk_.notes.first_lone_cr;
+    }
+    if (notes_.first_semicolon == 0 && chunk_.notes.first_semicolon != 0) {
+        notes_.first_semicolon = before + chunk_.notes.first_semicolon;
     }
     pos_ = 0;
     return true;

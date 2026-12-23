@@ -638,6 +638,64 @@ TEST(Loader, ANoteAboutTheTextIsAtItsLine) {
     EXPECT_EQ(inside[0].pos.line, 3u);
 }
 
+// A word that starts with `;` starts a comment in ngspice and PSpice
+TEST(Decode, ASemicolonStartsAComment) {
+    const DecodedText decoded = decode_text("* a ; b\n"
+                                            "r1 a b 1 ; one\n"
+                                            "; two\n"
+                                            "x1 a;b c u ;3\n"
+                                            "r2 a b 'x ; y' $ ; four\n"
+                                            "r3 a b 1 // ; five\n");
+    EXPECT_EQ(decoded.text, "* a ; b\n"
+                            "r1 a b 1 $ one\n"
+                            "$ two\n"
+                            "x1 a;b c u $3\n"
+                            "r2 a b 'x ; y' $ ; four\n"
+                            "r3 a b 1 $  ; five\n");
+    EXPECT_EQ(decoded.semicolon, (std::vector<std::uint32_t>{2, 3, 4}));
+}
+
+// HSPICE has no `;` comment (decks `pf_semicolon`, `pf2_semicolon_tail` of
+// `scripts/hspice_kit/path_forms`): the lines are read without it, and one error
+// of the file says so. HSPICE does not read the title line, nor the lines after
+// `.end`.
+TEST(Loader, SemicolonCommentsAreOneErrorOfTheFile) {
+    TempFolder folder;
+    folder.write("lib.sp", ".lib tt\nr8 a b 8 ; in the section\n.endl\n"
+                           ".lib ff\nr9 a b 9 ; in another one\n.endl\n");
+    const std::string top = folder.write("top.sp", "title ; 1\n"
+                                                   "r1 a b 1\n"
+                                                   "m1 d g s b n w=1 ; width\n"
+                                                   "+ l=2\n"
+                                                   "; a line\n"
+                                                   "x1 a b inv ; two words\n"
+                                                   ".lib 'lib.sp' tt\n"
+                                                   ".end\n"
+                                                   "r7 a b 1 ; not read\n")
+                                .string();
+    const Deck deck = parse_with(top, 1);
+    ASSERT_EQ(deck.files.size(), 2u);
+    const Scope& root = deck.files[0]->root;
+    ASSERT_EQ(root.mosfets.size(), 1u);
+    EXPECT_EQ(root.mosfets[0].params.size(), 2u);
+    ASSERT_EQ(root.subckt_calls.size(), 1u);
+    EXPECT_EQ(root.subckt_calls[0].nodes.size(), 2u);
+    ASSERT_EQ(root.diagnostics.size(), 1u);
+    const Diagnostic& d = root.diagnostics[0];
+    EXPECT_EQ(d.kind, DiagnosticKind::Semicolon);
+    EXPECT_EQ(d.severity(), Severity::Error);
+    EXPECT_EQ(d.pos.line, 3u);
+    EXPECT_EQ(deck.files[0]->text.substr(d.pos.start, 2), "m1");
+
+    const Scope& section = deck.files[1]->root;
+    EXPECT_EQ(section.resistors.size(), 1u);
+    ASSERT_EQ(section.diagnostics.size(), 1u);
+    EXPECT_EQ(section.diagnostics[0].pos.line, 2u);
+
+    const std::string clean = folder.write("clean.sp", "title ; 1\nr1 a b 1\n.end\n; x\n").string();
+    EXPECT_TRUE(parse_with(clean, 1).files[0]->root.diagnostics.empty());
+}
+
 // Also for a run of whole lines of the file.
 TEST(DecodeText, ReadsAsTheParser) {
     const std::string bytes =

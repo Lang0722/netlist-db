@@ -32,6 +32,8 @@ struct DecodedText {
     std::uint32_t first_non_utf8 = 0;
     // The lines that a lone CR ends, in order
     std::vector<std::uint32_t> lone_cr;
+    // The lines with a `;` comment, in order
+    std::vector<std::uint32_t> semicolon;
     // Where the lines that `decode_text` joins are written
     TextJoins joins;
 };
@@ -41,7 +43,7 @@ struct DecodedText {
 //     character (U+F780 to U+F7FF), so names that differ in it stay apart;
 //   - byte order marks are removed, form feeds become spaces, lone CR line
 //     ends become LF;
-//   - `//` comments become `$ ` comments;
+//   - `//` comments become `$ ` comments, and `;` comments `$` comments;
 //   - a line that ends with `\` is joined with the next (`\\`: with no
 //     space), and each removed line break is put back after the joined line.
 // The result is valid UTF-8 with line `n` the file's line `n`. A run of whole

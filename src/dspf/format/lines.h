@@ -40,7 +40,8 @@ struct Line {
 // By line of the file; 0: none
 struct DecodeNotes {
     std::uint32_t first_non_utf8 = 0;
-    std::uint32_t first_lone_cr = 0; // the first line that a lone CR ends
+    std::uint32_t first_lone_cr = 0;   // the first line that a lone CR ends
+    std::uint32_t first_semicolon = 0; // the first line with a `;` comment
 };
 
 enum class Ahead : std::uint8_t { Thread, No };

@@ -12,7 +12,7 @@ namespace spice {
 
 // The two steps of `decode_text`, apart because the loader of a `.lib`
 // section cuts the section out between them. `decode_bytes`: bytes that are
-// not UTF-8, byte order marks, form feeds, lone CRs and `//` comments.
+// not UTF-8, byte order marks, form feeds, lone CRs, `//` and `;` comments.
 // `join_continued_lines`: lines that end with `\`, and where each piece of a
 // joined line is written.
 DecodedText decode_bytes(std::string bytes);

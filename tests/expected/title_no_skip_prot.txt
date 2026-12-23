@@ -6351,11 +6351,10 @@ file "scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp"
   after-end line=7 start=133 lines=0
   param 2:87:"b"=#409f400000000000
   elem V 3:92:"v1" nodes=(3:95:"1" 3:97:"0") dc=3:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:101:"rb" nodes=(4:104:"1" 4:106:"0") words=<'4:108:"b"'> key=- params=[]
   elem R 5:119:"rc" nodes=(5:122:"1" 5:124:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:130:"op" raw=6:132:"" tokens=<>
-  diag trailing_text error pos=4:101 at=4:110+0 "text after the end of the statement"
+  diag semicolon_comment error pos=4:101 at=4:110+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and `pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`"
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
 file "scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc"
   param 1:7:"b"=#409f400000000000
@@ -6400,12 +6399,10 @@ file "scripts/hspice_kit/path_forms/pf_semicolon/deck.sp"
   after-end line=8 start=168 lines=0
   param 2:97:"b"=#409f400000000000
   elem V 3:102:"v1" nodes=(3:105:"1" 3:107:"0") dc=3:109:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:111:"rb" nodes=(4:114:"1" 4:116:"0") words=<'4:118:"b"'> key=- params=[]
   elem R 6:154:"rc" nodes=(6:157:"1" 6:159:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=7:165:"op" raw=7:167:"" tokens=<>
-  diag trailing_text error pos=4:111 at=4:120+0 "text after the end of the statement"
-  diag syntax_error error pos=5:129 at=5:129+0 "Syntax error"
+  diag semicolon_comment error pos=4:111 at=4:120+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and `pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`"
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 file "scripts/hspice_kit/path_forms/pf_tilde/deck.sp"
   after-end line=7 start=142 lines=0

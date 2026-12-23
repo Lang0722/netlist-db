@@ -64,10 +64,12 @@ unsigned thread_count(const ParseOptions& options) {
     return processors == 0 ? 1 : processors;
 }
 
-// The first lines where the text of a file is not as the file has it, or 0
+// Where the text of a file is not as the file has it: the first line (0: none)
 struct TextNotes {
     std::uint32_t non_utf8 = 0; // with bytes that are not UTF-8
     std::uint32_t lone_cr = 0;  // that a lone CR ends
+    // Each line with a `;` comment
+    std::vector<std::uint32_t> semicolon;
 };
 
 // Adds a diagnostic about the text of `file` at the line `line` of the file
@@ -80,6 +82,22 @@ void add_note(SourceFile& file, Diagnostic note, std::uint32_t line) {
     }
     note.pos = Pos{at, line};
     file.root.diagnostics.push_back(std::move(note));
+}
+
+// One error for the `;` comments on `lines` of a parsed file, at the first one
+// that HSPICE reads: it reads neither the title line nor the lines after `.end`
+void add_semicolon_error(SourceFile& file, const std::vector<std::uint32_t>& lines) {
+    const bool has_title = file.has_title_info && file.title_info.skipped;
+    auto first = lines.begin();
+    if (has_title && first != lines.end() && *first == 1) ++first;
+    if (first == lines.end() || (file.has_after_end && *first > file.after_end.line)) return;
+    add_note(file, messages::semicolon(), *first);
+    Diagnostic& error = file.root.diagnostics.back();
+    const string_view line = string_view(file.text).substr(error.pos.start);
+    bool in_quote = false;
+    const std::size_t column = dollar_comment(line.substr(0, line.find('\n')), in_quote);
+    if (column == kNotFound) return;
+    error.at = Span(error.pos.start + column, error.pos.start + column + 1, *first);
 }
 
 class Loader {
@@ -282,6 +300,7 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     parse.first_line = file->first_line;
     FileIncludes includes(*this, folder_of(file->path));
     parse_file(*file, parse, includes);
+    add_semicolon_error(*file, notes.semicolon);
 }
 
 // The text supplied by ParseOptions::supply, else the bytes of the file
@@ -301,6 +320,7 @@ bool Loader::read_whole_text(SourceFile& file, bool top, TextNotes& notes, std::
     file.joins = std::move(source.text.joins);
     if (!source.text.lone_cr.empty()) notes.lone_cr = source.text.lone_cr.front();
     notes.non_utf8 = source.text.first_non_utf8;
+    notes.semicolon = std::move(source.text.semicolon);
     return true;
 }
 
@@ -319,9 +339,13 @@ bool Loader::read_section_text(SourceFile& file, const std::string& key, TextNot
     file.first_line = lines_before + 1;
     const std::uint32_t last_line = file.first_line + count_lines(text);
 
-    const std::vector<std::uint32_t>& lone_cr = lib->text().lone_cr;
-    auto first_inside = std::lower_bound(lone_cr.begin(), lone_cr.end(), file.first_line);
-    if (first_inside != lone_cr.end() && *first_inside <= last_line) notes.lone_cr = *first_inside;
+    auto inside = [&](const std::vector<std::uint32_t>& lines) {
+        const auto first = std::lower_bound(lines.begin(), lines.end(), file.first_line);
+        return std::vector<std::uint32_t>(first, std::upper_bound(first, lines.end(), last_line));
+    };
+    const std::vector<std::uint32_t> lone_cr = inside(lib->text().lone_cr);
+    if (!lone_cr.empty()) notes.lone_cr = lone_cr.front();
+    notes.semicolon = inside(lib->text().semicolon);
     blank_section_lines(text);
     if (lib->text().first_non_utf8 != 0) {
         std::size_t at = find_raw_byte(text);

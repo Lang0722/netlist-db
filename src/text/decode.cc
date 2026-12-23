@@ -121,7 +121,7 @@ std::vector<std::uint32_t> lone_cr_to_lf(std::string& text) {
     return lines;
 }
 
-// ------------------------------------------------------ `//` comments
+// ---------------------------------------------- `//` and `;` comments
 
 // A command with a file name, where `//` can be in a path
 bool names_a_file(string_view line) {
@@ -137,11 +137,14 @@ bool names_a_file(string_view line) {
 
 // HSPICE reads a word that starts with `//` as a comment on every kind of
 // line, except inside quotes and on a line that names a file. Such a `//`
-// becomes `$ `, which keeps the positions.
-void slash_comment_of_line(char* line, std::size_t len) {
+// becomes `$ `, which keeps the positions. A word that starts with `;` is a
+// comment of other simulators, and no name of HSPICE starts so: it becomes `$`.
+// Whether the line has a `;` comment.
+bool other_comment_of_line(char* line, std::size_t len) {
     string_view text(line, len);
     string_view body = text.substr(after_spaces(text, 0));
-    if (starts_with(body, '*') || names_a_file(body)) return;
+    if (starts_with(body, '*')) return false;
+    const bool slashes = !names_a_file(body);
 
     char quote = 0; // the quote that is open, or 0
     bool word_start = true;
@@ -152,25 +155,34 @@ void slash_comment_of_line(char* line, std::size_t len) {
         } else if (c == '\'' || c == '"') {
             quote = c;
         } else if (c == '$' && word_start) {
-            return;
-        } else if (c == '/' && word_start && k + 1 < len && line[k + 1] == '/') {
+            return false;
+        } else if (c == ';' && word_start) {
+            line[k] = '$';
+            return true;
+        } else if (c == '/' && word_start && slashes && k + 1 < len && line[k + 1] == '/') {
             line[k] = '$';
             line[k + 1] = ' ';
-            return;
+            return false;
         }
         word_start = quote == 0 && (c == ' ' || c == '\t' || c == ',' || c == '(' || c == ')');
     }
+    return false;
 }
 
-void slash_comments(std::string& text) {
-    if (text.find("//") == kNotFound) return;
+// Turns them into `$` comments; returns the lines with a `;` comment
+std::vector<std::uint32_t> other_comments(std::string& text) {
+    std::vector<std::uint32_t> lines;
+    if (text.find("//") == kNotFound && text.find(';') == kNotFound) return lines;
     std::size_t line_start = 0;
-    while (line_start <= text.size()) {
+    for (std::uint32_t number = 1; line_start <= text.size(); ++number) {
         std::size_t line_end = text.find('\n', line_start);
         if (line_end == kNotFound) line_end = text.size();
-        slash_comment_of_line(&text[line_start], line_end - line_start);
+        if (other_comment_of_line(&text[line_start], line_end - line_start)) {
+            lines.push_back(number);
+        }
         line_start = line_end + 1;
     }
+    return lines;
 }
 
 // ------------------------------------------------------- `\` line joins
@@ -282,8 +294,8 @@ DecodedText decode_bytes(std::string bytes) {
     replace_all(text, "\xEF\xBB\xBF", ""); // byte order marks
     replace_all(text, "\f", " ");
     decoded.lone_cr = lone_cr_to_lf(text);
-    // After the lone CRs are LF: `//` comments are found line by line
-    slash_comments(text);
+    // After the lone CRs are LF: these are found line by line
+    decoded.semicolon = other_comments(text);
     if (lossy) {
         decoded.first_non_utf8 = 1 + count_lines(string_view(text).substr(0, find_raw_byte(text)));
     }

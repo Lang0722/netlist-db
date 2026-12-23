@@ -6,12 +6,14 @@
 namespace spice::dspf {
 
 void ParserText::add(std::uint32_t line, std::string_view full, bool parser_reads) {
-    const bool noted = line == notes.first_non_utf8 || line == notes.first_lone_cr;
+    const bool noted = line == notes.first_non_utf8 || line == notes.first_lone_cr ||
+                       line == notes.first_semicolon;
     if (!parser_reads && !noted) return;
     text.text += parser_reads ? full : "\n";
     lines.push(line);
     if (line == notes.first_non_utf8) text.first_non_utf8 = lines.lines();
     if (line == notes.first_lone_cr) text.lone_cr.push_back(lines.lines());
+    if (line == notes.first_semicolon) text.semicolon.push_back(lines.lines());
 }
 
 Scanner::Scanner(Lines& lines, const FileFacts& facts, bool hold_lines, ParserText* parser_text,

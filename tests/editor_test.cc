@@ -398,7 +398,7 @@ TEST(EditorDocument, WrongLineMarksWhereItIsWrong) {
     EXPECT_EQ(marked(files, ".data d"), ".data d");
     EXPECT_EQ(marked(files, "mn"), "mn");
     // a character that cannot stand there marks itself
-    EXPECT_EQ(marked(files, "r2 a ; b"), ";");
+    EXPECT_EQ(marked(files, "r2 a { b"), "{");
     // a line that is no element marks the line
     EXPECT_EQ(marked(files, "1x a b"), "1x a b");
     // an inductor that is no inductor marks its place

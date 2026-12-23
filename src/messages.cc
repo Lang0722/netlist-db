@@ -9,6 +9,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::Io:
     case DiagnosticKind::NoLibSection:
     case DiagnosticKind::Unsupported:
+    case DiagnosticKind::Semicolon:
     case DiagnosticKind::ControlBlock:
     case DiagnosticKind::IncludeLimit:
     case DiagnosticKind::CircularInclude:
@@ -51,6 +52,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::ControlBlock: return "control_block";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
+    case DiagnosticKind::Semicolon: return "semicolon_comment";
     case DiagnosticKind::StrayEnds: return "stray_ends";
     case DiagnosticKind::MissingEnds: return "missing_ends";
     case DiagnosticKind::TrailingText: return "trailing_text";
@@ -173,6 +175,14 @@ Diagnostic lone_cr() {
                 "Lone CR line ends were read as line ends (the first one ends this line). HSPICE "
                 "on Windows reads a lone CR as a space: to it these lines are one line, and a "
                 "file with only CR line ends is one title line");
+}
+
+Diagnostic semicolon() {
+    return make(DiagnosticKind::Semicolon,
+                "`;` comments, as ngspice and PSpice have them, were read as comments (the first "
+                "one is on this line). HSPICE P-2019.06 reads the words after a `;` as more "
+                "values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and "
+                "`pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`");
 }
 
 Diagnostic stray_ends(string_view keyword) {
