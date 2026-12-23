@@ -82,8 +82,4 @@ std::string normal(const std::string& path) {
     return found.string();
 }
 
-bool path_before(const std::string& a, const std::string& b) {
-    return fs::path(a).compare(fs::path(b)) < 0;
-}
-
 } // namespace spice::lsp

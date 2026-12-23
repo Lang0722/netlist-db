@@ -152,12 +152,9 @@ class Session {
     // its own document.
     std::map<std::string, std::vector<const editor::Fault*>> included_faults(
         const Deck& deck) const;
-    // Publishes `found`, the faults of the files that the deck of `root`
-    // includes, and takes back those that it published before for a file
-    // that has none now.
-    void publish_included(const std::string& root, const Deck* deck,
-                          const std::map<std::string, std::vector<const editor::Fault*>>& found,
-                          std::vector<std::string>& out);
+    // Publishes the faults of the files that the decks include, where they
+    // changed, and takes back those of a file that has none now.
+    void publish_included(std::vector<std::string>& out);
 
     // requests.cc: the answers. Each one writes its result to `json` and
     // gives true, or gives false with what it waits for in `wait`.
@@ -225,16 +222,15 @@ class Session {
     Uris uris_;
     // The deck of each open document, by canonical path, and of each file that
     // includes the parts of a split of which a part is open
-    std::unordered_map<std::string, Deck> decks_;
+    std::map<std::string, Deck> decks_;
     // The file that includes the parts (`big.split.sp`) of each open document
     // that is a part of a split (`big.split.004.sp`): a part is read in the
     // deck of the whole netlist too, so its names find the definitions of the
     // other parts, also when that file is not open
     std::unordered_map<std::string, std::string> split_tops_;
     // The parses that run, by the document of their deck
-    std::unordered_map<std::string, Parsing> parsing_;
-    // The files that are not open and have diagnostics published, by URI,
-    // each with the document whose deck published them
+    std::map<std::string, Parsing> parsing_;
+    // The diagnostics published for the files that are not open, by URI
     std::map<std::string, std::string> included_;
     // Counts the changes of the texts, and the count at the last change of
     // each file

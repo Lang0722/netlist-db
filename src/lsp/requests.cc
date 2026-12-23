@@ -431,16 +431,14 @@ bool Session::current_deck(const std::string& path, Patience patience, const Dec
 
 bool Session::readers_parsed(const std::string& path, Patience patience, Wait& wait) const {
     if (patience == Patience::Over) return true;
-    const std::string* first = nullptr;
     for (const auto& parsing : parsing_) {
         auto deck = decks_.find(parsing.first);
         bool may_read = deck == decks_.end() || !deck->second.files_of(path).empty();
         if (!parsing.second.running || !may_read) continue;
-        if (first == nullptr || path_before(parsing.first, *first)) first = &parsing.first;
+        wait = Wait{Wait::For::Deck, EvalKey{parsing.first, ""}};
+        return false;
     }
-    if (first == nullptr) return true;
-    wait = Wait{Wait::For::Deck, EvalKey{*first, ""}};
-    return false;
+    return true;
 }
 
 bool Session::cursor_of(const Value& params, Patience patience, std::optional<Cursor>& cursor,
@@ -480,15 +478,11 @@ std::vector<Session::DocumentIn> Session::documents(const Deck& deck,
     std::vector<DocumentIn> found;
     for (const auto& other : decks_) {
         std::vector<std::uint32_t> files = other.second.files_of(path);
-        if (!files.empty()) found.emplace_back(&other.second, files[0]);
+        if (files.empty()) continue;
+        // (its own deck first)
+        auto at = other.first == deck.root ? found.begin() : found.end();
+        found.insert(at, DocumentIn{&other.second, files[0]});
     }
-    // its own deck first, then by the document of each
-    std::sort(found.begin(), found.end(), [&](const DocumentIn& a, const DocumentIn& b) {
-        bool a_other = a.first->root != deck.root;
-        bool b_other = b.first->root != deck.root;
-        if (a_other != b_other) return !a_other;
-        return path_before(a.first->root, b.first->root);
-    });
     if (found.empty() || found[0].first->root != deck.root) found.clear();
     return found;
 }

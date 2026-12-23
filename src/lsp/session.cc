@@ -241,6 +241,7 @@ void Session::notify(const std::string& method, const Value& params,
         std::string split_top = top != split_tops_.end() ? top->second : std::string();
         if (top != split_tops_.end()) split_tops_.erase(top);
         out.push_back(publish_diagnostics(*uri, nullptr, {}));
+        included_.erase(*uri);
         release(path, out);
         if (!split_top.empty()) release(split_top, out);
         parse_readers(path);
@@ -266,15 +267,12 @@ void Session::set_text(const std::string& path, const std::string* text) {
 
 void Session::parse_readers(const std::string& path) {
     auto top = split_tops_.find(path);
-    std::vector<std::string> first{path};
-    if (top != split_tops_.end()) first.push_back(top->second);
-    std::vector<std::string> roots;
+    std::vector<std::string> roots{path};
+    if (top != split_tops_.end()) roots.push_back(top->second);
     for (const auto& deck : decks_) {
-        bool listed = std::find(first.begin(), first.end(), deck.first) != first.end();
+        bool listed = std::find(roots.begin(), roots.end(), deck.first) != roots.end();
         if (!listed && !deck.second.files_of(path).empty()) roots.push_back(deck.first);
     }
-    std::sort(roots.begin(), roots.end(), path_before);
-    roots.insert(roots.begin(), first.begin(), first.end());
     for (const std::string& root : roots) start_parse(root);
 }
 
@@ -288,7 +286,7 @@ void Session::release(const std::string& root, std::vector<std::string>& out) {
     if (held(root)) return;
     decks_.erase(root);
     evaluations_.forget(root);
-    publish_included(root, nullptr, {}, out);
+    publish_included(out);
 }
 
 void Session::start_parse(const std::string& root) {
@@ -335,7 +333,6 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     }
     auto uri = uris_.find(root);
     if (uri != uris_.end()) out.push_back(publish_diagnostics(uri->second, &deck, own));
-    publish_included(root, &deck, included_faults(deck), out);
     evaluations_.forget(root);
     auto kept = decks_.find(root);
     if (kept == decks_.end()) {
@@ -345,6 +342,7 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
         std::thread([replaced = std::move(kept->second)] {}).detach();
         kept->second = std::move(deck);
     }
+    publish_included(out);
     // a text of the deck changed after the parse read it (also a file that
     // only this parse found the deck to include)
     if (again || is_behind(kept->second)) start_parse(root);
@@ -372,26 +370,26 @@ std::map<std::string, std::vector<const editor::Fault*>> Session::included_fault
     return by_uri;
 }
 
-void Session::publish_included(
-    const std::string& root, const Deck* deck,
-    const std::map<std::string, std::vector<const editor::Fault*>>& found,
-    std::vector<std::string>& out) {
-    for (auto before = included_.begin(); before != included_.end();) {
-        if (before->second != root || found.count(before->first) != 0) {
-            ++before;
-            continue;
+void Session::publish_included(std::vector<std::string>& out) {
+    // (of several decks that include a file, the first one gives its faults)
+    std::map<std::string, std::string> now;
+    for (const auto& deck : decks_) {
+        for (const auto& found : included_faults(deck.second)) {
+            now.emplace(found.first, publish_diagnostics(found.first, &deck.second, found.second));
         }
+    }
+    for (const auto& message : now) {
+        if (included_[message.first] != message.second) out.push_back(message.second);
+    }
+    for (const auto& before : included_) {
+        if (now.count(before.first) != 0) continue;
         // (a file that was opened since has the diagnostics of its own
         // document)
         bool open = std::any_of(uris_.begin(), uris_.end(),
-                                [&](const auto& uri) { return uri.second == before->first; });
-        if (!open) out.push_back(publish_diagnostics(before->first, nullptr, {}));
-        before = included_.erase(before);
+                                [&](const auto& uri) { return uri.second == before.first; });
+        if (!open) out.push_back(publish_diagnostics(before.first, nullptr, {}));
     }
-    for (const auto& faults : found) {
-        out.push_back(publish_diagnostics(faults.first, deck, faults.second));
-        included_[faults.first] = root;
-    }
+    included_ = std::move(now);
 }
 
 } // namespace spice::lsp

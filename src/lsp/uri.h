@@ -24,7 +24,4 @@ std::string canonical(const std::string& path);
 // has for it.
 std::string normal(const std::string& path);
 
-// Whether `a` comes before `b`, part by part
-bool path_before(const std::string& a, const std::string& b);
-
 } // namespace spice::lsp
