@@ -82,7 +82,7 @@ LineCard CardFinder::line_card(const InstancePath& path, RecordKind kind, std::s
 }
 
 std::string missing_card_message(RecordKind kind, std::string_view name, const LineCard& found) {
-    const std::string model = "`" + std::string(name) + "`";
+    const std::string model = ticked(name);
     const char* types = "";
     bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
     switch (kind) {

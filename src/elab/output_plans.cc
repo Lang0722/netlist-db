@@ -27,8 +27,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-string quoted(string_view text) { return "`" + string(text) + "`"; }
-
 // ----------------------------------------------------------------- names
 
 // Finds what an output names in the circuit, as HSPICE does. What is in an X line that makes no
@@ -181,7 +179,7 @@ OutputPlans Planner::run() {
 
 bool Planner::add(Kind kind, const string& message) {
     const string line = line_at(line_->file->text, line_->name().start);
-    out_.problems.push_back({line_, kind, quoted(line) + ": " + message});
+    out_.problems.push_back({line_, kind, ticked(line) + ": " + message});
     return false;
 }
 
@@ -214,11 +212,11 @@ void Planner::results(const std::vector<const RunLine*>& lines) {
             const string_view other =
                 last == nullptr ? name : last->text(last->measure().result);
             if (other != name) { // (`meas_name_twice_case`)
-                add(Kind::Rejected, "another measure has the result " + quoted(other) +
+                add(Kind::Rejected, "another measure has the result " + ticked(other) +
                                         ": HSPICE stops at a second one in another letter case");
             } else if (last != nullptr) { // (`meas_not_found`)
                 line_ = last;
-                add(Kind::Warning, "a later measure has the same result " + quoted(name) +
+                add(Kind::Warning, "a later measure has the same result " + ticked(name) +
                                        ": HSPICE ignores this one");
             }
             last = line;
@@ -310,7 +308,7 @@ bool Planner::variable(const OutputVariable& written, PlanVariable& read) {
         return true;
     }
     if (read.names.empty() && !is_output_word(read.function)) { // (`meas_not_found`)
-        return lose(Kind::Warning, quoted(read.function) + " is no output");
+        return lose(Kind::Warning, ticked(read.function) + " is no output");
     }
     return has_names(read.function, read.names);
 }
@@ -341,8 +339,8 @@ bool Planner::number(const KeyValue& kv, MeasurePlan::Part& part) {
         const double given = std::exchange(n.value, std::trunc(n.value));
         if (n.value == 0 || n.value < -2) {
             n.value = 1;
-            add(Kind::Warning, "HSPICE takes " + quoted(n.name + "=1") + " for " +
-                                   quoted(n.name + "=" + short_number(given)));
+            add(Kind::Warning, "HSPICE takes " + ticked(n.name + "=1") + " for " +
+                                   ticked(n.name + "=" + short_number(given)));
         }
     }
     std::vector<MeasureNumber>& all = part.numbers;
@@ -403,7 +401,7 @@ bool Planner::has_names(string_view function, const std::vector<string_view>& na
     const bool is_ac_word = (is_output_word(function) && !is_power) || // `hertz`, `onoise(db)`
                             is_one_of(function, {"s", "y", "z", "h"}); // `s(2,1)`
     if ((is_ac_value || is_ac_word) && (analysis_ == "tran" || analysis_ == "dc")) {
-        return lose(Kind::Warning, quoted(function) + " is an output of an `.ac`");
+        return lose(Kind::Warning, ticked(function) + " is an output of an `.ac`");
     }
     // These name no node and no element
     if (is_ac_word || is_power ||
@@ -416,18 +414,18 @@ bool Planner::has_names(string_view function, const std::vector<string_view>& na
         if (name.find_first_of("*?") != string_view::npos) continue; // a wildcard
         if (is_voltage) {
             if (names_.has_node(name)) continue;
-            return lose(Kind::UnknownName, "the circuit has no node " + quoted(name));
+            return lose(Kind::UnknownName, "the circuit has no node " + ticked(name));
         }
         if (equals_ignore_case(function, "isub")) {
             if (names_.has_port(name)) continue;
-            return lose(Kind::UnknownName, quoted(name) + " is no port of an instance");
+            return lose(Kind::UnknownName, ticked(name) + " is no port of an instance");
         }
         if (names_.has_instance(name)) {
             if (equals_ignore_case(function, "p")) continue;
-            return lose(Kind::Warning, quoted(name) + " is an instance, which has a power only");
+            return lose(Kind::Warning, ticked(name) + " is an instance, which has a power only");
         }
         if (!names_.has_device(name)) {
-            return lose(Kind::UnknownName, "the circuit has no element " + quoted(name));
+            return lose(Kind::UnknownName, "the circuit has no element " + ticked(name));
         }
     }
     return true;

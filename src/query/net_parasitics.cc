@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "query/show.h"
+#include "text/chars.h"
 
 namespace spice::query {
 

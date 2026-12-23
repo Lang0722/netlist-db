@@ -24,6 +24,8 @@ inline char ascii_lower(char c) {
 }
 // The form in which names are compared and kept as keys
 std::string ascii_lower(std::string_view s);
+// `text` between backticks, as a message writes a name
+std::string ticked(std::string_view text);
 // The white space inside a line
 inline bool is_space(char c) { return c == ' ' || c == '\t' || c == '\r'; }
 inline std::size_t after_spaces(std::string_view s, std::size_t at) {

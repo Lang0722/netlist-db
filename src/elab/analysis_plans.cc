@@ -27,8 +27,6 @@ constexpr double kRounding = 1e-9;
 // The runs of one `monte=list(...)`: they are kept one by one.
 constexpr double kMaxListedRuns = 1e6;
 
-string quoted(string_view text) { return "`" + string(text) + "`"; }
-
 // A count of points, rounded down
 Count whole(double x) { return x < 0x1p64 ? static_cast<Count>(x) : kCountOverflow; }
 
@@ -47,7 +45,7 @@ class Planner {
     // False
     bool add(AnalysisProblem::Kind kind, const string& message) {
         const string line = line_at(line_->file->text, (*line_)->name.start);
-        out_.problems.push_back({line_, kind, quoted(line) + ": " + message});
+        out_.problems.push_back({line_, kind, ticked(line) + ": " + message});
         return false;
     }
 
@@ -178,7 +176,7 @@ bool Planner::tran(const Analysis& line, AnalysisPlan& plan) {
             plan.start = x;
             has_start = true;
         } else if (has_start) {
-            warning("HSPICE ignores " + quoted(string(key) + "=") + " after `start=`");
+            warning("HSPICE ignores " + ticked(string(key) + "=") + " after `start=`");
         } else {
             given.push_back(x);
         }
@@ -328,7 +326,7 @@ bool Planner::decades(const std::vector<double>& numbers, const Sweep& sweep, bo
 bool Planner::data(const Sweep& sweep, LoopVariable::Kind kind, Loop& loop) {
     const string_view name = line_->text(sweep.name);
     const Item<Data>* block = data_block(name);
-    if (block == nullptr) return error("no `.data` block has the name " + quoted(name));
+    if (block == nullptr) return error("no `.data` block has the name " + ticked(name));
     loop.block = block;
     const Data& data = **block;
     std::vector<string_view> names;
@@ -469,7 +467,7 @@ LoopVariable Planner::variable(string_view name) {
         return v;
     }
     if (!is_parameter(name)) {
-        warning(quoted(name) + " is no V or I source and no parameter of the top level: HSPICE "
+        warning(ticked(name) + " is no V or I source and no parameter of the top level: HSPICE "
                                "takes it for a new parameter");
     }
     return v;
@@ -483,14 +481,14 @@ LoopVariable Planner::column(string_view name, bool is_first) {
         if (is_first) {
             v.kind = LoopVariable::Kind::Temperature;
         } else {
-            warning("the column " + quoted(name) + " is not the first one: HSPICE changes no "
+            warning("the column " + ticked(name) + " is not the first one: HSPICE changes no "
                                                    "temperature");
         }
         return v;
     }
     // (`x1.m1:@:vth0` is a variable of a variation block)
     if (!is_parameter(name) && name.find(":@:") == string_view::npos) {
-        warning(quoted(name) + " is no parameter of the top level, and a column is never a "
+        warning(ticked(name) + " is no parameter of the top level, and a column is never a "
                                "source: HSPICE takes it for a new parameter");
     }
     return v;

@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "elab/analysis_plans.h"
+#include "elab/cell_contents.h"
 #include "elab/output_plans.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
@@ -17,110 +18,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-std::string quoted(string_view text) {
-    std::string out = "`";
-    out.append(text).push_back('`');
-    return out;
-}
-
-// ---- the contents of a cell: all that the circuit keeps of its lines, but
-// for what follows from them (the devices that an F, H or K line names)
-
-void add(Digest& digest, const std::vector<NodeId>& nodes) {
-    digest.add(nodes.size());
-    for (NodeId node : nodes) digest.add(node);
-}
-
-void add(Digest& digest, const Device& device) {
-    digest.add_pointer(device.line);
-    digest.add(device.model);
-    digest.add(bits_of(device.m));
-    add(digest, device.nodes);
-    digest.add(device.params.size());
-    for (const Param& param : device.params) {
-        // (the same text of the line, or the same name of a place)
-        digest.add_pointer(param.name.data());
-        digest.add(bits_of(param.value));
-    }
-    digest.add(device.expressions.size());
-    for (const Expression& expression : device.expressions) {
-        digest.add_pointer(expression.name.data());
-        digest.add(expression.text);
-    }
-}
-
-void add(Digest& digest, const std::vector<double>& values) {
-    digest.add(values.size());
-    for (double value : values) digest.add(bits_of(value));
-}
-
-const Device& base(const Device& device) { return device; }
-
-void add(Digest& digest, const PassiveDevice& device) {
-    add(digest, base(device));
-    digest.add(device.has_value ? 1 : 0);
-    digest.add(bits_of(device.value));
-}
-
-void add(Digest& digest, const BlackBox& device) {
-    add(digest, base(device));
-    digest.add_pointer(device.def);
-}
-
-void add(Digest& digest, const SourceDevice& device) {
-    add(digest, base(device));
-    digest.add(device.has_dc ? 1 : 0);
-    digest.add(bits_of(device.dc));
-    digest.add(device.has_ac ? 1 : 0);
-    digest.add(bits_of(device.ac_mag));
-    digest.add(bits_of(device.ac_phase));
-    add(digest, device.function_values);
-}
-
-void add(Digest& digest, const MosfetDevice& device) {
-    add(digest, base(device));
-    digest.add(bits_of(device.l));
-    digest.add(bits_of(device.w));
-    digest.add(bits_of(device.nf));
-}
-
-void add(Digest& digest, const ControlledSourceDevice& device) {
-    add(digest, base(device));
-    add(digest, device.values);
-}
-
-void add(Digest& digest, const MutualInductorDevice& device) {
-    add(digest, base(device));
-    digest.add(bits_of(device.coupling));
-}
-
-Digest contents(const Cell& cell, const ProblemList::OfLevel& problems) {
-    Digest digest;
-    for (string_view name : cell.port_names) digest.add(name);
-    digest.add(cell.nodes.size());
-    for (string_view name : cell.nodes) digest.add(name);
-    for (const Call& call : cell.calls) {
-        // (the walk adds the line and the cell)
-        digest.add(bits_of(call.m));
-        add(digest, call.nodes);
-    }
-    for_each_list(cell, [&](const auto& list) {
-        digest.add(list.size());
-        for (const auto& device : list) add(digest, device);
-    });
-    digest.add(cell.start_voltages.size());
-    for (const StartVoltage& given : cell.start_voltages) {
-        digest.add_pointer(given.line);
-        digest.add(given.node);
-        digest.add(bits_of(given.value));
-    }
-    for (const auto& [problem, place] : problems) {
-        digest.add(problem);
-        digest.add(place);
-    }
-    return digest;
-}
 
 // Whether HSPICE reads voltages and currents in the value (golden
 // `rcl_output_var`)
@@ -393,263 +290,6 @@ bool Elaborator::one_more_line(const ElementLine& line) {
     return true;
 }
 
-// ------------------------------------------------------------------- nodes
-
-void Elaborator::add_shared_nodes() {
-    circuit_.shared_nodes.push_back("0");
-    globals_ = global_nets(path().front(), selector());
-    for (string_view name : globals_.names) {
-        global_nodes_.emplace(node_key(name), static_cast<NodeId>(circuit_.shared_nodes.size()));
-        circuit_.shared_nodes.push_back(name);
-    }
-    // The names that the top level joins to another one of them
-    for (const auto& [key, net] : globals_.net_of) {
-        if (net != "0") global_nodes_.emplace(key, global_nodes_.at(net));
-    }
-}
-
-// The number of the node `name` of the level being read, by the rule of
-// netlist/level_nets.h: its ports are in `Frame::nodes` from the start.
-NodeId Elaborator::node(string_view name) {
-    Frame& frame = frames_.back();
-    name = frame.joins.node_of(name);
-    node_key(name, key_);
-    auto [known, is_new] = frame.nodes.try_emplace(key_, kGround);
-    if (!is_new) return known->second;
-    switch (net_kind(key_, false, globals_)) {
-    case NetKind::Port:
-    case NetKind::Ground: break;
-    case NetKind::Global: known->second = global_nodes_.at(key_); break;
-    case NetKind::Local:
-        known->second = static_cast<NodeId>(circuit_.shared_nodes.size() + frame.cell.ports +
-                                            frame.cell.nodes.size());
-        frame.cell.nodes.push_back(name);
-        break;
-    }
-    return known->second;
-}
-
-// Numbers the nodes of a cell and of the instances in it: its own nodes, then
-// those of each call.
-void Elaborator::place_nodes(Frame& frame) {
-    Cell& cell = frame.cell;
-    // First counted from the end of its own nodes
-    FlatNode inside = 0;
-    for (Call& call : cell.calls) {
-        call.first_node = inside;
-        inside = add_counts(inside, circuit_.cells[call.cell].all_nodes);
-    }
-    take_inner_nodes(frame);
-    const std::size_t own = cell.nodes.size();
-    for (Call& call : cell.calls) call.first_node = add_counts(call.first_node, own);
-    for (FlatNode& node : cell.inner_nodes) node = add_counts(node, own);
-    cell.all_nodes = add_counts(inside, own);
-}
-
-// HSPICE has one node for each full name: a line that names `Xb.vreg` is on
-// the node `vreg` of the instance `Xb` (golden `node_dotted_collision`), and
-// `Xb.p` with a port `p` is the node that the port joins (`port_from_outside`).
-// The nodes of the cell that have such a name become its `inner_nodes`, or that
-// other node of the cell.
-void Elaborator::take_inner_nodes(Frame& frame) {
-    Cell& cell = frame.cell;
-    const auto has_dot = [](string_view name) { return name.find('.') != string_view::npos; };
-    if (cell.calls.empty() || std::none_of(cell.nodes.begin(), cell.nodes.end(), has_dot)) return;
-    const std::size_t first = circuit_.shared_nodes.size() + cell.ports;
-    const auto number_of = [&](std::size_t place) { return static_cast<NodeId>(first + place); };
-    // What each own node is: itself, another node of the cell, or one in an instance
-    std::vector<PathNode> is(cell.nodes.size());
-    bool has_path = false;
-    for (std::size_t k = 0; k < is.size(); ++k) {
-        is[k].node = number_of(k);
-        if (has_dot(cell.nodes[k]) && find_inner_node(frame, cell.nodes[k], is[k])) has_path = true;
-    }
-    if (!has_path) return;
-
-    // The port of a port, to the last one; each of a ring of them is the first
-    std::vector<std::size_t> way;
-    for (std::size_t k = 0; k < is.size(); ++k) {
-        way.clear();
-        std::size_t at = k;
-        while (is[at].node != kNoId && is[at].node >= first && is[at].node != number_of(at)) {
-            way.push_back(at);
-            at = std::exchange(is[at].node, number_of(at)) - first;
-        }
-        const NodeId last = is[at].node == kNoId ? number_of(at) : is[at].node;
-        for (std::size_t on_way : way) is[on_way].node = last;
-    }
-
-    std::vector<NodeId> number(is.size());
-    std::vector<string_view> own;
-    std::vector<FlatNode>& inner = cell.inner_nodes;
-    for (std::size_t k = 0; k < is.size(); ++k) {
-        if (is[k].node == kNoId) inner.push_back(is[k].place);
-        if (is[k].node != number_of(k)) continue;
-        number[k] = number_of(own.size());
-        own.push_back(cell.nodes[k]);
-    }
-    std::sort(inner.begin(), inner.end());
-    inner.erase(std::unique(inner.begin(), inner.end()), inner.end()); // (two names of one node)
-    for (std::size_t k = 0; k < is.size(); ++k) {
-        if (is[k].node != kNoId) continue;
-        const auto place = std::lower_bound(inner.begin(), inner.end(), is[k].place);
-        number[k] = number_of(own.size() + static_cast<std::size_t>(place - inner.begin()));
-    }
-    for (std::size_t k = 0; k < is.size(); ++k) {
-        if (is[k].node == kNoId || is[k].node == number_of(k)) continue;
-        number[k] = is[k].node < first ? is[k].node : number[is[k].node - first];
-    }
-
-    const auto renumber = [&](NodeId& node) {
-        if (node >= first) node = number[node - first];
-    };
-    const auto renumber_all = [&](std::vector<NodeId>& nodes) {
-        for (NodeId& node : nodes) renumber(node);
-    };
-    for (Call& call : cell.calls) renumber_all(call.nodes);
-    for_each_list(cell, [&](auto& list) {
-        for (auto& device : list) renumber_all(device.nodes);
-    });
-    for (StartVoltage& given : cell.start_voltages) renumber(given.node);
-    cell.nodes = std::move(own);
-}
-
-// The node `found` of the cell that `call` calls, as a node of the cell that
-// holds the line
-Elaborator::PathNode Elaborator::seen_from_above(const Call& call, PathNode found) const {
-    if (found.node != kNoId) {
-        const std::size_t shared = circuit_.shared_nodes.size();
-        if (found.node < shared) return found;
-        const Cell& cell = circuit_.cells[call.cell];
-        std::size_t place = found.node - shared;
-        if (place < cell.ports) return PathNode{call.nodes[place], 0};
-        place -= cell.ports;
-        const std::size_t own = cell.nodes.size();
-        found.place = place < own ? place : cell.inner_nodes[place - own];
-    }
-    return PathNode{kNoId, add_counts(found.place, call.first_node)};
-}
-
-// ------------------------------------------------------- names in instances
-
-const NameTable& Elaborator::calls_of(Frame& frame) {
-    const std::vector<Call>& calls = frame.cell.calls;
-    if (!frame.calls.is_made()) frame.calls = NameTable(calls.size(), line_names(calls));
-    return frame.calls;
-}
-
-// The node `path` of an instance in the cell of `frame`
-bool Elaborator::find_inner_node(Frame& frame, string_view path, PathNode& found) {
-    Way way;
-    NodeId node = kGround;
-    if (!cell_names_.find_node(frame.cell, calls_of(frame), path, way, node)) return false;
-    found = PathNode{node, 0};
-    for (std::size_t k = way.size(); k-- > 0;) found = seen_from_above(*way[k], found);
-    return true;
-}
-
-// The inductor `path` of an instance in the cell of `frame`
-bool Elaborator::find_inner_inductor(Frame& frame, string_view path, FlatInductor& found) {
-    Way way;
-    const Device* device = cell_names_.find_device(frame.cell, calls_of(frame), path, way);
-    if (device == nullptr || device->line->kind() != RecordKind::Inductor) return false;
-    const std::vector<PassiveDevice>& inductors = circuit_.cells[way.back()->cell].inductors;
-    found = static_cast<FlatInductor>(static_cast<const PassiveDevice*>(device) -
-                                      inductors.data());
-    for (const Call* call : way) found = add_counts(found, call->first_inductor);
-    return true;
-}
-
-// The joins of the `.connect` statements of the level just entered, with their
-// problems.
-void Elaborator::connect() {
-    const std::vector<const Item<Connect>*> statements = connects_of(path().back());
-    if (statements.empty()) return;
-    ConnectJoins joins = instance_joins(statements, path(), selector());
-    for (const ConnectProblem& problem : joins.problems) {
-        connect_problem(problem, *statements[problem.statement]);
-    }
-    frames_.back().joins = std::move(joins);
-}
-
-void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Connect>& statement) {
-    const std::string text = "`.connect " + std::string(statement.text(statement->node1)) + " " +
-                             std::string(statement.text(statement->node2)) + "`";
-    const auto add = [&](bool is_error, std::string message) {
-        statement_problem(Kind::Connect, is_error, statement.file, statement->node1,
-                          text + message);
-    };
-    switch (problem.kind) {
-    case ConnectProblem::Kind::SameNode:
-        add(false, " names one node twice: it joins nothing");
-        break;
-    case ConnectProblem::Kind::TwoPorts:
-        add(true, " joins two ports of subckt " + quoted(path().back().def->name()) +
-                      ": HSPICE rejects the definition");
-        break;
-    case ConnectProblem::Kind::Hierarchical:
-        add(false, ": " + quoted(problem.node) +
-                       " names a node of another level, which HSPICE does not allow; it is read "
-                       "as a node of this level");
-        break;
-    case ConnectProblem::Kind::Unused:
-        add(false, ": no line of this level uses the node " + quoted(problem.node) +
-                       ", so HSPICE ignores the statement");
-        break;
-    case ConnectProblem::Kind::GroundReplaced:
-        add(true, " joins the ground to the net " + quoted(problem.node) +
-                      ", which keeps that name: HSPICE rejects the deck; the net is read as the "
-                      "ground");
-        break;
-    }
-}
-
-// The V sources that the F and H lines name: of the level, also one that comes later
-void Elaborator::bind_sources(Cell& cell) {
-    if (cell.controlled_sources.empty()) return;
-    const auto names = line_names(cell.voltage_sources);
-    const NameTable sources(cell.voltage_sources.size(), names);
-    for (ControlledSourceDevice& device : cell.controlled_sources) {
-        for (Span written : device.line->controlled_source().ctrl_sources) {
-            const string_view name = device.line->text(written);
-            const std::uint32_t place = sources.find(name, names);
-            device.sources.push_back(place != NameTable::kNone ? place : kNoId);
-            if (place == NameTable::kNone) {
-                error(Kind::MissingDevice, *device.line,
-                      "no voltage source " + quoted(name) + " at its level");
-            }
-        }
-    }
-}
-
-// Counts the inductors of the cell and of its instances, and finds those that the K lines name.
-void Elaborator::bind_inductors(Frame& frame) {
-    Cell& cell = frame.cell;
-    cell.all_inductors = cell.inductors.size();
-    for (Call& call : cell.calls) {
-        call.first_inductor = cell.all_inductors;
-        cell.all_inductors =
-            add_counts(cell.all_inductors, circuit_.cells[call.cell].all_inductors);
-    }
-    if (cell.mutual_inductors.empty()) return;
-    const auto names = line_names(cell.inductors);
-    const NameTable inductors(cell.inductors.size(), names);
-    for (MutualInductorDevice& device : cell.mutual_inductors) {
-        const MutualInductor& written = device.line->mutual_inductor();
-        for (auto [name, inductor] : {std::pair(written.l1, &device.l1),
-                                      std::pair(written.l2, &device.l2)}) {
-            const string_view text = device.line->text(name);
-            const std::uint32_t place = inductors.find(text, names);
-            if (place != NameTable::kNone) {
-                *inductor = place;
-            } else if (!find_inner_inductor(frame, text, *inductor)) {
-                error(Kind::MissingDevice, *device.line,
-                      "no inductor " + quoted(text) + " at its level");
-            }
-        }
-    }
-}
-
 // HSPICE rejects a multiplier of zero or less, where an instance reads it (golden `elem_m_zero`,
 // `m_expr_zero`, `elem_m_zero_unused`).
 void Elaborator::check_multipliers(const Cell& cell) {
@@ -672,13 +312,13 @@ void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
         const Span at = first.name_span();
         if (first.file == line.file && at.start == line.name_span().start) {
             error(Kind::FileTwice, line,
-                  "the file " + quoted(line.file->path) +
+                  "the file " + ticked(line.file->path) +
                       " is included twice in this level, so each of its lines is there twice, "
                       "which HSPICE rejects");
             continue;
         }
         std::string which = "line " + std::to_string(at.line);
-        if (first.file != line.file) which += " of " + quoted(first.file->path);
+        if (first.file != line.file) which += " of " + ticked(first.file->path);
         error(Kind::DuplicateName, line, which + " has this name already, which HSPICE rejects");
     }
 }
@@ -737,7 +377,7 @@ void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* fil
 void Elaborator::failed_condition(const ConditionError& failed) {
     const Pos at = failed.block->pos;
     statement_problem(Kind::Condition, true, failed.block->file, Span(at.start, at.start, at.line),
-                      "the `.if` condition " + quoted(failed.condition) +
+                      "the `.if` condition " + ticked(failed.condition) +
                           " cannot be computed (" + failed.error.message() +
                           "): the lines of its block are left out");
 }
@@ -793,7 +433,7 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     if (found.status == LineCard::Status::Found) {
         if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
             error(Kind::InductorLevel, line,
-                  "the `level` of the model " + quoted(name) +
+                  "the `level` of the model " + ticked(name) +
                       " is not 3, which HSPICE needs for an inductor");
         }
         return card_id(line, *found.card, found.level);

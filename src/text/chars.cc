@@ -69,6 +69,8 @@ std::size_t class_run_len(std::string_view s, const AsciiSet& set, bool unread) 
 
 } // namespace
 
+std::string ticked(std::string_view text) { return "`" + std::string(text) + "`"; }
+
 std::string ascii_lower(std::string_view s) {
     std::string out(s);
     for (char& c : out) c = ascii_lower(c);

@@ -69,9 +69,9 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
     // A value before the model: HSPICE reads an R value as a third node and
     // rejects the line (golden `res_value_model`, `res_name_model`); it does
     // not read a C value and uses 0 (`cap_value_model`, `cap_name_model`).
-    const std::string what = "`" + std::string(line.text(values_.rcl.value.text())) +
-                             "` is followed by the model name `" + std::string(values_.model) +
-                             "`: HSPICE ";
+    const std::string what = ticked(line.text(values_.rcl.value.text())) +
+                             " is followed by the model name " + ticked(values_.model) +
+                             ": HSPICE ";
     if (line.kind() == RecordKind::Resistor) {
         error(Kind::ValueThenModel, line, what + "reads it as a third node and rejects the deck");
     } else {

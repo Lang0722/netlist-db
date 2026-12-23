@@ -29,7 +29,6 @@ std::string kind_name(RecordKind kind, std::string_view name);
 // The type of a device in the totals: `kind_name` of a letter
 std::string kind_name(RecordKind kind, char letter);
 
-std::string ticked(std::string_view text);
 const char* plural(std::size_t count, const char* one, const char* many);
 // `2 X lines`: the count and the noun, plural when not 1
 std::string counted(std::size_t count, const char* one, const char* many);
