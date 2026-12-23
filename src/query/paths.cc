@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "dspf/files.h"
+#include "dspf/flat_path.h"
 #include "dspf/included.h"
 #include "models/instance_nodes.h"
 #include "query/duplicates.h"
@@ -143,7 +144,9 @@ bool find_path(const Session& session, Readers& readers, string_view path, PathW
                FoundPath& found, QueryError& error) {
     if (!has_root(session, path, want, error)) return false;
     PathError failed;
-    if (readers.paths.find(session.root(), path, want, found, failed)) return true;
+    if (dspf::find_path(readers.paths, readers.dspf, session.root(), path, want, found, failed)) {
+        return true;
+    }
     return path_error(readers.dspf, failed, path, error);
 }
 

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "dspf/flat_path.h"
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "query/element.h"
@@ -35,7 +36,10 @@ NetQuestion::NetQuestion(const Session& session, Readers& readers)
 }
 
 bool NetQuestion::find_path(string_view path, FoundPath& found, PathError& error) {
-    if (!readers_.paths.find(session_.root(), path, PathWant::Instance, found, error)) return false;
+    if (!dspf::find_path(readers_.paths, readers_.dspf, session_.root(), path, PathWant::Instance,
+                         found, error)) {
+        return false;
+    }
     for (PathLevel& level : found.levels) readers_.models.enter(level);
     return true;
 }

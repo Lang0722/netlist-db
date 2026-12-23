@@ -74,7 +74,7 @@ struct Parsed {
 // instance paths use them, one thread at a time (Session::with_readers).
 struct Readers {
     Readers(const Netlist& netlist, const TopLevel& top, dspf::DspfFiles& files)
-        : dspf(files), paths(netlist, top, &files), models(netlist.top, top.active.branches) {}
+        : dspf(files), paths(netlist, top), models(netlist.top, top.active.branches) {}
 
     dspf::DspfFiles& dspf;
     PathFinder paths;

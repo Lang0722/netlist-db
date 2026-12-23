@@ -26,7 +26,6 @@
 namespace spice {
 
 namespace dspf {
-class DspfFiles;
 class IncludedDspf;
 struct ParasiticLine;
 } // namespace dspf
@@ -53,21 +52,8 @@ enum class PathPick {
     DottedName,
 };
 
-// A reading of a path through the levels that an included DSPF flattens
-// (golden/NOTES.md, "Hierarchical DSPF names"; a reading of this tool, not
-// probed in HSPICE). Such a DSPF names the devices and nets of the levels
-// below by paths joined by its divider (`MXB0/XI0/MN1`), so a path such as
-// `xtop.xb0.xi0.mn1` names no element as written. The literal reading comes
-// first; then, from the deepest `.` to the root, an instance whose netlist a
-// DSPF is:
-//   1. the rest of the path joined by its divider, the longest run of names
-//      first, as written, then with the element letter in front
-//      (`xtop.mxb0/xi0/mn1`); a shorter run must end at an X line that the
-//      path goes on through;
-//   2. for PathWant::Instance, the names of that instance that start with
-//      the rest so joined (`xtop.xb0`: the names `xb0/...` of `xtop`);
-//   3. a parasitic line of the DSPF named by the rest (`xtop.r1`), at the
-//      deepest instance that the path names.
+// How `dspf::find_path` read a path through the levels that an included DSPF
+// flattens: the readings 1 to 3 of dspf/flat_path.h
 struct FlatReading {
     enum class Kind : std::uint8_t {
         None,    // the path is read as written
@@ -177,15 +163,17 @@ constexpr std::size_t kMaxPathInstances = std::size_t{1} << 16;
 class PathFinder {
   public:
     // `netlist` and `top`, its top level, must outlive the finder and what
-    // it finds. With `dspf`, a path is also read through the levels that its
-    // included DSPFs flatten (FlatReading).
-    PathFinder(const Netlist& netlist, const TopLevel& top, dspf::DspfFiles* dspf = nullptr);
+    // it finds.
+    PathFinder(const Netlist& netlist, const TopLevel& top);
 
     // `path` from `root` (null: the top level; see HierarchyWalk::run), in
     // any letter case, with white space around it; empty or `.` names the
     // root. An X line makes an instance as in the walk (instance.h).
     bool find(const SubcktDef* root, std::string_view path, PathWant want, FoundPath& found,
               PathError& error);
+    // The same for a path without white space around it; `.` is no name here
+    bool find_trimmed(const SubcktDef* root, std::string_view full, PathWant want,
+                      FoundPath& found, PathError& error);
 
   private:
     // The lines of a level without `.if` blocks: (hash of the name in lower
@@ -197,14 +185,9 @@ class PathFinder {
     friend class PathSearch;
 
     const NameIndex& names_of(const Level& level);
-    bool literal(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
-                 PathError& error);
-    bool flattened(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
-                   PathError& error);
 
     const Netlist& netlist_;
     const TopLevel& top_;
-    dspf::DspfFiles* dspf_ = nullptr;
     std::unordered_map<const Level*, NameIndex> names_;
 };
 

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "dspf/files.h"
+#include "dspf/flat_path.h"
 #include "dspf/logical.h"
 #include "dspf/terminal.h"
 #include "hier/path.h"
@@ -215,13 +216,15 @@ TEST(DspfEngine, PathsReadThroughTheFlattenedLevels) {
     EXPECT_EQ(built->dspf->flattening(top, "xb1/xi1/"), dspf);
     EXPECT_EQ(built->dspf->flattening(top, "xb7/"), nullptr);
 
-    PathFinder literal(built->netlist, *built->top);
-    PathFinder finder(built->netlist, *built->top, built->dspf.get());
+    PathFinder finder(built->netlist, *built->top);
     FoundPath found;
     PathError error;
-    EXPECT_FALSE(literal.find(nullptr, "xtop.xb0.xi0.mn1", PathWant::Element, found, error));
+    EXPECT_FALSE(finder.find(nullptr, "xtop.xb0.xi0.mn1", PathWant::Element, found, error));
+    auto find = [&](const char* path, PathWant want) {
+        return find_path(finder, *built->dspf, nullptr, path, want, found, error);
+    };
     // the element letter in front: `MXB0/XI0/MN1`
-    ASSERT_TRUE(finder.find(nullptr, "xtop.xb0.xi0.mn1", PathWant::Element, found, error));
+    ASSERT_TRUE(find("xtop.xb0.xi0.mn1", PathWant::Element));
     EXPECT_EQ(found.flat.kind, FlatReading::Kind::Element);
     EXPECT_EQ(found.flat.at, 5u);
     EXPECT_EQ(found.path, "xtop.mxb0/xi0/mn1");
@@ -229,22 +232,22 @@ TEST(DspfEngine, PathsReadThroughTheFlattenedLevels) {
     EXPECT_EQ(found.element->name(), "MXB0/XI0/MN1");
 
     // a level that the DSPF flattens names its nets
-    ASSERT_TRUE(finder.find(nullptr, "xtop.xb0", PathWant::Instance, found, error));
+    ASSERT_TRUE(find("xtop.xb0", PathWant::Instance));
     EXPECT_EQ(found.flat.kind, FlatReading::Kind::Names);
     EXPECT_EQ(found.flat.prefix, "xb0/");
     EXPECT_EQ(found.path, "xtop");
-    EXPECT_FALSE(finder.find(nullptr, "xtop.xb3", PathWant::Instance, found, error));
+    EXPECT_FALSE(find("xtop.xb3", PathWant::Instance));
 
     // a parasitic line, which the parser did not read
-    ASSERT_TRUE(finder.find(nullptr, "xtop.r6", PathWant::Element, found, error));
+    ASSERT_TRUE(find("xtop.r6", PathWant::Element));
     EXPECT_EQ(found.flat.kind, FlatReading::Kind::Parasitic);
     ASSERT_NE(found.parasitic, nullptr);
     EXPECT_EQ(found.parasitic->line, 23u);
-    EXPECT_FALSE(finder.find(nullptr, "xtop.r6.x1", PathWant::Element, found, error));
+    EXPECT_FALSE(find("xtop.r6.x1", PathWant::Element));
     EXPECT_EQ(error.kind, PathError::Kind::ParasiticNotInstance);
     EXPECT_EQ(error.at, 5u);
     EXPECT_EQ(error.parasitic->line, 23u);
-    EXPECT_FALSE(finder.find(nullptr, "xtop.r77", PathWant::Element, found, error));
+    EXPECT_FALSE(find("xtop.r77", PathWant::Element));
     EXPECT_EQ(error.kind, PathError::Kind::NoSuchName);
     EXPECT_EQ(error.dspf, dspf);
 }
@@ -253,10 +256,11 @@ TEST(DspfEngine, ParasiticLinesOfAChangedFileAreAnError) {
     TempFolder folder;
     auto built = build(flattened_deck(folder));
     folder.write("top.dspf", "*|DSPF 1.0\n");
-    PathFinder finder(built->netlist, *built->top, built->dspf.get());
+    PathFinder finder(built->netlist, *built->top);
     FoundPath found;
     PathError error;
-    EXPECT_FALSE(finder.find(nullptr, "xtop.r6", PathWant::Element, found, error));
+    EXPECT_FALSE(find_path(finder, *built->dspf, nullptr, "xtop.r6", PathWant::Element, found,
+                           error));
     EXPECT_EQ(error.kind, PathError::Kind::DspfUnreadable);
     EXPECT_TRUE(error.changed);
 }
