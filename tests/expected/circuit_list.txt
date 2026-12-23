@@ -5250,8 +5250,8 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/port_from_outside/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r2	x1.p 0	-	1e3	m=1e0	
-R	r3	x1.p 0	-	1e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	
+R	r3	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.r1	a 0	-	1e3	m=1e0	
 errors	0

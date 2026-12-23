@@ -11617,7 +11617,7 @@ warnings	0
 === scripts/hspice_kit/choices/port_from_outside/deck.sp
 cells	2
 instances	2
-nodes	3
+nodes	2
 resistors	3
 capacitors	0
 inductors	0

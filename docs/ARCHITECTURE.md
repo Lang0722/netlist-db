@@ -368,7 +368,8 @@ hundred cells, so the circuit keeps each different cell once:
   `ground`), of the `.global` nets, then of its ports, then of its own
   nodes, then of the nodes in its instances that its lines name: the line
   `V1 Xb.vreg 0 1.2` is on the node `vreg` of `Xb`, as in HSPICE
-  (`inner_nodes`). So each node of the flat circuit has one number;
+  (`inner_nodes`). A port of `Xb` is the node that the port joins. So each
+  node of the flat circuit has one number;
 - `models`: the models that the devices name, with the parameters of their
   cards as numbers. A card inside a subckt can have other values in each
   instance (a macro model), so each set of values is a card of its own,

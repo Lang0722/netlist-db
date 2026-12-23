@@ -1,6 +1,7 @@
 #include "elab/elaborator.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "elab/value_checks.h"
 #include "hier/instance.h"
@@ -302,30 +303,57 @@ void Elaborator::place_nodes(Cell& cell) {
 }
 
 // HSPICE has one node for each full name: a line that names `Xb.vreg` is on
-// the node `vreg` of the instance `Xb` (golden `node_dotted_collision`). The
-// nodes of `cell` that have such a name become its `inner_nodes`.
+// the node `vreg` of the instance `Xb` (golden `node_dotted_collision`), and
+// `Xb.p` with a port `p` is the node that the port joins (`port_from_outside`).
+// The nodes of `cell` that have such a name become its `inner_nodes`, or that
+// other node of `cell`.
 void Elaborator::take_inner_nodes(Cell& cell) {
     const auto has_dot = [](string_view name) { return name.find('.') != string_view::npos; };
     if (cell.calls.empty() || std::none_of(cell.nodes.begin(), cell.nodes.end(), has_dot)) return;
     CellNames names;
     names.calls = places(cell.calls);
-    std::vector<string_view> own;
-    std::vector<std::size_t> inner; // in `cell.nodes`
-    std::vector<NodeId> number(cell.nodes.size());
     const std::size_t first = circuit_.shared_nodes.size() + cell.ports;
-    for (std::size_t k = 0; k < cell.nodes.size(); ++k) {
-        FlatNode place = 0;
-        if (find_inner_node(cell, names, cell.nodes[k], place)) {
-            inner.push_back(k);
-            cell.inner_nodes.push_back(place);
-        } else {
-            number[k] = static_cast<NodeId>(first + own.size());
-            own.push_back(cell.nodes[k]);
-        }
+    const auto number_of = [&](std::size_t place) { return static_cast<NodeId>(first + place); };
+    // What each own node is: itself, another node of `cell`, or a node in an instance
+    std::vector<PathNode> is(cell.nodes.size());
+    bool has_path = false;
+    for (std::size_t k = 0; k < is.size(); ++k) {
+        is[k].node = number_of(k);
+        if (find_inner_node(cell, names, cell.nodes[k], is[k])) has_path = true;
     }
-    if (inner.empty()) return;
-    for (std::size_t k = 0; k < inner.size(); ++k) {
-        number[inner[k]] = static_cast<NodeId>(first + own.size() + k);
+    if (!has_path) return;
+
+    // The port of a port, to the last one; each of a ring of them is the first
+    std::vector<std::size_t> way;
+    for (std::size_t k = 0; k < is.size(); ++k) {
+        way.clear();
+        std::size_t at = k;
+        while (is[at].node != kNoId && is[at].node >= first && is[at].node != number_of(at)) {
+            way.push_back(at);
+            at = std::exchange(is[at].node, number_of(at)) - first;
+        }
+        const NodeId last = is[at].node == kNoId ? number_of(at) : is[at].node;
+        for (std::size_t on_way : way) is[on_way].node = last;
+    }
+
+    std::vector<NodeId> number(is.size());
+    std::vector<string_view> own;
+    for (std::size_t k = 0; k < is.size(); ++k) {
+        if (is[k].node != number_of(k)) continue;
+        number[k] = number_of(own.size());
+        own.push_back(cell.nodes[k]);
+    }
+    std::unordered_map<FlatNode, NodeId> inner; // (two names can be one node)
+    for (std::size_t k = 0; k < is.size(); ++k) {
+        if (is[k].node != kNoId) continue;
+        const auto [known, is_new] = inner.try_emplace(
+            is[k].place, number_of(own.size() + cell.inner_nodes.size()));
+        if (is_new) cell.inner_nodes.push_back(is[k].place);
+        number[k] = known->second;
+    }
+    for (std::size_t k = 0; k < is.size(); ++k) {
+        if (is[k].node == kNoId || is[k].node == number_of(k)) continue;
+        number[k] = is[k].node < first ? is[k].node : number[is[k].node - first];
     }
 
     const auto renumber = [&](std::vector<NodeId>& nodes) {
@@ -340,37 +368,56 @@ void Elaborator::take_inner_nodes(Cell& cell) {
     cell.nodes = std::move(own);
 }
 
-// The place of the node with the full name `name` in an instance of the cell
-// `id`, counted from the first node of the instance; false without one.
-bool Elaborator::find_node(CellId id, string_view name, FlatNode& place) {
+// The node with the full name `name` in an instance of the cell `id`; false
+// without one. (A `.global` name written so is none: `global_from_outside`.)
+bool Elaborator::find_node(CellId id, string_view name, PathNode& found) {
     const Cell& cell = circuit_.cells[id];
     const auto [known, is_new] = names_in_.try_emplace(id);
     CellNames& names = known->second;
     if (is_new) {
-        for (std::size_t k = 0; k < cell.nodes.size(); ++k) {
-            names.nodes.emplace(node_key(cell.nodes[k]), static_cast<std::uint32_t>(k));
+        NodeId number = static_cast<NodeId>(circuit_.shared_nodes.size());
+        for (Span port : cell.def->def->ports) {
+            names.nodes.emplace(node_key(text_of(cell.def->file->text, port)), number++);
         }
+        for (string_view node : cell.nodes) names.nodes.emplace(node_key(node), number++);
         names.calls = places(cell.calls);
     }
     const auto own = names.nodes.find(node_key(name));
-    if (own == names.nodes.end()) return find_inner_node(cell, names, name, place);
-    place = own->second;
+    if (own == names.nodes.end()) return find_inner_node(cell, names, name, found);
+    found.node = own->second;
     return true;
 }
 
 // The same for a node of an instance in `cell`. The name of the instance ends
-// at any `.`, since it can hold one.
-bool Elaborator::find_inner_node(const Cell& cell, const CellNames& names, string_view name,
-                                 FlatNode& place) {
-    for (std::size_t dot = 0; (dot = name.find('.', dot)) != string_view::npos; ++dot) {
-        const auto found = names.calls.find(ascii_lower(name.substr(0, dot)));
-        if (found == names.calls.end()) continue;
-        const Call& call = cell.calls[found->second];
-        if (!find_node(call.cell, name.substr(dot + 1), place)) continue;
-        place = add_counts(place, call.first_node);
+// at any `.` of the path, since it can hold one.
+bool Elaborator::find_inner_node(const Cell& cell, const CellNames& names, string_view path,
+                                 PathNode& found) {
+    for (std::size_t dot = 0; (dot = path.find('.', dot)) != string_view::npos; ++dot) {
+        const auto place = names.calls.find(ascii_lower(path.substr(0, dot)));
+        if (place == names.calls.end()) continue;
+        const Call& call = cell.calls[place->second];
+        PathNode in_call;
+        if (!find_node(call.cell, path.substr(dot + 1), in_call)) continue;
+        found = seen_from_above(call, in_call);
         return true;
     }
     return false;
+}
+
+// The node `found` of the cell that `call` calls, as a node of the cell that
+// holds the line
+Elaborator::PathNode Elaborator::seen_from_above(const Call& call, PathNode found) const {
+    if (found.node != kNoId) {
+        const std::size_t shared = circuit_.shared_nodes.size();
+        if (found.node < shared) return found;
+        const Cell& cell = circuit_.cells[call.cell];
+        std::size_t place = found.node - shared;
+        if (place < cell.ports) return PathNode{call.nodes[place], 0};
+        place -= cell.ports;
+        const std::size_t own = cell.nodes.size();
+        found.place = place < own ? place : cell.inner_nodes[place - own];
+    }
+    return PathNode{kNoId, add_counts(found.place, call.first_node)};
 }
 
 // The joins of the `.connect` statements of the level just entered, with their

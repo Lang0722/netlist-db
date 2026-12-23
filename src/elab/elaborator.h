@@ -45,11 +45,17 @@ class Elaborator : public CellWalk {
         ConnectJoins joins;
         std::vector<ElabProblem> problems;
     };
-    // The places in Cell::nodes and Cell::calls, by `node_key` and by the name
-    // in lower case
+    // The ports and the own nodes of a cell by `node_key`, and the places in Cell::calls
+    // by the name in lower case
     struct CellNames {
-        std::unordered_map<std::string, std::uint32_t> nodes;
+        std::unordered_map<std::string, NodeId> nodes;
         std::unordered_map<std::string, std::uint32_t> calls;
+    };
+    // A node of a cell that a path names: the node `node` of the cell, or one in its instances
+    // (`node` is kNoId), counted as Call::first_node
+    struct PathNode {
+        NodeId node = kNoId;
+        FlatNode place = 0;
     };
 
     bool one_more_line(const ElementLine& line);
@@ -59,9 +65,10 @@ class Elaborator : public CellWalk {
     NodeId node(std::string_view name);
     void place_nodes(Cell& cell);
     void take_inner_nodes(Cell& cell);
-    bool find_node(CellId id, std::string_view name, FlatNode& place);
-    bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view name,
-                         FlatNode& place);
+    bool find_node(CellId id, std::string_view name, PathNode& found);
+    bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view path,
+                         PathNode& found);
+    PathNode seen_from_above(const Call& call, PathNode found) const;
     void connect();
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement);
 

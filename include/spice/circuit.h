@@ -201,7 +201,8 @@ struct Cell {
     std::uint32_t ports = 0;
     std::vector<std::string_view> nodes; // the names of its own nodes, as first written
     // The nodes in its instances that its lines name: `V1 Xb.vreg 0 1` is on
-    // the node `vreg` of `Xb`. Counted as Call::first_node.
+    // the node `vreg` of `Xb`. (A port of `Xb` is the node that it joins.)
+    // Counted as Call::first_node.
     std::vector<FlatNode> inner_nodes;
     std::vector<Call> calls; // in line order
 

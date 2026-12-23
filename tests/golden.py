@@ -102,7 +102,6 @@ KNOWN_BY_REASON = {
         name_backslash_two name_escape_brace name_escape_call name_escape_comma
         name_escape_equals name_escape_global name_escape_instance name_escape_paren
         name_escape_quote name_escapes rn_backslash""",
-    "`x1.p` is the node that the port `p` joins": "port_from_outside",
     "of two sections with one name, HSPICE reads the first": "lib_two_sections",
     "HSPICE rejects `- - -` in an expression": "minus_minus",
     "the values of an X line that lead back to one another":

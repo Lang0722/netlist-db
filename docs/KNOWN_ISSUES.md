@@ -70,9 +70,7 @@ What a rule checker or a simulator needs and does not have yet
   apart: the node `n` of `xb` in `xa`, and the node `n` of a top-level instance
   that is named `xa.xb`. HSPICE makes them one node (golden
   `node_dotted_two_splits_a`). It needs a `.` in an instance name. A node that a
-  line names from outside its instance (`Xb.vreg`) is joined, but a *port*
-  written that way (`Xb.a`) is a node of its own: in HSPICE it is the node that
-  the port joins (`port_from_outside`).
+  line names from outside its instance (`Xb.vreg`) is joined.
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (README, "Limits"). The circuit joins them.
 - **`Circuit` holds views of the `Deck` and the `Netlist`**, which must outlive

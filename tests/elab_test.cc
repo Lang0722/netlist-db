@@ -242,11 +242,11 @@ TEST(Elaborate, ANodeInAnInstance) {
                    "V1 xb.VREG 0 1.2\n"
                    "Xb a y block\nXc a y block\n"
                    "R1 Xb.X1.n Xc.X1.n 1\n"
-                   "R2 Xb.a Xd.n 1\n" // a port of Xb; no such instance
+                   "R2 Xc.zz Xd.n 1\n" // no such node; no such instance
                    "Xe Xb.vreg leaf\n");
     const Circuit& c = b->circuit;
     // each node once, and none without a line
-    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "a", "y", "Xb.a", "Xd.n", "Xb.vreg", "Xb.X1.n",
+    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "a", "y", "Xc.zz", "Xd.n", "Xb.vreg", "Xb.X1.n",
                                  "Xc.vreg", "Xc.X1.n", "Xe.n"}));
     EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "Xb.vreg");
     EXPECT_EQ(b->r_node("Xb.R1", 1), "Xb.vreg");
@@ -254,7 +254,7 @@ TEST(Elaborate, ANodeInAnInstance) {
     EXPECT_EQ(b->node(&Cell::capacitors, "Xc.C1", 0), "Xc.X1.n");
     EXPECT_EQ(b->r_node("R1", 0), "Xb.X1.n");
     EXPECT_EQ(b->r_node("R1", 1), "Xc.X1.n");
-    EXPECT_EQ(b->r_node("R2", 0), "Xb.a");
+    EXPECT_EQ(b->r_node("R2", 0), "Xc.zz");
     EXPECT_EQ(b->r_node("R2", 1), "Xd.n");
     EXPECT_EQ(b->r_node("Xe.R1", 0), "Xb.vreg");
     EXPECT_EQ(c.errors + c.warnings, 0u);
@@ -264,6 +264,45 @@ TEST(Elaborate, ANodeInAnInstance) {
     b = build(".subckt s a\nR1 a n.1 1\nR2 n.1 0 1\n.ends\nX.1 p s\nV1 X.1.n.1 0 1\n");
     EXPECT_EQ(b->nodes(), (Names{"0", "p", "X.1.n.1"}));
     EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "X.1.n.1");
+}
+
+// A port that a line names by the path of its instance is the node that the port joins, and a
+// `.global` name written so is a node of its own (kit decks `port_from_outside`,
+// `global_from_outside`).
+TEST(Elaborate, APortByItsPath) {
+    auto b = build(".global vdd\n"
+                   ".subckt leaf p q\nR1 p q 1\nR2 q vdd 1\n.ends\n"
+                   ".subckt block a b\nX1 a n leaf\nX2 0 b leaf\nR1 X1.q X2.Q 1\n.ends\n"
+                   "Xb a y block\n"
+                   "R1 xb.A Xb.X1.p 1\n"
+                   "R2 Xb.X1.q Xb.n 1\n"
+                   "R3 Xb.X2.p Xb.X2.q 1\n"
+                   "R4 Xb.vdd vdd 1\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "a", "y", "Xb.vdd", "Xb.n"}));
+    const auto both = [&](const char* r) { return b->r_node(r, 0) + " " + b->r_node(r, 1); };
+    EXPECT_EQ(both("Xb.R1"), "Xb.n y");
+    EXPECT_EQ(both("R1"), "a a");
+    EXPECT_EQ(both("R2"), "Xb.n Xb.n");
+    EXPECT_EQ(both("R3"), "0 y");
+    EXPECT_EQ(both("R4"), "Xb.vdd vdd");
+    // (two names of a node in an instance are one node of the cell)
+    EXPECT_EQ(b->circuit.cells.back().inner_nodes.size(), 1u);
+    EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
+
+    // The port of a port, in any order of the lines
+    b = build(".subckt s p q\nR1 p q 1\n.ends\n"
+              "R1 X3.p 0 1\nX3 X2.q 0 s\nX2 X1.q X1.p s\nX1 a b s\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "b", "a"}));
+    EXPECT_EQ(b->r_node("R1", 0), "a");
+    EXPECT_EQ(b->r_node("X3.R1", 0), "a");
+    EXPECT_EQ(b->r_node("X2.R1", 0), "b");
+
+    // Each is the port of the other: one node
+    b = build(".subckt s p\nR1 p 0 1\n.ends\nX1 X2.p s\nX2 X1.p s\nR1 X1.p X2.p 1\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "X2.p"}));
+    EXPECT_EQ(b->r_node("X1.R1", 0), "X2.p");
+    EXPECT_EQ(b->r_node("X2.R1", 0), "X2.p");
+    EXPECT_EQ(b->r_node("R1", 0) + b->r_node("R1", 1), "X2.pX2.p");
 }
 
 TEST(Elaborate, FindInstance) {
