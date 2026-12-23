@@ -218,7 +218,7 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
         choice.card = chosen.model;
         choice.level = chosen.level;
         selection.by = chosen.binned ? "bin" : "exact";
-        selection.has_l = selection.has_w = selection.has_nf = true;
+        selection.has_size = true;
         selection.l = chosen.l;
         selection.w = chosen.w;
         selection.nf = chosen.nf;
@@ -237,7 +237,7 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     Size size;
     SelectError unread;
     if (mos.size(*element.path.back().scope, selector.options(), size, unread)) {
-        selection.has_l = selection.has_w = selection.has_nf = true;
+        selection.has_size = true;
         selection.l = size.l;
         selection.w = size.w;
         selection.nf = std::fmax(size.nf, 1.0); // as Selection::nf

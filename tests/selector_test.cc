@@ -582,8 +582,8 @@ bool same_card(const spice::query::Session& session, const Row& row) {
     }
     if (!row.ok) return !answer.has_card && kind_of_reason(answer.unresolved) == row.kind;
     const BinChoice& choice = answer.selection;
-    return answer.has_card && lower(answer.card.name) == row.model && choice.has_l &&
-           close(choice.l, row.l) && choice.has_w && close(choice.w, row.w);
+    return answer.has_card && lower(answer.card.name) == row.model && choice.has_size &&
+           close(choice.l, row.l) && close(choice.w, row.w);
 }
 
 // Two overrides that read each other (`a='b*2' b='a*3'`): the value of

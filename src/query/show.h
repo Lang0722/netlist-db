@@ -36,6 +36,8 @@ std::string counted(std::size_t count, const char* one, const char* many);
 
 // Adds `more` after the caveats `caveats`
 void append(std::vector<std::string>& caveats, std::vector<std::string> more);
+// The same, without those that `caveats` has
+void append_new(std::vector<std::string>& caveats, const std::vector<std::string>& more);
 
 // The items, at most `max`, then ", and N more"
 std::string capped_list(const std::vector<std::string>& items, std::size_t max);

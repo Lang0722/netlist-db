@@ -383,12 +383,10 @@ struct BinChoice {
     // the MOSFET's up.
     std::string by;
     // L and W (default `.option defl`, `defw`) times `.option scale`, and NF
-    // (default 1). A value that cannot be computed has none, nor those after.
-    bool has_l = false;
+    // (default 1). None when one of the size values cannot be computed.
+    bool has_size = false;
     double l = 0;
-    bool has_w = false;
     double w = 0;
-    bool has_nf = false;
     double nf = 0;
     std::vector<BinRange> ranges; // for `by` = `bin`
     // Bins of the name that do not hold the MOSFET: at levels below the

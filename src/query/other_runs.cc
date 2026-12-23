@@ -274,10 +274,7 @@ std::vector<string> swept_caveats(const Session& session, string_view name) {
                               loc_text(session, command.file, command->name.line) + via +
                               "; this is the nominal value, the one of the deck, which is the "
                               "`.op` value";
-        for (const string& known : caveats) {
-            if (known == caveat) return;
-        }
-        caveats.push_back(caveat);
+        append_new(caveats, {caveat});
     };
     auto read = [&](const Item<Command>& command, bool) {
         const string sweeping = command_of(command.text(command->name));

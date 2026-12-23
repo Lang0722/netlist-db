@@ -484,11 +484,9 @@ TEST(ResolveModel, BinOfAMosfet) {
     const ModelParams second = model(db, "m5");
     EXPECT_EQ(second.card.name, "nch.2");
     EXPECT_EQ(second.selection.bins_passed, 1u);
-    EXPECT_TRUE(second.selection.has_l);
+    EXPECT_TRUE(second.selection.has_size);
     EXPECT_TRUE(close(second.selection.l, 2e-6));
-    EXPECT_TRUE(second.selection.has_w);
     EXPECT_TRUE(close(second.selection.w, 40e-6));
-    EXPECT_TRUE(second.selection.has_nf);
     EXPECT_EQ(second.selection.nf, 8);
     ASSERT_EQ(second.selection.ranges.size(), 2u);
     const BinRange& width = second.selection.ranges[1];
@@ -515,7 +513,7 @@ TEST(ResolveModel, MosfetWithNoCard) {
     // a size HSPICE stops at gives no L or W
     const ModelParams no_length = model(db, "m6");
     EXPECT_EQ(no_length.unresolved, "L=0: HSPICE stops at this size");
-    EXPECT_FALSE(no_length.selection.has_l);
+    EXPECT_FALSE(no_length.selection.has_size);
 }
 
 // The nearest card on the instance path is the card, and its items are

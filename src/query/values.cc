@@ -44,12 +44,6 @@ StepKind step_kind(const TraceStep& step) {
     return StepKind::Builtin;
 }
 
-void add_once(std::vector<string>& caveats, const string& caveat) {
-    if (std::find(caveats.begin(), caveats.end(), caveat) == caveats.end()) {
-        caveats.push_back(caveat);
-    }
-}
-
 // The `.temp` lines of the first run
 std::vector<const Item<Command>*> temp_lines(const Level& top) {
     std::vector<const Item<Command>*> lines;
@@ -68,7 +62,7 @@ std::vector<string> creation_order_caveats(const InstanceOrder& order, std::uint
     const std::deque<InstanceOrder::Decision>& kept = order.last_decisions();
     const std::size_t from = made >= kept.size() ? 0 : kept.size() - made;
     for (std::size_t k = from; k < kept.size(); ++k) {
-        add_once(caveats, creation_order(kept[k]));
+        append_new(caveats, {creation_order(kept[k])});
     }
     return caveats;
 }
@@ -228,14 +222,11 @@ void Values::answer(const Read& read, Resolved& out) const {
             break;
         }
     }
-    for (const string& caveat : read.by_creation_order) frame.push_back(caveat);
-
     std::vector<string> caveats;
-    for (const string& caveat : frame) add_once(caveats, caveat);
-    for (const string& caveat : out.caveats) add_once(caveats, caveat);
-    for (const std::vector<string>& of_step : own) {
-        for (const string& caveat : of_step) add_once(caveats, caveat);
-    }
+    append_new(caveats, frame);
+    append_new(caveats, read.by_creation_order);
+    append_new(caveats, out.caveats);
+    for (const std::vector<string>& of_step : own) append_new(caveats, of_step);
     out.caveats = std::move(caveats);
     out.has_value = read.result.ok;
     out.value = read.result.ok ? read.result.value : 0.0;

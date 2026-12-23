@@ -1,6 +1,7 @@
 // How the answers show what they name.
 #include "query/show.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "hier/roots.h"
@@ -87,6 +88,14 @@ std::string line_at(std::string_view text, std::size_t at) {
 
 void append(std::vector<std::string>& caveats, std::vector<std::string> more) {
     for (std::string& caveat : more) caveats.push_back(std::move(caveat));
+}
+
+void append_new(std::vector<std::string>& caveats, const std::vector<std::string>& more) {
+    for (const std::string& caveat : more) {
+        if (std::find(caveats.begin(), caveats.end(), caveat) == caveats.end()) {
+            caveats.push_back(caveat);
+        }
+    }
 }
 
 std::string capped_list(const std::vector<std::string>& items, std::size_t max) {

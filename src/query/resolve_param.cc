@@ -1,8 +1,6 @@
 // The answer `resolve_param`.
 #include "query/resolve_param.h"
 
-#include <algorithm>
-
 #include "hier/instance.h"
 #include "query/element.h"
 #include "query/other_runs.h"
@@ -117,11 +115,7 @@ bool resolve_param(const Session& session, string_view scope_path, string_view n
         const Values values(session, found);
         append(caveats, values.multiplier_caveats(level));
         answer = values.param(level, temper ? string_view("temper") : wanted);
-        for (string& caveat : answer.caveats) {
-            if (std::find(caveats.begin(), caveats.end(), caveat) == caveats.end()) {
-                caveats.push_back(std::move(caveat));
-            }
-        }
+        append_new(caveats, answer.caveats);
         answer.caveats = std::move(caveats);
         return true;
     });

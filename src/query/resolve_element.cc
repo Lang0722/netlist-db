@@ -47,7 +47,8 @@ class Items {
 
   private:
     ChainStep step(string_view name, Span text) const;
-    Resolved value(const ElementValue& value, std::size_t level) const;
+    Resolved value(const ElementValue& value) const;
+    Resolved builtin_zero(const char* name, const char* text) const;
     void rcl(Readers& readers);
     std::string word_reading() const;
     void source();
@@ -78,8 +79,22 @@ ChainStep Items::step(string_view name, Span text) const {
     return out;
 }
 
-Resolved Items::value(const ElementValue& value, std::size_t level) const {
-    return values_.value(level, value.value, Origin::Kind::Element, step(value.name, value.text));
+Resolved Items::value(const ElementValue& value) const {
+    return values_.value(level_, value.value, Origin::Kind::Element, step(value.name, value.text));
+}
+
+// A value of 0 that the line does not write
+Resolved Items::builtin_zero(const char* name, const char* text) const {
+    ChainStep builtin;
+    builtin.scope = values_.found().path;
+    builtin.name = name;
+    builtin.text = text;
+    builtin.has_value = true;
+    Resolved zero;
+    zero.name = name;
+    zero.has_value = true;
+    zero.chain.push_back(std::move(builtin));
+    return zero;
 }
 
 void Items::read(Readers& readers) {
@@ -99,7 +114,7 @@ void Items::read(Readers& readers) {
         break;
     default:
         for (const ElementValue& v : element_.values.values) {
-            answer_.params.push_back(value(v, level_));
+            answer_.params.push_back(value(v));
         }
         break;
     }
@@ -139,7 +154,7 @@ void Items::rcl(Readers& readers) {
     }
     bool has_value = false;
     for (const ElementValue& v : element_.values.values) {
-        Resolved item = value(v, level_);
+        Resolved item = value(v);
         const bool is_value = v.form == ElementValue::Form::Place && v.name == value_name();
         if (is_value && has_card) {
             string caveat = "the element has the model " + ticked(model) + " (" +
@@ -260,22 +275,14 @@ void Items::source() {
     }
     for (const ElementValue& v : written.values) {
         if (v.form == ElementValue::Form::Place && v.name == "dc") {
-            answer_.params.push_back(value(v, level_));
+            answer_.params.push_back(value(v));
         }
     }
     if (!has_dc && !function.empty()) {
         answer_.params.push_back(
             values_.at_t0(level_, line_, step(function, written.function_text)));
     } else if (!has_dc) {
-        Resolved zero;
-        zero.name = "dc";
-        zero.has_value = true;
-        ChainStep builtin;
-        builtin.scope = values_.found().path;
-        builtin.text = "0 (no DC value on the line)";
-        builtin.name = "dc";
-        builtin.has_value = true;
-        zero.chain.push_back(builtin);
+        Resolved zero = builtin_zero("dc", "0 (no DC value on the line)");
         zero.caveats.push_back("the line has no DC value and no function: its DC value is 0, as "
                                "in SPICE (not probed)");
         answer_.params.push_back(std::move(zero));
@@ -291,19 +298,11 @@ void Items::source() {
     for (const ElementValue& v : written.values) {
         const bool place = v.form == ElementValue::Form::Place;
         if ((place && v.name == "dc") || v.in_function()) continue;
-        answer_.params.push_back(value(v, level_));
+        answer_.params.push_back(value(v));
         if (place && v.name == "ac" && !has_phase) {
             // golden `src_ac_default_phase`
-            Resolved phase;
-            phase.name = "acphase";
-            phase.has_value = true;
-            ChainStep builtin;
-            builtin.scope = values_.found().path;
-            builtin.name = "acphase";
-            builtin.text = "0 (no AC phase on the line: the default)";
-            builtin.has_value = true;
-            phase.chain.push_back(builtin);
-            answer_.params.push_back(std::move(phase));
+            answer_.params.push_back(
+                builtin_zero("acphase", "0 (no AC phase on the line: the default)"));
         }
     }
 }
@@ -349,7 +348,7 @@ void Items::x_line() {
             continue;
         }
         if (m || !found.makes_instance) {
-            answer_.params.push_back(value(v, level_));
+            answer_.params.push_back(value(v));
             continue;
         }
         Origin winner;
@@ -364,17 +363,12 @@ void Items::x_line() {
             answer_.params.push_back(std::move(used));
             continue;
         }
-        Resolved item = v.value.is_number ? value(v, level_)
+        Resolved item = v.value.is_number ? value(v)
                                           : values_.value(level_ + 1, v.value,
                                                           Origin::Kind::Override, own);
         if (!used.chain.empty()) {
             item.caveats.push_back(shadowed(used, v.name, values_.scope(level_ + 1)));
-            for (const string& caveat : used.caveats) {
-                if (std::find(item.caveats.begin(), item.caveats.end(), caveat) ==
-                    item.caveats.end()) {
-                    item.caveats.push_back(caveat);
-                }
-            }
+            append_new(item.caveats, used.caveats);
         }
         answer_.params.push_back(std::move(item));
     }

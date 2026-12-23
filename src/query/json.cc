@@ -340,9 +340,9 @@ static void write(JsonWriter& out, const BinRange& range) {
 static void write(JsonWriter& out, const BinChoice& choice) {
     out.begin_object();
     out.string("by", choice.by);
-    real(out, "l", choice.has_l, choice.l);
-    real(out, "w", choice.has_w, choice.w);
-    real(out, "nf", choice.has_nf, choice.nf);
+    real(out, "l", choice.has_size, choice.l);
+    real(out, "w", choice.has_size, choice.w);
+    real(out, "nf", choice.has_size, choice.nf);
     field(out, "ranges", choice.ranges);
     out.number("bins_passed", choice.bins_passed);
     out.end_object();

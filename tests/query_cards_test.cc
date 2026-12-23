@@ -110,9 +110,9 @@ TEST(Cards, MacroModelPerInstanceAndCorner) {
     const BinChoice& sel = m.selection;
     EXPECT_EQ(sel.by, "bin");
     EXPECT_EQ(sel.bins_passed, 0u);
-    EXPECT_EQ(opt(sel.has_l, sel.l), 60e-9);
-    EXPECT_EQ(opt(sel.has_w, sel.w), 2e-6);
-    EXPECT_EQ(opt(sel.has_nf, sel.nf), 2.0);
+    EXPECT_EQ(opt(sel.has_size, sel.l), 60e-9);
+    EXPECT_EQ(opt(sel.has_size, sel.w), 2e-6);
+    EXPECT_EQ(opt(sel.has_size, sel.nf), 2.0);
     std::vector<std::tuple<string, double, double, double>> ranges;
     for (const BinRange& r : sel.ranges)
         ranges.emplace_back(r.name, r.value, r.min, r.max);
