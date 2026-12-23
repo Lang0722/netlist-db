@@ -376,17 +376,19 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
 R	r1	1 0	-	2e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r1: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_sub/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.rc	1 0	-	2e0	m=1e0	
 R	x1.rc	1 0	-	3e0	m=1e0	
-errors	0
+error: x1.rc: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_unused/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
@@ -401,9 +403,11 @@ R	r4	1 0	-	4e3	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.rc	1 0	-	1e3	m=-5e-1	 m=-5e-1
 R	x1.rd	1 0	-	3e3	m=1e0	
-errors	0
+error: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: x1.rc: m=-0.5 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r3	1 0	-	2e3	m=0e0	 m=0e0
@@ -411,9 +415,11 @@ R	r4	1 0	-	4e3	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.rc	1 0	-	1e3	m=0e0	 m=0e0
 R	x1.rd	1 0	-	3e3	m=1e0	
-errors	0
+error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: x1.rc: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero_unused/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
@@ -1062,9 +1068,11 @@ R	x1.rq2	x1.n2 t1	-	1e0	m=1e0
 R	x1.xq.rc	1 x1.n1	-	2e0	m=1e0	
 R	x1.xq.rc	1 x1.n2	-	3e0	m=1e0	
 R	x1.rc	1 t2	-	3e0	m=1e0	
-errors	0
+error: x1: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_sub/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
@@ -1073,9 +1081,10 @@ R	x1.rq	x1.n1 t1	-	1e0	m=1e0
 R	x1.rq2	x1.n2 t1	-	1e0	m=1e0	
 R	x1.xq.rc	1 x1.n1	-	2e0	m=1e0	
 R	x1.xq.rc	1 x1.n2	-	3e0	m=1e0	
-errors	0
+error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_unused/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
@@ -1150,9 +1159,10 @@ V	v1	1 0	-	dc=1e0	m=1e0
 V	v2	2 0	-	dc=2e0	m=1e0	
 R	x1.rc	1 0	-	1e3	m=-1e0	
 R	x2.rc	2 0	-	1e3	m=1e0	
-errors	0
+error: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_m_zero/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r3	2 0	-	2e3	m=0e0	 m=0e0
@@ -1161,9 +1171,11 @@ V	v1	1 0	-	dc=1e0	m=1e0
 V	v2	2 0	-	dc=2e0	m=1e0	
 R	x1.rc	1 0	-	1e3	m=0e0	
 R	x2.rc	2 0	-	1e3	m=1e0	
-errors	0
+error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: x1: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_model_callee/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
@@ -1690,9 +1702,10 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.xq.r2	1 0	-	1e3	m=0e0	
-errors	0
+error: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/macro_eom/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
@@ -5076,10 +5089,11 @@ warning: T1: an element of this letter is kept as written: it joins no node
 error: F1: no voltage source `Vmissing` at its level
 error: K1: no inductor `Lx` at its level
 error: K1: no inductor `Ly` at its level
+error: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
 error: X2.R1: value: undefined parameter `unknown_param`
 error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
-errors	16
+errors	17
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -5319,7 +5333,8 @@ error: M25: M=-1: HSPICE stops at this size
 error: M28: L: expected a value at offset 3 in `lg*`
 error: M29: L: undefined parameter `nowhere`
 error: M30: W: unknown function `f`
-errors	8
+error: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
+errors	9
 warnings	0
 <exit code 1>
 === tests/decks/options.sp

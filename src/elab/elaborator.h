@@ -79,6 +79,7 @@ class Elaborator : public CellWalk {
     // What the F, H and K lines name, when the level ends: a line can name a
     // source that comes later.
     void bind_names(Cell& cell);
+    void check_lines(const Cell& cell);
 
     Circuit& circuit_;
     std::vector<Frame> frames_; // of the levels being read, the root first

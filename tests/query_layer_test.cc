@@ -68,17 +68,18 @@ TEST(DuplicateNames, BranchesOfOneBlockExcludeEachOther) {
 }
 
 // golden `elem_m_zero`, `hier_m_zero`: a number of zero or less, also in
-// quotes with a sign; an expression is not computed
+// quotes with a sign, on each kind of line (only R and X lines were probed); an
+// expression is not computed
 TEST(Multiplier, NumberOfZeroOrLess) {
     auto b = build(".subckt c a\nr1 a 0 1\n.ends\n"
                    "x1 1 c m=0\nx2 1 c m='-1'\nr2 1 0 1 m=+0\nr3 1 0 1 m='1-1'\nr4 1 0 1 m=2\n"
-                   "v1 1 0 1 m=0\n");
+                   "v1 1 0 1 m=0\nw1 1 0 2 0 n=1 m=0\n");
     std::vector<std::string> written;
     for (const ElementLine& line : b->netlist.top.elements) {
         std::string m;
         if (m_not_positive(line, m)) written.push_back(std::string(line.name()) + "=" + m);
     }
-    EXPECT_EQ(written, (std::vector<std::string>{"x1=0", "x2=-1", "r2=+0"}));
+    EXPECT_EQ(written, (std::vector<std::string>{"x1=0", "x2=-1", "r2=+0", "v1=0", "w1=0"}));
 }
 
 // Of an `m=` written twice the last counts, as in the flat circuit and as

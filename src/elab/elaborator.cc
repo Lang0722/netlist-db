@@ -4,6 +4,7 @@
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 #include "text/digest.h"
+#include "text/name_set.h"
 #include "text/number_text.h"
 
 namespace spice {
@@ -183,6 +184,7 @@ void Elaborator::leave() {
     Cell& cell = frame.cell;
     bind_names(cell);
     if (new_cell(contents(cell, frame.problems))) {
+        check_lines(cell);
         cell.all_nodes = cell.nodes.size();
         for (Call& call : cell.calls) {
             call.first_node = cell.all_nodes;
@@ -340,6 +342,28 @@ void Elaborator::bind_names(Cell& cell) {
             device.l2 = place(inductors, *device.line, written.l2, "inductor");
         }
     }
+}
+
+// HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
+// `m_expr_zero`) and a name that an earlier line of the level has
+// (`elem_dup_name`, `hier_dup_instance`), where an instance reads them.
+void Elaborator::check_lines(const Cell& cell) {
+    NameSet names;
+    auto check = [&](const ElementLine& line, double m) {
+        if (!(m > 0)) {
+            error(line, "m=" + short_number(m) +
+                            " is a multiplier of zero or less, which HSPICE rejects");
+        }
+        const std::size_t known = names.size();
+        names.add(line.name());
+        if (names.size() == known) {
+            error(line, "it has the name of an earlier line of its level: HSPICE rejects the deck");
+        }
+    };
+    cell.for_each_list([&](const auto& list) {
+        for (const auto& device : list) check(*device.line, device.m);
+    });
+    for (const Call& call : cell.calls) check(*call.line, call.m);
 }
 
 // ---------------------------------------------------------------- problems

@@ -777,9 +777,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r1: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_sub/deck.sp
 cells	2
 instances	2
@@ -798,9 +799,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x1.rc: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_unused/deck.sp
 cells	2
 instances	2
@@ -840,9 +842,11 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: x1.rc: m=-0.5 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero/deck.sp
 cells	2
 instances	2
@@ -861,9 +865,11 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: x1.rc: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero_unused/deck.sp
 cells	2
 instances	2
@@ -1894,9 +1900,11 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x1: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_sub/deck.sp
 cells	4
 instances	4
@@ -1915,9 +1923,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_unused/deck.sp
 cells	2
 instances	2
@@ -1999,9 +2008,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_m_zero/deck.sp
 cells	2
 instances	3
@@ -2020,9 +2030,11 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: x1: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_model_callee/deck.sp
 cells	1
 instances	1
@@ -3038,9 +3050,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/macro_eom/deck.sp
 cells	3
 instances	3
@@ -9711,10 +9724,11 @@ warning: T1: an element of this letter is kept as written: it joins no node
 error: F1: no voltage source `Vmissing` at its level
 error: K1: no inductor `Lx` at its level
 error: K1: no inductor `Ly` at its level
+error: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
 error: X2.R1: value: undefined parameter `unknown_param`
 error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
-errors	16
+errors	17
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -9967,7 +9981,8 @@ error: M25: M=-1: HSPICE stops at this size
 error: M28: L: expected a value at offset 3 in `lg*`
 error: M29: L: undefined parameter `nowhere`
 error: M30: W: unknown function `f`
-errors	8
+error: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
+errors	9
 warnings	0
 <exit code 1>
 === tests/decks/options.sp

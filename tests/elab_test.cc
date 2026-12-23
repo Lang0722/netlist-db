@@ -460,6 +460,27 @@ TEST(Elaborate, AProblemOfManyInstances) {
     EXPECT_EQ(c.count(&Cell::resistors), 1502u);
 }
 
+// HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
+// `m_expr_zero`) and a name that two lines of a level have (`elem_dup_name`,
+// `hier_dup_instance`), but only where an instance reads them
+// (`elem_m_zero_unused`, `elem_dup_name_unused`).
+TEST(Elaborate, LinesThatHspiceRejects) {
+    auto b = build(".param z=0\n"
+                   ".subckt unused a b\nr1 a b 1 m=0\nr1 a b 1\n.ends\n"
+                   ".subckt s a b\nr1 a b 1\nR1 a b 2\nc1 a b 1p m=-1\n.ends\n"
+                   "x1 1 0 s\nx2 1 0 s m=z\nX2 1 0 s\n"
+                   ".if (z)\nr5 1 0 1\n.else\nr5 1 0 2\n.endif\n");
+    const Circuit& c = b->circuit;
+    EXPECT_TRUE(b->has_problem("x2", "m=0 is a multiplier of zero or less"));
+    EXPECT_TRUE(b->has_problem("X2", "has the name of an earlier line"));
+    EXPECT_TRUE(b->has_problem("x1.R1", "has the name of an earlier line"));
+    EXPECT_TRUE(b->has_problem("x1.c1", "m=-1 is a multiplier of zero or less"));
+    EXPECT_EQ(c.problems.size(), 4u);
+    EXPECT_EQ(c.errors, 2u + 3 * 2u);
+    // the devices stay
+    EXPECT_EQ(c.count(&Cell::resistors), 3 * 2u + 1);
+}
+
 // A parameter of a model card that cannot be computed is one problem, however
 // many devices use the card.
 TEST(Elaborate, AProblemOfACard) {

@@ -16,12 +16,15 @@ const std::vector<KeyValue>* params_of(const ElementLine& line) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor: return &line.passive().params;
+    case RecordKind::VoltageSource:
+    case RecordKind::CurrentSource: return &line.source().params;
     case RecordKind::Mosfet: return &line.mosfet().params;
     case RecordKind::Bjt: return &line.bjt().params;
     case RecordKind::Diode: return &line.diode().params;
     case RecordKind::SubcktCall: return &line.subckt_call().params;
     case RecordKind::ControlledSource: return &line.controlled_source().params;
     case RecordKind::MutualInductor: return &line.mutual_inductor().params;
+    case RecordKind::OtherElement: return &line.other_element().params;
     default: return nullptr;
     }
 }

@@ -10,9 +10,9 @@
 
 namespace spice::query {
 
-// True when the last `m=` of `line` (not a V, I or unparsed line) is a number
-// of zero or less, also in quotes and with a sign; `written` gets it as
-// written. An expression is not computed.
+// True when the last `m=` of `line` is a number of zero or less, also in quotes
+// and with a sign; `written` gets it as written. An expression is not computed
+// here: the elaboration checks the value of each `m` (src/elab/elaborator.cc).
 bool m_not_positive(const ElementLine& line, std::string& written);
 
 // The last `m=` of an X line, when it is an expression and not a number
