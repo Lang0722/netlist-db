@@ -116,10 +116,10 @@ TEST(Netlist, AlterInAnIncludedFileStartsARun) {
     EXPECT_EQ(element_names(n.alters[0]), (Names{"R3", "R4"}));
 }
 
-// The lines after it in the file are not read, with an error at the line
+// The lines after it in the file are not read, with one error at the line
 TEST(Netlist, AlterInAFileReadIntoASubcktBody) {
     auto b = build(".subckt holder a b\n.inc 'alt.sp'\nr9 a b 9\n.ends\n",
-                   {{"alt.sp", "r1 a b 1\n.alter\nr2 a b 2\n"}});
+                   {{"alt.sp", "r1 a b 1\n.alter\nr2 a b 2\n.alter\n"}});
     const Netlist& n = b->netlist;
     EXPECT_TRUE(n.alters.empty());
     ASSERT_EQ(n.top.subckts.size(), 1u);
