@@ -5277,7 +5277,7 @@ black boxes	0
 models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: `2k` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -9899,10 +9899,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 cells	1
 instances	1
@@ -9922,10 +9921,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_four_numbers/deck.sp
 cells	1
 instances	1
@@ -9945,10 +9943,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_model_dash/deck.sp
 cells	1
 instances	1
@@ -9965,14 +9962,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: c1: value: undefined parameter `cmod`
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_model_numbers/deck.sp
 cells	1
 instances	1
@@ -9992,10 +9987,9 @@ black boxes	0
 models	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_scale_tc/deck.sp
 cells	1
 instances	1
@@ -10018,6 +10012,28 @@ nominal temperature	5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/c_six_numbers/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/c_tc_expression/deck.sp
 cells	1
 instances	1
@@ -10037,10 +10053,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_third_number/deck.sp
 cells	1
 instances	1
@@ -10060,10 +10075,31 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/c_unit_tc/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
 cells	2
 instances	2
@@ -11948,10 +11984,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_five_numbers/deck.sp
 cells	1
 instances	1
@@ -11971,10 +12006,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_four_numbers/deck.sp
 cells	1
 instances	1
@@ -11994,10 +12028,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 cells	1
 instances	1
@@ -12017,11 +12050,32 @@ black boxes	0
 models	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
 error: l1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
-errors	2
+errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/l_name_name/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/l_third_number/deck.sp
 cells	1
 instances	1
@@ -12041,10 +12095,31 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/l_unit_tc/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
 cells	1
 instances	1
@@ -13402,6 +13477,72 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_card_name_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_card_value_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digit_card/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_digit_word/deck.sp
 cells	1
 instances	1
@@ -13421,10 +13562,31 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_expression_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_five_numbers/deck.sp
 cells	1
 instances	1
@@ -13444,10 +13606,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_four_numbers/deck.sp
 cells	1
 instances	1
@@ -13467,7 +13628,97 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_key_then_word/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/r_minus_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_minus_number/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_minus_space/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+error: r1: tc1: expected a value at offset 1 in `-`
 errors	1
 warnings	0
 <exit code 1>
@@ -13490,10 +13741,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_amp/deck.sp
 cells	1
 instances	1
@@ -13513,8 +13763,8 @@ black boxes	0
 models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: value: the value has text after it that does not read, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -13537,11 +13787,9 @@ black boxes	0
 models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_bang/deck.sp
 cells	1
 instances	1
@@ -13561,8 +13809,8 @@ black boxes	0
 models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: value: the value has text after it that does not read, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -13582,14 +13830,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_dash_alone/deck.sp
 cells	1
 instances	1
@@ -13606,13 +13852,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `rmod`
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_hash/deck.sp
 cells	1
 instances	1
@@ -13632,11 +13877,9 @@ black boxes	0
 models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_numbers/deck.sp
 cells	1
 instances	1
@@ -13656,10 +13899,9 @@ black boxes	0
 models	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_or_expression/deck.sp
 cells	1
 instances	1
@@ -13676,13 +13918,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp
 cells	1
 instances	1
@@ -13699,7 +13940,7 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -13721,13 +13962,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `rmod`
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_slash/deck.sp
 cells	1
 instances	1
@@ -13744,14 +13984,12 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_star/deck.sp
 cells	1
 instances	1
@@ -13768,14 +14006,56 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_name_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
 cells	1
 instances	1
@@ -13795,7 +14075,29 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_undefined/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -13840,10 +14142,31 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_seven_numbers/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_tc_expression/deck.sp
 cells	1
 instances	1
@@ -13863,10 +14186,9 @@ black boxes	0
 models	0
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_tc_keyword/deck.sp
 cells	1
 instances	1
@@ -13911,6 +14233,96 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_unit_key/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_unit_tc/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_unit_three/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_word_key_word/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	1.25e2
+nominal temperature	2.5e1
+error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp
 cells	2
 instances	2

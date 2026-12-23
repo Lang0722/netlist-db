@@ -275,8 +275,7 @@ TEST(GoldenCaveats, MExpressionOnPath) {
 
 // The parameter forms that HSPICE was not run on (golden/NOTES.md, "Choices
 // not probed"): a function that calls itself, a statistical function in an
-// `X` line override, a `.model` card in a subckt, a third number after a
-// name value, several temperatures.
+// `X` line override, a `.model` card in a subckt, several temperatures.
 TEST(GoldenCaveats, UnprobedChoices) {
     TempFolder folder;
     Net net = load_text(folder, "unprobed",
@@ -285,7 +284,7 @@ TEST(GoldenCaveats, UnprobedChoices) {
                         ".subckt s a b w=1\n.model rm r\nr1 a b rm\nr2 a b 'w*2'\n.ends\n"
                         "x1 1 0 s w='agauss(1,0.1,3)'\nx2 1 0 s w=3\nrf 1 0 'f(3)'\nr9 1 0 rm "
                         "0.004\n"
-                        "r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.end\n");
+                        "rt 1 0 'temper'\n.end\n");
     // a function that calls itself with other arguments has the value of its
     // calls when they end (the engine: only calls nested more than
     // kMaxCallDepth deep have no value)
@@ -302,11 +301,6 @@ TEST(GoldenCaveats, UnprobedChoices) {
     EXPECT_EQ(ep.model, "rm");
     EXPECT_TRUE(any_holds(ep.caveats, "no `.model rm` card is visible")) << joined(ep.caveats);
     EXPECT_EQ(value_of(param(ep, "r")), 0.004);
-    ep = net.resolve_element("r8").get();
-    EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
-    EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);
-    EXPECT_EQ(value_of(param(ep, "tc2")), 1e-5);
-    EXPECT_TRUE(caveats_hold(param(ep, "r"), "no place")) << joined(param(ep, "r").caveats);
     r = param_of(net, "rt", "r");
     EXPECT_EQ(value_of(r), 30.0);
     EXPECT_TRUE(caveats_hold(r, "more than one temperature")) << joined(r.caveats);

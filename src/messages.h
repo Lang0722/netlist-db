@@ -19,7 +19,6 @@ struct Names {
     std::size_t count;
     std::string_view text;
 };
-constexpr Names kRclNames = {2, "tc1 tc2"};
 constexpr Names kBjtNames = {1, "area"};
 constexpr Names kDiodeNames = {2, "area pj"};
 
@@ -69,15 +68,8 @@ Diagnostic no_subckt_name();
 // `after`: `its model name` or `its value`
 Diagnostic too_many_values(std::string_view element, std::size_t found, Names names,
                            std::string_view after);
-Diagnostic value_then_model(std::string_view element, std::string_view model);
-Diagnostic bad_positional(std::string_view element, std::string_view token, Names names);
 // `or_number`: the place can also hold a number
 Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number);
-// Right after the value of an R, C or L line, with no model name before.
-// `model_first`: the line is "model, then value" only (R and C)
-Diagnostic digit_after_value(std::string_view element, std::string_view name, bool model_first);
-Diagnostic not_model_name(std::string_view element, std::string_view token, bool model_first,
-                          bool digit_first);
 Diagnostic bad_source(std::string_view element, std::string_view what);
 // `key`: `r`, `c` or `l`
 Diagnostic no_value(std::string_view element, std::string_view key);

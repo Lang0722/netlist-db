@@ -71,11 +71,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::NoModel: return "no_model";
     case DiagnosticKind::NoSubcktName: return "no_subckt_name";
     case DiagnosticKind::TooManyValues: return "too_many_values";
-    case DiagnosticKind::ValueThenModel: return "value_then_model";
-    case DiagnosticKind::BadPositional: return "bad_positional";
-    case DiagnosticKind::DigitFirstModel:
-    case DiagnosticKind::NotModelNameDigit: return "digit_first_model";
-    case DiagnosticKind::NotModelName: return "bad_model_name";
+    case DiagnosticKind::DigitFirstModel: return "digit_first_model";
     case DiagnosticKind::BadSource: return "bad_source";
     case DiagnosticKind::NoValue: return "no_value";
     case DiagnosticKind::BadValue: return "bad_value";
@@ -317,57 +313,12 @@ Diagnostic too_many_values(string_view element, std::size_t found, Names names,
                       names.count == 1 ? "is" : "are", " read (", names.text, ")"}));
 }
 
-Diagnostic value_then_model(string_view element, string_view model) {
-    return make(DiagnosticKind::ValueThenModel,
-                join({element, " line has a value and then a model name (`", model,
-                      "`): HSPICE reads the value as a third node and rejects the line. Write the "
-                      "model name first"}));
-}
-
-Diagnostic bad_positional(string_view element, string_view token, Names names) {
-    return make(DiagnosticKind::BadPositional,
-                join({element, " line has `", token,
-                      "` after its value, where only numbers or quoted expressions (",
-                      names.text, ") and `key=value` parameters may follow"}));
-}
-
 Diagnostic digit_first_model(string_view element, string_view name, bool or_number) {
     return make(DiagnosticKind::DigitFirstModel,
                 join({element, " line has `", name,
                       "` in the place of its model name: HSPICE rejects a model name that starts "
                       "with a digit",
                       or_number ? kNumberNote : ""}));
-}
-
-Diagnostic digit_after_value(string_view element, string_view name, bool model_first) {
-    string_view why =
-        model_first
-            ? "R and C take \"model, then value\", so it is not a model name. Right after a value "
-              "with no model name before it, the place of `tc1`, a number has no letters after "
-              "its scale (`2u`, not `2umos`). After a model name and a value, the letters after "
-              "a number are ignored"
-            : "L takes \"value, then model\" there, and HSPICE rejects a model name that starts "
-              "with a digit";
-    return make(DiagnosticKind::DigitFirstModel,
-                join({element, " line has `", name,
-                      "` right after its value, with no model name before it: ", why,
-                      model_first ? "" : kNumberNote}));
-}
-
-Diagnostic not_model_name(string_view element, string_view token, bool model_first,
-                          bool digit_first) {
-    return make(
-        digit_first ? DiagnosticKind::NotModelNameDigit : DiagnosticKind::NotModelName,
-        join({element, " line has `", token, "` before its value: ",
-              model_first ? "R and C take \"model, then value\""
-                          : "L takes \"model, then value\" or \"value, then model\"",
-              ", so `", token, "` is in the place of a model name, ",
-              digit_first
-                  ? "and HSPICE rejects a model name that starts with a digit. If it is the "
-                    "value, write it as one number with no letters after its scale (`10p`, not "
-                    "`10pF`)"
-                  : "but a model name has only letters, digits, `_`, `.` and `:`. If it is the "
-                    "value, write it in quotes (`'...'`)"}));
 }
 
 Diagnostic bad_source(string_view element, string_view what) {

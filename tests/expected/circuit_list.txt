@@ -2681,7 +2681,7 @@ kind	path	nodes	model	values	m	parameters
 R	R1	1 0	rmod#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 model	rmod#0	r	
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: `2k` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -4636,52 +4636,55 @@ kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
-C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	c1	a 0	-	1e-12	m=7e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0 m=7e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_four_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
-C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_model_dash/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
-C	c1	a 0	-	-	m=1e0	 tc1=2e-12
+C	c1	a 0	cmod-1#0	2e-12	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: c1: value: undefined parameter `cmod`
-errors	2
+model	cmod-1#0	c	 cox=1e-3
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_model_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
-C	c1	a 0	cmod#0	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	c1	a 0	cmod#0	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 model	cmod#0	c	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_scale_tc/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 scale=2e0 dtemp=2e1
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/c_six_numbers/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+C	c1	a 0	-	1e-12	m=2e0	 tc1=0e0 tc2=0e0 scale=3e0 ic=0e0 m=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -4691,19 +4694,25 @@ kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/c_third_number/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
-C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	c1	a 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/c_unit_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+C	c1	a 0	-	1e-11	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -5454,48 +5463,59 @@ kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_five_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
-L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_four_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
-L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
-L	l1	b 0	lmod#0	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	l1	b 0	lmod#0	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0 ic=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 model	lmod#0	l	
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
 error: l1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
-errors	2
-warnings	0
-<exit code 1>
-=== scripts/hspice_kit/choices/l_third_number/deck.sp
-kind	path	nodes	model	values	m	parameters
-R	r1	a b	-	1e3	m=1e0	
-L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
-V	v1	a 0	-	dc=1e0	m=1e0	
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/l_name_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+L	l1	b 0	-	2e-9	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/l_third_number/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/l_unit_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+L	l1	b 0	-	1e-9	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	
@@ -6002,27 +6022,85 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 td=1e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_card_name_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_card_value_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digit_card/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e0	m=1e0	 tc1=1e3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_digit_word/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_expression_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_five_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r1	a 0	-	2e3	m=2e0	 tc1=4e-3 tc2=1e-5 scale=3e0 m=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_four_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r1	a 0	-	2e3	m=2e0	 tc1=4e-3 tc2=1e-5 scale=3e0 m=2e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_key_then_word/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/r_minus_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=-1e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_minus_number/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=-1e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_minus_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc2=1e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: tc1: expected a value at offset 1 in `-`
 errors	1
 warnings	0
 <exit code 1>
@@ -6030,122 +6108,136 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_amp/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	rmod#0	-	m=1e0	
+R	r1	a 0	rmod&1#0	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-model	rmod#0	-	
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
+model	rmod&1#0	r	 rsh=1e2
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: value: the value has text after it that does not read, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/r_model_at/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	rmod#0	-	m=1e0	
+R	r1	a 0	rmod@1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-model	rmod#0	-	
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+model	rmod@1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_bang/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	rmod#0	-	m=1e0	
+R	r1	a 0	rmod!1#0	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-model	rmod#0	-	
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
+model	rmod!1#0	r	 rsh=1e2
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: value: the value has text after it that does not read, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/r_model_dash/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	-	m=1e0	 tc1=2e3
+R	r1	a 0	rmod-1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+model	rmod-1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_dash_alone/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	-	m=1e0	 l=1e-5 w=1e-6
+R	r1	a 0	rmod-1#0	-	m=1e0	 l=1e-5 w=1e-6
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: value: undefined parameter `rmod`
-errors	1
+model	rmod-1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_hash/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	rmod#0	-	m=1e0	
+R	r1	a 0	rmod#1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-model	rmod#0	-	
-error: r1: no R card `rmod`, nor a parameter of this name, on the instance path of the line
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+model	rmod#1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	rmod#0	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r1	a 0	rmod#0	2e3	m=2e0	 tc1=4e-3 tc2=1e-5 scale=3e0 m=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 model	rmod#0	r	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_or_expression/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	1e3	m=1e0	 tc1=2e3
+R	r1	a 0	k-1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+model	k-1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	1e3	m=1e0	 l=1e-5 w=1e-6
+R	r1	a 0	k-1#0	-	m=1e0	 l=1e-5 w=1e-6
 V	v1	a 0	-	dc=1e0	m=1e0	
+model	k-1#0	r	 rsh=3e2
 errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/r_model_plus/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	-	m=1e0	 l=1e-5 w=1e-6
+R	r1	a 0	rmod+1#0	-	m=1e0	 l=1e-5 w=1e-6
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: value: undefined parameter `rmod`
-errors	1
+model	rmod+1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_slash/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	-	m=1e0	 tc1=2e3
+R	r1	a 0	rmod/1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+model	rmod/1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_model_star/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	-	m=1e0	 tc1=2e3
+R	r1	a 0	rmod*1#0	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: undefined parameter `rmod`
-errors	2
+model	rmod*1#0	r	 rsh=1e2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_name_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_undefined/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	nosuch#0	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	nosuch#0	-	
+error: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -6159,20 +6251,25 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/r_scale_twice/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	 tc1=0e0 tc2=0e0 scale=5e0
+R	r1	a 0	-	2e3	m=1e0	 tc1=0e0 tc2=0e0 scale=3e0 scale=5e0
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
+=== scripts/hspice_kit/choices/r_seven_numbers/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=2e0	 tc1=0e0 tc2=0e0 scale=3e0 m=2e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_tc_expression/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	 tc1=4e-3
 V	v1	a 0	-	dc=1e0	m=1e0	
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/r_tc_keyword/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5 tc1=7e-3
@@ -6182,11 +6279,41 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/r_third_number/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_unit_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_unit_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_unit_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=4e-3 tc2=1e-5 scale=2e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_word_key_word/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	

@@ -176,10 +176,10 @@ TEST(GoldenRcl, RclTwoTokens) {
                         "r1 1 0 rval 0.004\nr2 1 0 rmod 5k\nr3 1 0 rmod\nr4 1 0 rval 0.004 1e-5\n"
                         "r5 1 0 rval 0.004 tc1=1e-3\nr6 1 0 nomodel r=3k\nr7 1 0 rval\nr8 1 0 "
                         "rval r=3k\n"
-                        "r9 1 0 rval 0.004 1e-5 3e-6 tc2=2e-5 r=3k\nl5 1 6 lval lmod2 0.004 "
+                        "r9 1 0 rval 0.004 1e-5 3 tc2=2e-5 r=3k\nl5 1 6 lval lmod2 0.004 "
                         "l=5n\nl6 1 7 1n lmod l=5n\n"
                         "l1 1 2 lval lmod\nl2 1 3 1n lmod\nl3 1 4 lval 0.004\nl4 1 5 lmod 2n\n"
-                        "c1 1 0 rval 0.004\n.end\n");
+                        "c1 1 0 rval 0.004\nr10 1 0 rval 0.004 1e-5 3 2 7\n.end\n");
     ElementParams ep = net.resolve_element("r1").get();
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
     EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);
@@ -208,15 +208,24 @@ TEST(GoldenRcl, RclTwoTokens) {
     ep = net.resolve_element("r8").get();
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
     EXPECT_TRUE(caveats_hold(param(ep, "r"), "`r=3k`"));
-    // the numbers after the name are TC1, TC2 (golden `rcl_tc_kw_after`), a
-    // keyword wins over the number in its place, a third has no place
+    // the numbers after the name are TC1, TC2 (golden `rcl_tc_kw_after`) and
+    // the scale (kit `r_third_number`), a keyword wins over the number in its
+    // place
     ep = net.resolve_element("r9").get();
     const Resolved r = param(ep, "r");
-    EXPECT_EQ(value_of(r), 2000.0);
-    EXPECT_TRUE(caveats_hold(r, "`3e-6`") && caveats_hold(r, "TC1 and TC2")) << joined(r.caveats);
+    EXPECT_EQ(value_of(r), 6000.0);
+    EXPECT_TRUE(caveats_hold(r, "Then `3` is `scale`") && caveats_hold(r, "TC1 and TC2"))
+        << joined(r.caveats);
     EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);
     EXPECT_EQ(value_of(param(ep, "tc2")), 2e-5);
-    EXPECT_EQ(ep.params.size(), 3u) << joined(names_of(ep.params));
+    EXPECT_EQ(value_of(param(ep, "scale")), 3.0);
+    EXPECT_EQ(ep.params.size(), 4u) << joined(names_of(ep.params));
+    // four numbers have a place on an R line (kit `r_five_numbers`)
+    ep = net.resolve_element("r10").get();
+    EXPECT_EQ(value_of(param(ep, "m")), 2.0);
+    EXPECT_EQ(ep.params.size(), 5u) << joined(names_of(ep.params));
+    EXPECT_TRUE(caveats_hold(param(ep, "r"), "does not use `7`"))
+        << joined(param(ep, "r").caveats);
     // L: a name, then a model name, then TC1, then `l=` (not probed); a
     // number before the model is replaced by `l=` (golden `elem_dup_kw`)
     ep = net.resolve_element("l5").get();

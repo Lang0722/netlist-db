@@ -38,11 +38,11 @@ bool reads_name(string_view text, string_view name) {
     return parse_expr(text, tree, error) && reads_name(tree, ascii_lower(name));
 }
 
-// The value of an R, C or L line, not a TC or another key
-bool is_rcl_value(RecordKind kind, string_view name) {
-    return (kind == RecordKind::Resistor && equals_ignore_case(name, "r")) ||
-           (kind == RecordKind::Capacitor && equals_ignore_case(name, "c")) ||
-           (kind == RecordKind::Inductor && equals_ignore_case(name, "l"));
+// The value of an R, C or L line or a number after it, not that of a key
+bool is_rcl_word(RecordKind kind, const ElementValue& value) {
+    return (kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
+            kind == RecordKind::Inductor) &&
+           value.form == ElementValue::Form::Place;
 }
 
 } // namespace
@@ -88,7 +88,7 @@ void ValueChecks::element(const ElementLine& line, const InstancePath& path,
         bool statistical = error.kind == EvalError::Kind::Statistical;
         // A card of another type is not a parameter that is missing
         bool undefined =
-            is_rcl_value(line.kind(), value.name) && error.kind == EvalError::Kind::Undefined &&
+            is_rcl_word(line.kind(), value) && error.kind == EvalError::Kind::Undefined &&
             reads_name(value.value.expr, error.name) &&
             cards_.line_card(path, line.kind(), error.name).status == LineCard::Status::NoCard;
         if (!statistical && !undefined) continue;

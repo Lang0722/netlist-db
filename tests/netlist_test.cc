@@ -111,8 +111,8 @@ TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
     const Row rows[] = {
         {"R1 a b", "a b"},
         {"R1 a b 'x m=2", "a b"},
-        {"R1 a b 1k foo", "a b"},
-        {"C1 a b 1p 2p 3p 4p", "a b"},
+        {"R1 a b 1k m=2 foo", "a b"},
+        {"C1 a b 1p ic=1 2p", "a b"},
         {"L1 a b l=1n 'x", "a b"},
         {"V1 a 0 dc 'v", "a 0"},
         {"V1 a 0 pulse(0 1 1n", "a 0"},

@@ -79,16 +79,8 @@ KNOWN_BY_REASON = {
         ac_points_zero ac_start_zero dc_data_unknown dc_dec_zero dc_lin_zero dc_three
         dc_zero_step op_word tran_four_equal tran_four_start tran_pair_back tran_start_large
         tran_step_large tran_step_zero tran_sweep_no_word tran_uic_first""",
-    "after the value of an R, C or L line come TC1, TC2 and the scale, then M (R) or IC and M "
-    "(C) or IC (L), each a number or an expression": """
-        c_digit_word c_five_numbers c_four_numbers c_model_numbers c_tc_expression c_third_number
-        l_digit_word l_five_numbers l_four_numbers l_third_number r_digit_word r_five_numbers
-        r_four_numbers r_minus_tc r_model_numbers r_number_third r_scale_twice r_tc_expression
-        r_third_number""",
-    "a word that is the name of a card is that model, whatever its characters are": """
-        c_model_dash r_model_amp r_model_at r_model_bang r_model_dash r_model_dash_alone
-        r_model_hash r_model_or_expression r_model_or_expression_alone r_model_plus
-        r_model_slash r_model_star""",
+    "a card name with `&` or `!`: these are operators of a condition too, and the parser rejects a "
+    "condition with no quotes before the cards are known": "r_model_amp r_model_bang",
     "an F or an H line in a body can name a V source of a caller, and a K line an inductor by "
     "its path from the top level (docs/KNOWN_ISSUES.md)": """
         f_source_caller_and_top f_source_of_caller f_source_two_callers f_top_source_in_body

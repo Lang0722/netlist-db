@@ -221,21 +221,32 @@ string Items::word_reading() const {
     const bool quoted = reading.value.quoted();
     const string keyed =
         key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
-    string unplaced;
-    if (reading.unplaced.is_set()) {
-        unplaced = ". The third number after the value (" +
-                   ticked(written(file, reading.unplaced)) + ") has no place and is not used";
+    // The numbers after the value: past TC1 and TC2, and past the last place
+    const std::vector<Value>& words = passive.more_words;
+    const std::size_t first_number = reading.first_number;
+    const std::size_t numbers = words.size() - std::min(first_number, words.size());
+    const RclPlaces& places = rcl_places(line_.kind());
+    string more;
+    for (std::size_t k = 2; k < std::min(numbers, places.count); ++k) {
+        more += (k == 2 ? ". Then " : ", ") +
+                ticked(written(file, words[first_number + k].text())) + " is " +
+                ticked(places.names[k]);
     }
-    // After the value and the key: the TCs by place, a word with no place,
-    // and the letters probed
+    if (numbers > places.count) {
+        more += ". HSPICE does not use " +
+                ticked(written(file, words[first_number + places.count].text())) +
+                ", which has no place";
+    }
+    if (numbers > 2) more += " (kit `r_four_numbers`, `c_five_numbers`, `l_four_numbers`)";
+    // After the value and the key: the numbers by place, and the letters probed
     string after;
-    if (reading.tcs > 0) {
+    if (numbers > 0) {
         after += quoted ? ". The numbers after it are TC1 and TC2, as after a name (golden "
                           "`rcl_tc_kw_after`; not probed after a quoted expression)"
                         : ". The numbers after the name are TC1 and TC2 (golden "
                           "`rcl_tc_kw_after`)";
     }
-    after += unplaced;
+    after += more;
     if (line_.kind() != RecordKind::Resistor && !quoted) {
         after += ". A name before the `" + letter + "=` was probed for R only";
     }
@@ -273,11 +284,11 @@ string Items::word_reading() const {
                " as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a "
                "parameter name as the value, golden `ind_name_model`)";
     }
-    if (reading.tcs == 0) return string();
-    return first + " and " + ticked(written(file, reading.tc[0].text())) +
+    if (numbers == 0) return string();
+    return first + " and " + ticked(written(file, words[first_number].text())) +
            " as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; "
            "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)" +
-           unplaced;
+           more;
 }
 
 string Items::value_after_error() const {

@@ -4159,10 +4159,8 @@ file "golden/cases/res_value_model/deck.sp"
   option 2:76:"list"=-
   model 3:88:"rmod" type=R params=[]
   elem V 4:95:"v1" nodes=(4:98:"1" 4:100:"0") dc=4:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 5:104:"R1" nodes=(5:107:"1" 5:109:"0") words=<#409f400000000000 '5:114:"rmod"'> key=- params=[]
   analysis 6:120:"op" raw=6:122:"" values=<> sweeps=<>
-  diag value_then_model error pos=5:104 at=5:114+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === golden/cases/sffm_phase/deck.sp
 file "golden/cases/sffm_phase/deck.sp"
   title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6820,10 +6818,8 @@ file "scripts/hspice_kit/choices/c_digit_word/deck.sp"
   after-end line=6 start=74 lines=0
   elem V 2:37:"v1" nodes=(2:40:"a" 2:42:"0") dc=2:44:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:46:"r1" nodes=(3:49:"a" 3:51:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 4:56:"c1" nodes=(4:59:"a" 4:61:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:71:"op" raw=5:73:"" values=<> sweeps=<>
-  diag digit_first_model error pos=4:56 at=4:66+3 "a capacitor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 file "scripts/hspice_kit/choices/c_five_numbers/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6831,11 +6827,9 @@ file "scripts/hspice_kit/choices/c_five_numbers/deck.sp"
   option 2:67:"list"=-
   elem V 3:72:"v1" nodes=(3:75:"a" 3:77:"0") dc=3:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 5:91:"c1" nodes=(5:94:"a" 5:96:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
   command cmd=6:119:"temp" raw=6:124:"125" tokens=<val(#405f400000000000)>
   analysis 7:129:"op" raw=7:131:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:91 at=5:112+1 "a capacitor line has 5 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/c_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/c_four_numbers/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6843,11 +6837,9 @@ file "scripts/hspice_kit/choices/c_four_numbers/deck.sp"
   option 2:67:"list"=-
   elem V 3:72:"v1" nodes=(3:75:"a" 3:77:"0") dc=3:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 5:91:"c1" nodes=(5:94:"a" 5:96:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=6:117:"temp" raw=6:122:"125" tokens=<val(#405f400000000000)>
   analysis 7:127:"op" raw=7:129:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:91 at=5:112+1 "a capacitor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/c_model_dash/deck.sp
 file "scripts/hspice_kit/choices/c_model_dash/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6856,10 +6848,8 @@ file "scripts/hspice_kit/choices/c_model_dash/deck.sp"
   option 3:83:"list"=-
   elem V 4:88:"v1" nodes=(4:91:"a" 4:93:"0") dc=4:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 6:107:"c1" nodes=(6:110:"a" 6:112:"0") words=<'6:114:"cmod-1"' #3d819799812dea11> key=- params=[]
   analysis 7:125:"op" raw=7:127:"" values=<> sweeps=<>
-  diag bad_model_name error pos=6:107 at=6:114+6 "a capacitor line has `cmod-1` before its value: R and C take \"model, then value\", so `cmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === scripts/hspice_kit/choices/c_model_numbers/deck.sp
 file "scripts/hspice_kit/choices/c_model_numbers/deck.sp"
   title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6868,11 +6858,9 @@ file "scripts/hspice_kit/choices/c_model_numbers/deck.sp"
   option 3:101:"list"=-
   elem V 4:106:"v1" nodes=(4:109:"a" 4:111:"0") dc=4:113:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:115:"r1" nodes=(5:118:"a" 5:120:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 6:125:"c1" nodes=(6:128:"a" 6:130:"0") words=<'6:132:"cmod"' #3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=7:156:"temp" raw=7:161:"125" tokens=<val(#405f400000000000)>
   analysis 8:166:"op" raw=8:168:"" values=<> sweeps=<>
-  diag too_many_values error pos=6:125 at=6:151+1 "a capacitor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/c_scale_tc/deck.sp
 file "scripts/hspice_kit/choices/c_scale_tc/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6884,6 +6872,16 @@ file "scripts/hspice_kit/choices/c_scale_tc/deck.sp"
   elem C 5:103:"c1" nodes=(5:106:"a" 5:108:"0") words=<#3d719799812dea11> key=- params=[5:113:"tc1"=#3f70624dd2f1a9fc 5:123:"scale"=#4000000000000000 5:131:"dtemp"=#4034000000000000]
   command cmd=6:141:"temp" raw=6:146:"125" tokens=<val(#405f400000000000)>
   analysis 7:151:"op" raw=7:153:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/c_six_numbers/deck.sp
+file "scripts/hspice_kit/choices/c_six_numbers/deck.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=125 lines=0
+  option 2:65:"list"=-
+  elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:90:"temp" raw=5:95:"125" tokens=<val(#405f400000000000)>
+  elem C 6:99:"c1" nodes=(6:102:"a" 6:104:"0") words=<#3d719799812dea11 #0000000000000000 #0000000000000000 #4008000000000000 #0000000000000000 #4000000000000000 #4022000000000000> key=- params=[]
+  analysis 7:122:"op" raw=7:124:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_tc_expression/deck.sp
 file "scripts/hspice_kit/choices/c_tc_expression/deck.sp"
   title-line skipped=true line=1:0+66 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6892,10 +6890,8 @@ file "scripts/hspice_kit/choices/c_tc_expression/deck.sp"
   option 3:90:"list"=-
   elem V 4:95:"v1" nodes=(4:98:"a" 4:100:"0") dc=4:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:104:"r1" nodes=(5:107:"a" 5:109:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 6:114:"c1" nodes=(6:117:"a" 6:119:"0") words=<#3d719799812dea11 '6:124:"k*2"'> key=- params=[]
   analysis 7:129:"op" raw=7:131:"" values=<> sweeps=<>
-  diag bad_positional error pos=6:114 at=6:124+3 "a capacitor line has `k*2` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === scripts/hspice_kit/choices/c_third_number/deck.sp
 file "scripts/hspice_kit/choices/c_third_number/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6903,11 +6899,19 @@ file "scripts/hspice_kit/choices/c_third_number/deck.sp"
   option 2:69:"list"=-
   elem V 3:74:"v1" nodes=(3:77:"a" 3:79:"0") dc=3:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:83:"r1" nodes=(4:86:"a" 4:88:"0") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem C 5:93:"c1" nodes=(5:96:"a" 5:98:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
   command cmd=6:117:"temp" raw=6:122:"125" tokens=<val(#405f400000000000)>
   analysis 7:127:"op" raw=7:129:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:93 at=5:114+1 "a capacitor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/c_unit_tc/deck.sp
+file "scripts/hspice_kit/choices/c_unit_tc/deck.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=121 lines=0
+  option 2:65:"list"=-
+  elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:90:"temp" raw=5:95:"125" tokens=<val(#405f400000000000)>
+  elem C 6:99:"c1" nodes=(6:102:"a" 6:104:"0") words=<#3da5fd7fe1796495 #3f70624dd2f1a9fc> key=- params=[]
+  analysis 7:118:"op" raw=7:120:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
 file "scripts/hspice_kit/choices/card_in_body/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6996,9 +7000,9 @@ file "scripts/hspice_kit/choices/cond_c/deck.sp"
   elem V 3:76:"v1" nodes=(3:79:"a" 3:81:"0") dc=3:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:85:"r1" nodes=(4:88:"a" 4:90:"0") words=<#408f400000000000> key=- params=[]
   the next line has an error
-  elem C 5:95:"c1" nodes=(5:98:"a" 5:100:"0") words=<'5:102:"k"'> key=- params=[]
+  elem C 5:95:"c1" nodes=(5:98:"a" 5:100:"0") words=<'5:102:"k<2?1p:2p"'> key=- params=[]
   analysis 6:113:"op" raw=6:115:"" values=<> sweeps=<>
-  diag trailing_text error pos=5:95 at=5:103+0 "text after the end of the statement"
+  diag trailing_text error pos=5:95 at=5:103+8 "text after the end of the statement"
 === scripts/hspice_kit/choices/cond_c_key/deck.sp
 file "scripts/hspice_kit/choices/cond_c_key/deck.sp"
   title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7029,10 +7033,10 @@ file "scripts/hspice_kit/choices/cond_l/deck.sp"
   elem V 3:76:"v1" nodes=(3:79:"a" 3:81:"0") dc=3:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:85:"r1" nodes=(4:88:"a" 4:90:"0") words=<#408f400000000000> key=- params=[]
   the next line has an error
-  elem L 5:95:"l1" nodes=(5:98:"a" 5:100:"b") words=<'5:102:"k"'> key=- params=[]
+  elem L 5:95:"l1" nodes=(5:98:"a" 5:100:"b") words=<'5:102:"k<2?1n:2n"'> key=- params=[]
   elem R 6:112:"r2" nodes=(6:115:"b" 6:117:"0") words=<#408f400000000000> key=- params=[]
   analysis 7:123:"op" raw=7:125:"" values=<> sweeps=<>
-  diag trailing_text error pos=5:95 at=5:103+0 "text after the end of the statement"
+  diag trailing_text error pos=5:95 at=5:103+8 "text after the end of the statement"
 === scripts/hspice_kit/choices/cond_v/deck.sp
 file "scripts/hspice_kit/choices/cond_v/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7860,10 +7864,8 @@ file "scripts/hspice_kit/choices/l_digit_word/deck.sp"
   option 2:46:"list"=-
   elem V 3:51:"v1" nodes=(3:54:"a" 3:56:"0") dc=3:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:60:"r1" nodes=(4:63:"a" 4:65:"b") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem L 5:70:"l1" nodes=(5:73:"b" 5:75:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
   analysis 6:85:"op" raw=6:87:"" values=<> sweeps=<>
-  diag digit_first_model error pos=5:70 at=5:80+3 "an inductor line has `4mx` right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === scripts/hspice_kit/choices/l_five_numbers/deck.sp
 file "scripts/hspice_kit/choices/l_five_numbers/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7871,11 +7873,9 @@ file "scripts/hspice_kit/choices/l_five_numbers/deck.sp"
   option 2:68:"list"=-
   elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem L 5:92:"l1" nodes=(5:95:"b" 5:97:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
   command cmd=6:120:"temp" raw=6:125:"125" tokens=<val(#405f400000000000)>
   analysis 7:130:"op" raw=7:132:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:92 at=5:113+1 "an inductor line has 5 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/l_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/l_four_numbers/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7883,11 +7883,9 @@ file "scripts/hspice_kit/choices/l_four_numbers/deck.sp"
   option 2:68:"list"=-
   elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem L 5:92:"l1" nodes=(5:95:"b" 5:97:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=6:118:"temp" raw=6:123:"125" tokens=<val(#405f400000000000)>
   analysis 7:128:"op" raw=7:130:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:92 at=5:113+1 "an inductor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 file "scripts/hspice_kit/choices/l_model_numbers/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7896,11 +7894,21 @@ file "scripts/hspice_kit/choices/l_model_numbers/deck.sp"
   option 3:102:"list"=-
   elem V 4:107:"v1" nodes=(4:110:"a" 4:112:"0") dc=4:114:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:116:"r1" nodes=(5:119:"a" 5:121:"b") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem L 6:126:"l1" nodes=(6:129:"b" 6:131:"0") words=<'6:133:"lmod"' #3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=7:157:"temp" raw=7:162:"125" tokens=<val(#405f400000000000)>
   analysis 8:167:"op" raw=8:169:"" values=<> sweeps=<>
-  diag too_many_values error pos=6:126 at=6:152+1 "an inductor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/l_name_name/deck.sp
+file "scripts/hspice_kit/choices/l_name_name/deck.sp"
+  title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=165 lines=0
+  option 2:90:"list"=-
+  elem V 3:95:"v1" nodes=(3:98:"a" 3:100:"0") dc=3:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:104:"r1" nodes=(4:107:"a" 4:109:"b") words=<#408f400000000000> key=- params=[]
+  command cmd=5:115:"temp" raw=5:120:"125" tokens=<val(#405f400000000000)>
+  param 6:131:"lval"=#3e212e0be826d695
+  param 6:139:"k"=#3f70624dd2f1a9fc
+  elem L 7:147:"l1" nodes=(7:150:"b" 7:152:"0") words=<'7:154:"lval"' '7:159:"k"'> key=- params=[]
+  analysis 8:162:"op" raw=8:164:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/l_third_number/deck.sp
 file "scripts/hspice_kit/choices/l_third_number/deck.sp"
   title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7908,11 +7916,19 @@ file "scripts/hspice_kit/choices/l_third_number/deck.sp"
   option 2:70:"list"=-
   elem V 3:75:"v1" nodes=(3:78:"a" 3:80:"0") dc=3:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:84:"r1" nodes=(4:87:"a" 4:89:"b") words=<#408f400000000000> key=- params=[]
-  the next line has an error
   elem L 5:94:"l1" nodes=(5:97:"b" 5:99:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
   command cmd=6:118:"temp" raw=6:123:"125" tokens=<val(#405f400000000000)>
   analysis 7:128:"op" raw=7:130:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:94 at=5:115+1 "an inductor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/l_unit_tc/deck.sp
+file "scripts/hspice_kit/choices/l_unit_tc/deck.sp"
+  title-line skipped=true line=1:0+55 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=119 lines=0
+  option 2:64:"list"=-
+  elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"0") dc=3:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:78:"r1" nodes=(4:81:"a" 4:83:"b") words=<#408f400000000000> key=- params=[]
+  command cmd=5:89:"temp" raw=5:94:"125" tokens=<val(#405f400000000000)>
+  elem L 6:98:"l1" nodes=(6:101:"b" 6:103:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
+  analysis 7:116:"op" raw=7:118:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
 file "scripts/hspice_kit/choices/lib_more_words/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8469,16 +8485,51 @@ file "scripts/hspice_kit/choices/pwl_td_spaces/deck.sp"
   elem R 3:89:"r1" nodes=(3:92:"a" 3:94:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:100:"tran" raw=4:105:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
   command cmd=5:112:"print" raw=5:118:"tran v(a)" tokens=<val('5:118:"tran"') V(5:125:"a")>
+=== scripts/hspice_kit/choices/r_card_name_name/deck.sp
+file "scripts/hspice_kit/choices/r_card_name_name/deck.sp"
+  title-line skipped=true line=1:0+84 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=164 lines=0
+  elem V 2:85:"v1" nodes=(2:88:"a" 2:90:"0") dc=2:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:95:"temp" raw=3:100:"125" tokens=<val(#405f400000000000)>
+  param 4:111:"rval"=#409f400000000000
+  param 4:119:"k"=#3f70624dd2f1a9fc
+  model 5:134:"rmod" type=R params=[]
+  elem R 6:141:"r1" nodes=(6:144:"a" 6:146:"0") words=<'6:148:"rmod"' '6:153:"rval"' '6:158:"k"'> key=- params=[]
+  analysis 7:161:"op" raw=7:163:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_card_value_name/deck.sp
+file "scripts/hspice_kit/choices/r_card_value_name/deck.sp"
+  title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=144 lines=0
+  elem V 2:75:"v1" nodes=(2:78:"a" 2:80:"0") dc=2:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:85:"temp" raw=3:90:"125" tokens=<val(#405f400000000000)>
+  param 4:101:"k"=#3f70624dd2f1a9fc
+  model 5:116:"rmod" type=R params=[]
+  elem R 6:123:"r1" nodes=(6:126:"a" 6:128:"0") words=<'6:130:"rmod"' #409f400000000000 '6:138:"k"'> key=- params=[]
+  analysis 7:141:"op" raw=7:143:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_digit_card/deck.sp
+file "scripts/hspice_kit/choices/r_digit_card/deck.sp"
+  title-line skipped=true line=1:0+80 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=110 lines=0
+  elem V 2:81:"v1" nodes=(2:84:"a" 2:86:"0") dc=2:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:90:"r1" nodes=(3:93:"a" 3:95:"0") words=<#4000000000000000 #408f400000000000> key=- params=[]
+  analysis 4:107:"op" raw=4:109:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_digit_word/deck.sp
 file "scripts/hspice_kit/choices/r_digit_word/deck.sp"
   title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=111 lines=0
   elem V 2:74:"v1" nodes=(2:77:"a" 2:79:"0") dc=2:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 3:83:"r1" nodes=(3:86:"a" 3:88:"0") words=<#409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   command cmd=4:98:"temp" raw=4:103:"125" tokens=<val(#405f400000000000)>
   analysis 5:108:"op" raw=5:110:"" values=<> sweeps=<>
-  diag digit_first_model error pos=3:83 at=3:93+3 "a resistor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
+=== scripts/hspice_kit/choices/r_expression_name/deck.sp
+file "scripts/hspice_kit/choices/r_expression_name/deck.sp"
+  title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=115 lines=0
+  elem V 2:63:"v1" nodes=(2:66:"a" 2:68:"0") dc=2:70:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:73:"temp" raw=3:78:"125" tokens=<val(#405f400000000000)>
+  param 4:89:"k"=#3f70624dd2f1a9fc
+  elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"1k*2"' '5:109:"k"'> key=- params=[]
+  analysis 6:112:"op" raw=6:114:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_five_numbers/deck.sp
 file "scripts/hspice_kit/choices/r_five_numbers/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8486,11 +8537,9 @@ file "scripts/hspice_kit/choices/r_five_numbers/deck.sp"
   param 2:67:"rval"=#409f400000000000
   option 3:83:"list"=-
   elem V 4:88:"v1" nodes=(4:91:"a" 4:93:"0") dc=4:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
   command cmd=6:127:"temp" raw=6:132:"125" tokens=<val(#405f400000000000)>
   analysis 7:137:"op" raw=7:139:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:97 at=5:122+1 "a resistor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/r_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/r_four_numbers/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8498,22 +8547,53 @@ file "scripts/hspice_kit/choices/r_four_numbers/deck.sp"
   param 2:67:"rval"=#409f400000000000
   option 3:83:"list"=-
   elem V 4:88:"v1" nodes=(4:91:"a" 4:93:"0") dc=4:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=6:125:"temp" raw=6:130:"125" tokens=<val(#405f400000000000)>
   analysis 7:135:"op" raw=7:137:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:97 at=5:122+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/r_key_then_word/deck.sp
+file "scripts/hspice_kit/choices/r_key_then_word/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=104 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  the next line has an error
+  elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<> key=- params=[4:87:"tc1"='4:91:"0.004"']
+  analysis 5:101:"op" raw=5:103:"" values=<> sweeps=<>
+  diag trailing_text error pos=4:80 at=4:97+0 "text after the end of the statement"
+=== scripts/hspice_kit/choices/r_minus_name/deck.sp
+file "scripts/hspice_kit/choices/r_minus_name/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=112 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  param 4:87:"k"=#3f50624dd2f1a9fc
+  elem R 5:95:"r1" nodes=(5:98:"a" 5:100:"0") words=<#408f400000000000 '5:105:"-k"'> key=- params=[]
+  analysis 6:109:"op" raw=6:111:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_minus_number/deck.sp
+file "scripts/hspice_kit/choices/r_minus_number/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<#408f400000000000 #bf50624dd2f1a9fc> key=- params=[]
+  analysis 5:98:"op" raw=5:100:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_minus_space/deck.sp
+file "scripts/hspice_kit/choices/r_minus_space/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=99 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:68:"temp" raw=3:73:"125" tokens=<val(#405f400000000000)>
+  elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<#408f400000000000 '4:87:"-"' #3f50624dd2f1a9fc> key=- params=[]
+  analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_minus_tc/deck.sp
 file "scripts/hspice_kit/choices/r_minus_tc/deck.sp"
   title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=119 lines=0
   param 2:72:"k"=#408f480000000000
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"k-1"' #3f70624dd2f1a9fc> key=- params=[]
   command cmd=5:106:"temp" raw=5:111:"125" tokens=<val(#405f400000000000)>
   analysis 6:116:"op" raw=6:118:"" values=<> sweeps=<>
-  diag bad_model_name error pos=4:88 at=4:95+3 "a resistor line has `k-1` before its value: R and C take \"model, then value\", so `k-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === scripts/hspice_kit/choices/r_model_amp/deck.sp
 file "scripts/hspice_kit/choices/r_model_amp/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8521,19 +8601,17 @@ file "scripts/hspice_kit/choices/r_model_amp/deck.sp"
   model 2:61:"rmod&1" type=R params=[2:70:"rsh"=#4059000000000000]
   elem V 3:78:"v1" nodes=(3:81:"a" 3:83:"0") dc=3:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   the next line has an error
-  elem R 4:87:"r1" nodes=(4:90:"a" 4:92:"0") words=<'4:94:"rmod"'> key=- params=[]
+  elem R 4:87:"r1" nodes=(4:90:"a" 4:92:"0") words=<'4:94:"rmod&1"' '4:101:"2k"'> key=- params=[]
   analysis 5:105:"op" raw=5:107:"" values=<> sweeps=<>
-  diag trailing_text error pos=4:87 at=4:98+0 "text after the end of the statement"
+  diag trailing_text error pos=4:87 at=4:98+2 "text after the end of the statement"
 === scripts/hspice_kit/choices/r_model_at/deck.sp
 file "scripts/hspice_kit/choices/r_model_at/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=107 lines=0
   model 2:60:"rmod@1" type=R params=[2:69:"rsh"=#4059000000000000]
   elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:93:"rmod"'> key=- params=[]
+  elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:93:"rmod@1"' #409f400000000000> key=- params=[]
   analysis 5:104:"op" raw=5:106:"" values=<> sweeps=<>
-  diag trailing_text error pos=4:86 at=4:97+0 "text after the end of the statement"
 === scripts/hspice_kit/choices/r_model_bang/deck.sp
 file "scripts/hspice_kit/choices/r_model_bang/deck.sp"
   title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8541,19 +8619,17 @@ file "scripts/hspice_kit/choices/r_model_bang/deck.sp"
   model 2:62:"rmod!1" type=R params=[2:71:"rsh"=#4059000000000000]
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   the next line has an error
-  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"rmod"'> key=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"rmod!1"' '4:102:"2k"'> key=- params=[]
   analysis 5:106:"op" raw=5:108:"" values=<> sweeps=<>
-  diag trailing_text error pos=4:88 at=4:99+0 "text after the end of the statement"
+  diag trailing_text error pos=4:88 at=4:99+2 "text after the end of the statement"
 === scripts/hspice_kit/choices/r_model_dash/deck.sp
 file "scripts/hspice_kit/choices/r_model_dash/deck.sp"
   title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=111 lines=0
   model 2:64:"rmod-1" type=R params=[2:73:"rsh"=#4059000000000000]
   elem V 3:81:"v1" nodes=(3:84:"a" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:90:"r1" nodes=(4:93:"a" 4:95:"0") words=<'4:97:"rmod-1"' #409f400000000000> key=- params=[]
   analysis 5:108:"op" raw=5:110:"" values=<> sweeps=<>
-  diag bad_model_name error pos=4:90 at=4:97+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === scripts/hspice_kit/choices/r_model_dash_alone/deck.sp
 file "scripts/hspice_kit/choices/r_model_dash_alone/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8568,10 +8644,8 @@ file "scripts/hspice_kit/choices/r_model_hash/deck.sp"
   after-end line=6 start=109 lines=0
   model 2:62:"rmod#1" type=R params=[2:71:"rsh"=#4059000000000000]
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"rmod"'> key=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"rmod#1"' #409f400000000000> key=- params=[]
   analysis 5:106:"op" raw=5:108:"" values=<> sweeps=<>
-  diag trailing_text error pos=4:88 at=4:99+0 "text after the end of the statement"
 === scripts/hspice_kit/choices/r_model_numbers/deck.sp
 file "scripts/hspice_kit/choices/r_model_numbers/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8579,11 +8653,9 @@ file "scripts/hspice_kit/choices/r_model_numbers/deck.sp"
   model 2:87:"rmod" type=R params=[]
   option 3:102:"list"=-
   elem V 4:107:"v1" nodes=(4:110:"a" 4:112:"0") dc=4:114:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 5:116:"r1" nodes=(5:119:"a" 5:121:"0") words=<'5:123:"rmod"' #409f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
   command cmd=6:147:"temp" raw=6:152:"125" tokens=<val(#405f400000000000)>
   analysis 7:157:"op" raw=7:159:"" values=<> sweeps=<>
-  diag too_many_values error pos=5:116 at=5:142+1 "a resistor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === scripts/hspice_kit/choices/r_model_or_expression/deck.sp
 file "scripts/hspice_kit/choices/r_model_or_expression/deck.sp"
   title-line skipped=true line=1:0+88 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8591,11 +8663,9 @@ file "scripts/hspice_kit/choices/r_model_or_expression/deck.sp"
   param 2:96:"k"=#408f480000000000
   model 3:110:"k-1" type=R params=[3:116:"rsh"=#4059000000000000]
   elem V 4:124:"v1" nodes=(4:127:"a" 4:129:"0") dc=4:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 5:133:"r1" nodes=(5:136:"a" 5:138:"0") words=<'5:140:"k-1"' #409f400000000000> key=- params=[]
   command cmd=6:148:"temp" raw=6:153:"125" tokens=<val(#405f400000000000)>
   analysis 7:158:"op" raw=7:160:"" values=<> sweeps=<>
-  diag bad_model_name error pos=5:133 at=5:140+3 "a resistor line has `k-1` before its value: R and C take \"model, then value\", so `k-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp
 file "scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp"
   title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8619,31 +8689,51 @@ file "scripts/hspice_kit/choices/r_model_slash/deck.sp"
   after-end line=6 start=110 lines=0
   model 2:63:"rmod/1" type=R params=[2:72:"rsh"=#4059000000000000]
   elem V 3:80:"v1" nodes=(3:83:"a" 3:85:"0") dc=3:87:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:89:"r1" nodes=(4:92:"a" 4:94:"0") words=<'4:96:"rmod/1"' #409f400000000000> key=- params=[]
   analysis 5:107:"op" raw=5:109:"" values=<> sweeps=<>
-  diag bad_model_name error pos=4:89 at=4:96+6 "a resistor line has `rmod/1` before its value: R and C take \"model, then value\", so `rmod/1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === scripts/hspice_kit/choices/r_model_star/deck.sp
 file "scripts/hspice_kit/choices/r_model_star/deck.sp"
   title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=109 lines=0
   model 2:62:"rmod*1" type=R params=[2:71:"rsh"=#4059000000000000]
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"rmod*1"' #409f400000000000> key=- params=[]
   analysis 5:106:"op" raw=5:108:"" values=<> sweeps=<>
-  diag bad_model_name error pos=4:88 at=4:95+6 "a resistor line has `rmod*1` before its value: R and C take \"model, then value\", so `rmod*1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
+=== scripts/hspice_kit/choices/r_name_name/deck.sp
+file "scripts/hspice_kit/choices/r_name_name/deck.sp"
+  title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=129 lines=0
+  elem V 2:69:"v1" nodes=(2:72:"a" 2:74:"0") dc=2:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:79:"temp" raw=3:84:"125" tokens=<val(#405f400000000000)>
+  param 4:95:"rval"=#409f400000000000
+  param 4:103:"k"=#3f70624dd2f1a9fc
+  elem R 5:111:"r1" nodes=(5:114:"a" 5:116:"0") words=<'5:118:"rval"' '5:123:"k"'> key=- params=[]
+  analysis 6:126:"op" raw=6:128:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_number_name/deck.sp
+file "scripts/hspice_kit/choices/r_number_name/deck.sp"
+  title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=109 lines=0
+  elem V 2:59:"v1" nodes=(2:62:"a" 2:64:"0") dc=2:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:69:"temp" raw=3:74:"125" tokens=<val(#405f400000000000)>
+  param 4:85:"k"=#3f70624dd2f1a9fc
+  elem R 5:93:"r1" nodes=(5:96:"a" 5:98:"0") words=<#409f400000000000 '5:103:"k"'> key=- params=[]
+  analysis 6:106:"op" raw=6:108:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
 file "scripts/hspice_kit/choices/r_number_third/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=123 lines=0
   option 2:72:"list"=-
   elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<#409f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
   command cmd=5:110:"temp" raw=5:115:"125" tokens=<val(#405f400000000000)>
   analysis 6:120:"op" raw=6:122:"" values=<> sweeps=<>
-  diag too_many_values error pos=4:86 at=4:107+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/r_number_undefined/deck.sp
+file "scripts/hspice_kit/choices/r_number_undefined/deck.sp"
+  title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=108 lines=0
+  elem V 2:78:"v1" nodes=(2:81:"a" 2:83:"0") dc=2:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:87:"r1" nodes=(3:90:"a" 3:92:"0") words=<#408f400000000000 '3:97:"nosuch"'> key=- params=[]
+  analysis 4:105:"op" raw=4:107:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_scale_card/deck.sp
 file "scripts/hspice_kit/choices/r_scale_card/deck.sp"
   title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8658,21 +8748,24 @@ file "scripts/hspice_kit/choices/r_scale_twice/deck.sp"
   after-end line=6 start=95 lines=0
   option 2:53:"list"=-
   elem V 3:58:"v1" nodes=(3:61:"a" 3:63:"0") dc=3:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:67:"r1" nodes=(4:70:"a" 4:72:"0") words=<#409f400000000000 #0000000000000000 #0000000000000000 #4008000000000000> key=- params=[4:83:"scale"=#4014000000000000]
   analysis 5:92:"op" raw=5:94:"" values=<> sweeps=<>
-  diag too_many_values error pos=4:67 at=4:81+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
+=== scripts/hspice_kit/choices/r_seven_numbers/deck.sp
+file "scripts/hspice_kit/choices/r_seven_numbers/deck.sp"
+  title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=99 lines=0
+  elem V 2:62:"v1" nodes=(2:65:"a" 2:67:"0") dc=2:69:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:71:"r1" nodes=(3:74:"a" 3:76:"0") words=<#408f400000000000 #0000000000000000 #0000000000000000 #4008000000000000 #4000000000000000 #4014000000000000 #4018000000000000 #401c000000000000> key=- params=[]
+  analysis 4:96:"op" raw=4:98:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_tc_expression/deck.sp
 file "scripts/hspice_kit/choices/r_tc_expression/deck.sp"
   title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=107 lines=0
   param 2:62:"k"=#3f60624dd2f1a9fc
   elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
   elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000 '4:89:"k*2"'> key=- params=[]
   command cmd=5:94:"temp" raw=5:99:"125" tokens=<val(#405f400000000000)>
   analysis 6:104:"op" raw=6:106:"" values=<> sweeps=<>
-  diag bad_positional error pos=4:79 at=4:89+3 "a resistor line has `k*2` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === scripts/hspice_kit/choices/r_tc_keyword/deck.sp
 file "scripts/hspice_kit/choices/r_tc_keyword/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8691,6 +8784,39 @@ file "scripts/hspice_kit/choices/r_third_number/deck.sp"
   elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:93:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
   command cmd=5:112:"temp" raw=5:117:"125" tokens=<val(#405f400000000000)>
   analysis 6:122:"op" raw=6:124:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_unit_key/deck.sp
+file "scripts/hspice_kit/choices/r_unit_key/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=89 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:67:"r1" nodes=(3:70:"a" 3:72:"0") words=<#409f400000000000> key=#408f400000000000 params=[]
+  analysis 4:86:"op" raw=4:88:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_unit_tc/deck.sp
+file "scripts/hspice_kit/choices/r_unit_tc/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=100 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:68:"temp" raw=3:73:"125" tokens=<val(#405f400000000000)>
+  elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=- params=[]
+  analysis 5:97:"op" raw=5:99:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_unit_three/deck.sp
+file "scripts/hspice_kit/choices/r_unit_three/deck.sp"
+  title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=123 lines=0
+  elem V 2:73:"v1" nodes=(2:76:"a" 2:78:"0") dc=2:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:83:"temp" raw=3:88:"125" tokens=<val(#405f400000000000)>
+  elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"0") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4000000000000000> key=- params=[]
+  analysis 5:120:"op" raw=5:122:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/r_word_key_word/deck.sp
+file "scripts/hspice_kit/choices/r_word_key_word/deck.sp"
+  title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=131 lines=0
+  elem V 2:83:"v1" nodes=(2:86:"a" 2:88:"0") dc=2:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  command cmd=3:93:"temp" raw=3:98:"125" tokens=<val(#405f400000000000)>
+  the next line has an error
+  elem R 4:102:"r1" nodes=(4:105:"a" 4:107:"0") words=<#408f400000000000> key=- params=[4:112:"tc1"='4:116:"0.004"']
+  analysis 5:128:"op" raw=5:130:"" values=<> sweeps=<>
+  diag trailing_text error pos=4:102 at=4:122+0 "text after the end of the statement"
 === scripts/hspice_kit/choices/ring_between/deck.sp
 file "scripts/hspice_kit/choices/ring_between/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

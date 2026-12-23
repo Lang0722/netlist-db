@@ -14,8 +14,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-bool is_tc(string_view name) { return name == "tc1" || name == "tc2"; }
-
 // Names that several values of one line have by design
 bool is_repeated(const ElementValue& value) {
     return value.in_function() || value.name == "point" || value.name == "coefficient";
@@ -164,7 +162,7 @@ string value_of_card(Readers& readers, const Session& session, const PathElement
                      kind == RecordKind::Inductor;
     if (!rcl || values.model.empty() || values.rcl.model_after_value) return string();
     for (const ElementValue& value : values.values) {
-        if (value.form == ElementValue::Form::Place && !is_tc(value.name)) return string();
+        if (value.form == ElementValue::Form::Place) return string();
     }
     const LineCard card = readers.cards.line_card(element.path, kind, values.model);
     if (card.status != LineCard::Status::Found) return string();

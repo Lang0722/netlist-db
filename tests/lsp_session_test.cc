@@ -206,7 +206,7 @@ TEST(LspSession, TheGoldenDecksAnswerAtEveryPlace) {
 TEST(LspSession, ADiagnosticMarksTheWrongWord) {
     const std::string deck =
         "* marks\n"
-        "r1 a b 1k extra junk\n"
+        "q1 c b e 2n2222 area=2\n"
         ".param p=1\n"
         "+ q={p+1}\n"
         "m1 d g\n"
@@ -234,7 +234,7 @@ TEST(LspSession, ADiagnosticMarksTheWrongWord) {
         severities.push_back(natural_of(d["severity"]));
     }
     EXPECT_EQ(found, (std::vector<std::pair<std::uint64_t, std::string>>{
-                         {1, "extra"},
+                         {1, "2n2222"},
                          {3, "{p+1}"},
                          // too few nodes: nothing is wrong but the count
                          {4, "m1 d g"},
@@ -257,8 +257,8 @@ TEST(LspSession, ABackslashContinuedLineKeepsItsPlaces) {
         ".ends\n"
         "x1 in out \\\n"
         "  inv\n"
-        "r9 a b 1k \\\n"
-        " extra\n"
+        "q9 c b e \\\n"
+        " 2n2222\n"
         "r2 in 0 'half*2k'\n"
         ".end\n";
     Folder folder;
@@ -280,13 +280,13 @@ TEST(LspSession, ABackslashContinuedLineKeepsItsPlaces) {
     // the lines after the statement are not moved
     EXPECT_EQ(place(a.result(after)), at("joined.sp", 1, 7, 11));
     // the value of `r1` is shown after it on its own line, and the wrong word
-    // of `r9` is marked where it stands
+    // of `q9` is marked where it stands
     EXPECT_EQ(hints_of(a.result(hints)),
               (Hints{{1, 19, "= 900m"}, {4, 11, "= 900"}, {10, 17, "= 1.8k"}}));
     const std::vector<Value>& marks = a.diagnostics(uri).elements();
     ASSERT_EQ(marks.size(), 1u);
     EXPECT_EQ(marks[0]["range"], json_of(R"({"start": {"line": 9, "character": 1},
-                                         "end": {"line": 9, "character": 6}})"));
+                                         "end": {"line": 9, "character": 7}})"));
 }
 
 #ifndef _WIN32
@@ -334,7 +334,7 @@ TEST(LspSession, TheFaultsOfAnIncludedFileAreShown) {
     Folder folder;
     std::string top = folder.uri("top.sp");
     std::string cells = folder.uri("cells.inc");
-    std::string bad = std::string(kCells) + "r9 a b 1k extra junk\n";
+    std::string bad = std::string(kCells) + "q9 c b e 2n2222 area=2\n";
     folder.write("cells.inc", bad);
     // only the deck is open: the fault of `cells.inc` is published for it
     {
@@ -343,8 +343,8 @@ TEST(LspSession, TheFaultsOfAnIncludedFileAreShown) {
         Answers a = s.run();
         EXPECT_EQ(a.published(cells), (std::vector<std::size_t>{1}));
         const Value& fault = a.diagnostics(cells)[0];
-        EXPECT_EQ(fault["range"]["start"], json_of(R"({"line": 4, "character": 10})"));
-        EXPECT_NE(string_of(fault["message"]).find("(`extra`)"), std::string::npos)
+        EXPECT_EQ(fault["range"]["start"], json_of(R"({"line": 4, "character": 9})"));
+        EXPECT_NE(string_of(fault["message"]).find("`2n2222`"), std::string::npos)
             << text_of(fault);
     }
     // the file is opened and mended in the editor, then the deck is closed

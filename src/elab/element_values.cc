@@ -41,7 +41,6 @@ void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& 
     out.rcl = read_rcl_line(line, path, cards);
     const RclReading& reading = out.rcl;
     static constexpr string_view kValueNames[] = {"r", "c", "l"};
-    static constexpr string_view kTcNames[] = {"tc1", "tc2"};
     std::size_t letter = line.kind() == RecordKind::Resistor   ? 0
                          : line.kind() == RecordKind::Capacitor ? 1
                                                                 : 2;
@@ -49,8 +48,11 @@ void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& 
     if (reading.value.is_set() && !reading.model_after_value) {
         add(out, kValueNames[letter], *line.file, reading.value);
     }
-    for (std::size_t k = 0; k < reading.tcs; ++k) {
-        add(out, kTcNames[k], *line.file, reading.tc[k]);
+    const RclPlaces& places = rcl_places(line.kind());
+    const std::vector<Value>& words = line.passive().more_words;
+    for (std::size_t k = reading.first_number, place = 0;
+         k < words.size() && place < places.count; ++k, ++place) {
+        add(out, places.names[place], *line.file, words[k]);
     }
     add_last_keys(line, line.passive().params, out);
 }

@@ -37,7 +37,8 @@ struct ElementValue {
 // `mos_kw_and_positional`).
 struct ElementValues {
     // By the kind of the line, in this order:
-    //   R, C, L     `r`, `c` or `l`; `tc1`, `tc2`; the keys, each once (its last)
+    //   R, C, L     `r`, `c` or `l`; the numbers after it (`rcl_places`); the
+    //               keys, each once (its last)
     //   V, I        `dc`, `ac`, `acphase`; the arguments of the function; the
     //               keys among them; the keys
     //   M           by place `l`, `w` (`w`, `l` with `.option wl`), `ad`, `as`,

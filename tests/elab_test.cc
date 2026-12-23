@@ -606,7 +606,7 @@ TEST(Elaborate, ALineWithAnError) {
                    "R1 a b k\n"
                    ".ends\n"
                    ".model rmod r\n"
-                   "R1 a b 1k rmod\n"
+                   "R1 a b rmod 1k m=2 3\n" // a word after a key (`r_word_key_word`)
                    "V1 a 0 dc 1 foo\n"
                    "D1 a k sub dio area=2\n"
                    "X1 a b cell k = 2 > 1 ? 7k : 8k\n"
@@ -614,8 +614,7 @@ TEST(Elaborate, ALineWithAnError) {
     const Circuit& c = b->circuit;
     EXPECT_EQ(b->node(&Cell::resistors, "R1", 0), "a");
     EXPECT_EQ(b->node(&Cell::resistors, "R1", 1), "b");
-    // (HSPICE does not read `1k` as the value: golden `res_value_model`)
-    EXPECT_FALSE(b->device(&Cell::resistors, "R1").device->has_value);
+    EXPECT_EQ(b->device(&Cell::resistors, "R1").device->value, 1000);
     EXPECT_EQ(b->model_name(&Cell::resistors, "R1"), "rmod");
     EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "a");
     EXPECT_EQ(b->node(&Cell::diodes, "D1", 2), "sub");
@@ -627,8 +626,8 @@ TEST(Elaborate, ALineWithAnError) {
         EXPECT_TRUE(b->has_problem(line, "the parser found an error in the line")) << line;
     }
     EXPECT_TRUE(b->has_problem("X1.R1", "text after it"));
-    // and the `w` of X2, no subckt `nch_lvt`, no D card `dio`
-    EXPECT_EQ(c.errors, 9u);
+    // and the `m` of R1, the `w` of X2, no subckt `nch_lvt`, no D card `dio`
+    EXPECT_EQ(c.errors, 10u);
 }
 
 // An X line whose subckt has no definition is a device with its nodes and its

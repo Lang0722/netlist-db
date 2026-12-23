@@ -124,7 +124,7 @@ struct KeyValue {
 // -------------------------------------------------------------- elements
 
 // An R, C or L line: `Rxxx n1 n2 [words] [key=value...]`. Which of the words
-// are the model name, the value, TC1 and TC2 depends on the model cards that
+// is the model name, the value, TC1 and so on depends on the model cards that
 // the line can use: src/elab/rcl_line.h tells.
 struct Passive {
     Span name;

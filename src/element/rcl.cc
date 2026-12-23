@@ -1,18 +1,18 @@
 // R, C and L lines:
 //     R1 a b 1k                  value
-//     R1 a b rmod 1k             model, then value
-//     L1 a b 1n lmod             value, then model: only L reads it
-//     R1 a b rmod r=1k tc1=0.1   the value as the `r=` parameter
 //     R1 a b 1k 0.1 0.2          value, tc1, tc2
-// Rules measured on HSPICE: golden/NOTES.md, "Elements: R, C and L".
+//     R1 a b rmod 1k             model, then value
+//     R1 a b rmod r=1k tc1=0.1   the value as the `r=` parameter
+// Which word is the model depends on the cards that the line can use, so the words are kept
+// as written: src/elab/rcl_line.h gives them their places.
 #include <string_view>
 
 #include "element/families.h"
 #include "element/shared.h"
 #include "scan/items.h"
-#include "scan/number.h"
 #include "scan/separators.h"
 #include "scan/values.h"
+#include "scan/words.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -24,95 +24,26 @@ using std::string_view;
 struct RclForm {
     string_view key;     // `r`, `c` or `l`
     string_view element; // names the element in an error: `a resistor`
-    // R and C read only "model, then value"; L reads both orders
-    bool model_first;
-    // "Value, then model" is an error (`res_value_model`). A capacitor has a
-    // capacitance of 0 then, with a warning (`cap_value_model`): elab/rcl_line.h
-    bool value_then_model_fails;
 };
 
-constexpr RclForm kResistor = {"r", "a resistor", true, true};
-constexpr RclForm kCapacitor = {"c", "a capacitor", true, false};
-constexpr RclForm kInductor = {"l", "an inductor", false, false};
+constexpr RclForm kResistor = {"r", "a resistor"};
+constexpr RclForm kCapacitor = {"c", "a capacitor"};
+constexpr RclForm kInductor = {"l", "an inductor"};
 
-// What a word after the nodes of an R, C or L line can be
-enum class Word {
-    // Letters, digits, `_`, `.` and `:`, not starting with a digit, not in
-    // quotes (`rmod`, `nch.1`)
-    Name,
-    // A word that starts with a digit and is not an exact number (`2n7002`,
-    // `5vnmos`, `2umos`, `10pF`): HSPICE rejects it as a model name
-    DigitFirst,
-    // An expression without quotes that is not one word (`rmod-1`, `x*2`)
-    Other,
-    // One number with at most one scale (`2u`, `1e-6`), or a quoted expression
-    Value,
-};
-
-Word word_kind(string_view text, const Value& word) {
-    double number = 0;
-    if (word.is_number()) return exact_number(text, number) ? Word::Value : Word::DigitFirst;
-    if (word.quoted()) return Word::Value;
-    if (!has_model_name_chars(text)) return Word::Other;
-    return is_ascii_digit(text.front()) ? Word::DigitFirst : Word::Name;
-}
-
-// A word that is not a key (`r` in `r=1k`)
+// A word that is not a key (`r` in `r=1k`). A word that goes on where the
+// expression ends (`rmod#1`) can only be the name of a card.
 bool read_bare_word(Cursor& c, Value& word) {
     Cursor at = c;
     if (at.starts_with('*') || !read_value(at, word) || eq_follows(at)) return false;
+    if (word.is_expr() && !word.quoted()) {
+        Cursor after_name = c;
+        Span name;
+        if (read_name(after_name, name) && after_name.offset > at.offset) {
+            word = Value::expr(name);
+            at = after_name;
+        }
+    }
     c = at;
-    return true;
-}
-
-// Reports a word that fits no place, whatever the model cards are
-bool check_words(const Cursor& c, const RclForm& form, const Passive& e, Failure& failure) {
-    if (e.more_words.empty() && !e.key.is_set()) return true;
-    auto text = [&](const Value& word) { return text_at(c, word.written()); };
-    auto kind = [&](const Value& word) { return word_kind(text_at(c, word.text()), word); };
-    // The word in the place of the model name (before a value or `r=`)
-    auto not_model = [&](bool digit_first) {
-        return failure.at_word(
-            messages::not_model_name(form.element, text(e.word), form.model_first, digit_first),
-            e.word.written());
-    };
-    const Word first = kind(e.word);
-    if (first == Word::DigitFirst) return not_model(true);
-    if (e.more_words.empty()) return true;
-
-    const Value& second = e.more_words[0];
-    std::size_t numbers = 1; // the index in `more_words` of the first number after the value
-    if (first != Word::Name) {
-        // The first word is a value
-        const Word after = kind(second);
-        if (after == Word::DigitFirst) {
-            // For R and C the place of `tc1`, for L of the model name
-            return failure.at_word(
-                messages::digit_after_value(form.element, text(second), form.model_first),
-                second.written());
-        }
-        if (after == Word::Name && form.value_then_model_fails) {
-            return failure.at_word(messages::value_then_model(form.element, text(second)),
-                                   second.written());
-        }
-        // `rmod-1 2k`: a model name with a character that model names do not
-        // have, or an expression value without quotes
-        if (after != Word::Name && first == Word::Other) return not_model(false);
-        if (after != Word::Name) numbers = 0;
-    }
-    for (std::size_t k = numbers; k < e.more_words.size(); ++k) {
-        const Value& n = e.more_words[k];
-        if (n.is_number() || n.quoted()) continue;
-        return failure.at_word(
-            messages::bad_positional(form.element, text(n), messages::kRclNames), n.written());
-    }
-    const std::size_t count = e.more_words.size() - numbers;
-    const std::size_t most = messages::kRclNames.count;
-    if (count > most) {
-        return failure.at_word(
-            messages::too_many_values(form.element, count, messages::kRclNames, "its value"),
-            e.more_words[numbers + most].written());
-    }
     return true;
 }
 
@@ -132,8 +63,7 @@ bool read_rcl(Cursor& c, const RclForm& form, Passive& out, Failure& failure) {
             out.params.push_back(kv);
         }
     }
-    if (out.word.is_set()) return check_words(c, form, out, failure);
-    if (out.key.is_set() || !out.params.empty()) return true;
+    if (out.word.is_set() || out.key.is_set() || !out.params.empty()) return true;
     return no_value(c, form.element, form.key, failure);
 }
 

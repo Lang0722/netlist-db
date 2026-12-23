@@ -121,6 +121,43 @@ TEST(ElementValues, RclLine) {
     EXPECT_EQ(r->values("R1").values[0].value.number, 2000.0);
 }
 
+// The numbers after the value have fixed places: TC1, TC2 and the scale, then M on an R line, IC
+// and M on a C line, IC on an L line (decks `r_*`, `c_*` and `l_*` of scripts/hspice_kit/choices).
+TEST(ElementValues, NumbersAfterTheValue) {
+    auto r = read(".param k=2m rval=1k\n.model rmod r\n"
+                  "R1 a b 1k 1 2 3 4 5\nC1 a b 1p 1 2 3 4 5 6\nL1 a b 1n 1 2 3 4 5\n"
+                  "R2 a b rmod rval k k*2 'k' 4mx scale=7\n" // a name, expressions, a unit
+                  "R3 a b 1kohm 4mx\n"
+                  "R4 a b 2rmod -k\n"
+                  "L2 a b 1n k\n");
+    EXPECT_EQ(r->shown("R1"), (Shown{"r 1k", "tc1 1", "tc2 2", "scale 3", "m 4"}));
+    EXPECT_EQ(r->shown("C1"), (Shown{"c 1p", "tc1 1", "tc2 2", "scale 3", "ic 4", "m 5"}));
+    EXPECT_EQ(r->shown("L1"), (Shown{"l 1n", "tc1 1", "tc2 2", "scale 3", "ic 4"}));
+    EXPECT_EQ(r->shown("R2"),
+              (Shown{"r rval", "tc1 k", "tc2 k*2", "scale k", "m 4mx", "scale=7"}));
+    EXPECT_EQ(r->shown("R3"), (Shown{"r 1kohm", "tc1 4mx"}));
+    EXPECT_EQ(r->shown("R4"), (Shown{"r 2rmod", "tc1 -k"}));
+    EXPECT_EQ(r->shown("L2"), (Shown{"l 1n", "tc1 k"})); // (`l_name_name`)
+}
+
+// A word that is the name of a card is that model, also when it reads as an expression
+// (`r_model_*` of scripts/hspice_kit/choices). In quotes it is an expression.
+TEST(ElementValues, ACardWhoseNameIsAnExpression) {
+    auto r = read(".param k=1001\n.model k-1 r\n.model r*2 r\n.model c+ c\n.model r#1 r\n"
+                  "R1 a b k-1 2k\nR2 a b r*2 w=1u\nR3 a b k-2 1m\nR4 a b 'k-1' 1m\n"
+                  "C1 a b c+ 1p\nR5 a b r#1 2k 'k'\n");
+    EXPECT_EQ(r->values("R1").model, "k-1");
+    EXPECT_EQ(r->shown("R1"), (Shown{"r 2k"}));
+    EXPECT_EQ(r->values("R2").model, "r*2");
+    EXPECT_EQ(r->values("R3").model, "");
+    EXPECT_EQ(r->shown("R3"), (Shown{"r k-2", "tc1 1m"}));
+    EXPECT_EQ(r->shown("R4"), (Shown{"r k-1", "tc1 1m"}));
+    EXPECT_EQ(r->values("C1").model, "c+");
+    // a character that no expression has
+    EXPECT_EQ(r->values("R5").model, "r#1");
+    EXPECT_EQ(r->shown("R5"), (Shown{"r 2k", "tc1 k"}));
+}
+
 // A value, then the name of a card: HSPICE reads an R value as a third node
 // (golden `res_name_model`) and does not read a C value (`cap_name_model`);
 // an inductor reads its model there (`ind_name_model`).

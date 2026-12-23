@@ -40,11 +40,7 @@ enum class DiagnosticKind {
     NoModel,            // an element line without its model name
     NoSubcktName,       // an X line without a subckt name
     TooManyValues,      // more numbers than names for them
-    ValueThenModel,     // R or C: a value and then a model name
-    BadPositional,      // R, C, L: a word where only numbers may follow
     DigitFirstModel,    // a model name that starts with a digit
-    NotModelName,       // R, C, L: a word in the place of the model name
-    NotModelNameDigit,  // the same, for a word that starts with a digit
     BadSource,          // V or I: source parts in a form HSPICE does not read
     NoValue,            // R, C, L: no value and no parameters
     BadValue,           // R, C, L: text that is not a value
