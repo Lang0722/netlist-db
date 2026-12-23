@@ -94,17 +94,18 @@ the query engine.
 | Tool | What it prints |
 |---|---|
 | `spice_dump deck.sp` | what the parser read, statement by statement |
-| `spice_eval deck.sp` | the value of every parameter, level by level |
+| `spice_eval deck.sp` | the value of each top-level parameter |
 | `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
 | `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list`, `--nodes` or `--mosfets` for the flat contents |
 | `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of the query engine; `--explore` lists questions that cover a deck) |
-| `spice_bench deck.sp` | the time of the parse |
+| `spice_bench deck.sp` | the time and the memory of the parse |
 
 The decks of `tests/decks/` are small examples: `build/spice_dump
 tests/decks/top.sp`. That deck has errors on purpose (a file that does not
-exist, a circular include, a `.lib` section that does not exist), so the
-exit status is 1. The release workflow attaches `tools.zip` to a release:
-the tools, linked statically for Linux x86-64.
+exist, a circular include, a `.lib` section that does not exist): each is a
+`diag` line. `spice_eval`, `spice_models` and `spice_elab` print the errors
+of a deck on standard error and exit with 1. The release workflow attaches
+`tools.zip` to a release: the tools, linked statically for Linux x86-64.
 
 ## Model selection
 For a binned model library, HSPICE chooses for each MOSFET the first bin
@@ -546,8 +547,8 @@ Tests: `tests/*_test.cc` are the unit tests of the engine (GoogleTest,
 vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expected.py` compares what the tools
 print for every deck of the repository with the kept outputs of
 `tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
-runs of `golden/cases/`, and `tests/models_cli.py` checks the command line
-of `spice_models`; `ctest` runs these too. The tests of the queries on
+runs of `golden/cases/`, and `tests/tools_cli.py` checks the command lines
+of the tools; `ctest` runs these too. The tests of the queries on
 decks are `tests/query_*_test.cc` (`query_hier_*` and `query_golden_*` are
 split by topic; `tests/query_kit.h` holds the helpers). `tests/answers.py`
 compares every answer of the query engine, on the questions that

@@ -445,6 +445,8 @@ int main(int argc, char** argv) {
         } else if (arg == "--threads") {
             if (++k >= argc) exit_with_usage();
             options.threads = static_cast<unsigned>(std::atoi(argv[k]));
+        } else if (argv[k][0] == '-') {
+            exit_with_usage();
         } else {
             paths.emplace_back(arg);
         }

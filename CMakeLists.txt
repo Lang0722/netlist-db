@@ -87,30 +87,21 @@ gtest_discover_tests(spice_tests)
 # purpose, not by ctest. Its decks are written once under build/perf.
 add_executable(spice_perf tests/perf/perf_gate.cc)
 target_link_libraries(spice_perf PRIVATE spice GTest::gtest_main)
-target_include_directories(spice_perf PRIVATE src tests)
+target_include_directories(spice_perf PRIVATE src tests tools)
 target_compile_options(spice_perf PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(spice_perf PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
                                               SPICE_PERF_DIR="${CMAKE_CURRENT_BINARY_DIR}/perf")
 
-# The tests that run the tools of this build (tests/repo.py finds them by
-# these variables).
+# The tests that run the tools of this build, each a script of tests/.
+# expected: the outputs of the tools on the decks of the repository against
+# tests/expected/. golden: the circuits of the decks of golden/cases against
+# what HSPICE printed. tools_cli: what the tools tell their user. lsp_stdio:
+# the frames that the language server writes while the editor writes to it.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  set(SPICE_TOOL_PATHS SPICE_DUMP=$<TARGET_FILE:spice_dump> SPICE_EVAL=$<TARGET_FILE:spice_eval>
-      SPICE_MODELS=$<TARGET_FILE:spice_models> SPICE_ELAB=$<TARGET_FILE:spice_elab>
-      NETLIST_LSP=$<TARGET_FILE:netlist-lsp>)
-  # expected_outputs: the outputs of the tools on the decks of the
-  # repository against tests/expected/. golden_circuits: the circuits of
-  # the decks of golden/cases against what HSPICE printed. models_cli:
-  # what `spice_models` tells its user. lsp_stdio: the frames that the
-  # language server writes while the editor writes to it.
-  foreach(test expected_outputs:expected golden_circuits:golden models_cli:models_cli
-          lsp_stdio:lsp_stdio)
-    string(REPLACE ":" ";" test ${test})
-    list(GET test 0 name)
-    list(GET test 1 script)
-    add_test(NAME ${name}
-             COMMAND ${CMAKE_COMMAND} -E env ${SPICE_TOOL_PATHS}
-                     ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${script}.py)
+  foreach(test expected golden tools_cli lsp_stdio)
+    add_test(NAME ${test}
+             COMMAND ${CMAKE_COMMAND} -E env SPICE_BUILD=$<TARGET_FILE_DIR:spice_dump>
+                     ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py)
   endforeach()
 endif()

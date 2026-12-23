@@ -232,6 +232,8 @@ int main(int argc, char** argv) {
         } else if (arg == "--subckt") {
             if (++k >= argc) exit_with_usage();
             subckt = argv[k];
+        } else if (argv[k][0] == '-') {
+            exit_with_usage();
         } else {
             files.push_back(arg);
         }

@@ -155,7 +155,7 @@ status. The differences:
    letters too.
 4. **Messages on stderr.** The tools report the problems of a netlist on
    stderr. C++ prints one line a problem; Rust printed a quote of the
-   source line. `tests/models_cli.py` checks the C++ messages.
+   source line. `tests/tools_cli.py` checks the C++ messages.
 
 The parser, the parameters and the model selection are not checked
 against HSPICE itself: the C++ code follows the Rust code that it

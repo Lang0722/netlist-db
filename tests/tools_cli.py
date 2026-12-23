@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Checks what `spice_models` tells its user: the messages on stderr and the exit status.
+"""Checks what the tools tell their user: the messages on stderr and the exit status.
 
-expected.py keeps the rows that the tool prints for every deck of the
-repository. This script checks the rest on small decks made here: that a
-problem of the netlist is shown with its file and line, that a count
-that can be too low says so, the exit status of each case, and that a
-reader that stops early ends the tool quietly.
+expected.py keeps the rows that the tools print for every deck of the
+repository. This script checks the rest on small decks made here, most of
+them with `spice_models`: that a problem of the netlist is shown with its
+file and line, that a count that can be too low says so, the exit status of
+each case, and that a reader that stops early ends the tool quietly. Every
+tool refuses an option that it does not know.
 
-    python3 tests/models_cli.py
+    python3 tests/tools_cli.py
 """
 import os
 import signal
@@ -28,7 +29,7 @@ FAILED = []
 def run(name, options, deck):
     """`spice_models OPTIONS DECK` with the text `deck` in a file of its
     own: the exit status, stdout and stderr."""
-    path = os.path.join(FOLDER.name, f"models_cli_{name}.sp")
+    path = os.path.join(FOLDER.name, f"tools_cli_{name}.sp")
     with open(path, "wb") as out:
         out.write(deck if isinstance(deck, bytes) else deck.encode())
     result = subprocess.run([TOOL, *options, path], capture_output=True, timeout=120)
@@ -57,7 +58,7 @@ def text_error():
         case = f"an error of the text{mode}"
         check(case, status == 1, stderr)
         check(case, "`.prot` has no `.unprot`" in stderr, stderr)
-        check(case, f"models_cli_text{mode}.sp:5:" in stderr, stderr)
+        check(case, f"tools_cli_text{mode}.sp:5:" in stderr, stderr)
         # (scripts/hspice_kit/make_kit.py looks for this text)
         check(case, "the netlist has errors" in stderr, stderr)
         check(case, "error" not in stdout, stdout)
@@ -136,11 +137,11 @@ def missing_endif():
     # (the message names the line of `.end`, where the block ends)
     status, _, stderr = run("missing_endif", [], f"{MODEL}.if (1)\nM1 d g s b n l=1u w=1u\n.end\n")
     check("an `.if` block with no `.endif`",
-          status == 1 and "models_cli_missing_endif.sp:6:" in stderr, stderr)
+          status == 1 and "tools_cli_missing_endif.sp:6:" in stderr, stderr)
 
 
 def bad_arguments():
-    deck = os.path.join(FOLDER.name, "models_cli_args.sp")
+    deck = os.path.join(FOLDER.name, "tools_cli_args.sp")
     with open(deck, "w", encoding="utf-8") as out:
         out.write("* t\n.end\n")
     for arguments in [[], ["--summary"], ["--subckt"], [deck, "--subckt"]]:
@@ -150,10 +151,35 @@ def bad_arguments():
               and stderr.startswith("usage: spice_models ") and not result.stdout, stderr)
 
 
+def unknown_option():
+    # (a word that starts with `-` is no deck)
+    deck = os.path.join(FOLDER.name, "tools_cli_args.sp")
+    for name in ["spice_dump", "spice_eval", "spice_models", "spice_elab", "spice_query",
+                 "spice_bench"]:
+        for arguments in [["--help"], ["--sumary", deck], [deck, "-x"]]:
+            result = subprocess.run([tool(name), *arguments], stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=120)
+            stderr = result.stderr.decode()
+            check(f"{name} {' '.join(arguments[:1])}", result.returncode == 2
+                  and stderr.startswith(f"usage: {name} ") and not result.stdout, stderr)
+
+
+def errors_of_eval():
+    path = os.path.join(FOLDER.name, "tools_cli_eval.sp")
+    for text, status, error in [("* t\n.param a=1\n", 0, ""),
+                                ("* t\n.param a=1\n.endif\n", 1, "tools_cli_eval.sp:3: ")]:
+        with open(path, "w", encoding="utf-8") as out:
+            out.write(text)
+        result = subprocess.run([tool("spice_eval"), path], capture_output=True, timeout=120)
+        stderr = result.stderr.decode()
+        check("spice_eval shows the errors", result.returncode == status and error in stderr
+              and b"\na = 1e0\n" in result.stdout, stderr)
+
+
 def closed_stdout():
     # (`spice_models deck.sp | head`: the tool ends, or the system ends it
     # at its next write, and neither is a crash)
-    path = os.path.join(FOLDER.name, "models_cli_closed.sp")
+    path = os.path.join(FOLDER.name, "tools_cli_closed.sp")
     with open(path, "w", encoding="utf-8") as out:
         out.write(MODEL + "".join(f"M{k} d g s b n l=1u w=1u\n" for k in range(20000)))
     for _, options in MODES:
@@ -210,12 +236,13 @@ def connect_changes_no_choice():
 def main():
     cases = [clean_deck, text_error, x_line_with_no_definition, mosfet_with_no_model, warning,
              param_without_value, far_read, hidden_mosfets, missing_endif, bad_arguments,
-             closed_stdout, parhier_note, connect_changes_no_choice]
+             unknown_option, errors_of_eval, closed_stdout, parhier_note,
+             connect_changes_no_choice]
     for case in cases:
         case()
     for failure in FAILED:
         print(failure)
-    print(f"models_cli: {len(cases)} cases, {len(FAILED)} checks failed")
+    print(f"tools_cli: {len(cases)} cases, {len(FAILED)} checks failed")
     return 1 if FAILED else 0
 
 

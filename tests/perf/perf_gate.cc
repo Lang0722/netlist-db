@@ -8,7 +8,6 @@
 // memory is measured in a child process for each deck (`PerfGate.Child`),
 // so that the decks do not share one peak.
 #include <gtest/gtest.h>
-#include <sys/resource.h>
 
 #include <chrono>
 #include <cstdio>
@@ -25,6 +24,7 @@
 #include <mach-o/dyld.h>
 #endif
 
+#include "peak_memory.h"
 #include "query_kit.h"
 
 using namespace query_kit;
@@ -100,18 +100,6 @@ string dspf_decks(int nets, int parasitics) {
     });
 }
 
-// The peak resident memory of this process, in bytes
-std::uint64_t peak_rss() {
-    rusage usage{};
-    EXPECT_EQ(getrusage(RUSAGE_SELF, &usage), 0);
-    const auto max = static_cast<std::uint64_t>(usage.ru_maxrss);
-#ifdef __APPLE__
-    return max; // bytes
-#else
-    return max * 1024; // KiB
-#endif
-}
-
 // The path of this executable
 string self_path() {
 #ifdef __APPLE__
@@ -164,7 +152,7 @@ TEST(PerfGate, Child) {
     if (path == nullptr) GTEST_SKIP() << "run by the other tests";
     const Net net = load(path);
     EXPECT_TRUE(net.summary().has_expanded);
-    std::printf("PERF_RSS %llu\n", static_cast<unsigned long long>(peak_rss()));
+    std::printf("PERF_RSS %llu\n", static_cast<unsigned long long>(peak_memory()));
 }
 
 // The memory of a DSPF does not grow with its parasitic lines: two files
@@ -316,30 +304,7 @@ TEST(PerfGate, Answers) {
 // answers in < 10 ms
 TEST(PerfGate, ResolveElementBigDeck) {
     if (!release_build()) return;
-    string s = "* big deck\n.param l=0.1u wn=1u\n.model nch nmos level=1\n"
-               ".model pch pmos level=1\n";
-    for (int k = 0; k < 1000; ++k) {
-        const string cell = "cell" + std::to_string(k);
-        s += ".subckt " + cell + " a y vdd vss wn=1u\n";
-        for (int j = 0; j < 34; ++j) {
-            const string n = std::to_string(j);
-            const string v = std::to_string(j + 1);
-            s += "M" + n + " n" + n + " a vss vss nch W=wn L=l\n";
-            s += "R" + n + " n" + n + " y " + v + "k\n";
-            s += "C" + n + " n" + n + " vss " + v + "p\n";
-        }
-        s += ".ends " + cell + "\n";
-    }
-    for (int k = 0; k < 1000; ++k) {
-        for (int t = 0; t < 10; ++t) {
-            const string ks = std::to_string(k);
-            s += "X" + ks + "_" + std::to_string(t) + " a" + ks + " y" + std::to_string(t) +
-                 " vdd 0 cell" + ks + " wn=2u\n";
-        }
-    }
-    s += ".op\n.end\n";
-    TempFolder folder;
-    const Net net = load_text(folder, "big", s);
+    const Net net = load(big_deck(0, false));
     const Clock::time_point start = Clock::now();
     const ElementParams ep = net.resolve_element("x5_3.m7").get();
     const double took = seconds_since(start);

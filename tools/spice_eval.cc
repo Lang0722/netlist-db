@@ -2,6 +2,8 @@
 //
 // Prints each top-level parameter, one a line in netlist order: `name =
 // value` (the shortest form that reads back the same) or `name = error: why`.
+// Diagnostics go to stderr. Exit status: 1 when the netlist has an error; 2
+// for a wrong command line.
 #include <cstdio>
 #include <set>
 #include <string>
@@ -12,6 +14,7 @@
 #include "spice/parser.h"
 #include "text/chars.h"
 #include "text/number_text.h"
+#include "tool_common.h"
 
 namespace {
 
@@ -39,12 +42,15 @@ void print_branches(const spice::ParamScope& scope, const spice::Level& level,
 
 int main(int argc, char** argv) {
     std::vector<std::string> paths(argv + 1, argv + argc);
-    if (paths.empty()) {
+    bool usage = paths.empty();
+    for (const std::string& path : paths) usage = usage || path[0] == '-';
+    if (usage) {
         std::fprintf(stderr, "usage: spice_eval deck.sp [more files...]\n");
         return 2;
     }
     spice::Deck deck = spice::parse_deck(paths);
     spice::Netlist netlist = spice::build_netlist(deck);
+    print_diagnostics(netlist);
     spice::TopLevel top = spice::top_level(netlist);
 
     std::printf("errors = %s\n", netlist.has_errors ? "true" : "false");
@@ -61,5 +67,5 @@ int main(int argc, char** argv) {
     for (const spice::FarRead& far : top.scope.far_reads()) {
         std::printf("far read: %s\n", far.message().c_str());
     }
-    return 0;
+    return netlist.has_errors ? 1 : 0;
 }

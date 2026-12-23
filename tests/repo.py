@@ -7,11 +7,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTENSIONS = (".sp", ".spi", ".cir", ".cdl", ".lib", ".inc", ".l", ".net", ".ckt")
 
 
+# The variable names another build of the tools, such as one with sanitizers
+BUILD = os.path.abspath(os.environ.get("SPICE_BUILD", os.path.join(ROOT, "build")))
+
+
 def tool(name):
-    """The path of a tool of the build. The variable of its name in upper
-    case (SPICE_DUMP, SPICE_EVAL, ...) names another build of it, such as
-    one with sanitizers."""
-    return os.environ.get(name.upper(), os.path.join(ROOT, "build", name))
+    """The path of a tool of the build."""
+    return os.path.join(BUILD, name)
 
 
 def default_decks():

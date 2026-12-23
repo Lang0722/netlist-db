@@ -176,7 +176,7 @@ string file_bytes(const char* path) {
 int main(int argc, char** argv) {
     const char* top = nullptr;
     bool explore = false;
-    bool usage = argc < 2;
+    bool usage = argc < 2 || argv[1][0] == '-';
     for (int k = 2; k < argc && !usage; ++k) {
         const string_view flag = argv[k];
         if (flag == "--explore") {

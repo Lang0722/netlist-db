@@ -20,6 +20,7 @@ below, each with its reason.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -47,7 +48,7 @@ def circuit(deck):
     """What `spice_elab --list` gives for `deck`: {resistor path: value / m}, and the totals."""
     result = subprocess.run([TOOL, "--list", deck], capture_output=True, timeout=120)
     resistors = {}
-    totals = {"resistors": 0, "capacitors": 0, "mosfets": 0, "subckt_instances": 0}
+    totals = {"resistors": 0, "capacitors": 0, "mosfets": 0}
     kinds = {"R": "resistors", "C": "capacitors", "M": "mosfets"}
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
         fields = line.split("\t")
@@ -60,10 +61,9 @@ def circuit(deck):
             scale = [float(p[6:]) for p in fields[6].lower().split() if p.startswith("scale=")]
             value = float(fields[4]) * (scale[-1] if scale else 1.0)
             resistors[fields[1].lower()] = value / float(fields[5][2:])
-    summary = subprocess.run([TOOL, deck], capture_output=True, timeout=120)
-    for line in summary.stdout.decode("utf-8", errors="replace").splitlines():
-        if line.startswith("instances\t"):
-            totals["subckt_instances"] = int(line.split("\t")[1]) - 1  # (without the top level)
+    # (the last line on stderr has the counts; the top level is an instance too)
+    counts = re.search(rb"(\d+) instance\(s\)", result.stderr)
+    totals["subckt_instances"] = int(counts.group(1)) - 1
     return resistors, totals
 
 

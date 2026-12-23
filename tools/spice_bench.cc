@@ -9,8 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include <sys/resource.h>
-
+#include "peak_memory.h"
 #include "spice/parser.h"
 #include "tool_common.h"
 
@@ -57,6 +56,8 @@ int main(int argc, char** argv) {
         } else if (arg == "--repeat") {
             if (++k >= argc) exit_with_usage();
             repeat = std::atoi(argv[k]);
+        } else if (argv[k][0] == '-') {
+            exit_with_usage();
         } else {
             paths.emplace_back(arg);
         }
@@ -80,8 +81,6 @@ int main(int argc, char** argv) {
                     seconds, deck.files.size(), static_cast<double>(bytes) / 1e6,
                     counts.elements, counts.statements, counts.subckts, counts.diagnostics);
     }
-    rusage usage{};
-    getrusage(RUSAGE_SELF, &usage);
-    std::printf("peak memory %.0f MB\n", static_cast<double>(usage.ru_maxrss) / 1024.0);
+    std::printf("peak memory %.0f MB\n", static_cast<double>(peak_memory()) / 1e6);
     return 0;
 }

@@ -535,9 +535,9 @@ suite.
 | `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts | — |
 | `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the golden cases (`query_golden_*`, by topic), against what HSPICE printed | — |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
-| `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (474 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |
-| `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 181 are the same; 7 are known differences, each with its reason in the script | Python |
-| `tests/models_cli.py` | what `spice_models` tells its user: the messages on stderr and the exit status, on small decks made in the script | Python |
+| `tests/expected.py` | the output of `spice_dump` (2 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (474 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |
+| `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 182 are the same; 6 are known differences, each with its reason in the script | Python |
+| `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script | Python |
 | `tests/answers.py` | the answers of `spice_query` on the questions that `spice_query --explore` finds for every deck, against the kept ones (`tests/expected/answers.txt`: a digest for each deck) | Python |
 | `tests/fuzz.py` | many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance | Python; run by hand |
 
@@ -573,9 +573,7 @@ it:
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -O1"
 cmake --build build-asan -j
 build-asan/spice_tests
-SPICE_DUMP=build-asan/spice_dump SPICE_EVAL=build-asan/spice_eval \
-  SPICE_MODELS=build-asan/spice_models SPICE_ELAB=build-asan/spice_elab \
-  python3 tests/expected.py
+SPICE_BUILD=build-asan python3 tests/expected.py
 ```
 
 (`-fsanitize=thread` for the thread sanitizer. The parse and the language

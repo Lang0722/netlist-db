@@ -31,13 +31,13 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 5e-1
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_meas/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 1e0
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_print/deck.sp
 errors = false
 parhier = global
@@ -61,30 +61,30 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_quoted_fn/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 5e-1
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_quoted_temp/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/brace_temp/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/builtin_body_global/deck.sp
 errors = false
 parhier = global
@@ -115,7 +115,7 @@ cval = 1e-12
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/case_mix/deck.sp
 errors = false
 parhier = global
@@ -199,7 +199,7 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name/deck.sp
 errors = false
 parhier = global
@@ -246,7 +246,7 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/end_in_include/deck.sp
 errors = false
 parhier = global
@@ -399,7 +399,7 @@ w = 4e0
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 errors = false
 parhier = global
@@ -778,17 +778,17 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
 errors = false
 parhier = global
@@ -938,12 +938,12 @@ q = 2e0
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/param_braces_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/param_output_var/deck.sp
 errors = false
 parhier = global
@@ -1144,33 +1144,33 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_blank_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
 q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_dollarline_elem/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_dollarline_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
 q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_plus_empty_elem/deck.sp
 errors = false
 parhier = global
@@ -1207,14 +1207,14 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/quoted_spaces_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
 q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
 errors = false
 parhier = global
@@ -1300,7 +1300,7 @@ temper = 1.25e2
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/sffm_phase/deck.sp
 errors = false
 parhier = global
@@ -1325,12 +1325,12 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/src_fn_dc_more_noparen/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/src_fn_nodc/deck.sp
 errors = false
 parhier = global
@@ -1350,7 +1350,7 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/src_sin_t0/deck.sp
 errors = false
 parhier = global
@@ -1445,22 +1445,22 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_comment/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_gap/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_words/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/units/deck.sp
 errors = false
 parhier = global
@@ -1779,12 +1779,12 @@ p = 1e0
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_one_name/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_port_internal/deck.sp
 errors = false
 parhier = global
@@ -1819,7 +1819,7 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_two_globals/deck.sp
 errors = false
 parhier = global
@@ -2122,7 +2122,7 @@ parhier = global
 temper = 2.5e1
 b = 2e3
 c = 3e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
 errors = false
 parhier = global
@@ -2150,14 +2150,14 @@ parhier = global
 temper = 2.5e1
 b = 2e3
 c = 3e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
 c = 3e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 errors = false
 parhier = global
@@ -2213,7 +2213,7 @@ parhier = global
 temper = 2.5e1
 b = 2e3
 c = 3e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/param_no_value/pn_used/deck.sp
 errors = false
 parhier = global
@@ -2225,7 +2225,7 @@ errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
 errors = false
 parhier = global
@@ -2253,25 +2253,25 @@ errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf_installdir/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 b = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 errors = false
 parhier = global
@@ -2299,7 +2299,7 @@ parhier = global
 temper = 2.5e1
 k = 2e-6
 j = 3e-6
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
 errors = false
 parhier = global
@@ -2314,7 +2314,7 @@ parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
 errors = false
 parhier = global
@@ -2332,7 +2332,7 @@ parhier = global
 temper = 2.5e1
 k = 2e-6
 j = 3e-6
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
 errors = false
 parhier = global
@@ -2352,7 +2352,7 @@ b = 2e0
 c = 3e0
 d = 4e0
 x = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
 errors = false
 parhier = global
@@ -2378,7 +2378,7 @@ parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
 errors = false
 parhier = global
@@ -2409,21 +2409,21 @@ parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
 errors = false
 parhier = global
@@ -2439,14 +2439,14 @@ parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 c = 3e0
 d = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
 errors = false
 parhier = global
@@ -2460,7 +2460,7 @@ a = 1e0
 b = 2e0
 c = 4e0
 d = 3e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
 errors = false
 parhier = global
@@ -2476,7 +2476,7 @@ parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
 errors = true
 parhier = global
@@ -2485,7 +2485,7 @@ a = 1e0
 b = 2e0
 c = 3e3
 d = 4e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
 errors = false
 parhier = global
@@ -2508,7 +2508,7 @@ b = 1e0
 c = 3e0
 d = 1e0
 x = 1e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
 errors = true
 parhier = global
@@ -2519,7 +2519,7 @@ z0 = 0e0
 an = 1e3
 o = 3e3
 n = 5e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
 errors = true
 parhier = global
@@ -2529,7 +2529,7 @@ b = 2e0
 c = 3e0
 d = 4e0
 x = 2e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
 errors = false
 parhier = global
@@ -2548,35 +2548,35 @@ a = 1e0
 b = 2e0
 x = 2e3
 z = 5e3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 a = 1e0
 b = 2e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
 errors = true
 parhier = global
@@ -2585,7 +2585,7 @@ a = 1e0
 b = 2e0
 x = 1e3
 y = 3e3
-<exit code 0>
+<exit code 1>
 === scripts/parhier_probe.sp
 errors = false
 parhier = global
@@ -2614,12 +2614,12 @@ wn = 1e-6
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === tests/decks/cycle_ref1.sp
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === tests/decks/data.sp
 errors = false
 parhier = global
@@ -2666,7 +2666,7 @@ temper = 2.5e1
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === tests/decks/hierarchy.sp
 errors = false
 parhier = global
@@ -2694,7 +2694,7 @@ parhier = global
 temper = 2.5e1
 prelayout = 1e0
 flag_cc = 1e0
-<exit code 0>
+<exit code 1>
 === tests/decks/lib.sp
 errors = false
 parhier = global
@@ -2736,7 +2736,7 @@ parhier = global
 temper = 2.5e1
 lg = 5e-7
 wn = 2e-6
-<exit code 0>
+<exit code 1>
 === tests/decks/options.sp
 errors = false
 parhier = global
@@ -2762,7 +2762,7 @@ k = 3e-6
 errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === tests/decks/tran.sp
 errors = false
 parhier = global

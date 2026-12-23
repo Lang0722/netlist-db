@@ -18,9 +18,9 @@ import tempfile
 import threading
 import time
 
-from repo import ROOT
+from repo import tool
 
-SERVER = os.environ.get("NETLIST_LSP", os.path.join(ROOT, "build", "netlist-lsp"))
+SERVER = tool("netlist-lsp")
 # Each request asks for the outline of the deck, an answer of a few MB
 SUBCKTS = 20000
 REQUESTS = 20
