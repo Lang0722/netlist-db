@@ -63,6 +63,8 @@ KNOWN_BY_REASON = {
     "HSPICE reads the word before the model name of a C line as a node":
         "cap_name_model cap_value_model",
     # ---- choices
+    "in HSPICE a `\\` joins the blank after it to the name; the tools that write `\\name\\ ` mean "
+    "the end of the name": "name_backslash_end",
     "a `.param` item with no value is a warning, so that the deck keeps its other values (a "
     "choice of the owner)": "cdl_header pn_alone pn_between pn_eq_end pn_eq_next pn_plus_line",
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
@@ -98,11 +100,6 @@ KNOWN_BY_REASON = {
         control_comments control_display control_elements control_empty control_end control_exit
         control_op control_quit control_reset control_run element_alone element_alone_m
         element_alone_x""",
-    "a `\\` before a character that is no letter is not a part of a name": """
-        name_backslash name_backslash_element name_backslash_end name_backslash_port
-        name_backslash_two name_escape_brace name_escape_call name_escape_comma
-        name_escape_equals name_escape_global name_escape_instance name_escape_paren
-        name_escape_quote name_escapes rn_backslash""",
     "of two sections with one name, HSPICE reads the first": "lib_two_sections",
     "HSPICE rejects `- - -` in an expression": "minus_minus",
     "the values of an X line that lead back to one another":
@@ -201,6 +198,11 @@ def couplings(listing):
     return {name: " ".join(pair) for name, *pair in names}
 
 
+def plain(name):
+    """A name as the listing has it: `spice_elab` prints it as the deck writes it."""
+    return re.sub(r"\\([^A-Za-z0-9\s])", r"\1", name).lower()
+
+
 def circuit(result, temperature, nominal):
     """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
     one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines, and
@@ -212,16 +214,16 @@ def circuit(result, temperature, nominal):
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
         fields = line.split("\t")
         if fields[0] == "ic":
-            held[fields[1].lower()] = float(fields[2])
+            held[plain(fields[1])] = float(fields[2])
         if len(fields) < 6 or fields[0] not in KINDS:
             continue
         totals[KINDS[fields[0]]] += 1
         if fields[0] == "R":
             has_value = fields[4] != "-"
-            resistors[fields[1].lower()] = (
+            resistors[plain(fields[1])] = (
                 resistance(fields, temperature, nominal) if has_value else None)
         if fields[0] == "K":
-            coupled[fields[1].lower()] = fields[4].lower().partition(" k=")[0]
+            coupled[plain(fields[1])] = plain(fields[4]).partition(" k=")[0]
     # (the last line on stderr has the counts; the top level is an instance too)
     counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
     totals["nodes"] = int(counts.group(1))

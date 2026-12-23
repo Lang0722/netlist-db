@@ -36,7 +36,7 @@ class Elaborator : public CellWalk {
 
   private:
     // The ports and the own nodes of a cell by `node_key`, and the places in its lists by the
-    // name in lower case
+    // `name_key`
     struct CellNames {
         std::unordered_map<std::string, NodeId> nodes;
         std::unordered_map<std::string, std::uint32_t> calls;

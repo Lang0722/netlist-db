@@ -5652,9 +5652,9 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_backslash/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a[1] 0	-	1e3	m=1e0	
+R	r1	a\[1\] 0	-	1e3	m=1e0	
 R	r2	a\[1\] 0	-	1e3	m=1e0	
-R	r3	a[1] 0	-	1e3	m=1e0	
+R	r3	a\[1\] 0	-	1e3	m=1e0	
 V	v1	a\[1\] 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -5664,9 +5664,10 @@ kind	path	nodes	model	values	m	parameters
 R	r\[2\]	a 0	-	1e3	m=1e0	
 R	r[2]	a 0	-	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-errors	0
+error: r[2]: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_backslash_end/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a\ 0	-	1e3	m=1e0	
@@ -5686,8 +5687,8 @@ warnings	0
 === scripts/hspice_kit/choices/name_backslash_port/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
-R	x1.r1	x1.p[0] 0	-	1e3	m=1e0	
-R	x1.r2	x1.p[0] 0	-	1e3	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -5702,21 +5703,21 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/name_backslash_two/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	n\b 0	-	1e3	m=1e0	
+R	r1	n\\b 0	-	1e3	m=1e0	
 R	r2	n\\b 0	-	1e3	m=1e0	
-R	r3	n\b 0	-	1e3	m=1e0	
+R	r3	n\\b 0	-	1e3	m=1e0	
 V	v1	n\\b 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_brace/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	ra	k n\	-	-	m=1e0	
+R	ra	k n\{b	-	1e3	m=1e0	
+R	rb	n\{b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -5735,13 +5736,12 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	ra	k n\	-	-	m=1e0	
-R	rb	n\ b	-	0e0	m=1e0	 tc1=1e3
+R	ra	k n\,b	-	1e3	m=1e0	
+R	rb	n\,b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	ra	k n\1b	-	1e3	m=1e0	
@@ -5754,22 +5754,22 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_equals/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	ra	k n\	-	-	m=1e0	
+R	ra	k n\=b	-	1e3	m=1e0	
+R	rb	n\=b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 kind	path	nodes	model	values	m	parameters
-V	v1	g[1] 0	-	dc=1e0	m=1e0	
-R	x1.r1	0 x1.g[1]	-	1e3	m=1e0	
+V	v1	g\[1\] 0	-	dc=1e0	m=1e0	
+R	x1.r1	0 g\[1\]	-	1e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_instance/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r9	x\[1\].n 0	-	1e3	m=1e0	
+R	r9	x[1].n 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x[1].r1	a x[1].n	-	1e3	m=1e0	
 R	x[1].r2	x[1].n 0	-	1e3	m=1e0	
@@ -5801,27 +5801,26 @@ R	r1	k a[1]	-	1e3	m=1e0
 R	r2	a[1] 0	-	1e3	m=1e0	
 C	c1	a[1] 0	-	1e-9	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-warning: ic: `.ic v(a\[1\])`: no line of its level uses the node
+ic	a[1]	1e-1
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	ra	k n\	-	-	m=1e0	
-R	rb	n\ b	-	0e0	m=1e0	 tc1=1e3
+R	ra	k n\(b	-	1e3	m=1e0	
+R	rb	n\(b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	ra	k n\	-	-	m=1e0	
+R	ra	k n\'b	-	1e3	m=1e0	
+R	rb	n\'b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	ra	k n\;b	-	1e3	m=1e0	
@@ -5841,45 +5840,45 @@ warnings	0
 === scripts/hspice_kit/choices/name_escapes/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	ra0	k n0\[b	-	1e3	m=1e0	
-R	rb0	n0[b 0	-	1e3	m=1e0	
+R	rb0	n0\[b 0	-	1e3	m=1e0	
 R	ra1	k n1\]b	-	1e3	m=1e0	
-R	rb1	n1]b 0	-	1e3	m=1e0	
+R	rb1	n1\]b 0	-	1e3	m=1e0	
 R	ra2	k n2\$b	-	1e3	m=1e0	
-R	rb2	n2$b 0	-	1e3	m=1e0	
+R	rb2	n2\$b 0	-	1e3	m=1e0	
 R	ra3	k n3\<b	-	1e3	m=1e0	
-R	rb3	n3<b 0	-	1e3	m=1e0	
+R	rb3	n3\<b 0	-	1e3	m=1e0	
 R	ra4	k n4\>b	-	1e3	m=1e0	
-R	rb4	n4>b 0	-	1e3	m=1e0	
+R	rb4	n4\>b 0	-	1e3	m=1e0	
 R	ra5	k n5\/b	-	1e3	m=1e0	
-R	rb5	n5/b 0	-	1e3	m=1e0	
+R	rb5	n5\/b 0	-	1e3	m=1e0	
 R	ra6	k n6\.b	-	1e3	m=1e0	
-R	rb6	n6.b 0	-	1e3	m=1e0	
+R	rb6	n6\.b 0	-	1e3	m=1e0	
 R	ra7	k n7\:b	-	1e3	m=1e0	
-R	rb7	n7:b 0	-	1e3	m=1e0	
+R	rb7	n7\:b 0	-	1e3	m=1e0	
 R	ra8	k n8\#b	-	1e3	m=1e0	
-R	rb8	n8#b 0	-	1e3	m=1e0	
+R	rb8	n8\#b 0	-	1e3	m=1e0	
 R	ra9	k n9\-b	-	1e3	m=1e0	
-R	rb9	n9-b 0	-	1e3	m=1e0	
+R	rb9	n9\-b 0	-	1e3	m=1e0	
 R	ra10	k n10\+b	-	1e3	m=1e0	
-R	rb10	n10+b 0	-	1e3	m=1e0	
+R	rb10	n10\+b 0	-	1e3	m=1e0	
 R	ra11	k n11\!b	-	1e3	m=1e0	
-R	rb11	n11!b 0	-	1e3	m=1e0	
+R	rb11	n11\!b 0	-	1e3	m=1e0	
 R	ra12	k n12\|b	-	1e3	m=1e0	
-R	rb12	n12|b 0	-	1e3	m=1e0	
+R	rb12	n12\|b 0	-	1e3	m=1e0	
 R	ra13	k n13\@b	-	1e3	m=1e0	
-R	rb13	n13@b 0	-	1e3	m=1e0	
+R	rb13	n13\@b 0	-	1e3	m=1e0	
 R	ra14	k n14\%b	-	1e3	m=1e0	
-R	rb14	n14%b 0	-	1e3	m=1e0	
+R	rb14	n14\%b 0	-	1e3	m=1e0	
 R	ra15	k n15\^b	-	1e3	m=1e0	
-R	rb15	n15^b 0	-	1e3	m=1e0	
+R	rb15	n15\^b 0	-	1e3	m=1e0	
 R	ra16	k n16\&b	-	1e3	m=1e0	
-R	rb16	n16&b 0	-	1e3	m=1e0	
+R	rb16	n16\&b 0	-	1e3	m=1e0	
 R	ra17	k n17\~b	-	1e3	m=1e0	
-R	rb17	n17~b 0	-	1e3	m=1e0	
+R	rb17	n17\~b 0	-	1e3	m=1e0	
 R	ra18	k n18\?b	-	1e3	m=1e0	
-R	rb18	n18?b 0	-	1e3	m=1e0	
+R	rb18	n18\?b 0	-	1e3	m=1e0	
 R	ra19	k n19\_b	-	1e3	m=1e0	
-R	rb19	n19_b 0	-	1e3	m=1e0	
+R	rb19	n19\_b 0	-	1e3	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0

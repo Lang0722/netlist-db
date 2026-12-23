@@ -75,6 +75,34 @@ std::string ascii_lower(std::string_view s) {
     return out;
 }
 
+std::string without_escapes(std::string_view name) {
+    std::string out;
+    out.reserve(name.size());
+    for (std::size_t k = 0; k < name.size(); ++k) {
+        if (is_escape(name, k)) ++k;
+        out.push_back(name[k]);
+    }
+    return out;
+}
+
+void name_key(std::string_view name, std::string& key) {
+    key.assign(name);
+    if (key.find('\\') != std::string::npos) key = without_escapes(name);
+    for (char& c : key) c = ascii_lower(c);
+}
+
+std::string name_key(std::string_view name) {
+    std::string key;
+    name_key(name, key);
+    return key;
+}
+
+bool same_name(std::string_view a, std::string_view b) {
+    if (equals_ignore_case(a, b)) return true;
+    if (a.find('\\') == kNotFound && b.find('\\') == kNotFound) return false;
+    return name_key(a) == name_key(b);
+}
+
 bool equals_ignore_case(std::string_view a, std::string_view b) {
     if (a.size() != b.size()) return false;
     for (std::size_t k = 0; k < a.size(); ++k) {
@@ -167,7 +195,13 @@ std::size_t word_char_len(std::string_view s) { return class_char_len(s, kWordSe
 std::size_t key_run_len(std::string_view s) { return class_run_len(s, kKeySet, false); }
 std::size_t formula_run_len(std::string_view s) { return class_run_len(s, kFormulaSet, true); }
 std::size_t name_run_len(std::string_view s, bool with_dollar) {
-    return class_run_len(s, with_dollar ? kNameDollarSet : kNameSet, true);
+    const AsciiSet& set = with_dollar ? kNameDollarSet : kNameSet;
+    std::size_t len = class_run_len(s, set, true);
+    while (len > 0 && len < s.size() && is_escape(s, len - 1)) {
+        ++len;
+        len += class_run_len(s.substr(len), set, true);
+    }
+    return len;
 }
 
 bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {

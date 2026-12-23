@@ -98,8 +98,7 @@ void node_key(string_view node, std::string& key) {
         key = "0";
         return;
     }
-    key.assign(node);
-    for (char& c : key) c = ascii_lower(c);
+    name_key(node, key);
 }
 
 std::string node_key(string_view node) {

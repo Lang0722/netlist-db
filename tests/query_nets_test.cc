@@ -234,6 +234,27 @@ TEST(QueryNets, TraceUpEndsAtANetOfEveryLevel) {
 
 // E, F, G and H lines are read, so their pins are known; a line of a type
 // that the engine does not read (here `T`) makes its nets incomplete.
+// A `\` before a character that is no letter and no digit is not a part of a name (golden
+// `name_backslash`, `name_escape_instance`): both spellings are one net and one instance.
+TEST(QueryNets, ABackslashInAName) {
+    TempFolder folder;
+    Net net = load_text(folder, "backslash",
+                        "* t\n.subckt s p\\[0\\]\nr\\[1\\] p[0] n\\[1\\] 1k\nr2 n[1] 0 1k\n.ends\n"
+                        "x\\[1\\] a\\[1\\] s\nr1 a[1] 0 1k\nv1 A\\[1\\] 0 1\n");
+    const Pairs top{{"x\\[1\\]", "p\\[0\\]"}, {"r1", "1"}, {"v1", "1"}};
+    const Pairs inside{{"r\\[1\\]", "2"}, {"r2", "1"}};
+    for (const char* name : {"a[1]", "a\\[1\\]"}) EXPECT_EQ(pins(info(net, "", name)), top);
+    for (const char* scope : {"x[1]", "x\\[1\\]"}) {
+        EXPECT_EQ(pins(info(net, scope, "n[1]")), inside);
+        EXPECT_EQ(pins(info(net, scope, "n\\[1\\]")), inside);
+        EXPECT_TRUE(info(net, scope, "p[0]").is_port);
+    }
+    EXPECT_EQ(pins(info(net, "", "x[1].n[1]")), inside);
+    for (const char* path : {"x[1].r[1]", "X\\[1\\].R\\[1\\]"}) {
+        EXPECT_EQ(net.resolve_element(path).get().path, "x[1].r[1]");
+    }
+}
+
 TEST(QueryNets, UnknownLetterIncomplete) {
     TempFolder folder;
     Net net = load_text(folder, "unknown_letter",

@@ -1813,7 +1813,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_brace/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1823,13 +1823,13 @@ x1	s\[1\]				error: X line with no definition of subckt `s\[1\]`: the MOSFETs be
 <exit code 1>
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_equals/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1847,10 +1847,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

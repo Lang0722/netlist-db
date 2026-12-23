@@ -154,7 +154,7 @@ const NameSet& Session::dotted_nodes(const Level& level) const {
             if (mos.model.is_set()) nodes.push_back(line.text(mos.model));
         }
         for (std::string_view node : nodes) {
-            if (node.find('.') != std::string_view::npos) names.add(node);
+            if (node.find('.') != std::string_view::npos) names.add(without_escapes(node));
         }
     };
     for_each_written(level, &Level::elements, &BlockPlace::elements, read);

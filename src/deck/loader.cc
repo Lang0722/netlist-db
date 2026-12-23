@@ -290,6 +290,7 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     }
     if (notes.non_utf8 != 0) add_note(*file, messages::encoding(), notes.non_utf8);
     if (notes.lone_cr != 0) add_note(*file, messages::lone_cr(), notes.lone_cr);
+    file->has_backslash = file->text.find('\\') != std::string::npos;
 
     FileParseOptions parse;
     parse.top = top;

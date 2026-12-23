@@ -148,7 +148,7 @@ void Trace::note(Reached& net, const InstanceView& view, const dspf::LogicalNet&
     const std::size_t before = incomplete_.size();
     const std::vector<LinePin> pins = view.pins_on(logical);
     for (const string& element : unread_on(view, pins)) {
-        incomplete_.push_back(full(ascii_lower(element)));
+        incomplete_.push_back(full(name_key(element)));
     }
     const auto known = without_nodes_.try_emplace(at.def);
     if (known.second) known.first->second = lines_without_nodes(question_.session(), at.def);
@@ -240,7 +240,7 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
     for (const auto& pin : step.x_pins) {
         const ElementLine& x = *pin.first;
         const NetInstance& above = instances_[from];
-        const string name = ascii_lower(x.name());
+        const string name = name_key(x.name());
         const string path = above.name.empty() ? name : above.name + "." + name;
         const SubcktDef* def = binding(above.path, x);
         SelectError why;

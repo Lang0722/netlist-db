@@ -17,7 +17,7 @@ using std::string_view;
 
 // Whether `name` has the `node_key` `key`
 bool has_key(string_view name, const std::string& key) {
-    return key == "0" ? is_ground_name(name) : equals_ignore_case(name, key);
+    return key == "0" ? is_ground_name(name) : same_name(name, key);
 }
 
 // The ports of `cell` on the net `key`, by its `.connect` joins

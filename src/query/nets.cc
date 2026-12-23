@@ -65,7 +65,7 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
     NetInstance made;
     made.def = &def;
     made.line = &line;
-    const string name = ascii_lower(line.name());
+    const string name = name_key(line.name());
     made.name = above.name.empty() ? name : above.name + "." + name;
     made.scope = std::make_unique<LevelScope>(
         instance_scope(*above.path.back().scope, def, &line));
@@ -387,7 +387,7 @@ bool no_such_net(const InstanceView& view, string_view asked, const std::vector<
     std::vector<string> shown;
     NameSet seen;
     auto add = [&](string_view name) {
-        if (is_ground_name(name) || equals_ignore_case(name, asked) || seen.has(name)) return;
+        if (is_ground_name(name) || same_name(name, asked) || seen.has(name)) return;
         seen.add(name);
         shown.emplace_back(name);
     };

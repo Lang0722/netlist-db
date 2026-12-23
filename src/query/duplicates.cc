@@ -108,7 +108,7 @@ std::vector<DuplicateName> duplicate_names(const Level& level) {
                 const std::size_t a = keys[earlier].second;
                 const std::vector<Branch>& a_chain = all.chains[all.chain(a)];
                 const std::vector<Branch>& b_chain = all.chains[all.chain(b)];
-                if (!equals_ignore_case(lines[a]->name(), lines[b]->name()) ||
+                if (!same_name(lines[a]->name(), lines[b]->name()) ||
                     exclusive(a_chain, b_chain)) {
                     continue;
                 }

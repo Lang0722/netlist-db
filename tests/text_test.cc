@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "text/chars.h"
 #include "text/close_names.h"
 #include "text/interner.h"
 
@@ -153,6 +154,33 @@ TEST(Hash, AsciiLower8) {
 
 // The names at most max(|wanted| / 3, 1) edits away, the closest first, then
 // those that hold the name wanted.
+// Golden `name_backslash*` and `name_escape*`: HSPICE takes a `\` before a character that is no
+// letter and no digit out of the name of a node or an element.
+TEST(Names, ABackslash) {
+    using namespace spice;
+    EXPECT_EQ(name_key("U1.Q\\[1\\]"), "u1.q[1]");
+    EXPECT_EQ(name_key("\\$93"), "$93");
+    EXPECT_EQ(name_key("n\\b"), "n\\b");    // before a letter
+    EXPECT_EQ(name_key("n\\1b"), "n\\1b");  // and a digit it stays
+    EXPECT_EQ(name_key("n\\\\b"), "n\\b"); // `\\` is a `\`
+    EXPECT_EQ(name_key("n\\"), "n\\");      // the last character
+    EXPECT_EQ(without_escapes("Q\\[1\\]"), "Q[1]");
+
+    EXPECT_TRUE(same_name("A\\[1\\]", "a[1]"));
+    EXPECT_TRUE(same_name("a[1]", "a\\[1]"));
+    EXPECT_FALSE(same_name("n\\b", "nb"));
+    EXPECT_FALSE(same_name("a\\[1]", "a[2]"));
+
+    // The hash of a path goes on over a `.` that a `\` is before.
+    EXPECT_EQ(name_hash("X\\[1\\].n\\.b"), name_hash(".b", name_hash("x[1].n")));
+    EXPECT_NE(name_hash("n\\b"), name_hash("nb"));
+
+    // A character after a `\` does not end a name.
+    EXPECT_EQ(name_run_len("n\\(b,c", true), 4u);
+    EXPECT_EQ(name_run_len("n\\=b=1", true), 4u);
+    EXPECT_EQ(name_run_len("n\\ b", true), 2u);
+}
+
 TEST(CloseNames, ClosestFirst) {
     std::vector<NameChoice> names = {
         {"inv", "inv"}, {"nand2", "nand2"}, {"inv2", "inv2"}, {"buf", "buf"}};

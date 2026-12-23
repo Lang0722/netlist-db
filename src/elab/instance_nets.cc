@@ -77,13 +77,14 @@ std::vector<LinePin> InstanceNets::pins_on(const std::vector<std::string>& nets)
     }
     auto has_key = [&](std::string_view node) {
         for (const std::string& key : keys) {
-            if (key.size() == node.size() && equals_ignore_case(key, node)) return true;
+            if (key.size() <= node.size() && same_name(key, node)) return true;
         }
         return false;
     };
-    auto has_length = [&](std::size_t length) {
+    // (a name with a `\` is longer than its key)
+    auto has_length = [&](const SourceFile& file, std::size_t length) {
         for (const std::string& key : keys) {
-            if (key.size() == length) return true;
+            if (key.size() == length || (file.has_backslash && key.size() < length)) return true;
         }
         return false;
     };
@@ -96,7 +97,7 @@ std::vector<LinePin> InstanceNets::pins_on(const std::vector<std::string>& nets)
             // most lines of the upper levels: no node read unless its length fits
             const std::vector<Span>& spans = line.subckt_call().nodes;
             for (std::size_t n = 0; n < spans.size(); ++n) {
-                if (!has_length(spans[n].len)) continue;
+                if (!has_length(*line.file, spans[n].len)) continue;
                 const std::string_view node = line.text(spans[n]);
                 if (has_key(node) && !is_ground_name(node)) {
                     pins.push_back({static_cast<std::uint32_t>(e), static_cast<std::uint32_t>(n)});

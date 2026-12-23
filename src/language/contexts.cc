@@ -49,7 +49,7 @@ void enter(Context& context, const SubcktDef& def, const ElementLine* line) {
     context.steps.push_back(Step{line, &def});
     if (line != nullptr) {
         if (!context.instance.empty()) context.instance += '.';
-        context.instance += ascii_lower(line->name());
+        context.instance += name_key(line->name());
     }
 }
 

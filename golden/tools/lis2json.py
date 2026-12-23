@@ -190,7 +190,8 @@ def strip_dollar(s):
 def statements(lines):
     """The statements of `lines`, lowercase: each line that is not a comment
     or blank, with the text of its `+` lines (comment and blank lines
-    between them are passed over), without `$` comments."""
+    between them are passed over), without `$` comments, and without the `\\`
+    that a listing leaves out of a name (golden case ``name_escapes``)."""
     out = []
     for line in lines:
         s = line.strip().lower()
@@ -201,7 +202,7 @@ def statements(lines):
                 out[-1] += " " + strip_dollar(s[1:])
             continue
         out.append(strip_dollar(s))
-    return out
+    return [re.sub(r"\\([^a-z0-9\s])", r"\1", s) for s in out]
 
 
 def scan_x_lines(lines, top):

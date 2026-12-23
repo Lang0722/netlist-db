@@ -503,6 +503,7 @@ struct SourceFile {
     // What the spans point into; for a section, the section alone (with the
     // file's line numbers)
     std::string text;
+    bool has_backslash = false; // `text` has a `\`
     // Where the lines of `text` that a `\` joins are written (lines from 0
     // in `text`)
     TextJoins joins;

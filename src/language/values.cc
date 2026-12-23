@@ -155,7 +155,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
 }
 
 std::string element_path(std::string_view path, std::string_view element) {
-    std::string name = ascii_lower(element);
+    std::string name = name_key(element);
     return path.empty() ? name : std::string(path) + "." + name;
 }
 

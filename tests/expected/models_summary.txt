@@ -2331,7 +2331,7 @@ total	0
 === scripts/hspice_kit/choices/name_escape_brace/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 model	MOSFETs	share
 total	0
@@ -2344,7 +2344,7 @@ total	0
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 model	MOSFETs	share
 total	0
@@ -2352,7 +2352,7 @@ total	0
 === scripts/hspice_kit/choices/name_escape_equals/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 model	MOSFETs	share
 total	0
@@ -2376,11 +2376,11 @@ total	0
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 model	MOSFETs	share
 total	0

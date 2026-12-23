@@ -484,6 +484,30 @@ TEST(Elaborate, SourcesBoundByName) {
     EXPECT_TRUE(b->has_problem("H1", "no voltage source"));
 }
 
+// A `\` before a character that is no letter and no digit is not a part of the name of a node or
+// an element (decks `name_backslash*`, `name_escape*` of scripts/hspice_kit/choices).
+TEST(Elaborate, ABackslashInAName) {
+    auto b = build(".global g\\[1\\]\n"
+                   ".subckt s p\\[0\\]\nR1 P[0] n\\[1\\] 1\nR2 n[1] g[1] 1\n.ic v(n[1])=1\n.ends\n"
+                   "X\\[1\\] a\\[1\\] s\nR1 A[1] X[1].n\\[1\\] 1\nV1 b 0 1\n"
+                   "F1 b 0 V\\#2 1\nV#2 g[1] 0 1\nR3 n\\b nb 1\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "g\\[1\\]", "a\\[1\\]", "b", "n\\b", "nb",
+                                 "X\\[1\\].n\\[1\\]"}));
+    EXPECT_EQ(b->r_node("R1", 1), "X\\[1\\].n\\[1\\]");
+    EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
+    EXPECT_EQ(b->circuit.start_voltages().size(), 1u);
+    Instance found;
+    EXPECT_TRUE(b->circuit.find_instance("x[1]", found));
+    EXPECT_TRUE(b->circuit.find_instance("x\\[1\\]", found));
+
+    // Two lines with one name; and a subckt, whose name keeps the `\`
+    b = build("R\\[2\\] a 0 1\nR[2] a 0 2\n");
+    EXPECT_TRUE(b->has_problem("R[2]", "the name of an earlier line"));
+    b = build(".subckt s\\[1\\] p\nR1 p 0 1\n.ends\nX1 a s\\[1\\]\nX2 a s[1]\n");
+    EXPECT_EQ(b->circuit.instance_count(), 2u);
+    EXPECT_TRUE(b->has_problem("X2", "no definition of subckt `s[1]`"));
+}
+
 // A K line names an inductor of an instance by its path (decks `k_path*` of
 // scripts/hspice_kit/choices). The inductors of an instance have places after those of the cell.
 TEST(Elaborate, AnInductorInAnInstance) {

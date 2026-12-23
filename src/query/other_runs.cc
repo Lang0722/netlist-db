@@ -70,7 +70,7 @@ std::vector<string> subckt_alter_caveats(const Session& session, const SubcktDef
 std::vector<string> line_alter_caveats(const Session& session, string_view name) {
     std::vector<string> caveats;
     for_each_alter(session, &Level::elements, [&](std::size_t k, const ElementLine& line) {
-        if (!equals_ignore_case(line.name(), name)) return;
+        if (!same_name(line.name(), name)) return;
         caveats.push_back(ticked(name) + " is changed by " +
                           alter_at(session, k, line.file, line.name_span().line) +
                           ": this answer describes the first run" + kAccumulate);

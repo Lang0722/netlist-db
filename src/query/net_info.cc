@@ -271,12 +271,12 @@ void set_incomplete(const Session& session, const InstanceView& view, const Foun
 // or a node that `.connect` or a DSPF names
 bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
     const PathLevel& level = at.path.back();
-    if (!question.session().dotted_nodes(*level.level).has(name) &&
+    if (!question.session().dotted_nodes(*level.level).has(without_escapes(name)) &&
         connects_of(level).empty() &&
         question.dspf().included_in(at.def).empty()) {
         if (at.def == nullptr) return false;
         for (string_view port : port_names(at.def)) {
-            if (equals_ignore_case(port, name)) return true;
+            if (same_name(port, name)) return true;
         }
         return false;
     }
@@ -305,7 +305,7 @@ std::vector<string> full_name_collisions(NetQuestion& question, const AskedNet& 
     std::vector<string> caveats;
     if (net_asked.found.is_ground || net_asked.found.is_global) return caveats;
     const string& scope = net_asked.chain.end().name;
-    const string local = ascii_lower(net_asked.local);
+    const string local = name_key(net_asked.local);
     const string full = scope.empty() ? local : scope + "." + local;
     auto read_as = [&](string_view instance, string_view net) {
         if (net.empty() || (instance == scope && net == local)) return;

@@ -7566,11 +7566,9 @@ file "scripts/hspice_kit/choices/name_backslash_two/deck.sp"
 file "scripts/hspice_kit/choices/name_escape_brace/deck.sp"
   after-end line=6 start=89 lines=0
   elem V 2:50:"v1" nodes=(2:53:"k" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\") words=<> key=- params=[]
+  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\{b") words=<#408f400000000000> key=- params=[]
+  elem R 4:72:"rb" nodes=(4:75:"n\\{b" 4:80:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:86:"op" raw=5:88:"" values=<> sweeps=<>
-  diag bad_value error pos=3:59 at=3:66+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
-  diag syntax_error error pos=4:72 at=4:77+0 "Syntax error"
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 file "scripts/hspice_kit/choices/name_escape_call/deck.sp"
   after-end line=8 start=121 lines=0
@@ -7593,11 +7591,9 @@ file "scripts/hspice_kit/choices/name_escape_call_back/deck.sp"
 file "scripts/hspice_kit/choices/name_escape_comma/deck.sp"
   after-end line=6 start=89 lines=0
   elem V 2:50:"v1" nodes=(2:53:"k" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\") words=<> key=- params=[]
-  elem R 4:72:"rb" nodes=(4:75:"n\\" 4:78:"b") words=<#0000000000000000 #408f400000000000> key=- params=[]
+  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\,b") words=<#408f400000000000> key=- params=[]
+  elem R 4:72:"rb" nodes=(4:75:"n\\,b" 4:80:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:86:"op" raw=5:88:"" values=<> sweeps=<>
-  diag bad_value error pos=3:59 at=3:66+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 file "scripts/hspice_kit/choices/name_escape_digit/deck.sp"
   after-end line=8 start=144 lines=0
@@ -7611,11 +7607,9 @@ file "scripts/hspice_kit/choices/name_escape_digit/deck.sp"
 file "scripts/hspice_kit/choices/name_escape_equals/deck.sp"
   after-end line=6 start=90 lines=0
   elem V 2:51:"v1" nodes=(2:54:"k" 2:56:"0") dc=2:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 3:60:"ra" nodes=(3:63:"k" 3:65:"n\\") words=<> key=- params=[]
+  elem R 3:60:"ra" nodes=(3:63:"k" 3:65:"n\\=b") words=<#408f400000000000> key=- params=[]
+  elem R 4:73:"rb" nodes=(4:76:"n\\=b" 4:81:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:87:"op" raw=5:89:"" values=<> sweeps=<>
-  diag bad_value error pos=3:60 at=3:67+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
-  diag syntax_error error pos=4:73 at=4:78+0 "Syntax error"
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 file "scripts/hspice_kit/choices/name_escape_global/deck.sp"
   after-end line=9 start=138 lines=0
@@ -7667,20 +7661,16 @@ file "scripts/hspice_kit/choices/name_escape_output/deck.sp"
 file "scripts/hspice_kit/choices/name_escape_paren/deck.sp"
   after-end line=6 start=89 lines=0
   elem V 2:50:"v1" nodes=(2:53:"k" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\") words=<> key=- params=[]
-  elem R 4:72:"rb" nodes=(4:75:"n\\" 4:78:"b") words=<#0000000000000000 #408f400000000000> key=- params=[]
+  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\(b") words=<#408f400000000000> key=- params=[]
+  elem R 4:72:"rb" nodes=(4:75:"n\\(b" 4:80:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:86:"op" raw=5:88:"" values=<> sweeps=<>
-  diag bad_value error pos=3:59 at=3:66+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
 file "scripts/hspice_kit/choices/name_escape_quote/deck.sp"
   after-end line=6 start=89 lines=0
   elem V 2:50:"v1" nodes=(2:53:"k" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  the next line has an error
-  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\") words=<> key=- params=[]
+  elem R 3:59:"ra" nodes=(3:62:"k" 3:64:"n\\'b") words=<#408f400000000000> key=- params=[]
+  elem R 4:72:"rb" nodes=(4:75:"n\\'b" 4:80:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:86:"op" raw=5:88:"" values=<> sweeps=<>
-  diag bad_value error pos=3:59 at=3:66+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
-  diag syntax_error error pos=4:72 at=4:77+0 "Syntax error"
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 file "scripts/hspice_kit/choices/name_escape_semicolon/deck.sp"
   after-end line=6 start=93 lines=0

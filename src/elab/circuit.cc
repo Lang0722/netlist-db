@@ -81,11 +81,13 @@ void visit(const Circuit& circuit, const Instance& at,
 }
 
 // A name can hold a `.`, so a path can have more than one reading: the first
-// that is an instance counts.
+// that is an instance counts. `path` is a `name_key`.
 bool find(const Circuit& circuit, const Instance& at, std::string_view path, Instance& found) {
+    std::string name;
     for (const Call& call : at.cell->calls) {
-        const std::size_t size = call.name().size();
-        if (!equals_ignore_case(path.substr(0, size), call.name())) continue;
+        name_key(call.name(), name);
+        const std::size_t size = name.size();
+        if (path.substr(0, size) != name) continue;
         if (path.size() == size) {
             found = circuit.child(at, call);
             return true;
@@ -127,7 +129,7 @@ bool Circuit::find_instance(std::string_view path, Instance& found) const {
         found = root();
         return true;
     }
-    return find(*this, root(), path, found);
+    return find(*this, root(), name_key(path), found);
 }
 
 FlatNode Circuit::node(const Instance& instance, NodeId node) const {

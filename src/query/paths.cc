@@ -35,7 +35,7 @@ string_view segment(string_view full, std::size_t at) {
 }
 
 bool not_followed(const PathError& e, string_view full, QueryError& error) {
-    const string shown = shown_to(full, e.at + e.line->name().size());
+    const string shown = shown_to(full, e.at + without_escapes(e.line->name()).size());
     return bad_argument(error, no_instance(shown, e.error.name, e.error) +
                                    ": the path cannot go on below it");
 }
@@ -45,16 +45,17 @@ bool not_followed(const PathError& e, string_view full, QueryError& error) {
 bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                 QueryError& error) {
     using Kind = PathError::Kind;
-    const string_view full = trim(asked);
+    // (the places of the error are in the path without its escapes)
+    const string full = without_escapes(trim(asked));
     switch (e.kind) {
     case Kind::EndsWithDot:
-        return bad_argument(error, "the path `" + string(full) +
+        return bad_argument(error, "the path `" + full +
                                        "` ends with `.`: name an element after it");
     case Kind::NoSuchName: {
         const string prefix = ascii_lower(full.substr(0, e.at));
         std::vector<NameChoice> names;
         for (const ElementLine* line : elements_of(PathLevel{nullptr, e.level, &e.branches})) {
-            names.push_back({line->name(), prefix + ascii_lower(line->name())});
+            names.push_back({line->name(), prefix + name_key(line->name())});
         }
         // the parasitic lines of an included DSPF are elements too
         dspf::ReadError unread;
@@ -69,12 +70,14 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
         return not_found(error, "element", full, closest_names(segment(full, e.at), names));
     }
     case Kind::NotAnInstance:
-        return bad_argument(error, shown_to(full, e.at + e.line->name().size()) + " is a " +
+        return bad_argument(error,
+                            shown_to(full, e.at + without_escapes(e.line->name()).size()) +
+                                " is a " +
                                        kind_name(e.line->kind(), e.line->name()) +
                                        ", not a subckt instance: the path cannot go on below it");
     case Kind::NotFollowed: return not_followed(e, full, error);
     case Kind::Hidden: {
-        const string name = ascii_lower(full.substr(0, e.at)) + ascii_lower(e.line->name());
+        const string name = ascii_lower(full.substr(0, e.at)) + name_key(e.line->name());
         return bad_argument(error, ticked(name) + " is in a later instance with the full name " +
                                        shown_to(full, e.at - 1) + " (a " +
                                        ticked(def_name(e.def)) +
@@ -85,7 +88,7 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                                        "`hier_dotted_collision_hidden`)");
     }
     case Kind::TooManyReadings:
-        return bad_argument(error, "the path `" + string(full) +
+        return bad_argument(error, "the path `" + full +
                                        "` has too many readings: more than " +
                                        std::to_string(kMaxPathInstances) +
                                        " instances have full names that are "

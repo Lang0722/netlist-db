@@ -128,13 +128,13 @@ bool takes_expression(RecordKind kind, const ElementValue& value) {
     }
 }
 
-// The place of each device of `list` by its name in lower case; of a name
-// given twice, the last one
+// The place of each device of `list` by its `name_key`; of a name given twice,
+// the last one
 template <class T>
 std::unordered_map<std::string, std::uint32_t> places(const std::vector<T>& list) {
     std::unordered_map<std::string, std::uint32_t> places;
     for (std::size_t k = 0; k < list.size(); ++k) {
-        places[ascii_lower(list[k].name())] = static_cast<std::uint32_t>(k);
+        places[name_key(list[k].name())] = static_cast<std::uint32_t>(k);
     }
     return places;
 }
@@ -146,7 +146,7 @@ template <class F>
 bool in_an_instance(const Cell& cell, const std::unordered_map<std::string, std::uint32_t>& calls,
                     string_view path, F find) {
     for (std::size_t dot = 0; (dot = path.find('.', dot)) != string_view::npos; ++dot) {
-        const auto place = calls.find(ascii_lower(path.substr(0, dot)));
+        const auto place = calls.find(name_key(path.substr(0, dot)));
         if (place == calls.end()) continue;
         if (find(cell.calls[place->second], path.substr(dot + 1))) return true;
     }
@@ -462,7 +462,7 @@ bool Elaborator::find_inner_node(const Cell& cell, const CellNames& names, strin
 // The inductor `name` of `cell`, or of an instance in it (`x1.l1`)
 bool Elaborator::find_inductor(const Cell& cell, const CellNames& names, string_view name,
                                FlatInductor& found) {
-    const auto own = names.inductors.find(ascii_lower(name));
+    const auto own = names.inductors.find(name_key(name));
     if (own != names.inductors.end()) {
         found = own->second;
         return true;
@@ -528,7 +528,7 @@ void Elaborator::bind_sources(Cell& cell) {
     for (ControlledSourceDevice& device : cell.controlled_sources) {
         for (Span written : device.line->controlled_source().ctrl_sources) {
             const string_view name = device.line->text(written);
-            const auto found = sources.find(ascii_lower(name));
+            const auto found = sources.find(name_key(name));
             device.sources.push_back(found != sources.end() ? found->second : kNoId);
             if (found == sources.end()) {
                 error(*device.line, "no voltage source " + quoted(name) + " at its level");
@@ -565,13 +565,15 @@ void Elaborator::bind_inductors(Frame& frame) {
 // (`elem_dup_name`, `hier_dup_instance`), where an instance reads them.
 void Elaborator::check_lines(const Cell& cell) {
     NameSet names;
+    std::string name;
     auto check = [&](const ElementLine& line, double m) {
         if (!(m > 0)) {
             error(line, "m=" + short_number(m) +
                             " is a multiplier of zero or less, which HSPICE rejects");
         }
         const std::size_t known = names.size();
-        names.add(line.name());
+        name_key(line.name(), name);
+        names.add(name);
         if (names.size() == known) {
             error(line, "it has the name of an earlier line of its level: HSPICE rejects the deck");
         }

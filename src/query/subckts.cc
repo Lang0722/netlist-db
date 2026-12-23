@@ -463,7 +463,7 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
             return readers.duplicates_of(def.body);
         });
     for (const DuplicateName& dup : dups) {
-        names.insert(ascii_lower(dup.line->name()));
+        names.insert(name_key(dup.line->name()));
     }
     if (const std::size_t n = names.size()) {
         answer.caveats.push_back(counted(n, "element name", "element names") + " of " +

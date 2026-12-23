@@ -3069,10 +3069,10 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_brace/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 errors = false
 parhier = global
@@ -3084,20 +3084,20 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_equals/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 errors = false
 parhier = global
@@ -3124,15 +3124,15 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 errors = false
 parhier = global

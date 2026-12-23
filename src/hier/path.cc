@@ -151,11 +151,8 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
     const Level& level = *level_at(k).level;
     if (!level.blocks.empty()) {
         for (const ElementLine* line : lines_of(k)) {
-            string_view name = line->name();
-            if (name.size() > rest.size() ||
-                !equals_ignore_case(rest.substr(0, name.size()), name)) {
-                continue;
-            }
+            const std::string name = without_escapes(line->name());
+            if (!equals_ignore_case(rest.substr(0, name.size()), name)) continue;
             if (name.size() < rest.size() && rest[name.size()] != '.') continue;
             auto same = [&](const Candidate& c) { return c.length == name.size(); };
             if (std::none_of(found.begin(), found.end(), same)) {
@@ -178,7 +175,7 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
         hashed = name.size();
         auto at = std::lower_bound(names.begin(), names.end(), std::make_pair(hash, 0u));
         for (; at != names.end() && at->first == hash; ++at) {
-            if (equals_ignore_case(level.elements[at->second].name(), name)) {
+            if (same_name(level.elements[at->second].name(), name)) {
                 hits.emplace_back(at->second, name.size());
                 break;
             }
@@ -370,8 +367,8 @@ const PathFinder::NameIndex& PathFinder::names_of(const Level& level) {
 
 bool PathFinder::find(const SubcktDef* root, string_view path, PathWant want, FoundPath& found,
                       PathError& error) {
-    string_view full = trim_end(trim_start(path));
-    if (full == ".") full = string_view();
+    std::string full = without_escapes(trim(path));
+    if (full == ".") full.clear();
     return find_trimmed(root, full, want, found, error);
 }
 

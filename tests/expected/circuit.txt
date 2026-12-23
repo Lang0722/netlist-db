@@ -12559,7 +12559,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_backslash/deck.sp
 cells	1
 instances	1
-nodes	3
+nodes	2
 resistors	3
 capacitors	0
 inductors	0
@@ -12597,9 +12597,10 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r[2]: it has the name of an earlier line of its level: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_backslash_end/deck.sp
 cells	1
 instances	1
@@ -12647,7 +12648,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_backslash_port/deck.sp
 cells	2
 instances	2
-nodes	3
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -12692,7 +12693,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_backslash_two/deck.sp
 cells	1
 instances	1
-nodes	3
+nodes	2
 resistors	3
 capacitors	0
 inductors	0
@@ -12715,7 +12716,7 @@ warnings	0
 cells	1
 instances	1
 nodes	3
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -12730,10 +12731,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_call/deck.sp
 cells	2
 instances	2
@@ -12782,7 +12782,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
 cells	1
 instances	1
-nodes	4
+nodes	3
 resistors	2
 capacitors	0
 inductors	0
@@ -12798,10 +12798,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_digit/deck.sp
 cells	1
 instances	1
@@ -12828,7 +12827,7 @@ warnings	0
 cells	1
 instances	1
 nodes	3
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -12843,14 +12842,13 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_global/deck.sp
 cells	2
 instances	2
-nodes	4
+nodes	2
 resistors	1
 capacitors	0
 inductors	0
@@ -12872,7 +12870,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_escape_instance/deck.sp
 cells	2
 instances	2
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -12955,14 +12953,13 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(a\[1\])`: no line of its level uses the node
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
 cells	1
 instances	1
-nodes	4
+nodes	3
 resistors	2
 capacitors	0
 inductors	0
@@ -12978,15 +12975,14 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_quote/deck.sp
 cells	1
 instances	1
 nodes	3
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -13001,10 +12997,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/name_escape_semicolon/deck.sp
 cells	1
 instances	1
@@ -13052,7 +13047,7 @@ warnings	0
 === scripts/hspice_kit/choices/name_escapes/deck.sp
 cells	1
 instances	1
-nodes	42
+nodes	22
 resistors	40
 capacitors	0
 inductors	0

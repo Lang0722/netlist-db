@@ -34,11 +34,29 @@ inline std::size_t after_spaces(std::string_view s, std::size_t at) {
 // ASCII letter case is ignored
 bool equals_ignore_case(std::string_view a, std::string_view b);
 
-// FNV-1a of `name` in lower case, continued from `hash`: that of the text
-// before it
+// ---- the names of nodes and elements. HSPICE takes each `\` before a character that is no
+// letter, no digit and no blank out of them: `Q\[1\]` is `Q[1]`, and `n\b` keeps its `\` (golden
+// `name_backslash*`, `name_escape*`). The name of a subckt or a model keeps every `\`.
+
+// Whether the character of `name` at `k` is such a `\`
+inline bool is_escape(std::string_view name, std::size_t k) {
+    if (name[k] != '\\' || k + 1 == name.size()) return false;
+    const char next = name[k + 1];
+    return next > ' ' && next < 0x7F && !is_ascii_letter(next) && !is_ascii_digit(next);
+}
+std::string without_escapes(std::string_view name);
+// The same in lower case, which each spelling of a name has
+std::string name_key(std::string_view name);
+void name_key(std::string_view name, std::string& key); // into a buffer
+bool same_name(std::string_view a, std::string_view b);
+
+// FNV-1a of the `name_key`, continued from `hash`: that of the text before it
 constexpr std::uint64_t kNameHashStart = 0xcbf29ce484222325;
 inline std::uint64_t name_hash(std::string_view name, std::uint64_t hash = kNameHashStart) {
-    for (char c : name) hash = (hash ^ static_cast<unsigned char>(ascii_lower(c))) * 0x100000001b3;
+    for (std::size_t k = 0; k < name.size(); ++k) {
+        if (is_escape(name, k)) ++k;
+        hash = (hash ^ static_cast<unsigned char>(ascii_lower(name[k]))) * 0x100000001b3;
+    }
     return hash;
 }
 
@@ -106,7 +124,8 @@ std::size_t key_run_len(std::string_view s);
 std::size_t formula_run_len(std::string_view s);
 // A name: a letter, a digit, one of `/_.+-*^:@%#[]<>!|~&?;\`, and `$` when
 // `with_dollar` (table 3 of IBIS-ISS 1.0, the part of HSPICE that Synopsys
-// published; the `\` of `\$93` and `u\[6\].b`, names that tools write)
+// published; the `\` of `\$93` and `u\[6\].b`, names that tools write). Any
+// character that an `is_escape` is before is one too: `n\(b`.
 std::size_t name_run_len(std::string_view s, bool with_dollar);
 
 // -------------------------------------------------------------- comments
