@@ -1,0 +1,10 @@
+* lib
+.lib tt
+.param k=2
+.endl tt
+.lib ss
+.param k=5
+.endl ss
+.lib tt
+.param k=3
+.endl tt

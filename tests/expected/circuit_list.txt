@@ -11434,12 +11434,13 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	2e3	m=1e0	
+R	r1	a 0	-	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-errors	0
+error: r1: value: undefined parameter `k`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/lib_more_words/m.lib
@@ -11561,7 +11562,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/lib_two_sections/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	3e3	m=1e0	
+R	r1	a 0	-	2e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
@@ -11570,6 +11571,40 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
+kind	path	nodes	model	values	m	parameters
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/m.lib
+kind	path	nodes	model	values	m	parameters
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/m.lib
 kind	path	nodes	model	values	m	parameters
 temperature	2.5e1
 nominal temperature	2.5e1

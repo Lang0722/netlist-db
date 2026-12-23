@@ -122,18 +122,25 @@ TEST(LibFile, Sections) {
                              ".endl\n"
                              ".lib tt\n"
                              ".param a=3\n"
-                             ".endl tt\n"));
+                             ".endl tt\n"
+                             ".lib sf extra\n"
+                             ".param a=4\n"
+                             ".endl sf\n"));
     std::string body;
     std::uint32_t lines_before = 0;
     EXPECT_TRUE(lib.section("ff", body, lines_before));
     // the text starts at the end of the name, on the `.lib` line
     EXPECT_EQ(body, "\n.param a=2\n");
     EXPECT_EQ(lines_before, 5u);
-    // With two sections of one name, the last one is read.
+    // Of two sections with one name, HSPICE reads the first (decks `lib_two_sections*` of
+    // scripts/hspice_kit/choices)
     EXPECT_TRUE(lib.section("tt", body, lines_before));
-    EXPECT_EQ(body, "\n.param a=3\n");
-    EXPECT_EQ(lines_before, 8u);
+    EXPECT_EQ(body, "\n.param a=1\n");
+    EXPECT_EQ(lines_before, 1u);
     EXPECT_FALSE(lib.section("ss", body, lines_before));
+    // A line with more words defines none (deck `lib_more_words`)
+    EXPECT_FALSE(lib.section("sf", body, lines_before));
+    EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"tt", "FF"}));
 }
 
 // The name of a section is the whole first word of its `.lib` line: `tt` is
@@ -187,7 +194,7 @@ TEST(LibFile, EachNameIsReadOnItsOwn) {
                              ".lib a\n"      // 4: a part of `a`
                              ".endl\n"       // 5: closes `a` and `b`
                              ".endl\n"       // 6: closes nothing
-                             ".lib a\n"      // 7: the last `a`
+                             ".lib a\n"      // 7: a second `a`
                              "ra2\n"
                              ".endl\n"
                              ".lib c\n"      // 10: no `.endl` after it
@@ -195,8 +202,8 @@ TEST(LibFile, EachNameIsReadOnItsOwn) {
     std::string body;
     std::uint32_t lines_before = 0;
     EXPECT_TRUE(lib.section("a", body, lines_before));
-    EXPECT_EQ(body, "\nra2\n");
-    EXPECT_EQ(lines_before, 7u);
+    EXPECT_EQ(body, "\nra\n.lib b\nrb\n.lib a\n");
+    EXPECT_EQ(lines_before, 0u);
     EXPECT_TRUE(lib.section("b", body, lines_before));
     EXPECT_EQ(body, "\nrb\n.lib a\n");
     EXPECT_EQ(lines_before, 2u);

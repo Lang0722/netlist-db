@@ -4859,7 +4859,6 @@ temper = 1.25e2
 errors = true
 parhier = global
 temper = 2.5e1
-k = 2e0
 <exit code 1>
 === scripts/hspice_kit/choices/lib_more_words/m.lib
 errors = true
@@ -4941,9 +4940,31 @@ temper = 2.5e1
 errors = false
 parhier = global
 temper = 2.5e1
-k = 3e0
+k = 2e0
 <exit code 0>
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/m.lib
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/m.lib
 errors = false
 parhier = global
 temper = 2.5e1

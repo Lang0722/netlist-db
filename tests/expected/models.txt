@@ -2839,6 +2839,18 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/m.lib
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/m.lib
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/m_key_digits/deck.sp
 path	model name	L	W	NF	model
 m1	nch	1e-6	4e-6	1	nch

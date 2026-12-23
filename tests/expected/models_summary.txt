@@ -3699,6 +3699,20 @@ total	0
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
 model	MOSFETs	share
 <exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_case/m.lib
+model	MOSFETs	share
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/lib_two_sections_later/m.lib
+model	MOSFETs	share
+<exit code 0>
 === scripts/hspice_kit/choices/m_key_digits/deck.sp
 model	MOSFETs	share
 nch	1	100.000%

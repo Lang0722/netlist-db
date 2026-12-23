@@ -111,7 +111,6 @@ KNOWN_BY_REASON = {
         control_comments control_display control_elements control_empty control_end control_exit
         control_op control_quit control_reset control_run element_alone element_alone_m
         element_alone_x""",
-    "of two sections with one name, HSPICE reads the first": "lib_two_sections",
     "HSPICE rejects `- - -` in an expression": "minus_minus",
     "the values of an X line that lead back to one another":
         "override_ring ring_chain ring_three_reader",

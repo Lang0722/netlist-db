@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "spice/span.h"
 #include "text/decode.h"
 
 namespace spice {
@@ -20,11 +21,11 @@ class LibFile {
     // As `decode_bytes` gives it: `\` lines not joined yet
     explicit LibFile(DecodedText text);
 
-    // `section` in lower case. The section whose name, the first word after
+    // `section` in lower case. The section whose name, the one word after
     // `.lib`, is `section` in any letter case. From the end of its name on
     // the `.lib` line up to the next line that starts with `.endl`, without
     // the blank lines right before it; of several sections of that name, the
-    // last.
+    // first (decks `lib_two_sections*` of scripts/hspice_kit/choices).
     // `lines_before`: the file's lines before the `.lib` line. False when
     // there is no such section.
     bool section(std::string_view section, std::string& body, std::uint32_t& lines_before) const;
@@ -37,16 +38,14 @@ class LibFile {
     const DecodedText& text() const { return text_; }
 
   private:
-    // A line that can open or close a section
+    // A line that opens or closes a section
     struct SectionLine {
         std::size_t start = 0;    // where the line starts in the text
         std::size_t end = 0;      // where it ends, after its line break
         std::uint32_t number = 0; // the number of the line, from 0
-        bool opens = false;       // `.lib <name> ...`; else `.endl`
-        bool defines = false;     // when `opens`: no call, by the parser's rule
-        std::size_t name = 0;     // when `opens`: where the name starts
-        std::size_t name_len = 0; // and its length: 0 when there is none
-        std::size_t text = 0;     // the text of the section, after its name
+        bool opens = false;       // `.lib <name>`; else `.endl`
+        Span name;                // when `opens`
+        std::size_t text = 0;     // when `opens`: the text of the section, after its name
     };
 
     // Where the text of a section is, as `section` gives it

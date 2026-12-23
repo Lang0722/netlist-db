@@ -68,12 +68,9 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         Cursor name = cursor_at(text_.text, start);
         if (ends_section(name.rest())) {
             found.opens = false;
-        } else if (read_lib_keyword(name) && read_spaces(name)) {
+        } else if (read_lib_keyword(name) && is_section_definition(name) && read_spaces(name) &&
+                   read_section_name(name, found.name)) {
             found.opens = true;
-            found.defines = is_section_definition(name);
-            found.name = name.offset;
-            Span word;
-            if (read_section_name(name, word)) found.name_len = name.offset - found.name;
             (void)read_trailing_commas(name);
             found.text = name.offset;
         } else {
@@ -85,20 +82,19 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
 }
 
 // The first `.lib` line of a name since the last `.endl` line opens a
-// section, which the next `.endl` line closes; a later section of the name
+// section, which the next `.endl` line closes; the first section of the name
 // wins. So a section of one name can start inside a section of another.
 void LibFile::index_sections() {
     string_view text = text_.text;
     std::unordered_map<std::string, const SectionLine*> open; // by name
     for (const SectionLine& line : lines_) {
         if (line.opens) {
-            if (line.name_len == 0) continue;
-            open.emplace(ascii_lower(text.substr(line.name, line.name_len)), &line);
+            open.emplace(ascii_lower(text_of(text, line.name)), &line);
             continue;
         }
         for (const auto& [name, first] : open) {
-            sections_[name] = Section{
-                first->text, blank_lines_before(text, line.start, first->end), first->number};
+            const std::size_t end = blank_lines_before(text, line.start, first->end);
+            sections_.emplace(name, Section{first->text, end, first->number});
         }
         open.clear();
     }
@@ -121,9 +117,9 @@ std::vector<std::string> LibFile::defined_sections() const {
     for (const SectionLine& line : lines_) {
         if (!line.opens) {
             in_section = false;
-        } else if (!in_section && line.defines) {
+        } else if (!in_section) {
             in_section = true;
-            string_view name = string_view(text_.text).substr(line.name, line.name_len);
+            string_view name = text_of(text_.text, line.name);
             if (known.insert(ascii_lower(name)).second) names.emplace_back(name);
         }
     }

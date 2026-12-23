@@ -10595,13 +10595,10 @@ file "scripts/hspice_kit/choices/l_unit_tc/deck.sp"
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
 file "scripts/hspice_kit/choices/lib_more_words/deck.sp"
   after-end line=6 start=95 lines=0
-  include pos=2:67 -> file "scripts/hspice_kit/choices/lib_more_words/m.lib" section "tt"
+  include pos=2:67 -> failed diag lib_section_missing error pos=2:67 at=- "Can NOT find section [tt] in file scripts/hspice_kit/choices/lib_more_words/m.lib"
   elem V 3:68:"v1" nodes=(3:71:"a" 3:73:"0") dc=3:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<'4:85:"k*1k"'> key=- params=[]
   analysis 5:92:"op" raw=5:94:"" values=<> sweeps=<>
-file "scripts/hspice_kit/choices/lib_more_words/m.lib" section "tt"
-  param 3:14:"k"=#4000000000000000
-  diag syntax_error error pos=2:1 at=2:6+0 "Syntax error"
 === scripts/hspice_kit/choices/lib_more_words/m.lib
 file "scripts/hspice_kit/choices/lib_more_words/m.lib"
   include pos=2:19 -> failed diag file_unreadable error pos=2:19 at=- "the file cannot be read"
@@ -10683,9 +10680,31 @@ file "scripts/hspice_kit/choices/lib_two_sections/deck.sp"
   elem R 4:72:"r1" nodes=(4:75:"a" 4:77:"0") words=<'4:80:"k*1k"'> key=- params=[]
   analysis 5:87:"op" raw=5:89:"" values=<> sweeps=<>
 file "scripts/hspice_kit/choices/lib_two_sections/m.lib" section "tt"
-  param 6:8:"k"=#4008000000000000
+  param 3:8:"k"=#4000000000000000
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
 file "scripts/hspice_kit/choices/lib_two_sections/m.lib"
+=== scripts/hspice_kit/choices/lib_two_sections_case/deck.sp
+file "scripts/hspice_kit/choices/lib_two_sections_case/deck.sp"
+  after-end line=6 start=118 lines=0
+  elem V 2:75:"v1" nodes=(2:78:"a" 2:80:"0") dc=2:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  include pos=3:99 -> file "scripts/hspice_kit/choices/lib_two_sections_case/m.lib" section "tt"
+  elem R 4:100:"r1" nodes=(4:103:"a" 4:105:"0") words=<'4:108:"k*1k"'> key=- params=[]
+  analysis 5:115:"op" raw=5:117:"" values=<> sweeps=<>
+file "scripts/hspice_kit/choices/lib_two_sections_case/m.lib" section "tt"
+  param 3:8:"k"=#4000000000000000
+=== scripts/hspice_kit/choices/lib_two_sections_case/m.lib
+file "scripts/hspice_kit/choices/lib_two_sections_case/m.lib"
+=== scripts/hspice_kit/choices/lib_two_sections_later/deck.sp
+file "scripts/hspice_kit/choices/lib_two_sections_later/deck.sp"
+  after-end line=6 start=126 lines=0
+  elem V 2:83:"v1" nodes=(2:86:"a" 2:88:"0") dc=2:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  include pos=3:107 -> file "scripts/hspice_kit/choices/lib_two_sections_later/m.lib" section "tt"
+  elem R 4:108:"r1" nodes=(4:111:"a" 4:113:"0") words=<'4:116:"k*1k"'> key=- params=[]
+  analysis 5:123:"op" raw=5:125:"" values=<> sweeps=<>
+file "scripts/hspice_kit/choices/lib_two_sections_later/m.lib" section "tt"
+  param 3:8:"k"=#4000000000000000
+=== scripts/hspice_kit/choices/lib_two_sections_later/m.lib
+file "scripts/hspice_kit/choices/lib_two_sections_later/m.lib"
 === scripts/hspice_kit/choices/m_key_digits/deck.sp
 file "scripts/hspice_kit/choices/m_key_digits/deck.sp"
   after-end line=7 start=164 lines=0
