@@ -106,7 +106,6 @@ KNOWN_BY_REASON = {
         "override_ring ring_chain ring_three_reader",
     "a statistical function must be the whole value of a `.param`, with no quotes": """
         override_stat stat_quoted stat_quoted_sum stat_sum stat_times""",
-    "`x1.gnd` is not the port `gnd` of `x1`": "port_gnd_from_outside",
     "a `'` with no end in a command that HSPICE does not know": "unknown_command_quote",
     "a second `R` after a PWL": "pwl_repeat_two",
 }

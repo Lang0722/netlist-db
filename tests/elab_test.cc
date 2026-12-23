@@ -289,6 +289,13 @@ TEST(Elaborate, APortByItsPath) {
     EXPECT_EQ(b->circuit.cells.back().inner_nodes.size(), 1u);
     EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
 
+    // A port `gnd` is found as `0` only (`port_gnd_from_outside`), and `0` with no such port is
+    // a name as any other (`ground_from_outside`).
+    b = build(".subckt s p gnd\nR1 p gnd 1\n.ends\nX1 a m s\nR2 X1.gnd X1.0 1\n"
+              ".subckt t p\nR1 p 0 1\n.ends\nX2 a t\nR3 X2.0 0 1\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "m", "X1.gnd", "X2.0"}));
+    EXPECT_EQ(b->r_node("R2", 1), "m");
+
     // The port of a port, in any order of the lines
     b = build(".subckt s p q\nR1 p q 1\n.ends\n"
               "R1 X3.p 0 1\nX3 X2.q 0 s\nX2 X1.q X1.p s\nX1 a b s\n");

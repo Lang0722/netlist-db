@@ -399,7 +399,9 @@ bool Elaborator::find_node(CellId id, string_view name, PathNode& found) {
         for (string_view node : cell.nodes) names.nodes.emplace(node_key(node), number++);
         names.calls = places(cell.calls);
     }
-    const auto own = names.nodes.find(node_key(name));
+    // From outside, a port `gnd` has the name `0` only (deck `port_gnd_from_outside`)
+    const std::string key = node_key(name);
+    const auto own = key == "0" && name != "0" ? names.nodes.end() : names.nodes.find(key);
     if (own == names.nodes.end()) return find_inner_node(cell, names, name, found);
     found.node = own->second;
     return true;

@@ -12779,7 +12779,7 @@ warnings	0
 === scripts/hspice_kit/choices/port_gnd_from_outside/deck.sp
 cells	2
 instances	2
-nodes	3
+nodes	4
 resistors	3
 capacitors	0
 inductors	0
