@@ -38,8 +38,8 @@ struct Asked {
     Span callee;                       // the subckt name of an X line
 };
 
-// A byte of a name that an expression can hold (a byte of a UTF-8 character
-// that is not ASCII is one too)
+// A byte of a name that an expression can hold, as src/eval/expr.cc reads it
+// (a byte of a UTF-8 character that is not ASCII is one too)
 bool in_plain_name(char c);
 
 // What the word at byte `offset` of `file` asks for. False where nothing is

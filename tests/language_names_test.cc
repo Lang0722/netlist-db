@@ -277,6 +277,18 @@ TEST(LanguageDefinition, AReplacedSubcktNamesNothing) {
     EXPECT_EQ(d.definition(8, "cell"), (Places{"5:cell"}));
 }
 
+// The name of a parameter can hold a `.` or a `$`: `a.b` is one name, no use of
+// `a`.
+TEST(LanguageDefinition, ANameWithADotOrADollarIsOneName) {
+    Opened d(".param a=7 b=5 a$b=3 a.b=11\n"
+             "r1 1 0 'a$b*2'\n"
+             "r2 1 0 'a.b*2'\n"
+             "r3 1 0 'a*2+b'\n");
+    EXPECT_EQ(d.definition(2, "a$b"), (Places{"1:a$b"}));
+    EXPECT_EQ(d.definition(3, "a.b"), (Places{"1:a.b"}));
+    EXPECT_EQ(d.wheres(language::references({d.at(1, "a")}, true).uses), (Places{"4:a"}));
+}
+
 // The uses of a name are the words whose definition is it.
 TEST(LanguageReferences, AreTheInverseOfTheDefinition) {
     Opened d(".option parhier=local\n"

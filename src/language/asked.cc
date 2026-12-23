@@ -23,7 +23,7 @@ using std::string_view;
 
 // A byte of the name of a node, a subckt or a model
 bool in_wide_name(char c) {
-    return in_plain_name(c) || string_view("!#%[]<>/.:~$").find(c) != string_view::npos;
+    return in_plain_name(c) || string_view("!#%[]<>/:~").find(c) != string_view::npos;
 }
 
 // The word of `text` at byte `offset`, made of the bytes of `part`
@@ -232,7 +232,7 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
 
 bool in_plain_name(char c) {
     auto byte = static_cast<unsigned char>(c);
-    return byte >= 0x80 || std::isalnum(byte) != 0 || c == '_';
+    return byte >= 0x80 || std::isalnum(byte) != 0 || c == '_' || c == '.' || c == '$';
 }
 
 bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& asked) {
