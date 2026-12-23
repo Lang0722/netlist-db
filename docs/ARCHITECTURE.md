@@ -663,3 +663,10 @@ structure:
   `in_order` (`include/spice/levels.h`) puts the items of a level and of
   its active branches back in netlist order. One ordered sequence per
   level in the parse tree would remove both.
+- **A question about one instance path walks that path**
+  (`PathFinder`, `src/hier/path.cc`), so the rule for two instances with one
+  full name is there and in the look-ups of the circuit
+  (`src/elab/circuit_names.cc`). `resolve_param` explains where a value comes
+  from, and needs the parameter scopes of the path: the circuit has the values
+  only. And such a question must not wait for the circuit of a deck where
+  little repeats, which takes seconds.

@@ -166,7 +166,9 @@ struct ControlledSourceDevice : Device {
     enum class Form : std::uint8_t {
         Linear,     // one input and its gain
         Poly,       // `poly(n)`: n inputs and the coefficients
-        Pwl,        // `pwl(n)`: n inputs and the points of a table
+        // `pwl(n)`: n inputs and the points of a table. Also `npwl`, `ppwl`, `vcr`, `vccap` and
+        // the gates: the line has the word (`keyword` and `pwl.function` of ControlledSource).
+        Pwl,
         Behavioral, // `vol='v(a)*2'`: in `expressions`, a constant in `params`
     };
     char kind = 'E'; // 'E' and 'G': controlled by voltages. 'F' and 'H': by currents
