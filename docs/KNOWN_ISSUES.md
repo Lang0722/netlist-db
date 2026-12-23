@@ -53,6 +53,9 @@ that HSPICE rejects and netlist-db reads are there too ("Known differences").
   name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an
   instance could read. The names that the list gives are always among them
   (`tests/fuzz.py usage` checks this).
+- **The query `diagnostics` does not name a line whose model card is missing or
+  of another type** (`Q1 c b e nomod`). `resolve_model` says it for the line,
+  and the circuit has an error for each one.
 
 ## The circuit
 
