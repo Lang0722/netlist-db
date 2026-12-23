@@ -86,7 +86,9 @@ The gate has a deck of 1,000 subckts with 102 devices each, called 10 times each
 | Load | 0.04 s | < 1 s |
 | `list_subckts`, by copies (the first question: it computes the facts of the hierarchy) | 3.1 ms | < 10 ms |
 | `element_info` / `resolve_element` / `net_info`, first time | 0.5 / 0.06 / 0.2 ms | < 10 ms |
-| any of them again | < 0.1 ms | < 10 ms |
+| `devices`, 50 of them from the middle of the 1.02 million on | 0.08 ms | < 10 ms |
+| `devices` of one kind, the last page | 1.8 ms, each time | < 10 ms |
+| any of the others again | < 0.1 ms | < 10 ms |
 | Peak memory | 57 MB | |
 | Peak memory with one more level: 10 times the instances, 10% more lines | 67 MB (1.17 times) | < 1.3 times |
 | Peak memory of 1.11 million instances, against the same lines not used | 76 MB, against 75 MB | < 1.1 times |

@@ -28,6 +28,7 @@
 
 #include "query/analyses.h"
 #include "query/answers.h"
+#include "query/devices.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
 #include "query/instances_of.h"
@@ -217,6 +218,28 @@ PyObject* netlist_by_name(PyObject* self, PyObject* args) {
     });
 }
 
+// (path, kind or None, limit, cursor)
+PyObject* netlist_devices(PyObject* self, PyObject* args) {
+    Text path;
+    Text kind;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&LO&", to_text, &path, to_text_or_none, &kind, &limit,
+                          to_text_or_none, &cursor)) {
+        return nullptr;
+    }
+    return reply([&](QueryError& error, std::string& json) {
+        Page page;
+        Devices rows;
+        if (!read_page(limit, cursor, page, error) ||
+            !devices(session_of(self), path.view(), kind.view(), page, rows, error)) {
+            return false;
+        }
+        json = to_json(rows);
+        return true;
+    });
+}
+
 // (path): a query about the element at `path`
 template <class Answer, bool (*query)(const Session&, std::string_view, Answer&, QueryError&)>
 PyObject* netlist_by_path(PyObject* self, PyObject* args) {
@@ -335,6 +358,7 @@ PyMethodDef netlist_methods[] = {
     {"summary", netlist_summary, METH_NOARGS, nullptr},
     {"diagnostics", netlist_diagnostics, METH_VARARGS, nullptr},
     {"analyses", netlist_analyses, METH_VARARGS, nullptr},
+    {"devices", netlist_devices, METH_VARARGS, nullptr},
     {"list_subckts", netlist_list_subckts, METH_VARARGS, nullptr},
     {"subckt_info", netlist_by_name<SubcktInfo, subckt_info>, METH_VARARGS, nullptr},
     {"subckt_text", netlist_by_name<SubcktText, subckt_text>, METH_VARARGS, nullptr},

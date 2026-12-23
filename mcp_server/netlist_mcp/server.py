@@ -196,7 +196,7 @@ MAX_SHOWN_OF = {"caveats": 50, "models": 50}
 #: `more` names one of them).
 QUERIES = frozenset({
     "summary", "diagnostics", "analyses", "list_subckts", "subckt_info", "subckt_text",
-    "instances_of", "element_info", "resolve_param", "resolve_element",
+    "instances_of", "devices", "element_info", "resolve_param", "resolve_element",
     "resolve_model", "net_info", "trace_net",
 })
 
@@ -390,6 +390,18 @@ def subckt_text(handle: str, name: str, limit: int = 200, cursor: Optional[str] 
 def instances_of(handle: str, name: str, limit: int = 50, cursor: Optional[str] = None) -> str:
     """The `X` lines that call subckt `name`, with the definition that holds each and its copies, paged. Also for a name that the deck does not define (diagnostic `unresolved_subckt`)."""
     return _call(handle, "instances_of", name, _page_limit(limit), _opt(cursor))
+
+
+@mcp.tool()
+def devices(
+    handle: str,
+    path: str = "",
+    kind: Optional[str] = None,
+    limit: int = 50,
+    cursor: Optional[str] = None,
+) -> str:
+    """The devices of the expanded circuit with their values computed, paged: those in the instance `path` and below it (`""`: the whole circuit), of one `kind` (`mosfet`, `resistor`, `capacitor`, `inductor`, `vsource`, `isource`, `bjt`, `diode`, `instance`, or a letter such as `e`; all when omitted). Each has its `path`, the full names of its `nodes`, its `model` and `model_type`, its total `m`, and its `params` (sizes in meters). A param that only a simulation can compute is a text. The kind `instance` is an `X` line that makes no instance, most often because the deck does not define its subckt. For one device and where its values come from: `resolve_element`."""
+    return _call(handle, "devices", path, _opt(kind), _page_limit(limit), _opt(cursor))
 
 
 @mcp.tool()

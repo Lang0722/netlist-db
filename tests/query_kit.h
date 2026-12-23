@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "query/analyses.h"
+#include "query/devices.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
 #include "query/instances_of.h"
@@ -123,6 +124,11 @@ class Net {
     Reply<Analyses> analyses(const Page& page = Page()) const {
         return ask<Analyses>([&](auto& answer, auto& error) {
             return spice::query::analyses(*session_, page, answer, error);
+        });
+    }
+    Reply<Devices> devices(std::string_view path, std::string_view kind, const Page& page) const {
+        return ask<Devices>([&](auto& answer, auto& error) {
+            return spice::query::devices(*session_, path, kind, page, answer, error);
         });
     }
     Reply<Paged<SubcktRow>> list_subckts(std::string_view filter, SubcktSort sort,

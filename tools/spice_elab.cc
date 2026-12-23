@@ -134,8 +134,7 @@ class Lister {
     }
 
     void controlled(const spice::ControlledSourceDevice& d) const {
-        static constexpr const char* kForms[] = {"linear", "poly", "pwl", "behavioral"};
-        std::string values = kForms[static_cast<std::size_t>(d.form)];
+        std::string values = form_name(d.form);
         for (std::uint32_t source : d.sources) {
             values += " by=" + source_name(source);
         }

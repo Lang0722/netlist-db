@@ -626,6 +626,49 @@ static void write(JsonWriter& out, const Analyses& answer) {
     out.end_object();
 }
 
+static void write(JsonWriter& out, const DeviceRow& row) {
+    out.begin_object();
+    out.string("path", row.path);
+    out.string("kind", row.kind);
+    field(out, "nodes", row.nodes);
+    note(out, "model", row.model);
+    note(out, "model_type", row.model_type);
+    out.real("m", row.m);
+    out.key("params");
+    out.begin_object();
+    for (const DeviceValue& value : row.params) {
+        if (value.is_number) {
+            out.real(value.name, value.number);
+        } else {
+            out.string(value.name, value.text);
+        }
+    }
+    out.end_object();
+    if (!row.function.empty()) out.string("function", row.function);
+    if (!row.form.empty()) out.string("form", row.form);
+    if (!row.values.empty()) field(out, "values", row.values);
+    if (!row.controls.empty()) {
+        out.key("controls");
+        out.begin_array();
+        for (const std::string& name : row.controls) {
+            if (name.empty()) {
+                out.null();
+            } else {
+                out.string(name);
+            }
+        }
+        out.end_array();
+    }
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const Devices& answer) {
+    out.begin_object();
+    field(out, "devices", answer.devices);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
 template <class T>
 static std::string written(const T& answer) {
     JsonWriter out;
@@ -645,6 +688,7 @@ std::string to_json(const ModelParams& answer) { return written(answer); }
 std::string to_json(const NetInfo& answer) { return written(answer); }
 std::string to_json(const NetTrace& answer) { return written(answer); }
 std::string to_json(const Analyses& answer) { return written(answer); }
+std::string to_json(const Devices& answer) { return written(answer); }
 std::string to_json(const Resolved& answer) { return written(answer); }
 
 } // namespace spice::query

@@ -104,6 +104,10 @@ bool spice_list_subckts(const spice_deck* deck, spice_str filter, spice_str sort
 bool spice_subckt_info(const spice_deck* deck, spice_str name, spice_page page, char** answer);
 bool spice_subckt_text(const spice_deck* deck, spice_str name, spice_page page, char** answer);
 bool spice_instances_of(const spice_deck* deck, spice_str name, spice_page page, char** answer);
+/* The devices of the flat circuit in the instance `path` and below it (left
+ * out: all), of the kind `kind` (`mosfet`, `resistor`, ...; left out: all) */
+bool spice_devices(const spice_deck* deck, spice_str path, spice_str kind, spice_page page,
+                   char** answer);
 bool spice_element_info(const spice_deck* deck, spice_str path, char** answer);
 bool spice_resolve_param(const spice_deck* deck, spice_str scope_path, spice_str name,
                          char** answer);

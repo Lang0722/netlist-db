@@ -84,6 +84,28 @@ def test_resolve_param_chain():
     assert net.element_info("x1.r1")["kind"] == "resistor"
 
 
+def test_devices(tmp_path):
+    deck = tmp_path / "deck.sp"
+    deck.write_text(
+        "* t\n.model nch nmos level=54\n.subckt inv A y w=2u\nMn y A 0 0 nch w=w l=1u m=2\n"
+        ".ends\nX1 IN out inv w=4u m=3\nXq in out 0 0 pdk_nfet W=1\nR1 out 0 '1+v(out)'\n.end\n"
+    )
+    net = netlist_db.load(deck)
+    answer = net.devices()
+    assert [d["path"] for d in answer["devices"]["items"]] == ["r1", "xq", "x1.mn"]
+    r1, xq, mn = answer["devices"]["items"]
+    assert (mn["kind"], mn["model"], mn["model_type"], mn["m"]) == ("mosfet", "nch", "nmos", 6)
+    assert mn["nodes"] == ["out", "in", "0", "0"]
+    assert mn["params"] == {"l": 1e-6, "w": 4e-6, "nf": 1}
+    assert (xq["kind"], xq["model"], xq["params"]) == ("instance", "pdk_nfet", {"w": 1})
+    assert r1["params"] == {"r": "1+v(out)"}
+    assert net.devices("x1", kind="mosfet")["devices"]["items"] == [mn]
+    page = net.devices(limit=2)["devices"]
+    assert (page["total"], page["next_cursor"]) == (3, "2")
+    assert net.devices(cursor="2")["devices"]["items"] == [mn]
+    assert net.devices(kind="transistor")["error"]["kind"] == "bad_argument"
+
+
 def test_full_node_name():
     net = golden("hier_counts")
     i = net.net_info("", "x1.xm1.n1")

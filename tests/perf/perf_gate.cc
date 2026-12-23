@@ -249,6 +249,15 @@ TEST(PerfGate, Answers) {
     const Page page;
     twice("list_subckts",
           [&] { EXPECT_EQ(net.list_subckts("", SubcktSort::Copies, page).get().total, 1000u); });
+    twice("devices, from the middle on", [&] {
+        const Devices middle = net.devices("", "", page_after(50, "510000")).get();
+        EXPECT_EQ(middle.devices.total, 1020000u);
+        EXPECT_EQ(middle.devices.items.size(), 50u);
+    });
+    twice("devices of a kind", [&] {
+        const Devices last = net.devices("", "resistor", page_after(50, "339999")).get();
+        EXPECT_EQ(last.devices.items.size(), 1u);
+    });
     twice("element_info", [&] { EXPECT_TRUE(net.element_info("x5_3.m7").ok); });
     twice("resolve_element", [&] {
         // parhier GLOBAL (the default): the top-level `.param wn=1u` wins

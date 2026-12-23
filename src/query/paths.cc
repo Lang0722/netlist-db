@@ -163,6 +163,46 @@ bool find_path(const Session& session, Readers& readers, string_view path, PathW
     return path_error(readers.dspf, failed, path, error);
 }
 
+bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
+    const string lower = ascii_lower(trim(asked));
+    const string give = ", not a subckt instance: give the path of the instance that holds it (or "
+                        "use resolve_element for its parameters)";
+    if (found.flat.kind == FlatReading::Kind::Names) {
+        const dspf::IncludedDspf& dspf = *found.flat.dspf;
+        const string at = found.flat.at == 0 ? string("the top level")
+                                             : ticked(lower.substr(0, found.flat.at - 1));
+        return bad_argument(error,
+                            ticked(lower) + " is no instance: the DSPF " + ticked(dspf.path()) +
+                                ", included as the netlist of " + ticked(def_name(dspf.def())) +
+                                ", flattens the levels below " + at +
+                                ", so this level has no parameter scope of its own: its devices "
+                                "are elements of " +
+                                at + " whose names hold the path " +
+                                ticked(found.flat.prefix + "…") +
+                                " (resolve_element reads them), and the parameters there are "
+                                "those of " +
+                                at);
+    }
+    if (found.parasitic != nullptr) {
+        const bool resistor = found.parasitic->letter == dspf::RcLetter::R;
+        return bad_argument(error, ticked(lower) +
+                                       (resistor ? " is a resistor" : " is a capacitor") + give);
+    }
+    if (found.element == nullptr || found.makes_instance) return true;
+    const ElementLine& line = *found.element;
+    if (line.kind() != RecordKind::SubcktCall) {
+        return bad_argument(error, ticked(found.path) + " is a " +
+                                       kind_name(line.kind(), line.name()) + give);
+    }
+    if (found.binds_to == nullptr) {
+        return bad_argument(error, ticked(found.path) + " calls subckt " +
+                                       ticked(line.text(line.subckt_call().subckt)) +
+                                       ", which has no visible definition on this path "
+                                       "(diagnostic `unresolved_subckt`): it has no scope");
+    }
+    return bad_argument(error, element_problems(found, false).front() + ": it has no scope");
+}
+
 string scope_name(const FoundPath& found, std::size_t level) {
     if (level == 0) return string();
     const PathStep& step = found.steps[level];

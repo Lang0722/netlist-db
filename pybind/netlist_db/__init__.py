@@ -7,7 +7,7 @@ library. Only `load` raises: `OSError` when the top file cannot be read,
 `ValueError` for a bad option, `RuntimeError` for a bug.
 
 The lists that can have very many items (subckt rows, element lines,
-instances, the pins on a net, diagnostics) come in pages: `limit` (any
+instances, devices, the pins on a net, diagnostics) come in pages: `limit` (any
 number; a page holds as many items as asked) and `cursor` (the
 `next_cursor` of the page before). Every other list of an answer is whole.
 """
@@ -75,6 +75,28 @@ class Netlist:
 
     def instances_of(self, name: str, limit: int = 50, cursor: Optional[str] = None) -> dict:
         return json.loads(self._n.instances_of(name, _i64(limit), cursor))
+
+    def devices(
+        self,
+        path: str = "",
+        kind: Optional[str] = None,
+        limit: int = 50,
+        cursor: Optional[str] = None,
+    ) -> dict:
+        """The devices of the flat circuit, one by one: those in the instance
+        `path` and below it (`""`: all), of one `kind` (`mosfet`, `resistor`,
+        ...; all when omitted). Each has its `path`, the full names of its
+        `nodes` (two pins with one name are joined), its `model` with the
+        `model_type` (`None`: the deck has no card of it), the `m` of its line
+        times those of the instances above, and its `params` as numbers, sizes in
+        meters. A value that only a simulator can compute is a `str`. An `X`
+        line whose subckt the deck does not define is a device of the kind
+        `instance`, with the subckt as `model`: a transistor of a PDK, for
+        example.
+
+            all = netlist.devices(limit=10**9)["devices"]["items"]
+        """
+        return json.loads(self._n.devices(path, kind, _i64(limit), cursor))
 
     def element_info(self, path: str) -> dict:
         return json.loads(self._n.element_info(path))

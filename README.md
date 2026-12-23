@@ -240,6 +240,9 @@ questions about it, in JSON:
 - The value of a parameter or of an element parameter, through the
   hierarchy, with the chain of definitions that gave it (`resolve_param`,
   `resolve_element`).
+- The devices of the expanded circuit, one by one, with their full net names,
+  their model and their values as numbers (`devices`): the input of a graph or
+  of a check. A transistor of a PDK that is not on disk is a device too.
 - What the deck simulates: its `.op`, `.dc`, `.ac` and `.tran` lines with
   their numbers computed, the points of each sweep, and the temperatures
   (`analyses`).

@@ -50,6 +50,7 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 | `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |
 | `subckt_text(handle, name, limit, cursor)` | The original text of one definition, `.subckt` to `.ends`, as a page of lines |
 | `instances_of(handle, name, limit, cursor)` | The `X` lines that call a definition, or a subckt that the deck does not define |
+| `devices(handle, path, kind, limit, cursor)` | The devices of the expanded circuit, with their nodes, model and values |
 | `element_info(handle, path)` | One element by its instance path |
 | `resolve_param(handle, scope_path, name)` | A parameter value in a scope, with its chain |
 | `resolve_element(handle, path)` | The numeric parameters of one element |

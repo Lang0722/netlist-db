@@ -215,6 +215,43 @@ struct SubcktText {
     std::vector<std::string> caveats;
 };
 
+// A value of a device: a number, or a text that has none: an expression that only a simulator
+// computes (its names are those of the instance), or a word (`kind=fast`)
+struct DeviceValue {
+    std::string name; // in lower case
+    bool is_number = true;
+    double number = 0;
+    std::string text;
+};
+
+// A device of the flat circuit, as the circuit has it (spice/circuit.h)
+struct DeviceRow {
+    std::string path; // `x1.xinv.m3`, in lower case
+    std::string kind; // as in `ElementInfo`; `instance`: an X line that makes no instance
+    // The full names of its nodes in lower case, in the order of the line: the pins with one
+    // name are joined
+    std::vector<std::string> nodes;
+    // Its model card, for a MOSFET the bin; for an `instance` the subckt. Empty: none
+    std::string model;
+    std::string model_type; // `nmos`; empty: the deck has no card of the model
+    double m = 1;           // of the line, times those of the instances above
+    std::vector<DeviceValue> params;
+    // V, I: the function of time (`pulse`; empty: none). E, F, G, H: `linear`, `poly`, `pwl`
+    // or `behavioral`
+    std::string function;
+    std::string form;
+    // The arguments of the function; the gain, the coefficients or the points
+    std::vector<double> values;
+    // F, H: the voltage sources that control it. K: its two inductors. Empty: not found
+    std::vector<std::string> controls;
+};
+
+// The answer of `devices`
+struct Devices {
+    Paged<DeviceRow> devices;
+    std::vector<std::string> caveats;
+};
+
 // ---------------------------------------------------------------- overview
 
 // One item of `diagnostics`

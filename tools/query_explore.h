@@ -202,6 +202,9 @@ inline std::vector<string> explore_deck(const spice::query::Session* session, st
         e.ask_paged({"diagnostics", level});
     e.ask({"diagnostics", "", "2", "x"});
     e.ask_paged({"analyses"});
+    e.ask_paged({"devices", "", ""});
+    for (const char* kind : {"mosfet", "instance", "e"})
+        e.ask({"devices", "", kind, kAll, ""});
 
     // the subckts
     e.ask_paged({"list_subckts", "", "name"});
@@ -230,6 +233,8 @@ inline std::vector<string> explore_deck(const spice::query::Session* session, st
     }
 
     // what does not exist
+    e.ask({"devices", "no_such_scope", "", kAll, ""});
+    e.ask({"devices", "", "no_such_kind", kAll, ""});
     e.ask({"element_info", ""});
     e.ask({"element_info", "no_such_element"});
     e.ask({"resolve_param", "no_such_scope", "x"});

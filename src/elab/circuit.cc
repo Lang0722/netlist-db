@@ -69,6 +69,11 @@ std::string Instance::full_name(std::string_view name) const {
     return full.append(name);
 }
 
+const char* form_name(ControlledSourceDevice::Form form) {
+    static constexpr const char* kNames[] = {"linear", "poly", "pwl", "behavioral"};
+    return kNames[static_cast<std::size_t>(form)];
+}
+
 const Call& Cell::call_with(std::uint64_t place, std::uint64_t Call::*first) const {
     // The last one that starts at `place` or before
     const auto starts_after = [&](std::uint64_t wanted, const Call& call) {

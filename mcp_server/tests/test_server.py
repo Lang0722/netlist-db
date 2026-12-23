@@ -102,13 +102,23 @@ def test_analyses():
     assert page["items"] + rest == lines["analyses"]["items"]
 
 
+def test_devices():
+    h = load("hier_counts")["handle"]
+    lib = netlist_db.load(CASES / "hier_counts" / "deck.sp")
+    assert call("devices", handle=h, path="x1", kind="resistor") == lib.devices("x1", "resistor")
+    page = call("devices", handle=h, limit=3)["devices"]
+    assert (len(page["items"]), page["next_cursor"]) == (3, "3")
+    rest = call("devices", handle=h, limit=20, cursor="3")["devices"]["items"]
+    assert page["items"] + rest == lib.devices(limit=23)["devices"]["items"]
+
+
 def test_tools_have_docs():
     tools = asyncio.run(server.mcp.list_tools())
     names = {t.name for t in tools}
     assert names == {
         "load_netlist", "unload_netlist", "summary", "diagnostics", "analyses", "list_subckts",
-        "subckt_info", "subckt_text", "instances_of", "element_info", "resolve_param",
-        "resolve_element", "resolve_model", "net_info", "trace_net", "more",
+        "subckt_info", "subckt_text", "instances_of", "devices", "element_info",
+        "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net", "more",
     }
     for t in tools:
         assert t.description and len(t.description) > 40, t.name

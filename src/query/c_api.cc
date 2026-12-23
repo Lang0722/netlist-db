@@ -13,6 +13,7 @@
 
 #include "c_text.h"
 #include "query/analyses.h"
+#include "query/devices.h"
 #include "query/c_deck.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
@@ -186,6 +187,18 @@ bool spice_instances_of(const spice_deck* deck, spice_str name, spice_page page,
         Paged<InstanceRef> lines;
         if (!instances_of(*deck->session, view_of(name), page_of(page), lines, error)) return false;
         json = to_json(lines);
+        return true;
+    });
+}
+
+bool spice_devices(const spice_deck* deck, spice_str path, spice_str kind, spice_page page,
+                   char** answer) {
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        Devices rows;
+        if (!devices(*deck->session, view_of(path), view_of(kind), page_of(page), rows, error)) {
+            return false;
+        }
+        json = to_json(rows);
         return true;
     });
 }

@@ -178,6 +178,9 @@ struct ControlledSourceDevice : Device {
     std::vector<double> values;
 };
 
+// `linear`, `poly`, `pwl`, `behavioral`
+const char* form_name(ControlledSourceDevice::Form form);
+
 // A K line
 struct MutualInductorDevice : Device {
     // The two inductors, as places in Cell::inductors. Those of the instances

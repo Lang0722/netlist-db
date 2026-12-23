@@ -17,6 +17,7 @@
 //     subckt_info     NAME  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
+//     devices         PATH  KIND  LIMIT  CURSOR
 //     element_info    PATH
 //     resolve_param   SCOPE_PATH  NAME
 //     resolve_element PATH
@@ -139,6 +140,9 @@ string answer(const spice_deck* deck, string_view line) {
     } else if (query == "instances_of" && count == 4) {
         if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
         spice_instances_of(deck, arg(fields[1]), page, &json);
+    } else if (query == "devices" && count == 5) {
+        if (!read_page(fields[3], fields[4], page, error)) return to_json(error);
+        spice_devices(deck, arg(fields[1]), arg(fields[2]), page, &json);
     } else if (query == "element_info" && count == 2) {
         spice_element_info(deck, arg(fields[1]), &json);
     } else if (query == "resolve_param" && count == 3) {

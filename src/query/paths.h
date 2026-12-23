@@ -24,6 +24,10 @@ bool has_root(const Session& session, std::string_view path, PathWant want, Quer
 bool find_path(const Session& session, Readers& readers, std::string_view path, PathWant want,
                FoundPath& found, QueryError& error);
 
+// Whether `found`, read from `asked`, is an instance with a scope of its own. False with `error`
+// for a device, an X line that makes no instance, and the names that an included DSPF flattens.
+bool is_scope(const FoundPath& found, std::string_view asked, QueryError& error);
+
 // Why PathFinder::find did not follow `asked`, in words. False.
 bool path_error(dspf::DspfFiles& files, const PathError& e, std::string_view asked,
                 QueryError& error);
