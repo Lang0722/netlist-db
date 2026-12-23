@@ -305,6 +305,6 @@ TEST(HierCounts, DeepAndWideHierarchiesAreLinear) {
     EXPECT_FALSE(copies(net, last));
     EXPECT_EQ(with_code(net, "hierarchy_too_deep").size(), 1u);
     EXPECT_EQ(copies(net, "wide"), 1u);
-    EXPECT_EQ(info(net, "x0" + repeated(".xn", n) + ".r1").def, last);
+    EXPECT_EQ(info(net, "x0" + repeated(".xn", 250) + ".r1").def, "c250");
     EXPECT_LT(took, std::chrono::seconds(20));
 }

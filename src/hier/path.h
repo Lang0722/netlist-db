@@ -14,7 +14,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -143,8 +142,8 @@ struct PathError {
         // `at`; the one HSPICE created first (of `owner`) has no element of
         // that name (golden `hier_dotted_collision_hidden`).
         Hidden,
-        // More than `budget` instances and lookup scopes have full names
-        // that start the path (PathFinder::DefFacts).
+        // More than kMaxPathInstances instances have full names that start
+        // the path.
         TooManyReadings,
         // `parasitic`, a parasitic line of `dspf`, continues the path and
         // does not end it (`x.r1` is a resistor, not a subckt instance)
@@ -168,9 +167,11 @@ struct PathError {
     const dspf::IncludedDspf* dspf = nullptr;
     const dspf::ParasiticLine* parasitic = nullptr;
     std::string read_error; // DspfUnreadable
-    std::size_t budget = 0; // TooManyReadings
     bool changed = false;   // DspfUnreadable: the file is not the one read first
 };
+
+// The most instances that the readings of one path make.
+constexpr std::size_t kMaxPathInstances = std::size_t{1} << 16;
 
 // Reads paths; keeps an index of the element names of each level it reads.
 class PathFinder {
@@ -193,26 +194,7 @@ class PathFinder {
         std::vector<std::pair<std::uint64_t, std::uint32_t>> names;
         std::size_t longest = 0;
     };
-    // What the search reads of the definitions, found at the first path.
-    // Instances that agree on their place, definition, lookup context,
-    // open cyclic definitions and lookup scope are kept once (PathSearch),
-    // so the readings of a path do not multiply.
-    struct DefFacts {
-        // The names (subckt_key) defined below the top level
-        std::unordered_set<std::string> nested;
-        // The definitions whose X lines, or those below them, can call a
-        // nested name: only their instances need a lookup context
-        std::unordered_set<const SubcktDef*> hot;
-        // The definitions that can be inside an instance of themselves, by
-        // the names of their X lines in any scope
-        std::unordered_set<const SubcktDef*> cyclic;
-        // The most instances and lookup scopes of one path: 4 for each
-        // definition and line, and 4000000 more
-        std::size_t budget = 0;
-    };
     friend class PathSearch;
-
-    const DefFacts& defs();
 
     const NameIndex& names_of(const Level& level);
     bool literal(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
@@ -224,7 +206,6 @@ class PathFinder {
     const TopLevel& top_;
     dspf::DspfFiles* dspf_ = nullptr;
     std::unordered_map<const Level*, NameIndex> names_;
-    std::unique_ptr<DefFacts> defs_;
 };
 
 } // namespace spice

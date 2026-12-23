@@ -3,14 +3,9 @@
 #include "hier/path.h"
 
 #include <algorithm>
-#include <map>
-#include <tuple>
-#include <unordered_set>
 
 #include "dspf/files.h"
-#include "hier/roots.h"
 #include "models/instance_nodes.h"
-#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -93,57 +88,25 @@ template <class Wanted> Found first_where(const std::vector<Found>& items, Wante
 } // namespace
 
 // An instance whose full name is the path up to `pos`, without the `.` there.
-// It stands for every instance with its place, definition, lookup context,
-// open cyclic definitions and lookup scope: these have the same instances
-// below them, and it is the one that HSPICE creates first.
 struct PathInstance {
     const SubcktDef* def = nullptr; // null: the top level
     const ElementLine* line = nullptr;
     size_t pos = 0;
     size_t parent = kNone;
     std::unique_ptr<LevelScope> scope; // null: the top level
-    std::uint32_t unit = 0;    // its own lookup scope (PathSearch::units_)
-    std::uint32_t context = 0; // the lookup scopes above it (PathSearch::contexts_)
-    std::uint32_t open = 0;    // the cyclic definitions it is in (PathSearch::opens_)
 };
 
 class PathSearch {
   public:
     PathSearch(PathFinder& finder, const SubcktDef* root, string_view full);
 
-    // Makes the instances in creation order. False past the budget of the
-    // definitions (PathFinder::DefFacts).
+    // Makes the instances in creation order. False past kMaxPathInstances.
     bool expand(PathError& error);
     bool pick(PathWant want, FoundPath& found, PathError& error);
     // The path names the root.
     void root_path(FoundPath& found) { levels_to(0, found); }
 
   private:
-    // A level where a lookup of a definition name looks: its definitions
-    // and those of its active branches, the last branch first.
-    struct LookupScope {
-        const Level* level = nullptr;
-        std::vector<const Level*> branches;
-    };
-    // What makes instances alike (PathInstance)
-    struct Kept {
-        size_t pos = 0;
-        const SubcktDef* def = nullptr;
-        std::uint32_t context = 0;
-        std::uint32_t open = 0;
-        std::uint32_t unit = 0;
-
-        bool operator<(const Kept& o) const {
-            return std::tie(pos, def, context, open, unit) <
-                   std::tie(o.pos, o.def, o.context, o.open, o.unit);
-        }
-    };
-    // `by` makes an instance that `kept` stands for
-    struct Made {
-        size_t kept = 0;
-        size_t by = 0;
-    };
-
     const ParamScope& scope_of(size_t k) const {
         const PathInstance& it = insts_[k];
         return it.scope != nullptr ? it.scope->scope : finder_.top_.scope;
@@ -152,14 +115,8 @@ class PathSearch {
     std::vector<size_t> chain(size_t k) const;
     std::vector<Candidate> candidates(size_t k);
     std::vector<const ElementLine*> lines_of(size_t k) const;
-    std::uint32_t unit_id(const Level& level, const std::vector<const Level*>& branches);
-    std::uint32_t context_id(const std::vector<std::uint32_t>& units);
-    std::uint32_t context_below(size_t k);
-    const SubcktDef* bind(size_t k, string_view name) const;
-    bool follows(size_t k, const ElementLine& line, const SubcktDef* def, SelectError& error) const;
-    bool make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def,
-              std::uint32_t context, PathError& error);
-    void count();
+    InstancePath path_of(size_t k) const;
+    void make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def);
     size_t element_place() const;
     void levels_to(size_t k, FoundPath& found);
     void found_path(Found end, PathPick pick, FoundPath& found);
@@ -167,7 +124,6 @@ class PathSearch {
     bool no_element(PathError& error);
 
     PathFinder& finder_;
-    const PathFinder::DefFacts& defs_;
     string_view full_;
     // The levels above the first instance: the text parents of the root (the
     // top level is not here) and the root, which is `insts_[0]`.
@@ -175,38 +131,18 @@ class PathSearch {
     std::vector<std::unique_ptr<LevelScope>> root_scopes_;
     std::vector<PathInstance> insts_; // in creation order
     std::vector<size_t> first_;       // by place in the path: the first instance there
+    std::vector<size_t> sharing_;     // by place: the instances there
     std::vector<Found> found_x_;      // in creation order
     std::vector<Found> found_dev_;
-    std::map<Kept, size_t> kept_;
-    std::vector<Made> made_;
-    // By instance: how many instances it stands for; by place: how many
-    // instances have that full name
-    std::vector<std::uint64_t> stands_for_;
-    std::vector<std::uint64_t> sharing_;
-
-    std::vector<LookupScope> units_;
-    std::map<std::pair<const Level*, std::vector<const Level*>>, std::uint32_t> unit_ids_;
-    std::uint32_t top_unit_ = 0;
-    // Lookup contexts: the scopes above an instance where a lookup can stop,
-    // nearest first (0: none); and the cells of all of them
-    std::vector<std::vector<std::uint32_t>> contexts_;
-    std::map<std::vector<std::uint32_t>, std::uint32_t> context_ids_;
-    size_t cells_ = 0;
-    // Sets of cyclic definitions, sorted (0: none)
-    std::vector<std::vector<const SubcktDef*>> opens_;
-    std::map<std::vector<const SubcktDef*>, std::uint32_t> open_ids_;
 };
 
 PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view full)
-    : finder_(finder), defs_(finder.defs()), full_(full), first_(full.size() + 2, kNone),
-      contexts_(1), opens_(1) {
-    const TopLevel& top = finder_.top_;
-    top_unit_ = unit_id(finder_.netlist_.top, top.active.branches);
+    : finder_(finder), full_(full), first_(full.size() + 2, kNone), sharing_(full.size() + 2, 0) {
     if (root != nullptr) {
         root_defs_ = text_parents(*root);
         root_defs_.push_back(root);
     }
-    const ParamScope* above = &top.scope;
+    const ParamScope* above = &finder_.top_.scope;
     for (const SubcktDef* def : root_defs_) {
         root_scopes_.push_back(
             std::make_unique<LevelScope>(instance_scope(*above, *def, nullptr)));
@@ -214,33 +150,13 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
     }
     PathInstance start;
     start.def = root;
-    start.unit = top_unit_;
     if (root != nullptr) {
         start.scope = std::move(root_scopes_.back());
         root_scopes_.pop_back();
-        start.unit = unit_id(root->body, start.scope->active.branches);
-        // The text parents, nearest first (golden/NOTES.md, "Choices not probed")
-        if (defs_.hot.count(root) != 0) {
-            std::vector<std::uint32_t> parents;
-            for (size_t p = root_scopes_.size(); p-- > 0;) {
-                parents.push_back(
-                    unit_id(root_defs_[p]->body, root_scopes_[p]->active.branches));
-            }
-            start.context = context_id(parents);
-        }
-        std::vector<const SubcktDef*> open;
-        for (const SubcktDef* def : root_defs_) {
-            if (defs_.cyclic.count(def) != 0) open.push_back(def);
-        }
-        std::sort(open.begin(), open.end());
-        if (!open.empty()) {
-            start.open = static_cast<std::uint32_t>(opens_.size());
-            open_ids_.emplace(open, start.open);
-            opens_.push_back(std::move(open));
-        }
     }
     insts_.push_back(std::move(start));
     first_[0] = 0;
+    sharing_[0] = 1;
 }
 
 PathLevel PathSearch::level_at(size_t k) const {
@@ -257,6 +173,18 @@ std::vector<size_t> PathSearch::chain(size_t k) const {
     for (; k != kNone; k = insts_[k].parent) chain.push_back(k);
     std::reverse(chain.begin(), chain.end());
     return chain;
+}
+
+InstancePath PathSearch::path_of(size_t k) const {
+    const TopLevel& top = finder_.top_;
+    InstancePath path{PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches}};
+    for (size_t p = 0; p < root_scopes_.size(); ++p) {
+        path.push_back(level_of(*root_scopes_[p], *root_defs_[p]));
+    }
+    for (size_t at : chain(k)) {
+        if (insts_[at].scope != nullptr) path.push_back(level_at(at));
+    }
+    return path;
 }
 
 // The lines of the instance `k`: those of its level and its active branches.
@@ -310,96 +238,10 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
     return found;
 }
 
-std::uint32_t PathSearch::unit_id(const Level& level, const std::vector<const Level*>& branches) {
-    auto key = std::make_pair(&level, branches);
-    auto known = unit_ids_.find(key);
-    if (known != unit_ids_.end()) return known->second;
-    const auto id = static_cast<std::uint32_t>(units_.size());
-    units_.push_back(LookupScope{&level, branches});
-    unit_ids_.emplace(std::move(key), id);
-    return id;
-}
-
-// The scopes of `units` (nearest first) where a lookup can stop: a scope
-// is kept when it is the nearest one for a name that it defines, so a
-// context is at most as long as the number of nested names.
-std::uint32_t PathSearch::context_id(const std::vector<std::uint32_t>& units) {
-    std::unordered_set<std::string> covered;
-    std::vector<std::uint32_t> context;
-    for (std::uint32_t id : units) {
-        const LookupScope& unit = units_[id];
-        bool nearest = false;
-        auto add = [&](const Level& level) {
-            for (const auto& named : level.subckt_index) {
-                if (covered.insert(named.first).second) nearest = true;
-            }
-        };
-        for (const Level* branch : unit.branches) add(*branch);
-        add(*unit.level);
-        if (nearest) context.push_back(id);
-    }
-    if (context.empty()) return 0;
-    auto known = context_ids_.find(context);
-    if (known != context_ids_.end()) return known->second;
-    const auto id = static_cast<std::uint32_t>(contexts_.size());
-    cells_ += context.size();
-    contexts_.push_back(context);
-    context_ids_.emplace(std::move(context), id);
-    return id;
-}
-
-// The lookup context of the instances that `k` makes
-std::uint32_t PathSearch::context_below(size_t k) {
-    const PathInstance& it = insts_[k];
-    if (it.def == nullptr) return 0; // the top level, where every lookup ends
-    std::vector<std::uint32_t> units{it.unit};
-    const std::vector<std::uint32_t>& above = contexts_[it.context];
-    units.insert(units.end(), above.begin(), above.end());
-    return context_id(units);
-}
-
-// The definition that `name` gives in the instance `k`: the nearest one up
-// its lookup scopes, else the top level's. A definition that is not hot
-// calls no name defined below the top level.
-const SubcktDef* PathSearch::bind(size_t k, string_view name) const {
-    const std::string key = subckt_key(name);
-    auto look = [&](std::uint32_t id) -> const SubcktDef* {
-        const LookupScope& unit = units_[id];
-        for (size_t b = unit.branches.size(); b-- > 0;) {
-            if (const SubcktDef* def = unit.branches[b]->find_subckt_key(key)) return def;
-        }
-        return unit.level->find_subckt_key(key);
-    };
-    const PathInstance& it = insts_[k];
-    if (it.def != nullptr && defs_.hot.count(it.def) != 0) {
-        if (const SubcktDef* def = look(it.unit)) return def;
-        for (std::uint32_t id : contexts_[it.context]) {
-            if (const SubcktDef* def = look(id)) return def;
-        }
-    }
-    return look(top_unit_);
-}
-
-// As can_follow, with no limit of depth: a written path is followed to its
-// end. A definition open above `k` is one of its cyclic ones, which are kept
-// sorted.
-bool PathSearch::follows(size_t k, const ElementLine& line, const SubcktDef* def,
-                         SelectError& error) const {
-    if (!fits_ports(line, def, error)) return false;
-    if (defs_.cyclic.count(def) == 0) return true;
-    const auto& open = opens_[insts_[k].open];
-    if (!std::binary_search(open.begin(), open.end(), def)) return true;
-    error.kind = SelectError::Kind::Recursive;
-    error.name.assign(def->name());
-    return false;
-}
-
 // At each instance, an element whose name continues the path either ends it
 // (found) or is an X line that makes the next instance.
 bool PathSearch::expand(PathError& error) {
     for (size_t k = 0; k < insts_.size(); ++k) {
-        bool has_below = false; // `below` is the context of the instances `k` makes
-        std::uint32_t below = 0;
         for (const Candidate& c : candidates(k)) {
             size_t end = insts_[k].pos + c.length;
             bool is_x = c.line->kind() == RecordKind::SubcktCall;
@@ -408,96 +250,31 @@ bool PathSearch::expand(PathError& error) {
                 continue;
             }
             if (!is_x) continue;
-            const SubcktDef* def = bind(k, c.line->text(c.line->subckt_call().subckt));
+            const InstancePath path = path_of(k);
+            const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
             SelectError not_followed;
-            if (!follows(k, *c.line, def, not_followed)) continue;
-            std::uint32_t context = 0;
-            if (defs_.hot.count(def) != 0) {
-                if (!has_below) {
-                    below = context_below(k);
-                    has_below = true;
-                }
-                context = below;
+            if (!can_follow(*c.line, def, path, not_followed)) continue;
+            if (insts_.size() >= kMaxPathInstances) {
+                error = PathError{};
+                error.kind = PathError::Kind::TooManyReadings;
+                return false;
             }
-            if (!make(k, *c.line, end + 1, def, context, error)) return false;
+            make(k, *c.line, end + 1, def);
         }
     }
-    count();
     return true;
 }
 
-// The instance kept for the one that `line` of `k` makes; a new one when
-// none stands for it yet
-bool PathSearch::make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def,
-                      std::uint32_t context, PathError& error) {
-    std::unique_ptr<LevelScope> scope;
-    auto make_scope = [&] {
-        scope = std::make_unique<LevelScope>(instance_scope(scope_of(k), *def, &line));
-    };
-    // The active branches of the body depend on the instance's parameters
-    const bool branched = !def->body.blocks.empty();
-    if (branched) make_scope();
-    static const std::vector<const Level*> kNoBranches;
-    Kept key;
-    key.pos = pos;
-    key.def = def;
-    key.context = context;
-    key.open = insts_[k].open;
-    key.unit = unit_id(def->body, branched ? scope->active.branches : kNoBranches);
-    if (defs_.cyclic.count(def) != 0) {
-        std::vector<const SubcktDef*> open = opens_[key.open];
-        open.insert(std::lower_bound(open.begin(), open.end(), def), def);
-        auto known = open_ids_.find(open);
-        if (known == open_ids_.end()) {
-            known = open_ids_.emplace(open, static_cast<std::uint32_t>(opens_.size())).first;
-            opens_.push_back(std::move(open));
-        }
-        key.open = known->second;
-    }
-    auto kept = kept_.find(key);
-    if (kept != kept_.end()) {
-        made_.push_back(Made{kept->second, k});
-        return true;
-    }
-    if (insts_.size() + cells_ >= defs_.budget) {
-        error = PathError{};
-        error.kind = PathError::Kind::TooManyReadings;
-        error.budget = defs_.budget;
-        return false;
-    }
-    if (!branched) make_scope();
+void PathSearch::make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def) {
     PathInstance made;
     made.def = def;
     made.line = &line;
     made.pos = pos;
     made.parent = k;
-    made.scope = std::move(scope);
-    made.unit = key.unit;
-    made.context = context;
-    made.open = key.open;
+    made.scope = std::make_unique<LevelScope>(instance_scope(scope_of(k), *def, &line));
     if (first_[pos] == kNone) first_[pos] = insts_.size();
-    made_.push_back(Made{insts_.size(), k});
-    kept_.emplace(key, insts_.size());
+    ++sharing_[pos];
     insts_.push_back(std::move(made));
-    return true;
-}
-
-// How many instances each kept one stands for, and how many have each full
-// name: a maker is at a lower place than what it makes.
-void PathSearch::count() {
-    std::stable_sort(made_.begin(), made_.end(), [&](const Made& a, const Made& b) {
-        return insts_[a.kept].pos < insts_[b.kept].pos;
-    });
-    auto add = [](std::uint64_t a, std::uint64_t b) {
-        return a > UINT64_MAX - b ? UINT64_MAX : a + b;
-    };
-    stands_for_.assign(insts_.size(), 0);
-    stands_for_[0] = 1;
-    for (const Made& m : made_) stands_for_[m.kept] = add(stands_for_[m.kept], stands_for_[m.by]);
-    sharing_.assign(full_.size() + 2, 0);
-    for (size_t k = 0; k < insts_.size(); ++k) {
-        sharing_[insts_[k].pos] = add(sharing_[insts_[k].pos], stands_for_[k]);
-    }
 }
 
 // After the last `.` of the path (0 when none).
@@ -552,7 +329,7 @@ void PathSearch::levels_to(size_t k, FoundPath& found) {
         if (it.scope == nullptr) continue; // the top level
         found.levels.push_back(level_at(at));
         size_t name_length = at == 0 ? 0 : it.pos - 1;
-        size_t sharing = at == 0 ? 1 : static_cast<size_t>(sharing_[it.pos]);
+        size_t sharing = at == 0 ? 1 : sharing_[it.pos];
         found.steps.push_back(PathStep{it.line, it.def, name_length, sharing});
         found.scopes.push_back(std::move(it.scope));
     }
@@ -567,19 +344,11 @@ void PathSearch::found_path(Found end, PathPick pick, FoundPath& found) {
     found.named = found_x_.size() + found_dev_.size();
     if (end.line->kind() != RecordKind::SubcktCall) return;
     found.binds_to = find_subckt(found.levels, end.line->text(end.line->subckt_call().subckt));
-    // (a written path is followed to its end: no limit of depth)
-    if (!can_follow(*end.line, found.binds_to, found.levels, found.not_followed) &&
-        found.not_followed.kind != SelectError::Kind::TooDeep) {
-        return;
-    }
+    if (!can_follow(*end.line, found.binds_to, found.levels, found.not_followed)) return;
     found.scopes.push_back(std::make_unique<LevelScope>(
         instance_scope(*found.levels.back().scope, *found.binds_to, end.line)));
     found.levels.push_back(level_of(*found.scopes.back(), *found.binds_to));
-    std::uint64_t named = 0; // the instances that the X lines at the end make
-    for (const Found& f : found_x_) named += stands_for_[f.inst];
-    found.not_followed = SelectError{};
-    found.steps.push_back(
-        PathStep{end.line, found.binds_to, full_.size(), static_cast<size_t>(named)});
+    found.steps.push_back(PathStep{end.line, found.binds_to, full_.size(), found_x_.size()});
     found.makes_instance = true;
 }
 
@@ -610,8 +379,9 @@ bool PathSearch::no_element(PathError& error) {
             if (device == nullptr) device = c.line;
             continue;
         }
-        const SubcktDef* def = bind(k, c.line->text(c.line->subckt_call().subckt));
-        if (!follows(k, *c.line, def, error.error)) {
+        const InstancePath path = path_of(k);
+        const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
+        if (!can_follow(*c.line, def, path, error.error)) {
             error.kind = PathError::Kind::NotFollowed;
             error.line = c.line;
             return false;
@@ -644,137 +414,6 @@ const PathFinder::NameIndex& PathFinder::names_of(const Level& level) {
     }
     std::sort(index.names.begin(), index.names.end());
     return index;
-}
-
-namespace {
-
-// The names (subckt_key) of the X lines of `level` and of its branches, not
-// of the definitions inside it; and the count of its element lines.
-void add_callees(const Level& level, std::vector<std::string>& callees, size_t& lines) {
-    for_each_branch(level, [&](const Level& at) {
-        lines += at.elements.size();
-        for (const ElementLine& line : at.elements) {
-            if (line.kind() != RecordKind::SubcktCall) continue;
-            callees.push_back(subckt_key(line.text(line.subckt_call().subckt)));
-        }
-    });
-}
-
-// The nodes of `next` that are in a cycle (a strongly connected component
-// of more than one node, or a node that is its own successor), by Tarjan's
-// algorithm without recursion. A definition that calls its own name is in a
-// component with that name.
-std::vector<bool> in_cycles(const std::vector<std::vector<std::uint32_t>>& next) {
-    const size_t n = next.size();
-    std::vector<std::uint32_t> index(n, UINT32_MAX);
-    std::vector<std::uint32_t> low(n, 0);
-    std::vector<bool> on_stack(n, false);
-    std::vector<bool> cyclic(n, false);
-    std::vector<std::uint32_t> stack;
-    std::vector<std::pair<std::uint32_t, size_t>> calls; // (node, next successor)
-    std::uint32_t counter = 0;
-    for (std::uint32_t start = 0; start < n; ++start) {
-        if (index[start] != UINT32_MAX) continue;
-        calls.emplace_back(start, 0);
-        index[start] = low[start] = counter++;
-        stack.push_back(start);
-        on_stack[start] = true;
-        while (!calls.empty()) {
-            const std::uint32_t v = calls.back().first;
-            size_t& at = calls.back().second;
-            if (at < next[v].size()) {
-                const std::uint32_t w = next[v][at++];
-                if (w == v) cyclic[v] = true;
-                if (index[w] == UINT32_MAX) {
-                    index[w] = low[w] = counter++;
-                    stack.push_back(w);
-                    on_stack[w] = true;
-                    calls.emplace_back(w, 0);
-                } else if (on_stack[w]) {
-                    low[v] = std::min(low[v], index[w]);
-                }
-                continue;
-            }
-            calls.pop_back();
-            if (!calls.empty()) {
-                const std::uint32_t u = calls.back().first;
-                low[u] = std::min(low[u], low[v]);
-            }
-            if (low[v] != index[v]) continue;
-            std::vector<std::uint32_t> component;
-            std::uint32_t w = UINT32_MAX;
-            while (w != v) {
-                w = stack.back();
-                stack.pop_back();
-                on_stack[w] = false;
-                component.push_back(w);
-            }
-            if (component.size() > 1) {
-                for (std::uint32_t c : component) cyclic[c] = true;
-            }
-        }
-    }
-    return cyclic;
-}
-
-} // namespace
-
-const PathFinder::DefFacts& PathFinder::defs() {
-    if (defs_ != nullptr) return *defs_;
-    defs_.reset(new DefFacts);
-    DefFacts& facts = *defs_;
-    const std::vector<const SubcktDef*> all = all_definitions(netlist_);
-    std::unordered_map<std::string, std::vector<std::uint32_t>> by_key;
-    for (std::uint32_t d = 0; d < all.size(); ++d) {
-        const std::string key = subckt_key(all[d]->name());
-        by_key[key].push_back(d);
-        if (all[d]->parent != nullptr) facts.nested.insert(key);
-    }
-    std::vector<std::string> ignored;
-    size_t lines = 0;
-    add_callees(netlist_.top, ignored, lines);
-    std::unordered_map<std::string, std::vector<std::uint32_t>> callers;
-    // The graph of the calls: a definition goes to the names it calls (the
-    // nodes after the definitions), a name to its definitions
-    std::vector<std::vector<std::uint32_t>> next(all.size());
-    std::unordered_map<std::string, std::uint32_t> name_node;
-    for (const auto& named : by_key) {
-        name_node.emplace(named.first, static_cast<std::uint32_t>(next.size()));
-        next.push_back(named.second);
-    }
-    std::vector<std::uint32_t> work;
-    std::vector<std::string> callees;
-    for (std::uint32_t d = 0; d < all.size(); ++d) {
-        callees.clear();
-        add_callees(all[d]->body, callees, lines);
-        bool hot = false;
-        for (const std::string& callee : callees) {
-            callers[callee].push_back(d);
-            hot = hot || facts.nested.count(callee) != 0;
-            auto node = name_node.find(callee);
-            if (node != name_node.end()) next[d].push_back(node->second);
-        }
-        if (hot && facts.hot.insert(all[d]).second) work.push_back(d);
-    }
-    // A definition that calls the name of a hot one is hot
-    std::unordered_set<std::string> done;
-    while (!work.empty()) {
-        const std::uint32_t d = work.back();
-        work.pop_back();
-        const std::string key = subckt_key(all[d]->name());
-        if (!done.insert(key).second) continue;
-        auto of = callers.find(key);
-        if (of == callers.end()) continue;
-        for (std::uint32_t caller : of->second) {
-            if (facts.hot.insert(all[caller]).second) work.push_back(caller);
-        }
-    }
-    const std::vector<bool> cyclic = in_cycles(next);
-    for (std::uint32_t d = 0; d < all.size(); ++d) {
-        if (cyclic[d]) facts.cyclic.insert(all[d]);
-    }
-    facts.budget = 4 * (all.size() + lines) + 4000000;
-    return facts;
 }
 
 bool PathFinder::find(const SubcktDef* root, string_view path, PathWant want, FoundPath& found,

@@ -345,34 +345,30 @@ TEST(Paths, InstanceNamesWithADot) {
     EXPECT_EQ(found.element->name(), "r.x");
 }
 
-TEST(Paths, ReadingsAreKeptOnce) {
+TEST(Paths, ManyReadings) {
     // Both `xa` and `xa.xa` continue `xa.xa.xa...`: the readings grow as
-    // the Fibonacci numbers, but the instances with one place and one
-    // definition are kept once, so the search ends at once (no element
-    // after the last `c39`).
+    // the Fibonacci numbers.
     std::string text;
     const int levels = 40;
     for (int k = 0; k < levels; ++k) {
         text += ".subckt c" + std::to_string(k) + " p\n";
-        if (k + 1 < levels) {
-            text += "xa p c" + std::to_string(k + 1) + "\n";
-            if (k + 2 < levels) text += "xa.xa p c" + std::to_string(k + 2) + "\n";
-        }
+        if (k + 1 < levels) text += "xa p c" + std::to_string(k + 1) + "\n";
+        if (k + 2 < levels) text += "xa.xa p c" + std::to_string(k + 2) + "\n";
         text += ".ends\n";
     }
     text += "xa 1 c0\n";
     auto built = build(text);
     PathFinder finder(built->netlist, *built->top);
-    std::string path = "xa";
-    for (int k = 0; k < levels; ++k) path += ".xa";
+    auto path = [](int count) {
+        std::string path = "xa";
+        for (int k = 0; k < count; ++k) path += ".xa";
+        return path;
+    };
     FoundPath found;
     PathError error;
-    EXPECT_FALSE(finder.find(nullptr, path, PathWant::Element, found, error));
-    EXPECT_EQ(error.kind, PathError::Kind::NoSuchName);
-    // `xa` and 38 more name `c38`, which 2^19 and more readings reach
-    path = "xa";
-    for (int k = 0; k < levels - 2; ++k) path += ".xa";
-    ASSERT_TRUE(finder.find(nullptr, path, PathWant::Instance, found, error));
-    EXPECT_EQ(found.binds_to->name(), "c38");
-    EXPECT_GT(found.steps.back().sharing, 1u);
+    ASSERT_TRUE(finder.find(nullptr, path(10), PathWant::Instance, found, error));
+    EXPECT_EQ(found.binds_to->name(), "c10");
+    EXPECT_EQ(found.steps.back().sharing, 89u);
+    EXPECT_FALSE(finder.find(nullptr, path(levels), PathWant::Element, found, error));
+    EXPECT_EQ(error.kind, PathError::Kind::TooManyReadings);
 }

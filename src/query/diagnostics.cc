@@ -100,7 +100,8 @@ void for_each_scope(const Scope& scope, F& f) {
 
 class Gather {
   public:
-    explicit Gather(const Session& session) : session_(session), order_(session.deck()) {}
+    explicit Gather(const Session& session)
+        : session_(session), order_(session.deck()), paths_(session.netlist(), session.top()) {}
 
     void title_line();
     void netlist();
@@ -139,8 +140,8 @@ class Gather {
                        Pos pos);
     // For a record path that names no instance with its first name: what it
     // would name without its first letter (`MXB0/XI0/MN1`), or empty
-    string letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r) const;
-    string cycle_chain(const HierFacts::Problem& p) const;
+    string letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r);
+    string cycle_chain(const HierFacts::Problem& p);
     // Whether an instance path reaches `def` (null: the top level)
     bool is_reached(const SubcktDef* def) const;
     // Calls `f(def, level)` with the top level (`def` null) and with each definition
@@ -152,6 +153,7 @@ class Gather {
 
     const Session& session_;
     const DocOrder order_;
+    PathFinder paths_; // for the messages that name what is on a path
     std::vector<Diag> diags_;
     std::vector<DocOrder::Key> keys_; // by diagnostic
 };
@@ -846,11 +848,10 @@ void Gather::rejected_values() {
 
 // The calls from the outer instance of `p.binds_to` to the X line of `p`,
 // as "`aa` (`xb`) -> `bb` (`xa`) -> `aa`"; empty when the path is not found
-string Gather::cycle_chain(const HierFacts::Problem& p) const {
-    PathFinder finder(session_.netlist(), session_.top());
+string Gather::cycle_chain(const HierFacts::Problem& p) {
     FoundPath found;
     PathError error;
-    if (!finder.find(session_.root(), p.path, PathWant::Element, found, error)) return "";
+    if (!paths_.find(session_.root(), p.path, PathWant::Element, found, error)) return "";
     std::size_t from = found.steps.size();
     for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
         if (found.steps[k].def == p.binds_to) from = k;
@@ -1034,7 +1035,7 @@ string pin_text(const dspf::RecordMiss& r) {
 
 // HSPICE does not read `MXB0/XI0/MN1` as `XB0/XI0/MN1` (kit `dspf_hier`,
 // `hier_device_letter`): the diagnostic says what it would name
-string Gather::letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r) const {
+string Gather::letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r) {
     const string& divider = ba.source.facts.chars.divider;
     const std::size_t first = r.instance.find(divider);
     if (r.miss.start != 0 || first == string::npos || first < 2) return "";
@@ -1048,10 +1049,9 @@ string Gather::letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss
     }
     const SubcktDef* root =
         ba.target.kind == dspf::Target::Kind::Def ? ba.target.def : session_.root();
-    PathFinder finder(session_.netlist(), session_.top());
     FoundPath found;
     PathError error;
-    if (!finder.find(root, path, PathWant::Element, found, error) || found.element == nullptr) {
+    if (!paths_.find(root, path, PathWant::Element, found, error) || found.element == nullptr) {
         return "";
     }
     return ", and HSPICE does not read the path without its letter as " + ticked(read);
