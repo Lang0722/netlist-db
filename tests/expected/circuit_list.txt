@@ -12517,6 +12517,130 @@ analysis	tran	1e-9..5e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/quote_open_element/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r1: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_end/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_ends/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_meas/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	0e0 1e0
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_option/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_print/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	0e0 1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_probe/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	0e0 1e0
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_save/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_title/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_tran/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_width/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/r_card_name_name/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	rmod#0	2e3	m=1e0	 tc1=4e-3
@@ -13497,6 +13621,16 @@ analysis	op
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_apostrophe/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_braces/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -13507,7 +13641,37 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_dquote/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_quote/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_quote_comment/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	

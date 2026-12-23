@@ -132,7 +132,7 @@ class FileParser {
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
     bool dot_end(const Cursor& start, Cursor& c);
-    void keep_as_written(Cursor& c, Span cmd, bool all_or_none);
+    bool keep_as_written(Cursor& c, Span cmd, bool all_or_none);
     // The lines from `c` on that hold more than a comment, without those of a
     // `.lib <section>` definition, which a call can read
     std::uint32_t unread_lines(Cursor c);
@@ -350,8 +350,7 @@ bool FileParser::read_dot_command(Cursor& c) {
         unknown.at = cmd;
         add_diagnostic(*scope_, std::move(unknown), c.pos());
     }
-    keep_as_written(c, cmd, false);
-    return true;
+    return keep_as_written(c, cmd, false);
 }
 
 // `.lib 'file' section` includes a section; `.lib section` defines one,
@@ -546,13 +545,10 @@ bool FileParser::dot_connect(Cursor& c) {
 // skipped
 bool FileParser::dot_protect_read(const Cursor& start, Cursor& c, Span cmd) {
     Diagnostic report;
-    if (skip_encrypted_block(c, report)) {
-        scope_->diagnostics.push_back(std::move(report));
-        scope_->add(RecordKind::ProtectedRegion, scope_->protected_regions,
-                    ProtectedRegion{start.line, c.line});
-    } else {
-        keep_as_written(c, cmd, false);
-    }
+    if (!skip_encrypted_block(c, report)) return keep_as_written(c, cmd, false);
+    scope_->diagnostics.push_back(std::move(report));
+    scope_->add(RecordKind::ProtectedRegion, scope_->protected_regions,
+                ProtectedRegion{start.line, c.line});
     return true;
 }
 
@@ -640,13 +636,17 @@ bool FileParser::dot_words(const Cursor& start, Cursor& c, string_view command, 
         const bool output = command == "print" || command == "probe";
         add_diagnostic(*scope_, messages::value_fault(Value::Fault::Braces, output), start.pos());
     }
-    keep_as_written(c, cmd, true);
-    return true;
+    return keep_as_written(c, cmd, true);
 }
 
 // With the tokens that can be read; with `all_or_none`, none unless the
 // whole text reads as tokens
-void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
+bool FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
+    // HSPICE stops at such a quote, but in a `.title` (decks `quote_open_*` of
+    // scripts/hspice_kit/choices)
+    Cursor quote;
+    const bool is_title = equals_ignore_case(text_at(c, cmd), "title");
+    if (!is_title && find_open_quote(c, quote)) return failure_.syntax(quote);
     Cursor end = c;
     skip_statement(end);
     Command kept;
@@ -661,6 +661,7 @@ void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     if (all_or_none && !statement_ends(at, next)) kept.tokens.clear();
     scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
     c = end;
+    return true;
 }
 
 // The condition of an `.if` or `.elseif` line: the text in its parentheses.

@@ -33,6 +33,10 @@ bool read_integer(Cursor& c, std::size_t& value);
 // rather than a grab of the lines up to the next quote of the file)
 bool read_quoted(Cursor& c, char q, Span& inside);
 
+// The first quote of the rest of the statement that has text after it and no
+// end: `x='1`. A quote with nothing after it is not one.
+bool find_open_quote(Cursor c, Cursor& quote);
+
 // The text in `'...'` or `"..."`, or else every character up to a white space
 bool read_path(Cursor& c, Span& path);
 

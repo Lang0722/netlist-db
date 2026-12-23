@@ -5416,6 +5416,66 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/quote_open_element/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_end/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_ends/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_global/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_meas/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_option/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_print/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_probe/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_save/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_title/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_tran/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_width/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/r_card_name_name/deck.sp
 errors = false
 parhier = global
@@ -5913,12 +5973,32 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_apostrophe/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_braces/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_dquote/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_quote/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_quote_comment/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1

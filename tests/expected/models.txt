@@ -3098,6 +3098,42 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/quote_open_element/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_end/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_ends/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_global/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_meas/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_option/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_print/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_probe/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_save/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_title/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_tran/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_width/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/r_card_name_name/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3374,10 +3410,22 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/two_cards/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_apostrophe/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_dquote/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_quote/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_quote_comment/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/v_dc_caret/deck.sp

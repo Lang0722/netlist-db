@@ -1,5 +1,6 @@
 #include "scan/words.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -85,6 +86,23 @@ bool read_quoted(Cursor& c, char q, Span& inside) {
         if (plus_line_after(s.substr(at)) == kNotFound) return false;
         from = at + 1;
     }
+}
+
+bool find_open_quote(Cursor c, Cursor& quote) {
+    while (!statement_ends(c, quote)) {
+        c = quote;
+        const char first = c.rest().front();
+        Span inside;
+        if (first != '\'' && first != '"') {
+            // A whole word: the `*` in `a*b` starts no comment
+            c.skip(std::min(c.rest().find_first_of(" \t\n'\""), c.rest().size()));
+        } else if (!read_quoted(c, first, inside)) {
+            c.skip(1);
+            Cursor next;
+            return !statement_ends(c, next);
+        }
+    }
+    return false;
 }
 
 bool read_path(Cursor& c, Span& path) {

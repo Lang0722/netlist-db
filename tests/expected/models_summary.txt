@@ -4038,6 +4038,54 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/quote_open_element/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_end/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_ends/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_meas/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_option/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_print/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_probe/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_save/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_title/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/quote_open_tran/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/quote_open_width/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/r_card_name_name/deck.sp
 model	MOSFETs	share
 total	0
@@ -4406,11 +4454,27 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_apostrophe/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_braces/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_dquote/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/unknown_command_quote/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/unknown_command_quote_comment/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

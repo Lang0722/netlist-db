@@ -636,6 +636,33 @@ TEST(FailedBlock, SectionWithTextAfterItsEndl) {
     EXPECT_EQ(resistors_and_faults(section + ".subckt\nR1 a b 1\n.ends\nR2 a b 2\n"), "R2 2");
 }
 
+// HSPICE stops at a quote with text after it and no end, but in a `.title` (decks
+// `unknown_command_quote*` and `quote_open_*` of scripts/hspice_kit/choices)
+TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
+    for (const char* line : {".foo x='1", ".foo x=\"1", ".foo it's", ".width out='80",
+                             ".save 'v(a)", ".probe dc v(a) 'x", ".probe dc par('v(a)*2)",
+                             ".meas dc x find v(a) at='1", ".meas dc x param='a*2\n+ + 1"}) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(std::string(line) + "\nr1 a 0 1\n");
+        const std::vector<Diagnostic>& found = p.root().diagnostics;
+        ASSERT_FALSE(found.empty());
+        EXPECT_EQ(found.back().kind, DiagnosticKind::Syntax);
+        const char quote = p.file().text[found.back().at.start];
+        EXPECT_TRUE(quote == '\'' || quote == '"') << quote;
+        EXPECT_EQ(p.root().resistors.size(), 1u);
+    }
+    for (const char* line : {".title it's", ".print dc v(a) '", ".foo x='1\n+ 2'",
+                             ".foo x=1 $ it's", ".probe dc par('v(a)*2') \"v(b)\"",
+                             ".meas dc x find 'v(a)' at=1"}) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(line);
+        EXPECT_EQ(p.root().commands.size(), 1u);
+        for (const Diagnostic& d : p.root().diagnostics) {
+            EXPECT_EQ(d.kind, DiagnosticKind::Unknown);
+        }
+    }
+}
+
 // The rows go up to the next command. `.enddata` is one, and does nothing more (decks
 // `data_no_enddata*`, `data_unknown_command`, `enddata_*` of scripts/hspice_kit/analyses).
 TEST(DataBlock, EndsAtTheNextCommand) {

@@ -88,6 +88,8 @@ KNOWN_BY_REASON = {
     "choice of the owner)": "cdl_header pn_alone pn_between pn_eq_end pn_eq_next pn_plus_line",
     "an element line in a `.control` block: HSPICE does not know the block and has the element; "
     "here the block is text for ngspice, with an error": "control_elements",
+    "HSPICE passes over a `'` with nothing after it, and over the text after `.ends`; here an "
+    "error, since it is a typing mistake": "quote_open_element quote_open_ends quote_open_tran",
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
     "Known differences)": "func_nested_global",
     # ---- to correct
@@ -112,7 +114,6 @@ KNOWN_BY_REASON = {
         "override_ring ring_chain ring_three_reader",
     "a statistical function must be the whole value of a `.param`, with no quotes": """
         override_stat stat_quoted stat_quoted_sum stat_sum stat_times""",
-    "a `'` with no end in a command that HSPICE does not know": "unknown_command_quote",
     "a second `R` after a PWL": "pwl_repeat_two",
 }
 KNOWN = {deck for decks in KNOWN_BY_REASON.values() for deck in decks.split()}
