@@ -1,18 +1,16 @@
-// The diagnostics of a load, gathered from the parse, the netlist build, the
-// circuit and the DSPF files.
+// The diagnostics of a load, gathered from the parse, the netlist build and the
+// circuit; those of the DSPF files come from dspf_diagnostics.cc.
 #include "query/diagnostics.h"
 
 #include <algorithm>
 #include <set>
 #include <utility>
 
-#include "dspf/format/scanner.h"
-#include "dspf/terminal.h"
-#include "hier/path.h"
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
 #include "query/doc_order.h"
+#include "query/dspf_diagnostics.h"
 #include "query/nets.h"
 #include "query/show.h"
 #include "query/written.h"
@@ -27,9 +25,6 @@ using std::string;
 using std::string_view;
 using std::to_string;
 
-// The most names a diagnostic shows of a list
-constexpr std::size_t kShown = 5;
-
 // Calls `f` with each scope of a parsed file: its own, and the bodies of the
 // `.subckt` lines in it
 template <class F>
@@ -41,8 +36,7 @@ void for_each_scope(const Scope& scope, F& f) {
 class Gather {
   public:
     explicit Gather(const Session& session)
-        : session_(session), order_(session.deck()), top_(top_level(session.netlist())),
-          paths_(session.netlist(), top_) {}
+        : session_(session), order_(session.deck()) {}
 
     void title_line();
     void netlist();
@@ -58,21 +52,17 @@ class Gather {
     void sort_read();
     void connects();
     void circuit();
-    void included_dspf();
-    void sim_dspf();
 
     std::vector<Diag> take() { return std::move(diags_); }
 
   private:
     void add(DiagLevel level, const char* code, string message, const SourceFile* file = nullptr,
              std::uint32_t line = 0);
-    void add_at(DiagLevel level, const char* code, string message, Loc loc);
+    void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement,
+                         const SubcktDef* def);
     // `message` and the line of the statement at `pos` of `file`
     void add_statement(DiagLevel level, const char* code, string message, const SourceFile* file,
                        Pos pos);
-    // For a record path that names no instance with its first name: what it
-    // would name without its first letter (`MXB0/XI0/MN1`), or empty
-    string letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r);
     // Whether an instance path reaches `def` (null: the top level)
     bool is_reached(const SubcktDef* def) const;
     // Calls `f(def, level)` with the top level (`def` null) and with each definition
@@ -84,10 +74,6 @@ class Gather {
 
     const Session& session_;
     const DocOrder order_;
-    // Not that of the session: a level keeps the values that it computes, and another thread
-    // can ask for one at this time
-    const TopLevel top_;
-    PathFinder paths_; // for `letter_hint`
     std::vector<Diag> diags_;
     std::vector<DocOrder::Key> keys_; // by diagnostic
 };
@@ -102,17 +88,6 @@ void Gather::add(DiagLevel level, const char* code, string message, const Source
     if (d.has_loc) d.loc = session_.loc(file, line);
     diags_.push_back(std::move(d));
     keys_.push_back(order_.key(file, line));
-}
-
-void Gather::add_at(DiagLevel level, const char* code, string message, Loc loc) {
-    Diag d;
-    d.level = level;
-    d.code = code;
-    d.message = std::move(message);
-    d.has_loc = true;
-    d.loc = std::move(loc);
-    diags_.push_back(std::move(d));
-    keys_.push_back(order_.key(nullptr, 0));
 }
 
 void Gather::add_statement(DiagLevel level, const char* code, string message,
@@ -368,74 +343,70 @@ void Gather::connects() {
             [&](dspf::DspfFiles& files) { return dspf_nodes(files.included_in(def)); });
         used.insert(used.end(), in_dspf.begin(), in_dspf.end());
         const ConnectJoins joins = join_nodes(statements, port_names(def), used);
-        const string place = def_place(def);
         const bool reached = is_reached(def);
         for (const ConnectProblem& p : joins.problems) {
             // HSPICE rejects a deck only for a definition that an instance
             // path reaches (golden/NOTES.md)
             const bool rejected = p.kind == ConnectProblem::Kind::TwoPorts ||
                                   p.kind == ConnectProblem::Kind::GroundReplaced;
-            if (rejected && !reached) continue;
-            const Item<Connect>& item = *statements[p.statement];
-            const string written =
-                ".connect " + string(item.text(item->node1)) + " " + string(item.text(item->node2));
-            DiagLevel level = DiagLevel::Warning;
-            const char* code = "";
-            string message;
-            const string kit = " of `scripts/hspice_kit/connect`";
-            const string line = ". Line: `" + line_at(item.file->text, item->node1.start) + "`";
-            switch (p.kind) {
-            case ConnectProblem::Kind::SameNode:
-                code = "connect_same_node";
-                message = "`.connect` of a node to itself " + place +
-                          ": it joins nothing, and answers ignore it, as HSPICE does (decks "
-                          "`connect_same_node`, `connect_case`" +
-                          kit + ")" + line;
-                break;
-            case ConnectProblem::Kind::TwoPorts:
-                level = DiagLevel::Error;
-                code = "connect_ports";
-                message = ticked(written) + " joins two ports of subckt " + ticked(def_name(def)) +
-                          ", which makes the definition repeat a port: HSPICE rejects the deck "
-                          "(\"subcircuit definition has duplicate node\", deck "
-                          "`connect_two_ports`" +
-                          kit + "). Answers still join the two ports into one net";
-                break;
-            case ConnectProblem::Kind::Hierarchical:
-                code = "connect_hier_name";
-                message = "`.connect` names " + ticked(p.node) + ", a name with a `.` " + place +
-                          ": the HSPICE manual allows only nodes of one level (the main circuit "
-                          "or one subckt), and HSPICE joins nothing for " +
-                          ticked(written) + " " + place +
-                          ", with no message (deck `connect_hier_name`" + kit + ")" + line;
-                break;
-            case ConnectProblem::Kind::Unused:
-                code = "connect_unused";
-                message = ticked(written) + " " + place + " names " + ticked(p.node) +
-                          ", which no element line and no port of this level uses: HSPICE "
-                          "ignores the statement (\"Node " +
-                          string(p.node) +
-                          " defined in .connect is invalid, the .connect ignored\", decks "
-                          "`connect_unused_node`, `connect2_unused_first`, `connect_global`" +
-                          kit + "). Answers join nothing";
-                break;
-            case ConnectProblem::Kind::GroundReplaced:
-                level = DiagLevel::Error;
-                code = "connect_ground";
-                message = ticked(written) + " " + place +
-                          " joins ground to a net that keeps the name " + ticked(p.node) +
-                          ": HSPICE replaces ground by that node (\"Node 0 is replaced by node "
-                          "n\") and rejects the deck (\"No connections on ground node\", decks "
-                          "`connect_ground_second`, `connect3_ground_joins_group`" +
-                          kit +
-                          "). Ground is kept only as the first node of the first statement of "
-                          "its net. Answers read the net as ground";
-                break;
-            }
-            add(level, code, std::move(message), item.file, item->node1.line);
+            if (!rejected || reached) connect_problem(p, *statements[p.statement], def);
         }
     };
     for_each_cell(check);
+}
+
+// `def`: the definition that holds the statement (null: the top level)
+void Gather::connect_problem(const ConnectProblem& p, const Item<Connect>& item,
+                             const SubcktDef* def) {
+    const string written =
+        ticked(".connect " + string(item.text(item->node1)) + " " + string(item.text(item->node2)));
+    const string place = def_place(def);
+    const string kit = " of `scripts/hspice_kit/connect`";
+    const string line = ". Line: `" + line_at(item.file->text, item->node1.start) + "`";
+    const auto row = [&](DiagLevel level, const char* code, string message) {
+        add(level, code, std::move(message), item.file, item->node1.line);
+    };
+    switch (p.kind) {
+    case ConnectProblem::Kind::SameNode:
+        row(DiagLevel::Warning, "connect_same_node",
+            "`.connect` of a node to itself " + place +
+                ": it joins nothing, and answers ignore it, as HSPICE does (decks "
+                "`connect_same_node`, `connect_case`" + kit + ")" + line);
+        break;
+    case ConnectProblem::Kind::TwoPorts:
+        row(DiagLevel::Error, "connect_ports",
+            written + " joins two ports of subckt " + ticked(def_name(def)) +
+                ", which makes the definition repeat a port: HSPICE rejects the deck "
+                "(\"subcircuit definition has duplicate node\", deck `connect_two_ports`" + kit +
+                "). Answers still join the two ports into one net");
+        break;
+    case ConnectProblem::Kind::Hierarchical:
+        row(DiagLevel::Warning, "connect_hier_name",
+            "`.connect` names " + ticked(p.node) + ", a name with a `.` " + place +
+                ": the HSPICE manual allows only nodes of one level (the main circuit or one "
+                "subckt), and HSPICE joins nothing for " + written + " " + place +
+                ", with no message (deck `connect_hier_name`" + kit + ")" + line);
+        break;
+    case ConnectProblem::Kind::Unused:
+        row(DiagLevel::Warning, "connect_unused",
+            written + " " + place + " names " + ticked(p.node) +
+                ", which no element line and no port of this level uses: HSPICE ignores the "
+                "statement (\"Node " + string(p.node) +
+                " defined in .connect is invalid, the .connect ignored\", decks "
+                "`connect_unused_node`, `connect2_unused_first`, `connect_global`" + kit +
+                "). Answers join nothing");
+        break;
+    case ConnectProblem::Kind::GroundReplaced:
+        row(DiagLevel::Error, "connect_ground",
+            written + " " + place + " joins ground to a net that keeps the name " +
+                ticked(p.node) +
+                ": HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and "
+                "rejects the deck (\"No connections on ground node\", decks "
+                "`connect_ground_second`, `connect3_ground_joins_group`" + kit +
+                "). Ground is kept only as the first node of the first statement of its net. "
+                "Answers read the net as ground");
+        break;
+    }
 }
 
 bool Gather::is_reached(const SubcktDef* def) const {
@@ -521,270 +492,6 @@ void Gather::circuit() {
     }
 }
 
-// `a`, `b`, ... and N more
-string first_names(const std::vector<string>& names) {
-    string shown;
-    for (std::size_t k = 0; k < names.size() && k < kShown; ++k) {
-        shown += (k == 0 ? "" : ", ") + names[k];
-    }
-    if (names.size() > kShown) shown += ", ...";
-    return shown;
-}
-
-void Gather::included_dspf() {
-    session_.with_dspf([&](dspf::DspfFiles& files) {
-        for (const dspf::IncludedFile& file : files.included_files()) {
-            const dspf::IncludedRead& read = *file.read;
-            const string& path = file.file->path;
-            if (read.stray.count > 0) {
-                const std::size_t n = read.stray.count;
-                add_at(DiagLevel::Warning, "dspf_device_in_block",
-                       counted(n, "R or C line", "R or C lines") +
-                           " after a `*|NET` block of this DSPF " + plural(n, "does", "do") +
-                           " not connect to the nodes of the block: " +
-                           plural(n, "it is", "they are") + " read as " +
-                           plural(n, "a device", "devices") +
-                           " of the netlist, not as parasitics (an instance section with no "
-                           "`* Instance Section` line before it)",
-                       Loc{path, read.stray.first_line});
-            }
-            std::vector<string> big;
-            std::uint32_t first_line = 0;
-            for (const dspf::IncludedBlock& block : read.blocks) {
-                if (!block.net.unchecked) continue;
-                if (big.empty()) first_line = block.net.at.line;
-                big.push_back(ticked(block.net.name));
-            }
-            if (!big.empty()) {
-                const std::size_t n = big.size();
-                add_at(DiagLevel::Warning, "dspf_block_too_large",
-                       counted(n, "`*|NET` block", "`*|NET` blocks") + " of this DSPF " +
-                           plural(n, "is", "are") + " larger than the " +
-                           to_string(dspf::kBlockLimit >> 20) +
-                           " MiB that the loader holds for one block (" + first_names(big) +
-                           "): " + plural(n, "its", "their") +
-                           " R and C lines were counted as parasitics without checking that "
-                           "they connect to the net",
-                       Loc{path, first_line});
-            }
-        }
-    });
-}
-
-// The instance a name was looked for in: `buf` at `xb0`, or the scope
-string miss_place(const dspf::NameMiss& miss) {
-    const string def = ticked(def_name(miss.def));
-    return miss.at.empty() ? def : def + " at " + ticked(miss.at);
-}
-
-// Why a name of a DSPF stops below its scope
-string miss_text(string_view name, const dspf::NameMiss& miss) {
-    const string part = ticked(name.substr(miss.start, miss.end - miss.start));
-    switch (miss.why) {
-    case dspf::NameMiss::Why::NoElement: break;
-    case dspf::NameMiss::Why::NotInstance:
-        return part + " in " + miss_place(miss) + " is a " +
-               kind_name(miss.line->kind(), miss.line->name()) + ", not an instance";
-    case dspf::NameMiss::Why::Unbound:
-        return part + " in " + miss_place(miss) + " calls subckt " +
-               ticked(miss.line->text(miss.line->subckt_call().subckt)) + " and makes no instance";
-    }
-    return "no " + part + " in " + miss_place(miss);
-}
-
-// Why the pin of a `*|I` record names no terminal of its element
-string pin_text(const dspf::RecordMiss& r) {
-    const ElementLine& line = *r.line;
-    if (line.kind() != RecordKind::SubcktCall) {
-        std::vector<string_view> nodes;
-        line_nodes(line, nodes);
-        const char letter = ascii_lower(line.name().front());
-        return "a " + kind_name(line.kind(), line.name()) + " with " + to_string(nodes.size()) +
-               " pins; default terminal names " + dspf::terminal_names(line.kind(), letter);
-    }
-    if (r.binds_to == nullptr) {
-        return "it calls subckt " + ticked(line.text(line.subckt_call().subckt)) +
-               ", which has no visible definition on this path";
-    }
-    return "subckt " + ticked(def_name(r.binds_to)) + " has no port " + ticked(r.pin);
-}
-
-// HSPICE does not read `MXB0/XI0/MN1` as `XB0/XI0/MN1` (kit `dspf_hier`,
-// `hier_device_letter`): the diagnostic says what it would name
-string Gather::letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r) {
-    const string& divider = ba.source.facts.chars.divider;
-    const std::size_t first = r.instance.find(divider);
-    if (r.miss.start != 0 || first == string::npos || first < 2) return "";
-    const string read = r.instance.substr(1);
-    string path = ba.target.kind == dspf::Target::Kind::Instance ? ba.target.path : "";
-    for (std::size_t from = 0; from <= read.size();) {
-        std::size_t cut = read.find(divider, from);
-        if (cut == string::npos) cut = read.size();
-        path += (path.empty() ? "" : ".") + ascii_lower(read.substr(from, cut - from));
-        from = cut + divider.size();
-    }
-    const SubcktDef* root =
-        ba.target.kind == dspf::Target::Kind::Def ? ba.target.def : session_.root();
-    FoundPath found;
-    PathError error;
-    if (!paths_.find(root, path, PathWant::Element, found, error) || found.element == nullptr) {
-        return "";
-    }
-    return ", and HSPICE does not read the path without its letter as " + ticked(read);
-}
-
-void Gather::sim_dspf() {
-    session_.with_dspf([&](dspf::DspfFiles& files) {
-        for (const dspf::BackAnnotated& ba : files.back_annotated()) {
-            const dspf::SimDspfOption& option = ba.option;
-            const SourceFile* in = option.in;
-            const std::uint32_t line = option.pos.line;
-            const string file = ticked(option.file);
-            switch (ba.status) {
-            case dspf::BackAnnotated::Status::FileMissing:
-                add(DiagLevel::Warning, "dspf_file_missing",
-                    "`.option sim_dspf` names " + file + ", which cannot be read (looked for " +
-                        ticked(ba.path) + "): its parasitics are not given",
-                    in, line);
-                continue;
-            case dspf::BackAnnotated::Status::ScopeUnknown:
-                add(DiagLevel::Warning, "dspf_scope_unknown",
-                    "`.option sim_dspf` scope " + ticked(option.scope) +
-                        " names no subckt and no instance (HSPICE: \"Wrong instance or subckt "
-                        "name\"): the parasitics of " +
-                        file + " are not given",
-                    in, line);
-                continue;
-            case dspf::BackAnnotated::Status::ReadFailed:
-                add(DiagLevel::Warning, "dspf_read_failed",
-                    "`.option sim_dspf` file " + file + " was not read to its end (" +
-                        ba.error.text() + "): its parasitics are not given" +
-                        (ba.error.changed ? "; load the deck again" : ""),
-                    in, line);
-                continue;
-            case dspf::BackAnnotated::Status::Read: break;
-            }
-            const string scope = ticked(def_name(ba.target.def));
-            std::vector<string> unmatched, instance_missing, net_missing;
-            for (std::size_t k = 0; k < ba.fits.size(); ++k) {
-                const dspf::BlockFit& fit = ba.fits[k];
-                const string& name = ba.blocks[k].name;
-                switch (fit.kind) {
-                case dspf::BlockFit::Kind::Unmatched: unmatched.push_back(ticked(name)); break;
-                case dspf::BlockFit::Kind::InstanceMissing:
-                    instance_missing.push_back(ticked(name) + " (" +
-                                               miss_text(name, ba.misses[fit.miss]) + ")");
-                    break;
-                case dspf::BlockFit::Kind::NetMissing: {
-                    const dspf::InstanceBelow& below = ba.below[fit.instance];
-                    net_missing.push_back(
-                        ticked(name) + " (no net " + ticked(string_view(name).substr(fit.net_at)) +
-                        " in " + ticked(def_name(below.def)) + " at " + ticked(below.path) + ")");
-                    break;
-                }
-                default: break;
-                }
-            }
-            std::vector<string> records_missing, devices_missing, pins_unknown;
-            for (const dspf::RecordMiss& r : ba.record_misses) {
-                switch (r.kind) {
-                case dspf::RecordMiss::Kind::InstanceMissing:
-                case dspf::RecordMiss::Kind::DeviceMissing: {
-                    std::vector<string>& names = r.kind == dspf::RecordMiss::Kind::DeviceMissing
-                                                     ? devices_missing
-                                                     : records_missing;
-                    names.emplace_back(); // all are counted, the first are shown
-                    if (names.size() > kShown) break;
-                    names.back() = ticked(r.instance) + " of `*|NET " + ba.blocks[r.block].name +
-                                   "` (" + miss_text(r.instance, r.miss) + letter_hint(ba, r) +
-                                   ")";
-                    break;
-                }
-                case dspf::RecordMiss::Kind::PinUnknown:
-                    pins_unknown.push_back(
-                        ticked(r.instance + ba.source.facts.chars.delimiter + r.pin) + " (" +
-                        pin_text(r) + ")");
-                    break;
-                }
-            }
-            if (!unmatched.empty()) {
-                add(DiagLevel::Warning, "dspf_net_unmatched",
-                    to_string(unmatched.size()) + " of the " + to_string(ba.blocks.size()) +
-                        " `*|NET` blocks of " + file + " name no net of " + scope + " (" +
-                        first_names(unmatched) +
-                        "): they give no parasitics (HSPICE: \"no match for net\")",
-                    in, line);
-            }
-            const char* kNotExpanded =
-                "HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: "
-                "\"netlist missing instance\"): its net gets none of the R and C of the block, "
-                "only the total capacitance of its `*|NET` line as one capacitor";
-            if (!instance_missing.empty() || !records_missing.empty()) {
-                std::vector<string> names = instance_missing;
-                names.insert(names.end(), records_missing.begin(), records_missing.end());
-                string what;
-                if (!instance_missing.empty()) {
-                    what = counted(instance_missing.size(), "`*|NET` block", "`*|NET` blocks");
-                }
-                if (!records_missing.empty()) {
-                    what += (what.empty() ? "" : " and ") +
-                            counted(records_missing.size(), "`*|I` record", "`*|I` records");
-                }
-                string after = records_missing.empty() ? ": they give no parasitics"
-                               : instance_missing.empty()
-                                   ? string(": ") + kNotExpanded
-                                   : string(": the blocks give no parasitics, and ") + kNotExpanded;
-                add(DiagLevel::Warning, "dspf_path_instance_missing",
-                    what + " of " + file + " " + plural(names.size(), "names", "name") +
-                        " a path through an instance that " + scope +
-                        " does not have below it: " + first_names(names) + after,
-                    in, line);
-            }
-            if (!net_missing.empty()) {
-                add(DiagLevel::Warning, "dspf_path_net_missing",
-                    counted(net_missing.size(), "`*|NET` block", "`*|NET` blocks") + " of " + file +
-                        " " + plural(net_missing.size(), "names", "name") +
-                        " a net that the instance at the end of the path does not have: " +
-                        first_names(net_missing) + ": they give no parasitics",
-                    in, line);
-            }
-            if (!devices_missing.empty()) {
-                add(DiagLevel::Warning, "dspf_device_missing",
-                    counted(devices_missing.size(), "`*|I` record", "`*|I` records") + " of " +
-                        file + " " + plural(devices_missing.size(), "names", "name") +
-                        " an element that is not in the instance of the path: " +
-                        first_names(devices_missing) + ": " + kNotExpanded,
-                    in, line);
-            }
-            if (!pins_unknown.empty()) {
-                add(DiagLevel::Warning, "dspf_pin_unknown",
-                    counted(pins_unknown.size(), "`*|I` record", "`*|I` records") + " of " + file +
-                        " " + plural(pins_unknown.size(), "names", "name") +
-                        " a pin that is no terminal of the element (HSPICE's default terminal "
-                        "names of `.option BA_TERMINAL`, or a port of an `X` line): " +
-                        first_names(pins_unknown) +
-                        ": the pins are not matched. HSPICE expands the net all the same, with "
-                        "no message",
-                    in, line);
-            }
-            std::vector<string> big;
-            for (const dspf::DspfNet& net : ba.blocks) {
-                if (net.unchecked) big.push_back(ticked(net.name));
-            }
-            if (!big.empty()) {
-                add(DiagLevel::Warning, "dspf_block_too_large",
-                    counted(big.size(), "`*|NET` block", "`*|NET` blocks") + " of " + file + " " +
-                        plural(big.size(), "is", "are") + " larger than the " +
-                        to_string(dspf::kBlockLimit >> 20) +
-                        " MiB that the loader holds for one block (" + first_names(big) +
-                        "): their R and C lines were counted as parasitics without checking "
-                        "that they connect to the net",
-                    in, line);
-            }
-        }
-    });
-}
-
 } // namespace
 
 std::vector<Diag> load_diagnostics(const Session& session) {
@@ -802,10 +509,9 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.connects();
     gather.circuit();
     gather.sort_read();
-    // The DSPF files
-    gather.included_dspf();
-    gather.sim_dspf();
-    return gather.take();
+    std::vector<Diag> rows = gather.take();
+    for (Diag& row : dspf_diagnostics(session)) rows.push_back(std::move(row));
+    return rows;
 }
 
 const char* level_name(DiagLevel level) {

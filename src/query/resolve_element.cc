@@ -45,6 +45,7 @@ class Items {
     Resolved builtin_zero(const char* name, const char* text) const;
     void rcl(Readers& readers);
     std::string word_reading() const;
+    std::string more_places() const;
     // Why a value of a line with an error is not known
     std::string value_after_error() const;
     void source();
@@ -195,6 +196,26 @@ void Items::rcl(Readers& readers) {
                           Values::failed(value_name(), why, model.empty() ? nullptr : &own));
 }
 
+// What the numbers of an R, C or L line past TC1 and TC2 are, and the first one with no place
+string Items::more_places() const {
+    const std::vector<Value>& words = line_.passive().more_words;
+    const std::size_t first = element_.values.rcl.first_number;
+    const std::size_t numbers = words.size() - std::min(first, words.size());
+    const RclPlaces& places = rcl_places(line_.kind());
+    const auto word = [&](std::size_t k) {
+        return ticked(written(*line_.file, words[first + k].text()));
+    };
+    string more;
+    for (std::size_t k = 2; k < std::min(numbers, places.count); ++k) {
+        more += (k == 2 ? ". Then " : ", ") + word(k) + " is " + ticked(places.names[k]);
+    }
+    if (numbers > places.count) {
+        more += ". HSPICE does not use " + word(places.count) + ", which has no place";
+    }
+    if (numbers > 2) more += " (kit `r_four_numbers`, `c_five_numbers`, `l_four_numbers`)";
+    return more;
+}
+
 // How the words of an R, C or L line give its value, when a name or a
 // quoted expression is in the place of the value (elab/rcl_line.h)
 string Items::word_reading() const {
@@ -210,26 +231,12 @@ string Items::word_reading() const {
     const bool quoted = reading.value.quoted();
     const string keyed =
         key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
-    // The numbers after the value: past TC1 and TC2, and past the last place
     const std::vector<Value>& words = passive.more_words;
-    const std::size_t first_number = reading.first_number;
-    const std::size_t numbers = words.size() - std::min(first_number, words.size());
-    const RclPlaces& places = rcl_places(line_.kind());
-    string more;
-    for (std::size_t k = 2; k < std::min(numbers, places.count); ++k) {
-        more += (k == 2 ? ". Then " : ", ") +
-                ticked(written(file, words[first_number + k].text())) + " is " +
-                ticked(places.names[k]);
-    }
-    if (numbers > places.count) {
-        more += ". HSPICE does not use " +
-                ticked(written(file, words[first_number + places.count].text())) +
-                ", which has no place";
-    }
-    if (numbers > 2) more += " (kit `r_four_numbers`, `c_five_numbers`, `l_four_numbers`)";
+    const bool has_numbers = words.size() > reading.first_number;
+    const string more = more_places();
     // After the value and the key: the numbers by place, and the letters probed
     string after;
-    if (numbers > 0) {
+    if (has_numbers) {
         after += quoted ? ". The numbers after it are TC1 and TC2, as after a name (golden "
                           "`rcl_tc_kw_after`; not probed after a quoted expression)"
                         : ". The numbers after the name are TC1 and TC2 (golden "
@@ -273,8 +280,8 @@ string Items::word_reading() const {
                " as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a "
                "parameter name as the value, golden `ind_name_model`)";
     }
-    if (numbers == 0) return string();
-    return first + " and " + ticked(written(file, words[first_number].text())) +
+    if (!has_numbers) return string();
+    return first + " and " + ticked(written(file, words[reading.first_number].text())) +
            " as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; "
            "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)" +
            more;

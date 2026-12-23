@@ -17,6 +17,11 @@
 
 namespace spice::language {
 
+bool in_plain_name(char c) {
+    auto byte = static_cast<unsigned char>(c);
+    return byte >= 0x80 || std::isalnum(byte) != 0 || c == '_' || c == '.' || c == '$';
+}
+
 namespace {
 
 using std::string_view;
@@ -219,24 +224,11 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
     return false;
 }
 
-} // namespace
-
-bool in_plain_name(char c) {
-    auto byte = static_cast<unsigned char>(c);
-    return byte >= 0x80 || std::isalnum(byte) != 0 || c == '_' || c == '.' || c == '$';
-}
-
-bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& asked) {
+// A place that no part of the parse holds: the word is read by the line.
+bool asked_by_line(Reader& reader, std::uint32_t file, std::size_t offset, Asked& asked) {
     const editor::Document& document = reader.document();
     const editor::File& f = document.files[file];
-    string_view text = f.text;
-    asked = Asked();
-    asked.file = file;
-    if (offset > text.size()) return false;
-    if (const editor::Site* site = site_at(f, offset)) {
-        return asked_by_site(reader, file, offset, *site, asked);
-    }
-    // No part of the parse holds the place: the word is read by the line.
+    const string_view text = f.text;
     std::size_t line_start = 0;
     std::size_t line_end = 0;
     line_around(text, offset, line_start, line_end);
@@ -302,6 +294,18 @@ bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& ask
         return true;
     }
     return false;
+}
+
+} // namespace
+
+bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& asked) {
+    const editor::File& f = reader.document().files[file];
+    asked = Asked();
+    asked.file = file;
+    if (offset > f.text.size()) return false;
+    const editor::Site* site = site_at(f, offset);
+    return site != nullptr ? asked_by_site(reader, file, offset, *site, asked)
+                           : asked_by_line(reader, file, offset, asked);
 }
 
 } // namespace spice::language

@@ -91,14 +91,25 @@ bool end_line(Cursor& c, Failure& failure) {
     return true;
 }
 
-// Checks the values, requires the statement to end with the element, and
-// adds it to `list` of `scope`. `read`: what the reader of its family returned.
-template <class Element>
-bool finish(Cursor& c, Scope& scope, RecordKind kind, std::vector<Element>& list, Element& element,
-            bool read, Failure& failure) {
-    const bool good = read && check_values(c, element, failure) && end_line(c, failure);
+// Reads the element `name` with `read`, the reader of its family, checks its values and
+// that the statement ends with it, and adds it to `list` of `scope`.
+template <class Element, class Reader>
+bool read_element(Cursor& c, Scope& scope, Span name, RecordKind kind, std::vector<Element>& list,
+                  Reader read, Failure& failure) {
+    Element element;
+    element.name = name;
+    const bool good = read(c, element, failure) && check_values(c, element, failure) &&
+                      end_line(c, failure);
     if (good || has_nodes(element)) scope.add(kind, list, std::move(element), !good);
     return good;
+}
+
+bool read_voltage_source(Cursor& c, Source& v, Failure& failure) {
+    return read_source(c, "a voltage source", v, failure);
+}
+
+bool read_current_source(Cursor& c, Source& i, Failure& failure) {
+    return read_source(c, "a current source", i, failure);
 }
 
 } // namespace
@@ -126,84 +137,36 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     if (!read_name(c, name)) return failure.syntax(c);
     if (!is_ascii_letter(letter)) return failure.set(messages::syntax());
 
+    const auto read = [&](RecordKind kind, auto& list, auto reader) {
+        return read_element(c, scope, name, kind, list, reader, failure);
+    };
     switch (letter) {
-    case 'r': {
-        Passive r;
-        r.name = name;
-        return finish(c, scope, RecordKind::Resistor, scope.resistors, r,
-                      read_resistor(c, r, failure), failure);
-    }
-    case 'c': {
-        Passive cap;
-        cap.name = name;
-        return finish(c, scope, RecordKind::Capacitor, scope.capacitors, cap,
-                      read_capacitor(c, cap, failure), failure);
-    }
-    case 'l': {
-        Passive l;
-        l.name = name;
-        return finish(c, scope, RecordKind::Inductor, scope.inductors, l,
-                      read_inductor(c, l, failure), failure);
-    }
-    case 'v': {
-        Source v;
-        v.name = name;
-        return finish(c, scope, RecordKind::VoltageSource, scope.voltage_sources, v,
-                      read_source(c, "a voltage source", v, failure), failure);
-    }
-    case 'i': {
-        Source i;
-        i.name = name;
-        return finish(c, scope, RecordKind::CurrentSource, scope.current_sources, i,
-                      read_source(c, "a current source", i, failure), failure);
-    }
-    case 'm': {
-        Mosfet m;
-        m.name = name;
-        return finish(c, scope, RecordKind::Mosfet, scope.mosfets, m,
-                      read_mosfet(c, m, failure), failure);
-    }
-    case 'q': {
-        Bjt q;
-        q.name = name;
-        return finish(c, scope, RecordKind::Bjt, scope.bjts, q,
-                      read_bjt(c, q, failure), failure);
-    }
-    case 'd': {
-        Diode d;
-        d.name = name;
-        return finish(c, scope, RecordKind::Diode, scope.diodes, d,
-                      read_diode(c, d, failure), failure);
-    }
-    case 'x': {
-        SubcktCall x;
-        x.name = name;
-        return finish(c, scope, RecordKind::SubcktCall, scope.subckt_calls, x,
-                      read_subckt_call(c, x, failure), failure);
-    }
+    case 'r': return read(RecordKind::Resistor, scope.resistors, read_resistor);
+    case 'c': return read(RecordKind::Capacitor, scope.capacitors, read_capacitor);
+    case 'l': return read(RecordKind::Inductor, scope.inductors, read_inductor);
+    case 'v': return read(RecordKind::VoltageSource, scope.voltage_sources, read_voltage_source);
+    case 'i': return read(RecordKind::CurrentSource, scope.current_sources, read_current_source);
+    case 'm': return read(RecordKind::Mosfet, scope.mosfets, read_mosfet);
+    case 'q': return read(RecordKind::Bjt, scope.bjts, read_bjt);
+    case 'd': return read(RecordKind::Diode, scope.diodes, read_diode);
+    case 'x': return read(RecordKind::SubcktCall, scope.subckt_calls, read_subckt_call);
+    case 'k':
+        return read(RecordKind::MutualInductor, scope.mutual_inductors, read_mutual_inductor);
     case 'e':
     case 'f':
     case 'g':
-    case 'h': {
-        ControlledSource source;
-        source.name = name;
-        source.kind = static_cast<char>(letter - 'a' + 'A');
-        return finish(c, scope, RecordKind::ControlledSource, scope.controlled_sources, source,
-                      read_controlled_source(c, source, failure), failure);
-    }
-    case 'k': {
-        MutualInductor k;
-        k.name = name;
-        return finish(c, scope, RecordKind::MutualInductor, scope.mutual_inductors, k,
-                      read_mutual_inductor(c, k, failure), failure);
-    }
-    default: {
-        OtherElement other;
-        other.name = name;
-        other.letter = letter;
-        return finish(c, scope, RecordKind::OtherElement, scope.other_elements, other,
-                      read_nodes_params(c, other.nodes, other.params, failure), failure);
-    }
+    case 'h':
+        return read(RecordKind::ControlledSource, scope.controlled_sources,
+                    [letter](Cursor& at, ControlledSource& source, Failure& why) {
+                        source.kind = static_cast<char>(letter - 'a' + 'A');
+                        return read_controlled_source(at, source, why);
+                    });
+    default:
+        return read(RecordKind::OtherElement, scope.other_elements,
+                    [letter](Cursor& at, OtherElement& other, Failure& why) {
+                        other.letter = letter;
+                        return read_nodes_params(at, other.nodes, other.params, why);
+                    });
     }
 }
 

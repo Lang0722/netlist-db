@@ -79,9 +79,8 @@ LeftOut left_out(const Circuit& circuit) {
     return lines;
 }
 
-// The caveats on the expanded totals, joined by `; `
-string caveats(const Session& session) {
-    std::vector<string> notes;
+// What the totals miss because of the lines that the circuit leaves out
+void add_left_out(const Session& session, std::vector<string>& notes) {
     const LeftOut lines = left_out(session.circuit());
     const auto x_lines = [](std::size_t n) { return counted(n, "`X` line", "`X` lines"); };
     if (const std::size_t n = lines.missing) {
@@ -107,8 +106,11 @@ string caveats(const Session& session) {
                         " cannot be computed (diagnostic `if_condition`); " +
                         plural(n, "its block gives", "their blocks give") + " no statements");
     }
+}
 
-    // The errors that no note has yet: those of the load, and the others by code
+// What the errors that `add_left_out` does not have mean for the totals: those of the load, and
+// the others by code
+void add_errors(const Session& session, std::vector<string>& notes) {
     std::set<string> of_load = {"file_unreadable"};
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
         of_load.insert(kind_name(nd.diagnostic.kind));
@@ -148,9 +150,112 @@ string caveats(const Session& session) {
         notes.push_back("caveat: HSPICE rejects the deck for other errors, which do not change "
                         "the counts (diagnostics " + codes + ")");
     }
+}
+
+// The caveats on the expanded totals, joined by `; `
+string caveats(const Session& session) {
+    std::vector<string> notes;
+    add_left_out(session, notes);
+    add_errors(session, notes);
     string joined;
     for (const string& note : notes) joined += (joined.empty() ? "" : "; ") + note;
     return joined;
+}
+
+void count_files(const Session& session, Summary& answer) {
+    FilePaths files;
+    FilePaths missing;
+    for (const auto& file : session.deck().files) files.add(file->path);
+    for (const IncludeResult& include : session.deck().includes) {
+        if (include.ok()) continue;
+        files.add(include.path);
+        if (include.error.kind == DiagnosticKind::Io) missing.add(include.path);
+    }
+    answer.files = files.count();
+    answer.missing_files = missing.count();
+}
+
+// The totals of the flat circuit, or why they have no number
+void count_expanded(const Session& session, Summary& answer) {
+    const HierFacts& facts = session.facts();
+    answer.expanded_note = no_totals(session, facts);
+    answer.has_expanded = answer.expanded_note.empty();
+    if (!answer.has_expanded) return;
+    for (const HierFacts::Devices& devices : facts.devices) {
+        if (devices.count == 0) continue;
+        std::uint64_t& total = answer.expanded_devices[kind_name(devices.kind, devices.letter)];
+        total = add_counts(total, devices.count);
+    }
+    answer.expanded_instances = facts.instances - (session.root() != nullptr ? 1 : 0);
+    answer.expanded_note = caveats(session);
+}
+
+void count_diagnostics(const Session& session, Summary& answer) {
+    const std::vector<Diag>& all = session.diagnostics();
+    answer.diagnostics_count = all.size();
+    for (const Diag& d : all) {
+        if (d.code == "unresolved_subckt") ++answer.missing_subckts;
+        if (d.code == "unresolved_model") ++answer.missing_models;
+        if (d.level == DiagLevel::Error) ++answer.errors;
+    }
+}
+
+// The instances of the definition `def` (null: the top level) below the root
+std::uint64_t copies_of(const Session& session, const SubcktDef* def) {
+    if (def == nullptr) return session.root() == nullptr ? 1 : 0;
+    const HierFacts::Definition* known = session.facts().definition(def);
+    return known == nullptr ? 0 : known->copies;
+}
+
+// An included DSPF, with its parasitics in the totals of the flat circuit
+void add_included(const Session& session, const dspf::IncludedDspf& dspf, Summary& answer) {
+    DspfFile row;
+    row.file = dspf.file().file->path;
+    row.mode = "included";
+    if (dspf.def() != nullptr) row.subckt = qualified_name(*dspf.def());
+    row.nets = dspf.blocks();
+    row.resistors = dspf.resistors();
+    row.capacitors = dspf.capacitors();
+    answer.dspf.push_back(std::move(row));
+    if (!answer.has_expanded) return;
+    const std::uint64_t copies = copies_of(session, dspf.def());
+    const auto add = [&](const char* type, std::uint64_t in_one) {
+        const std::uint64_t count = multiply_counts(copies, in_one);
+        if (count == 0) return;
+        std::uint64_t& total = answer.expanded_parasitics[type];
+        total = add_counts(total, count);
+    };
+    add("capacitor", dspf.capacitors());
+    add("resistor", dspf.resistors());
+}
+
+// A file of `.option sim_dspf`
+void add_back_annotated(const dspf::BackAnnotated& ba, Summary& answer) {
+    if (ba.status != dspf::BackAnnotated::Status::Read) return;
+    DspfFile row;
+    row.file = ba.option.file;
+    row.mode = "sim_dspf";
+    row.scope = ba.option.scope;
+    if (ba.target.def != nullptr) row.subckt = qualified_name(*ba.target.def);
+    row.nets = ba.blocks.size();
+    for (const dspf::DspfNet& net : ba.blocks) {
+        row.resistors += net.r.count;
+        row.capacitors += net.c.count;
+    }
+    for (const dspf::BlockFit& fit : ba.fits) {
+        switch (fit.kind) {
+        case dspf::BlockFit::Kind::Unmatched:
+        case dspf::BlockFit::Kind::InstanceMissing:
+        case dspf::BlockFit::Kind::NetMissing: ++row.unmatched_nets; break;
+        case dspf::BlockFit::Kind::Below: ++row.nets_below; break;
+        case dspf::BlockFit::Kind::Net: break;
+        }
+    }
+    row.nets_not_expanded = ba.not_expanded.size();
+    row.instance_pins = DspfPins{ba.records, ba.resolved};
+    // a flat file that fits says nothing of its pins
+    row.has_instance_pins = ba.hierarchical || ba.resolved < ba.records;
+    answer.dspf.push_back(std::move(row));
 }
 
 } // namespace
@@ -158,18 +263,10 @@ string caveats(const Session& session) {
 Summary summary(const Session& session) {
     const Netlist& netlist = session.netlist();
     Summary answer;
-    FilePaths files;
-    FilePaths missing_files;
-    for (const auto& file : session.deck().files) files.add(file->path);
-    for (const IncludeResult& include : session.deck().includes) {
-        if (include.ok()) continue;
-        files.add(include.path);
-        if (include.error.kind == DiagnosticKind::Io) missing_files.add(include.path);
-    }
-    answer.files = files.count();
-    answer.missing_files = missing_files.count();
+    count_files(session, answer);
     answer.definitions = all_definitions(netlist).size();
     for (const Level& run : netlist.alters) answer.alter_definitions += definitions_in(run);
+    answer.alter_runs = netlist.alters.size();
     switch (session.root_kind()) {
     case RootKind::TopLevel: answer.root = "top-level"; break;
     case RootKind::Subckt: answer.root = "subckt:" + qualified_name(*session.root()); break;
@@ -178,87 +275,18 @@ Summary summary(const Session& session) {
     for (const ElementLine* line : written_elements(netlist.top)) {
         if (line->kind() == RecordKind::SubcktCall) ++answer.top_level_instances;
     }
-
-    const HierFacts& facts = session.facts();
-    answer.expanded_note = no_totals(session, facts);
-    answer.has_expanded = answer.expanded_note.empty();
-    if (answer.has_expanded) {
-        for (const HierFacts::Devices& devices : facts.devices) {
-            if (devices.count == 0) continue;
-            std::uint64_t& total = answer.expanded_devices[kind_name(devices.kind, devices.letter)];
-            total = add_counts(total, devices.count);
-        }
-        answer.expanded_instances = facts.instances - (session.root() != nullptr ? 1 : 0);
-        answer.expanded_note = caveats(session);
-    }
+    count_expanded(session, answer);
     for (const AnalysisPlan& plan : session.analyses().plans) {
         ++answer.analyses[command_of(plan.line->text((*plan.line)->name))];
     }
     answer.parhier = session.top().scope.parhier() == ParHier::Global ? "global" : "local";
-
-    const std::vector<Diag>& diags = session.diagnostics();
-    answer.diagnostics_count = diags.size();
-    auto rows = [&](const char* code) {
-        return static_cast<std::size_t>(std::count_if(
-            diags.begin(), diags.end(), [&](const Diag& d) { return d.code == string(code); }));
-    };
-    answer.missing_subckts = rows("unresolved_subckt");
-    answer.missing_models = rows("unresolved_model");
-    answer.errors = static_cast<std::size_t>(std::count_if(
-        diags.begin(), diags.end(), [](const Diag& d) { return d.level == DiagLevel::Error; }));
-    answer.alter_runs = netlist.alters.size();
-
-    auto add = [&](const char* type, std::uint64_t count) {
-        if (count == 0) return;
-        std::uint64_t& total = answer.expanded_parasitics[type];
-        total = add_counts(total, count);
-    };
+    count_diagnostics(session, answer);
     session.with_dspf([&](dspf::DspfFiles& files) {
         for (const dspf::IncludedDspf& dspf : files.included()) {
-            DspfFile row;
-            row.file = dspf.file().file->path;
-            row.mode = "included";
-            if (dspf.def() != nullptr) row.subckt = qualified_name(*dspf.def());
-            row.nets = dspf.blocks();
-            row.resistors = dspf.resistors();
-            row.capacitors = dspf.capacitors();
-            answer.dspf.push_back(std::move(row));
-            if (!answer.has_expanded) continue;
-            std::uint64_t copies = 0;
-            if (dspf.def() == nullptr) {
-                copies = session.root() == nullptr ? 1 : 0;
-            } else if (const HierFacts::Definition* def = facts.definition(dspf.def())) {
-                copies = def->copies;
-            }
-            add("capacitor", multiply_counts(copies, dspf.capacitors()));
-            add("resistor", multiply_counts(copies, dspf.resistors()));
+            add_included(session, dspf, answer);
         }
         for (const dspf::BackAnnotated& ba : files.back_annotated()) {
-            if (ba.status != dspf::BackAnnotated::Status::Read) continue;
-            DspfFile row;
-            row.file = ba.option.file;
-            row.mode = "sim_dspf";
-            row.scope = ba.option.scope;
-            if (ba.target.def != nullptr) row.subckt = qualified_name(*ba.target.def);
-            row.nets = ba.blocks.size();
-            for (const dspf::DspfNet& net : ba.blocks) {
-                row.resistors += net.r.count;
-                row.capacitors += net.c.count;
-            }
-            for (const dspf::BlockFit& fit : ba.fits) {
-                switch (fit.kind) {
-                case dspf::BlockFit::Kind::Unmatched:
-                case dspf::BlockFit::Kind::InstanceMissing:
-                case dspf::BlockFit::Kind::NetMissing: ++row.unmatched_nets; break;
-                case dspf::BlockFit::Kind::Below: ++row.nets_below; break;
-                case dspf::BlockFit::Kind::Net: break;
-                }
-            }
-            row.nets_not_expanded = ba.not_expanded.size();
-            row.instance_pins = DspfPins{ba.records, ba.resolved};
-            // a flat file that fits says nothing of its pins
-            row.has_instance_pins = ba.hierarchical || ba.resolved < ba.records;
-            answer.dspf.push_back(std::move(row));
+            add_back_annotated(ba, answer);
         }
     });
     answer.top_level_connects = connect_statements(session, nullptr);
