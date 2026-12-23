@@ -1,14 +1,16 @@
-// The Python module `netlist_db.netlist_db`. `load` gives a `Netlist`, whose
-// methods ask the queries of the engine (src/query/) and return the JSON that
-// the engine writes, which `netlist_db/__init__.py` turns into a `dict`. A
-// query error is a JSON object `{"error": {"kind", "message", "suggestions"}}`
-// (a name that was not found has `what` and `name` beside them), never an
-// exception; the kind `internal` is an exception of the standard library in
-// the engine (out of memory). `load` raises `OSError` when the top file cannot
-// be read, `ValueError` for a bad option and `RuntimeError` for an exception
-// of the engine; an argument of the wrong type raises `TypeError`. The engine
-// runs without the GIL. This file is a boundary between C++ and a C caller:
-// it catches the exceptions of the standard library there, as c_api.cc does.
+// The Python module `netlist_db.netlist_db`. Only `netlist_db/__init__.py` calls
+// it: the names of the arguments, their defaults and the documents are there,
+// and each function here takes all its arguments by position. `load` gives a
+// `Netlist`, whose methods ask the queries of the engine (src/query/) and
+// return the JSON that the engine writes. A query error is a JSON object
+// `{"error": {"kind", "message", "suggestions"}}` (a name that was not found
+// has `what` and `name` beside them), never an exception; the kind `internal`
+// is an exception of the standard library in the engine (out of memory).
+// `load` raises `OSError` when the top file cannot be read, `ValueError` for a
+// bad option and `RuntimeError` for an exception of the engine; an argument of
+// the wrong type raises `TypeError`. The engine runs without the GIL. This file
+// is a boundary between C++ and a C caller: it catches the exceptions of the
+// standard library there, as c_api.cc does.
 //
 // The module uses the limited API of CPython 3.10 (CMake defines
 // Py_LIMITED_API), so one build serves CPython 3.10 and later.
@@ -46,82 +48,38 @@ namespace {
 
 // ------------------------------------------------------------ arguments
 
-// `PyArg_ParseTupleAndKeywords` with the keywords `keywords`, null-terminated
-template <class... Out>
-bool parse(PyObject* args, PyObject* kwargs, const char* format, const char** keywords,
-           Out... out) {
-    return PyArg_ParseTupleAndKeywords(args, kwargs, format, const_cast<char**>(keywords),
-                                       out...) != 0;
-}
+// The UTF-8 bytes of a str, which holds them
+struct Text {
+    const char* bytes = nullptr; // null for None
+    Py_ssize_t size = 0;
 
-// The UTF-8 bytes of the str `value`, which live as long as it; false with a
-// Python exception
-bool text_of(PyObject* value, const char* name, std::string_view& text) {
+    bool given() const { return bytes != nullptr; }
+    std::string_view view() const { return {bytes, static_cast<std::size_t>(size)}; }
+};
+
+// The converters (`O&`) of a str, and of a str or None, to the Text at `text`:
+// 0 with a Python exception for another type
+int to_text(PyObject* value, void* text) {
     if (!PyUnicode_Check(value)) {
-        PyErr_Format(PyExc_TypeError, "argument '%s' must be str", name);
-        return false;
+        PyErr_Format(PyExc_TypeError, "%R is not a str", value);
+        return 0;
     }
-    Py_ssize_t size = 0;
-    const char* bytes = PyUnicode_AsUTF8AndSize(value, &size);
-    if (bytes == nullptr) return false;
-    text = std::string_view(bytes, static_cast<std::size_t>(size));
-    return true;
+    auto* out = static_cast<Text*>(text);
+    out->bytes = PyUnicode_AsUTF8AndSize(value, &out->size);
+    return out->given() ? 1 : 0;
 }
 
-// `text_of` for a str or None (`has` false)
-bool optional_text(PyObject* value, const char* name, bool& has, std::string_view& text) {
-    has = value != Py_None;
-    return !has || text_of(value, name, text);
+int to_text_or_none(PyObject* value, void* text) {
+    return value == Py_None ? 1 : to_text(value, text);
 }
 
-// The bytes of the path `value` (str, bytes or os.PathLike) as the file
-// system has them; false with a Python exception
-bool path_of(PyObject* value, std::string& path) {
-    PyObject* bytes = nullptr;
-    if (PyUnicode_FSConverter(value, &bytes) == 0) return false;
-    char* data = nullptr;
-    Py_ssize_t size = 0;
-    const bool read = PyBytes_AsStringAndSize(bytes, &data, &size) == 0;
-    if (read) path.assign(data, static_cast<std::size_t>(size));
-    Py_DECREF(bytes);
-    return read;
-}
-
-// The strs of the iterable `value` (None: none); false with a Python
-// exception
-bool texts_of(PyObject* value, const char* name, std::vector<std::string>& texts) {
-    if (value == Py_None) return true;
-    if (PyUnicode_Check(value)) {
-        PyErr_Format(PyExc_TypeError, "argument '%s' must be a list of str, not a str", name);
-        return false;
-    }
-    PyObject* items = PyObject_GetIter(value);
-    if (items == nullptr) return false;
-    bool read = true;
-    PyObject* item = nullptr;
-    while (read && (item = PyIter_Next(items)) != nullptr) {
-        std::string_view text;
-        read = text_of(item, name, text);
-        if (read) texts.emplace_back(text);
-        Py_DECREF(item);
-    }
-    Py_DECREF(items);
-    return read && PyErr_Occurred() == nullptr;
-}
-
-// The page after `cursor` (None: the first page); false with a Python
-// exception. Its limit is set by `set_limit`.
-bool page_of(PyObject* cursor, Page& page) {
-    std::string_view text;
-    if (!optional_text(cursor, "cursor", page.has_cursor, text)) return false;
-    page.cursor = std::string(text);
-    return true;
-}
-
-// False with `error` for a negative `limit`
-bool set_limit(long long limit, Page& page, QueryError& error) {
+// The page of `limit` items after `cursor` (None: the first page); false with
+// `error` for a negative limit
+bool read_page(long long limit, const Text& cursor, Page& page, QueryError& error) {
     if (limit < 0) return bad_argument(error, "limit " + std::to_string(limit) + " is negative");
     page.limit = static_cast<std::size_t>(limit);
+    page.has_cursor = cursor.given();
+    page.cursor = std::string(cursor.view());
     return true;
 }
 
@@ -172,24 +130,22 @@ PyObject* netlist_summary(PyObject* self, PyObject*) {
     });
 }
 
-PyObject* netlist_diagnostics(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"level", "limit", "cursor", nullptr};
-    PyObject* level = Py_None;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    bool has_level = false;
-    std::string_view level_text;
-    Page page;
-    if (!parse(args, kwargs, "|OLO:diagnostics", keywords, &level, &limit, &cursor) ||
-        !optional_text(level, "level", has_level, level_text) || !page_of(cursor, page)) {
+// (level or None, limit, cursor)
+PyObject* netlist_diagnostics(PyObject* self, PyObject* args) {
+    Text level;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&LO&", to_text_or_none, &level, &limit, to_text_or_none,
+                          &cursor)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
+        Page page;
         DiagLevel only = DiagLevel::Error;
         Paged<DiagnosticRow> rows;
-        if (!set_limit(limit, page, error) ||
-            (has_level && !read_level(level_text, only, error)) ||
-            !diagnostics(session_of(self), has_level ? &only : nullptr, page, rows, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            (level.given() && !read_level(level.view(), only, error)) ||
+            !diagnostics(session_of(self), level.given() ? &only : nullptr, page, rows, error)) {
             return false;
         }
         json = to_json(rows);
@@ -197,26 +153,23 @@ PyObject* netlist_diagnostics(PyObject* self, PyObject* args, PyObject* kwargs) 
     });
 }
 
-PyObject* netlist_list_subckts(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"filter", "sort", "limit", "cursor", nullptr};
-    PyObject* filter = Py_None;
-    PyObject* sort = nullptr;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    bool has_filter = false;
-    std::string_view filter_text;
-    std::string_view sort_text = "name";
-    Page page;
-    if (!parse(args, kwargs, "|OULO:list_subckts", keywords, &filter, &sort, &limit, &cursor) ||
-        !optional_text(filter, "filter", has_filter, filter_text) ||
-        (sort != nullptr && !text_of(sort, "sort", sort_text)) || !page_of(cursor, page)) {
+// (filter or None, sort, limit, cursor)
+PyObject* netlist_list_subckts(PyObject* self, PyObject* args) {
+    Text filter;
+    Text sort;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&LO&", to_text_or_none, &filter, to_text, &sort, &limit,
+                          to_text_or_none, &cursor)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
+        Page page;
         SubcktSort order;
         Paged<SubcktRow> rows;
-        if (!set_limit(limit, page, error) || !read_subckt_sort(sort_text, order, error) ||
-            !list_subckts(session_of(self), filter_text, order, page, rows, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            !read_subckt_sort(sort.view(), order, error) ||
+            !list_subckts(session_of(self), filter.view(), order, page, rows, error)) {
             return false;
         }
         json = to_json(rows);
@@ -224,25 +177,21 @@ PyObject* netlist_list_subckts(PyObject* self, PyObject* args, PyObject* kwargs)
     });
 }
 
-// The answer of a query about the subckt `name`, in pages of `limit`
-template <class Answer>
-PyObject* reply_by_name(PyObject* self, PyObject* args, PyObject* kwargs, const char* format,
-                        long long limit,
-                        bool (*query)(const Session&, std::string_view, const Page&, Answer&,
-                                      QueryError&)) {
-    static const char* keywords[] = {"name", "limit", "cursor", nullptr};
-    PyObject* name = nullptr;
-    PyObject* cursor = Py_None;
-    std::string_view name_text;
-    Page page;
-    if (!parse(args, kwargs, format, keywords, &name, &limit, &cursor) ||
-        !text_of(name, "name", name_text) || !page_of(cursor, page)) {
+// (name, limit, cursor): a query about the subckt `name`
+template <class Answer, bool (*query)(const Session&, std::string_view, const Page&, Answer&,
+                                      QueryError&)>
+PyObject* netlist_by_name(PyObject* self, PyObject* args) {
+    Text name;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&LO&", to_text, &name, &limit, to_text_or_none, &cursor)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
+        Page page;
         Answer answer;
-        if (!set_limit(limit, page, error) ||
-            !query(session_of(self), name_text, page, answer, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            !query(session_of(self), name.view(), page, answer, error)) {
             return false;
         }
         json = to_json(answer);
@@ -250,87 +199,55 @@ PyObject* reply_by_name(PyObject* self, PyObject* args, PyObject* kwargs, const 
     });
 }
 
-PyObject* netlist_subckt_info(PyObject* self, PyObject* args, PyObject* kwargs) {
-    return reply_by_name<SubcktInfo>(self, args, kwargs, "U|LO:subckt_info", 50, subckt_info);
-}
-
-PyObject* netlist_subckt_text(PyObject* self, PyObject* args, PyObject* kwargs) {
-    return reply_by_name<SubcktText>(self, args, kwargs, "U|LO:subckt_text", 200, subckt_text);
-}
-
-PyObject* netlist_instances_of(PyObject* self, PyObject* args, PyObject* kwargs) {
-    return reply_by_name<Paged<InstanceRef>>(self, args, kwargs, "U|LO:instances_of", 50,
-                                             instances_of);
-}
-
-PyObject* netlist_element_info(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"path", nullptr};
-    PyObject* path = nullptr;
-    std::string_view path_text;
-    if (!parse(args, kwargs, "U:element_info", keywords, &path) ||
-        !text_of(path, "path", path_text)) {
-        return nullptr;
-    }
+// (path): a query about the element at `path`
+template <class Answer, bool (*query)(const Session&, std::string_view, Answer&, QueryError&)>
+PyObject* netlist_by_path(PyObject* self, PyObject* args) {
+    Text path;
+    if (!PyArg_ParseTuple(args, "O&", to_text, &path)) return nullptr;
     return reply([&](QueryError& error, std::string& json) {
-        ElementInfo info;
-        if (!element_info(session_of(self), path_text, info, error)) return false;
-        json = to_json(info);
+        Answer answer;
+        if (!query(session_of(self), path.view(), answer, error)) return false;
+        json = to_json(answer);
         return true;
     });
 }
 
-PyObject* netlist_resolve_param(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"scope_path", "name", nullptr};
-    PyObject* scope_path = nullptr;
-    PyObject* name = nullptr;
-    std::string_view scope_text;
-    std::string_view name_text;
-    if (!parse(args, kwargs, "UU:resolve_param", keywords, &scope_path, &name) ||
-        !text_of(scope_path, "scope_path", scope_text) || !text_of(name, "name", name_text)) {
-        return nullptr;
-    }
+// (scope_path, name)
+PyObject* netlist_resolve_param(PyObject* self, PyObject* args) {
+    Text scope_path;
+    Text name;
+    if (!PyArg_ParseTuple(args, "O&O&", to_text, &scope_path, to_text, &name)) return nullptr;
     return reply([&](QueryError& error, std::string& json) {
         Resolved value;
-        if (!resolve_param(session_of(self), scope_text, name_text, value, error)) return false;
+        if (!resolve_param(session_of(self), scope_path.view(), name.view(), value, error)) {
+            return false;
+        }
         json = to_json(value);
         return true;
     });
 }
 
-PyObject* netlist_resolve_element(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"path", nullptr};
-    PyObject* path = nullptr;
-    std::string_view path_text;
-    if (!parse(args, kwargs, "U:resolve_element", keywords, &path) ||
-        !text_of(path, "path", path_text)) {
+// (path, names, limit, cursor): `names` is a list of strs, empty for each name
+PyObject* netlist_resolve_model(PyObject* self, PyObject* args) {
+    Text path;
+    PyObject* names = nullptr;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O!LO&", to_text, &path, &PyList_Type, &names, &limit,
+                          to_text_or_none, &cursor)) {
         return nullptr;
     }
-    return reply([&](QueryError& error, std::string& json) {
-        ElementParams params;
-        if (!resolve_element(session_of(self), path_text, params, error)) return false;
-        json = to_json(params);
-        return true;
-    });
-}
-
-PyObject* netlist_resolve_model(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"path", "names", "limit", "cursor", nullptr};
-    PyObject* path = nullptr;
-    PyObject* names = Py_None;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    std::string_view path_text;
     std::vector<std::string> wanted;
-    Page page;
-    if (!parse(args, kwargs, "U|OLO:resolve_model", keywords, &path, &names, &limit, &cursor) ||
-        !text_of(path, "path", path_text) || !texts_of(names, "names", wanted) ||
-        !page_of(cursor, page)) {
-        return nullptr;
+    for (Py_ssize_t k = 0; k < PyList_Size(names); ++k) {
+        Text name;
+        if (to_text(PyList_GetItem(names, k), &name) == 0) return nullptr;
+        wanted.emplace_back(name.view());
     }
     return reply([&](QueryError& error, std::string& json) {
+        Page page;
         ModelParams params;
-        if (!set_limit(limit, page, error) ||
-            !resolve_model(session_of(self), path_text, wanted, page, params, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            !resolve_model(session_of(self), path.view(), wanted, page, params, error)) {
             return false;
         }
         json = to_json(params);
@@ -338,28 +255,25 @@ PyObject* netlist_resolve_model(PyObject* self, PyObject* args, PyObject* kwargs
     });
 }
 
-PyObject* netlist_net_info(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"scope_path", "net", "view", "limit", "cursor", nullptr};
-    PyObject* scope_path = nullptr;
-    PyObject* net = nullptr;
-    PyObject* view = nullptr;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    std::string_view scope_text;
-    std::string_view net_text;
-    std::string_view view_text = "logical";
-    Page page;
-    if (!parse(args, kwargs, "UU|ULO:net_info", keywords, &scope_path, &net, &view, &limit,
-               &cursor) ||
-        !text_of(scope_path, "scope_path", scope_text) || !text_of(net, "net", net_text) ||
-        (view != nullptr && !text_of(view, "view", view_text)) || !page_of(cursor, page)) {
+// (scope_path, net, view, limit, cursor)
+PyObject* netlist_net_info(PyObject* self, PyObject* args) {
+    Text scope_path;
+    Text net;
+    Text view;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&O&LO&", to_text, &scope_path, to_text, &net, to_text, &view,
+                          &limit, to_text_or_none, &cursor)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
+        Page page;
         NetView in_view;
         NetInfo info;
-        if (!set_limit(limit, page, error) || !read_net_view(view_text, in_view, error) ||
-            !net_info(session_of(self), scope_text, net_text, in_view, page, info, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            !read_net_view(view.view(), in_view, error) ||
+            !net_info(session_of(self), scope_path.view(), net.view(), in_view, page, info,
+                      error)) {
             return false;
         }
         json = to_json(info);
@@ -367,24 +281,16 @@ PyObject* netlist_net_info(PyObject* self, PyObject* args, PyObject* kwargs) {
     });
 }
 
-PyObject* netlist_trace_net(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"scope_path", "net",    "direction", "depth",
-                                     "limit",      "cursor", nullptr};
-    PyObject* scope_path = nullptr;
-    PyObject* net = nullptr;
-    PyObject* direction = nullptr;
-    long long depth = 3;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    std::string_view scope_text;
-    std::string_view net_text;
-    std::string_view direction_text = "down";
-    Page page;
-    if (!parse(args, kwargs, "UU|ULLO:trace_net", keywords, &scope_path, &net, &direction,
-               &depth, &limit, &cursor) ||
-        !text_of(scope_path, "scope_path", scope_text) || !text_of(net, "net", net_text) ||
-        (direction != nullptr && !text_of(direction, "direction", direction_text)) ||
-        !page_of(cursor, page)) {
+// (scope_path, net, direction, depth, limit, cursor)
+PyObject* netlist_trace_net(PyObject* self, PyObject* args) {
+    Text scope_path;
+    Text net;
+    Text direction;
+    long long depth = 0;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&O&LLO&", to_text, &scope_path, to_text, &net, to_text,
+                          &direction, &depth, &limit, to_text_or_none, &cursor)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
@@ -393,10 +299,13 @@ PyObject* netlist_trace_net(PyObject* self, PyObject* args, PyObject* kwargs) {
         }
         // a depth past the range of the engine has no bound
         const auto steps = static_cast<std::uint32_t>(std::min<long long>(depth, UINT32_MAX));
+        Page page;
         TraceDir way;
         NetTrace trace;
-        if (!set_limit(limit, page, error) || !read_trace_dir(direction_text, way, error) ||
-            !trace_net(session_of(self), scope_text, net_text, way, steps, page, trace, error)) {
+        if (!read_page(limit, cursor, page, error) ||
+            !read_trace_dir(direction.view(), way, error) ||
+            !trace_net(session_of(self), scope_path.view(), net.view(), way, steps, page, trace,
+                       error)) {
             return false;
         }
         json = to_json(trace);
@@ -404,40 +313,19 @@ PyObject* netlist_trace_net(PyObject* self, PyObject* args, PyObject* kwargs) {
     });
 }
 
-// A method that takes keywords, as the table of methods holds it
-PyCFunction with_keywords(PyCFunctionWithKeywords method) {
-    return reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(method));
-}
-
-constexpr int kKeywords = METH_VARARGS | METH_KEYWORDS;
-
 PyMethodDef netlist_methods[] = {
-    {"summary", netlist_summary, METH_NOARGS,
-     "summary($self, /)\n--\n\nAn overview: files, definitions, the root, expanded totals, "
-     "`parhier`, diagnostic counts, DSPF files."},
-    {"diagnostics", with_keywords(netlist_diagnostics), kKeywords,
-     "diagnostics($self, /, level=None, limit=50, cursor=None)\n--\n\n"},
-    {"list_subckts", with_keywords(netlist_list_subckts), kKeywords,
-     "list_subckts($self, /, filter=None, sort='name', limit=50, cursor=None)\n--\n\n"},
-    {"subckt_info", with_keywords(netlist_subckt_info), kKeywords,
-     "subckt_info($self, /, name, limit=50, cursor=None)\n--\n\n"},
-    {"subckt_text", with_keywords(netlist_subckt_text), kKeywords,
-     "subckt_text($self, /, name, limit=200, cursor=None)\n--\n\n"},
-    {"instances_of", with_keywords(netlist_instances_of), kKeywords,
-     "instances_of($self, /, name, limit=50, cursor=None)\n--\n\n"},
-    {"element_info", with_keywords(netlist_element_info), kKeywords,
-     "element_info($self, /, path)\n--\n\n"},
-    {"resolve_param", with_keywords(netlist_resolve_param), kKeywords,
-     "resolve_param($self, /, scope_path, name)\n--\n\n"},
-    {"resolve_element", with_keywords(netlist_resolve_element), kKeywords,
-     "resolve_element($self, /, path)\n--\n\n"},
-    {"resolve_model", with_keywords(netlist_resolve_model), kKeywords,
-     "resolve_model($self, /, path, names=None, limit=50, cursor=None)\n--\n\n"},
-    {"net_info", with_keywords(netlist_net_info), kKeywords,
-     "net_info($self, /, scope_path, net, view='logical', limit=50, cursor=None)\n--\n\n"},
-    {"trace_net", with_keywords(netlist_trace_net), kKeywords,
-     "trace_net($self, /, scope_path, net, direction='down', depth=3, limit=50, "
-     "cursor=None)\n--\n\n"},
+    {"summary", netlist_summary, METH_NOARGS, nullptr},
+    {"diagnostics", netlist_diagnostics, METH_VARARGS, nullptr},
+    {"list_subckts", netlist_list_subckts, METH_VARARGS, nullptr},
+    {"subckt_info", netlist_by_name<SubcktInfo, subckt_info>, METH_VARARGS, nullptr},
+    {"subckt_text", netlist_by_name<SubcktText, subckt_text>, METH_VARARGS, nullptr},
+    {"instances_of", netlist_by_name<Paged<InstanceRef>, instances_of>, METH_VARARGS, nullptr},
+    {"element_info", netlist_by_path<ElementInfo, element_info>, METH_VARARGS, nullptr},
+    {"resolve_param", netlist_resolve_param, METH_VARARGS, nullptr},
+    {"resolve_element", netlist_by_path<ElementParams, resolve_element>, METH_VARARGS, nullptr},
+    {"resolve_model", netlist_resolve_model, METH_VARARGS, nullptr},
+    {"net_info", netlist_net_info, METH_VARARGS, nullptr},
+    {"trace_net", netlist_trace_net, METH_VARARGS, nullptr},
     {nullptr, nullptr, 0, nullptr},
 };
 
@@ -467,82 +355,43 @@ ModuleState& state_of(PyObject* module) {
     return *static_cast<ModuleState*>(PyModule_GetState(module));
 }
 
-// A `(file, from_section, to_section)` tuple; false with a Python exception
-bool lib_override_of(PyObject* item, std::vector<LibOverride>& overrides) {
-    if (!PyTuple_Check(item) || PyTuple_Size(item) != 3) {
-        PyErr_SetString(PyExc_TypeError,
-                        "a lib_override item is a tuple (file, from_section, to_section)");
-        return false;
-    }
-    LibOverride lib;
-    std::string_view from;
-    std::string_view to;
-    if (!path_of(PyTuple_GetItem(item, 0), lib.file) ||
-        !text_of(PyTuple_GetItem(item, 1), "from_section", from) ||
-        !text_of(PyTuple_GetItem(item, 2), "to_section", to)) {
-        return false;
-    }
-    lib.from = std::string(from);
-    lib.to = std::string(to);
-    overrides.push_back(std::move(lib));
-    return true;
-}
-
-// The tuples of the iterable `value` (None: none); false with a Python
-// exception
-bool lib_overrides_of(PyObject* value, std::vector<LibOverride>& overrides) {
-    if (value == Py_None) return true;
-    PyObject* items = PyObject_GetIter(value);
-    if (items == nullptr) return false;
-    bool read = true;
-    PyObject* item = nullptr;
-    while (read && (item = PyIter_Next(items)) != nullptr) {
-        read = lib_override_of(item, overrides);
-        Py_DECREF(item);
-    }
-    Py_DECREF(items);
-    return read && PyErr_Occurred() == nullptr;
-}
-
-// `auto`, `yes` or `no` in any letter case, between spaces; false with a
-// Python exception
-bool title_line_of(PyObject* value, TitleLine& title_line) {
-    PyObject* stripped = PyObject_CallMethod(value, "strip", nullptr);
-    if (stripped == nullptr) return false;
-    std::string_view text;
-    std::string word;
-    if (text_of(stripped, "title_line", text)) {
-        for (char c : text) word += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-    }
-    Py_DECREF(stripped);
-    if (PyErr_Occurred() != nullptr) return false;
-    const std::pair<std::string_view, TitleLine> names[] = {
-        {"auto", TitleLine::Auto}, {"yes", TitleLine::Yes}, {"no", TitleLine::No}};
-    for (const auto& [name, line] : names) {
-        if (word == name) {
-            title_line = line;
-            return true;
-        }
-    }
-    PyErr_Format(PyExc_ValueError, "title_line `%U` is not one of `auto`, `yes`, `no`", value);
-    return false;
-}
-
-PyObject* module_load(PyObject* module, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"path", "top", "lib_override", "title_line", nullptr};
-    PyObject* path = nullptr;
-    PyObject* top = Py_None;
-    PyObject* overrides = Py_None;
-    PyObject* title_line = nullptr;
-    LoadOptions options;
-    std::string_view top_text;
-    if (!parse(args, kwargs, "O|OOU:load", keywords, &path, &top, &overrides, &title_line) ||
-        !path_of(path, options.path) || !optional_text(top, "top", options.has_top, top_text) ||
-        !lib_overrides_of(overrides, options.lib_overrides) ||
-        (title_line != nullptr && !title_line_of(title_line, options.title_line))) {
+// (path, top or None, lib_override, title_line): the paths are bytes, as the
+// file system has them, and `lib_override` is a list of tuples
+// (file, from_section, to_section)
+PyObject* module_load(PyObject* module, PyObject* args) {
+    const char* path = nullptr;
+    Text top;
+    PyObject* overrides = nullptr;
+    const char* title_line = nullptr;
+    if (!PyArg_ParseTuple(args, "yO&O!s", &path, to_text_or_none, &top, &PyList_Type, &overrides,
+                          &title_line)) {
         return nullptr;
     }
-    options.top = std::string(top_text);
+    LoadOptions options;
+    options.path = path;
+    options.has_top = top.given();
+    options.top = std::string(top.view());
+    for (Py_ssize_t k = 0; k < PyList_Size(overrides); ++k) {
+        const char* file = nullptr;
+        const char* from = nullptr;
+        const char* to = nullptr;
+        if (!PyArg_ParseTuple(PyList_GetItem(overrides, k), "yss", &file, &from, &to)) {
+            return nullptr;
+        }
+        options.lib_overrides.push_back(LibOverride{file, from, to});
+    }
+    const std::string_view word = title_line;
+    if (word == "auto") {
+        options.title_line = TitleLine::Auto;
+    } else if (word == "yes") {
+        options.title_line = TitleLine::Yes;
+    } else if (word == "no") {
+        options.title_line = TitleLine::No;
+    } else {
+        PyErr_Format(PyExc_ValueError, "title_line `%s` is not one of `auto`, `yes`, `no`",
+                     title_line);
+        return nullptr;
+    }
     LoadError error;
     std::unique_ptr<Session> session;
     bool failed = false;
@@ -580,11 +429,7 @@ PyObject* module_load(PyObject* module, PyObject* args, PyObject* kwargs) {
 // ------------------------------------------------------------ the module
 
 PyMethodDef module_methods[] = {
-    {"load", with_keywords(module_load), kKeywords,
-     "load(path, top=None, lib_override=None, title_line='auto')\n--\n\n"
-     "Loads the deck `path`. `top`: the definition to use as the root of a bare netlist. "
-     "`lib_override`: `(file, from_section, to_section)` tuples. `title_line`: `auto`, "
-     "`yes` or `no` (how line 1 is read)."},
+    {"load", module_load, METH_VARARGS, nullptr},
     {nullptr, nullptr, 0, nullptr},
 };
 

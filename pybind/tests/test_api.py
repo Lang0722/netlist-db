@@ -1,6 +1,7 @@
 """The Python API, on the golden cases."""
 
 import json
+import os
 import pathlib
 
 import pytest
@@ -131,6 +132,37 @@ def test_error_is_dict():
         netlist_db.load(CASES / "hier_counts" / "deck.sp", top="nosuch")
 
 
+def test_a_wrong_type_raises():
+    net = golden("hier_counts")
+    for ask in (
+        lambda: net.element_info(3),
+        lambda: net.subckt_info(None),
+        lambda: net.resolve_param("", None),
+        lambda: net.diagnostics(level=3),
+        lambda: net.diagnostics(limit="5"),
+        lambda: net.net_info("", "n1", cursor=5),
+        lambda: net.net_info("", "n1", view=None),
+        lambda: net.resolve_model("x1.xl0.mn", names=5),
+        lambda: netlist_db.load(5),
+        lambda: netlist_db.load(CASES / "hier_counts" / "deck.sp", top=5),
+        lambda: netlist_db.load(CASES / "hier_counts" / "deck.sp", lib_override=[("a", 1, "b")]),
+    ):
+        with pytest.raises(TypeError):
+            ask()
+
+
+def test_paths_and_words(tmp_path):
+    deck = tmp_path / "d\u00e9ck.sp"
+    deck.write_text("r1 a 0 1\nr2 a 0 2\n")
+    elements = lambda **options: netlist_db.load(deck, **options).net_info("", "a")["total"]
+    assert elements(title_line="yes") == 1
+    assert elements(title_line=" No ") == 2
+    # bytes are the name that the file system has
+    assert netlist_db.load(os.fsencode(deck)).net_info("", "a")["total"] == 1
+    with pytest.raises(ValueError):
+        netlist_db.load(str(deck) + "\0")
+
+
 def test_net_info_paging(tmp_path):
     lines = ["* fanout", "v1 hub 0 1"] + [f"r{k} hub n{k} 1k" for k in range(120)]
     deck = tmp_path / "fanout.sp"
@@ -218,6 +250,10 @@ def test_resolve_model(tmp_path):
     assert vth0["value"] == pytest.approx(0.35 + 5e-9 / 60e-9)
     assert vth0["chain"][0]["kind"] == "ModelParam"
     assert tox["value"] == pytest.approx(1.2e-9)
+    # the names of any iterable; none: all
+    some = net.resolve_model("x1.m0", names=(name for name in ("tox",)))["params"]["items"]
+    assert [p["name"] for p in some] == ["tox"]
+    assert net.resolve_model("x1.m0", names=())["params"]["total"] == 7
     # one name as a string; the other bin; another corner
     assert net.resolve_model("x2.m0", names="vth0")["params"]["items"][0]["value"] == pytest.approx(0.4)
     ff = netlist_db.load(tmp_path / "top.sp", lib_override=[(tmp_path / "pdk.lib", "tt", "ff")])

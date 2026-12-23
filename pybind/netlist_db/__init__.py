@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Iterable, Optional, Sequence, Tuple
+from typing import Any, Iterable, Optional, Tuple
 
 from . import netlist_db as _native  # type: ignore[attr-defined]  # compiled, no stub
 
@@ -43,6 +43,8 @@ class Netlist:
         self._n = native
 
     def summary(self) -> dict:
+        """An overview: the files, the definitions, the root, the expanded
+        totals, `parhier`, the counts of the diagnostics, the DSPF files."""
         return json.loads(self._n.summary())
 
     def diagnostics(
@@ -89,7 +91,7 @@ class Netlist:
         is defined. `names`: only these parameters (all when omitted)."""
         if isinstance(names, str):
             names = [names]
-        listed = None if names is None else [str(n) for n in names]
+        listed = [str(name) for name in names or ()]
         return json.loads(self._n.resolve_model(path, listed, _i64(limit), cursor))
 
     def net_info(
@@ -131,7 +133,6 @@ def load(
     that switch `.lib` sections (another corner). `title_line`: `auto`, `yes`
     or `no` (how line 1 of the top file is read).
     """
-    overrides: Optional[Sequence[Tuple[str, str, str]]] = None
-    if lib_override is not None:
-        overrides = [(os.fspath(f), a, b) for f, a, b in lib_override]
-    return Netlist(_native.load(os.fspath(path), top, overrides, title_line))
+    overrides = [(os.fsencode(f), a, b) for f, a, b in lib_override or ()]
+    word = title_line.strip().lower()
+    return Netlist(_native.load(os.fsencode(path), top, overrides, word))
