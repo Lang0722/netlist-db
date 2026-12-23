@@ -2739,6 +2739,16 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_more/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_number/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 errors = false
 parhier = global

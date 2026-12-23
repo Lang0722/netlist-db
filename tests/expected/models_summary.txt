@@ -1992,6 +1992,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_number/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 model	MOSFETs	share
 total	0

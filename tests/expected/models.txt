@@ -1529,6 +1529,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/ic_two_nodes/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_more/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_number/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

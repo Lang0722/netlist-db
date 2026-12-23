@@ -94,8 +94,12 @@ KNOWN_BY_REASON = {
     "it is an error": "pwl_repeat_dc",
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
     "Known differences)": "func_nested_global",
+    "HSPICE reads the second word of `.ic v(n,0)=0.1` as the value of `n`, with a warning; here "
+    "an error, since the line does not mean that": "ic_two_nodes ic_two_nodes_number",
+    "HSPICE reads `2k(3)` as `2k (3)`, and in quotes it passes over a `#` or a `:` after a "
+    "number; here an error, since it is a typing mistake":
+        "param_quoted_colon param_quoted_hash r_number_paren r_number_paren_tc",
     # ---- to correct
-    "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
     "the `.data` blocks of all levels have one list of names in HSPICE, without those of a "
     "subckt that no line calls (docs/KNOWN_ISSUES.md)": """
         data_body_param data_if_twice data_in_unused_body data_twice_bodies data_twice_body
@@ -106,11 +110,9 @@ KNOWN_BY_REASON = {
     "its path from the top level (docs/KNOWN_ISSUES.md)": """
         f_source_caller_and_top f_source_of_caller f_source_two_callers f_top_source_in_body
         h_top_source_in_body k_path_from_top""",
-    "in quotes, `#` and `:` after a number are errors here": "param_quoted_colon param_quoted_hash",
-    "a parenthesis after a number on an R line is an error here": "r_number_paren r_number_paren_tc",
     "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
     "digit": "d_area_points",
-    "nothing checks a P line": "probe_noxref",
+    "a P line is kept as written, with a warning (docs/KNOWN_ISSUES.md)": "probe_noxref",
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
     "HSPICE evaluates each parameter and function in effect; here those of a body, and all "
     "functions, are evaluated only when a line reads them (docs/KNOWN_ISSUES.md)":

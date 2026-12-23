@@ -11506,6 +11506,52 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_more/deck.sp
+cells	1
+instances	1
+nodes	4
+resistors	3
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/ic_two_nodes_number/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	2
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 cells	1
 instances	1
