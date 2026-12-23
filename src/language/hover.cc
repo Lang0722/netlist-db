@@ -111,8 +111,8 @@ std::string scope_note(const Scoped& scoped, const std::vector<Place>& places) {
         return "_No open deck instantiates `" + scoped.subckt +
                "`: these are its values as the top cell, with its defaults._\n\n";
     }
-    if (scoped.deck == 0) return "";
-    const std::string& root = places[scoped.deck].deck->document().files.front().path;
+    if (scoped.deck == places.front().deck) return "";
+    const std::string& root = scoped.deck->document().files.front().path;
     return "_Evaluated in the deck `" + std::string(file_name(canonical(root))) + "`._\n\n";
 }
 
@@ -265,24 +265,15 @@ std::string statement_at(std::string_view text, std::size_t offset) {
 
 Hover hover(const std::vector<Place>& documents, editor::TextPlace at, bool wait) {
     Hover answer;
-    // the place in each deck that holds it, and the index of its deck
-    std::vector<Place> places;
-    std::vector<std::size_t> decks;
-    for (std::size_t k = 0; k < documents.size(); ++k) {
-        Place place;
-        if (!locate(documents[k], at, place)) continue;
-        places.push_back(place);
-        decks.push_back(k);
-    }
-    if (places.empty() || decks.front() != 0) return parasitic_hover(documents.front(), at, wait);
+    std::vector<Place> places = places_at(documents, at);
+    if (places.empty()) return parasitic_hover(documents.front(), at, wait);
     Definition found = definition(places, wait);
     if (found.waits.waits) {
         answer.waits = found.waits;
-        answer.waits.deck = decks[found.waits.deck];
         return answer;
     }
     if (!found.asks) return answer;
-    const Reader& reader = places[found.deck].deck->reader();
+    const Reader& reader = found.deck->reader();
     std::vector<std::string> parts;
     if (!found.found.empty()) {
         std::string text = statement_text(reader, found.asked, found.found.front());
@@ -302,10 +293,7 @@ Hover hover(const std::vector<Place>& documents, editor::TextPlace at, bool wait
     if (kind == Kind::Element || kind == Kind::CalleeParam || (is_param && names)) {
         ScopeAnswer scope = scope_at(places, true, wait);
         switch (scope.result) {
-        case ScopeAnswer::Result::Waits:
-            answer.waits = scope.waits;
-            answer.waits.deck = decks[scope.waits.deck];
-            return answer;
+        case ScopeAnswer::Result::Waits: answer.waits = scope.waits; return answer;
         case ScopeAnswer::Result::Failed: parts.push_back("_No values: " + scope.why + "._"); break;
         case ScopeAnswer::Result::NoInstance: break;
         case ScopeAnswer::Result::Found:

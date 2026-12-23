@@ -24,7 +24,6 @@
 
 #include "editor/places.h"
 #include "language/answers.h"
-#include "language/question.h"
 #include "lsp/columns.h"
 #include "lsp/deck.h"
 #include "lsp/evaluations.h"
@@ -97,9 +96,9 @@ class Session {
         editor::TextPlace at; // as the engine counts the columns
     };
 
-    // For the facts that the answer to `question` about `documents` waits for
+    // For the facts that an answer about `documents` waits for
     static Wait wait_for_facts(const std::vector<DocumentIn>& documents,
-                               const language::Question& question, const language::Waits& waits);
+                               const language::Waits& waits);
 
     // The place of an entry of a tree that an answer gave
     struct EntryPlace {

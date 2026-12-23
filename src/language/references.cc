@@ -4,8 +4,6 @@
 #include <algorithm>
 #include <functional>
 #include <string>
-#include <unordered_map>
-#include <unordered_set>
 
 #include "language/lookup.h"
 #include "text/chars.h"
@@ -107,7 +105,7 @@ std::vector<FilePlace> argument_uses(Reader& reader, const Target& target, strin
     return found;
 }
 
-void add(std::vector<Found>& to, std::size_t deck, const std::vector<FilePlace>& places) {
+void add(std::vector<Found>& to, const LanguageDeck* deck, const std::vector<FilePlace>& places) {
     for (const FilePlace& place : places) to.push_back(Found{deck, place.file, place.span});
 }
 
@@ -154,21 +152,21 @@ std::vector<FilePlace> uses_of(Reader& reader, const Target& target,
 
 References references(const std::vector<Place>& places, bool wait) {
     References answer;
-    for (std::size_t k = 0; k < places.size(); ++k) {
-        if (waits_for_deck(places[k], wait)) {
-            answer.waits = Waits{true, k, ""};
+    for (const Place& place : places) {
+        if (waits_for_deck(place, wait)) {
+            answer.waits = Waits{true, place.deck, ""};
             return answer;
         }
     }
-    for (std::size_t k = 0; k < places.size(); ++k) {
-        Reader& reader = places[k].deck->reader();
+    for (const Place& place : places) {
+        Reader& reader = place.deck->reader();
         NetAt net;
-        if (net_named(reader, places[k].file, places[k].offset, net)) {
+        if (net_named(reader, place.file, place.offset, net)) {
             if (!net.is_port) {
-                add(answer.uses, k, places_below(reader, net.net));
+                add(answer.uses, place.deck, places_below(reader, net.net));
                 continue;
             }
-            answer.declarations.push_back(Found{k, net.port.file, net.port.name});
+            answer.declarations.push_back(Found{place.deck, net.port.file, net.port.name});
             // The net of the port in its subckt, the pins that connect it,
             // then what is below it
             std::vector<FilePlace> found = net_places(reader, net.net);
@@ -180,68 +178,19 @@ References references(const std::vector<Place>& places, bool wait) {
                 const std::vector<Span>& nodes = at.line->subckt_call().nodes;
                 if (pin < nodes.size()) found.push_back(FilePlace{at.file, nodes[pin]});
             }
-            for (const FilePlace& below : places_below(reader, net.net)) {
-                auto same = [&](const FilePlace& p) {
-                    return p.file == below.file && p.span.start == below.span.start;
-                };
-                if (std::none_of(found.begin(), found.end(), same)) found.push_back(below);
-            }
-            add(answer.uses, k, found);
+            add(answer.uses, place.deck, found);
+            add(answer.uses, place.deck, places_below(reader, net.net));
             continue;
         }
         Asked asked;
-        if (!asked_at(reader, places[k].file, places[k].offset, asked)) continue;
+        if (!asked_at(reader, place.file, place.offset, asked)) continue;
         for (const Target& target : definitions(reader, asked)) {
             if (target.kind == Target::Kind::File) continue;
-            answer.declarations.push_back(Found{k, target.file, target.name});
-            add(answer.uses, k, uses_of(reader, target, nullptr));
+            answer.declarations.push_back(Found{place.deck, target.file, target.name});
+            add(answer.uses, place.deck, uses_of(reader, target, nullptr));
         }
     }
     return answer;
-}
-
-std::vector<Found> distinct_places(const References& found, const std::vector<Place>& places,
-                                   bool declarations) {
-    // A number for each file, the same in every deck
-    std::unordered_map<std::string, std::uint32_t> numbers;
-    std::vector<std::vector<std::uint32_t>> files(places.size());
-    auto number = [&](const Found& text) {
-        std::vector<std::uint32_t>& of_deck = files[text.deck];
-        if (of_deck.empty()) {
-            of_deck.assign(places[text.deck].deck->document().files.size(), editor::kNone);
-        }
-        std::uint32_t& known = of_deck[text.file];
-        if (known == editor::kNone) {
-            const std::string& path = places[text.deck].deck->canonical_path(text.file);
-            known = numbers.emplace(path, static_cast<std::uint32_t>(numbers.size())).first->second;
-        }
-        return known;
-    };
-    struct Key {
-        std::uint32_t file;
-        std::size_t start;
-        std::size_t end;
-        bool operator==(const Key& other) const {
-            return file == other.file && start == other.start && end == other.end;
-        }
-    };
-    struct Hash {
-        std::size_t operator()(const Key& key) const {
-            return std::hash<std::size_t>()((key.start * 31 + key.end) * 1000003 + key.file);
-        }
-    };
-    std::unordered_set<Key, Hash> seen;
-    std::vector<Found> listed;
-    auto add = [&](const std::vector<Found>& texts) {
-        for (const Found& text : texts) {
-            if (seen.insert(Key{number(text), text.span.start, text.span.end()}).second) {
-                listed.push_back(text);
-            }
-        }
-    };
-    if (declarations) add(found.declarations);
-    add(found.uses);
-    return listed;
 }
 
 } // namespace spice::language

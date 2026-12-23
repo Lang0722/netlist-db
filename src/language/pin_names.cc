@@ -11,7 +11,7 @@ namespace spice::language {
 PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace to, bool wait) {
     PinNames answer;
     if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, 0, ""};
+        answer.waits = Waits{true, place.deck, ""};
         return answer;
     }
     Reader& reader = place.deck->reader();

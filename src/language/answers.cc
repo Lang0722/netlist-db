@@ -49,4 +49,14 @@ bool locate(const Place& document, editor::TextPlace at, Place& found) {
     return true;
 }
 
+std::vector<Place> places_at(const std::vector<Place>& documents, editor::TextPlace at) {
+    std::vector<Place> found;
+    for (const Place& document : documents) {
+        Place place;
+        if (locate(document, at, place)) found.push_back(place);
+        if (found.empty()) break; // (not in its own deck)
+    }
+    return found;
+}
+
 } // namespace spice::language

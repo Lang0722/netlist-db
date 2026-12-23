@@ -95,29 +95,27 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
     ScopeAnswer answer;
     std::string failed;
     bool unused = false; // a deck reads the place in a subckt that it does not instantiate
-    std::size_t last = 0;
+    const LanguageDeck* last = nullptr;
     std::string subckt;
     for (std::size_t n = 1; n <= places.size(); ++n) {
-        std::size_t k = n % places.size(); // the own deck last
-        const Place& place = places[k];
-        if (place.deck == nullptr) continue;
+        const Place& place = places[n % places.size()]; // the own deck last
         bool waits = false;
         if (!evaluated(place, wait, failed, waits)) {
             if (!waits) continue;
             answer.result = ScopeAnswer::Result::Waits;
-            answer.waits = Waits{true, k, ""};
+            answer.waits = Waits{true, place.deck, ""};
             return answer;
         }
         Scopes scopes = scopes_at(place, wait);
         if (!scopes.found) continue;
         if (scopes.how == How::Written) {
             unused = true;
-            last = k;
+            last = place.deck;
             subckt = scopes.subckt;
             continue;
         }
         answer.result = ScopeAnswer::Result::Found;
-        answer.scoped.deck = k;
+        answer.scoped.deck = place.deck;
         answer.scoped.how = scopes.how;
         answer.scoped.more = scopes.more;
         answer.scoped.paths = std::move(scopes.paths);
@@ -132,7 +130,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         answer.why = failed.empty() ? "the place is in no level of the deck" : failed;
         return answer;
     }
-    std::shared_ptr<const Rooted> rooted = places[last].deck->as_top(subckt);
+    std::shared_ptr<const Rooted> rooted = last->as_top(subckt);
     if (rooted == nullptr) {
         if (wait) {
             answer.result = ScopeAnswer::Result::Waits;

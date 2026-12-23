@@ -11,7 +11,7 @@ Scopes scopes_at(const Place& place, bool wait) {
     std::uint32_t level = reader.level_at(place.file, place.offset);
     if (level == editor::kNone) return answer;
     if (waits_for_facts(place, level, wait)) {
-        answer.waits = Waits{true, 0, ""};
+        answer.waits = Waits{true, place.deck, ""};
         return answer;
     }
     const Contexts& contexts = reader.contexts(level);

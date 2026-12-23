@@ -38,20 +38,19 @@ struct Place {
     std::size_t offset = 0;
 };
 
-// A text that an answer gives: in the deck of the place `deck` of the
-// question
+// A text that an answer gives
 struct Found {
-    std::size_t deck = 0;
+    const LanguageDeck* deck = nullptr;
     std::uint32_t file = 0;
     Span span;
 };
 
-// An answer that needs the hierarchy facts of a deck that are not computed
-// yet: the place whose deck it is. With `top`: the session of that deck with
-// the subckt `top` as its root (LanguageDeck::evaluate_as_top).
+// An answer that needs the hierarchy facts of `deck` that are not computed
+// yet. With `top`: the session of that deck with the subckt `top` as its root
+// (LanguageDeck::evaluate_as_top).
 struct Waits {
     bool waits = false;
-    std::size_t deck = 0;
+    const LanguageDeck* deck = nullptr;
     std::string top;
 };
 
@@ -69,5 +68,9 @@ std::vector<std::uint32_t> files_of_document(const Place& place);
 // deck: in the `.lib` section that holds the line, else in the whole file.
 // False for a line that no file of the document covers.
 bool locate(const Place& document, editor::TextPlace at, Place& found);
+
+// The place `at` of the document of `documents` in each of their decks that
+// holds it, the document's own deck first: none when that one does not.
+std::vector<Place> places_at(const std::vector<Place>& documents, editor::TextPlace at);
 
 } // namespace spice::language

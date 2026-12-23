@@ -164,17 +164,6 @@ std::shared_ptr<const Rooted> LanguageDeck::as_top(std::string_view top) const {
     return nullptr;
 }
 
-const std::string& LanguageDeck::canonical_path(std::uint32_t file) const {
-    canonical_.resize(document_.files.size());
-    std::string& found = canonical_[file];
-    if (found.empty()) {
-        std::error_code error;
-        std::filesystem::path path = std::filesystem::canonical(document_.files[file].path, error);
-        found = error ? document_.files[file].path : path.string();
-    }
-    return found;
-}
-
 Reader& LanguageDeck::reader() const {
     if (reader_ == nullptr) reader_ = std::make_unique<Reader>(*this);
     return *reader_;

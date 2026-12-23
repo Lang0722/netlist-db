@@ -94,11 +94,7 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
             if (known == scopes.end()) {
                 // the place in each deck that holds it
                 editor::TextPlace at = editor::place_of(f, site->owner.start);
-                std::vector<Place> located(places.size());
-                for (std::size_t k = 0; k < places.size(); ++k) {
-                    if (!locate(places[k], at, located[k])) located[k] = Place();
-                }
-                ScopeAnswer scope = scope_at(located, false, wait);
+                ScopeAnswer scope = scope_at(places_at(places, at), false, wait);
                 if (scope.result == ScopeAnswer::Result::Waits) {
                     answer.waits = scope.waits;
                     return answer;

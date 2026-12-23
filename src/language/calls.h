@@ -54,7 +54,7 @@ enum class Listing {
 struct CallItemAnswer {
     Waits waits;
     bool found = false;
-    std::size_t deck = 0; // the place whose deck has the entry
+    const LanguageDeck* deck = nullptr; // that has the entry
     CallItem item;
 };
 

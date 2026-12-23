@@ -75,12 +75,7 @@ class LanguageDeck {
     // The session that `evaluate_as_top(top)` keeps; null until it is done
     std::shared_ptr<const Rooted> as_top(std::string_view top) const;
 
-    // The path of file `file` with its links followed, as files of two decks
-    // are compared; as read when it cannot be followed. Under `lock`.
-    const std::string& canonical_path(std::uint32_t file) const;
-
-    // The lookups of the deck: one at a time, under `lock`.
-    std::mutex& lock() const { return lock_; }
+    // The lookups of the deck, for one thread
     Reader& reader() const;
 
   private:
@@ -98,9 +93,7 @@ class LanguageDeck {
     mutable std::vector<std::pair<std::string, std::shared_ptr<const Rooted>>> rooted_;
     mutable std::mutex rooted_lock_;
 
-    mutable std::mutex lock_;
     mutable std::unique_ptr<Reader> reader_;
-    mutable std::vector<std::string> canonical_; // by file, "" until asked for
 };
 
 } // namespace spice::language

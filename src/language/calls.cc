@@ -254,13 +254,13 @@ Stands stands_of(std::string_view name) {
 
 CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
     CallItemAnswer answer;
-    for (std::size_t k = 0; k < places.size(); ++k) {
-        Reader& reader = places[k].deck->reader();
-        std::uint32_t level = reader.level_at(places[k].file, places[k].offset);
+    for (const Place& place : places) {
+        Reader& reader = place.deck->reader();
+        std::uint32_t level = reader.level_at(place.file, place.offset);
         Asked asked;
-        bool asks = asked_at(reader, places[k].file, places[k].offset, asked);
-        if (asks && waits_for_facts(places[k], asked.level, wait)) {
-            answer.waits = Waits{true, k, ""};
+        bool asks = asked_at(reader, place.file, place.offset, asked);
+        if (asks && waits_for_facts(place, asked.level, wait)) {
+            answer.waits = Waits{true, place.deck, ""};
             return answer;
         }
         Cell cell;
@@ -278,12 +278,12 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
             }
         }
         if (!found && level != editor::kNone) {
-            cell = cell_of(reader, level, places[k].file);
+            cell = cell_of(reader, level, place.file);
             found = true;
         }
         if (!found) continue;
         answer.found = true;
-        answer.deck = k;
+        answer.deck = place.deck;
         answer.item = item_of(reader, cell);
         return answer;
     }
@@ -293,7 +293,7 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
 Calls calls(const Place& place, Stands stands, bool outgoing_calls, Listing listing, bool wait) {
     Calls answer;
     if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, 0, ""};
+        answer.waits = Waits{true, place.deck, ""};
         return answer;
     }
     Reader& reader = place.deck->reader();

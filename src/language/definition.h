@@ -13,7 +13,7 @@ struct Definition {
     Waits waits;
     bool asks = false; // the word at the place asks for something
     Asked asked;       // in the deck that answers
-    std::size_t deck = 0;
+    const LanguageDeck* deck = nullptr;
     std::vector<Target> found;
 };
 

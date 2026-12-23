@@ -29,7 +29,7 @@ std::string shown(double value);
 
 // The instance paths of a place in the deck of one place of a question
 struct Scoped {
-    std::size_t deck = 0;
+    const LanguageDeck* deck = nullptr;
     // TopLevel, Instances, or Written: the subckt of the place, which no
     // deck instantiates, is the top cell, with its defaults
     How how = How::TopLevel;
@@ -49,9 +49,8 @@ struct ScopeAnswer {
 };
 
 // The scopes of a place: `places` are the place in the decks that hold its
-// document, the document's own deck first; a place with no deck is one that
-// its deck does not hold. The other decks are tried first, then the own one
-// (a deck that reads the document from another one has what the document
+// document, the document's own deck first. The other decks are tried before
+// it (a deck that reads the document from another one has what the document
 // does not define): the first deck that reads the place in the top level or
 // in instances gives them. When the place is in a subckt that no deck
 // instantiates, `as_top_cell` takes the last such deck with that subckt as

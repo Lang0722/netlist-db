@@ -21,12 +21,6 @@ struct References {
 // In the deck of each place
 References references(const std::vector<Place>& places, bool wait);
 
-// The declarations of `found` (when `declarations`) and its uses, each place
-// once: two decks of `places` that hold one file give its places twice, and
-// the uses of the cards of the bins of a model are one use.
-std::vector<Found> distinct_places(const References& found, const std::vector<Place>& places,
-                                   bool declarations);
-
 // The words of `files` (null: every file) whose definition is `target`
 std::vector<FilePlace> uses_of(Reader& reader, const Target& target,
                                const std::vector<std::uint32_t>* files);
