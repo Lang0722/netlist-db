@@ -1,6 +1,6 @@
 // `.connect`: the statements in `subckt_info` and `summary`, and the nets
 // that they join in `net_info`, `trace_net` and `element_info`. HSPICE ran
-// the decks that the tests name (`golden/NOTES.md`, "Nodes and nets"); the
+// the decks that the tests name (`docs/HSPICE.md`, "Nodes and nets"); the
 // rest are the choices of "Choices not probed", `.connect`.
 #include <gtest/gtest.h>
 

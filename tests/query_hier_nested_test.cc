@@ -95,7 +95,7 @@ TEST(HierNested, GoldenNestedDefReach) {
 }
 
 TEST(HierNested, TopNestedDefinitionSeesItsTextParents) {
-    // a choice (golden/NOTES.md, "Choices not probed"): `top=outer>deep`
+    // a choice (docs/HSPICE.md, "Choices not probed"): `top=outer>deep`
     // looks up names as if `deep` were instantiated inside an `outer`
     Net net = load_top(deck_path("nested_def"), "outer>deep");
     EXPECT_EQ(info(net, "xc").binds_to, "outer>cell");

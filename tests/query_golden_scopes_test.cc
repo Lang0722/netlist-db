@@ -223,7 +223,7 @@ TEST(GoldenScopes, ShadowedOverrideCaveat) {
 }
 
 // `top` set to a nested definition: the definitions it is written inside are
-// scopes too (golden/NOTES.md, "Choices not probed").
+// scopes too (docs/HSPICE.md, "Choices not probed").
 TEST(GoldenScopes, TopNestedScopes) {
     TempFolder folder;
     const string main =

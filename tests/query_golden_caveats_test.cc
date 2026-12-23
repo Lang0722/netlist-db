@@ -274,7 +274,7 @@ TEST(GoldenCaveats, MExpressionOnPath) {
     EXPECT_TRUE(ep.caveats.empty()) << joined(ep.caveats);
 }
 
-// The parameter forms that HSPICE was not run on (golden/NOTES.md, "Choices
+// The parameter forms that HSPICE was not run on (docs/HSPICE.md, "Choices
 // not probed"): a function that calls itself, a statistical function in an
 // `X` line override, a `.model` card in a subckt, several temperatures.
 TEST(GoldenCaveats, UnprobedChoices) {

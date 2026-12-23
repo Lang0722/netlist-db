@@ -165,7 +165,7 @@ TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
 }
 
 TEST(HierUnresolved, VerilogACalleeIsAWarning) {
-    // not probed (hspice.exe runs no Verilog-A, golden/NOTES.md "Choices not
+    // not probed (hspice.exe runs no Verilog-A, docs/HSPICE.md "Choices not
     // probed"): with a `.hdl` line in the first run, or a visible `.model`
     // card of the callee's name whose type is not built in, an `X` line
     // with no subckt definition can call a Verilog-A module: a Warning, not

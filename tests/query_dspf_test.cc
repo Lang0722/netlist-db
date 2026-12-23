@@ -49,7 +49,7 @@ void expect_sums(const Parasitics& p, const Sums& want) {
     EXPECT_EQ(p.pins, want.pins);
 }
 
-// The DSPF of the golden cases, as a file of its own
+// The DSPF of the golden decks, as a file of its own
 string inv_dspf() { return read_file(deck_path("dspf_backannot", "inv.dspf")); }
 
 const char* const kIncludeInv =
@@ -71,7 +71,7 @@ Net backannot(const TempFolder& folder, const string& name, const string& option
 // `top` (`top` -> `buf` x2 -> `inv` x2) whose names are paths (`XB0/mid`,
 // `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy (`pre.sp`)
 // and included as the netlist of `top` (`post.sp`). What HSPICE does with such
-// names: `golden/NOTES.md`, "Findings", DSPF.
+// names: `docs/HSPICE.md`, "Findings", DSPF.
 string hier_path(const string& name) { return repo("tests/decks/dspf_hier/" + name); }
 string hier_file(const string& name) { return read_file(hier_path(name)); }
 
@@ -980,8 +980,8 @@ TEST(QueryDspf, HierDeviceLetter) {
 }
 
 // The golden decks that HSPICE expands as netlist-db matches them
-// (`expanded 2`, `error net 0`; `golden/NOTES.md`, Findings, DSPF).
-TEST(QueryDspf, HierKitDecksThatExpand) {
+// (`expanded 2`, `error net 0`; `docs/HSPICE.md`, Findings, DSPF).
+TEST(QueryDspf, HierDecksThatExpand) {
     for (const auto& [deck, scope, name, block, r] :
          std::vector<std::tuple<string, string, string, string, std::uint64_t>>{
              {"hier_one_level", "xtop.xb0", "mid", "XB0/mid", 3},

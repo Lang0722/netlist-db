@@ -48,7 +48,7 @@ TEST(GoldenSources, SourceDcRules) {
 }
 
 // A source function other than PULSE, EXP, SFFM, SIN, PWL and AM has no `dc`
-// value at t=0 (golden/NOTES.md, "Choices not probed"); SFFM with 7
+// value at t=0 (docs/HSPICE.md, "Choices not probed"); SFFM with 7
 // arguments gives its offset (golden `sffm_phase`).
 TEST(GoldenSources, SourceOtherFunctions) {
     TempFolder folder;

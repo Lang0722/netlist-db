@@ -111,7 +111,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
 }
 
 // One name in two branches of one `.if` block is no duplicate: an instance
-// reads one branch. HSPICE runs such a macro (golden/NOTES.md, the `.if`
+// reads one branch. HSPICE runs such a macro (docs/HSPICE.md, the `.if`
 // macro that has `M0` in each branch). A name in a branch and outside the
 // block is one in the instances that read the branch.
 TEST(HierLineChecks, DuplicateInIfBranches) {

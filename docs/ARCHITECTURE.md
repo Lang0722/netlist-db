@@ -451,8 +451,7 @@ the definitions that no instance path reaches are cells with no copies, and a
 problem that only they have has the count 0: HSPICE does not check them. The
 facts of the hierarchy (`src/elab/facts.h`) are read from the cells: the copies
 of each definition, the bindings of each X line, the devices by kind.
-`tests/facts_test.cc` compares them with a walk of every instance on the decks
-of `golden/cases`.
+`tests/facts_test.cc` compares them with a walk of every instance of every deck.
 
 `devices.cc` has one function for each kind of line, and each
 one is short: find the nodes, compute the values that `element_values`
@@ -523,17 +522,21 @@ Then run the tests and update the expected outputs ("Tests" below).
 The reference is HSPICE P-2019.06, not a document. Every rule that looks odd
 was measured:
 
-- `golden/cases/<name>/` holds a deck, HSPICE's listing and the expected
-  answers; `golden/NOTES.md` records each finding by topic.
-- `scripts/hspice_kit/` holds the kits that were run on HSPICE and the
-  record of the comparison rounds (`scripts/README.md` maps the folder).
-- A comment that names a golden case or a deck (``golden `ovr_self_local` ``,
-  ``deck `c_dup_key` ``) marks a rule that was measured. Keep the rule and
-  the citation when you move the code.
+- `tests/hspice/` holds the decks that HSPICE ran, a text file for each topic. A
+  line `=== NAME` starts a deck, and a line `--- FILE` each of its files. The
+  last part, `--- hspice`, has the lines of the listing that say something: the
+  errors and warnings, the values, the tables and the counts.
+- [HSPICE.md](HSPICE.md) has the rules that these decks show, by topic, and how
+  to run and add a deck.
+- `scripts/hspice_kit/` holds the comparisons of the model selector and of the
+  model cards (`scripts/README.md` maps the folder).
+- A comment that names a golden deck (``golden `ovr_self_local` ``: a deck of
+  `tests/hspice/`) or another deck (``deck `c_dup_key` ``) marks a rule that was
+  measured. Keep the rule and the citation when you move the code.
 
 Rules that were not measured say so where they are written: the list at
 the end of "The stages after the parse" for the elaboration, and
-"Choices not probed" in `golden/NOTES.md` for the queries.
+"Choices not probed" in [HSPICE.md](HSPICE.md) for the queries.
 
 ## What a change must keep
 
@@ -551,16 +554,18 @@ the end of "The stages after the parse" for the elaboration, and
   [NOTES.md](NOTES.md) holds the measurements and what keeps the code
   fast. Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc`
   or `src/models/`, measure; after it, measure again.
-- **A latent bug gets its own commit**, with the golden case or deck that
-  shows HSPICE's answer.
+- **A latent bug gets its own commit**, with the deck that shows HSPICE's
+  answer.
 
 ## Tests
 
-`ctest --test-dir build` runs every row but the last. The C++ tests (the
+`ctest --test-dir build` runs every row but the last two. The C++ tests (the
 `.cc` rows) are GoogleTest tests in one program, `build/spice_tests`;
 `build/spice_tests --gtest_filter='EvalMath.*'` runs one suite. `test_kit.h`
-has what they share: a netlist from a text, a folder that goes away. The
-scripts need Python 3.
+has what they share: the path of a deck, a netlist from a text, a folder that
+goes away. The build unpacks the decks of `tests/hspice/` to
+`build/decks/NAME/deck.sp`, and again when a topic file changes. The tests need
+Python 3.8 or later: without it, only the library and the tools are built.
 
 | Test | What it checks |
 | --- | --- |
@@ -570,7 +575,7 @@ scripts need Python 3.
 | `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text, the arithmetic that HSPICE was measured on |
 | `walk_test.cc`, `cells_test.cc`, `facts_test.cc` | definitions by name, the walks and the instance paths; the walk that reads each different cell once; the facts of the hierarchy |
 | `stack_test.cc` | the stack that the worst decks need, measured on a thread (optimized builds): the deepest hierarchy with the longest names and calls, the longest chain of includes |
-| `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases |
+| `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden decks |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins, a node named from outside its instance, the lines that HSPICE rejects |
 | `analysis_test.cc` | the parse of the analysis lines, their sweeps and the `.data` blocks: each form, and the forms that HSPICE rejects |
 | `outputs_test.cc` | the parse of the output lines and the measures: each form, what HSPICE ignores, and the forms that it rejects |
@@ -579,7 +584,7 @@ scripts need Python 3.
 | `elab_analysis_test.cc` | the analyses and the voltages of `.ic` and `.nodeset` in the circuit |
 | `sweep_point_test.cc` | the values that a sweep gives: to a parameter that no `.param` line defines, and to the circuit at one point |
 | `circuit_index_test.cc` | the look-ups of the circuit: the node, the instance and the device of a full name, with the names that hold a `.` or a `\`, and the pins on a node; on every deck of the repository against a walk over all the instances |
-| `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` |
+| `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks `nr_*` |
 | `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model |
 | `text_test.cc` | the table of names, the hash of a name, the closest names |
 | `selector_test.cc` | the query engine against the model selector, on 53 decks: every MOSFET has the same model, L and W in both, and `resolve_model` chooses the card (the bin) that the selector chooses, or none for a reason of the same kind |
@@ -592,20 +597,22 @@ scripts need Python 3.
 | `language_names_test.cc` | the answers about names on the deck of a document: the `.lib` sections, the contexts of a level, the definition, references, highlights, calls and nets |
 | `language_values_test.cc` | the hover and the hints: the number format, the statement shown, the values of each instance, the multiplier of a path, a subckt read as the top cell, a parasitic line of a DSPF, the value and port hints |
 | `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts |
-| `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the analysis lines, the output lines and the measures, and the caveats of the values that a sweep changes (`query_analyses`); the list of the devices (`query_devices`); the golden cases (`query_golden_*`, by topic), against what HSPICE printed |
+| `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the analysis lines, the output lines and the measures, and the caveats of the values that a sweep changes (`query_analyses`); the list of the devices (`query_devices`); the golden decks (`query_golden_*`, by topic), with the values that HSPICE printed |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above |
 | `tests/expected.py` | the output of each tool on every deck of the repository, the answers of `spice_query` on the questions that `spice_query --explore` finds included, against `tests/expected/` |
 | `tests/layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
 | `tests/lsp_stdio.py` | the frames that `netlist-lsp` writes on standard output while the editor writes to it |
-| `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep, how many outputs there are, and the currents of the resistors. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
+| `tests/hspice.py` | the circuit against HSPICE, on every deck of `tests/hspice/`: the values of the resistors and the sources, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep, how many outputs there are, and the currents of the resistors. A deck that HSPICE rejects must have an error. The query engine must agree with the circuit on the errors, the counts and the values. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
 | `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script |
 | `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |
+| `tests/hspice/test_run_hspice.sh` | (by hand) the checks of `run_hspice.sh`, which runs a deck with HSPICE, with a program in the place of the virtual machine |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
 hierarchy, `parhier`, `.if` blocks, the forms of a MOSFET line, options,
 errors, values; for the elaboration: every kind of device, nodes, model
 cards, problems). Read them with their expected output to learn a rule;
-add a line to one when you fix a rule.
+add a line to one when you fix a rule. A new question to HSPICE is a new deck of
+`tests/hspice/` ([HSPICE.md](HSPICE.md) says how).
 
 After a wanted change of a result:
 
@@ -656,7 +663,7 @@ engine with `--coverage`, runs `ctest` and measures the lines of `src/` and
 ## Known design debts
 
 `docs/KNOWN_ISSUES.md` lists the defects that were seen in the code and left
-alone, and `golden/NOTES.md` ("Choices not probed") the rules that no HSPICE
+alone, and `docs/HSPICE.md` ("Choices not probed") the rules that no HSPICE
 run has confirmed yet. The debts below are structural, known, and were left
 because fixing them changes a public type or the data model, not only the
 structure:

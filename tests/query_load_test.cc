@@ -558,8 +558,8 @@ TEST(QueryLoad, FindTopRule) {
 
 // A `.param` item with no value is the Warning `param_no_value` at its
 // line, and no Error: the other items of its statement are defined, and the
-// name is not (no HSPICE run confirms the choice: `golden/NOTES.md`,
-// "Choices not probed").
+// name is not. HSPICE stops at it (docs/HSPICE.md, "HSPICE stops, and
+// netlist-db reads a value").
 TEST(QueryLoad, ParamWithoutValueIsAWarning) {
     TempFolder folder;
     Net net = load_text(folder, "param_no_value",

@@ -139,7 +139,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     // two instances get one full name (instance names with a `.`). HSPICE
     // creates the instances breadth-first (level by level, then by parent,
     // then by line) and gives the full name to the first one; it lists the
-    // later one as circuit `.` (golden/NOTES.md)
+    // later one as circuit `.` (docs/HSPICE.md)
     struct Shared {
         string deck;
         string first_def; // the definition with the line of the first instance

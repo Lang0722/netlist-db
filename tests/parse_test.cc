@@ -87,8 +87,8 @@ TEST(ParsedValue, FunctionBodyWithoutQuotes) {
 }
 
 // After the `=`, a group in parentheses holds spaces and goes on on `+` lines,
-// also both (golden `paren_plus_call`; golden/NOTES.md, "Values in
-// parentheses")
+// also both (golden `paren_plus_call`; docs/HSPICE.md, "Comments, quotes and
+// continuation lines")
 TEST(ParsedValue, GroupWithSpacesAndLines) {
     for (const std::string value :
          {"max(1k, 3k)", "max(1k,\n+ 3k)", "max(1k, 2k,\n+ 3k)", "max( 1k, $ c\n+ 3k )*2",

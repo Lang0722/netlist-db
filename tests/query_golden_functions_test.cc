@@ -101,7 +101,7 @@ TEST(GoldenFunctions, ParamFunctionScope) {
         EXPECT_EQ(value(net, "x1.xb.xc.rg", "r"), mode == "local" ? 12.0 : 11.0) << mode;
         EXPECT_EQ(value(net, "x2", "w"), mode == "local" ? 3.0 : 2.0) << mode;
     }
-    // the funcs golden case: a two-argument function
+    // golden `funcs`: a two-argument function
     EXPECT_EQ(value(golden("funcs"), "rf", "r"), 7.0);
 }
 

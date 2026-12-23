@@ -4,12 +4,12 @@ What is wrong or missing, known, and left alone: this is the one list. Each
 item was run on a small deck with the tools of `build/` on 2026-12-23, unless
 it says that it was only read in the code.
 
-A change of behavior gets its own commit, with the golden case or deck that
+A change of behavior gets its own commit, with the deck that
 shows what HSPICE does (`docs/ARCHITECTURE.md`, "What a change must keep").
 The commit that fixes an item takes it off this list.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed". `tests/golden.py` lists the decks where
+`docs/HSPICE.md`, "Choices not probed". `tests/hspice.py` lists the decks where
 HSPICE and netlist-db differ, by the reason.
 
 ## The parser
