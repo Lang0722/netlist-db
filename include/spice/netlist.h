@@ -149,6 +149,7 @@ struct Netlist {
     // line #k+1 up to the next one (HSPICE adds them to the runs before:
     // golden `alter`)
     std::vector<Level> alters;
+    std::vector<WrittenAt> alter_lines; // the `.alter` line of each
     // Of the parser and of the build, for the statements the netlist holds,
     // in netlist order
     std::vector<NetlistDiagnostic> diagnostics;

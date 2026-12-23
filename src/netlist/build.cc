@@ -131,6 +131,7 @@ class Builder {
                 if (depth == 0) {
                     // The statements after it, up to the next one, are its run.
                     netlist_.alters.emplace_back();
+                    netlist_.alter_lines.push_back({&file, pos});
                     to.level = &netlist_.alters.back();
                 } else {
                     report(file, messages::alter_in_included_subckt(), pos);

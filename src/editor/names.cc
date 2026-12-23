@@ -75,8 +75,6 @@ class Names {
     void function(const ParamFunction& function, std::uint32_t file, std::uint32_t level);
     void global(Span name, std::uint32_t file, std::uint32_t level);
     void includes(const Scope& scope, std::uint32_t file);
-    void alters(std::uint32_t file, std::vector<std::pair<std::uint32_t, Pos>>& found,
-                std::vector<bool>& visited) const;
 
     // The element lines: each notes its words in the order of the line.
     void element(const ElementLine& line, std::uint32_t level);
@@ -119,42 +117,19 @@ void Names::read(const std::vector<const Netlist*>& netlists) {
         // A later run is a level inside the one before it, so that a name of
         // the first run does not find what a later run defines again, and a
         // name of the run finds both.
-        std::vector<std::pair<std::uint32_t, Pos>> lines;
-        std::vector<bool> visited(deck_.files.size(), false);
-        alters(deck_.top_files[k], lines, visited);
         for (std::size_t j = 0; j < netlist.alters.size(); ++j) {
             at_ = LevelSource{&netlist.alters[j], k, j + 1, nullptr, nullptr};
             run = new_level(run, kNone, at_);
             level(netlist.alters[j], run);
-            if (j < lines.size()) {
-                std::uint32_t file = lines[j].first;
-                std::size_t end = deck_.files[file]->text.size();
-                document_.files[file].extents.push_back({lines[j].second.start, end, run});
-            }
+            const WrittenAt& line = netlist.alter_lines[j];
+            document_.files[file_index_.at(line.file)].extents.push_back(
+                {line.pos.start, line.file->text.size(), run});
         }
     }
     for (std::size_t f = 0; f < deck_.files.size(); ++f) {
         includes(deck_.files[f]->root, static_cast<std::uint32_t>(f));
     }
     finish_files();
-}
-
-// The `.alter` lines of the first level of `file` and of the files it
-// includes there, in the order the Netlist reads them
-void Names::alters(std::uint32_t file, std::vector<std::pair<std::uint32_t, Pos>>& found,
-                   std::vector<bool>& visited) const {
-    if (visited[file]) return;
-    visited[file] = true;
-    const Scope& scope = deck_.files[file]->root;
-    for (Record record : scope.order) {
-        if (record.kind == RecordKind::Alter) {
-            Pos pos = scope.alters[record.index].pos;
-            if (pos.is_set()) found.push_back({file, pos});
-        } else if (record.kind == RecordKind::Include) {
-            const IncludeResult& result = deck_.includes[scope.includes[record.index].request];
-            if (result.ok()) alters(result.file, found, visited);
-        }
-    }
 }
 
 // What does not come from the statements, and the order of the tables: a

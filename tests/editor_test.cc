@@ -259,6 +259,19 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_EQ(loaded.text(0, values[3].end() - 8, 8), "'2*half'");
 }
 
+// A file that is included twice makes a run of its `.alter` line each time: the
+// text after the `.alter` line of the deck is of the third run.
+TEST(EditorDocument, AnAlterLineOfAFileThatIsIncludedTwice) {
+    TempFolder folder;
+    folder.write("run.inc", ".param x=1\n.alter\n.param y=2\n");
+    Loaded loaded(folder.write("deck.sp", "* title\n.include 'run.inc'\n.include 'run.inc'\n"
+                                          ".alter\n.param z=3\n"));
+    const NameDef& z = loaded.tables.defs[loaded.def("z", DefKind::Param)];
+    ASSERT_EQ(loaded.file(0).extents.size(), 1u);
+    EXPECT_EQ(loaded.file(0).extents[0].level, z.level);
+    EXPECT_EQ(loaded.file(1).extents.size(), 2u);
+}
+
 TEST(EditorDocument, WordsAroundSubcktsAreInTextOrder) {
     // The levels are read one after the other: the lines of the top level
     // after a subckt come before its body in the walk.
