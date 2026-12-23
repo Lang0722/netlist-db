@@ -26,7 +26,7 @@ class Elaborator : public CellWalk {
   public:
     // Fills `circuit` as the walk runs, once: from `run` to `finish`.
     Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
-    void finish(const ElabOptions& options);
+    void finish(const SubcktDef* root, const ElabOptions& options);
 
   protected:
     void enter() override;
@@ -84,6 +84,7 @@ class Elaborator : public CellWalk {
     void unused_named_voltages();
 
     void analyses(const ElabOptions& options);
+    void read_unreached(const SubcktDef* root);
 
     void connect();
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement);
@@ -137,6 +138,7 @@ class Elaborator : public CellWalk {
     std::vector<Frame> frames_; // of the levels being read, the root first
     std::uint64_t lines_ = 0;   // read so far
     std::uint64_t max_lines_;   // to read
+    bool is_reached_ = true;    // false: `read_unreached` runs
     ProblemList problems_;
 
     std::map<std::string, NamedVoltages> named_voltages_; // by the `subckt_key`
@@ -158,5 +160,9 @@ class Elaborator : public CellWalk {
     std::vector<std::string_view> names_; // the nodes of the line being read
     ElementValues values_;                // of the line being read
 };
+
+// `elaborate` from the definition `root`, also a nested one; null: from the top level
+void elaborate_from(const Netlist& netlist, const SubcktDef* root, const ElabOptions& options,
+                    Circuit& circuit);
 
 } // namespace spice

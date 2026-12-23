@@ -82,7 +82,7 @@ Count Circuit::instance_count() const {
 }
 
 FlatNode Circuit::node_count() const {
-    return add_counts(shared_nodes.size(), cells.back().all_nodes);
+    return add_counts(shared_nodes.size(), cells[root_cell].all_nodes);
 }
 
 Count Circuit::device_count() const {
@@ -95,7 +95,7 @@ Count Circuit::device_count() const {
 
 Instance Circuit::root() const {
     Instance root;
-    root.cell = &cells.back();
+    root.cell = &cells[root_cell];
     root.first_node = shared_nodes.size();
     return root;
 }
@@ -130,7 +130,7 @@ void visit(const Circuit& circuit, const Instance& at, const std::vector<bool>& 
 template <class T>
 const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list,
                    std::uint64_t Call::*first, std::uint64_t& place, std::string& path) {
-    const Cell* cell = &circuit.cells.back();
+    const Cell* cell = &circuit.cells[circuit.root_cell];
     while (place >= (cell->*list).size()) {
         const Call& call = cell->call_with(place, first);
         path.append(call.name()).push_back('.');

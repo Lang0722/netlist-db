@@ -73,7 +73,7 @@ struct Built : test_kit::Built {
         EXPECT_EQ(names.size(), circuit.node_count());
         return names;
     }
-    const Cell& root() const { return circuit.cells.back(); }
+    const Cell& root() const { return circuit.cells[circuit.root_cell]; }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
             const std::string text = p.value + (p.value.empty() ? "" : ": ") + p.message;
@@ -288,7 +288,7 @@ TEST(Elaborate, APortByItsPath) {
     EXPECT_EQ(both("R3"), "0 y");
     EXPECT_EQ(both("R4"), "Xb.vdd vdd");
     // (two names of a node in an instance are one node of the cell)
-    EXPECT_EQ(b->circuit.cells.back().inner_nodes.size(), 1u);
+    EXPECT_EQ(b->root().inner_nodes.size(), 1u);
     EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
 
     // A port `gnd` is found as `0` only (`port_gnd_from_outside`), and `0` with no such port is
@@ -683,7 +683,7 @@ TEST(Elaborate, ASubcktWithoutADefinition) {
     EXPECT_EQ(c.device_count(), 5u);
     EXPECT_EQ(b->nodes(), (Names{"0", "a", "b", "c", "vdd"}));
 
-    const Placed<Device> p = b->device(&Cell::black_boxes, "X2.X1");
+    const Placed<BlackBox> p = b->device(&Cell::black_boxes, "X2.X1");
     ASSERT_NE(p.device, nullptr);
     ASSERT_EQ(p.device->nodes.size(), 4u);
     EXPECT_EQ(b->node(&Cell::black_boxes, "X2.X1", 0), "c");
@@ -1373,6 +1373,68 @@ TEST(Elaborate, AStatisticalFunctionInAnExpression) {
     EXPECT_TRUE(b->has_problem("", "the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an "
                                    "expression, and HSPICE rejects the deck"));
     EXPECT_EQ(b->circuit.errors, 1u);
+}
+
+// ElabOptions::unreached: the other subckts are cells too, with no copies. Those that no line
+// calls come first, so that `inner` is read in `outer`.
+TEST(Elaborate, TheSubcktsThatTheRootDoesNotReach) {
+    const std::string deck = ".subckt used a\nR1 a 0 1\n.ends\n"
+                             ".subckt inner a b\nR1 a b '2*nope'\nX1 a none\n.ends\n"
+                             ".subckt outer a\nX1 a 0 inner\nX2 a inner\nR1 a 0 '2*nowhere'\n"
+                             ".subckt nested b\nR1 b 0 1 m=0\n.ends\n.ends\n"
+                             "X1 n used\nR9 n 0 '2*nope'\n.ic v(n)=1\n.op\n";
+    ElabOptions options;
+    auto alone = build(deck, options);
+    EXPECT_EQ(alone->circuit.cells.size(), 2u);
+    options.unreached = true;
+    auto b = build(deck, options);
+    const Circuit& c = b->circuit;
+    const auto cells = [](const Circuit& of) {
+        std::string all;
+        for (const Cell& cell : of.cells) {
+            all += (cell.def == nullptr ? "top" : std::string(cell.def->name())) + " " +
+                   std::to_string(cell.ports) + " " + std::to_string(cell.copies) + ", ";
+        }
+        return all;
+    };
+    EXPECT_EQ(cells(c), "used 1 1, top 0 1, inner 2 0, outer 0 0, nested 0 0, ");
+    EXPECT_EQ(b->root().def, nullptr);
+    EXPECT_EQ(c.shared_nodes.size(), 1u);
+    EXPECT_EQ(b->nodes(), alone->nodes());
+    EXPECT_EQ(c.instance_count(), 2u);
+    EXPECT_EQ(c.analyses.size(), 1u);
+    EXPECT_EQ(c.errors, alone->circuit.errors);
+    EXPECT_EQ(c.warnings, alone->circuit.warnings);
+    std::string problems;
+    for (const ElabProblem& p : c.problems) {
+        problems += std::string(kind_name(p.kind)) + " " + p.path + " " + std::to_string(p.lines) +
+                    " " + std::to_string(p.count) + ", ";
+    }
+    EXPECT_EQ(problems, "undefined_param R9 1 1, unresolved_subckt X1.X1 1 0, "
+                        "port_count_mismatch X2 1 0, undefined_param R1 1 0, "
+                        "m_not_positive R1 1 0, ");
+
+    // The definition that the line of a black box finds
+    const Cell& outer = c.cells.at(3);
+    ASSERT_EQ(outer.black_boxes.size(), 1u);
+    EXPECT_EQ(outer.black_boxes[0].def, c.cells.at(2).def);
+    ASSERT_EQ(c.cells.at(2).black_boxes.size(), 1u);
+    EXPECT_EQ(c.cells.at(2).black_boxes[0].def, nullptr);
+
+    // From a subckt, the top level is one of the others
+    options.subckt = "outer";
+    EXPECT_EQ(cells(build(deck, options)->circuit),
+              "inner 2 1, outer 0 1, used 1 0, top 0 0, nested 0 0, ");
+}
+
+// A card is one line and counts once, also where instances give it other values
+TEST(Elaborate, TheLinesWithAProblemOfACard) {
+    auto b = build(".subckt cell a p=1\n.model n nmos vto=nope tox='p*1n'\n"
+                   "M1 a a 0 0 n l=1u w=1u\n.ends\nX1 a cell p=2\nX2 a cell p=3\n");
+    EXPECT_EQ(b->circuit.models.size(), 2u);
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_EQ(b->circuit.problems[0].lines, 1u);
+    EXPECT_EQ(b->circuit.problems[0].count, 1u);
 }
 
 TEST(Elaborate, ACellKeepsWhatItsTextsRead) {

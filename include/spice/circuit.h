@@ -187,6 +187,13 @@ struct MutualInductorDevice : Device {
     double coupling = 0;
 };
 
+// An X line whose instance cannot be made
+struct BlackBox : Device {
+    // What its name finds: a subckt with another number of ports, or one that the
+    // line is in. Null: nothing
+    const SubcktDef* def = nullptr;
+};
+
 // ------------------------------------------------------------------ cells
 
 // An X line: an instance of another cell in a cell
@@ -244,7 +251,7 @@ struct Cell {
     // often no definition of the subckt is there (a transistor of a PDK that the
     // deck does not hold). `model` has the name of the subckt; with a card, it is
     // the model of a Verilog-A module. Their values are computed at this level.
-    std::vector<Device> black_boxes;
+    std::vector<BlackBox> black_boxes;
 
     // The voltages of the `.ic` and `.nodeset` lines of its body, then those of the lines of
     // the top level that name its subckt (`subckt=`). A node can have more than one, here and
@@ -344,16 +351,19 @@ struct ElabProblem {
     std::string path;
 
     std::size_t lines = 1; // the lines that have it
-    Count count = 1;       // the same in the flat circuit: each line in each of its instances
+    // The same in the flat circuit: each line in each of its instances, each model card once. 0:
+    // only subckts that the root does not reach have the problem, and HSPICE does not see it.
+    Count count = 1;
 };
 
 // `undefined_param`, `unresolved_model`, ...: the codes of the query `diagnostics`
 const char* kind_name(ElabProblem::Kind kind);
 
 struct Circuit {
-    // A cell comes after the cells that it calls, so the last one is the
-    // root: the top level of the netlist, or the subckt asked for.
+    // A cell comes after the cells that it calls. The last one is the root, but for
+    // ElabOptions::unreached.
     std::vector<Cell> cells;
+    CellId root_cell = 0; // the top level of the netlist, or the subckt asked for
     std::vector<ModelCard> models;
     // The names of the ground (kGround) and of the `.global` nets
     std::vector<std::string_view> shared_nodes;
@@ -371,7 +381,7 @@ struct Circuit {
 
     // In the order that the lines are read
     std::vector<ElabProblem> problems;
-    std::size_t errors = 0; // of `problems`
+    std::size_t errors = 0; // of `problems`, those in the flat circuit
     std::size_t warnings = 0;
     // The reads where HSPICE can use another value (see FarRead)
     std::vector<FarRead> far_reads;
@@ -426,6 +436,10 @@ struct ElabOptions {
     // the outer one comes first: the numbers of the inner one are those of the circuit at
     // the point of the outer one (`point_dc_stop`, `point_inner_param_stop`).
     SweepPoint point;
+    // Also the subckts that no instance path from the root reaches, and the top level when the
+    // root is a subckt. Their cells come after the root, with no copies, and what is wrong in
+    // them is in `problems` with the count 0.
+    bool unreached = false;
     // False: each instance is a cell of its own, to check the cells against.
     bool share_cells = true;
     // The elaboration stops with an error after reading this many element and X

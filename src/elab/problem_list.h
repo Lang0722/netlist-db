@@ -22,8 +22,9 @@ class ProblemList {
 
     // A problem of a line or a statement of the level that has the problems `level`
     void add(ElabProblem problem, OfLevel& level);
-    // One that is of no cell, such as that of a model card: it counts once
-    void add_once(ElabProblem problem);
+    // One that is of no cell, such as that of a model card: each place counts once, or not when
+    // the root does not reach it.
+    void add_once(ElabProblem problem, bool is_reached);
     // The problems `level` are those of the new cell `id` of `def`.
     void add_cell(CellId id, const SubcktDef* def, OfLevel level);
     // All of them, when each cell has these `copies` in the circuit
@@ -37,12 +38,19 @@ class ProblemList {
         std::size_t lines = 0;
     };
 
+    struct Once {
+        std::uint32_t problem = 0;
+        std::uintptr_t place = 0;
+        bool is_reached = true;
+    };
+
     // The number of the known problem that `problem` repeats, or that of a new one
     std::uint32_t number(ElabProblem problem);
 
     std::vector<ElabProblem> problems_;
     std::unordered_map<Digest::Value, std::uint32_t, Digest::Hash> numbers_;
     std::vector<OfCell> cells_;
+    std::vector<Once> once_;
 };
 
 } // namespace spice

@@ -185,7 +185,7 @@ TEST(CircuitIndex, AnInstanceByItsPath) {
     }
     Instance found;
     ASSERT_TRUE(b->index.find_instance("", found));
-    EXPECT_EQ(found.cell, &b->circuit.cells.back());
+    EXPECT_EQ(found.cell, &b->circuit.cells[b->circuit.root_cell]);
     EXPECT_EQ(found.first_node, b->circuit.root().first_node);
     // all that the walk over the instances gives
     b->circuit.for_each_instance([&](const Instance& x) {

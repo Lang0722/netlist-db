@@ -220,13 +220,14 @@ void Elaborator::other(const ElementLine& line) {
 
 // An X line that the walk cannot follow
 void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
-    Device& device = frames_.back().cell.black_boxes.emplace_back();
+    BlackBox& device = frames_.back().cell.black_boxes.emplace_back();
     start(device, line);
     for (const ElementValue& value : values_.values) add_param_or_word(device, value);
     if (why.kind == SelectError::Kind::NoSubckt) {
         device.model = undefined_callee(line);
         return;
     }
+    device.def = find_subckt(path(), line.text(line.subckt_call().subckt));
     device.model = no_card(line, line.text(line.subckt_call().subckt));
     const std::string subckt = "subckt `" + why.name + "`";
     const char* is_kept = ": the line is a black box";

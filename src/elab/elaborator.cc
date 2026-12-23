@@ -5,6 +5,7 @@
 
 #include "elab/analysis_plans.h"
 #include "hier/instance.h"
+#include "hier/roots.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 #include "text/digest.h"
@@ -59,6 +60,11 @@ void add(Digest& digest, const PassiveDevice& device) {
     add(digest, base(device));
     digest.add(device.has_value ? 1 : 0);
     digest.add(bits_of(device.value));
+}
+
+void add(Digest& digest, const BlackBox& device) {
+    add(digest, base(device));
+    digest.add_pointer(device.def);
 }
 
 void add(Digest& digest, const SourceDevice& device) {
@@ -210,7 +216,9 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     circuit_.nominal_temperature = top().tnom;
     // Whatever the root: HSPICE evaluates the parameters of the top level.
     const PathLevel level{&top().scope, &netlist.top, &top().active.branches};
-    for (ElabProblem& problem : param_problems(level)) problems_.add_once(std::move(problem));
+    for (ElabProblem& problem : param_problems(level)) {
+        problems_.add_once(std::move(problem), true);
+    }
     read_named_voltages();
 }
 
@@ -222,7 +230,7 @@ void Elaborator::enter() {
     Frame& frame = frames_.back();
     frame.cell.def = path().back().def;
     cards_.resize(path().size());
-    if (is_root) add_shared_nodes();
+    if (circuit_.shared_nodes.empty()) add_shared_nodes();
     if (frame.cell.def != nullptr) {
         for (ElabProblem& problem : param_problems(path().back())) {
             level_problem(std::move(problem));
@@ -292,9 +300,9 @@ void Elaborator::leave() {
     cards_.pop_back();
 }
 
-void Elaborator::finish(const ElabOptions& options) {
-    const std::vector<Count> copies = this->copies({root()});
-    for (std::size_t id = 0; id < copies.size(); ++id) circuit_.cells[id].copies = copies[id];
+// After the run from `root`
+void Elaborator::finish(const SubcktDef* root, const ElabOptions& options) {
+    circuit_.root_cell = this->root();
     unused_named_voltages();
     circuit_.far_reads = far_reads();
     for (const StatisticalCall& call : statistical_calls()) {
@@ -302,15 +310,46 @@ void Elaborator::finish(const ElabOptions& options) {
                         call.message());
     }
     analyses(options);
+    if (options.unreached) read_unreached(root);
+    const std::vector<Count> copies = this->copies({circuit_.root_cell});
+    for (std::size_t id = 0; id < copies.size(); ++id) circuit_.cells[id].copies = copies[id];
     circuit_.problems = problems_.take(copies);
     for (const ElabProblem& problem : circuit_.problems) {
-        ++(problem.is_error ? circuit_.errors : circuit_.warnings);
+        if (problem.count > 0) ++(problem.is_error ? circuit_.errors : circuit_.warnings);
+    }
+}
+
+// The top level and the subckts that the run from `root` did not read, each from where it is
+// written. Those that no X line calls come first, so that most of the others are read in one.
+void Elaborator::read_unreached(const SubcktDef* root) {
+    is_reached_ = false;
+    lines_ = 0;
+    if (root != nullptr) run(nullptr);
+    std::unordered_set<std::string> called;
+    for_each_level(netlist_.top, [&](const Level& level) {
+        for (const ElementLine& line : level.elements) {
+            if (line.kind() != RecordKind::SubcktCall) continue;
+            called.insert(subckt_key(line.text(line.subckt_call().subckt)));
+        }
+    });
+    std::unordered_set<const SubcktDef*> known;
+    std::size_t next = 0;
+    const auto is_known = [&](const SubcktDef* def) {
+        for (; next < circuit_.cells.size(); ++next) known.insert(circuit_.cells[next].def);
+        return known.count(def) != 0;
+    };
+    const std::vector<const SubcktDef*> all = all_definitions(netlist_);
+    for (const bool is_called : {false, true}) {
+        for (const SubcktDef* def : all) {
+            const bool here = is_called || called.count(subckt_key(def->name())) == 0;
+            if (here && !is_known(def)) run(def);
+        }
     }
 }
 
 void Elaborator::analyses(const ElabOptions& options) {
     circuit_.temperatures.push_back(circuit_.temperature);
-    if (circuit_.cells.back().def != nullptr) return; // ElabOptions::subckt
+    if (circuit_.cells[circuit_.root_cell].def != nullptr) return; // ElabOptions::subckt
     AnalysisPlans planned = analysis_plans(netlist_, top());
     // (`temp_with_dc_temp`: a sweep of the temperature hides the `.temp` lines)
     if (!options.point.temperature) circuit_.temperatures = std::move(planned.temperatures);
@@ -324,9 +363,11 @@ void Elaborator::analyses(const ElabOptions& options) {
 // Counts a line to read. At the limit it stops the walk, with an error.
 bool Elaborator::one_more_line(const ElementLine& line) {
     if (lines_ == max_lines_) {
-        add_problem(Kind::TooLarge, true, line, "",
-                    "the elaboration stops here, after " + std::to_string(max_lines_) +
-                        " lines read: the circuit is not complete");
+        if (is_reached_) {
+            add_problem(Kind::TooLarge, true, line, "",
+                        "the elaboration stops here, after " + std::to_string(max_lines_) +
+                            " lines read: the circuit is not complete");
+        }
         stop();
         return false;
     }
@@ -677,7 +718,7 @@ void Elaborator::level_problem(ElabProblem problem) {
 
 void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                                  std::string message) {
-    problems_.add_once(problem_at(kind, is_error, file, at, std::move(message)));
+    problems_.add_once(problem_at(kind, is_error, file, at, std::move(message)), is_reached_);
 }
 
 // HSPICE rejects the deck, unless a block that is not read has the card.
@@ -813,7 +854,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
         for (ElabProblem& problem : problems) {
             problem.def = path()[level].def;
             problem.path = prefix() + std::string(line.name());
-            problems_.add_once(std::move(problem));
+            problems_.add_once(std::move(problem), is_reached_);
         }
     }
     cards_[level].emplace(&card, id);
@@ -831,10 +872,20 @@ ModelId Elaborator::no_card(const ElementLine& line, string_view name) {
 
 // ------------------------------------------------------------------- entry
 
+void elaborate_from(const Netlist& netlist, const SubcktDef* root, const ElabOptions& options,
+                    Circuit& circuit) {
+    Elaborator elaborator(netlist, options, circuit);
+    elaborator.run(root);
+    elaborator.finish(root, options);
+}
+
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
-    if (!elaborator.run(options.subckt)) return false;
-    elaborator.finish(options);
+    const SubcktDef* root = options.subckt.empty() ? nullptr
+                                                   : elaborator.top_subckt(options.subckt);
+    if (root == nullptr && !options.subckt.empty()) return false;
+    elaborator.run(root);
+    elaborator.finish(root, options);
     return true;
 }
 

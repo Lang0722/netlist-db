@@ -13666,7 +13666,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: scripts/hspice_kit/analyses/point_first_outer/deck.sp:4: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter (2 lines)
+warning: scripts/hspice_kit/analyses/point_first_outer/deck.sp:4: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
