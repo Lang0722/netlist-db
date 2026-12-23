@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "spice/circuit.h"
+#include "spice/design.h"
 #include "temp_folder.h"
 #include "test_kit.h"
 #include "text/number_text.h"
@@ -17,11 +17,8 @@ namespace {
 
 using std::string;
 
-struct Built : test_kit::Built {
-    explicit Built(const string& path) : test_kit::Built(path) {
-        elaborate(netlist, ElabOptions(), circuit);
-    }
-    Circuit circuit;
+struct Built : Design {
+    explicit Built(const string& path) : Design({path}) {}
 
     // The voltage of each node that has one: `a=1` of an `.ic`, `a~1` of a `.nodeset`
     string voltages() const {

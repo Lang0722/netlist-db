@@ -11,6 +11,7 @@
 #include "language/reader.h"
 #include "query_kit.h"
 #include "spice/circuit_index.h"
+#include "spice/design.h"
 #include "text/chars.h"
 
 using namespace query_kit;
@@ -100,10 +101,8 @@ string language_net(spice::language::Reader& reader, std::uint32_t level, const 
 TEST(NetRules, EveryReaderGivesTheNetOfHspice) {
     for (const Case& c : kCases) {
         SCOPED_TRACE(string(c.deck) + " " + c.resistor + " pin " + std::to_string(c.pin));
-        const spice::Deck deck = spice::parse_deck({deck_path(c.deck)});
-        const spice::Netlist netlist = spice::build_netlist(deck);
-        spice::Circuit circuit;
-        ASSERT_TRUE(spice::elaborate(netlist, spice::ElabOptions(), circuit));
+        const spice::Design design({deck_path(c.deck)});
+        const spice::Circuit& circuit = design.circuit;
         spice::Instance at;
         const spice::Device* found = spice::CircuitIndex(circuit).find_device(c.resistor, at);
         ASSERT_NE(found, nullptr);

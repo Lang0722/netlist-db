@@ -19,7 +19,7 @@ The library has no call that sets a voltage. A deck of V lines does it, as a
 top file of its own, with no change to the design netlist:
 
 ```cpp
-Deck deck = parse_deck({"design.sp", "supplies.sp"});
+const Design design({"design.sp", "supplies.sp"});
 ```
 
 The text can also come from memory, with no file on disk:
@@ -31,7 +31,7 @@ options.supply = [&](const std::string& path, SuppliedText& supplied) {
     supplied.text = decode_text("* supplies\nvvdd vdd 0 1.2\nvvss vss 0 0\nvreg Xb.vreg 0 0.9\n");
     return true;
 };
-Deck deck = parse_deck({"design.sp", "supplies"}, options);
+const Design design({"design.sp", "supplies"}, options);
 ```
 
 A source can drive a net of the top level, a `.global` net, and a net inside an
@@ -97,12 +97,11 @@ What it showed:
 
 ## Recommended order
 
-1. One object that owns the deck, the netlist and the circuit. With the pins on
-   a node and the look-up of a node by its name (`circuit_index.h`), it is the
-   layer that the propagation and the rules go on top of. A rule that depends
-   only on the contents of a cell runs once for each cell, and the voltages of a
-   net need the instances.
-2. The devices that a rule cannot read yet: an X line with no definition, and
-   the nodes of a line of another letter (`docs/KNOWN_ISSUES.md`, "The
-   circuit").
+1. The propagation, on a `Design` (`include/spice/design.h`) and its
+   `CircuitIndex`: the pins on a node, and a node by its name. A rule that
+   depends only on the contents of a cell runs once for each cell, and the
+   voltages of a net need the instances.
+2. The devices that a rule cannot read yet: the nodes of a line of another
+   letter, such as `J` or `T` (`docs/KNOWN_ISSUES.md`, "The circuit"). An X line
+   with no definition is a device with its nodes.
 3. The rules, with the ratings of the models as their input.

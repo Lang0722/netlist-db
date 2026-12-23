@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "spice/circuit_index.h"
+#include "spice/design.h"
 #include "test_kit.h"
 #include "text/chars.h"
 
@@ -22,18 +23,11 @@ namespace {
 
 using Names = std::vector<std::string>;
 
-Circuit made_of(const Netlist& netlist, const ElabOptions& options) {
-    Circuit circuit;
-    EXPECT_TRUE(elaborate(netlist, options, circuit));
-    return circuit;
-}
-
-// A netlist with its circuit and the index of it
-struct Indexed : test_kit::Built {
+// A design with the index of its circuit
+struct Indexed : Design {
     explicit Indexed(const std::string& path, const ElabOptions& options = ElabOptions())
-        : test_kit::Built(path), circuit(made_of(netlist, options)), index(circuit) {}
+        : Design({path}, ParseOptions(), options), index(circuit) {}
 
-    const Circuit circuit;
     const CircuitIndex index;
 
     // What a name finds, as its lines write it; `-` for nothing

@@ -98,9 +98,6 @@ What a rule checker or a simulator needs and does not have yet
   makes first.
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (README, "Limits"). The circuit joins them.
-- **`Circuit` holds views of the `Deck` and the `Netlist`**, which must outlive
-  it and must not move. The query `Session` owns the three together
-  (`Session::circuit`), but no public header has such an owner.
 - **Python has no circuit**: the module gives the JSON queries only.
 
 ## DSPF files
@@ -138,5 +135,3 @@ parasitic line. The first four items come from this.
   on a `v*.*.*` tag: the name of the upstream project.
 - **No `.clang-format`, no `clang-tidy` and no sanitizer job in CI.** The
   commands of the sanitizer builds are in `docs/ARCHITECTURE.md`, "Tests".
-- **No `install()` for the library and its headers.** Another project uses the
-  target `spice` through `add_subdirectory`.

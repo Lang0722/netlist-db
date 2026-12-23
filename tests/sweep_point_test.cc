@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -34,20 +35,19 @@ bool is_undefined(const string& text, const string& expr) {
 }
 
 // The circuit of `text`, at the point `points[k]` of each loop of its first analysis line
-struct AtPoint : test_kit::Built {
+struct AtPoint {
     AtPoint(const string& text, const std::vector<Count>& points, bool share = true)
-        : AtPoint(test_kit::build(text), points, share) {}
-    AtPoint(std::unique_ptr<test_kit::Built> built, const std::vector<Count>& points, bool share)
-        : test_kit::Built(std::move(*built)) {
+        : built(build(text)) {
         ElabOptions options;
         options.share_cells = share;
-        elaborate(netlist, options, circuit);
+        elaborate(built->netlist, options, circuit);
         for (std::size_t k = points.size(); k-- > 0;) {
             circuit.analyses.front().loops[k].set(points[k], options.point);
-            elaborate(netlist, options, circuit);
+            elaborate(built->netlist, options, circuit);
         }
     }
 
+    const std::unique_ptr<test_kit::Built> built;
     Circuit circuit;
 
     // `x1.r1=2000 r2=5`: each resistor

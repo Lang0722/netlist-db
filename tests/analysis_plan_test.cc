@@ -8,9 +8,8 @@
 #include <utility>
 #include <vector>
 
-#include "spice/circuit.h"
+#include "spice/design.h"
 #include "temp_folder.h"
-#include "test_kit.h"
 
 using namespace spice;
 
@@ -18,20 +17,12 @@ namespace {
 
 using std::string;
 
-struct Built : test_kit::Built {
-    explicit Built(const string& path) : test_kit::Built(path) {
-        elaborate(netlist, ElabOptions(), circuit);
-    }
-    Circuit circuit;
-};
-
 // The circuit of `text`: a source `v1`, one in the instance `x1`, and the parameters `k` and `n`
-Built build(const string& text) {
+Design build(const string& text) {
     TempFolder folder;
-    return Built(folder.write("deck.sp", "* test\n.param k=1 n=3\nv1 a 0 1\nr1 a 0 1\n"
-                                         ".subckt s p\nI2 p 0 1\n.ends\nX1 a s\n" +
-                                             text + "\n")
-                     .string());
+    const string deck = "* test\n.param k=1 n=3\nv1 a 0 1\nr1 a 0 1\n"
+                        ".subckt s p\nI2 p 0 1\n.ends\nX1 a s\n" + text + "\n";
+    return Design({folder.write("deck.sp", deck).string()});
 }
 
 string number(double x) {
@@ -67,9 +58,9 @@ string shown(const Loop& loop) {
 }
 
 // The analyses of the first run, one after the other
-std::vector<string> plans(const Built& built) {
+std::vector<string> plans(const Design& design) {
     std::vector<string> out;
-    for (const AnalysisPlan& plan : built.circuit.analyses) {
+    for (const AnalysisPlan& plan : design.circuit.analyses) {
         string text((*plan.line).text((*plan.line)->name));
         for (const Loop& loop : plan.loops) {
             text += (&loop == plan.loops.data() ? " " : " | ") + shown(loop);
@@ -86,9 +77,9 @@ std::vector<string> plans(const Built& built) {
 }
 
 // `error` or `warning` and the message of each problem of the circuit
-std::vector<string> problems(const Built& built) {
+std::vector<string> problems(const Design& design) {
     std::vector<string> out;
-    for (const ElabProblem& p : built.circuit.problems) {
+    for (const ElabProblem& p : design.circuit.problems) {
         out.push_back((p.is_error ? "error: " : "warning: ") + p.message);
     }
     return out;
@@ -100,9 +91,9 @@ using Cases = std::vector<std::pair<string, string>>; // a line, and what it run
 void check(const Cases& cases) {
     for (const auto& [line, want] : cases) {
         SCOPED_TRACE(line);
-        const Built built = build(line);
-        EXPECT_EQ(plans(built), std::vector<string>{want});
-        EXPECT_EQ(problems(built), std::vector<string>());
+        const Design design = build(line);
+        EXPECT_EQ(plans(design), std::vector<string>{want});
+        EXPECT_EQ(problems(design), std::vector<string>());
     }
 }
 
@@ -110,9 +101,9 @@ void check(const Cases& cases) {
 void check_problem(const Cases& cases, std::size_t analyses) {
     for (const auto& [line, want] : cases) {
         SCOPED_TRACE(line);
-        const Built built = build(line);
-        EXPECT_EQ(plans(built).size(), analyses);
-        const std::vector<string> found = problems(built);
+        const Design design = build(line);
+        EXPECT_EQ(plans(design).size(), analyses);
+        const std::vector<string> found = problems(design);
         ASSERT_EQ(found.size(), 1u);
         EXPECT_EQ(found[0].substr(0, want.size()), want);
     }
@@ -160,8 +151,8 @@ TEST(AnalysisPlan, PointsOfASweep) {
         {".ac poi 2 1k 5", "ac frequency: 1000 5"},
     });
     // A decade is met with no rounding
-    const Built built = build(".dc v1 dec 10 1 1000"); // dc_dec_exact
-    const Loop& loop = built.circuit.analyses.at(0).loops.at(0);
+    const Design design = build(".dc v1 dec 10 1 1000"); // dc_dec_exact
+    const Loop& loop = design.circuit.analyses.at(0).loops.at(0);
     ASSERT_EQ(loop.points, 31u);
     EXPECT_EQ(loop.value(20), 100.0);
     EXPECT_EQ(loop.value(30), 1000.0);
@@ -355,32 +346,37 @@ TEST(AnalysisPlan, ANameThatNothingHas) {
 TEST(AnalysisPlan, OfTheWholeDeck) {
     // op_time, temp_two, temp_two_lines, temp_same_twice, op_two_lines
     // op_order, op_same, op_negative
-    Built built = build(".temp 75 'n*10'\n.temp 75 50\n.op 2n -1n 1n 2n\n.tran 1n 3n\n"
-                        ".tran 2n 6n");
-    EXPECT_EQ(built.circuit.temperatures, (std::vector<double>{75, 30, 50}));
-    EXPECT_EQ(built.circuit.temperature, 75.0);
-    EXPECT_EQ(plans(built), (std::vector<string>{"op 1e-09 2e-09", "tran 1e-09..3e-09",
-                                                 "tran 2e-09..6e-09"}));
-    built = build(".op 1n\n.op 2n");
-    EXPECT_EQ(plans(built), std::vector<string>{"op 1e-09"});
-    EXPECT_EQ(problems(built), std::vector<string>{"warning: `.op 2n`: HSPICE uses the first "
-                                                   "`.op` line, and ignores this one"});
-    // The lines of the branch that is taken count, in their places. Those of an `.alter` run
-    // are of that run.
-    built = build(".op\n.if (n==3)\n.dc v1 1 1 1\n.else\n.dc v1 2 2 1\n.endif\n.ac lin 1 1 1\n"
-                  ".alter\n.tran 1n 1n");
-    EXPECT_EQ(plans(built),
-              (std::vector<string>{"op", "dc source v1: 1", "ac frequency: 1"}));
+    const Design design = build(".temp 75 'n*10'\n.temp 75 50\n.op 2n -1n 1n 2n\n.tran 1n 3n\n"
+                                ".tran 2n 6n");
+    EXPECT_EQ(design.circuit.temperatures, (std::vector<double>{75, 30, 50}));
+    EXPECT_EQ(design.circuit.temperature, 75.0);
+    EXPECT_EQ(plans(design), (std::vector<string>{"op 1e-09 2e-09", "tran 1e-09..3e-09",
+                                                  "tran 2e-09..6e-09"}));
+}
+
+TEST(AnalysisPlan, OnlyTheFirstOpLineCounts) {
+    const Design design = build(".op 1n\n.op 2n");
+    EXPECT_EQ(plans(design), std::vector<string>{"op 1e-09"});
+    EXPECT_EQ(problems(design), std::vector<string>{"warning: `.op 2n`: HSPICE uses the first "
+                                                    "`.op` line, and ignores this one"});
+}
+
+// The lines of the branch that is taken count, in their places. Those of an `.alter` run
+// are of that run.
+TEST(AnalysisPlan, OfTheBranchThatIsTaken) {
+    const Design design = build(".op\n.if (n==3)\n.dc v1 1 1 1\n.else\n.dc v1 2 2 1\n.endif\n"
+                                ".ac lin 1 1 1\n.alter\n.tran 1n 1n");
+    EXPECT_EQ(plans(design), (std::vector<string>{"op", "dc source v1: 1", "ac frequency: 1"}));
     // Without a `.temp` line: the temperature of the circuit
-    EXPECT_EQ(built.circuit.temperatures, std::vector<double>{25});
+    EXPECT_EQ(design.circuit.temperatures, std::vector<double>{25});
 }
 
 // A sweep of many points takes no memory, and a count can pass any number
 TEST(AnalysisPlan, ManyPoints) {
-    const Built built = build(".dc v1 0 1 1e-12\n.dc v1 0 1 1e-300\n.dc v1 dec 1e30 1 10");
-    ASSERT_EQ(built.circuit.analyses.size(), 3u);
-    const Loop& loop = built.circuit.analyses[0].loops[0];
+    const Design design = build(".dc v1 0 1 1e-12\n.dc v1 0 1 1e-300\n.dc v1 dec 1e30 1 10");
+    ASSERT_EQ(design.circuit.analyses.size(), 3u);
+    const Loop& loop = design.circuit.analyses[0].loops[0];
     EXPECT_EQ(loop.points, 1'000'000'000'001u);
     EXPECT_EQ(number(loop.value(500'000'000'000)), "0.5");
-    EXPECT_EQ(built.circuit.analyses[1].loops[0].points, kCountOverflow);
+    EXPECT_EQ(design.circuit.analyses[1].loops[0].points, kCountOverflow);
 }

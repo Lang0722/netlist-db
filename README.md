@@ -4,11 +4,16 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![codecov](https://codecov.io/github/zao111222333/netlist-db/graph/badge.svg)](https://codecov.io/github/zao111222333/netlist-db)
 
-A SPICE (HSPICE) front end: a parallel parser, HSPICE's rules for
-parameters and model selection, the circuit of a netlist, and a query
-engine for decks too large to read. The engine is C++17 and uses no
-third-party library (its tests use GoogleTest, vendored). A Python module, an MCP server and a
-language server are built on it.
+A front end for SPICE netlists in the language of HSPICE. It reads a deck as
+designers have it, also without its PDK, and gives every tool one model of it:
+the parse tree, the parameters, the model of each device, and the circuit. A
+simulator or a rule checker starts from the circuit. A query engine answers
+questions about decks that are too large to read. HSPICE is the reference:
+what it computes is the value here, and what it rejects is an error here.
+
+The engine is C++17 and uses no third-party library (its tests use GoogleTest,
+vendored). A Python module, an MCP server and a language server are built on
+it.
 
 | Folder | What it holds |
 |---|---|
@@ -57,18 +62,13 @@ language server `build/netlist-lsp` and the tests.
 #include <cstdio>
 #include <string>
 
-#include "spice/circuit.h"
-#include "spice/netlist.h"
-#include "spice/parser.h"
+#include "spice/design.h"
 
 int main(int argc, char** argv) {
-    // the files, read in parallel with their includes; then one netlist
-    spice::Deck deck = spice::parse_deck({argv[1]});
-    spice::Netlist netlist = spice::build_netlist(deck);
-
-    // its circuit: each different cell once, with nodes, values and model cards
-    spice::Circuit circuit;
-    spice::elaborate(netlist, spice::ElabOptions(), circuit);
+    // the files, read in parallel with their includes, and their circuit: each
+    // different cell once, with its nodes, values and model cards
+    const spice::Design design({argv[1]});
+    const spice::Circuit& circuit = design.circuit;
 
     // every MOSFET of the flat circuit, with the model that HSPICE would choose
     circuit.for_each_instance([&](const spice::Instance& x) {
@@ -89,10 +89,20 @@ int main(int argc, char** argv) {
 g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
 ```
 
-The public headers are in `include/spice/`: `parser.h` (a deck),
-`netlist.h` (one netlist of it), `eval.h` (parameters), `circuit.h` (the
-circuit), `circuit_index.h` (a node or a device by its name, and what is on a
-node), and `query.h`, the C header of the query engine.
+Another CMake project takes the library from an installation (`cmake --install
+build --prefix DIR`), or with `add_subdirectory`, which builds neither the
+tools nor the tests:
+
+``` cmake
+find_package(spice_frontend REQUIRED)
+target_link_libraries(my_tool PRIVATE spice::spice)
+```
+
+The public headers are in `include/spice/`: `design.h` (all the stages
+together), `parser.h` (a deck), `netlist.h` (one netlist of it), `eval.h`
+(parameters), `circuit.h` (the circuit), `circuit_index.h` (a node or a device
+by its name, and what is on a node), and `query.h`, the C header of the query
+engine.
 
 ## The tools
 

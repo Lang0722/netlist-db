@@ -8,9 +8,8 @@
 #include <utility>
 #include <vector>
 
-#include "spice/circuit.h"
+#include "spice/design.h"
 #include "temp_folder.h"
-#include "test_kit.h"
 
 using namespace spice;
 
@@ -18,16 +17,9 @@ namespace {
 
 using std::string;
 
-struct Built : test_kit::Built {
-    explicit Built(const string& path) : test_kit::Built(path) {
-        elaborate(netlist, ElabOptions(), circuit);
-    }
-    Circuit circuit;
-};
-
-Built build(const string& text) {
+Design build(const string& text) {
     TempFolder folder;
-    return Built(folder.write("deck.sp", "* test\n" + text + "\n").string());
+    return Design({folder.write("deck.sp", "* test\n" + text + "\n").string()});
 }
 
 // The nodes `a`, `b` and `x1.n`, the elements `v1`, `r1`, `X1.m1`, ..., the parameters `k` and
@@ -90,10 +82,10 @@ using Cases = std::vector<std::pair<string, string>>; // lines, and what is expe
 void check(const Cases& cases) {
     for (const auto& [lines, want] : cases) {
         SCOPED_TRACE(lines);
-        const Built built = build(kCircuit + string(".tran 1n 20n\n") + lines);
-        const string found = outputs(built.circuit);
-        EXPECT_EQ(found.empty() ? measures(built.circuit) : found, want);
-        EXPECT_EQ(problems(built.circuit), "");
+        const Design design = build(kCircuit + string(".tran 1n 20n\n") + lines);
+        const string found = outputs(design.circuit);
+        EXPECT_EQ(found.empty() ? measures(design.circuit) : found, want);
+        EXPECT_EQ(problems(design.circuit), "");
     }
 }
 
@@ -106,10 +98,10 @@ struct Problem {
 void check_problem(const std::vector<Problem>& cases) {
     for (const Problem& c : cases) {
         SCOPED_TRACE(c.lines);
-        const Built built = build(kCircuit + string(".tran 1n 20n\n") + c.lines);
-        const string found = outputs(built.circuit);
-        EXPECT_EQ(found.empty() ? measures(built.circuit) : found, c.want);
-        const string all = problems(built.circuit);
+        const Design design = build(kCircuit + string(".tran 1n 20n\n") + c.lines);
+        const string found = outputs(design.circuit);
+        EXPECT_EQ(found.empty() ? measures(design.circuit) : found, c.want);
+        const string all = problems(design.circuit);
         EXPECT_EQ(all.substr(0, c.message.size()), c.message);
         EXPECT_EQ(all.find('\n'), string::npos) << all;
     }
@@ -136,16 +128,16 @@ TEST(OutputPlan, TheAnalysisOfALine) {
              {tran + ".meas dc_cont m when v(a)=1", "dc* m: when v(a) val=1"},
          }) {
         SCOPED_TRACE(lines);
-        const Built built = build(kCircuit + lines);
-        const string found = outputs(built.circuit);
-        EXPECT_EQ(found.empty() ? measures(built.circuit) : found, want);
-        EXPECT_EQ(problems(built.circuit), "");
+        const Design design = build(kCircuit + lines);
+        const string found = outputs(design.circuit);
+        EXPECT_EQ(found.empty() ? measures(design.circuit) : found, want);
+        EXPECT_EQ(problems(design.circuit), "");
     }
     // `out_no_analysis`
     for (const char* line : {".print v(a)", ".meas m max v(a)"}) {
-        const Built built = build(kCircuit + string(line) + "\n" + dc);
-        EXPECT_EQ(outputs(built.circuit) + measures(built.circuit), "");
-        EXPECT_EQ(problems(built.circuit), "warning: `" + string(line) +
+        const Design design = build(kCircuit + string(line) + "\n" + dc);
+        EXPECT_EQ(outputs(design.circuit) + measures(design.circuit), "");
+        EXPECT_EQ(problems(design.circuit), "warning: `" + string(line) +
                                                "`: no `.dc`, `.ac` or `.tran` line is before it: "
                                                "HSPICE ignores the line");
     }
@@ -217,10 +209,10 @@ TEST(OutputPlan, NamesThatHspiceDoesNotFind) {
 }
 
 TEST(OutputPlan, AnUnknownNameIsOneProblem) {
-    const Built built = build(string(kCircuit) + ".tran 1n 9n\n.print v(nosuch) v(NOSUCH)\n"
+    const Design design = build(string(kCircuit) + ".tran 1n 9n\n.print v(nosuch) v(NOSUCH)\n"
                                                  ".meas m max v(Nosuch)\n.meas n min v(nosuch)\n"
                                                  ".print v(a) v(other)\n.meas o min v(other)");
-    EXPECT_EQ(problems(built.circuit),
+    EXPECT_EQ(problems(design.circuit),
               "warning: `.print v(nosuch) v(NOSUCH)`: the circuit has no node `nosuch`: HSPICE "
               "leaves the output out; 2 more lines name it\n"
               "warning: `.print v(a) v(other)`: the circuit has no node `other`: HSPICE leaves the "
@@ -229,9 +221,10 @@ TEST(OutputPlan, AnUnknownNameIsOneProblem) {
 
 // An X line that makes no instance is an error of its own.
 TEST(OutputPlan, NamesInAnInstanceThatIsNotMade) {
-    const Built built = build("r1 a 0 1k\nx1 a nosuch\n.tran 1n 2n\n.print v(x1.n) i(x1.r1) v(a)");
-    EXPECT_EQ(outputs(built.circuit), "tran: v(x1.n) i(x1.r1) v(a)");
-    EXPECT_EQ(built.circuit.problems.size(), 1u);
+    const Design design = build("r1 a 0 1k\nx1 a nosuch\n.tran 1n 2n\n"
+                                ".print v(x1.n) i(x1.r1) v(a)");
+    EXPECT_EQ(outputs(design.circuit), "tran: v(x1.n) i(x1.r1) v(a)");
+    EXPECT_EQ(design.circuit.problems.size(), 1u);
 }
 
 TEST(OutputPlan, Expressions) {
@@ -344,11 +337,11 @@ TEST(MeasurePlan, ResultsOfOtherMeasures) {
 // HSPICE reads a line of a body in each instance (`out_in_a_body`), which the
 // circuit does not have.
 TEST(OutputPlan, LinesInABody) {
-    const Built built = build("r1 a 0 1k\nx1 a s\n.subckt s p\nr1 p 0 1\n.print v(p)\n"
+    const Design design = build("r1 a 0 1k\nx1 a s\n.subckt s p\nr1 p 0 1\n.print v(p)\n"
                               ".meas m max v(p)\n.ends\n.tran 1n 2n\n.print v(a)");
-    EXPECT_EQ(outputs(built.circuit), "tran: v(a)");
-    EXPECT_EQ(measures(built.circuit), "");
-    EXPECT_EQ(problems(built.circuit),
+    EXPECT_EQ(outputs(design.circuit), "tran: v(a)");
+    EXPECT_EQ(measures(design.circuit), "");
+    EXPECT_EQ(problems(design.circuit),
               "warning: `.print v(p)`: in the body of a subckt, HSPICE reads the line in each "
               "instance: it is not read here\n"
               "warning: `.meas m max v(p)`: in the body of a subckt, HSPICE reads the line in each "

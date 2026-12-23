@@ -25,11 +25,33 @@ endif()
 # (run cmake again).
 file(GLOB_RECURSE SPICE_SOURCES CONFIGURE_DEPENDS src/*.cc)
 add_library(spice STATIC ${SPICE_SOURCES})
-target_include_directories(spice PUBLIC include PRIVATE src)
+add_library(spice::spice ALIAS spice)
+target_include_directories(spice PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+                                        $<INSTALL_INTERFACE:include>
+                                 PRIVATE src)
+target_compile_features(spice PUBLIC cxx_std_17)
 target_link_libraries(spice PUBLIC Threads::Threads)
 target_compile_options(spice PRIVATE ${SPICE_LIBRARY_WARNINGS})
 # (the language server gives it to the editor)
 target_compile_definitions(spice PRIVATE SPICE_VERSION="${PROJECT_VERSION}")
+
+# Another project uses the target `spice::spice`, in one of two ways: after
+# `cmake --install build --prefix DIR` with `find_package(spice_frontend)`, or
+# with `add_subdirectory`, which makes the library alone.
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(spice_frontend-config-version.cmake
+                                 COMPATIBILITY SameMinorVersion)
+set(SPICE_PACKAGE lib/cmake/spice_frontend)
+install(TARGETS spice EXPORT spice_frontend ARCHIVE DESTINATION lib)
+install(DIRECTORY include/spice DESTINATION include)
+install(EXPORT spice_frontend NAMESPACE spice:: DESTINATION ${SPICE_PACKAGE}
+        FILE spice_frontend-targets.cmake)
+install(FILES cmake/spice_frontend-config.cmake
+              ${CMAKE_CURRENT_BINARY_DIR}/spice_frontend-config-version.cmake
+        DESTINATION ${SPICE_PACKAGE})
+if(NOT CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  return()
+endif()
 
 # The tools
 set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab spice_query)

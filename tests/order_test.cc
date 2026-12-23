@@ -14,20 +14,15 @@
 #include <vector>
 
 #include "hier/order.h"
-#include "spice/circuit.h"
+#include "spice/design.h"
 #include "test_kit.h"
 
 using namespace spice;
 
 namespace {
 
-// A netlist with its circuit, which points into it
-struct Built : test_kit::Built {
-    explicit Built(const std::string& path) : test_kit::Built(path) {
-        elaborate(netlist, ElabOptions(), circuit);
-    }
-
-    Circuit circuit;
+struct Built : Design {
+    explicit Built(const std::string& path) : Design({path}) {}
 
     // The value of the resistor at `path`; NAN without one
     double r(const std::string& path) const {

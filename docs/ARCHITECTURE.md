@@ -86,25 +86,25 @@ One parser reads a deck, and every stage below it uses the tree:
 ## The engine
 
 ```cpp
-#include "spice/circuit.h"
 #include "spice/circuit_index.h"
+#include "spice/design.h"
 #include "spice/levels.h"
-#include "spice/parser.h"
 
-spice::Deck deck = spice::parse_deck({"top.sp"});           // 1. the parse tree
-spice::Netlist netlist = spice::build_netlist(deck);        // 2. one netlist, includes followed
-spice::TopLevel top = spice::top_level(netlist);            // 3. the parameters of the top level
+const spice::Design design({"top.sp"});                     // 1. the parse tree (`deck`), one
+                                                            //    netlist with the includes in
+                                                            //    their places (`netlist`), and
+                                                            //    the circuit (`circuit`)
+spice::TopLevel top = spice::top_level(design.netlist);     // 2. the parameters of the top level
 spice::EvalResult w = top.scope.get("w");                   //    w.ok, w.value or w.error
-spice::Circuit circuit;                                     // 4. the circuit: each different
-spice::elaborate(netlist, spice::ElabOptions(), circuit);   //    cell once, model cards
-circuit.for_each_instance([&](const spice::Instance& x) {   // 5. its devices, one by one
+const spice::Circuit& circuit = design.circuit;             // 3. the circuit: each different
+circuit.for_each_instance([&](const spice::Instance& x) {   //    cell once; its devices, one by one
     for (const spice::MosfetDevice& m : x.cell->mosfets) {
         x.full_name(m.name());                              //    `X1.X2.M1`
         circuit.node(x, m.nodes[spice::kGate]);             //    the number of its gate node
         circuit.models[m.model];                            //    the model that HSPICE chooses
     }
 });
-spice::CircuitIndex index(circuit);                         // 6. names, and what is on a node
+spice::CircuitIndex index(circuit);                         // 4. names, and what is on a node
 spice::FlatNode out = 0;
 if (index.find_node("x1.x2.out", out)) {
     index.for_each_pin(out, [&](const spice::Instance& x, const spice::Device& d, std::size_t pin) {
@@ -112,6 +112,10 @@ if (index.find_node("x1.x2.out", out)) {
     });
 }
 ```
+
+Each stage is a call of its own for who needs it alone: `parse_deck`,
+`build_netlist`, `elaborate` (one netlist can have many circuits, one for each
+point of a sweep).
 
 Nothing fails as a whole. A statement that does not read, or a file that
 cannot be opened, becomes a `Diagnostic`; a parameter that cannot be
@@ -133,7 +137,7 @@ it in this table (`tests/layers.py` checks this).
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
+| `include/spice/` | The public API: `design.h` (all the stages with one owner), then one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |

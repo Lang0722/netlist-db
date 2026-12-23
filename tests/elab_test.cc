@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
-#include "spice/circuit.h"
 #include "spice/circuit_index.h"
+#include "spice/design.h"
 #include "test_kit.h"
 #include "text/number_text.h"
 
@@ -27,13 +27,9 @@ struct Placed {
     const T* device = nullptr;
 };
 
-// A netlist with its circuit, which points into it
-struct Built : test_kit::Built {
-    explicit Built(const std::string& path, ElabOptions options = ElabOptions())
-        : test_kit::Built(path), found(elaborate(netlist, options, circuit)) {}
-
-    Circuit circuit;
-    bool found; // what `elaborate` returned
+struct Built : Design {
+    explicit Built(const std::string& path, const ElabOptions& options = ElabOptions())
+        : Design({path}, ParseOptions(), options) {}
 
     // The device of the path `path` in the lists `list`
     template <class T>
@@ -103,7 +99,7 @@ TEST(Elaborate, OneLevel) {
                    "C1 A 0 1p\n"
                    "V1 a GROUND 1.8\n");
     const Circuit& c = b->circuit;
-    EXPECT_TRUE(b->found);
+    EXPECT_TRUE(b->has_circuit);
     EXPECT_EQ(c.errors, 0u);
     EXPECT_EQ(c.warnings, 0u);
     EXPECT_EQ(c.instance_count(), 1u);
@@ -562,7 +558,7 @@ TEST(Elaborate, StartAtASubckt) {
     options.subckt = "DIV";
     auto b = build(text, options);
     const Circuit& c = b->circuit;
-    EXPECT_TRUE(b->found);
+    EXPECT_TRUE(b->has_circuit);
     EXPECT_EQ(c.errors, 0u);
     // only the lines of the subckt, with its default parameters; its
     // ports are nodes
@@ -573,7 +569,7 @@ TEST(Elaborate, StartAtASubckt) {
     EXPECT_EQ(b->root().resistors[0].value, 2000.0);
 
     options.subckt = "nosuch";
-    EXPECT_FALSE(build(text, options)->found);
+    EXPECT_FALSE(build(text, options)->has_circuit);
 }
 
 // Each line is in the circuit, also one with a problem.
