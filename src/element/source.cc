@@ -153,7 +153,7 @@ inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
 inline bool read_key_item(Cursor& c, KeyValue& kv) {
     Cursor at = c;
     if (!read_name(at, kv.key)) return false;
-    if (!read_equal(at, [&](Cursor& v) { return read_group_value(v, kv.value); })) return false;
+    if (!read_equal(at, [&](Cursor& v) { return read_assigned_value(v, kv.value); })) return false;
     c = at;
     return true;
 }

@@ -3,6 +3,7 @@
 //     R1 a b 1k 0.1 0.2          value, tc1, tc2
 //     R1 a b rmod 1k             model, then value
 //     R1 a b rmod r=1k tc1=0.1   the value as the `r=` parameter
+//     R1 a b 1k tc=0.1,0.2       tc1, tc2
 // Which word is the model depends on the cards that the line can use, so the words are kept
 // as written: src/elab/rcl_line.h gives them their places.
 #include <string_view>
@@ -55,8 +56,11 @@ bool read_rcl(Cursor& c, const RclForm& form, Passive& out, Failure& failure) {
         out.word = word;
         while (read_after_sep(c, read_word)) out.more_words.push_back(word);
     }
+    const auto read_tc = [&](Cursor& at) { return read_list(at, {"tc", 2}, out.params); };
     KeyValue kv;
-    while (read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) {
+    for (;;) {
+        if (read_after_sep(c, read_tc)) continue;
+        if (!read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) break;
         if (equals_ignore_case(text_at(c, kv.key), form.key)) {
             out.key = kv.value;
         } else {

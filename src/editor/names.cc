@@ -324,8 +324,10 @@ void Names::positional(std::uint32_t file, const std::vector<Value>& values, std
 // On an `X` line a key names a parameter of the subckt.
 void Names::keys(std::uint32_t file, Span element, const std::vector<KeyValue>& params,
                  std::uint32_t level) {
+    std::uint64_t last_key = 0; // the values of a list have one key
     for (const KeyValue& param : params) {
-        site(file, param.key, SiteKind::Key, level);
+        if (param.key.start != last_key) site(file, param.key, SiteKind::Key, level);
+        last_key = param.key.start;
         expr(file, param.value, level);
         value(file, param.value, level, false, element);
     }

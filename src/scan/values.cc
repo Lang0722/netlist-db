@@ -238,7 +238,7 @@ bool read_value(Cursor& c, Value& value, Group holds) {
     return true;
 }
 
-// `read_group_value` without the conditional values
+// `read_assigned_value` without the conditional values
 bool read_plain_group_value(Cursor& c, Value& value) {
     const Cursor start = c;
     if (!read_value(c, value, Group::Spaces)) return false;
@@ -316,7 +316,7 @@ bool read_conditional_value(Cursor& c, Value& value) {
     return true;
 }
 
-bool read_group_value(Cursor& c, Value& value) {
+bool read_assigned_value(Cursor& c, Value& value) {
     const Cursor start = c;
     Cursor at = start;
     Value v;
@@ -331,28 +331,6 @@ bool read_group_value(Cursor& c, Value& value) {
             take_expr(c, end, value);
             return true;
         }
-    }
-    c = at;
-    value = v;
-    return true;
-}
-
-bool read_assigned_value(Cursor& c, Value& value) {
-    const Cursor start = c;
-    Cursor at = start;
-    Value v;
-    if (!read_group_value(at, v)) return false;
-    if (v.is_number()) {
-        // `tc=0,0`: more numbers, each after a `,`
-        bool list = false;
-        for (;;) {
-            Cursor more = at;
-            double number = 0;
-            if (!more.eat(',') || !read_number(more, number)) break;
-            at = more;
-            list = true;
-        }
-        if (list) v = Value::expr(trimmed_span_between(start, at));
     }
     c = at;
     value = v;

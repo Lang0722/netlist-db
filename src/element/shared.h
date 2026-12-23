@@ -22,21 +22,31 @@ bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure);
 // `X1 a {b} inv` a word after the `{b}` can be a node or the name of the subckt.
 bool words_end(const Cursor& c, Failure& failure);
 
-// `read_ports_params` with a syntax error where the first node should stand
-bool read_words(Cursor& c, std::vector<Span>& words, std::vector<KeyValue>& params,
-                Failure& failure);
+// The words up to the first `key=`, or a syntax error with none
+bool read_words(Cursor& c, std::vector<Span>& words, Failure& failure);
 
-// The same for a line with only nodes and parameters: no nodes when `words_end`
-// fails
+// `read_ports_params` for a line with only nodes and parameters: no nodes when
+// `words_end` fails
 bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
                        Failure& failure);
 
 // A `=` comes next, after spaces or on a `+` line: the word before it is a key
 bool eq_follows(const Cursor& c);
 
-// Positional values and `key=value` parameters in any order, each after a
-// separator. Never fails: the lists can be empty.
-void read_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params);
+// A key whose value is a list of up to `count` values. Without a name: no key is one.
+struct ListKey {
+    std::string_view name;
+    std::size_t count = 0;
+};
+
+// Values, `key=value` parameters and `OFF`, which gives no value, in any order,
+// up to the end of the line. Never fails: `positional` and `params` can be empty.
+void read_args(Cursor& c, ListKey list, std::vector<Value>& positional,
+               std::vector<KeyValue>& params);
+
+// The key `list` and its values, one item of `params` for each, with the same key:
+// `ic=1,2`, `ic=1 2` and `ic=(1,2)` are the items `ic=1` and `ic=2`
+bool read_list(Cursor& c, ListKey list, std::vector<KeyValue>& params);
 
 // Sets the error of an R, C, L, V or I line with no value and no parameters
 // after its nodes: `R1 a b` (NoValue), or `R1 a b {x}` (BadValue, about the

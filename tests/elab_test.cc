@@ -1369,6 +1369,33 @@ TEST(Elaborate, TheSizeOfAMosfetWithoutAModel) {
 // `.option scale` multiplies the lengths of a line, and the areas by its square. An R and a C line
 // have sizes with a card only, and a diode with a card of level 3 (decks `scale_*` of
 // tests/hspice).
+// `name=value ` for each parameter
+std::string params_of(const Device& d) {
+    std::string all;
+    for (const Param& p : d.params) {
+        all += std::string(p.name) + "=" + plain_text(p.value) + " ";
+    }
+    return all;
+}
+
+// Decks `list_*` and `mix_off_after_key`
+TEST(Elaborate, AListOfValuesHasAName) {
+    auto b = build(".model n nmos\n.model q npn\n.model j njf\n.model d d\n"
+                   "R1 a 0 1 tc=1,2\nR2 a 0 1 tc=(1 '1+1') m=2\nR3 a 0 1 tc=5\nC1 a 0 1 ic=3\n"
+                   "M1 a b 0 0 n ic=1,2,3 l=1 w=1\nQ1 a b 0 q ic=1 2 off m=2\n"
+                   "J1 a b 0 j ic=1,2\nD1 a 0 d ic=1 off\n");
+    const Cell& top = b->root();
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_EQ(params_of(top.resistors.at(0)), "tc1=1 tc2=2 ");
+    EXPECT_EQ(params_of(top.resistors.at(1)), "tc1=1 tc2=2 m=2 ");
+    EXPECT_EQ(params_of(top.resistors.at(2)), "tc1=5 ");
+    EXPECT_EQ(params_of(top.capacitors.at(0)), "ic=3 ");
+    EXPECT_EQ(params_of(top.mosfets.at(0)), "vds=1 vgs=2 vbs=3 l=1 w=1 ");
+    EXPECT_EQ(params_of(top.bjts.at(0)), "vbe=1 vce=2 m=2 ");
+    EXPECT_EQ(params_of(top.jfets.at(0)), "vds=1 vgs=2 ");
+    EXPECT_EQ(params_of(top.diodes.at(0)), "ic=1 ");
+}
+
 TEST(Elaborate, TheScaleOption) {
     auto b = build(".option scale=0.5\n.model n nmos level=54\n.model d1 d level=1\n"
                    ".model d3 d level=3\n.model rs r rsh=1\n.model cs c cox=1\n.model q npn\n"
@@ -1379,12 +1406,7 @@ TEST(Elaborate, TheScaleOption) {
                    "L1 a 0 2\nQ1 c b e q area=4\nX1 a none w=2 l=4\n");
     const auto params = [&](const auto& list, const std::string& name) {
         std::string all;
-        for (const Device& d : list) {
-            if (d.name() != name) continue;
-            for (const Param& p : d.params) {
-                all += std::string(p.name) + "=" + plain_text(p.value) + " ";
-            }
-        }
+        for (const Device& d : list) all += d.name() == name ? params_of(d) : "";
         return all;
     };
     const Cell& top = b->root();

@@ -33,26 +33,23 @@ constexpr string_view kElement = "a MOSFET";
 // `(` and `)` only separate words here: `w=(2u + 3u)` is 2u. `l=(a>b)?1u:2u`
 // is one value, which the element line then rejects, as HSPICE does.
 bool read_mos_value(Cursor& c, Value& value) {
-    if (!c.starts_with('(')) return read_group_value(c, value);
+    if (!c.starts_with('(')) return read_assigned_value(c, value);
     if (read_conditional_value(c, value)) return true;
     Cursor at = c;
-    if (!read_mos_sep(at) || !read_group_value(at, value)) return false;
+    if (!read_mos_sep(at) || !read_assigned_value(at, value)) return false;
     c = at;
     return true;
 }
 
 bool is_ic(const Cursor& c, Span key) { return equals_ignore_case(text_at(c, key), "ic"); }
 
-// The value of `ic=` can be a list: `ic=1,2,3`
 bool read_mos_key_value(Cursor& c, KeyValue& kv) {
     Cursor at = c;
     KeyValue item;
     if (!read_name(at, item.key)) return false;
-    bool ic = is_ic(c, item.key);
-    bool has_value = read_equal(at, [&](Cursor& value) {
-        return ic ? read_assigned_value(value, item.value) : read_mos_value(value, item.value);
-    });
-    if (!has_value) return false;
+    if (!read_equal(at, [&](Cursor& value) { return read_mos_value(value, item.value); })) {
+        return false;
+    }
     kv = item;
     c = at;
     return true;
@@ -70,7 +67,7 @@ bool read_mos_word(Cursor& c, Value& word) {
 // The values and parameters after the first parameter, each at its place
 void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params) {
     std::size_t place = positional.size();
-    bool after_ic = false; // the values after `ic=` belong to it
+    bool after_ic = false; // the values after `ic=` belong to it: `ic=1,2,3`
     Cursor end = c;
     Cursor at = c;
     read_mos_sep(at); // optional before the first item
@@ -85,7 +82,11 @@ void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyV
             ++place;
         } else if (!read_mos_word(at, word)) {
             break;
-        } else if (!after_ic) {
+        } else if (after_ic) {
+            if (!gives_no_value(text_at(c, word.text()))) {
+                params.push_back(KeyValue{params.back().key, word});
+            }
+        } else {
             // The places parameters took hold an empty value
             positional.resize(place, Value::expr(span_at(item_start, 0)));
             positional.push_back(word);

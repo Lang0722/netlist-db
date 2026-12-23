@@ -577,6 +577,7 @@ ind_value_model/deck.sp c38ceec6 6a2d87e6 eddec039 ec5cf9fa be48d3f6
 inherit/deck.sp 0bf8e494 9925d1e3 eddec039 103e9c1e 47ecc8c4
 inherit_local/deck.sp 205c4679 38fa3df3 eddec039 7f650bf7 e9b12f14
 jfet_five_nodes/deck.sp 9fdf246d 70811d4f dcbfb60b a407a530 e55751d8
+jfet_forms/deck.sp c07c1265 6a2d87e6 eddec039 0c83d494 8b8e443b
 jfet_nmos_card/deck.sp 22c273f3 6a2d87e6 dcbfb60b e4dcc7a2 39aaeef8
 jfet_no_card/deck.sp ea16a7f3 6a2d87e6 dcbfb60b dd4860c4 22e14eb1
 jfet_scale/deck.sp fb496249 6a2d87e6 eddec039 b76b072b 7b0de213
@@ -623,6 +624,14 @@ lib_twice_param_only/deck.sp efb325cc 33387d70 eddec039 310f19ea 897c0475
 lib_two_sections/deck.sp 7cb4a5a9 5fd7f0c4 eddec039 274d86c5 14dde25c
 lib_two_sections_case/deck.sp b1bcaa41 5fd7f0c4 eddec039 274d86c5 d12375cb
 lib_two_sections_later/deck.sp a470ca15 5fd7f0c4 eddec039 274d86c5 049285b8
+list_ic_j/deck.sp 3fa30a38 6a2d87e6 eddec039 a1b1411b 8e746cea
+list_ic_m/deck.sp a7ce631a 6a2d87e6 5b6949e7 305294c3 f4c4a44a
+list_ic_m_four/deck.sp 10269264 6a2d87e6 8a6a0045 4594793e c7d75e3b
+list_ic_q/deck.sp 4b6b2fb1 6a2d87e6 eddec039 73cc38be 9f5090bc
+list_parens/deck.sp 35ebd4dd 9424cc1b eddec039 7415c15d 5eee4896
+list_tc_c_l/deck.sp a196151d 9424cc1b eddec039 c58ee439 805719ea
+list_tc_e/deck.sp 98f2e999 bf4d5462 dcbfb60b 338c2678 c6ad13ac
+list_tc_r/deck.sp a8def1d9 9424cc1b eddec039 f3474d84 86acea08
 long_defs_mult/deck.sp b294fc08 6a2d87e6 eddec039 51eacf16 00c9d462
 long_names/deck.sp feb1c6d2 6a2d87e6 eddec039 2b8c094e 307b9816
 m_expr_zero/deck.sp f9a6b4f9 8410ea57 dcbfb60b ea07eb00 25c1bab0
@@ -664,6 +673,7 @@ meas_unknown_word/deck.sp fa36873c 70811d4f dcbfb60b 94fdc4ad 41045656
 meas_when_find/deck.sp f00162d0 70811d4f dcbfb60b 94fdc4ad 5c08a831
 meas_when_no_value_rise/deck.sp 6e9d770d 70811d4f dcbfb60b 94fdc4ad 5db6fe33
 minus_minus/deck.sp b642a133 6a2d87e6 dcbfb60b d73e2042 afda0c5c
+mix_off_after_key/deck.sp 2f379eb0 6a2d87e6 eddec039 72551989 74b28ade
 monte_firstrun_fraction/deck.sp a55cbf18 dd59856f eddec039 51d28144 e1312e2a
 monte_firstrun_negative/deck.sp 37a1d07d dd59856f eddec039 b6e3e412 54254cb4
 monte_firstrun_undefined/deck.sp 4775d46c dd59856f dcbfb60b 759aff1b 620f34a1

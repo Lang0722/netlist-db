@@ -19,20 +19,53 @@ void add(ElementValues& out, string_view name, const SourceFile& file, const Val
     out.values.push_back(ElementValue{name, value_ref(file, value), value.text(), form});
 }
 
+// The names of the values of a key that takes a list, in their order (decks `list_*`)
+std::vector<string_view> list_names(RecordKind kind, string_view key) {
+    switch (kind) {
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Inductor:
+        if (equals_ignore_case(key, "tc")) return {"tc1", "tc2"};
+        break;
+    case RecordKind::Mosfet:
+        if (equals_ignore_case(key, "ic")) return {"vds", "vgs", "vbs"};
+        break;
+    case RecordKind::Bjt:
+        if (equals_ignore_case(key, "ic")) return {"vbe", "vce"};
+        break;
+    case RecordKind::Jfet:
+        if (equals_ignore_case(key, "ic")) return {"vds", "vgs"};
+        break;
+    default: break;
+    }
+    return {};
+}
+
+// (HSPICE ignores a fourth `ic` of an M line: deck `list_ic_m_four`.)
 void add_keys(const ElementLine& line, const std::vector<KeyValue>& params, ElementValues& out) {
-    for (const KeyValue& kv : params) add(out, line.text(kv.key), *line.file, kv.value, Form::Key);
+    for (std::size_t k = 0; k < params.size();) {
+        const Span key = params[k].key;
+        const std::vector<string_view> names = list_names(line.kind(), line.text(key));
+        // (the values of one list have one key)
+        for (std::size_t at = 0; k < params.size() && params[k].key.start == key.start; ++k, ++at) {
+            if (names.empty() || at < names.size()) {
+                add(out, names.empty() ? line.text(key) : names[at], *line.file, params[k].value,
+                    Form::Key);
+            }
+        }
+    }
 }
 
 // The last of each name (deck `elem_dup_kw`).
 void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
                    ElementValues& out) {
-    for (std::size_t k = 0; k < params.size(); ++k) {
-        string_view key = line.text(params[k].key);
-        bool again = std::any_of(params.begin() + static_cast<std::ptrdiff_t>(k) + 1,
-                                 params.end(), [&](const KeyValue& later) {
-                                     return equals_ignore_case(line.text(later.key), key);
-                                 });
-        if (!again) add(out, key, *line.file, params[k].value, Form::Key);
+    const auto first = static_cast<std::ptrdiff_t>(out.values.size());
+    add_keys(line, params, out);
+    for (auto at = out.values.begin() + first; at != out.values.end();) {
+        const bool again = std::any_of(at + 1, out.values.end(), [&](const ElementValue& later) {
+            return equals_ignore_case(later.name, at->name);
+        });
+        at = again ? out.values.erase(at) : at + 1;
     }
 }
 

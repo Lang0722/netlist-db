@@ -131,7 +131,7 @@ bool read_param_function(Cursor& c, ParamFunction& function) {
     ParamFunction f;
     Value body;
     if (!read_name(at, f.name) || !at.eat('(') || !read_function_args(at, f.args) ||
-        !read_equal(at, [&](Cursor& text) { return read_group_value(text, body); })) {
+        !read_equal(at, [&](Cursor& text) { return read_assigned_value(text, body); })) {
         return false;
     }
     f.body = Value::expr(body.text(), body.quoted());

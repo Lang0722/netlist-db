@@ -20,7 +20,7 @@ bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure) {
     if (!inductor(k.l1) || !inductor(k.l2)) return failure.syntax(c);
 
     std::vector<Value> positional;
-    read_args(c, positional, k.params);
+    read_args(c, {}, positional, k.params);
 
     // The last `K=` is the coupling, and none is a parameter
     std::vector<KeyValue> others;

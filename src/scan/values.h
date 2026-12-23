@@ -17,14 +17,10 @@ namespace spice {
 // a group, so that the rest of the line reads.
 bool read_value(Cursor& c, Value& value);
 
-// `read_assigned_value` without the lists of numbers
-bool read_group_value(Cursor& c, Value& value);
-
 // After the `=` of `key=value`, a value can also be:
 //   - an expression without quotes whose groups hold spaces: `max(1k, 3k)`;
 //   - a call of `str` or of a function whose value varies, whose arguments can
 //     hold quotes: `agauss(0,0,'2*p')`;
-//   - a list of numbers, kept as one expression: `tc=0,0`;
 //   - a conditional value, parts joined by operators with no space:
 //     `a>b?1:2`, `(a>b)?1u:2u`, `a<=b&&!c`.
 bool read_assigned_value(Cursor& c, Value& value);
