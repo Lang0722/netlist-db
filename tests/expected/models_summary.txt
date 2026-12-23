@@ -1905,6 +1905,15 @@ error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance pat
 error: L: undefined parameter `lx`	1	5.000%	e.g. M8
 total	20
 <exit code 1>
+=== tests/decks/cells.sp
+model	MOSFETs	share
+nch	6	75.000%
+nloc	1	12.500%
+nloc	1	12.500%
+error: X line inside the definition of subckt `ring1`, which it calls: the MOSFETs below it are not counted	1	-	e.g. Xring1.X1.X1
+error: X line inside the definition of subckt `ring2`, which it calls: the MOSFETs below it are not counted	1	-	e.g. Xring2.X1.X1.X1
+total	8
+<exit code 1>
 === tests/decks/cycle_ref0.sp
 model	MOSFETs	share
 <exit code 1>

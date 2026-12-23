@@ -1646,6 +1646,19 @@ M18	nch	1e-6	2e-6	1	nch.1
 M19	nch	1.8e-7	9.9999999e-7	1	nch.3
 M20	nch				error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 <exit code 1>
+=== tests/decks/cells.sp
+path	model name	L	W	NF	model
+Xsize1.M1	nch	1e-6	1e-6	1	nch
+Xsize2.M1	nch	2e-6	1e-6	1	nch
+Xparam1.M1	nch	1e-6	1e-6	1	nch
+Xparam2.M1	nch	1e-6	1e-6	1	nch
+Xcorner1.X1.M1	nloc	1e-6	1e-6	1	nloc
+Xcorner2.X1.M1	nloc	1e-6	1e-6	1	nloc
+Xwords1.X1.M1	nch	1e-6	1e-4	1	nch
+Xwords2.X1.M1	nch	2e-6	1e-4	1	nch
+Xring1.X1.X1	ring1				error: X line inside the definition of subckt `ring1`, which it calls: the MOSFETs below it are not counted
+Xring2.X1.X1.X1	ring2				error: X line inside the definition of subckt `ring2`, which it calls: the MOSFETs below it are not counted
+<exit code 1>
 === tests/decks/cycle_ref0.sp
 path	model name	L	W	NF	model
 <exit code 1>

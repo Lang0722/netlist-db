@@ -7069,6 +7069,121 @@ file "tests/decks/bins.sp"
   elem M 43:1634:"M18" nodes=(43:1638:"d" 43:1640:"g" 43:1642:"s" 43:1644:"b") extra=() model=43:1646:"nch" pos=<> params=[43:1650:"l"=#3eb0c6f7a0b5ed8d 43:1672:"w"=#3ec0c6f7a0b5ed8d]
   elem M 44:1677:"M19" nodes=(44:1681:"d" 44:1683:"g" 44:1685:"s" 44:1687:"b") extra=() model=44:1689:"nch" pos=<> params=[44:1693:"l"=#3e8828c0be769dc1 44:1702:"w"=#3eb0c6f79de55a1c]
   elem M 46:1771:"M20" nodes=(46:1775:"d" 46:1777:"g" 46:1779:"s" 46:1781:"b") extra=() model=46:1783:"nch" pos=<> params=[46:1787:"l"=#3eb0c6f7a0b5ed8d 46:1792:"w"=#3ec0c6f7a0b5ed8d 46:1797:"nf"=#4010000000000000]
+=== tests/decks/cells.sp
+file "tests/decks/cells.sp"
+  after-end line=125 start=2235 lines=0
+  option 3:173:"parhier"='3:181:"local"'
+  model 4:194:"nch" type=NMOS params=[4:203:"level"=#3ff0000000000000]
+  subckt 5:219:"load" ports=(5:224:"a") params=[] text=5:211+31
+    elem R 6:226:"R1" nodes=(6:229:"a" 6:231:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 10:275:"res" ports=(10:279:"a") params=[10:281:"k"=#3ff0000000000000] text=10:267+38
+    elem R 11:285:"R1" nodes=(11:288:"a" 11:290:"0") words=<'11:293:"k*1k"'> key=- params=[]
+  ends
+  elem X 13:305:"Xres1" nodes=(13:311:"a") subckt=13:313:"res" params=[13:317:"k"=#3ff0000000000000]
+  elem X 14:321:"Xres2" nodes=(14:327:"a") subckt=14:329:"res" params=[14:333:"k"=#4000000000000000]
+  subckt 15:345:"dc" ports=(15:348:"a") params=[15:350:"k"=#3ff0000000000000] text=15:337+34
+    elem V 16:354:"V1" nodes=(16:357:"a" 16:359:"0") dc=16:361:"'k'":'16:362:"k"' ac=- phase=- func=- params=[]
+  ends
+  elem X 18:371:"Xdc1" nodes=(18:376:"b") subckt=18:378:"dc" params=[18:381:"k"=#3ff0000000000000]
+  elem X 19:385:"Xdc2" nodes=(19:390:"c") subckt=19:392:"dc" params=[19:395:"k"=#4000000000000000]
+  subckt 20:407:"acmag" ports=(20:413:"a") params=[20:415:"k"=#3ff0000000000000] text=20:399+42
+    elem V 21:419:"V1" nodes=(21:422:"a" 21:424:"0") dc=21:426:"0":#0000000000000000 ac=21:431:"'k'":'21:432:"k"' phase=- func=- params=[]
+  ends
+  elem X 23:441:"Xacmag1" nodes=(23:449:"d") subckt=23:451:"acmag" params=[23:457:"k"=#3ff0000000000000]
+  elem X 24:461:"Xacmag2" nodes=(24:469:"e") subckt=24:471:"acmag" params=[24:477:"k"=#4000000000000000]
+  subckt 25:489:"acphase" ports=(25:497:"a") params=[25:499:"k"=#3ff0000000000000] text=25:481+49
+    elem V 26:503:"V1" nodes=(26:506:"a" 26:508:"0") dc=26:510:"0":#0000000000000000 ac=26:515:"1":#3ff0000000000000 phase=26:517:"'k*90'":'26:518:"k*90"' func=- params=[]
+  ends
+  elem X 28:530:"Xacphase1" nodes=(28:540:"f") subckt=28:542:"acphase" params=[28:550:"k"=#3ff0000000000000]
+  elem X 29:554:"Xacphase2" nodes=(29:564:"g") subckt=29:566:"acphase" params=[29:574:"k"=#4000000000000000]
+  subckt 30:586:"pulse" ports=(30:592:"a") params=[30:594:"k"=#3ff0000000000000] text=30:578+49
+    elem V 31:598:"V1" nodes=(31:601:"a" 31:603:"0") dc=- ac=- phase=- func=31:605:"pulse"{31:611:"0 'k' 1n"} params=[]
+  ends
+  elem X 33:627:"Xpulse1" nodes=(33:635:"h") subckt=33:637:"pulse" params=[33:643:"k"=#3ff0000000000000]
+  elem X 34:647:"Xpulse2" nodes=(34:655:"i") subckt=34:657:"pulse" params=[34:663:"k"=#4000000000000000]
+  subckt 35:675:"gain" ports=(35:680:"a" 35:682:"b") params=[35:684:"k"=#3ff0000000000000] text=35:667+42
+    elem E 36:688:"E1" nodes=(36:691:"b" 36:693:"0") keyword=- poly=- pwl=- ctrl=<36:695:"a",36:697:"0"> sources=() coeffs=<'36:700:"k"'> params=[]
+  ends
+  elem X 38:709:"Xgain1" nodes=(38:716:"a" 38:718:"j") subckt=38:720:"gain" params=[38:725:"k"=#3ff0000000000000]
+  elem X 39:729:"Xgain2" nodes=(39:736:"a" 39:738:"l") subckt=39:740:"gain" params=[39:745:"k"=#4000000000000000]
+  subckt 40:757:"behave" ports=(40:764:"a" 40:766:"b") params=[40:768:"k"=#3ff0000000000000] text=40:749+49
+    elem E 41:772:"E1" nodes=(41:775:"b" 41:777:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[41:779:"vol"='41:784:"v(a)*k"']
+  ends
+  elem X 43:798:"Xbehave1" nodes=(43:807:"a" 43:809:"m") subckt=43:811:"behave" params=[43:818:"k"=#3ff0000000000000]
+  elem X 44:822:"Xbehave2" nodes=(44:831:"a" 44:833:"n") subckt=44:835:"behave" params=[44:842:"k"=#4000000000000000]
+  subckt 45:854:"couple" ports=(45:861:"a" 45:863:"b") params=[45:865:"k"=#3ff0000000000000] text=45:846+66
+    elem L 46:869:"L1" nodes=(46:872:"a" 46:874:"0") words=<#3e112e0be826d695> key=- params=[]
+    elem L 47:879:"L2" nodes=(47:882:"b" 47:884:"0") words=<#3e112e0be826d695> key=- params=[]
+    elem K 48:889:"K1" inductors=(48:892:"L1" 48:895:"L2") coupling='48:899:"k*0.1"' params=[]
+  ends
+  elem X 50:912:"Xcouple1" nodes=(50:921:"a" 50:923:"o") subckt=50:925:"couple" params=[50:932:"k"=#3ff0000000000000]
+  elem X 51:936:"Xcouple2" nodes=(51:945:"a" 51:947:"p") subckt=51:949:"couple" params=[51:956:"k"=#4000000000000000]
+  subckt 52:968:"size" ports=(52:973:"a") params=[52:975:"k"=#3ff0000000000000] text=52:960+50
+    elem M 53:979:"M1" nodes=(53:982:"a" 53:984:"a" 53:986:"0" 53:988:"0") extra=() model=53:990:"nch" pos=<53:994:"'k*1u'":'53:995:"k*1u"' 53:1001:"1u":#3eb0c6f7a0b5ed8d> params=[]
+  ends
+  elem X 55:1010:"Xsize1" nodes=(55:1017:"a") subckt=55:1019:"size" params=[55:1024:"k"=#3ff0000000000000]
+  elem X 56:1028:"Xsize2" nodes=(56:1035:"a") subckt=56:1037:"size" params=[56:1042:"k"=#4000000000000000]
+  subckt 57:1054:"param" ports=(57:1060:"a") params=[57:1062:"k"=#3ff0000000000000] text=57:1046+61
+    elem M 58:1066:"M1" nodes=(58:1069:"a" 58:1071:"a" 58:1073:"0" 58:1075:"0") extra=() model=58:1077:"nch" pos=<> params=[58:1081:"w"=#3eb0c6f7a0b5ed8d 58:1086:"l"=#3eb0c6f7a0b5ed8d 58:1091:"as"='58:1095:"k*1p"']
+  ends
+  elem X 60:1107:"Xparam1" nodes=(60:1115:"a") subckt=60:1117:"param" params=[60:1123:"k"=#3ff0000000000000]
+  elem X 61:1127:"Xparam2" nodes=(61:1135:"a") subckt=61:1137:"param" params=[61:1143:"k"=#4000000000000000]
+  subckt 62:1155:"mult" ports=(62:1160:"a") params=[62:1162:"k"=#3ff0000000000000] text=62:1147+41
+    elem R 63:1166:"R1" nodes=(63:1169:"a" 63:1171:"0") words=<#408f400000000000> key=- params=[63:1176:"m"='63:1179:"k"']
+  ends
+  elem X 65:1188:"Xmult1" nodes=(65:1195:"a") subckt=65:1197:"mult" params=[65:1202:"k"=#3ff0000000000000]
+  elem X 66:1206:"Xmult2" nodes=(66:1213:"a") subckt=66:1215:"mult" params=[66:1220:"k"=#4000000000000000]
+  subckt 67:1232:"callmult" ports=(67:1241:"a") params=[67:1243:"k"=#3ff0000000000000] text=67:1224+45
+    elem X 68:1247:"X1" nodes=(68:1250:"a") subckt=68:1252:"load" params=[68:1257:"m"='68:1260:"k"']
+  ends
+  elem X 70:1269:"Xcallmult1" nodes=(70:1280:"a") subckt=70:1282:"callmult" params=[70:1291:"k"=#3ff0000000000000]
+  elem X 71:1295:"Xcallmult2" nodes=(71:1306:"a") subckt=71:1308:"callmult" params=[71:1317:"k"=#4000000000000000]
+  subckt 74:1387:"uses" ports=(74:1392:"a") params=[] text=74:1379+47
+    elem M 75:1394:"M1" nodes=(75:1397:"a" 75:1399:"a" 75:1401:"0" 75:1403:"0") extra=() model=75:1405:"nloc" pos=<> params=[75:1410:"w"=#3eb0c6f7a0b5ed8d 75:1415:"l"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 77:1434:"corner" ports=(77:1441:"a") params=[77:1443:"k"=#3ff0000000000000] text=77:1426+126
+    cond if 78:1452:"k>1" pos=78:1447
+    model 79:1464:"nloc" type=NMOS params=[79:1474:"level"=#3ff0000000000000 79:1482:"vto"=#3fb999999999999a]
+    cond else pos=80:1490
+    model 81:1503:"nloc" type=NMOS params=[81:1513:"level"=#3ff0000000000000 81:1521:"vto"=#3fc999999999999a]
+    cond endif pos=82:1529
+    elem X 83:1536:"X1" nodes=(83:1539:"a") subckt=83:1541:"uses" params=[]
+  ends
+  elem X 85:1552:"Xcorner1" nodes=(85:1561:"a") subckt=85:1563:"corner" params=[85:1570:"k"=#3ff0000000000000]
+  elem X 86:1574:"Xcorner2" nodes=(86:1583:"a") subckt=86:1585:"corner" params=[86:1592:"k"=#4000000000000000]
+  subckt 89:1678:"branch" ports=(89:1685:"a") params=[89:1687:"fast"=#0000000000000000] text=89:1670+76
+    cond if 90:1699:"fast==1" pos=90:1694
+    param 91:1715:"k"=#4014000000000000
+    cond endif pos=92:1719
+    elem R 93:1726:"R1" nodes=(93:1729:"a" 93:1731:"0") words=<'93:1734:"k*1k"'> key=- params=[]
+  ends
+  subckt 95:1754:"above" ports=(95:1760:"a") params=[95:1762:"k"=#3ff0000000000000] text=95:1746+38
+    elem X 96:1766:"X1" nodes=(96:1769:"a") subckt=96:1771:"branch" params=[]
+  ends
+  elem X 98:1784:"Xabove1" nodes=(98:1792:"a") subckt=98:1794:"above" params=[98:1800:"k"=#3ff0000000000000]
+  elem X 99:1804:"Xabove2" nodes=(99:1812:"a") subckt=99:1814:"above" params=[99:1820:"k"=#4000000000000000]
+  subckt 102:1896:"word" ports=(102:1901:"a") params=[] text=102:1888+38
+    elem M 103:1903:"M1" nodes=(103:1906:"a" 103:1908:"a" 103:1910:"0" 103:1912:"0") extra=(103:1914:"nch") model=103:1918:"k" pos=<> params=[]
+  ends
+  subckt 105:1934:"words" ports=(105:1940:"a") params=[105:1942:"k"=#3eb0c6f7a0b5ed8d] text=105:1926+37
+    elem X 106:1947:"X1" nodes=(106:1950:"a") subckt=106:1952:"word" params=[]
+  ends
+  elem X 108:1963:"Xwords1" nodes=(108:1971:"a") subckt=108:1973:"words" params=[108:1979:"k"=#3eb0c6f7a0b5ed8d]
+  elem X 109:1984:"Xwords2" nodes=(109:1992:"a") subckt=109:1994:"words" params=[109:2000:"k"=#3ec0c6f7a0b5ed8d]
+  subckt 112:2094:"ring1" ports=(112:2100:"a") params=[] text=112:2086+43
+    elem R 113:2102:"R1" nodes=(113:2105:"a" 113:2107:"0") words=<#408f400000000000> key=- params=[]
+    elem X 114:2112:"X1" nodes=(114:2115:"a") subckt=114:2117:"ring2" params=[]
+  ends
+  subckt 116:2137:"ring2" ports=(116:2143:"a") params=[] text=116:2129+43
+    elem R 117:2145:"R1" nodes=(117:2148:"a" 117:2150:"0") words=<#409f400000000000> key=- params=[]
+    elem X 118:2155:"X1" nodes=(118:2158:"a") subckt=118:2160:"ring1" params=[]
+  ends
+  subckt 120:2180:"ring3" ports=(120:2186:"a") params=[] text=120:2172+33
+    elem X 121:2188:"X1" nodes=(121:2191:"a") subckt=121:2193:"ring2" params=[]
+  ends
+  elem X 123:2205:"Xring1" nodes=(123:2212:"a") subckt=123:2214:"ring1" params=[]
+  elem X 124:2220:"Xring2" nodes=(124:2227:"a") subckt=124:2229:"ring3" params=[]
 === tests/decks/cycle_ref0.sp
 file "tests/decks/cycle_ref0.sp"
   include pos=2:33 -> file "tests/decks/cycle_ref1.sp"

@@ -4897,6 +4897,54 @@ error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/
 errors	9
 warnings	0
 <exit code 1>
+=== tests/decks/cells.sp
+kind	path	nodes	model	values	m	parameters
+R	Xres1.R1	a 0	-	1e3	m=1e0	
+R	Xres2.R1	a 0	-	2e3	m=1e0	
+V	Xdc1.V1	b 0	-	dc=1e0	m=1e0	
+V	Xdc2.V1	c 0	-	dc=2e0	m=1e0	
+V	Xacmag1.V1	d 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+V	Xacmag2.V1	e 0	-	dc=0e0 ac=2e0,0e0	m=1e0	
+V	Xacphase1.V1	f 0	-	dc=0e0 ac=1e0,9e1	m=1e0	
+V	Xacphase2.V1	g 0	-	dc=0e0 ac=1e0,1.8e2	m=1e0	
+V	Xpulse1.V1	h 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9)	m=1e0	
+V	Xpulse2.V1	i 0	-	dc(t=0)=0e0 pulse(0e0 2e0 1e-9)	m=1e0	
+E	Xgain1.E1	j 0 a 0	-	linear 1e0	m=1e0	
+E	Xgain2.E1	l 0 a 0	-	linear 2e0	m=1e0	
+E	Xbehave1.E1	m 0	-	behavioral	m=1e0	 vol={v(a)*1}
+E	Xbehave2.E1	n 0	-	behavioral	m=1e0	 vol={v(a)*2}
+L	Xcouple1.L1	a 0	-	1e-9	m=1e0	
+L	Xcouple1.L2	o 0	-	1e-9	m=1e0	
+K	Xcouple1.K1		-	Xcouple1.L1 Xcouple1.L2 k=1e-1	m=1e0	
+L	Xcouple2.L1	a 0	-	1e-9	m=1e0	
+L	Xcouple2.L2	p 0	-	1e-9	m=1e0	
+K	Xcouple2.K1		-	Xcouple2.L1 Xcouple2.L2 k=2e-1	m=1e0	
+M	Xsize1.M1	a a 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	
+M	Xsize2.M1	a a 0 0	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	
+M	Xparam1.M1	a a 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6 as=1e-12
+M	Xparam2.M1	a a 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6 as=2e-12
+R	Xmult1.R1	a 0	-	1e3	m=1e0	 m=1e0
+R	Xmult2.R1	a 0	-	1e3	m=2e0	 m=2e0
+R	Xcallmult1.X1.R1	a 0	-	1e3	m=1e0	
+R	Xcallmult2.X1.R1	a 0	-	1e3	m=2e0	
+M	Xcorner1.X1.M1	a a 0 0	nloc#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xcorner2.X1.M1	a a 0 0	nloc#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+R	Xabove1.X1.R1	a 0	-	1e3	m=1e0	
+R	Xabove2.X1.R1	a 0	-	2e3	m=1e0	
+M	Xwords1.X1.M1	a a 0 0	nch#0	l=1e-6 w=1e-4 nf=1e0	m=1e0	
+M	Xwords2.X1.M1	a a 0 0	nch#0	l=2e-6 w=1e-4 nf=1e0	m=1e0	
+R	Xring1.R1	a 0	-	1e3	m=1e0	
+R	Xring1.X1.R1	a 0	-	2e3	m=1e0	
+R	Xring2.X1.R1	a 0	-	2e3	m=1e0	
+R	Xring2.X1.X1.R1	a 0	-	1e3	m=1e0	
+model	nch#0	nmos	 level=1e0
+model	nloc#1	nmos	 level=1e0 vto=2e-1
+model	nloc#2	nmos	 level=1e0 vto=1e-1
+error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: its instance is left out
+error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: its instance is left out
+errors	2
+warnings	0
+<exit code 1>
 === tests/decks/cycle_ref0.sp
 kind	path	nodes	model	values	m	parameters
 errors	0

@@ -9537,6 +9537,29 @@ error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/
 errors	9
 warnings	0
 <exit code 1>
+=== tests/decks/cells.sp
+cells	43
+instances	44
+nodes	16
+resistors	12
+capacitors	0
+inductors	4
+voltage sources	8
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	4
+mutual inductors	2
+other devices	0
+model cards	3
+temperature	2.5e1
+nominal temperature	2.5e1
+error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: its instance is left out
+error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: its instance is left out
+errors	2
+warnings	0
+<exit code 1>
 === tests/decks/cycle_ref0.sp
 cells	1
 instances	1

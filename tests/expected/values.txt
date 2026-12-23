@@ -2610,6 +2610,11 @@ temper = 2.5e1
 lg = 1.8e-7
 wn = 1e-6
 <exit code 0>
+=== tests/decks/cells.sp
+errors = false
+parhier = local
+temper = 2.5e1
+<exit code 0>
 === tests/decks/cycle_ref0.sp
 errors = true
 parhier = global
