@@ -150,11 +150,11 @@ it in this table (`tests/layers.py` checks this).
 | `src/elab/` | The readers of the walks. The circuit: its cells and model cards (`elaborator`), their nodes and the names in their instances (`nodes`), one function for each kind of device (`devices`), the `.ic` and `.nodeset` lines (`start_voltages`), what makes two cells one (`cell_contents`), its problems, each once (`problem_list`), the flat circuit that the cells stand for (`circuit`), the one reader of a path in the instances of a cell (`circuit_names`), and the look-ups by a full name and by a node (`circuit_index`). The deck, the netlist and the circuit in one object (`design`). What the analysis lines run: their loops, points and times (`analysis_plans`). What the output lines and the measures read of the results, by the names that HSPICE finds (`output_plans`). The copies, bindings and devices of the hierarchy, read from the circuit (`facts`). What the lines of an instance say, once for every reader: the values of each kind of line (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET (`card_finder`), the value of a source function at t=0 (`source_t0`), the nets of an instance by name (`instance_nets`) |
 | `src/dspf/format/` | The DSPF format and its reader: a file read as a stream, a `*\|NET` block at a time, so memory follows one block and not the file. `lines` (the lines of a file in chunks of whole lines, decoded as the parser decodes a file, the next chunk read on a thread), `syntax` (the kind of a line, the `*\|` records, the words and the value of an R or C line), `edges` (where a block starts and ends: the one rule of both passes), `facts` (the first pass: the block names, the ports of the first `.SUBCKT`, the header characters; and the detection of a DSPF), `block` (a block while it is read: its node names are interned in the block), `classify` (which R and C lines of a block are parasitics: a union-find over the nodes of its resistors), `scanner` (the second pass: each block held until it ends, classified, given to the caller and dropped; a block over 256 MiB is counted, not held), `source` (what the load holds of a block and of a file to read it again) |
 | `src/dspf/` | The DSPF files of a netlist (`files`), each read once, on first use: the read of an included DSPF that gives the parser the file without its parasitic lines (`read`), its blocks given to the definitions whose netlist it is (`included`), how blocks and `.connect` make the net of a node (`logical`), the files of `.option sim_dspf` with their scope and names (`back_annotated`), the default terminal names of a pin (`terminal`), a path through the levels that an included DSPF flattens (`flat_path`) |
-| `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root, and on first use the circuit, the facts of the hierarchy, what the analysis lines run and what the output lines read. One file for each answer (`summary`, `diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `devices`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`). `answers` and `json` are the answers and their JSON, and `c_api` is the C header |
+| `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root, and on first use the circuit, the facts of the hierarchy, what the analysis lines run and what the output lines read. One file for each answer (`summary`, `diagnostics` with those of the DSPF files in `dspf_diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `devices`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`). `answers` and `json` are the answers and their JSON, and `c_api` with its handle `c_deck` is the C header |
 | `src/editor/` | The tables of a document for an editor (the language server `src/lsp/` reads them), made from the parse and the Netlists of its deck (`src/language/deck`). `document` (the files, the tables), `names` (the levels, which are the Netlists', the definitions, and what each word of a file was read as), `outline` (the tree of the outline: the subckts of a level, then its other statements, with their names and details, and each `.lib` section of the document), `places` (a byte of a text as a line and a column of the file as written: the pieces of the lines that a `\` joins, which `src/text/decode` records), `faults` (the diagnostics, each with the text that it marks), `tables` (the rows of the tables) |
 | `src/language/` | The language of an editor. Without a parse: `statements` (the statements of a text by the scanner's lines and the parser's block rules), `folds` (the regions an editor folds), `split` (the plan of the copy of a long file in parts). On the deck of a document: `deck` (one parse, its Netlists, the tables and the query session), `contexts` (the instance paths that reach a level, else where it is written), `reader` (what the lookups of a deck share), `asked` (what the word at a place asks for), `lookup` (where it is defined in a context), then one file for each answer (`definition`, `references`, `highlights`, `calls`, `nets`, `scopes`, `pin_names`, `hover`, `hints`) as the plain values of `answers`, and `values` (what a hover and the hints share) |
 | `src/lsp/` | The language server `netlist-lsp` (`tools/netlist_lsp.cc` is its `main`): `json` (a strict reader of the editor's JSON), `rpc` (the framing of the messages), `columns` (UTF-16 columns and bytes), `uri` (`file:` URIs and the paths of files), `deck` (the deck of an open document, read with the texts of the editor), `protocol` (the shapes of the protocol, written with the engine's JSON writer), `events` and `evaluations` (the queue of the loop and the evaluations on threads), `session` and `requests` (the loop, the open documents, the waits and the answers), `split` (the command `netlist-lsp split`) |
-| `tools/`, `tests/` | The programs and the tests. `tests/decks/` holds the decks of the tests, `tests/expected/` the kept outputs |
+| `tools/`, `tests/` | The programs and the tests. `tests/hspice/` holds the decks that HSPICE ran with what it printed, `tests/decks/` other decks, `tests/expected/` the kept outputs |
 
 ### The rules of the code
 
@@ -269,7 +269,7 @@ function at its nominal value, `time` read as 0, `asin` out of range, a far
 read). A trace never computes a value of its own: the value comes first, from
 the evaluation that every reader uses, and a second pass gives its steps. An
 evaluation is told what its text is: an element value or a card item cannot
-call a statistical function directly (golden `stat_direct`). A parameter that
+call a statistical function directly (deck `stat_direct`). A parameter that
 calls one in an expression has its nominal value, and the evaluator notes it
 (`ParamScope::statistical_calls`), for the circuit and the queries to report:
 HSPICE rejects the deck. The errors stay structured (`EvalError`): a loop
@@ -295,7 +295,7 @@ instance: the tests check the circuit and the facts with it.
 
 **The creation order** (`src/hier/order.h`). HSPICE creates the instances
 breadth-first, and the `.param` function that a call in a text takes can
-depend on what the instances created earlier found for that text (golden
+depend on what the instances created earlier found for that text (decks
 `func_sticky_local`, `func_shadow_scope`; the rule is written in
 `spice/eval.h`). The walk gives its top level an `InstanceOrder` when a
 subckt defines a function that the rule concerns, so other decks pay
@@ -447,8 +447,7 @@ the definitions that no instance path reaches are cells with no copies, and a
 problem that only they have has the count 0: HSPICE does not check them. The
 facts of the hierarchy (`src/elab/facts.h`) are read from the cells: the copies
 of each definition, the bindings of each X line, the devices by kind.
-`tests/facts_test.cc` compares them with a walk of every instance on the decks
-of `golden/cases`.
+`tests/facts_test.cc` compares them with a walk of every instance of every deck.
 
 `devices.cc` has one function for each kind of line, and each
 one is short: find the nodes, compute the values that `element_values`
@@ -519,18 +518,23 @@ Then run the tests and update the expected outputs ("Tests" below).
 The reference is HSPICE P-2019.06, not a document. Every rule that looks odd
 was measured:
 
-- `golden/cases/<name>/` holds a deck, HSPICE's listing and the expected
-  answers; `golden/NOTES.md` records each finding by topic.
-- `scripts/hspice_kit/` holds the kits that were run on HSPICE and the
-  record of the comparison rounds (`scripts/README.md` maps the folder).
-- A comment that names a golden case or a deck (``golden `ovr_self_local` ``,
-  ``deck `c_dup_key` ``) marks a rule that was measured. Keep the rule and
-  the citation when you move the code. A message to the user says what HSPICE
-  does, and names no deck.
+- `tests/hspice/` holds the decks that HSPICE ran, a text file for each topic. A
+  line `=== NAME` starts a deck, and a line `--- FILE` each of its files. The
+  last part, `--- hspice`, has the lines of the listing that say something: the
+  errors and warnings, the values, the tables and the counts.
+- [HSPICE.md](HSPICE.md) has the rules that these decks show, by topic, and how
+  to run and add a deck.
+- `scripts/hspice_kit/` holds the comparisons of the model selector and of the
+  model cards (`scripts/README.md` maps the folder).
+- A comment that names a deck (``deck `ovr_self_local` ``) marks a rule that was
+  measured. Search for `=== ovr_self_local` in `tests/hspice/`. The names `c_*`
+  and `q_*` are decks of `scripts/hspice_kit/`. Keep the rule and the citation
+  when you move the code. A message to the user says what HSPICE does, and names
+  no deck.
 
 Rules that were not measured say so where they are written: the list at
 the end of "The stages after the parse" for the elaboration, and
-"Choices not probed" in `golden/NOTES.md` for the queries.
+"Choices not probed" in [HSPICE.md](HSPICE.md) for the queries.
 
 ## What a change must keep
 
@@ -548,60 +552,50 @@ the end of "The stages after the parse" for the elaboration, and
   [NOTES.md](NOTES.md) holds the measurements and what keeps the code
   fast. Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc`
   or `src/models/`, measure; after it, measure again.
-- **A latent bug gets its own commit**, with the golden case or deck that
-  shows HSPICE's answer.
+- **A latent bug gets its own commit**, with the deck that shows HSPICE's
+  answer.
 
 ## Tests
 
-`ctest --test-dir build` runs every row but the last. The C++ tests (the
-`.cc` rows) are GoogleTest tests in one program, `build/spice_tests`;
-`build/spice_tests --gtest_filter='EvalMath.*'` runs one suite. `test_kit.h`
-has what they share: a netlist from a text, a folder that goes away. The
-scripts need Python 3.
+`ctest --test-dir build` runs all the tests but those with the words "by hand"
+below. They need Python 3.8 or later: without it, only the library and the tools
+are built. The build unpacks the decks of `tests/hspice/` to
+`build/decks/NAME/deck.sp`, and again when a topic file changes.
 
-| Test | What it checks |
+The C++ tests are one GoogleTest program, `build/spice_tests`, from the files
+`tests/NAME_test.cc`. `build/spice_tests --gtest_filter='EvalMath.*'` runs one
+suite. `test_kit.h` has what the files share: the path of a deck, a netlist from
+a text, a folder that goes away.
+
+| Tests | What they check |
 | --- | --- |
-| `unit_test.cc` | numbers, text decoding, `.lib` sections, the pool, the loader |
-| `parse_test.cc`, `one_parse_test.cc` | what the parse tree keeps of a value (its text, its quotes, its faults), and that the loader, the queries and the editor read what it holds |
-| `netlist_test.cc` | the netlist of small decks: the parents of definitions, definitions that a later one replaces, the last line of a name, the `.alter` runs, the joins of `.connect` |
-| `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text, the arithmetic that HSPICE was measured on |
-| `walk_test.cc`, `cells_test.cc`, `facts_test.cc` | definitions by name, the walks and the instance paths; the walk that reads each different cell once; the facts of the hierarchy |
-| `stack_test.cc` | the stack that the worst decks need, measured on a thread (optimized builds): the deepest hierarchy with the longest names and calls, the longest chain of includes |
-| `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases |
-| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins, a node named from outside its instance, the lines that HSPICE rejects |
-| `analysis_test.cc` | the parse of the analysis lines, their sweeps and the `.data` blocks: each form, and the forms that HSPICE rejects |
-| `outputs_test.cc` | the parse of the output lines and the measures: each form, what HSPICE ignores, and the forms that it rejects |
-| `analysis_plan_test.cc` | the plan of an analysis: the points of each kind of loop, the times of a `.tran`, the temperatures, and the numbers that HSPICE rejects |
-| `output_plan_test.cc` | what the output lines and the measures read: the analysis of a line, the names that HSPICE finds, the expressions, the numbers of a measure, and what is a warning or an error |
-| `elab_analysis_test.cc` | the analyses and the voltages of `.ic` and `.nodeset` in the circuit |
-| `sweep_point_test.cc` | the values that a sweep gives: to a parameter that no `.param` line defines, and to the circuit at one point |
-| `circuit_index_test.cc` | the look-ups of the circuit: the node, the instance and the device of a full name, with the names that hold a `.` or a `\`, and the pins on a node; on every deck of the repository against a walk over all the instances |
-| `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` |
-| `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model |
-| `text_test.cc` | the table of names, the hash of a name, the closest names |
-| `selector_test.cc` | the query engine against the model selector, on 53 decks: every MOSFET has the same model, L and W in both, and `resolve_model` chooses the card (the bin) that the selector chooses, or none for a reason of the same kind |
-| `dspf_test.cc` | the DSPF format: the chunks and the lines of a file (line ends, `\` joins, bytes that are not UTF-8, a run of lines with no end), the records and the values of R and C lines, the edges of blocks, which lines of a block are parasitics, the text that the parser reads, a block over the size that is held, a scan of one block, the stamp of a file; the default terminal names of a device |
-| `dspf_engine_test.cc` | the DSPF files of the engine: the blocks of an included DSPF given to its definition (with and without the parser's supply), its parasitic lines read once, the logical net of a node with `.connect`, paths through the levels it flattens and to a parasitic line, a file that changed, the names of a `.option sim_dspf` file below its scope, its scopes and the default terminal names |
-| `included_test.cc` | a DSPF that the deck includes: the text that the parser reads and its line map, a block over the size that is held, the physical view of a net, the parasitic pins on a set of nodes, a node and an element that only parasitic lines name, the text of a definition, a file that changed after the load |
-| `c_api_test.cc` | the C header of the query engine: a load and its errors, the texts that a caller gives in place of files, pages and arguments that are left out, the JSON of an error |
-| `editor_test.cc` | the tables of a document for an editor: the levels and definitions, what each word was read as, the outline, the diagnostics |
-| `language_test.cc` | the places of a file as written (the `\` joins, wide characters, a `.lib` section), the statements of a text, the folds and the limit of an editor, the split of a long file (the copy is the original, what stays whole, the title, the names) |
-| `language_names_test.cc` | the answers about names on the deck of a document: the `.lib` sections, the contexts of a level, the definition, references, highlights, calls and nets |
-| `language_values_test.cc` | the hover and the hints: the number format, the statement shown, the values of each instance, the multiplier of a path, a subckt read as the top cell, a parasitic line of a DSPF, the value and port hints |
-| `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts |
-| `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the analysis lines, the output lines and the measures, and the caveats of the values that a sweep changes (`query_analyses`); the list of the devices (`query_devices`); the golden cases (`query_golden_*`, by topic), against what HSPICE printed |
-| `tests/expected.py` | the output of each tool on every deck of the repository, the answers of `spice_query` on the questions that `spice_query --explore` finds included, against `tests/expected/` |
-| `tests/layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
-| `tests/lsp_stdio.py` | the frames that `netlist-lsp` writes on standard output while the editor writes to it |
-| `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep, how many outputs there are, and the currents of the resistors. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
-| `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script |
-| `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |
+| `unit`, `text`, `parse`, `one_parse`, `analysis`, `outputs` | the text and the small readers, the loader, and what the parse tree keeps of each kind of line |
+| `netlist`, `eval`, `element_values` | the netlist of a deck, the evaluator on its own, and the values of each kind of element line |
+| `walk`, `cells`, `facts`, `order`, `stack` | the walks down the hierarchy, the facts read from the circuit, the order in which HSPICE creates the instances, and the stack that the worst decks need |
+| `elab`, `elab_analysis`, `analysis_plan`, `output_plan`, `sweep_point`, `circuit_index`, `design` | the circuit: its devices, nodes, models and problems; its analyses, outputs and measures; the circuit at a point of a sweep; the look-ups by a full name and by a node; its owner |
+| `net_rules`, `selector` | one rule with several readers: what net a name is, and the model of a MOSFET, are the same in the circuit, the queries and the editor |
+| `dspf`, `dspf_engine`, `included` | the DSPF format, the DSPF files of a netlist, and a DSPF that the deck includes |
+| `query_*`, `c_api` | the answers of the query engine, one file for each subject, and its C header |
+| `editor`, `language*`, `lsp_*` | the tables of a document, the answers about the names and the values in a text, and sessions of the language server |
+
+The scripts are in `tests/`:
+
+| Script | What it checks |
+| --- | --- |
+| `hspice.py` | the circuit and the queries against HSPICE, on every deck of `tests/hspice/`: the values of the resistors and the sources, how many nodes, instances and devices of each type there are, the points of each sweep and the outputs of each table. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
+| `expected.py` | the output of each tool, and the answers of `spice_query`, on every deck of the repository, against `tests/expected/` |
+| `tools_cli.py` | the messages and the exit status of the tools |
+| `lsp_stdio.py` | the frames that `netlist-lsp` writes while the editor writes to it |
+| `layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
+| `fuzz.py` | (by hand) small random decks: `spice_dump` ends with no crash and in time (`mutations`), and the circuit is the one that `spice_elab --no-share` makes with a cell for each instance (`cells`) |
+| `hspice/test_run_hspice.sh` | (by hand) `run_hspice.sh`, which runs a deck with HSPICE, with a program in the place of the virtual machine |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
 hierarchy, `parhier`, `.if` blocks, the forms of a MOSFET line, options,
 errors, values; for the elaboration: every kind of device, nodes, model
 cards, problems). Read them with their expected output to learn a rule;
-add a line to one when you fix a rule.
+add a line to one when you fix a rule. A new question to HSPICE is a new deck of
+`tests/hspice/` ([HSPICE.md](HSPICE.md) says how).
 
 After a wanted change of a result:
 
@@ -652,7 +646,7 @@ engine with `--coverage`, runs `ctest` and measures the lines of `src/` and
 ## Known design debts
 
 `docs/KNOWN_ISSUES.md` lists the defects that were seen in the code and left
-alone, and `golden/NOTES.md` ("Choices not probed") the rules that no HSPICE
+alone, and `docs/HSPICE.md` ("Choices not probed") the rules that no HSPICE
 run has confirmed yet. The debts below are structural, known, and were left
 because fixing them changes a public type or the data model, not only the
 structure:

@@ -293,4 +293,4 @@ waits more than 5 s is answered without values.
   definitions and its words name nothing.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced, and `~` is not the home folder. HSPICE reads such a
-  path as written too (decks in `scripts/hspice_kit/path_forms/`).
+  path as written too (the decks `pf_*` of `tests/hspice/`).

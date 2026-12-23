@@ -24,8 +24,7 @@ SizeKey size_key(std::string_view key);
 // reads `M1 d g s b nch pl pw` with the model `nch` and L=pl, W=pw. So the
 // model name is one of the "words": the fourth node, the nodes after it and the
 // parser's model name. The words after the model name are values. Rules
-// measured on HSPICE: docs/HSPICE.md, "Probes for the merge of the two parser
-// branches" and "Rules that the code now follows".
+// measured on HSPICE: docs/HSPICE.md, "MOSFET lines, model cards and options".
 class MosLine {
   public:
     // `names_model`: whether a word (lower case) names a model on the

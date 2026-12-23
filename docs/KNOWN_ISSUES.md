@@ -4,12 +4,12 @@ What is wrong or missing, known, and left alone: this is the one list. Each
 item was run on a small deck with the tools of `build/` on 2026-12-23, unless
 it says that it was only read in the code.
 
-A change of behavior gets its own commit, with the golden case or deck that
+A change of behavior gets its own commit, with the deck that
 shows what HSPICE does (`docs/ARCHITECTURE.md`, "What a change must keep").
 The commit that fixes an item takes it off this list.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed". `tests/golden.py` lists the decks where
+`docs/HSPICE.md`, "Choices not probed". `tests/hspice.py` lists the decks where
 HSPICE and netlist-db differ, by the reason.
 
 ## The parser
@@ -98,10 +98,10 @@ What a rule checker or a simulator needs and does not have yet
 - **The `scale=` of an R, C or L line is not applied to its value**:
   `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside it,
   as a simulator takes it. `resolve_element` answers the effective value, 2e3
-  (golden `src_delay_scale`, `elem_scale_cl`).
+  (decks `src_delay_scale`, `elem_scale_cl`).
 - **Two nodes of two different instances can have one full name**, and stay
   apart: the node `n` of `xb` in `xa`, and the node `n` of a top-level instance
-  that is named `xa.xb`. HSPICE makes them one node (golden
+  that is named `xa.xb`. HSPICE makes them one node (deck
   `node_dotted_two_splits_a`). It needs a `.` in an instance name. A node that a
   line names from outside its instance (`Xb.vreg`) is joined. A look-up by the
   name (`CircuitIndex::find_node`) gives the node of the instance that HSPICE

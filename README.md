@@ -19,11 +19,11 @@ it.
 |---|---|
 | `include/spice/`, `src/` | the engine: the library `spice` |
 | `tools/` | its command-line tools |
-| `tests/` | its tests, with the decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
+| `tests/` | its tests, with the decks that HSPICE ran (`tests/hspice/`), other decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
 | `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
 | `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
-| `golden/`, `scripts/` | what was measured on HSPICE, and the kits that measured it |
-| `docs/` | the architecture, the notes on speed, the known issues |
+| `scripts/` | generators of decks, and the comparisons with HSPICE that need more than one deck |
+| `docs/` | the architecture, what HSPICE does, the notes on speed, the known issues |
 
 ## Features
 + Parses the files of a deck in parallel, with their `.inc` and `.lib` lines
@@ -38,8 +38,8 @@ it.
 
 ## Build
 
-The engine needs a C++17 compiler and CMake 3.16 or later. Some of its
-tests are Python 3 scripts.
+The engine needs a C++17 compiler and CMake 3.16 or later. The tests need
+Python 3.8 or later: without it, only the library and the tools are built.
 
 ``` bash
 cmake -S . -B build
@@ -281,8 +281,8 @@ The queries are available in C (`include/spice/query.h`), in Python
 (`pybind/`, module `netlist_db`), as an MCP server (`mcp_server/`) and on the
 command line (`spice_query`). The Python module is C++: pip builds it with
 CMake (3.26 or later) through scikit-build-core. The
-expected behavior comes from HSPICE P-2019.06 runs: `golden/cases` holds the
-decks and listings, and `golden/NOTES.md` records each finding.
+expected behavior comes from HSPICE P-2019.06 runs: `tests/hspice/` holds the
+decks and their listings, and `docs/HSPICE.md` the rules that they show.
 
 ### Install
 
@@ -298,9 +298,9 @@ python3 -m venv .venv
 ```python
 import netlist_db
 
-# a golden deck: `x1` calls `parvspar`; `whowins` is 4 at the top level,
-# 3 on the X line, 1 and 5 in the subckt
-net = netlist_db.load("golden/cases/parhier_global/deck.sp")  # OSError if unreadable
+# a deck of tests/hspice/, which the build of the tests unpacks: `x1` calls `parvspar`;
+# `whowins` is 4 at the top level, 3 on the X line, 1 and 5 in the subckt
+net = netlist_db.load("build/decks/parhier_global/deck.sp")  # OSError if unreadable
 print(net.summary()["expanded_devices"])        # {'resistor': 1, 'vsource': 1}
 for row in net.list_subckts(sort="copies", limit=5)["items"]:
     print(row["name"], row["copies"])           # parvspar 1
@@ -348,7 +348,7 @@ list of an answer; its tool `more` then gives the rest, to the last item
   path `""`. When the scope has no net with that name, the name is read as
   an instance path, a `.`, and a net of that instance. A net name can hold
   a `.`, so each `.` is tried, the last one first: HSPICE finds `x1.n.1`
-  as the net `n.1` of `x1` (golden `node_dotted_in_subckt`).
+  as the net `n.1` of `x1` (deck `node_dotted_in_subckt`).
 - Parameters follow `.option parhier`. The default is `global`: a top-level
   `.param` wins over an `X`-line override or a subckt default. With
   `parhier=local`, the definition nearest the element wins.
@@ -394,7 +394,7 @@ list of an answer; its tool `more` then gives the rest, to the last item
   a model: with one, a missing name of these is a Warning too. What is in a
   plain `.prot` region is read: HSPICE only leaves it out of its listing.
 - HSPICE joins the nets that have one full name into one node: a
-  top-level net written `x1.n` is the net `n` of instance `x1` (golden
+  top-level net written `x1.n` is the net `n` of instance `x1` (decks
   `node_dotted_collision`, `node_dotted_two_splits_a`). The circuit joins
   them, and the queries keep them apart. `net_info` and `trace_net` give a caveat that names the
   other net when the full name of their net has another reading.
@@ -429,17 +429,15 @@ list of an answer; its tool `more` then gives the rest, to the last item
   `.option sim_dspf` file gives the Warning `dspf_read_failed`.
 - A DSPF in a `.lib` section, and a compressed file, are read as plain
   netlist text.
-- DSPF names that are paths: HSPICE P-2019.06 ran the decks of
-  `scripts/hspice_kit/dspf_hier/` (`golden/NOTES.md`, Findings, DSPF), and
-  the tool follows them. A `.option sim_dspf` scope is an instance first
+- DSPF names that are paths: the tool does as HSPICE P-2019.06
+  (`docs/HSPICE.md`, "DSPF"). A `.option sim_dspf` scope is an instance first
   (`top` also names `xtop`), else a subckt, whose every instance gets the
   blocks. What no deck asks stays a choice: a `*|NET` path that is also a
   net of the scope as written, the climb to a block above through ground
   or a `.global` name, and an instance of a subckt below the scope that is
   also used elsewhere (it has parasitics only under the scope). StarRC's
   own naming rules were not read.
-- `.connect` follows HSPICE runs (the decks of
-  `scripts/hspice_kit/connect`): a joined net keeps the first node of its
+- `.connect` follows HSPICE runs (the decks `connect_*`): a joined net keeps the first node of its
   first statement, also when that node is ground or a `.global` name; a
   statement that replaces ground, or that joins two ports of one subckt,
   is an Error; a name that no element line or port of its level uses
@@ -448,26 +446,23 @@ list of an answer; its tool `more` then gives the rest, to the last item
   The tool evaluates the condition of such a branch only at the top
   level, or when it names no parameter: else it joins the nodes with a
   caveat. A `.connect` of an `.alter` block is not applied (answers
-  describe the first run). `golden/NOTES.md` has the findings ("Nodes and
+  describe the first run). `docs/HSPICE.md` has the findings ("Nodes and
   nets") and the choices that remain ("Choices not probed").
 - A conditional value without quotes follows HSPICE P-2019.06 on `.param`,
-  `.subckt`, `X`, R and `M` lines (the decks of
-  `scripts/hspice_kit/unquoted_ternary/`): `.param y=a>b?10:20` is the
+  `.subckt`, `X`, R and `M` lines (the decks `ut_*`): `.param y=a>b?10:20` is the
   whole expression, and a space before an operator
   (`.param y = a > b ? 10 : 20`) is the Error `trailing_text`. `.option`,
   `.model` and the other element lines follow the same rules by choice:
-  `golden/NOTES.md`, "Choices not probed".
+  `docs/HSPICE.md`, "Choices not probed".
 - A `.param` item with a name and no value (`.param a`, `.param a=`, `a`
   of `.param b=2k a= c=3k`) is skipped with the Warning `param_no_value`,
   and the other items of its statement are read. HSPICE rejects such a
   deck with a syntax error, and the warning says so. Reading on is the
-  owner's choice: `golden/NOTES.md`, "Differences that stay: HSPICE stops
-  and netlist-db reads a value", records it, and
-  `scripts/hspice_kit/param_no_value/` holds the decks and HSPICE's
-  listings.
+  owner's choice (`docs/HSPICE.md`, "Differences that stay"; the decks
+  `pn_*`).
 - The queries and the circuit have one set of checks: `diagnostics` shows
-  what the elaborator found in the hierarchy. Each deck of `golden/cases` that
-  HSPICE rejects has an Error. HSPICE does not check a definition that no
+  what the elaborator found in the hierarchy. Each deck of `tests/hspice/` that
+  HSPICE rejects has an Error, but for the known differences. HSPICE does not check a definition that no
   instance path reaches, so what is wrong there is a Warning.
 
 ### Speed and memory
@@ -494,7 +489,7 @@ starts with a comment that states its one job.
 
 | To find | Look in |
 |---|---|
-| The HSPICE findings, the golden cases, and how to run a deck in HSPICE | `golden/NOTES.md`, `golden/cases/` |
+| What HSPICE does, the decks that show it, and how to run a deck in HSPICE | `docs/HSPICE.md`, `tests/hspice/` |
 | HSPICE kits, comparison rounds, generators | `scripts/README.md` |
 | The measured speed and memory | `docs/NOTES.md` |
 | What is wrong or missing, and known | `docs/KNOWN_ISSUES.md` |

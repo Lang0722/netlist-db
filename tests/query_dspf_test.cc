@@ -980,7 +980,7 @@ TEST(QueryDspf, HierDeviceLetter) {
 
 // The decks that HSPICE expands as netlist-db matches them
 // (`expanded 2`, `error net 0`; `docs/HSPICE.md`, Findings, DSPF).
-TEST(QueryDspf, HierKitDecksThatExpand) {
+TEST(QueryDspf, HierDecksThatExpand) {
     for (const auto& [deck, scope, name, block, r] :
          std::vector<std::tuple<string, string, string, string, std::uint64_t>>{
              {"hier_one_level", "xtop.xb0", "mid", "XB0/mid", 3},

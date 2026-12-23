@@ -168,8 +168,8 @@ TEST(LibFile, SectionIsFoundByItsWholeName) {
     EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"TT", "tt-lv", "tt.hv"}));
 }
 
-// A comma is a delimiter of HSPICE (docs/HSPICE.md, "Other forms"), so it is
-// no part of the name, nor of the text of the section
+// A comma is a delimiter of HSPICE (docs/HSPICE.md, "Comments, quotes and
+// continuation lines"), so it is no part of the name, nor of the text of the section
 TEST(LibFile, ACommaEndsTheNameOfASection) {
     LibFile lib(decode_bytes(".lib tt,\n"
                              ".param a=1\n"

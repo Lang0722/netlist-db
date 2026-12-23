@@ -326,7 +326,7 @@ TEST(Eval, LoopsOfAValuePassed) {
 }
 
 // A `$` comment line and a blank line inside open parentheses are passed
-// over (docs/HSPICE.md, after `paren_blank_call`).
+// over (deck `paren_blank_call`; docs/HSPICE.md, "Choices not probed").
 TEST(Eval, CommentLineInParentheses) {
     ParamScope s(ParHier::Global);
     EXPECT_TRUE(gives(s.eval_text("max(1k,\n$ c\n\n+ 3k)"), 3000));

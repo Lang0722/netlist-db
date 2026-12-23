@@ -9,7 +9,7 @@
 // know the models can choose among the values of one name. Only too few nodes
 // are an error here: in `M1 d g s b nch pl pw` only the readers that know the
 // models can tell `nch` and `pl` are not nodes. Rules measured on HSPICE:
-// docs/HSPICE.md, "Rules that the code now follows".
+// docs/HSPICE.md, "MOSFET lines, model cards and options".
 #include <string_view>
 #include <vector>
 
