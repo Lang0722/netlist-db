@@ -49,7 +49,7 @@ enum class SiteKind : std::uint8_t {
     CardKey,  // the key of a `key=value` of a `.model` card
     Expr,     // a value that is an expression
     Function, // an argument in the header of a `.param` function, or its body
-    ModelOrValue, // a word after the nodes of an R, C or L line
+    ModelOrValue, // a word of an R, C, L or K line
 };
 
 // A word of a file and what the parser read it as. Kept at 20 bytes.

@@ -258,13 +258,13 @@ void Elaborator::bind_inductors(Frame& frame) {
     const NameTable inductors(cell.inductors.size(), names);
     for (MutualInductorDevice& device : cell.mutual_inductors) {
         const MutualInductor& written = device.line->mutual_inductor();
-        for (auto [name, inductor] : {std::pair(written.l1, &device.l1),
-                                      std::pair(written.l2, &device.l2)}) {
+        for (Span name : written.inductors) {
             const string_view text = device.line->text(name);
             const std::uint32_t place = inductors.find(text, names);
+            FlatInductor& inductor = device.inductors.emplace_back(kNoInductor);
             if (place != NameTable::kNone) {
-                *inductor = place;
-            } else if (!find_inner_inductor(frame, text, *inductor)) {
+                inductor = place;
+            } else if (!find_inner_inductor(frame, text, inductor)) {
                 error(Kind::MissingDevice, *device.line,
                       "no inductor " + ticked(text) + " at its level");
             }

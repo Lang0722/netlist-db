@@ -222,7 +222,7 @@ file "tests/decks/cells.sp"
   subckt 45:854:"couple" ports=(45:861:"a" 45:863:"b") params=[45:865:"k"=#3ff0000000000000] text=45:846+66
     elem L 46:869:"L1" nodes=(46:872:"a" 46:874:"0") words=<#3e112e0be826d695> key=- params=[]
     elem L 47:879:"L2" nodes=(47:882:"b" 47:884:"0") words=<#3e112e0be826d695> key=- params=[]
-    elem K 48:889:"K1" inductors=(48:892:"L1" 48:895:"L2") coupling='48:899:"k*0.1"' params=[]
+    elem K 48:889:"K1" inductors=(48:892:"L1" 48:895:"L2") word='48:899:"k*0.1"' key='0:0:""' params=[]
   ends
   elem X 50:912:"Xcouple1" nodes=(50:921:"a" 50:923:"o") subckt=50:925:"couple" params=[50:932:"k"=#3ff0000000000000]
   elem X 51:936:"Xcouple2" nodes=(51:945:"a" 51:947:"p") subckt=51:949:"couple" params=[51:956:"k"=#4000000000000000]
@@ -475,9 +475,9 @@ file "tests/decks/elab_devices.sp"
   elem E 53:1263:"E3" nodes=(53:1266:"e3" 53:1269:"0") keyword=- function=- inputs=() coeffs=<>/0 params=[53:1271:"vol"='53:1276:"v(a)*2"']
   elem F 54:1284:"F2" nodes=(54:1287:"f2" 54:1290:"0") keyword=- function=54:1292:"poly" inputs=(54:1300:"Vsense" 54:1307:"V1") coeffs=<#0000000000000000 #3ff0000000000000 #4000000000000000>/0 params=[]
   elem H 55:1316:"H2" nodes=(55:1319:"h2" 55:1322:"0") keyword=- function=- inputs=(55:1324:"Vnone") coeffs=<#4014000000000000>/0 params=[]
-  elem K 58:1371:"K1" inductors=(58:1374:"L1" 58:1377:"L2") coupling=#3feccccccccccccd params=[]
-  elem K 59:1384:"K2" inductors=(59:1387:"L2" 59:1390:"L4") coupling='59:1396:"gain/4"' params=[]
-  elem K 60:1404:"K3" inductors=(60:1407:"L1" 60:1410:"Lnone") coupling=#3fe0000000000000 params=[]
+  elem K 58:1371:"K1" inductors=(58:1374:"L1" 58:1377:"L2") word=#3feccccccccccccd key='0:0:""' params=[]
+  elem K 59:1384:"K2" inductors=(59:1387:"L2" 59:1390:"L4") word='0:0:""' key='59:1396:"gain/4"' params=[]
+  elem K 60:1404:"K3" inductors=(60:1407:"L1" 60:1410:"Lnone") word=#3fe0000000000000 key='0:0:""' params=[]
   elem L 61:1420:"L4" nodes=(61:1423:"f" 61:1425:"0") words=<#3e312e0be826d695> key=- params=[]
   elem J 64:1435:"J1" nodes=(64:1438:"d" 64:1440:"g" 64:1442:"s") model=64:1444:"jmod" pos=<> params=[]
   model 65:1456:"jmod" type=NJF params=[]
@@ -518,7 +518,7 @@ file "tests/decks/elab_errors.sp"
   elem M 32:509:"M2" nodes=(32:512:"a" 32:514:"b" 32:516:"0" 32:518:"0") extra=() model=32:520:"nomodel" pos=<> params=[32:528:"l"=#3eb0c6f7a0b5ed8d 32:533:"w"=#3eb0c6f7a0b5ed8d]
   elem M 33:538:"M3" nodes=(33:541:"a" 33:543:"b" 33:545:"0" 33:547:"0") extra=() model=33:549:"nch" pos=<> params=[33:553:"l"=#3eb0c6f7a0b5ed8d 33:558:"w"=#3eb0c6f7a0b5ed8d 33:563:"m"=#0000000000000000]
   elem F 34:567:"F1" nodes=(34:570:"a" 34:572:"0") keyword=- function=- inputs=(34:574:"Vmissing") coeffs=<#4000000000000000>/0 params=[]
-  elem K 35:585:"K1" inductors=(35:588:"Lx" 35:591:"Ly") coupling=#3fe0000000000000 params=[]
+  elem K 35:585:"K1" inductors=(35:588:"Lx" 35:591:"Ly") word=#3fe0000000000000 key='0:0:""' params=[]
   elem E 36:598:"E1" nodes=(36:601:"a" 36:603:"0") keyword=- function=- inputs=(36:605:"b" 36:607:"0") coeffs=<'36:609:"undefined5"'>/0 params=[]
   elem multiport 37:620:"T1" nodes=(37:623:"a" 37:625:"0" 37:627:"b" 37:629:"0") model=1:0:"" key=1:0:"" params=[37:631:"z0"=#4049000000000000 37:637:"td"=#3e112e0be826d695]
 <exit code 0>

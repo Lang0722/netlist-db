@@ -5,6 +5,11 @@
 //     S1 n1 ... [ref] mname=smod                    S parameters
 //     B1 n1 ... file='chip.ibs' model='out'         a buffer of an IBIS file
 //     N1 n1 ...                                     a dummy device of the TMI
+//     L1 a 0 b 0 reluctance=(1,1,1e9, 2,2,1e9)      inductors with a matrix, also in a file:
+//                                                   L1 a 0 b 0 reluctance file='l.dat'
+//     L1 a 0 b 0 transformer_nt=(1,2)               an ideal transformer
+#include <algorithm>
+#include <initializer_list>
 #include <string>
 
 #include "element/families.h"
@@ -22,13 +27,15 @@ using std::string_view;
 
 // Words and `key=value` items, up to the end of the line. Only a W line has words after a
 // key (decks `w_forms`, `sline_words_after`, `tline_words_after`).
-bool read_items(Cursor& c, bool words_after_keys, ListKey list, Multiport& e, Failure& failure) {
+bool read_items(Cursor& c, bool words_after_keys, std::initializer_list<ListKey> lists,
+                Multiport& e, Failure& failure) {
     for (;;) {
         Cursor at = c;
         KeyValue kv;
         Span word;
         if (!read_node_sep(at)) break;
-        if (read_list(at, list, e.params)) {
+        if (std::any_of(lists.begin(), lists.end(),
+                        [&](ListKey list) { return read_list(at, list, e.params); })) {
             c = at;
             continue;
         }
@@ -122,13 +129,62 @@ bool check_w(const Cursor& c, Multiport& w, Failure& failure) {
                                             w.nodes.size()));
 }
 
+constexpr string_view kReluctance = "reluctance", kTurns = "transformer_nt";
+
+// (decks `l_reluctance*`, `l_nt_*`)
+bool check_l(const Cursor& c, Multiport& l, Failure& failure) {
+    // The keyword before `file=` is no node
+    const bool has_file = equals_ignore_case(text_at(c, l.nodes.back()), kReluctance);
+    if (has_file) l.nodes.pop_back();
+    if (l.nodes.empty() || l.nodes.size() % 2 != 0) {
+        return failure.set(messages::node_count("an L line with this key", "two for each inductor",
+                                                l.nodes.size()));
+    }
+    if (has_file) return needs(c, l, "an L line with this word", "file", failure);
+    const auto bad = [&](string_view what) {
+        return failure.set(messages::bad_inductors("an L", what));
+    };
+    const std::size_t inductors = l.nodes.size() / 2;
+    std::vector<Value> numbers;
+    for (const KeyValue& kv : l.params) {
+        const string_view key = text_at(c, kv.key);
+        if (is_one_of(key, {kReluctance, kTurns})) numbers.push_back(kv.value);
+    }
+    if (find_key(c, l, kTurns) != nullptr) {
+        return numbers.size() == inductors || bad("it needs one ratio for each two nodes");
+    }
+    if (numbers.size() % 3 != 0) return bad("its matrix needs a row, a column and a value each");
+    for (std::size_t k = 0; k < numbers.size(); ++k) {
+        if (k % 3 == 2 || !numbers[k].is_number()) continue;
+        const double place = numbers[k].as_number();
+        if (!(place >= 1 && place <= static_cast<double>(inductors))) {
+            return bad("a row or column of its matrix is not one of its inductors");
+        }
+    }
+    return true;
+}
+
 } // namespace
+
+bool has_more_inductors(Cursor c) {
+    Span word;
+    while (read_node_sep(c) && read_name(c, word)) {
+        if (is_one_of(text_at(c, word), {kReluctance, kTurns})) return true;
+        if (eq_follows(c)) return false;
+    }
+    return false;
+}
 
 bool read_multiport(Cursor& c, Multiport& e, Failure& failure) {
     const char letter = ascii_lower(text_at(c, e.name).front());
-    const ListKey list = letter == 't' ? ListKey{"ic", 4} : ListKey{};
-    if (!read_items(c, letter == 'w', list, e, failure)) return false;
+    const bool good = letter == 't'   ? read_items(c, false, {{"ic", 4}}, e, failure)
+                      : letter == 'l' ? read_items(c, false,
+                                                   {{kReluctance, kNoLimit}, {kTurns, kNoLimit}},
+                                                   e, failure)
+                                      : read_items(c, letter == 'w', {}, e, failure);
+    if (!good) return false;
     switch (letter) {
+    case 'l': return check_l(c, e, failure);
     case 't': return check_t(c, e, failure);
     case 'u': return check_u(c, e, failure);
     case 'w': return check_w(c, e, failure);

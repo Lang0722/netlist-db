@@ -112,6 +112,29 @@ TEST(QueryDevices, WhatControlsADevice) {
               "\"m\":1e0,\"params\":{\"k\":5e-1},\"controls\":[\"xs.l1\",\"xs.x1.l1\"]}");
 }
 
+TEST(QueryDevices, CoresAndListsOfNumbers) {
+    TempFolder folder;
+    const Net net = load_text(folder, "deck",
+                              "* t\nV1 a 0 1\nC1 a b infinity\nL1 a b poly 1n 2n\nL2 b 0 nt=10\n"
+                              "L3 a 0 b 0 e 0 transformer_nt=(1,2,3)\nE1 e 0 laplace a 0 1 / 1 2n\n"
+                              "K1 L2 L1 mc\n.model mc core ms=1e6\n.end\n");
+    const auto end_of = [&](const string& path) {
+        const string row = row_of(net, path);
+        return row.substr(std::min(row.size(), row.find("\"params\":")));
+    };
+    EXPECT_EQ(end_of("c1"), "\"params\":{\"c\":\"infinity\"}}");
+    EXPECT_EQ(end_of("l1"), "\"params\":{\"l\":1e-9},\"form\":\"poly\",\"values\":[1e-9,2e-9]}");
+    EXPECT_EQ(end_of("l3"), "\"params\":{},\"form\":\"transformer_nt\",\"values\":[1e0,2e0,3e0]}");
+    EXPECT_EQ(end_of("e1"), "\"params\":{},\"form\":\"laplace\",\"values\":[1e0,1e0,2e-9],"
+                            "\"denominator\":1}");
+    EXPECT_EQ(end_of("k1"), "\"params\":{},\"controls\":[\"l2\",\"l1\"]}");
+    EXPECT_EQ(net.resolve_model("k1", {}, all_page()).get().card.name, "mc");
+    const ElementParams c1 = net.resolve_element("c1").get();
+    ASSERT_EQ(c1.params.size(), 1u);
+    EXPECT_FALSE(c1.params[0].has_value);
+    EXPECT_EQ(c1.params[0].unresolved, "the value is infinity");
+}
+
 // A page starts at any device, without a walk to it
 TEST(QueryDevices, Pages) {
     TempFolder folder;

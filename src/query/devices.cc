@@ -2,9 +2,11 @@
 #include "query/devices.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 
+#include "elab/element_values.h"
 #include "hier/instance.h"
 #include "query/paths.h"
 #include "query/show.h"
@@ -30,7 +32,9 @@ void set(DeviceRow& row, DeviceValue value) {
 }
 
 void set(DeviceRow& row, string_view name, double number) {
-    set(row, DeviceValue{ascii_lower(name), true, number, string()});
+    // (`C1 a b infinity`: JSON has no such number)
+    const bool is_infinity = std::isinf(number);
+    set(row, DeviceValue{ascii_lower(name), !is_infinity, number, is_infinity ? "infinity" : ""});
 }
 
 // The devices of one kind, or of every kind for an empty `kind`
@@ -109,7 +113,12 @@ class DeviceList {
         row.m = at.m * d.m;
         add_values(at, d, row);
         for (const Param& p : d.params) {
-            if (!is_multiplier(p.name)) set(row, p.name, p.value);
+            if (is_list_name(p.name)) {
+                row.form = ascii_lower(p.name);
+                row.values.push_back(p.value);
+            } else if (!is_multiplier(p.name)) {
+                set(row, p.name, p.value);
+            }
         }
         for (const Expression& e : d.expressions) {
             set(row, DeviceValue{ascii_lower(e.name), false, 0, e.text});
@@ -148,8 +157,8 @@ class DeviceList {
         }
     }
     void add_values(const Instance& at, const MutualInductorDevice& d, DeviceRow& row) const {
-        set(row, "k", d.coupling);
-        for (FlatInductor place : {d.l1, d.l2}) {
+        if (d.model == kNoId) set(row, "k", d.coupling);
+        for (FlatInductor place : d.inductors) {
             row.controls.push_back(
                 place == kNoInductor
                     ? string()

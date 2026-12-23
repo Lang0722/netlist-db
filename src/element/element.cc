@@ -60,7 +60,8 @@ bool check_values(const Cursor& c, Source& e, Failure& failure) {
            check_value(c, e.ac_mag, failure) && check_value(c, e.ac_phase, failure);
 }
 bool check_values(const Cursor& c, MutualInductor& e, Failure& failure) {
-    return check_params(c, e.params, failure) && check_value(c, e.coupling, failure);
+    return check_params(c, e.params, failure) && check_value(c, e.word, failure) &&
+           check_value(c, e.key, failure);
 }
 bool check_values(const Cursor&, SubcktCall&, Failure&) { return true; }
 // Mosfet, ModelElement, ControlledSource, Multiport: only parameters
@@ -76,7 +77,7 @@ bool has_nodes(const Passive& e) { return e.n2.len > 0; }
 bool has_nodes(const Source& e) { return e.n2.len > 0; }
 bool has_nodes(const ControlledSource& e) { return e.n2.len > 0; }
 bool has_nodes(const SubcktCall& e) { return e.subckt.len > 0; }
-bool has_nodes(const MutualInductor& e) { return e.coupling.is_set(); }
+bool has_nodes(const MutualInductor& e) { return e.word.is_set() || e.key.is_set(); }
 bool has_nodes(const Multiport& e) { return !e.nodes.empty(); }
 // Mosfet, ModelElement: the nodes are those before the model name
 template <class Element>
@@ -135,7 +136,11 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     switch (letter) {
     case 'r': return read(RecordKind::Resistor, scope.resistors, read_resistor);
     case 'c': return read(RecordKind::Capacitor, scope.capacitors, read_capacitor);
-    case 'l': return read(RecordKind::Inductor, scope.inductors, read_inductor);
+    case 'l':
+        if (!has_more_inductors(c)) {
+            return read(RecordKind::Inductor, scope.inductors, read_inductor);
+        }
+        return read(RecordKind::Multiport, scope.multiports, read_multiport);
     case 'v': return read(RecordKind::VoltageSource, scope.voltage_sources, read_voltage_source);
     case 'i': return read(RecordKind::CurrentSource, scope.current_sources, read_current_source);
     case 'p': return read(RecordKind::Port, scope.port_elements, read_port);

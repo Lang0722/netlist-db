@@ -570,13 +570,73 @@ TEST(MutualInductor, TheLastCouplingCounts) {
     Parsed p = parse("k1 l1 l2 k=0.5 K=0.9 m=2\nk2 l1 l2 0.7\nk3 l1 l2 0.7 k=0.8\n");
     ASSERT_EQ(p.root().mutual_inductors.size(), 3u);
     const MutualInductor& k = p.root().mutual_inductors[0];
-    EXPECT_EQ(k.coupling.as_number(), 0.9);
+    EXPECT_EQ(k.key.as_number(), 0.9);
     ASSERT_EQ(k.params.size(), 1u);
     EXPECT_EQ(p.text(k.params[0].key), "m");
-    EXPECT_EQ(p.root().mutual_inductors[1].coupling.as_number(), 0.7);
+    EXPECT_EQ(p.root().mutual_inductors[1].word.as_number(), 0.7);
     EXPECT_EQ(p.root().diagnostics.size(), 1u); // `k3`: both forms on one line
     EXPECT_FALSE(p.root().order[1].has_error);
     EXPECT_TRUE(p.root().order[2].has_error);
+}
+
+// Decks `k_*`: the inductors, and the coupling or the core
+TEST(MutualInductor, Forms) {
+    struct Line {
+        const char* text;
+        std::size_t inductors;
+        const char* word;
+    };
+    for (const Line& want : {
+             Line{"k1 l1 l2 mc", 2, "mc"},
+             Line{"k1 l1 l2 'c*1' mag=0", 2, "c*1"},
+             Line{"k1 l1 l2 c*0.5", 2, "c*0.5"},
+             Line{"k1 l1 mc mag=0", 1, "mc"},
+             Line{"k1 l1 x1.l2 l3 mc", 3, "mc"},
+             Line{"k1 l1 l2 ideal", 2, "ideal"},
+             Line{"k1 l1 l2 k=ideal", 2, ""},
+         }) {
+        Parsed p = parse(std::string(want.text) + "\n");
+        ASSERT_EQ(p.root().mutual_inductors.size(), 1u) << want.text;
+        EXPECT_TRUE(p.root().diagnostics.empty()) << want.text;
+        const MutualInductor& k = p.root().mutual_inductors[0];
+        EXPECT_EQ(k.inductors.size(), want.inductors) << want.text;
+        EXPECT_EQ(p.text(k.word.text()), want.word) << want.text;
+        EXPECT_NE(k.word.is_set(), k.key.is_set()) << want.text;
+    }
+    for (const char* line : {"k1 l1 0.5", "k1 l1 l2 l3 0.5", "k1 l1 l2 l3 'mc'", "k1 l1 k=0.5",
+                             "k1 l1 l2", "k1 mc", "k1 k=0.5"}) {
+        // (`l2` of `k1 l1 l2` is a core)
+        const std::size_t errors = std::string(line) == "k1 l1 l2" ? 0u : 1u;
+        EXPECT_EQ(parse(std::string(line) + "\n").root().diagnostics.size(), errors) << line;
+    }
+}
+
+// Decks `l_reluctance*`, `l_nt_*`: more inductors on one line
+TEST(Inductor, MoreThanOne) {
+    struct Line {
+        const char* text;
+        std::size_t nodes, params;
+    };
+    for (const Line& want : {
+             Line{"L1 (a 0) (b 0) reluctance=(1,1,'k*1e9' 2 2 1e9) shortall=no", 4, 7},
+             Line{"L1 a 0 reluctance=(1,1,1e9)", 2, 3},
+             Line{"L1 a 0 b 0 reluctance file='l.dat' shortall=no", 4, 2},
+             Line{"L1 a 0 b 0 c 0 transformer_nt=1,2,k", 6, 3},
+         }) {
+        Parsed p = parse(std::string(want.text) + "\n");
+        ASSERT_EQ(p.root().multiports.size(), 1u) << want.text;
+        EXPECT_TRUE(p.root().diagnostics.empty()) << want.text;
+        EXPECT_EQ(p.root().multiports[0].nodes.size(), want.nodes) << want.text;
+        EXPECT_EQ(p.root().multiports[0].params.size(), want.params) << want.text;
+    }
+    for (const char* line : {
+             "L1 a 0 b reluctance=(1,1,1e9)", "L1 a 0 b 0 reluctance=(1,1,1e9,2,2)",
+             "L1 a 0 b 0 reluctance=(1,3,1e9)", "L1 a 0 b 0 reluctance",
+             "L1 a 0 b 0 transformer_nt=(1,2,3)", "L1 a 0 b 0 transformer_nt=(1)",
+             "L1 a 0 1n transformer_nt=(1)",
+         }) {
+        EXPECT_EQ(parse(std::string(line) + "\n").root().diagnostics.size(), 1u) << line;
+    }
 }
 
 // Decks `e_*`, `f_delay`, `g_forms`: the form of a line, its numbers and the place of the

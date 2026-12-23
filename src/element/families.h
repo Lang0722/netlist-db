@@ -20,7 +20,9 @@ bool read_voltage_source(Cursor& c, Source& v, Failure& failure);
 bool read_current_source(Cursor& c, Source& i, Failure& failure);
 bool read_port(Cursor& c, Source& p, Failure& failure);
 
-// multiport.cc: a T, U, W, S, B or N line, by the letter of `e.name`
+// multiport.cc: a T, U, W, S, B or N line, or an L line of which `has_more_inductors` is
+// true, by the letter of `e.name`
+bool has_more_inductors(Cursor c);
 bool read_multiport(Cursor& c, Multiport& e, Failure& failure);
 
 // mosfet.cc

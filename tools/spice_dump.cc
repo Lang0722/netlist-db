@@ -206,8 +206,8 @@ class Dump {
     }
 
     string mutual(const MutualInductor& e) const {
-        return "elem K " + span(e.name) + " inductors=" + spans({e.l1, e.l2}) +
-               " coupling=" + value(e.coupling) + " params=" + kvs(e.params);
+        return "elem K " + span(e.name) + " inductors=" + spans(e.inductors) + " word=" +
+               value(e.word) + " key=" + value(e.key) + " params=" + kvs(e.params);
     }
 
     string multiport(const Multiport& e) const {

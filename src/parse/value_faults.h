@@ -76,7 +76,8 @@ void for_each_value(S& scope, Record record, F f) {
         return;
     }
     case RecordKind::MutualInductor:
-        f(scope.mutual_inductors[i].coupling);
+        f(scope.mutual_inductors[i].word);
+        f(scope.mutual_inductors[i].key);
         key_values(scope.mutual_inductors[i].params);
         return;
     case RecordKind::Multiport: key_values(scope.multiports[i].params); return;

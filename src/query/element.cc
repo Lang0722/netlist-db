@@ -16,7 +16,7 @@ using std::string_view;
 
 // Names that several values of one line have by design
 bool is_repeated(const ElementValue& value) {
-    return value.in_function() ||
+    return value.in_function() || is_list_name(value.name) ||
            (value.form == ElementValue::Form::Place &&
             is_one_of(value.name, {"point", "coefficient", "numerator", "denominator"}));
 }

@@ -114,6 +114,7 @@ KNOWN_BY_REASON = {
     "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
     "digit": "d_area_points",
     "HSPICE rejects a key that a P line does not have, and here it is kept": "probe_noxref",
+    "a K line can name an L line with `transformer_nt=` (docs/KNOWN_ISSUES.md)": "l_nt_of_mutual",
     "the files that an S line and its card name are not read (docs/KNOWN_ISSUES.md)":
         "sline_node_count sline_many_nodes",
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
@@ -438,6 +439,9 @@ def circuit_differences(run, circuit):
     return found
 
 
+INFINITY = "the value is infinity"  # of `C1 a b infinity` in an answer of the query engine
+
+
 def query_differences(deck, circuit):
     """The differences between the circuit and the answers of the query engine"""
     ours = {}
@@ -460,7 +464,9 @@ def query_differences(deck, circuit):
     for (name, lines), answer in zip(ours.items(), answers):
         if "HSPICE" in answer.get("error", {}).get("message", ""):
             continue  # (HSPICE does not find the element by its name, and the answer says why)
-        values = {param["name"].lower(): param["value"] for param in answer.get("params", ())}
+        # (JSON has no infinity)
+        values = {param["name"].lower(): float("inf") if param["unresolved"] == INFINITY
+                  else param["value"] for param in answer.get("params", ())}
         # (two elements can have one name)
         if "error" in answer or not any(
                 all(values.get(key) is not None and is_near(values[key], value, 1e-12)

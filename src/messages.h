@@ -84,6 +84,8 @@ Diagnostic too_many_values(std::string_view element, std::size_t found, Names na
 // `or_number`: the place can also hold a number
 Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number);
 Diagnostic bad_source(std::string_view element, std::string_view what);
+// A K or L line whose inductors do not fit its numbers
+Diagnostic bad_inductors(std::string_view element, std::string_view what);
 // `key`: `r`, `c` or `l`
 Diagnostic no_value(std::string_view element, std::string_view key);
 Diagnostic bad_value(std::string_view element);

@@ -74,6 +74,11 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 
+// Whether `name` is a list, of which each number is one value: the `poly` of a C or L line, the
+// `reluctance` and the `transformer_nt` of an L line. Another name counts once in a line, and
+// its last value is the one that HSPICE uses.
+bool is_list_name(std::string_view name);
+
 // Whether the value of the key `name` of `line` can be a word that is no parameter
 // (`power=dbm` of a P line, `nodemap=i1o1` of a W line, `noise data=table` of an E line).
 // On a T or U line, and for `l` and `m` of a W line, it is a number (decks

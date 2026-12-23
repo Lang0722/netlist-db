@@ -444,6 +444,135 @@ c1 a 0 1p 0.004 1e-5 3 2
   current    1.0000m
   # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
 
+=== c_infinity
+--- deck.sp
+* c_infinity: `infinity` as the value of a C line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+c1 b o infinity
+r4 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r4
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:b
+ node2               0:o
+ model
+ cap eff             1.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2 r4 v1
+ a                r1 v1
+ b                r1 r2 c1
+ o                r4 c1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r4
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.
+  current  500.0000u  500.0000u    0.
+  # nodes = 4 # elements = 5 # resistors = 3 # capacitors = 1 # volt_srcs = 1
+
+=== c_infinity_key
+--- deck.sp
+* c_infinity_key: `c=infinity`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+c1 b o c=infinity
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:o
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:b
+ node2               0:o
+ model
+ cap eff             1.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2 v1
+ a                r1 v1
+ b                r1 c1
+ o                r2 c1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000  0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current    0.
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 2 # capacitors = 1 # volt_srcs = 1
+
 === c_scale_tc
 --- deck.sp
 * c_scale_tc: `dtemp`, `tnom` and `scale` with TC1 on a C line
@@ -4013,6 +4142,582 @@ l2 c 0 4n
   current    0.         0.
   # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
 
+=== k_core
+--- deck.sp
+* k_core: a K line with windings and a core model
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+l1 b 0 nt=10
+l2 o 0 nt=20
+k1 l1 l2 mc
+.model mc core level=1 ac=1 lc=3
+r3 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:o
+ node2               0:0        0:0
+ model
+ ind eff             1.0000p    1.0000p
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ *** saturable core and winding inductors
+ *** core name   core model coil name node1  node2  number turns   resistance
+           0:k1          mc         l1            3      1     10.0000       0.
+                                  0:l2            4      1     20.0000       0.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               l1               l2
+                  v1
+ a                r1               v1
+ b                r1               r2               l1
+ o                r3               l2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.
+  current    1.0000m    0.         0.
+ **** inductors
+ element  0:l1       0:l2
+  l value   35.4318u  141.7273u
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 7 # resistors = 3 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_core_key
+--- deck.sp
+* k_core_key: a core as `k=`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+l1 b 0 nt=10
+l2 o 0 nt=20
+k1 l1 l2 k=mc
+.model mc core ms=1e6 a=1e3 k=500 c=0.1 alpha=1e-5 af=1 mr=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:9) Undefined parameter or function definition "mc" for k1. Please enter a defined name.
+          ***** job aborted
+  # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_core_one
+--- deck.sp
+* k_core_one: a core with one inductor
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+l1 b 0 nt=10
+k1 l1 mc mag=0.1
+.model mc core ms=1e6 a=1e3 k=500 c=0.1 alpha=1e-5 af=1 mr=0
+.op
+.end
+--- hspice
+  **warning** (deck.sp:8) Magnetization (MAG) of mutual inductor can only be -1|0|1, assumes the value is -1. Enter a valid number for MAG.
+ **warning**  unknown model parameter:  af
+ **warning**  unknown model parameter:  mr
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:o
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             1.0000p
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ *** saturable core and winding inductors
+ *** core name   core model coil name node1  node2  number turns   resistance
+           0:k1          mc         l1            3      1     10.0000       0.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |o         |0         |
+ -----------------------
+ 0                r2 l1 v1
+ a                r1 v1
+ b                r1 l1
+ o                r2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     0.
+  current    1.0000m    0.
+ **** inductors
+ element  0:l1
+  l value  549.6342u
+  v drop     0.
+  current    0.
+  # nodes = 4 # elements = 5 # resistors = 2 # inductors = 1 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_core_param
+--- deck.sp
+* k_core_param: a parameter and a core card with one name
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+.param mc=0.5
+l1 b 0 1n
+l2 o 0 4n
+k1 l1 l2 mc
+.model mc core ms=1e6 a=1e3 k=500 c=0.1 alpha=1e-5 af=1 mr=0
+.op
+.end
+--- hspice
+ **warning**  unknown model parameter:  af
+ **warning**  unknown model parameter:  mr
+     0:k                                                       =   2.0000
+     0:mc                                                      = 500.0000m
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:o
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:o
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ *** saturable core and winding inductors
+ *** core name   core model coil name node1  node2  number turns   resistance
+           0:k1          mc         l1            3      1     50.0000       0.
+                                  0:l2            4      1     50.0000       0.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               l1               l2               v1
+ a                r1               v1
+ b                r1               l1
+ o                r2               l2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     0.
+  current    1.0000m    0.
+ **** inductors
+ element  0:l1       0:l2
+  l value   70.2649m   70.2649m
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_core_two_left
+--- deck.sp
+* k_core_two_left: three inductors and a core, no loop
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 nt=10
+l2 o 0 nt=20
+l3 p 0 nt=5
+k1 l1 l2 l3 mc
+.model mc core ms=1e6 a=1e3 k=500 c=0.1
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:o        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2       0:l3
+ node1               0:b        0:o        0:p
+ node2               0:0        0:0        0:0
+ model
+ ind eff             1.0000p    1.0000p    1.0000p
+ res eff             0.         0.         0.
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ nt                  1.0000     1.0000     1.0000
+ ic                  0.         0.         0.
+ m                   1.0000     1.0000     1.0000
+ *** saturable core and winding inductors
+ *** core name   core model coil name node1  node2  number turns   resistance
+           0:k1          mc         l1            3      1     10.0000       0.
+                                  0:l2            4      1     20.0000       0.
+                                  0:l3            5      1      5.0000       0.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               l1               l2
+                  l3               v1
+ a                r1               v1
+ b                r1               l1
+ o                r2               l2
+ p                r3               l3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ +0:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.
+  current    1.0000m    0.         0.
+ **** inductors
+ element  0:l1       0:l2       0:l3
+  l value    2.8109m   11.2438m  702.7369u
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+  # nodes = 5 # elements = 8 # resistors = 3 # inductors = 3 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_core_wrong_type
+--- deck.sp
+* k_core_wrong_type: a card that is no core
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+l1 b 0 nt=10
+l2 o 0 nt=20
+k1 l1 l2 mr
+.model mr r
+.op
+.end
+--- hspice
+  **error** (deck.sp:9) definition of model mr not found. Please specify a defined model name.
+               ***** job aborted
+
+=== k_ideal
+--- deck.sp
+* k_ideal: the `ideal` coupling of a K line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+l1 b 0 1n
+l2 o 0 4n
+k1 l1 l2 ideal
+r3 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:o
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l1              0:l2          1.0000      2.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               l1               l2
+                  v1
+ a                r1               v1
+ b                r1               r2               l1
+ o                r3               l2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.
+  current    1.0000m    0.         0.
+ **** inductors
+ element  0:l1       0:l2
+  l value    1.0000n    4.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 7 # resistors = 3 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_ideal_key
+--- deck.sp
+* k_ideal_key: `k=ideal` on a K line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+l1 b 0 1n
+l2 o 0 4n
+k1 l1 l2 k=ideal
+r3 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:o
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l1              0:l2          1.0000      2.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               l1               l2
+                  v1
+ a                r1               v1
+ b                r1               r2               l1
+ o                r3               l2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.
+  current    1.0000m    0.         0.
+ **** inductors
+ element  0:l1       0:l2
+  l value    1.0000n    4.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 7 # resistors = 3 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_ideal_param
+--- deck.sp
+* k_ideal_param: a parameter with the name `ideal`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+.param ideal=0.5
+l1 b 0 1n
+l2 o 0 4n
+k1 l1 l2 ideal
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+     0:ideal                                                   = 500.0000m
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:o
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:o
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l1              0:l2          1.0000      2.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               l1               l2               v1
+ a                r1               v1
+ b                r1               l1
+ o                r2               l2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     0.
+  current    1.0000m    0.
+ **** inductors
+ element  0:l1       0:l2
+  l value    1.0000n    4.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
 === k_one_inductor_twice
 --- deck.sp
 * k_one_inductor_twice: a K line that couples an inductor with itself
@@ -4076,6 +4781,24 @@ k1 l1 l1 0.5
   v drop     0.
   current    0.
   # nodes = 3 # elements = 4 # resistors = 1 # inductors = 1 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_one_number
+--- deck.sp
+* k_one_number: one inductor and a number
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+l1 b 0 1n
+k1 l1 0.5
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) Mutual Inductor declaration contains only one reference inductor. Please enter at least 2 reference inductors.
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 4 # resistors = 2 # inductors = 1 # mutual_inds = 1
 
 === k_path
 --- deck.sp
@@ -4671,6 +5394,27 @@ k1 x1.l9 l2 0.5
 .end
 --- hspice
 
+=== k_three
+--- deck.sp
+* k_three: a K line with three inductors
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+l1 b 0 1n
+l2 o 0 4n
+l3 p 0 1n
+k1 l1 l2 l3 0.5
+r3 o 0 1k
+r4 p 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:9) Mutual Inductor declaration contains only one reference inductor. Please enter at least 2 reference inductors.
+  **error** (deck.sp:9) difficulty in reading input
+          ***** job aborted
+  # elements = 6 # resistors = 2 # inductors = 3 # mutual_inds = 1
+
 === k_top_inductor_in_body
 --- deck.sp
 * k_top_inductor_in_body: a K line in a body that names an inductor of the top level
@@ -4904,6 +5648,546 @@ l1 b 0 1n 0.004 1e-5 3 2
   v drop     0.
   current    0.
   # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_infinity
+--- deck.sp
+* l_infinity: `infinity` as the value of an L line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+l1 b o l=infinity
+r4 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r4
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:o
+ model
+ ind eff             1.0000
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2 r4 v1
+ a                r1 v1
+ b                r1 r2 l1
+ o                r4 l1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 333.3333m 0:o       = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -666.6667u
+ **** resistors
+ element  0:r1       0:r2       0:r4
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6667m  333.3333m  333.3333m
+  current  666.6667u  333.3333u  333.3333u
+ **** inductors
+ element  0:l1
+  l value    1.0000
+  v drop     0.
+  current    0.
+  # nodes = 4 # elements = 5 # resistors = 3 # inductors = 1 # volt_srcs = 1
+
+=== l_nt_fewer
+--- deck.sp
+* l_nt_fewer: less turns than pairs of nodes
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 p 0 transformer_nt=(1,2)
+.op
+.end
+--- hspice
+Total number of lines parsed: 1
+Warning:  option "LIST" ignored
+Warning:  option "NODE" ignored
+Error: (deck.sp:8) TRANSFORMER_NT number of values must match number of inductors
+>error          ***** hspice job aborted
+
+=== l_nt_more
+--- deck.sp
+* l_nt_more: more turns than pairs of nodes
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 transformer_nt=(1,2,3)
+.op
+.end
+--- hspice
+Total number of lines parsed: 1
+Warning:  option "LIST" ignored
+Warning:  option "NODE" ignored
+Error: (deck.sp:8) TRANSFORMER_NT number of values must match number of inductors
+>error          ***** hspice job aborted
+
+=== l_nt_odd
+--- deck.sp
+* l_nt_odd: three nodes and `transformer_nt`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o transformer_nt=(1,2)
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) syntax error at or before "transformer_nt" "(" "1" "2" ")"
+               ***** job aborted
+
+=== l_nt_of_mutual
+--- deck.sp
+* l_nt_of_mutual: a K line that names a transformer
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 transformer_nt=(1,2)
+l2 p 0 1n
+k1 l1 l2 0.5
+.op
+.end
+--- hspice
+Total number of lines parsed: 1
+Warning:  option "LIST" ignored
+Warning:  option "NODE" ignored
+5 unique instance models are loaded.
+Netlist Statistics
+Type             Count
+resistor         3
+vsrc             1
+inductor         2
+mutual inductor  1
+Number of nodes: 8
+Warning: parameter is not defined in the scope, NaN is returned
+No Shorted elements
+Warning: parameter is not defined in the scope, NaN is returned
+Total number of nodes (including internal nodes): 9
+Simulation
+OP: finished using direct method
+Number of iterations for OP analysis: 6
+
+=== l_nt_three
+--- deck.sp
+* l_nt_three: a transformer with three windings
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 p 0 transformer_nt=(1,2,k)
+.op
+.end
+--- hspice
+Total number of lines parsed: 1
+Warning:  option "LIST" ignored
+Warning:  option "NODE" ignored
+3 unique instance models are loaded.
+Netlist Statistics
+Type      Count
+resistor  3
+vsrc      1
+inductor  1
+Number of nodes: 7
+No Shorted elements
+Total number of nodes (including internal nodes): 9
+Simulation
+OP: finished using direct method
+Number of iterations for OP analysis: 10
+
+=== l_nt_words
+--- deck.sp
+* l_nt_words: a `transformer_nt` with no parentheses
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 transformer_nt=1,'k*2'
+.op
+.end
+--- hspice
+Total number of lines parsed: 1
+Warning:  option "LIST" ignored
+Warning:  option "NODE" ignored
+3 unique instance models are loaded.
+Netlist Statistics
+Type      Count
+resistor  3
+vsrc      1
+inductor  1
+Warning: 1 dangling terminal is found.
+The following instances have a terminal that is not connected to any other element.
+Location  Subckt  Instance  Net/node
+Number of nodes: 7
+Number of shorted elements (Dangling, Rm_Rmin & Dummy RES of DSPF): 1
+Shorted dangling resistors 1
+Total number of nodes (including internal nodes): 8
+Simulation
+OP: finished using direct method
+Number of iterations for OP analysis: 6
+
+=== l_poly_key
+--- deck.sp
+* l_poly_key: a `poly` and `l=`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 a b poly 1n 2n l=5n
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:o        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:a
+ node2               0:b
+ model
+ ind eff             poly
+ res eff             unused
+ tc1                 unused
+ tc2                 unused
+ nt                  0.
+ ic                  1.0000
+ m                  25.0000
+ poly  1             1.0000n
+ poly  2             2.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |o         |0         |
+ |p         |0         |
+ -----------------------
+ 0                r2 r3 v1
+ a                r1 l1 v1
+ b                r1 l1
+ o                r2
+ p                r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000  0:o       =   0.
+ +0:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+ **** inductors
+ element  0:l1
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 5 # elements = 5 # resistors = 3 # inductors = 1 # volt_srcs = 1
+
+=== l_poly_keyed
+--- deck.sp
+* l_poly_keyed: coefficients after a key
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 a b poly ic=0 1n 2n
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) syntax error at or before "ic" "0" "1n" "2n"
+               ***** job aborted
+
+=== l_poly_more
+--- deck.sp
+* l_poly_more: a `poly` with parameters and keys
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+l1 a b poly '1n*k' k ic=0 m=2
+c1 a 0 poly 1p '1p*k' m=2
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+  **warning** (deck.sp:8) Capacitance value for element c1 is 0.000. Capacitance should be a positive, non-zero value.
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:o
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             poly
+ tc1                 unused
+ tc2                 unused
+ scale               unused
+ ic                  0.
+ m                   2.0000
+ w                   unused
+ l                   unused
+ temp                unused
+ poly  1             1.0000p
+ poly  2             2.0000p
+ **** inductors
+ element name        0:l1
+ node1               0:a
+ node2               0:b
+ model
+ ind eff             poly
+ res eff             unused
+ tc1                 unused
+ tc2                 unused
+ nt                  0.
+ ic                  2.0000
+ m                   unused
+ poly  1             2.0000n
+ poly  2             2.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |o         |0         |
+ -----------------------
+ 0                r2               c1               v1
+ a                r1               c1               l1               v1
+ b                r1               l1
+ o                r2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000  0:o       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current    0.
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     0.         0.
+  current    0.         0.
+ **** inductors
+ element  0:l1
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 4 # elements = 5 # resistors = 2 # capacitors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_poly_none
+--- deck.sp
+* l_poly_none: a `poly` with no coefficient
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 a b poly
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) syntax error at or before ".op"
+               ***** job aborted
+
+=== l_reluctance_keys
+--- deck.sp
+* l_reluctance_keys: keys before the nodes end, and an expression
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 reluctance=(1,1,'k*1e9' 2 2 1e9) shortall=yes ignore_coupling=yes
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:o        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** reluctors
+    element name    0:l1
+ reluctance parameters
+          mode = inline
+      shortall =     1
+  ignore_coupl =     1
+ reluctance node list:
+ node       1   0:b
+ node       2   0:0
+ node       3   0:o
+ node       4   0:0
+ reluctance kmatrix data:
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |p         |0         |
+ -----------------------
+ 0                r2               r3               l1               v1
+ a                r1               v1
+ b                r1               l1
+ o                r2               l1
+ p                r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:o       =   0.
+ +0:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.
+  current    1.0000m    0.         0.
+ **** inductors
+ element  0:l1
+  l value    0.
+  v drop     0.
+  current    0.
+  # nodes = 5 # elements = 5 # resistors = 3 # inductors = 1 # volt_srcs = 1
+
+=== l_reluctance_range
+--- deck.sp
+* l_reluctance_range: a row that is not there
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 reluctance=(1,1,1e9,2,2,1e9,1,3,1e8)
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+  **error** reluctance data index must be smaller than the port number (
+           1           3   100000000.000000       )
+          ***** job aborted
+  # nodes = 5 # elements = 5 # resistors = 3 # inductors = 1 # volt_srcs = 1
+
+=== l_reluctance_two
+--- deck.sp
+* l_reluctance_two: a `reluctance` with a number of values that is no multiple of three
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+l1 b 0 o 0 reluctance=(1,1,1e9,2,2)
+.op
+.end
+--- hspice
+  **error** reluctance k-matrix data is missing
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 4 # resistors = 3 # inductors = 1
 
 === l_third_number
 --- deck.sp
@@ -7232,6 +8516,22 @@ r1 a 0 rval 0.004 1e-5 3 2
   current  222.2222u
   # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
 
+=== r_infinity
+--- deck.sp
+* r_infinity: `infinity` on an R line
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 b o infinity
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Undefined parameter or function definition "infinity" for r3. Please enter a defined name.
+          ***** job aborted
+  # elements = 4 # resistors = 3 # volt_srcs = 1
+
 === r_key_then_word
 --- deck.sp
 * r_key_then_word: a word after a key: `r1 a 0 tc1=0.004 1k`
@@ -7504,6 +8804,23 @@ r1 a 0 (2k)
   v drop     1.0000
   current  500.0000u
   # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_poly
+--- deck.sp
+* r_poly: `poly` on an R line
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 o 0 1k
+r3 p 0 1k
+r4 b 0 poly 1k 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) Undefined parameter or function definition "poly" for r4. Please enter a defined name.
+          ***** job aborted
+  # elements = 5 # resistors = 4 # volt_srcs = 1
 
 === r_semicolon
 --- deck.sp

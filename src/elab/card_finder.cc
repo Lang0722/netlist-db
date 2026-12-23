@@ -21,6 +21,7 @@ CardTypes card_types(const ElementLine& line) {
     case RecordKind::Resistor: return only("R", ModelType::R);
     case RecordKind::Capacitor: return only("C", ModelType::C);
     case RecordKind::Inductor: return only("L", ModelType::L);
+    case RecordKind::MutualInductor: return only("CORE", ModelType::Core);
     case RecordKind::Diode: return only("D", ModelType::D);
     case RecordKind::Bjt: return {"NPN or PNP", ModelType::Npn, ModelType::Pnp};
     case RecordKind::Jfet: return {"NJF or PJF", ModelType::Njf, ModelType::Pjf};

@@ -399,8 +399,8 @@ TEST(EditorDocument, WrongLineMarksWhereItIsWrong) {
     EXPECT_EQ(marked(files, "r2 a { b"), "{");
     // a line that is no element marks the line
     EXPECT_EQ(marked(files, "1x a b"), "1x a b");
-    // an inductor that is no inductor marks its place
-    EXPECT_EQ(marked(files, "k1 a b"), "a");
+    // a second coupling marks the place after the name
+    EXPECT_EQ(marked(files, "k1 a b '1' '2'"), "a");
 }
 
 TEST(EditorDocument, FileWithManyDiagnostics) {

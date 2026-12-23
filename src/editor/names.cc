@@ -66,6 +66,7 @@ class Names {
 
     // The element lines: each notes its words in the order of the line.
     void element(const ElementLine& line, std::uint32_t level);
+    void model_or_value(std::uint32_t file, const Value& word, std::uint32_t level);
     void passive(const Passive& element, std::uint32_t file, std::uint32_t level);
     void source(const Source& element, std::uint32_t file, std::uint32_t level);
     void mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t level);
@@ -308,6 +309,7 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
     case RecordKind::ControlledSource: controlled(scope.controlled_sources[at], file, level); break;
     case RecordKind::MutualInductor:
         site(file, scope.mutual_inductors[at].name, SiteKind::Element, level);
+        model_or_value(file, scope.mutual_inductors[at].word, level);
         keys(file, scope.mutual_inductors[at].name, scope.mutual_inductors[at].params, level);
         break;
     case RecordKind::Multiport: multiport(scope.multiports[at], file, level); break;
@@ -336,18 +338,19 @@ void Names::keys(std::uint32_t file, Span element, const std::vector<KeyValue>& 
     }
 }
 
+// A word that can be a model name or a value (elab/rcl_line.h)
+void Names::model_or_value(std::uint32_t file, const Value& word, std::uint32_t level) {
+    if (word.is_expr() && word.text().len > 0) {
+        site(file, word.text(), SiteKind::ModelOrValue, level);
+    }
+}
+
 void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
-    // A word can be a model name or a value (elab/rcl_line.h)
-    auto word = [&](const Value& word) {
-        if (word.is_expr() && word.text().len > 0) {
-            site(file, word.text(), SiteKind::ModelOrValue, level);
-        }
-    };
-    word(element.word);
-    for (const Value& more : element.more_words) word(more);
+    model_or_value(file, element.word, level);
+    for (const Value& more : element.more_words) model_or_value(file, more, level);
     expr(file, element.key, level);
     value(file, element.word.is_set() ? element.word : element.key, level, false, element.name);
     keys(file, element.name, element.params, level);

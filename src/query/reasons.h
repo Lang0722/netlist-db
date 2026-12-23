@@ -16,6 +16,7 @@ namespace spice::query {
 std::string why_no_value(const EvalError& error, bool has_encrypted);
 // Of a value that can be a word (`modeltype=rlgc`)
 constexpr const char* kIsWord = "the value is a word, not a number";
+constexpr const char* kIsInfinity = "the value is infinity";
 
 // The value of a function whose value varies: `agauss`, `opt1`
 std::string nominal_value_of(std::string_view function);

@@ -30,7 +30,8 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, Card
     // (the levels of a definition as written have no parameters: WrittenPath)
     const ParamScope* scope = path.back().scope;
     auto is_undefined = [&](std::size_t k) {
-        if (scope == nullptr || k >= count || word(k).quoted() || !is_name_word(text(k))) {
+        if (scope == nullptr || k >= count || word(k).quoted() || word(k).is_number() ||
+            !is_name_word(text(k))) {
             return false;
         }
         const EvalResult value = scope->eval_text(text(k));
@@ -39,6 +40,12 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, Card
     };
 
     RclReading reading;
+    // (the reader puts the coefficients of a `poly` first, and there is no word)
+    if (count == 0 && !written.params.empty() &&
+        equals_ignore_case(line.text(written.params.front().key), "poly")) {
+        reading.value = written.params.front().value;
+        return reading;
+    }
     std::size_t next = 0;
     auto take_model = [&] {
         reading.model_undefined = !is_card(next) && is_undefined(next);

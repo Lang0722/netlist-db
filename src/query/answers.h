@@ -240,11 +240,12 @@ struct DeviceRow {
     // V, I, P: the function of time (`pulse`; empty: none). E, F, G, H: the form, `linear`,
     // `poly`, `pwl`, `behavioral`, `laplace`, ... (ControlledSource::Form of spice/tree.h)
     std::string function;
+    // Also C, L: `poly`; L: `reluctance` or `transformer_nt`
     std::string form;
     // The arguments of the function; the numbers of the form
     std::vector<double> values;
     std::size_t denominator = 0; // `laplace`, `pole`, `ztrans`: where it starts in `values`
-    // F, H: the voltage sources that control it. K: its two inductors. Empty: not found
+    // F, H: the voltage sources that control it. K: its inductors. Empty: not found
     std::vector<std::string> controls;
 };
 

@@ -110,7 +110,8 @@ struct Device {
     // The `key=value` parameters of its line in line order, and the values
     // given by place under the name of the place (`tc1`, `ad`, `area`);
     // without those that cannot be computed. The sizes are those after
-    // `.option scale`: meters and square meters.
+    // `.option scale`: meters and square meters. A list (`poly` of a C or L line, `reluctance=`
+    // of an L line) is one item for each number, all with its name.
     std::vector<Param> params;
     // Those that are no number, of an R, C, L, E, F, G or H line; `r`, `c` or `l`
     // for the value of an R, C or L line. In `port_elements`, `multiports` and
@@ -183,14 +184,13 @@ struct ControlledSourceDevice : Device {
 // `linear`, `poly`, `pwl`, `behavioral`, `laplace`, ...
 const char* form_name(ControlledSourceDevice::Form form);
 
-// A K line
+// A K line: two inductors and their coupling, or any number of inductors on one core, whose
+// card is the `model`
 struct MutualInductorDevice : Device {
-    // The two inductors, as places in Cell::inductors. Those of the instances
-    // in the cell (`K1 X1.L1 X2.L1 0.5`) come after them, counted as
-    // Call::first_inductor.
-    FlatInductor l1 = kNoInductor;
-    FlatInductor l2 = kNoInductor;
-    double coupling = 0;
+    // Places in Cell::inductors. Those of the instances in the cell (`K1 X1.L1 X2.L1 0.5`)
+    // come after them, counted as Call::first_inductor. kNoInductor: it was not found
+    std::vector<FlatInductor> inductors;
+    double coupling = 0; // 0 with a core
 };
 
 // An X line whose instance cannot be made

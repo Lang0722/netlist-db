@@ -89,7 +89,7 @@ string no_model(string_view path, const ElementLine& line) {
     case RecordKind::ControlledSource:
         return shown + " is a controlled source: it has no model card";
     case RecordKind::MutualInductor:
-        return shown + " is a mutual inductor: it has no model card";
+        return shown + " is a mutual inductor with a coupling: it has no model card";
     default: break;
     }
     return shown + " is a " + kind_name(line.kind(), line.name()) + ": it has no model card";
@@ -413,20 +413,6 @@ bool fill_card(const Values& values, const Choice& choice, std::size_t mos_level
     return true;
 }
 
-bool has_model(const ElementLine& line, const ElementValues& values) {
-    switch (line.kind()) {
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-    case RecordKind::Mosfet:
-    case RecordKind::Bjt:
-    case RecordKind::Jfet:
-    case RecordKind::Diode:
-    case RecordKind::Multiport: return !values.model.empty();
-    default: return false;
-    }
-}
-
 } // namespace
 
 bool resolve_model(const Session& session, string_view path, const std::vector<string>& names,
@@ -444,7 +430,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         PathElement element;
         read_element(readers, found, element);
         const ElementLine& line = *element.line;
-        if (!has_model(line, element.values)) {
+        if (element.values.model.empty()) {
             return bad_argument(error, no_model(found.path, line));
         }
 

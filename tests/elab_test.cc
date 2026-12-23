@@ -456,8 +456,7 @@ TEST(Elaborate, SourcesBoundByName) {
     EXPECT_EQ(f.sources, (std::vector<std::uint32_t>{1}));
     EXPECT_EQ(sense.voltage_sources[1].name(), "Vs");
     EXPECT_EQ(f.values, (std::vector<double>{2.0}));
-    EXPECT_EQ(sense.mutual_inductors[0].l1, 0u);
-    EXPECT_EQ(sense.mutual_inductors[0].l2, 1u);
+    EXPECT_EQ(sense.mutual_inductors[0].inductors, (std::vector<FlatInductor>{0, 1}));
     EXPECT_EQ(sense.mutual_inductors[0].coupling, 0.5);
     // E: the two nodes that control it
     ASSERT_EQ(b->root().controlled_sources.size(), 2u);
@@ -514,7 +513,7 @@ TEST(Elaborate, AnInductorInAnInstance) {
     c.for_each_instance([&](const Instance& x) {
         for (const MutualInductorDevice& k : x.cell->mutual_inductors) {
             std::string text = x.full_name(k.name());
-            for (FlatInductor l : {k.l1, k.l2}) {
+            for (FlatInductor l : k.inductors) {
                 text += l == kNoInductor ? " -" : " " + c.inductor_name(x.first_inductor + l);
             }
             coupled.push_back(text);
@@ -530,6 +529,33 @@ TEST(Elaborate, AnInductorInAnInstance) {
     EXPECT_TRUE(b->has_problem("K3", "no inductor `Xz.L1`"));
 }
 
+// Decks `k_core*`, `k_ideal*`, `l_poly*`, `c_infinity`, `l_reluctance_keys`
+TEST(Elaborate, CoresPolynomialsAndMatrices) {
+    auto b = build(".param k=2 mc=0.5 ideal=0.1\n.model mc core ms=1e6\n"
+                   "L1 a 0 nt=10\nL2 b 0 nt=20\nL3 c 0 1n\n"
+                   "K1 L1 L2 mc\nK2 L1 L2 L3 mc\nK3 L1 L2 k=mc\nK4 L1 L2 ideal\n"
+                   "L4 a b poly 1n '1n*k' l=9n\nC1 a b infinity\n"
+                   "L5 a 0 b 0 reluctance=(1,1,'k*1e9' 2 2 1e9) shortall=no\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    const std::vector<MutualInductorDevice>& mutual = b->root().mutual_inductors;
+    ASSERT_EQ(mutual.size(), 4u);
+    EXPECT_NE(mutual[0].model, kNoId);
+    EXPECT_EQ(mutual[1].inductors, (std::vector<FlatInductor>{0, 1, 2}));
+    EXPECT_NE(mutual[1].model, kNoId);
+    EXPECT_EQ(mutual[2].model, kNoId);
+    EXPECT_EQ(mutual[2].coupling, 0.5);
+    EXPECT_EQ(mutual[3].coupling, 1);
+    const PassiveDevice& poly = b->root().inductors[3];
+    EXPECT_EQ(poly.value, 1e-9);
+    ASSERT_EQ(poly.params.size(), 2u);
+    EXPECT_EQ(poly.params[1].value, 2e-9);
+    EXPECT_TRUE(std::isinf(b->root().capacitors[0].value));
+    ASSERT_EQ(b->root().multiports.size(), 1u);
+    EXPECT_EQ(b->root().multiports[0].params.size(), 6u);
+    EXPECT_EQ(b->root().multiports[0].params[2].value, 2e9);
+    EXPECT_TRUE(build("L1 a 0 1n\nK1 L1 none\n")->has_problem("K1", "no CORE card `none`"));
+}
+
 // It is in the instance with the longest name on its path, or nowhere: `X1.L.1` is the inductor
 // `L.1` of `X1`, but not with an instance `X1.L` (decks `k_path_element_dot*`).
 TEST(Elaborate, AnInductorThatHoldsADot) {
@@ -537,12 +563,12 @@ TEST(Elaborate, AnInductorThatHoldsADot) {
                              "X1 a s\nL2 a 0 1n\nK1 x1.l.1 L2 0.5\n";
     auto b = build(text);
     EXPECT_EQ(b->circuit.errors, 0u);
-    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[0].l1), "X1.L.1");
+    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[0].inductors[0]), "X1.L.1");
     b = build(text + "X1.L a t\n");
     EXPECT_TRUE(b->has_problem("K1", "no inductor `x1.l.1`"));
     b = build(text + "X1.L a s\nK2 x1.l.l.1 L2 0.5\n");
     EXPECT_TRUE(b->has_problem("K1", "no inductor `x1.l.1`"));
-    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[1].l1), "X1.L.L.1");
+    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[1].inductors[0]), "X1.L.L.1");
 }
 
 TEST(Elaborate, StartAtASubckt) {
@@ -1805,8 +1831,9 @@ std::string text(const ControlledSourceDevice& d) {
     return out + text(d.expressions);
 }
 std::string text(const MutualInductorDevice& d) {
-    return text(static_cast<const Device&>(d)) + " " + std::to_string(d.l1) + " " +
-           std::to_string(d.l2) + " " + short_text(d.coupling);
+    std::string out = text(static_cast<const Device&>(d)) + " " + short_text(d.coupling);
+    for (FlatInductor inductor : d.inductors) out += " " + std::to_string(inductor);
+    return out;
 }
 
 // The devices of a cell, all that an instance has but its place

@@ -33,6 +33,8 @@ bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue
 // A `=` comes next, after spaces or on a `+` line: the word before it is a key
 bool eq_follows(const Cursor& c);
 
+constexpr std::size_t kNoLimit = static_cast<std::size_t>(-1);
+
 // A key whose value is a list of up to `count` values. Without a name: no key is one.
 struct ListKey {
     std::string_view name;

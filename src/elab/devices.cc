@@ -225,6 +225,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
 void Elaborator::mutual_inductor(const ElementLine& line) {
     MutualInductorDevice& device = frames_.back().cell.mutual_inductors.emplace_back();
     start(device, line);
+    if (!values_.model.empty()) device.model = model(line, values_.model);
     for (const ElementValue& value : values_.values) {
         if (value.form == ElementValue::Form::Key) {
             add_param(device, value);

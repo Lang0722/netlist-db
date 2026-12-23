@@ -83,6 +83,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::TooManyValues: return "too_many_values";
     case DiagnosticKind::DigitFirstModel: return "digit_first_model";
     case DiagnosticKind::BadSource: return "bad_source";
+    case DiagnosticKind::BadInductors: return "bad_inductors";
     case DiagnosticKind::NoValue: return "no_value";
     case DiagnosticKind::BadValue: return "bad_value";
     case DiagnosticKind::ConnectNodes: return "connect_form";
@@ -372,6 +373,10 @@ Diagnostic digit_first_model(string_view element, string_view name, bool or_numb
 
 Diagnostic bad_source(string_view element, string_view what) {
     return make(DiagnosticKind::BadSource, join({element, " line: ", what}));
+}
+
+Diagnostic bad_inductors(string_view element, string_view what) {
+    return make(DiagnosticKind::BadInductors, join({element, " line: ", what}));
 }
 
 Diagnostic no_value(string_view element, string_view key) {

@@ -125,7 +125,8 @@ struct KeyValue {
 
 // An R, C or L line: `Rxxx n1 n2 [words] [key=value...]`. Which of the words
 // is the model name, the value, TC1 and so on depends on the model cards that
-// the line can use: src/elab/rcl_line.h tells.
+// the line can use: src/elab/rcl_line.h tells. The coefficients of a C or L line with
+// `poly` are items `poly` of `params`, one for each, and there is no word.
 struct Passive {
     Span name;
     Span n1, n2;
@@ -232,17 +233,19 @@ struct ControlledSource {
     bool by_nodes() const { return kind == 'E' || kind == 'G'; }
 };
 
-// A K line: `Kxxx L1 L2 coupling`
+// A K line: `Kxxx L1 L2 coupling`, or `Kxxx L1 [L2 L3 ...] core`
 struct MutualInductor {
     Span name;
-    Span l1, l2;
-    Value coupling;
+    std::vector<Span> inductors;
+    Value word; // the coupling or the name of a core card: src/elab/element_values.cc tells
+    Value key;  // the value of `k=`, a coupling; one of the two is set
     std::vector<KeyValue> params;
 };
 
 // A line of an element with any number of nodes: T, U, W (transmission lines), S (S
-// parameters), B (an IBIS buffer) or N (a dummy device). The first letter of the name tells
-// which.
+// parameters), B (an IBIS buffer), N (a dummy device) or L (inductors with a matrix or a ratio
+// of turns, two nodes each). The first letter of the name tells which. A list
+// (`reluctance=(1,1,1e9)`) is one item of `params` for each value, all with its key.
 struct Multiport {
     Span name;
     std::vector<Span> nodes;

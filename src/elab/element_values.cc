@@ -65,9 +65,11 @@ void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
     const auto first = static_cast<std::ptrdiff_t>(out.values.size());
     add_keys(line, params, out);
     for (auto at = out.values.begin() + first; at != out.values.end();) {
-        const bool again = std::any_of(at + 1, out.values.end(), [&](const ElementValue& later) {
+        const auto same_name = [&](const ElementValue& later) {
             return equals_ignore_case(later.name, at->name);
-        });
+        };
+        const bool again =
+            !is_list_name(at->name) && std::any_of(at + 1, out.values.end(), same_name);
         at = again ? out.values.erase(at) : at + 1;
     }
 }
@@ -154,11 +156,20 @@ void controlled_values(const ElementLine& line, ElementValues& out) {
     add_keys(line, written.params, out);
 }
 
-void mutual_values(const ElementLine& line, ElementValues& out) {
+void mutual_values(const ElementLine& line, CardFinder& cards, const InstancePath& path,
+                   ElementValues& out) {
     const MutualInductor& written = line.mutual_inductor();
-    out.controls.push_back(written.l1);
-    out.controls.push_back(written.l2);
-    add(out, "k", *line.file, written.coupling);
+    out.controls = written.inductors;
+    // One inductor, or more than two, have a core. Between two inductors a word is the core
+    // when there is such a card, also with a parameter of its name (deck `k_core_param`).
+    const bool can_be_core = written.word.is_expr() && !written.word.quoted();
+    const string_view word = line.text(written.word.text());
+    if (can_be_core && (written.inductors.size() != 2 ||
+                        cards.line_card(path, line, word).status == LineCard::Status::Found)) {
+        out.model = word;
+    } else {
+        add(out, "k", *line.file, written.key.is_set() ? written.key : written.word);
+    }
     add_keys(line, written.params, out);
 }
 
@@ -237,13 +248,17 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         controlled_values(line, out);
         break;
     case RecordKind::MutualInductor:
-        mutual_values(line, out);
+        mutual_values(line, cards, path, out);
         break;
     default:
         out.model = line.text(line.multiport().model);
         add_keys(line, line.multiport().params, out);
         break;
     }
+}
+
+bool is_list_name(string_view name) {
+    return is_one_of(name, {"poly", "reluctance", "transformer_nt"});
 }
 
 bool can_be_word(const ElementLine& line, string_view name) {

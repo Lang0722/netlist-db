@@ -99,12 +99,13 @@ class Lister {
         for (const spice::Device& d : cell.diodes) row("D", d, "");
         for (const spice::ControlledSourceDevice& d : cell.controlled_sources) controlled(d);
         for (const spice::MutualInductorDevice& d : cell.mutual_inductors) {
-            row("K", d,
-                inductor_name(d.l1) + " " + inductor_name(d.l2) + " k=" + number(d.coupling));
+            std::string values;
+            for (spice::FlatInductor place : d.inductors) values += inductor_name(place) + " ";
+            row("K", d, values + (d.model == spice::kNoId ? "k=" + number(d.coupling) : "core"));
         }
         for (const spice::Device& d : cell.multiports) {
             const char letter = static_cast<char>(std::toupper(d.name().front()));
-            row(string_view(&letter, 1), d, "");
+            row(string_view(&letter, 1), d, "-");
         }
         for (const spice::Device& d : cell.black_boxes) row("X", d, "");
     }

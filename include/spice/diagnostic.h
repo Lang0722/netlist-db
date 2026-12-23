@@ -48,7 +48,8 @@ enum class DiagnosticKind {
     UnknownElement,     // a line of a letter that is no element (A, O, Y, Z)
     TooManyValues,      // more numbers than names for them
     DigitFirstModel,    // a model name that starts with a digit
-    BadSource,          // V or I: source parts in a form HSPICE does not read
+    BadSource,          // V, I, E, F, G or H: parts in a form HSPICE does not read
+    BadInductors,       // K or L: the inductors do not fit the numbers of the line
     NoValue,            // R, C, L: no value and no parameters
     BadValue,           // R, C, L: text that is not a value
     ConnectNodes,       // `.connect` without exactly two node names

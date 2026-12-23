@@ -81,6 +81,10 @@ Resolved Items::value(const ElementValue& value) const {
     if (!out.has_value && value.form == ElementValue::Form::Key && can_be_word(line_, value.name)) {
         out.unresolved = kIsWord;
     }
+    if (value.value.is_number && std::isinf(value.value.number)) { // `C1 a b infinity`
+        out.has_value = false;
+        out.unresolved = kIsInfinity;
+    }
     return out;
 }
 

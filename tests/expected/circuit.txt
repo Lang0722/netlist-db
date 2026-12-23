@@ -488,7 +488,7 @@ M	M3	a b 0 0	nch#3	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
 F	F1	a 0	-	linear by=- 2e0	m=1e0	
 E	E1	a 0 b 0	-	linear 0e0	m=1e0	
 K	K1		-	- - k=5e-1	m=1e0	
-T	T1	a 0 b 0	-		m=1e0	 z0=5e1 td=1e-9
+T	T1	a 0 b 0	-	-	m=1e0	 z0=5e1 td=1e-9
 X	X3	a b	nosuch#0		m=1e0	
 X	X4	a	leaf#1		m=1e0	
 R	X1.R1	a b	-	1e3	m=1e0	

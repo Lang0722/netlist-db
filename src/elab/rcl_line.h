@@ -14,6 +14,7 @@
 //     L1 a b 1n lmod          an inductor has its model after its value too
 //     R1 a b rval rmod        a value, then a card: HSPICE rejects the line
 //                             (decks `res_value_model`, `res_name_model`)
+//     L1 a b poly 1n 2n l=5n  the first coefficient is the value (`l_poly_key`)
 //     C1 a b cval cmod        a value, then a card: HSPICE does not read the
 //                             value and uses 0 (`cap_value_model`, `cap_name_model`)
 //
