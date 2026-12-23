@@ -16,6 +16,14 @@
 
 namespace spice::query {
 
+const std::vector<SameName>& Readers::same_names_of(const PathLevel& level) {
+    std::vector<const Level*> key = {level.level};
+    key.insert(key.end(), level.branches->begin(), level.branches->end());
+    const auto [known, is_new] = same_names_.try_emplace(std::move(key));
+    if (is_new) known->second = same_names(elements_of(level));
+    return known->second;
+}
+
 namespace {
 
 namespace fs = std::filesystem;

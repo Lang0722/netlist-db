@@ -7,14 +7,14 @@
 #include "dspf/files.h"
 #include "dspf/flat_path.h"
 #include "dspf/included.h"
+#include "hier/instance.h"
 #include "models/instance_nodes.h"
-#include "query/duplicates.h"
 #include "query/element.h"
-#include "query/multiplier.h"
 #include "query/other_runs.h"
 #include "query/show.h"
 #include "text/chars.h"
 #include "text/close_names.h"
+#include "text/number_text.h"
 
 namespace spice::query {
 
@@ -127,18 +127,18 @@ namespace {
 struct PathLine {
     const ElementLine* line = nullptr;
     const SubcktDef* holder = nullptr; // null: the top level
-    const Level* level = nullptr;
+    const PathLevel* level = nullptr;
 };
 
 // The X lines of the instances, then the element
 std::vector<PathLine> lines_of(const FoundPath& found) {
     std::vector<PathLine> lines;
     for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
-        lines.push_back({found.steps[k].line, found.steps[k - 1].def, found.levels[k - 1].level});
+        lines.push_back({found.steps[k].line, found.steps[k - 1].def, &found.levels[k - 1]});
     }
     if (found.element != nullptr && !found.makes_instance && found.parasitic == nullptr) {
         const std::size_t k = found.element_level();
-        lines.push_back({found.element, found.steps[k].def, found.levels[k].level});
+        lines.push_back({found.element, found.steps[k].def, &found.levels[k]});
     }
     return lines;
 }
@@ -237,25 +237,34 @@ std::vector<string> line_caveats(const FoundPath& found, Readers& readers) {
     errors.add_to(caveats);
 
     Capped multipliers("line");
-    for (const PathLine& at : lines) {
-        string written;
-        if (!m_not_positive(*at.line, written)) continue;
-        multipliers.add(ticked(at.line->name()) + " has `m=" + written +
+    const auto check = [&](const string& name, const EvalResult& m) {
+        if (!m.ok || m.value > 0) return;
+        multipliers.add(ticked(name) + " has `m=" + plain_text(m.value) +
                         "`: HSPICE rejects a multiplier of zero or less on an instance path "
                         "(diagnostic `m_not_positive`)");
+    };
+    for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
+        check(scope_name(found, k),
+              instance_multiplier(*found.steps[k].line, *found.levels[k - 1].scope));
+    }
+    if (found.element != nullptr && !found.makes_instance && found.parasitic == nullptr) {
+        PathElement element;
+        read_element(readers, found, element);
+        for (const ElementValue& value : element.values.values) {
+            if (!is_multiplier(value.name)) continue;
+            check(found.path, found.levels[element.level].scope->eval(value.value));
+        }
     }
     multipliers.add_to(caveats);
 
     Capped names("name");
     for (const PathLine& at : lines) {
-        for (const DuplicateName& dup : readers.duplicates_of(*at.level)) {
-            if (dup.first != at.line) continue;
-            const char* why =
-                dup.in_branch ? "the lines can be in different `.if` branches"
-                              : "HSPICE rejects this deck";
+        for (const SameName& same : readers.same_names_of(*at.level)) {
+            if (same.first != at.line) continue;
             names.add(ticked(at.line->name()) + " names more than one element line in " +
-                      ticked(def_name(at.holder)) + ": " + why +
-                      " (diagnostic `duplicate_element`). This answer uses the first line");
+                      ticked(def_name(at.holder)) +
+                      ": HSPICE rejects this deck (diagnostic `duplicate_element`). This answer "
+                      "uses the first line");
             break;
         }
     }

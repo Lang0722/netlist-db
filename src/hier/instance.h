@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "models/selector.h"
+#include "spice/eval.h"
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
@@ -35,6 +36,9 @@ bool can_follow(const ElementLine& line, const SubcktDef* def, const InstancePat
 inline bool is_multiplier(std::string_view key) {
     return key.size() == 1 && ascii_lower(key[0]) == 'm';
 }
+// The multiplier of an X line in `scope`, the one of the line: 1 without an `m=`, and of two
+// the last one (deck `m_twice` of scripts/hspice_kit/choices).
+EvalResult instance_multiplier(const ElementLine& line, const ParamScope& scope);
 
 // The parameters of an instance and its active branches
 struct LevelScope {

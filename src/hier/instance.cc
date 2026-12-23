@@ -85,6 +85,14 @@ LevelScope instance_scope(const ParamScope& above, const SubcktDef& def, const E
     return made;
 }
 
+EvalResult instance_multiplier(const ElementLine& line, const ParamScope& scope) {
+    const KeyValue* last = nullptr;
+    for (const KeyValue& kv : line.subckt_call().params) {
+        if (is_multiplier(line.text(kv.key))) last = &kv;
+    }
+    return last == nullptr ? EvalResult::of(1) : scope.eval(value_ref(*line.file, last->value));
+}
+
 std::vector<const SubcktDef*> text_parents(const SubcktDef& def) {
     std::vector<const SubcktDef*> parents;
     for (const SubcktDef* p = def.parent; p != nullptr; p = p->parent) parents.push_back(p);

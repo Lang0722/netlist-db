@@ -38,12 +38,6 @@ class Values {
     // No value, for the reason `why`; the chain is `step` when there is one
     static Resolved failed(std::string name, std::string why, const ChainStep* step = nullptr);
 
-    // The `m` expressions of the X lines that make the levels up to `last`,
-    // whose value is zero or less: HSPICE rejects them (golden `m_expr_zero`,
-    // `hier_m_zero`). Each is evaluated in the scope of its line (golden
-    // `ovr_scope_more_local`).
-    std::vector<std::string> multiplier_caveats(std::size_t last) const;
-
     // The level `level` as ChainStep::scope names it
     const std::string& scope(std::size_t level) const { return scopes_[level]; }
     const Session& session() const { return session_; }

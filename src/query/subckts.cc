@@ -9,7 +9,6 @@
 #include "elab/rcl_line.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
-#include "query/duplicates.h"
 #include "query/other_runs.h"
 #include "query/show.h"
 #include "query/suggest.h"
@@ -461,13 +460,10 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
 
     if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));
     append(answer.caveats, subckt_alter_caveats(session, def));
-    std::set<string> names; // in lower case
-    const std::vector<DuplicateName>& dups =
-        session.with_readers([&](Readers& readers) -> const std::vector<DuplicateName>& {
-            return readers.duplicates_of(def.body);
-        });
-    for (const DuplicateName& dup : dups) {
-        names.insert(name_key(dup.line->name()));
+    std::set<string> names;
+    for (const ElabProblem& p : session.circuit().problems) {
+        if (p.kind != ElabProblem::Kind::DuplicateName || p.def != &def) continue;
+        names.insert(name_key(p.line->name()));
     }
     if (const std::size_t n = names.size()) {
         answer.caveats.push_back(counted(n, "element name", "element names") + " of " +

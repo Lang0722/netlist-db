@@ -483,7 +483,6 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, parhier_alter_caveats(session));
         append(answer.caveats, path_alter_caveats(session, found));
-        append(answer.caveats, values.multiplier_caveats(element.level));
 
         answer.has_selection = line.kind() == RecordKind::Mosfet;
         const Choice choice = answer.has_selection

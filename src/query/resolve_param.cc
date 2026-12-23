@@ -113,7 +113,6 @@ bool resolve_param(const Session& session, string_view scope_path, string_view n
             append(caveats, path_alter_caveats(session, found));
         }
         const Values values(session, found);
-        append(caveats, values.multiplier_caveats(level));
         answer = values.param(level, temper ? string_view("temper") : wanted);
         append_new(caveats, answer.caveats);
         answer.caveats = std::move(caveats);

@@ -276,7 +276,9 @@ void Elaborator::called(const ElementLine& line, CellId id) {
     Call call;
     call.line = &line;
     call.cell = id;
-    call.m = multiplier(line);
+    const EvalResult m = instance_multiplier(line, scope());
+    if (!m.ok) value_error(line, "m", m.error);
+    call.m = m.ok ? m.value : 1;
     const std::vector<Span>& nodes = line.subckt_call().nodes;
     call.nodes.reserve(nodes.size());
     for (Span name : nodes) call.nodes.push_back(node(line.text(name)));
@@ -655,16 +657,10 @@ void Elaborator::check_multipliers(const Cell& cell) {
     check(cell.calls);
 }
 
-// HSPICE rejects two lines of one name, where an instance reads both (golden `elem_dup_name`,
-// `hier_dup_instance`, `elem_dup_name_unused`).
 void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
-    const auto name_of = [&](std::size_t place) { return lines[place]->name(); };
-    const NameTable names(lines.size(), name_of);
-    for (std::size_t k = 0; k < lines.size(); ++k) {
-        const std::uint32_t earlier = names.find(name_of(k), name_of);
-        if (earlier == k) continue;
-        const ElementLine& line = *lines[k];
-        const ElementLine& first = *lines[earlier];
+    for (const SameName& same : same_names(lines)) {
+        const ElementLine& line = *same.line;
+        const ElementLine& first = *same.first;
         const Span at = first.name_span();
         if (first.file == line.file && at.start == line.name_span().start) {
             error(Kind::FileTwice, line,
@@ -780,21 +776,6 @@ void Elaborator::add_param_or_word(Device& device, const ElementValue& value) {
     } else {
         device.expressions.push_back(Expression{value.name, std::string(value.value.expr)});
     }
-}
-
-// The last `m` of an X line; 1 without one.
-double Elaborator::multiplier(const ElementLine& line) {
-    double m = 1;
-    for (const KeyValue& kv : line.subckt_call().params) {
-        if (!is_multiplier(line.text(kv.key))) continue;
-        EvalResult result = scope().eval(value_ref(*line.file, kv.value));
-        if (result.ok) {
-            m = result.value;
-        } else {
-            value_error(line, "m", result.error);
-        }
-    }
-    return m;
 }
 
 // ------------------------------------------------------------- model cards

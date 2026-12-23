@@ -4,6 +4,7 @@
 // Queries never change what a load holds, so threads can share a session.
 #pragma once
 
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -17,9 +18,9 @@
 #include "elab/facts.h"
 #include "hier/order.h"
 #include "hier/path.h"
+#include "models/instance_nodes.h"
 #include "models/selector.h"
 #include "query/answers.h"
-#include "query/duplicates.h"
 #include "spice/circuit.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
@@ -82,16 +83,12 @@ struct Readers {
     PathFinder paths;
     Selector models;
     CardFinder cards;
-    // The names of more than one element line of each level read
-    std::unordered_map<const Level*, std::vector<DuplicateName>> duplicates;
+    // The lines of one name in an instance, `level` of a path
+    const std::vector<SameName>& same_names_of(const PathLevel& level);
 
-    const std::vector<DuplicateName>& duplicates_of(const Level& level) {
-        auto known = duplicates.find(&level);
-        if (known == duplicates.end()) {
-            known = duplicates.emplace(&level, duplicate_names(level)).first;
-        }
-        return known->second;
-    }
+  private:
+    // By the level and its active branches
+    std::map<std::vector<const Level*>, std::vector<SameName>> same_names_;
 };
 
 // What the root of the instance paths is

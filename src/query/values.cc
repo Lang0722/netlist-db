@@ -5,7 +5,6 @@
 #include <algorithm>
 
 #include "elab/source_t0.h"
-#include "query/multiplier.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
 #include "query/reasons.h"
@@ -113,24 +112,6 @@ Resolved Values::value(std::size_t level, ValueRef value, Origin::Kind kind,
     out.chain.back().value = read.result.ok ? read.result.value : 0.0;
     answer(read, out);
     return out;
-}
-
-std::vector<string> Values::multiplier_caveats(std::size_t last) const {
-    std::vector<string> caveats;
-    for (std::size_t k = found_.root_levels; k <= last && k < found_.steps.size(); ++k) {
-        const ElementLine& line = *found_.steps[k].line;
-        const KeyValue* m = m_expression(line);
-        if (m == nullptr) continue;
-        const EvalResult value =
-            found_.levels[k - 1].scope->eval(value_ref(*line.file, m->value),
-                                             Origin::Kind::Element);
-        if (!value.ok || value.value > 0.0) continue;
-        caveats.push_back(ticked(scopes_[k]) + " has `m=" + written(*line.file, m->value.text()) +
-                          "` = " + plain_text(value.value) +
-                          ": HSPICE rejects a multiplier of zero or less on an instance path "
-                          "(golden `m_expr_zero`, `hier_m_zero`)");
-    }
-    return caveats;
 }
 
 Resolved Values::at_t0(std::size_t level, const ElementLine& line, const ChainStep& step) const {

@@ -59,7 +59,6 @@ class Items {
     const char* value_name() const;
     void line_scale();
     void tc_caveats();
-    void m_caveat();
     void option_scale(const Readers& readers);
 
     const Values& values_;
@@ -122,7 +121,6 @@ void Items::read(Readers& readers) {
     }
     line_scale();
     tc_caveats();
-    m_caveat();
     option_scale(readers);
     // `.dc x1.v1 0 1 0.1`: the DC value of a source is swept
     if (Resolved* dc = named("dc")) {
@@ -499,15 +497,6 @@ void Items::tc_caveats() {
     append(value->caveats, std::move(caveats));
 }
 
-void Items::m_caveat() {
-    if (!is_device(line_.kind()) && line_.kind() != RecordKind::SubcktCall) return;
-    Resolved* m = named("m");
-    if (m == nullptr || !m->has_value || m->value > 0.0) return;
-    m->caveats.push_back("HSPICE rejects a multiplier of zero or less on an instance path "
-                         "(golden `elem_m_zero`, `hier_m_zero`, `m_expr_zero`; diagnostic "
-                         "`m_not_positive`)");
-}
-
 // `.option scale` multiplies the sizes of a device (models/options.h)
 void Items::option_scale(const Readers& readers) {
     static constexpr string_view kGeometric[] = {"w", "l", "ad", "as", "pd", "ps", "area", "pj"};
@@ -601,7 +590,6 @@ bool resolve_element(const Session& session, string_view path, ElementParams& an
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, parhier_alter_caveats(session));
         append(answer.caveats, path_alter_caveats(session, found));
-        append(answer.caveats, values.multiplier_caveats(element.level));
         Items(values, element, answer).read(readers);
         return true;
     });

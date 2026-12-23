@@ -1,12 +1,8 @@
 // The answer `instances_of`, from the bindings of the hierarchy facts.
 #include "query/instances_of.h"
 
-#include <set>
-
 #include "hier/instance.h"
 #include "hier/roots.h"
-#include "query/duplicates.h"
-#include "query/multiplier.h"
 #include "query/other_runs.h"
 #include "query/show.h"
 #include "query/subckts.h"
@@ -20,9 +16,16 @@ namespace {
 using std::string;
 using std::string_view;
 
-// `def`: null for a line with no definition to bind to
+// What HSPICE rejects in how a line makes its instance
+bool is_of_instance(ElabProblem::Kind kind) {
+    using Kind = ElabProblem::Kind;
+    return kind == Kind::Multiplier || kind == Kind::DuplicateName || kind == Kind::PortCount ||
+           kind == Kind::Cycle || kind == Kind::TooDeep;
+}
+
+// `def`: null for a line with no definition to bind to. `problems`: those of the X lines.
 InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, const SubcktDef* def,
-                         bool duplicate) {
+                         const std::vector<const ElabProblem*>& problems) {
     const SubcktDef* parent = x.owner;
     const ElementLine& line = *x.line;
     InstanceRef ref;
@@ -52,18 +55,10 @@ InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, cons
                               " has no visible definition (diagnostic `unresolved_subckt`): the "
                               "line makes no instance");
     }
-    if (duplicate) {
-        ref.caveats.push_back(ticked(line.name()) + " names more than one line of " +
-                              ticked(def_name(parent)) +
-                              " (diagnostic `duplicate_element`): HSPICE rejects the deck when an "
-                              "instance path reaches it");
-    }
-    string m;
-    if (m_not_positive(line, m)) {
-        ref.caveats.push_back("`m=" + m +
-                              "`: HSPICE rejects an `X` line whose multiplier is zero or less on "
-                              "an instance path (diagnostic `m_not_positive`). The copies still "
-                              "count its instances");
+    for (const ElabProblem* problem : problems) {
+        if (problem->line != &line) continue;
+        ref.caveats.push_back(problem->message + " (diagnostic " +
+                              ticked(kind_name(problem->kind)) + ")");
     }
     if (def != nullptr && !def->replaced.empty()) ref.caveats.push_back(duplicate_subckt(*def));
     if (parent != nullptr && parent != def && !parent->replaced.empty()) {
@@ -90,26 +85,12 @@ bool instances_of(const Session& session, string_view name, const Page& page,
     PageRange range;
     if (!page_range(lines.size(), page, range, error)) return false;
     answer = paged<InstanceRef>(range, page);
-    // The lines of a name that more than one line of their level has, of
-    // the levels of the page
-    std::set<const ElementLine*> duplicates;
-    std::set<const SubcktDef*> checked;
-    for (std::size_t k = range.first; k < range.last; ++k) {
-        const SubcktDef* parent = lines[k]->owner;
-        if (!checked.insert(parent).second) continue;
-        const Level& level = parent == nullptr ? session.netlist().top : parent->body;
-        const std::vector<DuplicateName>& dups =
-            session.with_readers([&](Readers& readers) -> const std::vector<DuplicateName>& {
-                return readers.duplicates_of(level);
-            });
-        for (const DuplicateName& dup : dups) {
-            duplicates.insert(dup.line);
-            duplicates.insert(dup.first);
-        }
+    std::vector<const ElabProblem*> problems;
+    for (const ElabProblem& problem : session.circuit().problems) {
+        if (is_of_instance(problem.kind)) problems.push_back(&problem);
     }
     for (std::size_t k = range.first; k < range.last; ++k) {
-        const HierFacts::XLine& x = *lines[k];
-        answer.items.push_back(instance_ref(session, x, def, duplicates.count(x.line) != 0));
+        answer.items.push_back(instance_ref(session, *lines[k], def, problems));
     }
     return true;
 }

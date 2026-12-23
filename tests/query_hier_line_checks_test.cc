@@ -101,6 +101,18 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
                     "* t\n.param mz=0\n.subckt c a\nr1 a 0 1 m=2\n.ends\nx1 1 c m=mz\n"
                     "x2 1 c m=0.5\nr2 1 0 1 m='1-1'\nr3 1 0 1 m='1+mz'\n");
     EXPECT_EQ(lines_of(with_code(net, "m_not_positive")), (Lines{6, 8}));
+    // and so it does for the answers about the lines
+    for (const string path : {"x1.r1", "x1"}) {
+        const std::vector<string> caveats = info(net, path).caveats;
+        EXPECT_TRUE(any_holds(caveats, "`x1` has `m=0`")) << path << ": " << joined(caveats);
+    }
+    EXPECT_TRUE(any_holds(info(net, "r2").caveats, "`r2` has `m=0`"));
+    EXPECT_FALSE(any_holds(info(net, "r3").caveats, "m_not_positive"));
+    EXPECT_FALSE(any_holds(info(net, "x2.r1").caveats, "m_not_positive"));
+    const std::vector<InstanceRef> refs = net.instances_of("c", all_page()).get().items;
+    ASSERT_NE(line_named(refs, "x1"), nullptr);
+    EXPECT_TRUE(any_holds(line_named(refs, "x1")->caveats, "m_not_positive"));
+    EXPECT_FALSE(any_holds(line_named(refs, "x2")->caveats, "m_not_positive"));
     // a number in quotes, with a sign, is checked
     net = load_text(folder, "m_quoted",
                     "* t\n.subckt c a\nr1 a 0 1\n.ends\nx1 1 c m='0'\nc1 1 0 1p m=+0\n");
@@ -134,6 +146,9 @@ TEST(HierLineChecks, DuplicateInIfBranches) {
     EXPECT_EQ(ds[0].message, "`M0` in subckt `mac`: line 4 has this name already, which HSPICE "
                              "rejects (in 1 of the 2 instances of `mac`, first at `X1.M0`). "
                              "Line: `M0 d g s b n l=ll w=1u`");
+    // so do the answers about a path
+    EXPECT_TRUE(info(net, "x0.m0").caveats.empty()) << joined(info(net, "x0.m0").caveats);
+    EXPECT_TRUE(any_holds(info(net, "x1.m0").caveats, "duplicate_element"));
 }
 
 TEST(HierLineChecks, GoldenDuplicateElement) {
@@ -232,6 +247,11 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
         EXPECT_EQ(levels_and_lines(ds), (LevelLines{{"error", line}})) << name << ": " << shown(ds);
         ASSERT_FALSE(ds.empty()) << name;
         EXPECT_TRUE(contains(ds[0].message, "HSPICE rejects")) << ds[0].message;
+        const string callee = name == "hier_port_dynamic" ? "outer2>only" : "cell";
+        for (const InstanceRef& r : net.instances_of(callee, all_page()).get().items) {
+            EXPECT_EQ(any_holds(r.caveats, "port_count_mismatch"), r.loc.line == line)
+                << name << ": " << r.instance << ": " << joined(r.caveats);
+        }
         if (name == "hier_port_dynamic") {
             EXPECT_TRUE(contains(ds[0].message, "`outer2>only`")) << ds[0].message;
             EXPECT_FALSE(any_holds(info(net, "x1.xt.xn.ro").caveats, "port_count_mismatch"))

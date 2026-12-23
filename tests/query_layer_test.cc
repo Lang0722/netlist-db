@@ -1,7 +1,6 @@
-// The rules of the query layer checked on small decks: names that more than
-// one line of a level has, a multiplier of zero or less, the reading order of
-// the lines through includes, the globs of a filter, and diagnostics that are
-// given once.
+// The rules of the query layer checked on small decks: the reading order of the
+// lines through includes, the globs of a filter, and diagnostics that are given
+// once.
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -10,8 +9,6 @@
 
 #include "query/diagnostics.h"
 #include "query/doc_order.h"
-#include "query/duplicates.h"
-#include "query/multiplier.h"
 #include "query/session.h"
 #include "query/suggest.h"
 #include "spice/netlist.h"
@@ -40,59 +37,6 @@ std::vector<Diag> diagnostics_of(const std::string& path, const std::string& cod
 }
 
 } // namespace
-
-// golden `elem_dup_name`: any letter case; the later line is named
-TEST(DuplicateNames, LaterLineInAnyLetterCase) {
-    auto b = build("r1 a b 1\nr2 a b 2\nR1 a b 3\n");
-    std::vector<DuplicateName> dups = duplicate_names(b->netlist.top);
-    ASSERT_EQ(dups.size(), 1u);
-    EXPECT_EQ(dups[0].line->name(), "R1");
-    EXPECT_EQ(dups[0].first->name(), "r1");
-    EXPECT_FALSE(dups[0].in_branch);
-}
-
-// An instance reads one branch of a block: one name in two branches is no
-// duplicate (golden/NOTES.md, the `.if` macro with `M0` in each branch); a
-// name in a branch and outside the block is one, in a branch
-TEST(DuplicateNames, BranchesOfOneBlockExcludeEachOther) {
-    auto b = build(".param s=1\n.if (s)\nr1 a b 1\n.else\nr1 a b 2\n.endif\n");
-    EXPECT_TRUE(duplicate_names(b->netlist.top).empty());
-    b = build(".param s=1\nr1 a b 0\n.if (s)\nr2 a b 1\n.endif\nr2 a b 2\n.if (s)\nr1 a b 3\n"
-              ".endif\n");
-    std::vector<DuplicateName> dups = duplicate_names(b->netlist.top);
-    ASSERT_EQ(dups.size(), 2u);
-    EXPECT_EQ(dups[0].line->name_span().line, 7u);
-    EXPECT_TRUE(dups[0].in_branch);
-    EXPECT_EQ(dups[1].line->name_span().line, 9u);
-    EXPECT_TRUE(dups[1].in_branch);
-}
-
-// golden `elem_m_zero`, `hier_m_zero`: a number of zero or less, also in
-// quotes with a sign, on each kind of line (only R and X lines were probed); an
-// expression is not computed
-TEST(Multiplier, NumberOfZeroOrLess) {
-    auto b = build(".subckt c a\nr1 a 0 1\n.ends\n"
-                   "x1 1 c m=0\nx2 1 c m='-1'\nr2 1 0 1 m=+0\nr3 1 0 1 m='1-1'\nr4 1 0 1 m=2\n"
-                   "v1 1 0 1 m=0\nw1 1 0 2 0 n=1 m=0\n");
-    std::vector<std::string> written;
-    for (const ElementLine& line : b->netlist.top.elements) {
-        std::string m;
-        if (m_not_positive(line, m)) written.push_back(std::string(line.name()) + "=" + m);
-    }
-    EXPECT_EQ(written, (std::vector<std::string>{"x1=0", "x2=-1", "r2=+0", "v1=0", "w1=0"}));
-}
-
-// Of an `m=` written twice the last counts, as in the flat circuit and as
-// for `r=` in HSPICE (golden `elem_dup_kw`; not probed for `m=`)
-TEST(Multiplier, LastOneOfTheLine) {
-    auto b = build("r1 1 0 1 m=0 m=2\nr2 1 0 1 m=2 m=0\nr3 1 0 1 m=0 M='1-1'\n");
-    std::vector<std::string> written;
-    for (const ElementLine& line : b->netlist.top.elements) {
-        std::string m;
-        if (m_not_positive(line, m)) written.push_back(std::string(line.name()) + "=" + m);
-    }
-    EXPECT_EQ(written, (std::vector<std::string>{"r2=0"}));
-}
 
 // An included file is read in place, at its include line
 TEST(DocOrder, IncludedFileInPlace) {

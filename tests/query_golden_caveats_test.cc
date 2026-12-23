@@ -247,11 +247,12 @@ TEST(GoldenCaveats, MExpressionNotPositive) {
     TempFolder folder;
     Net net = load_text(folder, "mexpr",
                         "* t\n.param mz=0\nv1 1 0 1\nr1 1 0 1k m=mz\nr2 1 0 1k m=0\n.end\n");
-    const Resolved m = param_of(net, "r1", "m");
-    EXPECT_EQ(value_of(m), 0.0);
-    EXPECT_TRUE(caveats_hold(m, "HSPICE rejects")) << joined(m.caveats);
-    const ElementParams r2 = net.resolve_element("r2").get();
-    EXPECT_TRUE(caveats_hold(r2.caveats, "`r2` has `m=0`")) << joined(r2.caveats);
+    EXPECT_EQ(value_of(param_of(net, "r1", "m")), 0.0);
+    for (const string name : {"r1", "r2"}) {
+        const std::vector<string> caveats = net.resolve_element(name).get().caveats;
+        EXPECT_TRUE(caveats_hold(caveats, "`" + name + "` has `m=0`: HSPICE rejects"))
+            << joined(caveats);
+    }
 }
 
 // `m` <= 0 from an expression on an `X` line of the path: HSPICE rejects the
@@ -260,7 +261,7 @@ TEST(GoldenCaveats, MExpressionOnPath) {
     Net net = golden("m_expr_zero");
     ElementParams ep = net.resolve_element("x1.xq.r2").get();
     EXPECT_EQ(value_of(param(ep, "r")), 1000.0);
-    EXPECT_TRUE(caveats_hold(ep.caveats, "m_expr_zero")) << joined(ep.caveats);
+    EXPECT_TRUE(caveats_hold(ep.caveats, "`x1.xq` has `m=0`")) << joined(ep.caveats);
     TempFolder folder;
     net = load_text(folder, "m_path",
                     "* t\n.param k=3\nv1 1 0 1\n.subckt s a b k=1\nr1 a b 1k\n.ends\n"

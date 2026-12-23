@@ -110,7 +110,6 @@ class Elaborator : public CellWalk {
     bool compute(Device& device, const ElementValue& value, double& out);
     void add_param(Device& device, const ElementValue& value);
     void add_param_or_word(Device& device, const ElementValue& value);
-    double multiplier(const ElementLine& line);
     ModelId model(const ElementLine& line, std::string_view name);
     ModelId card_id(const ElementLine& line, const Item<Model>& card, std::size_t level);
     ModelId no_card(const ElementLine& line, std::string_view name);

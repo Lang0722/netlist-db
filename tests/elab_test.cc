@@ -1106,6 +1106,13 @@ TEST(Elaborate, LinesThatHspiceRejects) {
     EXPECT_EQ(c.errors, 4u);
     // the devices stay
     EXPECT_EQ(c.count(&Cell::resistors), 3 * 2u + 1);
+
+    // Of two `m=` on a line the last one counts (deck `m_twice`).
+    b = build(".subckt s a\nr1 a 0 1\n.ends\nx1 1 s m=0 m=2\nx2 1 s m=2 M='1-1'\n"
+              "r1 1 0 1 m=0 m=2\nr2 1 0 1 m=2 m=0\n");
+    EXPECT_TRUE(b->has_problem("x2", "`m=0` is a multiplier of zero or less"));
+    EXPECT_TRUE(b->has_problem("r2", "`m=0` is a multiplier of zero or less"));
+    EXPECT_EQ(b->circuit.problems.size(), 2u);
 }
 
 // A parameter of a model card that cannot be computed is one problem, however

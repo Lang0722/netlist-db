@@ -16,6 +16,15 @@ namespace spice {
 std::vector<const ElementLine*> elements_of(const PathLevel& level);
 std::vector<const Item<Connect>*> connects_of(const PathLevel& level);
 
+// Two lines of one name, in any letter case. HSPICE rejects the deck where an instance reads
+// both (golden `elem_dup_name`, `hier_dup_instance`, `elem_dup_name_unused`).
+struct SameName {
+    const ElementLine* line = nullptr;
+    const ElementLine* first = nullptr; // the first one of the name: a path takes it
+};
+// For each of `lines`, those of an instance, whose name an earlier one has
+std::vector<SameName> same_names(const std::vector<const ElementLine*>& lines);
+
 // Appends the nodes of `line` as written, in pin order, as the instance at
 // the end of `path` reads them (its models entered): `line_nodes`, but for a
 // MOSFET all the words before its model name

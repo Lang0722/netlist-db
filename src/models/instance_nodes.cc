@@ -2,6 +2,7 @@
 #include "models/instance_nodes.h"
 
 #include "models/mos_line.h"
+#include "text/name_table.h"
 
 namespace spice {
 
@@ -11,6 +12,17 @@ std::vector<const ElementLine*> elements_of(const PathLevel& level) {
 
 std::vector<const Item<Connect>*> connects_of(const PathLevel& level) {
     return in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects);
+}
+
+std::vector<SameName> same_names(const std::vector<const ElementLine*>& lines) {
+    const auto name_of = [&](std::size_t place) { return lines[place]->name(); };
+    const NameTable names(lines.size(), name_of);
+    std::vector<SameName> found;
+    for (std::size_t k = 0; k < lines.size(); ++k) {
+        const std::uint32_t first = names.find(name_of(k), name_of);
+        if (first != k) found.push_back({lines[k], lines[first]});
+    }
+    return found;
 }
 
 void instance_nodes(const ElementLine& line, const InstancePath& path, const Selector& selector,
