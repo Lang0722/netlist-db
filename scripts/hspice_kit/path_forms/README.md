@@ -16,8 +16,8 @@ netlist-db on every deck: it opens the literal path, and `;` does not
 start a comment. `golden/NOTES.md` records the findings ("Includes and
 libraries"; "Comments, quotes and continuation lines").
 
-The decks are not golden cases: they have no `expected.json`, and the
-tests do not read them. Each folder holds one `deck.sp`, in the style of
+The decks are not golden cases: they have no `expected.json`.
+`tests/golden.py` compares them with netlist-db. Each folder holds one `deck.sp`, in the style of
 `golden/cases/*/deck.sp`. `pf_dollar_dir` and `pf_dollar_lib` also hold a
 folder whose name is the seven characters `$pf_dir`, with the included
 file in it: copy the folder whole. No deck needs a variable to be set.

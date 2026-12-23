@@ -1,0 +1,33 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 14:00:14 2026
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **error** (deck.sp:6) syntax error at or before "x" "1" 
+
+Syntax reference: 
+Lxxx n1 n2 <L=>inductance <<TC1=>val>
++ <<TC2=>val> <SCALE=val> <IC=val> <M=val>
++ <DTEMP=val> <R=val>
+Lxxx n1 n2 L='equation' <LTYPE=val> <above_options...>
+Lxxx n1 n2 POLY c0 c1... <above_options...>
+Lxxx n1 n2 NT=turns <above_options...>
+Lxxx n1 n2 L='equation' <CONVOLUTION=[0|1|2] <FBASE=value>
++ <FMAX=value>>
+Lxxx node1 node2 <L=> INFINITY <IC=val>
+Lxxx n1p n1n ... nNp nNn
++ RELUCTANCE=(r1, c1, val1, r2, c2, val2, ... , rm, cm, valm)
++ <SHORTALL=yes | no> <IGNORE_COUPLING=yes | no>
+Lxxx n1p n1n ... nNp nNn RELUCTANCE
++ FILE="<filename1>" [FILE="<filename2>" [...]]
++ <SHORTALL=yes | no> <IGNORE_COUPLING=yes | no>
+
+
+
+               ***** job aborted

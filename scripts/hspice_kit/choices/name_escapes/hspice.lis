@@ -1,0 +1,141 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 13:59:59 2026
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * name_escapes: the characters `[]$<>/.:#-+!|@%^&~?_` after a `\` in the names of nodes: with it and without it
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is     0.     
+    node    =voltage      node    =voltage      node    =voltage
+
+ +0:k       =   1.0000  0:n0[b    = 500.0000m 0:n10+b   = 500.0000m
+ +0:n11!b   = 500.0000m 0:n12|b   = 500.0000m 0:n13@b   = 500.0000m
+ +0:n14%b   = 500.0000m 0:n15^b   = 500.0000m 0:n16&b   = 500.0000m
+ +0:n17~b   = 500.0000m 0:n18?b   = 500.0000m 0:n19_b   = 500.0000m
+ +0:n1]b    = 500.0000m 0:n2$b    = 500.0000m 0:n3<b    = 500.0000m
+ +0:n4>b    = 500.0000m 0:n5/b    = 500.0000m 0:n6.b    = 500.0000m
+ +0:n7:b    = 500.0000m 0:n8#b    = 500.0000m 0:n9-b    = 500.0000m
+
+
+ **** voltage sources
+
+ subckt             
+ element  0:v1      
+  volts      1.0000 
+  current  -10.0000m
+  power     10.0000m
+
+     total voltage source power dissipation=   10.0000m       watts
+
+
+
+ **** resistors
+
+ subckt                                                                    
+ element  0:ra0      0:rb0      0:ra1      0:rb1      0:ra2      0:rb2     
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                                                    
+ element  0:ra3      0:rb3      0:ra4      0:rb4      0:ra5      0:rb5     
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                                                    
+ element  0:ra6      0:rb6      0:ra7      0:rb7      0:ra8      0:rb8     
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                                                    
+ element  0:ra9      0:rb9      0:ra10     0:rb10     0:ra11     0:rb11    
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                                                    
+ element  0:ra12     0:rb12     0:ra13     0:rb13     0:ra14     0:rb14    
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                                                    
+ element  0:ra15     0:rb15     0:ra16     0:rb16     0:ra17     0:rb17    
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u  250.0000u  250.0000u
+
+ subckt                                              
+ element  0:ra18     0:rb18     0:ra19     0:rb19    
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u
+  power    250.0000u  250.0000u  250.0000u  250.0000u
+
+
+          ***** job concluded
+ ******  
+ * name_escapes: the characters `[]$<>/.:#-+!|@%^&~?_` after a `\` in the names of nodes: with it and without it
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =      22 # elements   =      41
+  # resistors   =      40 # capacitors =       0 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.04           1           1
+  readin             0.01
+  errchk             0.02
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         82.62 megabytes
+           total cpu time            0.05 seconds
+           total elapsed time        1.92 seconds
+           job started at     13:59:59 12/23/2026
+           job ended   at     14:00:01 12/23/2026
+           job total runtime         1.92 seconds
+
+

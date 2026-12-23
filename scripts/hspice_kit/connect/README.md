@@ -29,10 +29,8 @@ writes `hspice.lis` next to the deck (see the top of that script):
 for d in scripts/hspice_kit/connect/connect_*/; do golden/tools/run_hspice.sh "$d"; done
 ```
 
-They are not golden cases: the tests read every folder of `golden/cases/`
-and need its `expected.json`, which these do not have. A deck whose answer
-is worth keeping can move there once it has run (with `golden/tools/lis2json.py`
-for its `expected.json`).
+They are not golden cases: they have no `expected.json`. `tests/golden.py`
+compares the decks that have a listing with netlist-db.
 
 ## How a listing answers
 

@@ -1,0 +1,102 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 13:55:31 2026
+
+ **warning** It is recommended that you set start explicitly:
+             .TRAN tstep tstop START=val
+
+
+
+ **warning** the third value 3.00000D+00 is not smaller than stop 1.00000D-08,ignored
+
+
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * tran_unknown_key: an unknown key with a number, `foo=3`
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is voltage   simulation time is     0.     
+    node    =voltage      node    =voltage
+
+ +0:a       =   0.      0:b       =   0.     
+
+ ******
+ * tran_unknown_key: an unknown key with a number, `foo=3`
+
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+
+ time         voltage   
+             b          
+    0.          0.      
+    1.00000n    0.      
+    2.00000n  368.3289m 
+    3.00000n  757.2250m 
+    4.00000n  918.5666m 
+    5.00000n  973.0489m 
+    6.00000n  621.6987m 
+    7.00000n  237.5832m 
+    8.00000n   79.9299m 
+    9.00000n   28.5665m 
+    0.        218.2267m 
+y
+
+          ***** job concluded
+ ******  
+ * tran_unknown_key: an unknown key with a number, `foo=3`
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       3 # elements   =       3
+  # resistors   =       1 # capacitors =       1 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           1
+  transient          0.00          11          66          33 rev=         4
+  readin             0.01
+  errchk             0.00
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         85.02 megabytes
+           total cpu time            0.02 seconds
+           total elapsed time        1.19 seconds
+           job started at     13:55:31 12/23/2026
+           job ended   at     13:55:32 12/23/2026
+           job total runtime         1.19 seconds
+
+

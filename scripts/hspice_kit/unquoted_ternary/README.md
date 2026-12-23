@@ -8,10 +8,10 @@ it, one question per deck, and each folder holds its `hspice.lis`.
 "Comments, quotes and continuation lines"), says what each listing shows.
 The forms that no deck asked about are in "Choices not probed".
 
-They are not golden cases: they have no `expected.json`, and the tests do
-not read them. A folder can move to `golden/cases/` with its listing and
-its expected answers (`golden/NOTES.md`, "The golden cases and how to
-regenerate them").
+They are not golden cases: they have no `expected.json`. `tests/golden.py`
+compares them with netlist-db. A folder can move to `golden/cases/` with its
+listing and its expected answers (`golden/NOTES.md`, "The golden cases and how
+to regenerate them").
 
 ## How to run them
 

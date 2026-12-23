@@ -1,0 +1,21 @@
+# Probes: the choices that HSPICE had not confirmed
+
+`golden/NOTES.md` had a list of readings that netlist-db chose without an answer of
+HSPICE ("Choices not probed"). The decks here asked HSPICE P-2019.06 about them on
+2026-12-23, one question for each deck. The first line of a deck is its question,
+and `hspice.lis` is the answer. The findings of `golden/NOTES.md` give the rules that
+the answers show, with the deck of each, by the subject:
+
+| Decks | Subject |
+|---|---|
+| `name_*`, `port_from_outside`, `global_from_outside` | names: a `\`, characters, and a node by its path |
+| `r_*`, `c_*`, `l_*`, `k_*`, `m_zero_*`, `cond_*` | the values of element lines |
+| `card_*`, `two_cards` | `.model` cards |
+| `ring_*`, `override_*`, `param_*`, `key_next_line` | parameters |
+| `ends_*`, `element_*`, `control_*`, `lib_*`, `include_cycle` | the lines and blocks of a deck |
+
+`k_path_unknown` has no listing: HSPICE ends with an empty one, each time.
+
+`tests/golden.py` compares each other deck with netlist-db: whether the deck stops,
+its nodes, its devices and the values of its resistors. The decks have no
+`expected.json`. `golden/tools/run_hspice.sh <folder>` runs one again.

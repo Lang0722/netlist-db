@@ -9,26 +9,17 @@ shows what HSPICE does (`docs/ARCHITECTURE.md`, "What a change must keep").
 The commit that fixes an item takes it off this list.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed", each with its probe deck. The decks
-that HSPICE rejects and netlist-db reads are there too ("Known differences").
+`golden/NOTES.md`, "Choices not probed". The decks that HSPICE rejects and
+netlist-db reads are there too ("Known differences"), and `tests/golden.py` lists
+the decks where the two differ, by the reason.
 
 ## The parser
 
-- **`.ends wrongname` closes the innermost body with no diagnostic**
-  (`dot_ends`, `src/parse/file_parser.cc`). HSPICE not asked.
 - **A `.subckt` line with an error after its ports loses its body**
   (`dot_subckt`, `src/parse/file_parser.cc`): `.subckt s a b w=1 l=2 c` gives
   one error, and the lines up to `.ends` are skipped with it. An element line
   with such an error keeps its nodes. In 65,870 real netlists, 16 `.subckt`
   lines have an error of this kind.
-- **A `+` in the middle of a line is read as a continuation mark**
-  (`src/scan/separators.cc`): `r1 +n1 b 1k` has the node `n1`, with no
-  diagnostic. HSPICE not asked here. In a `.param` line it ignores an extra
-  `+` with a warning (`pn_plus_mid`), so the reading may be right.
-- **`.temp (50)` is a syntax error**, and the statement is skipped, so the
-  temperature is the default 25. HSPICE not asked.
-- **On an `M` line, `w=2<3` is 2**: a word that starts with a number is read
-  as that number (`plain_word`, `src/element/shared.cc`).
 - **The tree does not tell the model name of every line.** An R, C or L line
   has its words as written (`Passive::word`, `more_words`): only the cards that
   it can use tell which one is the model (`src/elab/rcl_line.cc`). In
@@ -52,7 +43,7 @@ that HSPICE rejects and netlist-db reads are there too ("Known differences").
   (`ParamScope::condition`), so `.if (1e200*1e200)` takes its branch.
 - **`'1 - - - 2'` parses** and is -1, but `'1---2'` is an error: the rule of
   three signs (`src/eval/expr.cc`) sees only signs with no space between them.
-  HSPICE not asked.
+  HSPICE rejects both (`minus_minus`).
 - **`spice_models --summary` can name one more read from far above than the
   list does**, and can give a smaller number of levels for a read that both
   name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an
@@ -79,9 +70,9 @@ What a rule checker or a simulator needs and does not have yet
   apart: the node `n` of `xb` in `xa`, and the node `n` of a top-level instance
   that is named `xa.xb`. HSPICE makes them one node (golden
   `node_dotted_two_splits_a`). It needs a `.` in an instance name. A node that a
-  line names from outside its instance (`Xb.vreg`) is joined, but a *port* or a
-  `.global` name written that way (`Xb.a`) is a node of its own. HSPICE not
-  asked about these two.
+  line names from outside its instance (`Xb.vreg`) is joined, but a *port*
+  written that way (`Xb.a`) is a node of its own: in HSPICE it is the node that
+  the port joins (`port_from_outside`).
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (README, "Limits"). The circuit joins them.
 - **`Circuit` holds views of the `Deck` and the `Netlist`**, which must outlive

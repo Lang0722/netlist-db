@@ -13,6 +13,11 @@ card inside a subckt or at the top level. Its decks, answers and HSPICE's
 results are in the repository (`cards/kit/`), and `cards/README.md` says how to
 run and compare them.
 
+The other folders hold single decks with one question each, and the listing of
+HSPICE beside each deck: `analyses/`, `choices/`, `connect/`, `net_rules/`,
+`odd_lines/`, `param_no_value/`, `path_forms/`, `real_decks/`, `unquoted_ternary/`.
+`tests/golden.py` compares them with netlist-db.
+
 ## Making the kit (in the repository)
 
 ```

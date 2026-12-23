@@ -17,8 +17,8 @@ with such an item still gives its other values, and the warning says that
 HSPICE rejects the deck. `golden/NOTES.md`, "Differences that stay:
 HSPICE stops and netlist-db reads a value", records the difference.
 
-The decks are not golden cases: they have no `expected.json`, and the
-tests do not read them. Each folder holds one `deck.sp`, in the style of
+The decks are not golden cases: they have no `expected.json`.
+`tests/golden.py` has them as known differences. Each folder holds one `deck.sp`, in the style of
 `golden/cases/*/deck.sp`: a title line, the `.param` lines under test with
 the parameters `b=2k` and `c=3k` next to the item with no value, one
 resistor per such parameter with the parameter as its value, a source and

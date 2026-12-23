@@ -1,120 +1,257 @@
 #!/usr/bin/env python3
-"""Checks the elaboration against HSPICE: the decks of golden/cases.
+"""Checks the elaboration against HSPICE: every deck that HSPICE P-2019.06 ran.
 
-Each case of golden/cases has a deck and `expected.json`, which holds what
-HSPICE P-2019.06 printed for it: the value of each resistor by its path,
-and how many resistors, capacitors, MOSFETs and subckt instances the
-circuit has. This script runs `spice_elab --list` on each deck and compares
-these with the circuit. For a deck that HSPICE rejected, the circuit must have
-an error.
+These are the cases of golden/cases and the decks of the probe kits
+(scripts/hspice_kit), each a folder with the deck and the listing of HSPICE. What
+HSPICE printed is the value of each resistor by its path, and how many nodes,
+subckt instances and devices of each type the circuit has. `expected.json` holds
+the values for a case, and golden/tools/lis2json.py reads them from the listing of
+a kit deck. This script runs `spice_elab --list` on each deck and compares these
+with the circuit. For a deck that HSPICE rejects, the netlist or the circuit must
+have an error, and for one that it runs, neither may have one.
 
-    python3 tests/golden.py            # every case
-    python3 tests/golden.py NAME...    # these cases, with their differences in full
+    python3 tests/golden.py            # every deck
+    python3 tests/golden.py NAME...    # these decks, with their differences in full
 
-HSPICE prints the resistance of an element as it simulates it: the value
-of the line, times its `scale`, divided by its multiplier. The circuit
-keeps the three apart, so they are put together here.
+HSPICE prints the resistance of an element as it simulates it: the value of the
+line, times its `scale`, at the temperature of the element, divided by its
+multiplier. The circuit keeps these apart, so they are put together here.
 
-Not compared: a resistor that `extra.skip_value_check` names (HSPICE
-printed its value at the temperature of the run), and the cases of KNOWN
-below, each with its reason.
+Not compared: a resistor that `extra.skip_value_check` names or that HSPICE computes
+from its model card, and the decks of KNOWN_BY_REASON below.
 """
 import json
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from repo import ROOT, tool
 
+sys.path.insert(0, os.path.join(ROOT, "golden", "tools"))
+import lis2json  # noqa: E402
+
 CASES = os.path.join(ROOT, "golden", "cases")
+KITS = os.path.join(ROOT, "scripts", "hspice_kit")
 TOOL = tool("spice_elab")
 
-# The cases where the circuit is known to differ from HSPICE, and why.
-SAME_NAME = ("two instances have the same full name (an X line named `xa.xb`); HSPICE gives the "
-             "name to the one it creates first, and the circuit holds both")
-KNOWN = {
-    "hier_dotted_collision_order": SAME_NAME,
-    "hier_dotted_collision_order_rev": SAME_NAME,
-    "hier_dotted_collision_shift": SAME_NAME,
-    "hier_dotted_collision_xline_order": SAME_NAME,
-    "cap_value_model": "`C1 1 2 1p cmod`: the parser rejects the line; HSPICE keeps the "
-                       "capacitor, with a capacitance of 0",
-    "prot_subckt": "the subckt is defined in a `.prot` region, which the parser reads by "
-                   "default; the listing of HSPICE does not count what is in it",
+# The types of devices, as `spice_elab --list` and the statistics of a listing name them
+KINDS = {
+    "R": "resistors", "C": "capacitors", "L": "inductors", "K": "mutual_inds", "V": "volt_srcs",
+    "I": "curr_srcs", "E": "vcvs", "F": "cccs", "G": "vccs", "H": "ccvs", "D": "diodes",
+    "Q": "bjts", "J": "jfets", "M": "mosfets",
 }
 
+# The decks where netlist-db is known to differ from HSPICE, by the reason. A deck that no
+# longer differs fails the check until it is off this list.
+KNOWN_BY_REASON = {
+    # ---- HSPICE and netlist-db count or name another way
+    "two instances have the same full name (an X line named `xa.xb`): HSPICE gives the name to "
+    "the one it creates first, and the circuit holds both": """
+        hier_dotted_collision_order hier_dotted_collision_order_rev hier_dotted_collision_shift
+        hier_dotted_collision_xline_order""",
+    "the subckt is defined in a `.prot` region, which the parser reads by default; the listing "
+    "does not count what is in it": "prot_subckt",
+    "HSPICE merges two instances between the same nodes: its values are those of both":
+        "nr_port_gnd_nested_pass",
+    "HSPICE does not find the definition of a subckt named `t`, and nobody knows why (the deck "
+    "nr_port_gnd_nested_leaf asks the same with another name)": "nr_port_gnd_nested",
+    "two nodes of two instances have the same full name, and are one node in HSPICE "
+    "(docs/KNOWN_ISSUES.md)": "node_dotted_two_splits_a node_dotted_two_splits_b",
+    "HSPICE makes nodes in a MOSFET for its drain and source resistance": "mos_positional_all",
+    "HSPICE reads the word before the model name of a C line as a node":
+        "cap_name_model cap_value_model",
+    # ---- choices
+    "a `.param` item with no value is a warning, so that the deck keeps its other values (a "
+    "choice of the owner)": "cdl_header pn_alone pn_between pn_eq_end pn_eq_next pn_plus_line",
+    "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
+    "Known differences)": "func_nested_global",
+    # ---- to correct
+    "`.ic` and `.nodeset` are not in the circuit": "ic_named ic_undefined",
+    "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
+    "a line of an analysis that does not read is a warning here": """
+        ac_none ac_step ac_three dc_list dc_missing_two dc_none dc_poi_fewer dc_poi_more
+        dc_resistor_value dc_type_after rn_ac_one rn_dc_param rn_dc_short rn_tran_key rn_tran_one
+        temp_none tran_none""",
+    "the numbers of an analysis are not checked": """
+        dc_data_unknown dc_three dc_zero_step op_word tran_four_equal tran_four_start
+        tran_pair_back tran_start_large tran_step_large tran_step_zero tran_sweep_no_word
+        tran_uic_first""",
+    "after the value of an R, C or L line come TC1, TC2 and the scale, then M (R) or IC and M "
+    "(C) or IC (L), each a number or an expression": """
+        c_digit_word c_five_numbers c_four_numbers c_model_numbers c_tc_expression c_third_number
+        l_digit_word l_five_numbers l_four_numbers l_third_number r_digit_word r_five_numbers
+        r_four_numbers r_minus_tc r_model_numbers r_number_third r_scale_twice r_tc_expression
+        r_third_number""",
+    "a word that is the name of a card is that model, whatever its characters are": """
+        c_model_dash r_model_amp r_model_at r_model_bang r_model_dash r_model_dash_alone
+        r_model_hash r_model_or_expression r_model_or_expression_alone r_model_plus
+        r_model_slash r_model_star""",
+    "a K line can name an inductor of an instance": "k_path k_path_body k_path_mixed",
+    "`version=4.5.0` in a card": "card_version_dots",
+    "nothing checks a P line": "probe_noxref",
+    "a line with one word is a warning in HSPICE, also in a `.control` block, which HSPICE "
+    "does not know": """
+        control_comments control_display control_elements control_empty control_end control_exit
+        control_op control_quit control_reset control_run element_alone element_alone_m
+        element_alone_x""",
+    "a `\\` before a character that is no letter is not a part of a name": """
+        name_backslash name_backslash_element name_backslash_end name_backslash_port
+        name_backslash_two name_escape_brace name_escape_call name_escape_comma
+        name_escape_equals name_escape_global name_escape_instance name_escape_paren
+        name_escape_quote name_escapes rn_backslash""",
+    "`x1.p` is the node that the port `p` joins": "port_from_outside",
+    "of two sections with one name, HSPICE reads the first": "lib_two_sections",
+    "HSPICE rejects `- - -` in an expression": "minus_minus",
+    "the values of an X line that lead back to one another":
+        "override_ring ring_chain ring_three_reader",
+    "HSPICE rejects a statistical function in a value of an X line": "override_stat",
+    "a `'` with no end in a command that HSPICE does not know": "unknown_command_quote",
+    "a second `R` after a PWL": "pwl_repeat_two",
+}
+KNOWN = {deck for decks in KNOWN_BY_REASON.values() for deck in decks.split()}
 
-def circuit(result):
-    """The circuit in the output of `spice_elab --list`: {resistor path: value / m}, and the
-    totals."""
+
+def folders():
+    """The folder of each deck by its name."""
+    found = {name: os.path.join(CASES, name) for name in os.listdir(CASES)}
+    for kit in os.listdir(KITS):
+        for folder, _, files in os.walk(os.path.join(KITS, kit)):
+            if "hspice.lis" in files and "deck.sp" in files:
+                found[os.path.basename(folder)] = folder
+    return found
+
+
+def expected_of(folder):
+    """What HSPICE printed for the deck in `folder`, in the form of an expected.json."""
+    path = Path(folder)
+    if (path / "expected.json").exists():
+        return json.loads((path / "expected.json").read_text(encoding="utf-8"))
+    return lis2json.convert(
+        (path / "hspice.lis").read_text(encoding="utf-8", errors="replace"), path.name,
+        lis2json.deck_elements(path), lis2json.deck_alter_count(path),
+        lis2json.deck_x_lines(path))
+
+
+def listing_of(folder):
+    with open(os.path.join(folder, "hspice.lis"), encoding="utf-8", errors="replace") as listing:
+        return listing.read()
+
+
+def temperatures(listing):
+    """The temperature of the first operating point, and the one of `.option tnom`."""
+    found = re.search(r"operating point information tnom= *(\S+) temp= *(\S+)", listing)
+    return (float(found.group(2)), float(found.group(1))) if found else (25.0, 25.0)
+
+
+def resistance(fields, temperature, nominal):
+    """What HSPICE prints for the row `fields` of a resistor: the `m` resistors in
+    parallel, times the `scale` of the line, at the temperature of the element."""
+    params = {}
+    for param in fields[6].lower().split():
+        name, _, value = param.partition("=")
+        if not value.startswith("{"):
+            params[name] = float(value)
+    rise = temperature + params.get("dtemp", 0.0) - nominal
+    drift = 1 + params.get("tc1", 0.0) * rise + params.get("tc2", 0.0) * rise * rise
+    return float(fields[4]) * params.get("scale", 1.0) * drift / float(fields[5][2:])
+
+
+def statistics(listing):
+    """The counts of the `Circuit Statistics` of a listing by their names; without those that
+    HSPICE changes itself."""
+    block = re.search(r"Circuit Statistics(.*?)\n *\n", listing, re.S)
+    counts = {}
+    for name, count in re.findall(r"# (\w+) *= *(\d+)", block.group(1) if block else ""):
+        if name == "nodes" or name in KINDS.values():
+            counts[name] = int(count)
+    if "terminated to 1 meg resistor" in listing:  # (a resistor that HSPICE adds)
+        counts.pop("resistors", None)
+    if counts.get("nodes") == 0:  # (no analysis: HSPICE made no nodes)
+        del counts["nodes"]
+    return counts
+
+
+def circuit(result, temperature, nominal):
+    """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
+    one that only its model card gives}, and the totals."""
     resistors = {}
-    totals = {"resistors": 0, "capacitors": 0, "mosfets": 0}
-    kinds = {"R": "resistors", "C": "capacitors", "M": "mosfets"}
+    totals = dict.fromkeys(KINDS.values(), 0)
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
         fields = line.split("\t")
-        if len(fields) < 6 or fields[0] not in kinds:
+        if len(fields) < 6 or fields[0] not in KINDS:
             continue
-        totals[kinds[fields[0]]] += 1
-        if fields[0] == "R" and fields[4] != "-":
-            # (HSPICE prints the resistance of the `m` resistors in parallel,
-            # times the `scale` of the line)
-            scale = [float(p[6:]) for p in fields[6].lower().split() if p.startswith("scale=")]
-            value = float(fields[4]) * (scale[-1] if scale else 1.0)
-            resistors[fields[1].lower()] = value / float(fields[5][2:])
+        totals[KINDS[fields[0]]] += 1
+        if fields[0] == "R":
+            has_value = fields[4] != "-"
+            resistors[fields[1].lower()] = (
+                resistance(fields, temperature, nominal) if has_value else None)
     # (the last line on stderr has the counts; the top level is an instance too)
-    counts = re.search(rb"(\d+) instance\(s\)", result.stderr)
-    totals["subckt_instances"] = int(counts.group(1)) - 1
+    counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
+    totals["nodes"] = int(counts.group(1))
+    totals["subckt_instances"] = int(counts.group(2)) - 1
     return resistors, totals
 
 
-def differences(case):
-    """The differences between HSPICE and the circuit for `case`, and whether HSPICE rejects it."""
-    with open(os.path.join(CASES, case, "expected.json"), encoding="utf-8") as file:
-        expected = json.load(file)
-    deck = os.path.join(CASES, case, "deck.sp")
+def differences(folder):
+    """The differences between HSPICE and the circuit for the deck in `folder`, and whether
+    HSPICE rejects it."""
+    try:
+        expected = expected_of(folder)
+    except ValueError as error:
+        return [f"the listing does not read: {error}"[:200]], False
+    deck = os.path.join(folder, "deck.sp")
     result = subprocess.run([TOOL, "--list", deck], capture_output=True, timeout=120)
+    has_error = result.returncode != 0
     if "rejected" in expected["extra"]:
-        has_error = b"error: " in result.stdout + result.stderr
-        return [] if has_error else ["HSPICE rejects the deck, and the circuit has no error"], True
-    resistors, totals = circuit(result)
+        return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
+    found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
+    listing = listing_of(folder)
+    resistors, totals = circuit(result, *temperatures(listing))
+    printed = dict(expected["totals"], resistors=None)
+    printed.update(statistics(listing))
     skipped = {name.lower() for name in expected["extra"].get("skip_value_check", [])}
-    found = []
     for resistor in expected["resistors"]:
         path, value = resistor["path"].lower(), resistor["value"]
         if path in skipped or value is None:
             continue
         ours = resistors.get(path)
-        if ours is None:
-            found.append(f"{path}: HSPICE {value}, no value here")
-        elif abs(ours - value) > 2e-4 * abs(value):  # (HSPICE prints five digits)
+        if path not in resistors:
+            found.append(f"{path}: HSPICE {value}, no such resistor here")
+        elif ours is not None and abs(ours - value) > 2e-4 * abs(value):  # (five digits)
             found.append(f"{path}: HSPICE {value}, here {ours}")
-    for what, count in expected["totals"].items():
-        if count is not None and totals.get(what) != count:
-            found.append(f"{what}: HSPICE {count}, here {totals.get(what)}")
+    for what, count in printed.items():
+        if count is not None and totals[what] != count:
+            found.append(f"{what}: HSPICE {count}, here {totals[what]}")
     return found, False
 
 
 def main():
     names = sys.argv[1:]
-    cases = names or sorted(os.listdir(CASES))
+    known_folders = folders()
+    decks = names or sorted(known_folders)
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        results = list(pool.map(lambda name: differences(known_folders[name]), decks))
     same = rejected = known = 0
     different = []
-    for case in cases:
-        found, is_rejected = differences(case)
-        if case in KNOWN and not names:
+    for deck, (found, is_rejected) in zip(decks, results):
+        if deck in KNOWN and not names:
             known += 1
+            if not found:
+                different.append((deck, ["it is as HSPICE now: take it off KNOWN_BY_REASON"]))
         elif found:
-            different.append((case, found))
+            different.append((deck, found))
         elif is_rejected:
             rejected += 1
         else:
             same += 1
-    for case, found in different:
-        print(f"--- {case}")
+    for deck, found in different:
+        print(f"--- {deck}")
         for line in found if names else found[:4]:
             print("    " + line)
-    print(f"golden: {same} cases as HSPICE, {rejected} rejected as by HSPICE, "
+    print(f"golden: {same} decks as HSPICE, {rejected} rejected as by HSPICE, "
           f"{len(different)} different, {known} known differences")
     return 1 if different else 0
 

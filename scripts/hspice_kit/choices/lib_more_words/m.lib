@@ -1,0 +1,4 @@
+* lib
+.lib tt extra
+.param k=2
+.endl

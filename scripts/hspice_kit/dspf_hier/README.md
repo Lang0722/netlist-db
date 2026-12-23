@@ -23,8 +23,8 @@ writes `hspice.lis` next to the deck (see the top of that script):
 ls -d scripts/hspice_kit/dspf_hier/*/ | xargs -P 10 -n 1 golden/tools/run_hspice.sh
 ```
 
-They are not golden cases: the tests read every folder of `golden/cases/`
-and need its `expected.json`, which these do not have.
+They are not golden cases: they have no `expected.json`. `tests/golden.py`
+compares them with netlist-db.
 
 ## The circuit
 
