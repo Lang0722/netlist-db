@@ -7,7 +7,8 @@
 //   --list         every device instead, instance by instance: kind, path,
 //                  nodes, model, values, parameters (`name=number`, or
 //                  `name={expression}` for one that only a simulation knows);
-//                  then the models, and the voltages of `.ic` and `.nodeset`
+//                  then the models, the voltages of `.ic` and `.nodeset`, and
+//                  the temperatures
 //   --nodes        every node instead: its number and full name
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
@@ -146,6 +147,11 @@ class Lister {
     const Instance& instance_;
 };
 
+void print_temperatures(const Circuit& circuit) {
+    print("temperature\t" + number(circuit.temperature) + "\n");
+    print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
+}
+
 void list_devices(const Circuit& circuit) {
     print("kind\tpath\tnodes\tmodel\tvalues\tm\tparameters\n");
     circuit.for_each_instance([&](const Instance& x) { Lister(circuit, x).print_all(); });
@@ -162,6 +168,7 @@ void list_devices(const Circuit& circuit) {
         print(std::string(given->is_held ? "ic" : "nodeset") + "\t" + circuit.node_name(node) +
               "\t" + number(given->value) + "\n");
     }
+    print_temperatures(circuit);
 }
 
 void list_nodes(const Circuit& circuit) {
@@ -203,8 +210,7 @@ void summary(const Circuit& circuit) {
     count("other devices", circuit.count(&Cell::other_devices));
     count("black boxes", circuit.count(&Cell::black_boxes));
     count("models", circuit.models.size());
-    print("temperature\t" + number(circuit.temperature) + "\n");
-    print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
+    print_temperatures(circuit);
 }
 
 void problems(const Circuit& circuit) {

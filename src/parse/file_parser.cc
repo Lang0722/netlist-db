@@ -70,20 +70,6 @@ bool has_line_in_quotes(string_view s) {
     return false;
 }
 
-// A `(` outside quotes and the `$` comment
-bool has_group_outside_quotes(string_view s) {
-    s = s.substr(0, s.find('$'));
-    bool in_quotes = false;
-    for (char c : s) {
-        if (c == '\'' || c == '"') {
-            in_quotes = !in_quotes;
-        } else if (c == '(' && !in_quotes) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // The `)` that closes the `(` at the start of `line`, or kNotFound.
 // Parentheses inside quotes do not count.
 std::size_t closing_paren(string_view line) {
@@ -146,7 +132,7 @@ class FileParser {
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
     bool dot_end(const Cursor& start, Cursor& c);
-    Command& keep_as_written(Cursor& c, Span cmd, bool all_or_none);
+    void keep_as_written(Cursor& c, Span cmd, bool all_or_none);
     // The lines from `c` on that hold more than a comment, without those of a
     // `.lib <section>` definition, which a call can read
     std::uint32_t unread_lines(Cursor c);
@@ -349,7 +335,7 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "nodeset") return dot_node_voltages(c, RecordKind::Nodeset, scope_->nodesets);
     if (command == "end") return dot_end(start, c);
     if (is_analysis(command)) return dot_analysis(start, c, command, cmd);
-    if (is_one_of(command, {"temp", "print", "probe", "meas", "measure", "hdl", "save", "tf",
+    if (is_one_of(command, {"print", "probe", "meas", "measure", "hdl", "save", "tf",
                             "noise", "sens", "four"})) {
         return dot_words(start, c, command, cmd);
     }
@@ -626,23 +612,18 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     return true;
 }
 
-// `.op`, `.dc`, `.ac` or `.tran`. A line that does not read is kept as written.
+// `.op`, `.dc`, `.ac`, `.tran` or `.temp`
 bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
     Analysis analysis;
     analysis.name = cmd;
     Cursor end = c;
     skip_statement(end);
     analysis.raw = trimmed_span_between(c, end);
-    if (read_analysis(c, command, analysis, failure_)) {
-        scope_->add(RecordKind::Analysis, scope_->analyses, std::move(analysis));
-        return true;
+    if (!read_analysis(c, command, analysis, failure_)) {
+        const bool braces = has_braces(statement_text(start));
+        return braces && failure_.set(messages::value_fault(Value::Fault::Braces, false));
     }
-    const bool braces = has_braces(statement_text(start));
-    add_diagnostic(*scope_,
-                   braces ? messages::value_fault(Value::Fault::Braces, false)
-                          : std::move(failure_.diagnostic),
-                   start.pos());
-    keep_as_written(c, cmd, true);
+    scope_->add(RecordKind::Analysis, scope_->analyses, std::move(analysis));
     return true;
 }
 
@@ -654,19 +635,13 @@ bool FileParser::dot_words(const Cursor& start, Cursor& c, string_view command, 
         const bool output = command == "print" || command == "probe";
         add_diagnostic(*scope_, messages::value_fault(Value::Fault::Braces, output), start.pos());
     }
-    // HSPICE rejects a group in a `.temp` line: `.temp (50)`
-    if (command == "temp" && has_group_outside_quotes(statement_text(c))) {
-        return failure_.set(messages::syntax());
-    }
-    const Cursor after_name = c;
-    Command& kept = keep_as_written(c, cmd, true);
-    if (command == "temp") read_temp_values(after_name, kept.values);
+    keep_as_written(c, cmd, true);
     return true;
 }
 
 // With the tokens that can be read; with `all_or_none`, none unless the
 // whole text reads as tokens
-Command& FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
+void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     Cursor end = c;
     skip_statement(end);
     Command kept;
@@ -681,7 +656,6 @@ Command& FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     if (all_or_none && !statement_ends(at, next)) kept.tokens.clear();
     scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
     c = end;
-    return scope_->commands.back();
 }
 
 // The condition of an `.if` or `.elseif` line: the text in its parentheses.

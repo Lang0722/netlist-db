@@ -138,21 +138,21 @@ file "golden/cases/brace_quoted_temp/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=105 lines=0
   param 2:65:"a"=#4049000000000000
-  command cmd=3:71:"temp" raw=3:76:"'{a}'" tokens=<val('3:77:"{a}"')>
+  analysis 3:71:"temp" raw=3:76:"'{a}'" values=<'3:77:"{a}"'> sweeps=<>
   elem V 4:82:"v1" nodes=(4:85:"1" 4:87:"0") dc=4:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:91:"R1" nodes=(5:94:"1" 5:96:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:102:"op" raw=6:104:"" values=<> sweeps=<>
-  diag braces error pos=3:70 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:70 at=3:76+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_temp/deck.sp
 file "golden/cases/brace_temp/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=97 lines=0
   param 2:59:"a"=#4049000000000000
-  command cmd=3:65:"temp" raw=3:70:"{a}" tokens=<val('3:70:"{a}"')>
+  analysis 3:65:"temp" raw=3:70:"{a}" values=<'3:70:"{a}"'> sweeps=<>
   elem V 4:74:"v1" nodes=(4:77:"1" 4:79:"0") dc=4:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:83:"R1" nodes=(5:86:"1" 5:88:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:94:"op" raw=6:96:"" values=<> sweeps=<>
-  diag braces error pos=3:64 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:64 at=3:70+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/builtin_body_global/deck.sp
 file "golden/cases/builtin_body_global/deck.sp"
   title-line skipped=true line=1:0+107 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -329,7 +329,7 @@ file "golden/cases/cl_tc_positional/deck.sp"
   title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=29 start=538 lines=0
   option 2:87:"list"=-
-  command cmd=3:93:"temp" raw=3:98:"125" tokens=<val(#405f400000000000)>
+  analysis 3:93:"temp" raw=3:98:"125" values=<#405f400000000000> sweeps=<>
   model 4:109:"cmod" type=C params=[]
   model 5:123:"lmod" type=L params=[5:130:"level"=#4008000000000000]
   elem V 6:138:"v1" nodes=(6:141:"1" 6:143:"0") dc=6:145:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
@@ -2415,7 +2415,7 @@ file "golden/cases/ind_name_model/deck.sp"
   title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=14 start=242 lines=0
   option 2:83:"list"=-
-  command cmd=3:89:"temp" raw=3:94:"125" tokens=<val(#405f400000000000)>
+  analysis 3:89:"temp" raw=3:94:"125" values=<#405f400000000000> sweeps=<>
   param 4:105:"lval"=#3e212e0be826d695
   model 5:120:"lmod" type=L params=[5:127:"level"=#4008000000000000]
   elem V 6:135:"v1" nodes=(6:138:"1" 6:140:"0") dc=6:142:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
@@ -3926,7 +3926,7 @@ file "golden/cases/rcl_kw_after_more/deck.sp"
   title-line skipped=true line=1:0+108 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=14 start=274 lines=0
   option 2:117:"list"=-
-  command cmd=3:123:"temp" raw=3:128:"125" tokens=<val(#405f400000000000)>
+  analysis 3:123:"temp" raw=3:128:"125" values=<#405f400000000000> sweeps=<>
   param 4:139:"rval"=#409f400000000000
   elem R 5:147:"r6" nodes=(5:150:"6" 5:152:"0") words=<'5:154:"rval"'> key=#40b3880000000000 params=[]
   elem R 6:164:"r7" nodes=(6:167:"7" 6:169:"0") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=#40b3880000000000 params=[]
@@ -3942,7 +3942,7 @@ file "golden/cases/rcl_name_first_cl/deck.sp"
   title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=17 start=308 lines=0
   option 2:86:"list"=-
-  command cmd=3:92:"temp" raw=3:97:"125" tokens=<val(#405f400000000000)>
+  analysis 3:92:"temp" raw=3:97:"125" values=<#405f400000000000> sweeps=<>
   param 4:108:"cval"=#3d819799812dea11
   param 4:116:"lval"=#3e212e0be826d695
   elem V 5:124:"v1" nodes=(5:127:"1" 5:129:"0") dc=5:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
@@ -3970,7 +3970,7 @@ file "golden/cases/rcl_output_var/deck.sp"
 file "golden/cases/rcl_param_tc/deck.sp"
   title-line skipped=true line=1:0+87 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=11 start=197 lines=0
-  command cmd=2:89:"temp" raw=2:94:"125" tokens=<val(#405f400000000000)>
+  analysis 2:89:"temp" raw=2:94:"125" values=<#405f400000000000> sweeps=<>
   param 3:105:"rval"=#409f400000000000
   elem R 4:113:"r1" nodes=(4:116:"1" 4:118:"0") words=<'4:120:"rval"' #3f70624dd2f1a9fc> key=- params=[]
   elem R 5:131:"r2" nodes=(5:134:"2" 5:136:"0") words=<'5:138:"rval"'> key=- params=[]
@@ -4110,7 +4110,7 @@ file "golden/cases/rcl_tc_kw_after/deck.sp"
   title-line skipped=true line=1:0+95 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=10 start=213 lines=0
   option 2:104:"list"=-
-  command cmd=3:110:"temp" raw=3:115:"125" tokens=<val(#405f400000000000)>
+  analysis 3:110:"temp" raw=3:115:"125" values=<#405f400000000000> sweeps=<>
   param 4:126:"rval"=#409f400000000000
   elem R 5:134:"r4" nodes=(5:137:"4" 5:139:"0") words=<'5:141:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=#40b3880000000000 params=[]
   elem R 6:162:"r5" nodes=(6:165:"5" 6:167:"0") words=<#40b3880000000000> key=- params=[6:172:"tc1"=#3f70624dd2f1a9fc 6:182:"tc2"=#3ee4f8b588e368f1]
@@ -4140,7 +4140,7 @@ file "golden/cases/res_name_model/deck.sp"
 file "golden/cases/res_tc_positional/deck.sp"
   title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=14 start=237 lines=0
-  command cmd=2:83:"temp" raw=2:88:"125" tokens=<val(#405f400000000000)>
+  analysis 2:83:"temp" raw=2:88:"125" values=<#405f400000000000> sweeps=<>
   elem V 3:92:"v1" nodes=(3:95:"1" 3:97:"0") dc=3:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 4:101:"v2" nodes=(4:104:"2" 4:106:"0") dc=4:108:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 5:110:"v3" nodes=(5:113:"3" 5:115:"0") dc=5:117:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
@@ -4483,7 +4483,7 @@ file "golden/cases/tc_tnom_dtemp/deck.sp"
   after-end line=15 start=275 lines=0
   option 2:62:"list"=-
   option 2:67:"tnom"=#4049000000000000
-  command cmd=3:76:"temp" raw=3:81:"125" tokens=<val(#405f400000000000)>
+  analysis 3:76:"temp" raw=3:81:"125" values=<#405f400000000000> sweeps=<>
   param 4:92:"a"=#409f400000000000
   elem V 5:97:"v1" nodes=(5:100:"1" 5:102:"0") dc=5:104:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 6:106:"r1" nodes=(6:109:"1" 6:111:"0") words=<#408f400000000000> key=- params=[6:116:"tc1"=#3f70624dd2f1a9fc]
@@ -4498,7 +4498,7 @@ file "golden/cases/tc_tnom_dtemp/deck.sp"
 file "golden/cases/temper/deck.sp"
   title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=8 start=121 lines=0
-  command cmd=2:47:"temp" raw=2:52:"50" tokens=<val(#4049000000000000)>
+  analysis 2:47:"temp" raw=2:52:"50" values=<#4049000000000000> sweeps=<>
   param 3:62:"pt"='3:66:"100+temper"'
   elem V 4:78:"v1" nodes=(4:81:"1" 4:83:"0") dc=4:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:87:"r1" nodes=(5:90:"1" 5:92:"0") words=<'5:95:"100+temper"'> key=- params=[]
@@ -4686,6 +4686,60 @@ file "scripts/hspice_kit/analyses/ac_data/deck.sp"
   data 5:86:"d1" num params=(5:89:"hertz") values=<#408f400000000000 #40b3880000000000>
   analysis 9:111:"ac" raw=9:114:"data=d1" values=<> sweeps=<data 9:119:"d1" values=<>>
   command cmd=10:123:"print" raw=10:129:"ac vm(b)" tokens=<val('10:129:"ac"') val('10:132:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_data_no_hertz/deck.sp
+file "scripts/hspice_kit/analyses/ac_data_no_hertz/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=154 lines=0
+  param 2:62:"k"=#3ff0000000000000
+  elem V 3:66:"v1" nodes=(3:69:"a" 3:71:"0") dc=- ac=3:76:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 4:78:"r1" nodes=(4:81:"a" 4:83:"b") words=<'4:86:"k*1k"'> key=- params=[]
+  elem C 5:92:"c1" nodes=(5:95:"b" 5:97:"0") words=<#3e112e0be826d695> key=- params=[]
+  data 6:108:"d1" num params=(6:111:"k") values=<#3ff0000000000000 #4000000000000000>
+  analysis 10:127:"ac" raw=10:130:"data=d1" values=<> sweeps=<data 10:135:"d1" values=<>>
+  command cmd=11:139:"print" raw=11:145:"ac vm(b)" tokens=<val('11:145:"ac"') val('11:148:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_data_param/deck.sp
+file "scripts/hspice_kit/analyses/ac_data_param/deck.sp"
+  title-line skipped=true line=1:0+66 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=178 lines=0
+  param 2:74:"k"=#3ff0000000000000
+  elem V 3:78:"v1" nodes=(3:81:"a" 3:83:"0") dc=- ac=3:88:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 4:90:"r1" nodes=(4:93:"a" 4:95:"b") words=<'4:98:"k*1k"'> key=- params=[]
+  elem R 5:104:"r2" nodes=(5:107:"b" 5:109:"0") words=<#408f400000000000> key=- params=[]
+  data 6:120:"d1" num params=(6:123:"hertz" 6:129:"k") values=<#408f400000000000 #3ff0000000000000 #409f400000000000 #4008000000000000>
+  analysis 10:151:"ac" raw=10:154:"data=d1" values=<> sweeps=<data 10:159:"d1" values=<>>
+  command cmd=11:163:"print" raw=11:169:"ac vm(b)" tokens=<val('11:169:"ac"') val('11:172:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_data_second/deck.sp
+file "scripts/hspice_kit/analyses/ac_data_second/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=162 lines=0
+  param 2:54:"k"=#3ff0000000000000
+  elem V 3:58:"v1" nodes=(3:61:"a" 3:63:"0") dc=- ac=3:68:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 4:70:"r1" nodes=(4:73:"a" 4:75:"b") words=<'4:78:"k*1k"'> key=- params=[]
+  elem C 5:84:"c1" nodes=(5:87:"b" 5:89:"0") words=<#3e112e0be826d695> key=- params=[]
+  data 6:100:"d1" num params=(6:103:"k" 6:105:"hertz") values=<#3ff0000000000000 #40f86a0000000000 #4000000000000000 #41086a0000000000>
+  analysis 10:135:"ac" raw=10:138:"data=d1" values=<> sweeps=<data 10:143:"d1" values=<>>
+  command cmd=11:147:"print" raw=11:153:"ac vm(b)" tokens=<val('11:153:"ac"') val('11:156:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_data_sweep/deck.sp
+file "scripts/hspice_kit/analyses/ac_data_sweep/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=177 lines=0
+  param 2:65:"k"=#3ff0000000000000
+  elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"0") dc=- ac=3:79:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"b") words=<'4:89:"k*1k"'> key=- params=[]
+  elem R 5:95:"r2" nodes=(5:98:"b" 5:100:"0") words=<#408f400000000000> key=- params=[]
+  data 6:111:"d1" num params=(6:114:"hertz") values=<#408f400000000000 #409f400000000000>
+  analysis 10:136:"ac" raw=10:139:"data=d1 sweep k 1 3 2" values=<> sweeps=<data 10:144:"d1" values=<> step 10:153:"k" values=<#3ff0000000000000 #4008000000000000 #4000000000000000>>
+  command cmd=11:162:"print" raw=11:168:"ac vm(b)" tokens=<val('11:168:"ac"') val('11:171:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_data_temp/deck.sp
+file "scripts/hspice_kit/analyses/ac_data_temp/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=171 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=- ac=2:71:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:73:"r1" nodes=(3:76:"a" 3:78:"b") words=<#408f400000000000> key=- params=[3:83:"tc1"=#3f847ae147ae147b]
+  elem R 4:92:"r2" nodes=(4:95:"b" 4:97:"0") words=<#408f400000000000> key=- params=[]
+  data 5:108:"d1" num params=(5:111:"hertz" 5:117:"temp") values=<#408f400000000000 #4039000000000000 #409f400000000000 #4052c00000000000>
+  analysis 9:144:"ac" raw=9:147:"data=d1" values=<> sweeps=<data 9:152:"d1" values=<>>
+  command cmd=10:156:"print" raw=10:162:"ac vm(b)" tokens=<val('10:162:"ac"') val('10:165:"vm(b)"')>
 === scripts/hspice_kit/analyses/ac_dec/deck.sp
 file "scripts/hspice_kit/analyses/ac_dec/deck.sp"
   title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4704,6 +4758,24 @@ file "scripts/hspice_kit/analyses/ac_dec_uneven/deck.sp"
   elem C 4:100:"c1" nodes=(4:103:"b" 4:105:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:111:"ac" raw=5:114:"dec 2 1k 50k" values=<> sweeps=<dec - values=<#4000000000000000 #408f400000000000 #40e86a0000000000>>
   command cmd=6:128:"print" raw=6:134:"ac vm(b)" tokens=<val('6:134:"ac"') val('6:137:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_key/deck.sp
+file "scripts/hspice_kit/analyses/ac_key/deck.sp"
+  title-line skipped=true line=1:0+42 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=115 lines=0
+  elem V 2:43:"v1" nodes=(2:46:"a" 2:48:"0") dc=- ac=2:53:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:65:"c1" nodes=(4:68:"b" 4:70:"0") words=<#3e112e0be826d695> key=- params=[]
+  command cmd=6:100:"print" raw=6:106:"ac vm(b)" tokens=<val('6:106:"ac"') val('6:109:"vm(b)"')>
+  diag unread_analysis error pos=5:75 at=5:93+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/ac_keys/deck.sp
+file "scripts/hspice_kit/analyses/ac_keys/deck.sp"
+  title-line skipped=true line=1:0+37 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=115 lines=0
+  elem V 2:38:"v1" nodes=(2:41:"a" 2:43:"0") dc=- ac=2:48:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:50:"r1" nodes=(3:53:"a" 3:55:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:60:"c1" nodes=(4:63:"b" 4:65:"0") words=<#3e112e0be826d695> key=- params=[]
+  command cmd=6:100:"print" raw=6:106:"ac vm(b)" tokens=<val('6:106:"ac"') val('6:109:"vm(b)"')>
+  diag unread_analysis error pos=5:70 at=5:74+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/ac_lin/deck.sp
 file "scripts/hspice_kit/analyses/ac_lin/deck.sp"
   title-line skipped=true line=1:0+23 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4712,6 +4784,15 @@ file "scripts/hspice_kit/analyses/ac_lin/deck.sp"
   elem R 3:41:"r1" nodes=(3:44:"a" 3:46:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:51:"c1" nodes=(4:54:"b" 4:56:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:62:"ac" raw=5:65:"lin 3 1k 3k" values=<> sweeps=<lin - values=<#4008000000000000 #408f400000000000 #40a7700000000000>>
+  command cmd=6:78:"print" raw=6:84:"ac vm(b)" tokens=<val('6:84:"ac"') val('6:87:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_lin_back/deck.sp
+file "scripts/hspice_kit/analyses/ac_lin_back/deck.sp"
+  title-line skipped=true line=1:0+28 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=93 lines=0
+  elem V 2:29:"v1" nodes=(2:32:"a" 2:34:"0") dc=- ac=2:39:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:41:"r1" nodes=(3:44:"a" 3:46:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:51:"c1" nodes=(4:54:"b" 4:56:"0") words=<#3e112e0be826d695> key=- params=[]
+  analysis 5:62:"ac" raw=5:65:"lin 3 3k 1k" values=<> sweeps=<lin - values=<#4008000000000000 #40a7700000000000 #408f400000000000>>
   command cmd=6:78:"print" raw=6:84:"ac vm(b)" tokens=<val('6:84:"ac"') val('6:87:"vm(b)"')>
 === scripts/hspice_kit/analyses/ac_lin_one/deck.sp
 file "scripts/hspice_kit/analyses/ac_lin_one/deck.sp"
@@ -4722,6 +4803,25 @@ file "scripts/hspice_kit/analyses/ac_lin_one/deck.sp"
   elem C 4:54:"c1" nodes=(4:57:"b" 4:59:"0") words=<#3e112e0be826d695> key=- params=[]
   analysis 5:65:"ac" raw=5:68:"lin 1 1k 2k" values=<> sweeps=<lin - values=<#3ff0000000000000 #408f400000000000 #409f400000000000>>
   command cmd=6:81:"print" raw=6:87:"ac vm(b)" tokens=<val('6:87:"ac"') val('6:90:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_lin_zero_start/deck.sp
+file "scripts/hspice_kit/analyses/ac_lin_zero_start/deck.sp"
+  title-line skipped=true line=1:0+33 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=97 lines=0
+  elem V 2:34:"v1" nodes=(2:37:"a" 2:39:"0") dc=- ac=2:44:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:46:"r1" nodes=(3:49:"a" 3:51:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:56:"c1" nodes=(4:59:"b" 4:61:"0") words=<#3e112e0be826d695> key=- params=[]
+  analysis 5:67:"ac" raw=5:70:"lin 3 0 2k" values=<> sweeps=<lin - values=<#4008000000000000 #0000000000000000 #409f400000000000>>
+  command cmd=6:82:"print" raw=6:88:"ac vm(b)" tokens=<val('6:88:"ac"') val('6:91:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_no_word/deck.sp
+file "scripts/hspice_kit/analyses/ac_no_word/deck.sp"
+  title-line skipped=true line=1:0+42 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=132 lines=0
+  param 2:50:"k"=#3ff0000000000000
+  elem V 3:54:"v1" nodes=(3:57:"a" 3:59:"0") dc=- ac=3:64:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 4:66:"r1" nodes=(4:69:"a" 4:71:"b") words=<'4:74:"k*1k"'> key=- params=[]
+  elem C 5:80:"c1" nodes=(5:83:"b" 5:85:"0") words=<#3e112e0be826d695> key=- params=[]
+  command cmd=7:117:"print" raw=7:123:"ac vm(b)" tokens=<val('7:123:"ac"') val('7:126:"vm(b)"')>
+  diag unread_analysis error pos=6:90 at=6:108+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/ac_none/deck.sp
 file "scripts/hspice_kit/analyses/ac_none/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4729,9 +4829,17 @@ file "scripts/hspice_kit/analyses/ac_none/deck.sp"
   elem V 2:32:"v1" nodes=(2:35:"a" 2:37:"0") dc=2:42:"0":#0000000000000000 ac=2:47:"1":#3ff0000000000000 phase=- func=- params=[]
   elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:59:"c1" nodes=(4:62:"b" 4:64:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:70:"ac" raw=5:72:"" tokens=<>
   command cmd=6:74:"print" raw=6:80:"ac vm(b)" tokens=<val('6:80:"ac"') val('6:83:"vm(b)"')>
-  diag unread_analysis warning pos=5:69 at=5:72+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:69 at=5:72+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/ac_nsteps/deck.sp
+file "scripts/hspice_kit/analyses/ac_nsteps/deck.sp"
+  title-line skipped=true line=1:0+42 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=123 lines=0
+  elem V 2:43:"v1" nodes=(2:46:"a" 2:48:"0") dc=- ac=2:53:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:65:"c1" nodes=(4:68:"b" 4:70:"0") words=<#3e112e0be826d695> key=- params=[]
+  command cmd=6:108:"print" raw=6:114:"ac vm(b)" tokens=<val('6:114:"ac"') val('6:117:"vm(b)"')>
+  diag unread_analysis error pos=5:75 at=5:79+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/ac_oct_uneven/deck.sp
 file "scripts/hspice_kit/analyses/ac_oct_uneven/deck.sp"
   title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4775,9 +4883,8 @@ file "scripts/hspice_kit/analyses/ac_step/deck.sp"
   elem V 2:38:"v1" nodes=(2:41:"a" 2:43:"0") dc=2:48:"0":#0000000000000000 ac=2:53:"1":#3ff0000000000000 phase=- func=- params=[]
   elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:65:"c1" nodes=(4:68:"b" 4:70:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:76:"ac" raw=5:79:"1k 3k 1k" tokens=<val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=6:89:"print" raw=6:95:"ac vm(b)" tokens=<val('6:95:"ac"') val('6:98:"vm(b)"')>
-  diag unread_analysis warning pos=5:75 at=5:79+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:75 at=5:79+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/ac_sweep/deck.sp
 file "scripts/hspice_kit/analyses/ac_sweep/deck.sp"
   title-line skipped=true line=1:0+35 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4795,9 +4902,8 @@ file "scripts/hspice_kit/analyses/ac_three/deck.sp"
   elem V 2:32:"v1" nodes=(2:35:"a" 2:37:"0") dc=2:42:"0":#0000000000000000 ac=2:47:"1":#3ff0000000000000 phase=- func=- params=[]
   elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:59:"c1" nodes=(4:62:"b" 4:64:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:70:"ac" raw=5:73:"dec 2 1k" tokens=<val('5:73:"dec"') val(#4000000000000000) val(#408f400000000000)>
   command cmd=6:83:"print" raw=6:89:"ac vm(b)" tokens=<val('6:89:"ac"') val('6:92:"vm(b)"')>
-  diag unread_analysis warning pos=5:69 at=5:73+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:69 at=5:73+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/ac_two_lines/deck.sp
 file "scripts/hspice_kit/analyses/ac_two_lines/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4808,6 +4914,84 @@ file "scripts/hspice_kit/analyses/ac_two_lines/deck.sp"
   analysis 5:65:"ac" raw=5:68:"lin 2 1k 2k" values=<> sweeps=<lin - values=<#4000000000000000 #408f400000000000 #409f400000000000>>
   analysis 6:81:"ac" raw=6:84:"lin 2 5k 6k" values=<> sweeps=<lin - values=<#4000000000000000 #40b3880000000000 #40b7700000000000>>
   command cmd=7:97:"print" raw=7:103:"ac vm(b)" tokens=<val('7:103:"ac"') val('7:106:"vm(b)"')>
+=== scripts/hspice_kit/analyses/ac_uic/deck.sp
+file "scripts/hspice_kit/analyses/ac_uic/deck.sp"
+  title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=103 lines=0
+  elem V 2:33:"v1" nodes=(2:36:"a" 2:38:"0") dc=- ac=2:43:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:45:"r1" nodes=(3:48:"a" 3:50:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:55:"c1" nodes=(4:58:"b" 4:60:"0") words=<#3e112e0be826d695> key=- params=[]
+  command cmd=6:88:"print" raw=6:94:"ac vm(b)" tokens=<val('6:94:"ac"') val('6:97:"vm(b)"')>
+  diag unread_analysis error pos=5:65 at=5:83+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/data_expression/deck.sp
+file "scripts/hspice_kit/analyses/data_expression/deck.sp"
+  title-line skipped=true line=1:0+69 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=171 lines=0
+  param 2:77:"n"=#4008000000000000
+  param 3:88:"k"=#3ff0000000000000
+  elem V 4:92:"v1" nodes=(4:95:"a" 4:97:"0") dc=4:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:101:"r1" nodes=(5:104:"a" 5:106:"0") words=<'5:109:"k*1k"'> key=- params=[]
+  data 6:121:"d1" num params=(6:124:"k" 7:126:"n") values=<>
+  command cmd=9:135:"enddata" raw=9:142:"" tokens=<>
+  analysis 10:144:"dc" raw=10:147:"data=d1" values=<> sweeps=<data 10:152:"d1" values=<>>
+  command cmd=11:156:"print" raw=11:162:"dc i(r1)" tokens=<val('11:162:"dc"') I(11:167:"r1")>
+  diag syntax_error error pos=8:128 at=8:128+0 "Syntax error"
+  diag unknown_command warning pos=9:142 at=9:135+7 "Unknown command `enddata`, kept as-is"
+=== scripts/hspice_kit/analyses/data_no_rows/deck.sp
+file "scripts/hspice_kit/analyses/data_no_rows/deck.sp"
+  title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=127 lines=0
+  param 2:52:"k"=#3ff0000000000000
+  elem V 3:56:"v1" nodes=(3:59:"a" 3:61:"0") dc=3:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:65:"r1" nodes=(4:68:"a" 4:70:"0") words=<'4:73:"k*1k"'> key=- params=[]
+  data 5:85:"d1" num params=(5:88:"k") values=<>
+  analysis 7:100:"dc" raw=7:103:"data=d1" values=<> sweeps=<data 7:108:"d1" values=<>>
+  command cmd=8:112:"print" raw=8:118:"dc i(r1)" tokens=<val('8:118:"dc"') I(8:123:"r1")>
+=== scripts/hspice_kit/analyses/data_short_row/deck.sp
+file "scripts/hspice_kit/analyses/data_short_row/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=168 lines=0
+  param 2:54:"q"=#3ff0000000000000
+  param 3:65:"k"=#3ff0000000000000
+  elem V 4:69:"v1" nodes=(4:72:"a" 4:74:"0") dc=4:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:78:"r1" nodes=(5:81:"a" 5:83:"0") words=<'5:86:"k*1k"'> key=- params=[]
+  elem R 6:92:"r2" nodes=(6:95:"a" 6:97:"0") words=<'6:100:"q*1k"'> key=- params=[]
+  data 7:112:"d1" num params=(7:115:"k" 7:117:"q") values=<#3ff0000000000000 #4000000000000000 #4008000000000000>
+  analysis 11:135:"dc" raw=11:138:"data=d1" values=<> sweeps=<data 11:143:"d1" values=<>>
+  command cmd=12:147:"print" raw=12:153:"dc i(r1) i(r2)" tokens=<val('12:153:"dc"') I(12:158:"r1") I(12:164:"r2")>
+=== scripts/hspice_kit/analyses/data_temp/deck.sp
+file "scripts/hspice_kit/analyses/data_temp/deck.sp"
+  title-line skipped=true line=1:0+39 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=156 lines=0
+  elem V 2:40:"v1" nodes=(2:43:"a" 2:45:"0") dc=2:47:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"0") words=<#408f400000000000> key=- params=[3:59:"tc1"=#3f847ae147ae147b]
+  elem V 4:68:"v2" nodes=(4:71:"b" 4:73:"0") dc=4:75:"'temper'":'4:76:"temper"' ac=- phase=- func=- params=[]
+  elem R 5:84:"r2" nodes=(5:87:"b" 5:89:"0") words=<#408f400000000000> key=- params=[]
+  data 6:100:"d1" num params=(6:103:"temp") values=<#4049000000000000 #4052c00000000000>
+  analysis 10:124:"dc" raw=10:127:"data=d1" values=<> sweeps=<data 10:132:"d1" values=<>>
+  command cmd=11:136:"print" raw=11:142:"dc i(r1) v(b)" tokens=<val('11:142:"dc"') I(11:147:"r1") V(11:153:"b")>
+=== scripts/hspice_kit/analyses/data_temper/deck.sp
+file "scripts/hspice_kit/analyses/data_temper/deck.sp"
+  title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=162 lines=0
+  elem V 2:44:"v1" nodes=(2:47:"a" 2:49:"0") dc=2:51:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:53:"r1" nodes=(3:56:"a" 3:58:"0") words=<#408f400000000000> key=- params=[3:63:"tc1"=#3f847ae147ae147b]
+  elem V 4:72:"v2" nodes=(4:75:"b" 4:77:"0") dc=4:79:"'temper'":'4:80:"temper"' ac=- phase=- func=- params=[]
+  elem R 5:88:"r2" nodes=(5:91:"b" 5:93:"0") words=<#408f400000000000> key=- params=[]
+  data 6:104:"d1" num params=(6:107:"temper") values=<#4049000000000000 #4052c00000000000>
+  analysis 10:130:"dc" raw=10:133:"data=d1" values=<> sweeps=<data 10:138:"d1" values=<>>
+  command cmd=11:142:"print" raw=11:148:"dc i(r1) v(b)" tokens=<val('11:148:"dc"') I(11:153:"r1") V(11:159:"b")>
+=== scripts/hspice_kit/analyses/data_twice/deck.sp
+file "scripts/hspice_kit/analyses/data_twice/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=155 lines=0
+  param 2:54:"k"=#3ff0000000000000
+  elem V 3:58:"v1" nodes=(3:61:"a" 3:63:"0") dc=3:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:67:"r1" nodes=(4:70:"a" 4:72:"0") words=<'4:75:"k*1k"'> key=- params=[]
+  data 5:87:"d1" num params=(5:90:"k") values=<#4000000000000000>
+  data 8:109:"d1" num params=(8:112:"k") values=<#4010000000000000 #4014000000000000>
+  analysis 12:128:"dc" raw=12:131:"data=d1" values=<> sweeps=<data 12:136:"d1" values=<>>
+  command cmd=13:140:"print" raw=13:146:"dc i(r1)" tokens=<val('13:146:"dc"') I(13:151:"r1")>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 file "scripts/hspice_kit/analyses/dc_back/deck.sp"
   title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4852,6 +5036,62 @@ file "scripts/hspice_kit/analyses/dc_data/deck.sp"
   data 4:44:"d1" num params=(4:47:"v1") values=<#3ff0000000000000 #4014000000000000 #4000000000000000>
   analysis 9:66:"dc" raw=9:69:"data=d1" values=<> sweeps=<data 9:74:"d1" values=<>>
   command cmd=10:78:"print" raw=10:84:"dc v(a)" tokens=<val('10:84:"dc"') V(10:89:"a")>
+=== scripts/hspice_kit/analyses/dc_data_second/deck.sp
+file "scripts/hspice_kit/analyses/dc_data_second/deck.sp"
+  title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=166 lines=0
+  param 2:69:"k"=#3ff0000000000000
+  elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<'4:90:"k*1k"'> key=- params=[]
+  elem R 5:96:"r2" nodes=(5:99:"b" 5:101:"0") words=<#408f400000000000> key=- params=[]
+  data 6:112:"d1" num params=(6:115:"k") values=<#3ff0000000000000 #4008000000000000>
+  analysis 10:131:"dc" raw=10:134:"v1 1 2 1 data=d1" values=<> sweeps=<step 10:134:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> data 10:148:"d1" values=<>>
+  command cmd=11:152:"print" raw=11:158:"dc v(b)" tokens=<val('11:158:"dc"') V(11:163:"b")>
+=== scripts/hspice_kit/analyses/dc_data_sweep/deck.sp
+file "scripts/hspice_kit/analyses/dc_data_sweep/deck.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=161 lines=0
+  param 2:58:"k"=#3ff0000000000000
+  elem V 3:62:"v1" nodes=(3:65:"a" 3:67:"0") dc=3:69:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:71:"r1" nodes=(4:74:"a" 4:76:"b") words=<'4:79:"k*1k"'> key=- params=[]
+  elem R 5:85:"r2" nodes=(5:88:"b" 5:90:"0") words=<#408f400000000000> key=- params=[]
+  data 6:101:"d1" num params=(6:104:"k") values=<#3ff0000000000000 #4008000000000000>
+  analysis 10:120:"dc" raw=10:123:"data=d1 sweep v1 1 2 1" values=<> sweeps=<data 10:128:"d1" values=<> step 10:137:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=11:147:"print" raw=11:153:"dc v(b)" tokens=<val('11:153:"dc"') V(11:158:"b")>
+=== scripts/hspice_kit/analyses/dc_data_temp_first/deck.sp
+file "scripts/hspice_kit/analyses/dc_data_temp_first/deck.sp"
+  title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=213 lines=0
+  param 2:81:"k"=#3ff0000000000000
+  elem V 3:85:"v1" nodes=(3:88:"a" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:94:"r1" nodes=(4:97:"a" 4:99:"0") words=<'4:102:"k*1k"'> key=- params=[4:108:"tc1"=#3f847ae147ae147b]
+  elem V 5:117:"v2" nodes=(5:120:"b" 5:122:"0") dc=5:124:"'temper'":'5:125:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:133:"r2" nodes=(6:136:"b" 6:138:"0") words=<#408f400000000000> key=- params=[]
+  data 7:149:"d1" num params=(7:152:"temp" 7:157:"k") values=<#4039000000000000 #3ff0000000000000 #4052c00000000000 #3ff8000000000000>
+  analysis 11:181:"dc" raw=11:184:"data=d1" values=<> sweeps=<data 11:189:"d1" values=<>>
+  command cmd=12:193:"print" raw=12:199:"dc i(r1) v(b)" tokens=<val('12:199:"dc"') I(12:204:"r1") V(12:210:"b")>
+=== scripts/hspice_kit/analyses/dc_data_temp_second/deck.sp
+file "scripts/hspice_kit/analyses/dc_data_temp_second/deck.sp"
+  title-line skipped=true line=1:0+67 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=176 lines=0
+  param 2:75:"k"=#3ff0000000000000
+  elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:96:"k*1k"'> key=- params=[4:102:"tc1"=#3f847ae147ae147b]
+  data 5:117:"d1" num params=(5:120:"k" 5:122:"temp") values=<#3ff0000000000000 #4039000000000000 #3ff8000000000000 #4052c00000000000>
+  analysis 9:149:"dc" raw=9:152:"data=d1" values=<> sweeps=<data 9:157:"d1" values=<>>
+  command cmd=10:161:"print" raw=10:167:"dc i(r1)" tokens=<val('10:167:"dc"') I(10:172:"r1")>
+=== scripts/hspice_kit/analyses/dc_data_two/deck.sp
+file "scripts/hspice_kit/analyses/dc_data_two/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=174 lines=0
+  param 2:65:"k"=#3ff0000000000000
+  param 2:69:"q"=#3ff0000000000000
+  elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"0") words=<'4:90:"k*1k"'> key=- params=[]
+  elem R 5:96:"r2" nodes=(5:99:"a" 5:101:"0") words=<'5:104:"q*1k"'> key=- params=[]
+  data 6:116:"d1" num params=(6:119:"k" 6:121:"q") values=<#3ff0000000000000 #4000000000000000 #4008000000000000 #4010000000000000>
+  analysis 10:141:"dc" raw=10:144:"data=d1" values=<> sweeps=<data 10:149:"d1" values=<>>
+  command cmd=11:153:"print" raw=11:159:"dc i(r1) i(r2)" tokens=<val('11:159:"dc"') I(11:164:"r1") I(11:170:"r2")>
 === scripts/hspice_kit/analyses/dc_data_unknown/deck.sp
 file "scripts/hspice_kit/analyses/dc_data_unknown/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4876,6 +5116,14 @@ file "scripts/hspice_kit/analyses/dc_dec_back/deck.sp"
   elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:75:"dc" raw=4:78:"v1 dec 2 100 1" values=<> sweeps=<dec 4:78:"v1" values=<#4000000000000000 #4059000000000000 #3ff0000000000000>>
   command cmd=5:94:"print" raw=5:100:"dc v(a)" tokens=<val('5:100:"dc"') V(5:105:"a")>
+=== scripts/hspice_kit/analyses/dc_dec_cross/deck.sp
+file "scripts/hspice_kit/analyses/dc_dec_cross/deck.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=83 lines=0
+  elem V 2:30:"v1" nodes=(2:33:"a" 2:35:"0") dc=2:37:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:39:"r1" nodes=(3:42:"a" 3:44:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:50:"dc" raw=4:53:"v1 dec 1 -1 10" values=<> sweeps=<dec 4:53:"v1" values=<#3ff0000000000000 #bff0000000000000 #4024000000000000>>
+  command cmd=5:69:"print" raw=5:75:"dc v(a)" tokens=<val('5:75:"dc"') V(5:80:"a")>
 === scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
 file "scripts/hspice_kit/analyses/dc_dec_exact/deck.sp"
   title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4884,6 +5132,22 @@ file "scripts/hspice_kit/analyses/dc_dec_exact/deck.sp"
   elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:66:"dc" raw=4:69:"v1 dec 10 1 1000" values=<> sweeps=<dec 4:69:"v1" values=<#4024000000000000 #3ff0000000000000 #408f400000000000>>
   command cmd=5:87:"print" raw=5:93:"dc v(a)" tokens=<val('5:93:"dc"') V(5:98:"a")>
+=== scripts/hspice_kit/analyses/dc_dec_fraction/deck.sp
+file "scripts/hspice_kit/analyses/dc_dec_fraction/deck.sp"
+  title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=118 lines=0
+  elem V 2:63:"v1" nodes=(2:66:"a" 2:68:"0") dc=2:70:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:72:"r1" nodes=(3:75:"a" 3:77:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:83:"dc" raw=4:86:"v1 dec 2.7 1 100" values=<> sweeps=<dec 4:86:"v1" values=<#400599999999999a #3ff0000000000000 #4059000000000000>>
+  command cmd=5:104:"print" raw=5:110:"dc v(a)" tokens=<val('5:110:"dc"') V(5:115:"a")>
+=== scripts/hspice_kit/analyses/dc_dec_negative/deck.sp
+file "scripts/hspice_kit/analyses/dc_dec_negative/deck.sp"
+  title-line skipped=true line=1:0+34 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=90 lines=0
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=2:42:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:44:"r1" nodes=(3:47:"a" 3:49:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:55:"dc" raw=4:58:"v1 dec 1 -1 -100" values=<> sweeps=<dec 4:58:"v1" values=<#3ff0000000000000 #bff0000000000000 #c059000000000000>>
+  command cmd=5:76:"print" raw=5:82:"dc v(a)" tokens=<val('5:82:"dc"') V(5:87:"a")>
 === scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp
 file "scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp"
   title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4900,6 +5164,25 @@ file "scripts/hspice_kit/analyses/dc_dec_zero/deck.sp"
   elem R 3:50:"r1" nodes=(3:53:"a" 3:55:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:61:"dc" raw=4:64:"v1 dec 2 0 1" values=<> sweeps=<dec 4:64:"v1" values=<#4000000000000000 #0000000000000000 #3ff0000000000000>>
   command cmd=5:78:"print" raw=5:84:"dc v(a)" tokens=<val('5:84:"dc"') V(5:89:"a")>
+=== scripts/hspice_kit/analyses/dc_equals/deck.sp
+file "scripts/hspice_kit/analyses/dc_equals/deck.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=75 lines=0
+  elem V 2:28:"v1" nodes=(2:31:"a" 2:33:"0") dc=2:35:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:37:"r1" nodes=(3:40:"a" 3:42:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:61:"print" raw=5:67:"dc v(a)" tokens=<val('5:67:"dc"') V(5:72:"a")>
+  diag unread_analysis error pos=4:47 at=4:51+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_in_body/deck.sp
+file "scripts/hspice_kit/analyses/dc_in_body/deck.sp"
+  title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=141 lines=0
+  subckt 2:77:"s" ports=(2:79:"a") params=[] text=2:69+50
+    elem V 3:81:"v1" nodes=(3:84:"a" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+    elem R 4:90:"r1" nodes=(4:93:"a" 4:95:"0") words=<#408f400000000000> key=- params=[]
+    analysis 5:101:"dc" raw=5:104:"v1 1 2 1" values=<> sweeps=<step 5:104:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
+  ends
+  elem X 7:119:"x1" nodes=(7:122:"a") subckt=7:124:"s" params=[]
+  command cmd=8:127:"print" raw=8:133:"dc v(a)" tokens=<val('8:133:"dc"') V(8:138:"a")>
 === scripts/hspice_kit/analyses/dc_in_instance/deck.sp
 file "scripts/hspice_kit/analyses/dc_in_instance/deck.sp"
   title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4912,6 +5195,54 @@ file "scripts/hspice_kit/analyses/dc_in_instance/deck.sp"
   elem R 7:95:"r2" nodes=(7:98:"a" 7:100:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:106:"dc" raw=8:109:"x1.v1 1 2 1" values=<> sweeps=<step 8:109:"x1.v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
   command cmd=9:122:"print" raw=9:128:"dc v(a)" tokens=<val('9:128:"dc"') V(9:133:"a")>
+=== scripts/hspice_kit/analyses/dc_key_first/deck.sp
+file "scripts/hspice_kit/analyses/dc_key_first/deck.sp"
+  title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=121 lines=0
+  elem V 2:66:"v1" nodes=(2:69:"a" 2:71:"0") dc=2:73:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:75:"r1" nodes=(3:78:"a" 3:80:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:107:"print" raw=5:113:"dc v(a)" tokens=<val('5:113:"dc"') V(5:118:"a")>
+  diag unread_analysis error pos=4:85 at=4:89+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_key_same/deck.sp
+file "scripts/hspice_kit/analyses/dc_key_same/deck.sp"
+  title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=135 lines=0
+  elem V 2:71:"v1" nodes=(2:74:"a" 2:76:"0") dc=2:78:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:80:"r1" nodes=(3:83:"a" 3:85:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:91:"dc" raw=4:94:"v1 step=1 step=2 step=0.5" values=<> sweeps=<step 4:94:"v1" values=<#3ff0000000000000 #4000000000000000 #3fe0000000000000>>
+  command cmd=5:121:"print" raw=5:127:"dc v(a)" tokens=<val('5:127:"dc"') V(5:132:"a")>
+=== scripts/hspice_kit/analyses/dc_key_second/deck.sp
+file "scripts/hspice_kit/analyses/dc_key_second/deck.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=114 lines=0
+  elem V 2:60:"v1" nodes=(2:63:"a" 2:65:"0") dc=2:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:100:"print" raw=5:106:"dc v(a)" tokens=<val('5:106:"dc"') V(5:111:"a")>
+  diag unread_analysis error pos=4:79 at=4:83+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_keys/deck.sp
+file "scripts/hspice_kit/analyses/dc_keys/deck.sp"
+  title-line skipped=true line=1:0+40 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=106 lines=0
+  elem V 2:41:"v1" nodes=(2:44:"a" 2:46:"0") dc=2:48:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:50:"r1" nodes=(3:53:"a" 3:55:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:61:"dc" raw=4:64:"v1 start=1 stop=2 step=0.5" values=<> sweeps=<step 4:64:"v1" values=<#3ff0000000000000 #4000000000000000 #3fe0000000000000>>
+  command cmd=5:92:"print" raw=5:98:"dc v(a)" tokens=<val('5:98:"dc"') V(5:103:"a")>
+=== scripts/hspice_kit/analyses/dc_keys_order/deck.sp
+file "scripts/hspice_kit/analyses/dc_keys_order/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=114 lines=0
+  elem V 2:49:"v1" nodes=(2:52:"a" 2:54:"0") dc=2:56:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:58:"r1" nodes=(3:61:"a" 3:63:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:69:"dc" raw=4:72:"v1 stop=2 step=0.5 start=1" values=<> sweeps=<step 4:72:"v1" values=<#4000000000000000 #3fe0000000000000 #3ff0000000000000>>
+  command cmd=5:100:"print" raw=5:106:"dc v(a)" tokens=<val('5:106:"dc"') V(5:111:"a")>
+=== scripts/hspice_kit/analyses/dc_keys_other/deck.sp
+file "scripts/hspice_kit/analyses/dc_keys_other/deck.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=112 lines=0
+  elem V 2:51:"v1" nodes=(2:54:"a" 2:56:"0") dc=2:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:98:"print" raw=5:104:"dc v(a)" tokens=<val('5:104:"dc"') V(5:109:"a")>
+  diag unread_analysis error pos=4:70 at=4:74+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_last_a/deck.sp
 file "scripts/hspice_kit/analyses/dc_last_a/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4968,6 +5299,22 @@ file "scripts/hspice_kit/analyses/dc_lin/deck.sp"
   elem R 3:31:"r1" nodes=(3:34:"a" 3:36:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:42:"dc" raw=4:45:"v1 lin 3 0 1" values=<> sweeps=<lin 4:45:"v1" values=<#4008000000000000 #0000000000000000 #3ff0000000000000>>
   command cmd=5:59:"print" raw=5:65:"dc v(a)" tokens=<val('5:65:"dc"') V(5:70:"a")>
+=== scripts/hspice_kit/analyses/dc_lin_back/deck.sp
+file "scripts/hspice_kit/analyses/dc_lin_back/deck.sp"
+  title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=78 lines=0
+  elem V 2:27:"v1" nodes=(2:30:"a" 2:32:"0") dc=2:34:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:36:"r1" nodes=(3:39:"a" 3:41:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:47:"dc" raw=4:50:"v1 lin 3 1 0" values=<> sweeps=<lin 4:50:"v1" values=<#4008000000000000 #3ff0000000000000 #0000000000000000>>
+  command cmd=5:64:"print" raw=5:70:"dc v(a)" tokens=<val('5:70:"dc"') V(5:75:"a")>
+=== scripts/hspice_kit/analyses/dc_lin_fraction/deck.sp
+file "scripts/hspice_kit/analyses/dc_lin_fraction/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=114 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:70:"r1" nodes=(3:73:"a" 3:75:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:81:"dc" raw=4:84:"v1 lin 2.7 0 1" values=<> sweeps=<lin 4:84:"v1" values=<#400599999999999a #0000000000000000 #3ff0000000000000>>
+  command cmd=5:100:"print" raw=5:106:"dc v(a)" tokens=<val('5:106:"dc"') V(5:111:"a")>
 === scripts/hspice_kit/analyses/dc_lin_one/deck.sp
 file "scripts/hspice_kit/analyses/dc_lin_one/deck.sp"
   title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4976,6 +5323,15 @@ file "scripts/hspice_kit/analyses/dc_lin_one/deck.sp"
   elem R 3:35:"r1" nodes=(3:38:"a" 3:40:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:46:"dc" raw=4:49:"v1 lin 1 0 1" values=<> sweeps=<lin 4:49:"v1" values=<#3ff0000000000000 #0000000000000000 #3ff0000000000000>>
   command cmd=5:63:"print" raw=5:69:"dc v(a)" tokens=<val('5:69:"dc"') V(5:74:"a")>
+=== scripts/hspice_kit/analyses/dc_lin_param/deck.sp
+file "scripts/hspice_kit/analyses/dc_lin_param/deck.sp"
+  title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=106 lines=0
+  param 2:51:"n"=#4008000000000000
+  elem V 3:55:"v1" nodes=(3:58:"a" 3:60:"0") dc=3:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:64:"r1" nodes=(4:67:"a" 4:69:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:75:"dc" raw=5:78:"v1 lin n 0 1" values=<> sweeps=<lin 5:78:"v1" values=<'5:85:"n"' #0000000000000000 #3ff0000000000000>>
+  command cmd=6:92:"print" raw=6:98:"dc v(a)" tokens=<val('6:98:"dc"') V(6:103:"a")>
 === scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 file "scripts/hspice_kit/analyses/dc_lin_zero/deck.sp"
   title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4990,9 +5346,8 @@ file "scripts/hspice_kit/analyses/dc_list/deck.sp"
   after-end line=6 start=94 lines=0
   elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:62:"dc" raw=4:65:"v1 list 1 2 3" tokens=<val('4:65:"v1"') val('4:68:"list"') val(#3ff0000000000000) val(#4000000000000000) val(#4008000000000000)>
   command cmd=5:80:"print" raw=5:86:"dc v(a)" tokens=<val('5:86:"dc"') V(5:91:"a")>
-  diag unread_analysis warning pos=4:61 at=4:77+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:61 at=4:77+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_local_param/deck.sp
 file "scripts/hspice_kit/analyses/dc_local_param/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5014,9 +5369,8 @@ file "scripts/hspice_kit/analyses/dc_missing_two/deck.sp"
   elem R 5:80:"r1" nodes=(5:83:"a" 5:85:"0") words=<#408f400000000000> key=- params=[]
   elem R 6:90:"r2" nodes=(6:93:"b" 6:95:"0") words=<#408f400000000000> key=- params=[]
   elem R 7:100:"r3" nodes=(7:103:"c" 7:105:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=8:111:"dc" raw=8:114:"v1 1 2 1 v2 5 6" tokens=<val('8:114:"v1"') val(#3ff0000000000000) val(#4000000000000000) val(#3ff0000000000000) val('8:123:"v2"') val(#4014000000000000) val(#4018000000000000)>
   command cmd=9:131:"print" raw=9:137:"dc v(a) v(b)" tokens=<val('9:137:"dc"') V(9:142:"a") V(9:147:"b")>
-  diag unread_analysis warning pos=8:110 at=8:123+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=8:110 at=8:123+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_monte/deck.sp
 file "scripts/hspice_kit/analyses/dc_monte/deck.sp"
   title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5026,6 +5380,15 @@ file "scripts/hspice_kit/analyses/dc_monte/deck.sp"
   elem R 4:62:"r1" nodes=(4:65:"a" 4:67:"0") words=<'4:70:"k*1k"'> key=- params=[]
   analysis 5:77:"dc" raw=5:80:"v1 1 2 1 sweep monte=2" values=<> sweeps=<step 5:80:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> monte - values=<#4000000000000000>>
   command cmd=6:104:"print" raw=6:110:"dc i(v1)" tokens=<val('6:110:"dc"') I(6:115:"v1")>
+=== scripts/hspice_kit/analyses/dc_monte_first/deck.sp
+file "scripts/hspice_kit/analyses/dc_monte_first/deck.sp"
+  title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=108 lines=0
+  param 2:39:"k"='2:41:"agauss(1,0.1,1)"'
+  elem V 3:57:"v1" nodes=(3:60:"a" 3:62:"0") dc=3:64:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:66:"r1" nodes=(4:69:"a" 4:71:"0") words=<'4:74:"k*1k"'> key=- params=[]
+  analysis 5:81:"dc" raw=5:84:"monte=2" values=<> sweeps=<monte - values=<#4000000000000000>>
+  command cmd=6:93:"print" raw=6:99:"dc i(r1)" tokens=<val('6:99:"dc"') I(6:104:"r1")>
 === scripts/hspice_kit/analyses/dc_monte_firstrun/deck.sp
 file "scripts/hspice_kit/analyses/dc_monte_firstrun/deck.sp"
   title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5044,6 +5407,15 @@ file "scripts/hspice_kit/analyses/dc_monte_five/deck.sp"
   elem R 4:93:"r1" nodes=(4:96:"a" 4:98:"0") words=<'4:101:"k*1k"'> key=- params=[]
   analysis 5:108:"dc" raw=5:111:"v1 1 1 1 sweep monte=5" values=<> sweeps=<step 5:111:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> monte - values=<#4014000000000000>>
   command cmd=6:135:"print" raw=6:141:"dc i(r1)" tokens=<val('6:141:"dc"') I(6:146:"r1")>
+=== scripts/hspice_kit/analyses/dc_monte_key/deck.sp
+file "scripts/hspice_kit/analyses/dc_monte_key/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=151 lines=0
+  param 2:61:"k"='2:63:"agauss(1,0.1,1)"'
+  elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:96:"k*1k"'> key=- params=[]
+  analysis 5:103:"dc" raw=5:106:"v1 1 1 1 sweep monte=2 foo=3" values=<> sweeps=<step 5:106:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> monte - values=<#4000000000000000> params=[5:129:"foo"=#4008000000000000]>
+  command cmd=6:136:"print" raw=6:142:"dc i(r1)" tokens=<val('6:142:"dc"') I(6:147:"r1")>
 === scripts/hspice_kit/analyses/dc_monte_list/deck.sp
 file "scripts/hspice_kit/analyses/dc_monte_list/deck.sp"
   title-line skipped=true line=1:0+40 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5062,15 +5434,22 @@ file "scripts/hspice_kit/analyses/dc_monte_list_range/deck.sp"
   elem R 4:83:"r1" nodes=(4:86:"a" 4:88:"0") words=<'4:91:"k*1k"'> key=- params=[]
   analysis 5:98:"dc" raw=5:101:"v1 1 1 1 sweep monte=list(1:2 4)" values=<> sweeps=<step 5:101:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> runs - values=<#3ff0000000000000 #4000000000000000 #4010000000000000 #4010000000000000>>
   command cmd=6:135:"print" raw=6:141:"dc i(r1)" tokens=<val('6:141:"dc"') I(6:146:"r1")>
+=== scripts/hspice_kit/analyses/dc_name_quoted/deck.sp
+file "scripts/hspice_kit/analyses/dc_name_quoted/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=104 lines=0
+  elem V 2:55:"v1" nodes=(2:58:"a" 2:60:"0") dc=2:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:90:"print" raw=5:96:"dc v(a)" tokens=<val('5:96:"dc"') V(5:101:"a")>
+  diag unread_analysis error pos=4:74 at=4:78+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_none/deck.sp
 file "scripts/hspice_kit/analyses/dc_none/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=70 lines=0
   elem V 2:32:"v1" nodes=(2:35:"a" 2:37:"0") dc=2:39:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:41:"r1" nodes=(3:44:"a" 3:46:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:52:"dc" raw=4:54:"" tokens=<>
   command cmd=5:56:"print" raw=5:62:"dc v(a)" tokens=<val('5:62:"dc"') V(5:67:"a")>
-  diag unread_analysis warning pos=4:51 at=4:54+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:51 at=4:54+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_oct/deck.sp
 file "scripts/hspice_kit/analyses/dc_oct/deck.sp"
   title-line skipped=true line=1:0+21 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5079,6 +5458,14 @@ file "scripts/hspice_kit/analyses/dc_oct/deck.sp"
   elem R 3:31:"r1" nodes=(3:34:"a" 3:36:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:42:"dc" raw=4:45:"v1 oct 2 1 8" values=<> sweeps=<oct 4:45:"v1" values=<#4000000000000000 #3ff0000000000000 #4020000000000000>>
   command cmd=5:59:"print" raw=5:65:"dc v(a)" tokens=<val('5:65:"dc"') V(5:70:"a")>
+=== scripts/hspice_kit/analyses/dc_oct_none/deck.sp
+file "scripts/hspice_kit/analyses/dc_oct_none/deck.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=102 lines=0
+  elem V 2:51:"v1" nodes=(2:54:"a" 2:56:"0") dc=2:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:71:"dc" raw=4:74:"v1 oct 0 1 8" values=<> sweeps=<oct 4:74:"v1" values=<#0000000000000000 #3ff0000000000000 #4020000000000000>>
+  command cmd=5:88:"print" raw=5:94:"dc v(a)" tokens=<val('5:94:"dc"') V(5:99:"a")>
 === scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp
 file "scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp"
   title-line skipped=true line=1:0+42 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5095,6 +5482,14 @@ file "scripts/hspice_kit/analyses/dc_one_point/deck.sp"
   elem R 3:54:"r1" nodes=(3:57:"a" 3:59:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:65:"dc" raw=4:68:"v1 1 1 1" values=<> sweeps=<step 4:68:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000>>
   command cmd=5:78:"print" raw=5:84:"dc v(a)" tokens=<val('5:84:"dc"') V(5:89:"a")>
+=== scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp
+file "scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp"
+  title-line skipped=true line=1:0+55 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=103 lines=0
+  elem V 2:56:"v1" nodes=(2:59:"a" 2:61:"0") dc=2:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:65:"r1" nodes=(3:68:"a" 3:70:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:76:"dc" raw=4:79:"v1 1 1 0" values=<> sweeps=<step 4:79:"v1" values=<#3ff0000000000000 #3ff0000000000000 #0000000000000000>>
+  command cmd=5:89:"print" raw=5:95:"dc v(a)" tokens=<val('5:95:"dc"') V(5:100:"a")>
 === scripts/hspice_kit/analyses/dc_param_card/deck.sp
 file "scripts/hspice_kit/analyses/dc_param_card/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5184,6 +5579,17 @@ file "scripts/hspice_kit/analyses/dc_param_same_name_global/deck.sp"
   elem X 9:146:"x2" nodes=(9:149:"a") subckt=9:151:"s" params=[9:153:"w"=#4014000000000000]
   analysis 10:158:"dc" raw=10:161:"w 1 2 1" values=<> sweeps=<step 10:161:"w" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
   command cmd=11:170:"print" raw=11:176:"dc i(x1.r1) i(x2.r1)" tokens=<val('11:176:"dc"') I(11:181:"x1.r1") I(11:190:"x2.r1")>
+=== scripts/hspice_kit/analyses/dc_path_unknown/deck.sp
+file "scripts/hspice_kit/analyses/dc_path_unknown/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=122 lines=0
+  subckt 2:55:"s" ports=(2:57:"a") params=[] text=2:47+27
+    elem V 3:59:"v1" nodes=(3:62:"a" 3:64:"0") dc=3:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  ends
+  elem X 5:74:"x1" nodes=(5:77:"a") subckt=5:79:"s" params=[]
+  elem R 6:81:"r1" nodes=(6:84:"a" 6:86:"0") words=<#408f400000000000> key=- params=[]
+  analysis 7:92:"dc" raw=7:95:"x1.v9 1 2 1" values=<> sweeps=<step 7:95:"x1.v9" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=8:108:"print" raw=8:114:"dc v(a)" tokens=<val('8:114:"dc"') V(8:119:"a")>
 === scripts/hspice_kit/analyses/dc_poi/deck.sp
 file "scripts/hspice_kit/analyses/dc_poi/deck.sp"
   title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5192,24 +5598,47 @@ file "scripts/hspice_kit/analyses/dc_poi/deck.sp"
   elem R 3:58:"r1" nodes=(3:61:"a" 3:63:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:69:"dc" raw=4:72:"v1 poi 3 5 1 2" values=<> sweeps=<points 4:72:"v1" values=<#4014000000000000 #3ff0000000000000 #4000000000000000>>
   command cmd=5:88:"print" raw=5:94:"dc v(a)" tokens=<val('5:94:"dc"') V(5:99:"a")>
+=== scripts/hspice_kit/analyses/dc_poi_commas/deck.sp
+file "scripts/hspice_kit/analyses/dc_poi_commas/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=111 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:67:"r1" nodes=(3:70:"a" 3:72:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:78:"dc" raw=4:81:"v1 poi 3 1,2,3" values=<> sweeps=<points 4:81:"v1" values=<#3ff0000000000000 #4000000000000000 #4008000000000000>>
+  command cmd=5:97:"print" raw=5:103:"dc v(a)" tokens=<val('5:103:"dc"') V(5:108:"a")>
 === scripts/hspice_kit/analyses/dc_poi_fewer/deck.sp
 file "scripts/hspice_kit/analyses/dc_poi_fewer/deck.sp"
   title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=95 lines=0
   elem V 2:44:"v1" nodes=(2:47:"a" 2:49:"0") dc=2:51:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:53:"r1" nodes=(3:56:"a" 3:58:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:64:"dc" raw=4:67:"v1 poi 3 1 2" tokens=<val('4:67:"v1"') val('4:70:"poi"') val(#4008000000000000) val(#3ff0000000000000) val(#4000000000000000)>
   command cmd=5:81:"print" raw=5:87:"dc v(a)" tokens=<val('5:87:"dc"') V(5:92:"a")>
-  diag unread_analysis warning pos=4:63 at=4:67+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:63 at=4:67+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_poi_more/deck.sp
 file "scripts/hspice_kit/analyses/dc_poi_more/deck.sp"
   title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=95 lines=0
   elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:62:"dc" raw=4:65:"v1 poi 2 1 2 3" tokens=<val('4:65:"v1"') val('4:68:"poi"') val(#4000000000000000) val(#3ff0000000000000) val(#4000000000000000) val(#4008000000000000)>
   command cmd=5:81:"print" raw=5:87:"dc v(a)" tokens=<val('5:87:"dc"') V(5:92:"a")>
-  diag unread_analysis warning pos=4:61 at=4:78+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:61 at=4:78+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_poi_param/deck.sp
+file "scripts/hspice_kit/analyses/dc_poi_param/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=116 lines=0
+  param 2:61:"n"=#4000000000000000
+  elem V 3:65:"v1" nodes=(3:68:"a" 3:70:"0") dc=3:72:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:74:"r1" nodes=(4:77:"a" 4:79:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=6:102:"print" raw=6:108:"dc v(a)" tokens=<val('6:108:"dc"') V(6:113:"a")>
+  diag unread_analysis error pos=5:84 at=5:88+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_poi_parens/deck.sp
+file "scripts/hspice_kit/analyses/dc_poi_parens/deck.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=115 lines=0
+  elem V 2:60:"v1" nodes=(2:63:"a" 2:65:"0") dc=2:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:80:"dc" raw=4:83:"v1 poi 3 (1 2 3)" values=<> sweeps=<points 4:83:"v1" values=<#3ff0000000000000 #4000000000000000 #4008000000000000>>
+  command cmd=5:101:"print" raw=5:107:"dc v(a)" tokens=<val('5:107:"dc"') V(5:112:"a")>
 === scripts/hspice_kit/analyses/dc_resistor/deck.sp
 file "scripts/hspice_kit/analyses/dc_resistor/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5224,9 +5653,24 @@ file "scripts/hspice_kit/analyses/dc_resistor_value/deck.sp"
   after-end line=6 start=108 lines=0
   elem V 2:54:"v1" nodes=(2:57:"a" 2:59:"0") dc=2:61:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:74:"dc" raw=4:77:"r1(r) 1k 2k 1k" tokens=<val('4:77:"r1(r)"') val(#408f400000000000) val(#409f400000000000) val(#408f400000000000)>
   command cmd=5:93:"print" raw=5:99:"dc i(v1)" tokens=<val('5:99:"dc"') I(5:104:"v1")>
-  diag unread_analysis warning pos=4:73 at=4:89+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:73 at=4:89+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_same_twice/deck.sp
+file "scripts/hspice_kit/analyses/dc_same_twice/deck.sp"
+  title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=102 lines=0
+  elem V 2:46:"v1" nodes=(2:49:"a" 2:51:"0") dc=2:53:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:66:"dc" raw=4:69:"v1 1 2 1 v1 5 6 1" values=<> sweeps=<step 4:69:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> step 4:78:"v1" values=<#4014000000000000 #4018000000000000 #3ff0000000000000>>
+  command cmd=5:88:"print" raw=5:94:"dc v(a)" tokens=<val('5:94:"dc"') V(5:99:"a")>
+=== scripts/hspice_kit/analyses/dc_source/deck.sp
+file "scripts/hspice_kit/analyses/dc_source/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=117 lines=0
+  elem V 2:47:"v1" nodes=(2:50:"a" 2:52:"0") dc=2:54:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:56:"r1" nodes=(3:59:"a" 3:61:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:103:"print" raw=5:109:"dc v(a)" tokens=<val('5:109:"dc"') V(5:114:"a")>
+  diag unread_analysis error pos=4:66 at=4:70+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_source_value/deck.sp
 file "scripts/hspice_kit/analyses/dc_source_value/deck.sp"
   title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5236,6 +5680,14 @@ file "scripts/hspice_kit/analyses/dc_source_value/deck.sp"
   elem R 4:94:"r1" nodes=(4:97:"a" 4:99:"0") words=<'4:102:"k*1k"'> key=- params=[]
   analysis 5:109:"dc" raw=5:112:"v1 1 2 1" values=<> sweeps=<step 5:112:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
   command cmd=6:122:"print" raw=6:128:"dc i(r1)" tokens=<val('6:128:"dc"') I(6:133:"r1")>
+=== scripts/hspice_kit/analyses/dc_sweep_alone/deck.sp
+file "scripts/hspice_kit/analyses/dc_sweep_alone/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=2:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:57:"r1" nodes=(3:60:"a" 3:62:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:87:"print" raw=5:93:"dc v(a)" tokens=<val('5:93:"dc"') V(5:98:"a")>
+  diag unread_analysis error pos=4:67 at=4:80+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_sweep_data/deck.sp
 file "scripts/hspice_kit/analyses/dc_sweep_data/deck.sp"
   title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5246,6 +5698,28 @@ file "scripts/hspice_kit/analyses/dc_sweep_data/deck.sp"
   data 5:86:"d1" num params=(5:89:"k") values=<#3ff0000000000000 #4000000000000000>
   analysis 9:105:"dc" raw=9:108:"v1 1 2 1 sweep data=d1" values=<> sweeps=<step 9:108:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> data 9:128:"d1" values=<>>
   command cmd=10:132:"print" raw=10:138:"dc i(v1)" tokens=<val('10:138:"dc"') I(10:143:"v1")>
+=== scripts/hspice_kit/analyses/dc_sweep_data_temp/deck.sp
+file "scripts/hspice_kit/analyses/dc_sweep_data_temp/deck.sp"
+  title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=192 lines=0
+  param 2:76:"k"=#3ff0000000000000
+  elem V 3:80:"v1" nodes=(3:83:"a" 3:85:"0") dc=3:87:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:89:"r1" nodes=(4:92:"a" 4:94:"0") words=<'4:97:"k*1k"'> key=- params=[4:103:"tc1"=#3f847ae147ae147b]
+  data 5:118:"d1" num params=(5:121:"k" 5:123:"temp") values=<#3ff0000000000000 #4039000000000000 #3ff8000000000000 #4052c00000000000>
+  analysis 9:150:"dc" raw=9:153:"v1 1 1 1 sweep data=d1" values=<> sweeps=<step 9:153:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> data 9:173:"d1" values=<>>
+  command cmd=10:177:"print" raw=10:183:"dc i(r1)" tokens=<val('10:183:"dc"') I(10:188:"r1")>
+=== scripts/hspice_kit/analyses/dc_sweep_data_temp_first/deck.sp
+file "scripts/hspice_kit/analyses/dc_sweep_data_temp_first/deck.sp"
+  title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=236 lines=0
+  param 2:89:"k"=#3ff0000000000000
+  elem V 3:93:"v1" nodes=(3:96:"a" 3:98:"0") dc=3:100:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:102:"r1" nodes=(4:105:"a" 4:107:"0") words=<'4:110:"k*1k"'> key=- params=[4:116:"tc1"=#3f847ae147ae147b]
+  elem V 5:125:"v2" nodes=(5:128:"b" 5:130:"0") dc=5:132:"'temper'":'5:133:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:141:"r2" nodes=(6:144:"b" 6:146:"0") words=<#408f400000000000> key=- params=[]
+  data 7:157:"d1" num params=(7:160:"temp" 7:165:"k") values=<#4039000000000000 #3ff0000000000000 #4052c00000000000 #3ff8000000000000>
+  analysis 11:189:"dc" raw=11:192:"v1 1 1 1 sweep data=d1" values=<> sweeps=<step 11:192:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> data 11:212:"d1" values=<>>
+  command cmd=12:216:"print" raw=12:222:"dc i(r1) v(b)" tokens=<val('12:222:"dc"') I(12:227:"r1") V(12:233:"b")>
 === scripts/hspice_kit/analyses/dc_temp/deck.sp
 file "scripts/hspice_kit/analyses/dc_temp/deck.sp"
   title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5256,6 +5730,15 @@ file "scripts/hspice_kit/analyses/dc_temp/deck.sp"
   elem V 5:65:"v2" nodes=(5:68:"b" 5:70:"0") dc=5:72:"'temper'":'5:73:"temper"' ac=- phase=- func=- params=[]
   analysis 6:82:"dc" raw=6:85:"temp 25 75 50" values=<> sweeps=<step 6:85:"temp" values=<#4039000000000000 #4052c00000000000 #4049000000000000>>
   command cmd=7:100:"print" raw=7:106:"dc i(v1) v(b)" tokens=<val('7:106:"dc"') I(7:111:"v1") V(7:117:"b")>
+=== scripts/hspice_kit/analyses/dc_temp_data/deck.sp
+file "scripts/hspice_kit/analyses/dc_temp_data/deck.sp"
+  title-line skipped=true line=1:0+76 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=174 lines=0
+  elem V 2:77:"v1" nodes=(2:80:"a" 2:82:"0") dc=2:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:86:"r1" nodes=(3:89:"a" 3:91:"0") words=<#408f400000000000> key=- params=[3:96:"tc1"=#3f847ae147ae147b]
+  data 4:111:"d1" num params=(4:114:"v1" 4:117:"temp") values=<#3ff0000000000000 #4039000000000000 #4000000000000000 #4052c00000000000>
+  analysis 8:142:"dc" raw=8:145:"data=d1" values=<> sweeps=<data 8:150:"d1" values=<>>
+  command cmd=9:154:"print" raw=9:160:"dc i(r1) v(a)" tokens=<val('9:160:"dc"') I(9:165:"r1") V(9:171:"a")>
 === scripts/hspice_kit/analyses/dc_temp_if/deck.sp
 file "scripts/hspice_kit/analyses/dc_temp_if/deck.sp"
   title-line skipped=true line=1:0+66 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5268,6 +5751,22 @@ file "scripts/hspice_kit/analyses/dc_temp_if/deck.sp"
   cond endif pos=7:118
   analysis 8:126:"dc" raw=8:129:"temp 25 75 50" values=<> sweeps=<step 8:129:"temp" values=<#4039000000000000 #4052c00000000000 #4049000000000000>>
   command cmd=9:144:"print" raw=9:150:"dc i(r1)" tokens=<val('9:150:"dc"') I(9:155:"r1")>
+=== scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp
+file "scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=131 lines=0
+  elem V 2:60:"v1" nodes=(2:63:"a" 2:65:"0") dc=2:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[3:79:"tc1"=#3f847ae147ae147b]
+  analysis 4:89:"dc" raw=4:92:"v1 1 1 1 temp 25 75 50" values=<> sweeps=<step 4:92:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> step 4:101:"temp" values=<#4039000000000000 #4052c00000000000 #4049000000000000>>
+  command cmd=5:116:"print" raw=5:122:"dc i(r1)" tokens=<val('5:122:"dc"') I(5:127:"r1")>
+=== scripts/hspice_kit/analyses/dc_temp_reverse/deck.sp
+file "scripts/hspice_kit/analyses/dc_temp_reverse/deck.sp"
+  title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=126 lines=0
+  elem V 2:64:"v1" nodes=(2:67:"a" 2:69:"0") dc=2:71:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:73:"r1" nodes=(3:76:"a" 3:78:"0") words=<#408f400000000000> key=- params=[3:83:"tc1"=#3f847ae147ae147b]
+  analysis 4:93:"dc" raw=4:96:"temp 75 25 50" values=<> sweeps=<step 4:96:"temp" values=<#4052c00000000000 #4039000000000000 #4049000000000000>>
+  command cmd=5:111:"print" raw=5:117:"dc i(r1)" tokens=<val('5:117:"dc"') I(5:122:"r1")>
 === scripts/hspice_kit/analyses/dc_temp_temper/deck.sp
 file "scripts/hspice_kit/analyses/dc_temp_temper/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5296,8 +5795,8 @@ file "scripts/hspice_kit/analyses/dc_three/deck.sp"
   elem R 5:55:"r1" nodes=(5:58:"a" 5:60:"0") words=<#408f400000000000> key=- params=[]
   elem R 6:65:"r2" nodes=(6:68:"b" 6:70:"0") words=<#408f400000000000> key=- params=[]
   elem R 7:75:"r3" nodes=(7:78:"c" 7:80:"0") words=<#408f400000000000> key=- params=[]
-  analysis 8:86:"dc" raw=8:89:"v1 1 2 1 v2 5 6 1 v3 8 9 1" values=<> sweeps=<step 8:89:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> step 8:98:"v2" values=<#4014000000000000 #4018000000000000 #3ff0000000000000> step 8:107:"v3" values=<#4020000000000000 #4022000000000000 #3ff0000000000000>>
   command cmd=9:117:"print" raw=9:123:"dc v(a) v(b) v(c)" tokens=<val('9:123:"dc"') V(9:128:"a") V(9:133:"b") V(9:138:"c")>
+  diag unread_analysis error pos=8:85 at=8:107+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_two/deck.sp
 file "scripts/hspice_kit/analyses/dc_two/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5310,6 +5809,18 @@ file "scripts/hspice_kit/analyses/dc_two/deck.sp"
   elem R 7:100:"r3" nodes=(7:103:"c" 7:105:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:111:"dc" raw=8:114:"v1 1 2 1 v2 5 6 1" values=<> sweeps=<step 8:114:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> step 8:123:"v2" values=<#4014000000000000 #4018000000000000 #3ff0000000000000>>
   command cmd=9:133:"print" raw=9:139:"dc v(a) v(b)" tokens=<val('9:139:"dc"') V(9:144:"a") V(9:149:"b")>
+=== scripts/hspice_kit/analyses/dc_two_data/deck.sp
+file "scripts/hspice_kit/analyses/dc_two_data/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=183 lines=0
+  param 2:56:"k"=#3ff0000000000000
+  elem V 3:60:"v1" nodes=(3:63:"a" 3:65:"0") dc=3:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:69:"r1" nodes=(4:72:"a" 4:74:"0") words=<'4:77:"k*1k"'> key=- params=[]
+  elem V 5:83:"v2" nodes=(5:86:"b" 5:88:"0") dc=5:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:92:"r2" nodes=(6:95:"b" 6:97:"0") words=<#408f400000000000> key=- params=[]
+  data 7:108:"d1" num params=(7:111:"k") values=<#3ff0000000000000 #4000000000000000>
+  command cmd=12:163:"print" raw=12:169:"dc i(r1) v(b)" tokens=<val('12:169:"dc"') I(12:174:"r1") V(12:180:"b")>
+  diag unread_analysis error pos=11:126 at=11:148+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_two_lines/deck.sp
 file "scripts/hspice_kit/analyses/dc_two_lines/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5319,6 +5830,17 @@ file "scripts/hspice_kit/analyses/dc_two_lines/deck.sp"
   analysis 4:52:"dc" raw=4:55:"v1 0 1 1" values=<> sweeps=<step 4:55:"v1" values=<#0000000000000000 #3ff0000000000000 #3ff0000000000000>>
   analysis 5:65:"dc" raw=5:68:"v1 5 6 1" values=<> sweeps=<step 5:68:"v1" values=<#4014000000000000 #4018000000000000 #3ff0000000000000>>
   command cmd=6:78:"print" raw=6:84:"dc v(a)" tokens=<val('6:84:"dc"') V(6:89:"a")>
+=== scripts/hspice_kit/analyses/dc_two_monte/deck.sp
+file "scripts/hspice_kit/analyses/dc_two_monte/deck.sp"
+  title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=176 lines=0
+  param 2:59:"k"='2:61:"agauss(1,0.1,1)"'
+  elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:94:"k*1k"'> key=- params=[]
+  elem V 5:100:"v2" nodes=(5:103:"b" 5:105:"0") dc=5:107:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:109:"r2" nodes=(6:112:"b" 6:114:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=8:156:"print" raw=8:162:"dc i(r1) v(b)" tokens=<val('8:162:"dc"') I(8:167:"r1") V(8:173:"b")>
+  diag unread_analysis error pos=7:119 at=7:141+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_two_sweep/deck.sp
 file "scripts/hspice_kit/analyses/dc_two_sweep/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5331,15 +5853,40 @@ file "scripts/hspice_kit/analyses/dc_two_sweep/deck.sp"
   elem R 7:99:"r3" nodes=(7:102:"c" 7:104:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:110:"dc" raw=8:113:"v1 1 2 1 sweep v2 5 6 1" values=<> sweeps=<step 8:113:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000> step 8:128:"v2" values=<#4014000000000000 #4018000000000000 #3ff0000000000000>>
   command cmd=9:138:"print" raw=9:144:"dc v(a) v(b)" tokens=<val('9:144:"dc"') V(9:149:"a") V(9:154:"b")>
+=== scripts/hspice_kit/analyses/dc_two_temp/deck.sp
+file "scripts/hspice_kit/analyses/dc_two_temp/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=165 lines=0
+  elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=2:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:57:"r1" nodes=(3:60:"a" 3:62:"0") words=<#408f400000000000> key=- params=[3:67:"tc1"=#3f847ae147ae147b]
+  elem V 4:76:"v2" nodes=(4:79:"b" 4:81:"0") dc=4:83:"'temper'":'4:84:"temper"' ac=- phase=- func=- params=[]
+  elem R 5:92:"r2" nodes=(5:95:"b" 5:97:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=7:145:"print" raw=7:151:"dc i(r1) v(b)" tokens=<val('7:151:"dc"') I(7:156:"r1") V(7:162:"b")>
+  diag unread_analysis error pos=6:102 at=6:124+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_type_after/deck.sp
 file "scripts/hspice_kit/analyses/dc_type_after/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=112 lines=0
   elem V 2:59:"v1" nodes=(2:62:"a" 2:64:"0") dc=2:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:68:"r1" nodes=(3:71:"a" 3:73:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:79:"dc" raw=4:82:"v1 1 100 dec 2" tokens=<val('4:82:"v1"') val(#3ff0000000000000) val(#4059000000000000) val('4:91:"dec"') val(#4000000000000000)>
   command cmd=5:98:"print" raw=5:104:"dc v(a)" tokens=<val('5:104:"dc"') V(5:109:"a")>
-  diag unread_analysis warning pos=4:78 at=4:95+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:78 at=4:95+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_type_name/deck.sp
+file "scripts/hspice_kit/analyses/dc_type_name/deck.sp"
+  title-line skipped=true line=1:0+33 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=88 lines=0
+  elem V 2:34:"v1" nodes=(2:37:"a" 2:39:"0") dc=2:41:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:43:"r1" nodes=(3:46:"a" 3:48:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:74:"print" raw=5:80:"dc v(a)" tokens=<val('5:80:"dc"') V(5:85:"a")>
+  diag unread_analysis error pos=4:53 at=4:71+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/dc_undefined/deck.sp
+file "scripts/hspice_kit/analyses/dc_undefined/deck.sp"
+  title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=98 lines=0
+  elem V 2:44:"v1" nodes=(2:47:"a" 2:49:"0") dc=2:51:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:53:"r1" nodes=(3:56:"a" 3:58:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:64:"dc" raw=4:67:"v1 0 nosuch 0.1" values=<> sweeps=<step 4:67:"v1" values=<#0000000000000000 '4:72:"nosuch"' #3fb999999999999a>>
+  command cmd=5:84:"print" raw=5:90:"dc v(a)" tokens=<val('5:90:"dc"') V(5:95:"a")>
 === scripts/hspice_kit/analyses/dc_uneven/deck.sp
 file "scripts/hspice_kit/analyses/dc_uneven/deck.sp"
   title-line skipped=true line=1:0+55 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5356,6 +5903,14 @@ file "scripts/hspice_kit/analyses/dc_unknown/deck.sp"
   elem R 3:65:"r1" nodes=(3:68:"a" 3:70:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:76:"dc" raw=4:79:"nosuch 0 1 1" values=<> sweeps=<step 4:79:"nosuch" values=<#0000000000000000 #3ff0000000000000 #3ff0000000000000>>
   command cmd=5:93:"print" raw=5:99:"dc v(a)" tokens=<val('5:99:"dc"') V(5:104:"a")>
+=== scripts/hspice_kit/analyses/dc_words_after/deck.sp
+file "scripts/hspice_kit/analyses/dc_words_after/deck.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=111 lines=0
+  elem V 2:60:"v1" nodes=(2:63:"a" 2:65:"0") dc=2:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:97:"print" raw=5:103:"dc v(a)" tokens=<val('5:103:"dc"') V(5:108:"a")>
+  diag unread_analysis error pos=4:79 at=4:92+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/dc_zero_step/deck.sp
 file "scripts/hspice_kit/analyses/dc_zero_step/deck.sp"
   title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5882,6 +6437,25 @@ file "scripts/hspice_kit/analyses/ic_words/deck.sp"
   analysis 7:92:"tran" raw=7:97:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   analysis 8:104:"op" raw=8:106:"" values=<> sweeps=<>
   command cmd=9:108:"print" raw=9:114:"tran v(n)" tokens=<val('9:114:"tran"') V(9:121:"n")>
+=== scripts/hspice_kit/analyses/monte_param/deck.sp
+file "scripts/hspice_kit/analyses/monte_param/deck.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=146 lines=0
+  param 2:58:"n"=#4000000000000000
+  param 2:62:"k"='2:64:"agauss(1,0.1,1)"'
+  elem V 3:80:"v1" nodes=(3:83:"a" 3:85:"0") dc=3:87:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:89:"r1" nodes=(4:92:"a" 4:94:"0") words=<'4:97:"k*1k"'> key=- params=[]
+  analysis 5:104:"dc" raw=5:107:"v1 1 1 1 sweep monte=n" values=<> sweeps=<step 5:107:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> monte - values=<'5:128:"n"'>>
+  command cmd=6:131:"print" raw=6:137:"dc i(r1)" tokens=<val('6:137:"dc"') I(6:142:"r1")>
+=== scripts/hspice_kit/analyses/monte_zero/deck.sp
+file "scripts/hspice_kit/analyses/monte_zero/deck.sp"
+  title-line skipped=true line=1:0+23 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=115 lines=0
+  param 2:31:"k"='2:33:"agauss(1,0.1,1)"'
+  elem V 3:49:"v1" nodes=(3:52:"a" 3:54:"0") dc=3:56:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:58:"r1" nodes=(4:61:"a" 4:63:"0") words=<'4:66:"k*1k"'> key=- params=[]
+  analysis 5:73:"dc" raw=5:76:"v1 1 1 1 sweep monte=0" values=<> sweeps=<step 5:76:"v1" values=<#3ff0000000000000 #3ff0000000000000 #3ff0000000000000> monte - values=<#0000000000000000>>
+  command cmd=6:100:"print" raw=6:106:"dc i(r1)" tokens=<val('6:106:"dc"') I(6:111:"r1")>
 === scripts/hspice_kit/analyses/nodeset_body/deck.sp
 file "scripts/hspice_kit/analyses/nodeset_body/deck.sp"
   title-line skipped=true line=1:0+83 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5985,6 +6559,20 @@ file "scripts/hspice_kit/analyses/op_format/deck.sp"
   analysis 5:81:"op" raw=5:84:"all 1n" values=<#3e112e0be826d695> sweeps=<>
   analysis 6:92:"tran" raw=6:97:"1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> sweeps=<>
   command cmd=7:104:"print" raw=7:110:"tran v(b)" tokens=<val('7:110:"tran"') V(7:117:"b")>
+=== scripts/hspice_kit/analyses/op_guess/deck.sp
+file "scripts/hspice_kit/analyses/op_guess/deck.sp"
+  title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=57 lines=0
+  elem V 2:26:"v1" nodes=(2:29:"a" 2:31:"0") dc=2:33:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:35:"r1" nodes=(3:38:"a" 3:40:"0") words=<#408f400000000000> key=- params=[]
+  diag unread_analysis error pos=4:45 at=4:54+0 "the `.op` line does not read here: its form is `.op [format] [time ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/op_key/deck.sp
+file "scripts/hspice_kit/analyses/op_key/deck.sp"
+  title-line skipped=true line=1:0+23 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=5 start=55 lines=0
+  elem V 2:24:"v1" nodes=(2:27:"a" 2:29:"0") dc=2:31:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:33:"r1" nodes=(3:36:"a" 3:38:"0") words=<#408f400000000000> key=- params=[]
+  diag unread_analysis error pos=4:43 at=4:51+0 "the `.op` line does not read here: its form is `.op [format] [time ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/op_time/deck.sp
 file "scripts/hspice_kit/analyses/op_time/deck.sp"
   title-line skipped=true line=1:0+22 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6024,8 +6612,17 @@ file "scripts/hspice_kit/analyses/temp_equals/deck.sp"
   after-end line=6 start=71 lines=0
   elem V 2:28:"v1" nodes=(2:31:"a" 2:33:"0") dc=2:35:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:37:"r1" nodes=(3:40:"a" 3:42:"0") words=<#408f400000000000> key=- params=[3:47:"tc1"=#3f847ae147ae147b]
-  command cmd=4:57:"temp" raw=4:62:"= 50" tokens=<>
+  analysis 4:57:"temp" raw=4:62:"= 50" values=<#4049000000000000> sweeps=<>
   analysis 5:68:"op" raw=5:70:"" values=<> sweeps=<>
+=== scripts/hspice_kit/analyses/temp_expression/deck.sp
+file "scripts/hspice_kit/analyses/temp_expression/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=111 lines=0
+  param 2:62:"t0"=#403e000000000000
+  elem V 3:68:"v1" nodes=(3:71:"a" 3:73:"0") dc=3:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<#408f400000000000> key=- params=[4:87:"tc1"=#3f847ae147ae147b]
+  analysis 5:97:"temp" raw=5:102:"2*t0" values=<'5:102:"2*t0"'> sweeps=<>
+  analysis 6:108:"op" raw=6:110:"" values=<> sweeps=<>
 === scripts/hspice_kit/analyses/temp_if/deck.sp
 file "scripts/hspice_kit/analyses/temp_if/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6036,16 +6633,35 @@ file "scripts/hspice_kit/analyses/temp_if/deck.sp"
   cond else pos=5:99
   elem R 6:105:"r1" nodes=(6:108:"a" 6:110:"0") words=<#40b3880000000000> key=- params=[]
   cond endif pos=7:115
-  command cmd=8:123:"temp" raw=8:128:"25 75" tokens=<val(#4039000000000000) val(#4052c00000000000)>
+  analysis 8:123:"temp" raw=8:128:"25 75" values=<#4039000000000000 #4052c00000000000> sweeps=<>
   analysis 9:135:"op" raw=9:137:"" values=<> sweeps=<>
+=== scripts/hspice_kit/analyses/temp_in_body/deck.sp
+file "scripts/hspice_kit/analyses/temp_in_body/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=114 lines=0
+  subckt 2:56:"s" ports=(2:58:"a") params=[] text=2:48+46
+    elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[3:70:"tc1"=#3f847ae147ae147b]
+    analysis 4:80:"temp" raw=4:85:"75" values=<#4052c00000000000> sweeps=<>
+  ends
+  elem V 6:94:"v1" nodes=(6:97:"a" 6:99:"0") dc=6:101:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 7:103:"x1" nodes=(7:106:"a") subckt=7:108:"s" params=[]
+  analysis 8:111:"op" raw=8:113:"" values=<> sweeps=<>
+=== scripts/hspice_kit/analyses/temp_key/deck.sp
+file "scripts/hspice_kit/analyses/temp_key/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=93 lines=0
+  elem V 2:47:"v1" nodes=(2:50:"a" 2:52:"0") dc=2:54:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:56:"r1" nodes=(3:59:"a" 3:61:"0") words=<#408f400000000000> key=- params=[3:66:"tc1"=#3f847ae147ae147b]
+  analysis 5:90:"op" raw=5:92:"" values=<> sweeps=<>
+  diag unread_analysis error pos=4:75 at=4:85+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/temp_none/deck.sp
 file "scripts/hspice_kit/analyses/temp_none/deck.sp"
   title-line skipped=true line=1:0+34 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=64 lines=0
   elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=2:42:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:44:"r1" nodes=(3:47:"a" 3:49:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:55:"temp" raw=4:59:"" tokens=<>
   analysis 5:61:"op" raw=5:63:"" values=<> sweeps=<>
+  diag unread_analysis error pos=4:54 at=4:59+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/temp_param/deck.sp
 file "scripts/hspice_kit/analyses/temp_param/deck.sp"
   title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6053,15 +6669,23 @@ file "scripts/hspice_kit/analyses/temp_param/deck.sp"
   param 2:52:"t"=#4049000000000000
   elem V 3:57:"v1" nodes=(3:60:"a" 3:62:"0") dc=3:64:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:66:"r1" nodes=(4:69:"a" 4:71:"0") words=<#408f400000000000> key=- params=[4:76:"tc1"=#3f847ae147ae147b]
-  command cmd=5:86:"temp" raw=5:91:"t" tokens=<val('5:91:"t"')>
+  analysis 5:86:"temp" raw=5:91:"t" values=<'5:91:"t"'> sweeps=<>
   analysis 6:94:"op" raw=6:96:"" values=<> sweeps=<>
+=== scripts/hspice_kit/analyses/temp_parens_two/deck.sp
+file "scripts/hspice_kit/analyses/temp_parens_two/deck.sp"
+  title-line skipped=true line=1:0+55 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=102 lines=0
+  elem V 2:56:"v1" nodes=(2:59:"a" 2:61:"0") dc=2:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:65:"r1" nodes=(3:68:"a" 3:70:"0") words=<#408f400000000000> key=- params=[3:75:"tc1"=#3f847ae147ae147b]
+  analysis 5:99:"op" raw=5:101:"" values=<> sweeps=<>
+  diag unread_analysis error pos=4:84 at=4:90+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/temp_same_twice/deck.sp
 file "scripts/hspice_kit/analyses/temp_same_twice/deck.sp"
   title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=77 lines=0
   elem V 2:33:"v1" nodes=(2:36:"a" 2:38:"0") dc=2:40:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:42:"r1" nodes=(3:45:"a" 3:47:"0") words=<#408f400000000000> key=- params=[3:52:"tc1"=#3f847ae147ae147b]
-  command cmd=4:62:"temp" raw=4:67:"50 50" tokens=<val(#4049000000000000) val(#4049000000000000)>
+  analysis 4:62:"temp" raw=4:67:"50 50" values=<#4049000000000000 #4049000000000000> sweeps=<>
   analysis 5:74:"op" raw=5:76:"" values=<> sweeps=<>
 === scripts/hspice_kit/analyses/temp_two/deck.sp
 file "scripts/hspice_kit/analyses/temp_two/deck.sp"
@@ -6071,7 +6695,7 @@ file "scripts/hspice_kit/analyses/temp_two/deck.sp"
   elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"0") words=<#408f400000000000> key=- params=[3:65:"tc1"=#3f847ae147ae147b]
   elem R 4:74:"r2" nodes=(4:77:"b" 4:79:"0") words=<#408f400000000000> key=- params=[]
   elem V 5:84:"v2" nodes=(5:87:"b" 5:89:"0") dc=5:91:"'temper'":'5:92:"temper"' ac=- phase=- func=- params=[]
-  command cmd=6:101:"temp" raw=6:106:"75 50" tokens=<val(#4052c00000000000) val(#4049000000000000)>
+  analysis 6:101:"temp" raw=6:106:"75 50" values=<#4052c00000000000 #4049000000000000> sweeps=<>
   analysis 7:113:"op" raw=7:115:"" values=<> sweeps=<>
 === scripts/hspice_kit/analyses/temp_two_lines/deck.sp
 file "scripts/hspice_kit/analyses/temp_two_lines/deck.sp"
@@ -6081,8 +6705,8 @@ file "scripts/hspice_kit/analyses/temp_two_lines/deck.sp"
   elem R 3:45:"r1" nodes=(3:48:"a" 3:50:"0") words=<#408f400000000000> key=- params=[3:55:"tc1"=#3f847ae147ae147b]
   elem R 4:64:"r2" nodes=(4:67:"b" 4:69:"0") words=<#408f400000000000> key=- params=[]
   elem V 5:74:"v2" nodes=(5:77:"b" 5:79:"0") dc=5:81:"'temper'":'5:82:"temper"' ac=- phase=- func=- params=[]
-  command cmd=6:91:"temp" raw=6:96:"75" tokens=<val(#4052c00000000000)>
-  command cmd=7:100:"temp" raw=7:105:"50" tokens=<val(#4049000000000000)>
+  analysis 6:91:"temp" raw=6:96:"75" values=<#4052c00000000000> sweeps=<>
+  analysis 7:100:"temp" raw=7:105:"50" values=<#4049000000000000> sweeps=<>
   analysis 8:109:"op" raw=8:111:"" values=<> sweeps=<>
 === scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
 file "scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp"
@@ -6090,9 +6714,17 @@ file "scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp"
   after-end line=7 start=127 lines=0
   elem V 2:56:"v1" nodes=(2:59:"a" 2:61:"0") dc=2:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:65:"r1" nodes=(3:68:"a" 3:70:"0") words=<#408f400000000000> key=- params=[3:75:"tc1"=#3f847ae147ae147b]
-  command cmd=4:85:"temp" raw=4:90:"75" tokens=<val(#4052c00000000000)>
+  analysis 4:85:"temp" raw=4:90:"75" values=<#4052c00000000000> sweeps=<>
   analysis 5:94:"dc" raw=5:97:"temp 25 50 25" values=<> sweeps=<step 5:97:"temp" values=<#4039000000000000 #4049000000000000 #4039000000000000>>
   command cmd=6:112:"print" raw=6:118:"dc i(r1)" tokens=<val('6:118:"dc"') I(6:123:"r1")>
+=== scripts/hspice_kit/analyses/tran_commas/deck.sp
+file "scripts/hspice_kit/analyses/tran_commas/deck.sp"
+  title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=100 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:62:"tran" raw=4:67:"1n, 4n, 2n, 10n" values=<#3e112e0be826d695 #3e312e0be826d695 #3e212e0be826d695 #3e45798ee2308c3a> sweeps=<>
+  command cmd=5:84:"print" raw=5:90:"tran v(a)" tokens=<val('5:90:"tran"') V(5:97:"a")>
 === scripts/hspice_kit/analyses/tran_data/deck.sp
 file "scripts/hspice_kit/analyses/tran_data/deck.sp"
   title-line skipped=true line=1:0+20 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6104,6 +6736,51 @@ file "scripts/hspice_kit/analyses/tran_data/deck.sp"
   data 6:96:"d1" num params=(6:99:"time" 6:104:"v1") values=<#0000000000000000 #0000000000000000 #3e112e0be826d695 #3ff0000000000000 #3e212e0be826d695 #3ff0000000000000>
   analysis 11:131:"tran" raw=11:136:"data=d1" values=<> sweeps=<data 11:141:"d1" values=<>>
   command cmd=12:145:"print" raw=12:151:"tran v(b)" tokens=<val('12:151:"tran"') V(12:158:"b")>
+=== scripts/hspice_kit/analyses/tran_data_no_time/deck.sp
+file "scripts/hspice_kit/analyses/tran_data_no_time/deck.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=156 lines=0
+  param 2:64:"k"=#3ff0000000000000
+  elem V 3:68:"v1" nodes=(3:71:"a" 3:73:"0") dc=3:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"b") words=<'4:85:"k*1k"'> key=- params=[]
+  elem C 5:91:"c1" nodes=(5:94:"b" 5:96:"0") words=<#3d719799812dea11> key=- params=[]
+  data 6:107:"d1" num params=(6:110:"k") values=<#3ff0000000000000 #4000000000000000>
+  analysis 10:126:"tran" raw=10:131:"data=d1" values=<> sweeps=<data 10:136:"d1" values=<>>
+  command cmd=11:140:"print" raw=11:146:"tran v(b)" tokens=<val('11:146:"tran"') V(11:153:"b")>
+=== scripts/hspice_kit/analyses/tran_data_param/deck.sp
+file "scripts/hspice_kit/analyses/tran_data_param/deck.sp"
+  title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=185 lines=0
+  param 2:78:"k"=#3ff0000000000000
+  elem V 3:82:"v1" nodes=(3:85:"a" 3:87:"0") dc=3:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:91:"r1" nodes=(4:94:"a" 4:96:"b") words=<'4:99:"k*1k"'> key=- params=[]
+  elem R 5:105:"r2" nodes=(5:108:"b" 5:110:"0") words=<#408f400000000000> key=- params=[]
+  data 6:121:"d1" num params=(6:124:"time" 6:129:"k") values=<#0000000000000000 #3ff0000000000000 #3e112e0be826d695 #4008000000000000 #3e212e0be826d695 #401c000000000000>
+  analysis 11:155:"tran" raw=11:160:"data=d1" values=<> sweeps=<data 11:165:"d1" values=<>>
+  command cmd=12:169:"print" raw=12:175:"tran v(b)" tokens=<val('12:175:"tran"') V(12:182:"b")>
+=== scripts/hspice_kit/analyses/tran_data_sweep/deck.sp
+file "scripts/hspice_kit/analyses/tran_data_sweep/deck.sp"
+  title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=182 lines=0
+  param 2:69:"k"=#3ff0000000000000
+  elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<'4:90:"k*1k"'> key=- params=[]
+  elem R 5:96:"r2" nodes=(5:99:"b" 5:101:"0") words=<#408f400000000000> key=- params=[]
+  data 6:112:"d1" num params=(6:115:"time") values=<#0000000000000000 #3e112e0be826d695 #3e212e0be826d695>
+  analysis 11:138:"tran" raw=11:143:"data=d1 sweep k 1 3 2" values=<> sweeps=<data 11:148:"d1" values=<> step 11:157:"k" values=<#3ff0000000000000 #4008000000000000 #4000000000000000>>
+  command cmd=12:166:"print" raw=12:172:"tran v(b)" tokens=<val('12:172:"tran"') V(12:179:"b")>
+=== scripts/hspice_kit/analyses/tran_data_time_second/deck.sp
+file "scripts/hspice_kit/analyses/tran_data_time_second/deck.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=214 lines=0
+  param 2:79:"k"=#3ff0000000000000
+  elem V 3:83:"v1" nodes=(3:86:"a" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"0") words=<'4:100:"k*1k"'> key=- params=[4:106:"tc1"=#3f847ae147ae147b]
+  elem V 5:115:"v2" nodes=(5:118:"b" 5:120:"0") dc=5:122:"'temper'":'5:123:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:131:"r2" nodes=(6:134:"b" 6:136:"0") words=<#408f400000000000> key=- params=[]
+  data 7:147:"d1" num params=(7:150:"k" 7:152:"time") values=<#0000000000000000 #0000000000000000 #3e112e0be826d695 #3e35798ee2308c3a #3e212e0be826d695 #3e39c511dc3a41df>
+  analysis 12:183:"tran" raw=12:188:"data=d1" values=<> sweeps=<data 12:193:"d1" values=<>>
+  command cmd=13:197:"print" raw=13:203:"tran i(r1)" tokens=<val('13:203:"tran"') I(13:210:"r1")>
 === scripts/hspice_kit/analyses/tran_delmax_key/deck.sp
 file "scripts/hspice_kit/analyses/tran_delmax_key/deck.sp"
   title-line skipped=true line=1:0+28 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6111,9 +6788,8 @@ file "scripts/hspice_kit/analyses/tran_delmax_key/deck.sp"
   elem V 2:29:"v1" nodes=(2:32:"a" 2:34:"0") dc=- ac=- phase=- func=2:36:"pulse"{2:42:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:73:"c1" nodes=(4:76:"b" 4:78:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:84:"tran" raw=5:89:"1n 10n delmax=0.5n" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a) kv(5:96:"delmax"=#3e012e0be826d695)>
+  analysis 5:84:"tran" raw=5:89:"1n 10n delmax=0.5n" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[5:96:"delmax"=#3e012e0be826d695] sweeps=<>
   command cmd=6:109:"print" raw=6:115:"tran v(b)" tokens=<val('6:115:"tran"') V(6:122:"b")>
-  diag unread_analysis warning pos=5:83 at=5:96+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
 === scripts/hspice_kit/analyses/tran_expression/deck.sp
 file "scripts/hspice_kit/analyses/tran_expression/deck.sp"
   title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6131,9 +6807,32 @@ file "scripts/hspice_kit/analyses/tran_five/deck.sp"
   elem V 2:26:"v1" nodes=(2:29:"a" 2:31:"0") dc=- ac=- phase=- func=2:33:"pulse"{2:39:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:70:"c1" nodes=(4:73:"b" 4:75:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:81:"tran" raw=5:86:"1n 4n 2n 10n 3n" tokens=<val(#3e112e0be826d695) val(#3e312e0be826d695) val(#3e212e0be826d695) val(#3e45798ee2308c3a) val(#3e29c511dc3a41df)>
+  analysis 5:81:"tran" raw=5:86:"1n 4n 2n 10n 3n" values=<#3e112e0be826d695 #3e312e0be826d695 #3e212e0be826d695 #3e45798ee2308c3a #3e29c511dc3a41df> sweeps=<>
   command cmd=6:103:"print" raw=6:109:"tran v(b)" tokens=<val('6:109:"tran"') V(6:116:"b")>
-  diag unread_analysis warning pos=5:80 at=5:101+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+=== scripts/hspice_kit/analyses/tran_five_inside/deck.sp
+file "scripts/hspice_kit/analyses/tran_five_inside/deck.sp"
+  title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=116 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:67:"r1" nodes=(3:70:"a" 3:72:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:78:"tran" raw=4:83:"1n 4n 2n 10n 7n" values=<#3e112e0be826d695 #3e312e0be826d695 #3e212e0be826d695 #3e45798ee2308c3a #3e3e1094d643f784> sweeps=<>
+  command cmd=5:100:"print" raw=5:106:"tran v(a)" tokens=<val('5:106:"tran"') V(5:113:"a")>
+=== scripts/hspice_kit/analyses/tran_five_past/deck.sp
+file "scripts/hspice_kit/analyses/tran_five_past/deck.sp"
+  title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=112 lines=0
+  elem V 2:53:"v1" nodes=(2:56:"a" 2:58:"0") dc=2:60:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:62:"r1" nodes=(3:65:"a" 3:67:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:73:"tran" raw=4:78:"1n 4n 2n 10n 12n" values=<#3e112e0be826d695 #3e312e0be826d695 #3e212e0be826d695 #3e45798ee2308c3a #3e49c511dc3a41df> sweeps=<>
+  command cmd=5:96:"print" raw=5:102:"tran v(a)" tokens=<val('5:102:"tran"') V(5:109:"a")>
+=== scripts/hspice_kit/analyses/tran_five_start/deck.sp
+file "scripts/hspice_kit/analyses/tran_five_start/deck.sp"
+  title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=112 lines=0
+  elem V 2:45:"v1" nodes=(2:48:"a" 2:50:"0") dc=2:52:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:54:"r1" nodes=(3:57:"a" 3:59:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:65:"tran" raw=4:70:"1n 4n 2n 10n 3n start=2n" values=<#3e112e0be826d695 #3e312e0be826d695 #3e212e0be826d695 #3e45798ee2308c3a #3e29c511dc3a41df> params=[4:86:"start"=#3e212e0be826d695] sweeps=<>
+  command cmd=5:96:"print" raw=5:102:"tran v(a)" tokens=<val('5:102:"tran"') V(5:109:"a")>
 === scripts/hspice_kit/analyses/tran_four_equal/deck.sp
 file "scripts/hspice_kit/analyses/tran_four_equal/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6152,6 +6851,33 @@ file "scripts/hspice_kit/analyses/tran_four_start/deck.sp"
   elem C 4:89:"c1" nodes=(4:92:"b" 4:94:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:100:"tran" raw=5:105:"1n 10n 4n 0.5n start=2n" values=<#3e112e0be826d695 #3e45798ee2308c3a #3e312e0be826d695 #3e012e0be826d695> params=[5:120:"start"=#3e212e0be826d695] sweeps=<>
   command cmd=6:130:"print" raw=6:136:"tran v(b)" tokens=<val('6:136:"tran"') V(6:143:"b")>
+=== scripts/hspice_kit/analyses/tran_in_body/deck.sp
+file "scripts/hspice_kit/analyses/tran_in_body/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=121 lines=0
+  subckt 2:56:"s" ports=(2:58:"a") params=[] text=2:48+40
+    elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
+    analysis 4:71:"tran" raw=4:76:"1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> sweeps=<>
+  ends
+  elem V 6:88:"v1" nodes=(6:91:"a" 6:93:"0") dc=6:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 7:97:"x1" nodes=(7:100:"a") subckt=7:102:"s" params=[]
+  command cmd=8:105:"print" raw=8:111:"tran v(a)" tokens=<val('8:111:"tran"') V(8:118:"a")>
+=== scripts/hspice_kit/analyses/tran_key_after_start/deck.sp
+file "scripts/hspice_kit/analyses/tran_key_after_start/deck.sp"
+  title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=144 lines=0
+  elem V 2:75:"v1" nodes=(2:78:"a" 2:80:"0") dc=2:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:84:"r1" nodes=(3:87:"a" 3:89:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:95:"tran" raw=4:100:"1n 5n start=2n delmax=0.5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[4:106:"start"=#3e212e0be826d695 4:115:"delmax"=#3e012e0be826d695] sweeps=<>
+  command cmd=5:128:"print" raw=5:134:"tran v(a)" tokens=<val('5:134:"tran"') V(5:141:"a")>
+=== scripts/hspice_kit/analyses/tran_key_second/deck.sp
+file "scripts/hspice_kit/analyses/tran_key_second/deck.sp"
+  title-line skipped=true line=1:0+66 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=120 lines=0
+  elem V 2:67:"v1" nodes=(2:70:"a" 2:72:"0") dc=2:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:76:"r1" nodes=(3:79:"a" 3:81:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:104:"print" raw=5:110:"tran v(a)" tokens=<val('5:110:"tran"') V(5:117:"a")>
+  diag unread_analysis error pos=4:86 at=4:102+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/tran_none/deck.sp
 file "scripts/hspice_kit/analyses/tran_none/deck.sp"
   title-line skipped=true line=1:0+35 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6159,9 +6885,8 @@ file "scripts/hspice_kit/analyses/tran_none/deck.sp"
   elem V 2:36:"v1" nodes=(2:39:"a" 2:41:"0") dc=- ac=- phase=- func=2:43:"pulse"{2:49:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:70:"r1" nodes=(3:73:"a" 3:75:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:80:"c1" nodes=(4:83:"b" 4:85:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:91:"tran" raw=5:95:"" tokens=<>
   command cmd=6:97:"print" raw=6:103:"tran v(b)" tokens=<val('6:103:"tran"') V(6:110:"b")>
-  diag unread_analysis warning pos=5:90 at=5:95+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:90 at=5:95+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/tran_pair_back/deck.sp
 file "scripts/hspice_kit/analyses/tran_pair_back/deck.sp"
   title-line skipped=true line=1:0+94 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6207,6 +6932,70 @@ file "scripts/hspice_kit/analyses/tran_pairs_three/deck.sp"
   elem C 4:76:"c1" nodes=(4:79:"b" 4:81:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:87:"tran" raw=5:92:"1n 2n 2n 6n 1n 8n" values=<#3e112e0be826d695 #3e212e0be826d695 #3e212e0be826d695 #3e39c511dc3a41df #3e112e0be826d695 #3e412e0be826d695> sweeps=<>
   command cmd=6:111:"print" raw=6:117:"tran v(b)" tokens=<val('6:117:"tran"') V(6:124:"b")>
+=== scripts/hspice_kit/analyses/tran_runlvl/deck.sp
+file "scripts/hspice_kit/analyses/tran_runlvl/deck.sp"
+  title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=111 lines=0
+  elem V 2:52:"v1" nodes=(2:55:"a" 2:57:"0") dc=2:59:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:61:"r1" nodes=(3:64:"a" 3:66:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:72:"tran" raw=4:77:"1n 10n runlvl=5n" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[4:84:"runlvl"=#3e35798ee2308c3a] sweeps=<>
+  command cmd=5:95:"print" raw=5:101:"tran v(a)" tokens=<val('5:101:"tran"') V(5:108:"a")>
+=== scripts/hspice_kit/analyses/tran_runlvl_one/deck.sp
+file "scripts/hspice_kit/analyses/tran_runlvl_one/deck.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=88 lines=0
+  elem V 2:30:"v1" nodes=(2:33:"a" 2:35:"0") dc=2:37:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:39:"r1" nodes=(3:42:"a" 3:44:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:50:"tran" raw=4:55:"1n 10n runlvl=5" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[4:62:"runlvl"=#4014000000000000] sweeps=<>
+  command cmd=5:72:"print" raw=5:78:"tran v(a)" tokens=<val('5:78:"tran"') V(5:85:"a")>
+=== scripts/hspice_kit/analyses/tran_runlvl_pairs/deck.sp
+file "scripts/hspice_kit/analyses/tran_runlvl_pairs/deck.sp"
+  title-line skipped=true line=1:0+40 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=108 lines=0
+  elem V 2:41:"v1" nodes=(2:44:"a" 2:46:"0") dc=2:48:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:50:"r1" nodes=(3:53:"a" 3:55:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:61:"tran" raw=4:66:"1n 10n runlvl=(0 1 5n 5)" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[4:73:"runlvl"='4:80:"(0 1 5n 5)"'] sweeps=<>
+  command cmd=5:92:"print" raw=5:98:"tran v(a)" tokens=<val('5:98:"tran"') V(5:105:"a")>
+=== scripts/hspice_kit/analyses/tran_seven/deck.sp
+file "scripts/hspice_kit/analyses/tran_seven/deck.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=91 lines=0
+  elem V 2:28:"v1" nodes=(2:31:"a" 2:33:"0") dc=2:35:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:37:"r1" nodes=(3:40:"a" 3:42:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:48:"tran" raw=4:53:"1n 2n 2n 6n 1n 8n 5n" values=<#3e112e0be826d695 #3e212e0be826d695 #3e212e0be826d695 #3e39c511dc3a41df #3e112e0be826d695 #3e412e0be826d695 #3e35798ee2308c3a> sweeps=<>
+  command cmd=5:75:"print" raw=5:81:"tran v(a)" tokens=<val('5:81:"tran"') V(5:88:"a")>
+=== scripts/hspice_kit/analyses/tran_six_dec/deck.sp
+file "scripts/hspice_kit/analyses/tran_six_dec/deck.sp"
+  title-line skipped=true line=1:0+67 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=123 lines=0
+  elem V 2:68:"v1" nodes=(2:71:"a" 2:73:"0") dc=2:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:77:"r1" nodes=(3:80:"a" 3:82:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:88:"tran" raw=4:93:"1n 5n 0 0.5n" values=<#3e112e0be826d695 #3e35798ee2308c3a #0000000000000000 #3e012e0be826d695> sweeps=<>
+  command cmd=5:107:"print" raw=5:113:"tran v(a)" tokens=<val('5:113:"tran"') V(5:120:"a")>
+=== scripts/hspice_kit/analyses/tran_start_first/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_first/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=105 lines=0
+  elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=2:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:57:"r1" nodes=(3:60:"a" 3:62:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:89:"print" raw=5:95:"tran v(a)" tokens=<val('5:95:"tran"') V(5:102:"a")>
+  diag unread_analysis error pos=4:67 at=4:82+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=105 lines=0
+  elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=2:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:57:"r1" nodes=(3:60:"a" 3:62:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:68:"tran" raw=4:73:"1n 5n start=5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[4:79:"start"=#3e35798ee2308c3a] sweeps=<>
+  command cmd=5:89:"print" raw=5:95:"tran v(a)" tokens=<val('5:95:"tran"') V(5:102:"a")>
+=== scripts/hspice_kit/analyses/tran_start_key_first/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_key_first/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=122 lines=0
+  elem V 2:55:"v1" nodes=(2:58:"a" 2:60:"0") dc=2:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:106:"print" raw=5:112:"tran v(a)" tokens=<val('5:112:"tran"') V(5:119:"a")>
+  diag unread_analysis error pos=4:74 at=4:104+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/tran_start_large/deck.sp
 file "scripts/hspice_kit/analyses/tran_start_large/deck.sp"
   title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6216,6 +7005,47 @@ file "scripts/hspice_kit/analyses/tran_start_large/deck.sp"
   elem C 4:88:"c1" nodes=(4:91:"b" 4:93:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:99:"tran" raw=5:104:"1n 5n start=10n" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[5:110:"start"=#3e45798ee2308c3a] sweeps=<>
   command cmd=6:121:"print" raw=6:127:"tran v(b)" tokens=<val('6:127:"tran"') V(6:134:"b")>
+=== scripts/hspice_kit/analyses/tran_start_middle/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_middle/deck.sp"
+  title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=114 lines=0
+  elem V 2:50:"v1" nodes=(2:53:"a" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:59:"r1" nodes=(3:62:"a" 3:64:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:98:"print" raw=5:104:"tran v(a)" tokens=<val('5:104:"tran"') V(5:111:"a")>
+  diag unread_analysis error pos=4:69 at=4:90+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_start_negative/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_negative/deck.sp"
+  title-line skipped=true line=1:0+34 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=93 lines=0
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=2:42:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:44:"r1" nodes=(3:47:"a" 3:49:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:55:"tran" raw=4:60:"1n 5n start=-1n" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[4:66:"start"=#be112e0be826d695] sweeps=<>
+  command cmd=5:77:"print" raw=5:83:"tran v(a)" tokens=<val('5:83:"tran"') V(5:90:"a")>
+=== scripts/hspice_kit/analyses/tran_start_twice/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_twice/deck.sp"
+  title-line skipped=true line=1:0+34 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=2:42:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:44:"r1" nodes=(3:47:"a" 3:49:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:55:"tran" raw=4:60:"1n 5n start=2n start=3n" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[4:66:"start"=#3e212e0be826d695 4:75:"start"=#3e29c511dc3a41df] sweeps=<>
+  command cmd=5:85:"print" raw=5:91:"tran v(a)" tokens=<val('5:91:"tran"') V(5:98:"a")>
+=== scripts/hspice_kit/analyses/tran_start_uic/deck.sp
+file "scripts/hspice_kit/analyses/tran_start_uic/deck.sp"
+  title-line skipped=true line=1:0+38 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=117 lines=0
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=2:46:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:48:"r1" nodes=(3:51:"a" 3:53:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:58:"c1" nodes=(4:61:"b" 4:63:"0") words=<#3d719799812dea11> key=- params=[4:68:"ic"=#3fe0000000000000]
+  analysis 5:76:"tran" raw=5:81:"1n 5n start=2n uic" values=<#3e112e0be826d695 #3e35798ee2308c3a> params=[5:87:"start"=#3e212e0be826d695] uic sweeps=<>
+  command cmd=6:101:"print" raw=6:107:"tran v(b)" tokens=<val('6:107:"tran"') V(6:114:"b")>
+=== scripts/hspice_kit/analyses/tran_step_is_stop/deck.sp
+file "scripts/hspice_kit/analyses/tran_step_is_stop/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=102 lines=0
+  elem V 2:54:"v1" nodes=(2:57:"a" 2:59:"0") dc=2:61:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:74:"tran" raw=4:79:"1n 1n" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<>
+  command cmd=5:86:"print" raw=5:92:"tran v(a)" tokens=<val('5:92:"tran"') V(5:99:"a")>
 === scripts/hspice_kit/analyses/tran_step_large/deck.sp
 file "scripts/hspice_kit/analyses/tran_step_large/deck.sp"
   title-line skipped=true line=1:0+40 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6234,6 +7064,65 @@ file "scripts/hspice_kit/analyses/tran_step_zero/deck.sp"
   elem C 4:74:"c1" nodes=(4:77:"b" 4:79:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:85:"tran" raw=5:90:"0 10n" values=<#0000000000000000 #3e45798ee2308c3a> sweeps=<>
   command cmd=6:97:"print" raw=6:103:"tran v(b)" tokens=<val('6:103:"tran"') V(6:110:"b")>
+=== scripts/hspice_kit/analyses/tran_stop_negative/deck.sp
+file "scripts/hspice_kit/analyses/tran_stop_negative/deck.sp"
+  title-line skipped=true line=1:0+36 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=86 lines=0
+  elem V 2:37:"v1" nodes=(2:40:"a" 2:42:"0") dc=2:44:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:46:"r1" nodes=(3:49:"a" 3:51:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:57:"tran" raw=4:62:"1n -5n" values=<#3e112e0be826d695 #be35798ee2308c3a> sweeps=<>
+  command cmd=5:70:"print" raw=5:76:"tran v(a)" tokens=<val('5:76:"tran"') V(5:83:"a")>
+=== scripts/hspice_kit/analyses/tran_stop_step/deck.sp
+file "scripts/hspice_kit/analyses/tran_stop_step/deck.sp"
+  title-line skipped=true line=1:0+36 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=96 lines=0
+  elem V 2:37:"v1" nodes=(2:40:"a" 2:42:"0") dc=2:44:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:46:"r1" nodes=(3:49:"a" 3:51:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:57:"tran" raw=4:62:"stop=10n step=1n" values=<#3e45798ee2308c3a #3e112e0be826d695> sweeps=<>
+  command cmd=5:80:"print" raw=5:86:"tran v(a)" tokens=<val('5:86:"tran"') V(5:93:"a")>
+=== scripts/hspice_kit/analyses/tran_sweep_data/deck.sp
+file "scripts/hspice_kit/analyses/tran_sweep_data/deck.sp"
+  title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=188 lines=0
+  param 2:73:"k"=#3ff0000000000000
+  elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:94:"k*1k"'> key=- params=[4:100:"tc1"=#3f847ae147ae147b]
+  data 5:115:"d1" num params=(5:118:"k" 5:120:"temp") values=<#3ff0000000000000 #4039000000000000 #4000000000000000 #4052c00000000000>
+  analysis 9:145:"tran" raw=9:150:"1n 1n sweep data=d1" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<data 9:167:"d1" values=<>>
+  command cmd=10:171:"print" raw=10:177:"tran i(r1)" tokens=<val('10:177:"tran"') I(10:184:"r1")>
+=== scripts/hspice_kit/analyses/tran_sweep_data_temp_first/deck.sp
+file "scripts/hspice_kit/analyses/tran_sweep_data_temp_first/deck.sp"
+  title-line skipped=true line=1:0+93 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=249 lines=0
+  param 2:101:"k"=#3ff0000000000000
+  elem V 3:105:"v1" nodes=(3:108:"a" 3:110:"0") dc=3:112:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:114:"r1" nodes=(4:117:"a" 4:119:"0") words=<'4:122:"k*1k"'> key=- params=[4:128:"tc1"=#3f847ae147ae147b]
+  elem V 5:137:"v2" nodes=(5:140:"b" 5:142:"0") dc=5:144:"'temper'":'5:145:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:153:"r2" nodes=(6:156:"b" 6:158:"0") words=<#408f400000000000> key=- params=[]
+  data 7:169:"d1" num params=(7:172:"temp" 7:177:"k") values=<#4039000000000000 #3ff0000000000000 #4052c00000000000 #3ff8000000000000>
+  analysis 11:201:"tran" raw=11:206:"1n 1n sweep data=d1" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<data 11:223:"d1" values=<>>
+  command cmd=12:227:"print" raw=12:233:"tran i(r1) v(b)" tokens=<val('12:233:"tran"') I(12:240:"r1") V(12:246:"b")>
+=== scripts/hspice_kit/analyses/tran_sweep_data_temper/deck.sp
+file "scripts/hspice_kit/analyses/tran_sweep_data_temper/deck.sp"
+  title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=230 lines=0
+  param 2:80:"k"=#3ff0000000000000
+  elem V 3:84:"v1" nodes=(3:87:"a" 3:89:"0") dc=3:91:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:93:"r1" nodes=(4:96:"a" 4:98:"0") words=<'4:101:"k*1k"'> key=- params=[4:107:"tc1"=#3f847ae147ae147b]
+  elem V 5:116:"v2" nodes=(5:119:"b" 5:121:"0") dc=5:123:"'temper'":'5:124:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:132:"r2" nodes=(6:135:"b" 6:137:"0") words=<#408f400000000000> key=- params=[]
+  data 7:148:"d1" num params=(7:151:"k" 7:153:"temper") values=<#3ff0000000000000 #4039000000000000 #3ff8000000000000 #4052c00000000000>
+  analysis 11:182:"tran" raw=11:187:"1n 1n sweep data=d1" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<data 11:204:"d1" values=<>>
+  command cmd=12:208:"print" raw=12:214:"tran i(r1) v(b)" tokens=<val('12:214:"tran"') I(12:221:"r1") V(12:227:"b")>
+=== scripts/hspice_kit/analyses/tran_sweep_monte/deck.sp
+file "scripts/hspice_kit/analyses/tran_sweep_monte/deck.sp"
+  title-line skipped=true line=1:0+35 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=128 lines=0
+  param 2:43:"k"='2:45:"agauss(1,0.1,1)"'
+  elem V 3:61:"v1" nodes=(3:64:"a" 3:66:"0") dc=3:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:70:"r1" nodes=(4:73:"a" 4:75:"0") words=<'4:78:"k*1k"'> key=- params=[]
+  analysis 5:85:"tran" raw=5:90:"1n 1n sweep monte=2" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<monte - values=<#4000000000000000>>
+  command cmd=6:111:"print" raw=6:117:"tran i(r1)" tokens=<val('6:117:"tran"') I(6:124:"r1")>
 === scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp
 file "scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp"
   title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6253,6 +7142,25 @@ file "scripts/hspice_kit/analyses/tran_sweep_source/deck.sp"
   elem C 4:62:"c1" nodes=(4:65:"b" 4:67:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:73:"tran" raw=5:78:"1n 2n sweep v1 1 2 1" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<step 5:90:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
   command cmd=6:100:"print" raw=6:106:"tran v(b)" tokens=<val('6:106:"tran"') V(6:113:"b")>
+=== scripts/hspice_kit/analyses/tran_sweep_temp/deck.sp
+file "scripts/hspice_kit/analyses/tran_sweep_temp/deck.sp"
+  title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=166 lines=0
+  param 2:49:"k"=#3ff0000000000000
+  elem V 3:53:"v1" nodes=(3:56:"a" 3:58:"0") dc=3:60:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:62:"r1" nodes=(4:65:"a" 4:67:"0") words=<'4:70:"k*1k"'> key=- params=[4:76:"tc1"=#3f847ae147ae147b]
+  elem V 5:85:"v2" nodes=(5:88:"b" 5:90:"0") dc=5:92:"'temper'":'5:93:"temper"' ac=- phase=- func=- params=[]
+  elem R 6:101:"r2" nodes=(6:104:"b" 6:106:"0") words=<#408f400000000000> key=- params=[]
+  analysis 7:112:"tran" raw=7:117:"1n 1n sweep temp 25 75 50" values=<#3e112e0be826d695 #3e112e0be826d695> sweeps=<step 7:129:"temp" values=<#4039000000000000 #4052c00000000000 #4049000000000000>>
+  command cmd=8:144:"print" raw=8:150:"tran i(r1) v(b)" tokens=<val('8:150:"tran"') I(8:157:"r1") V(8:163:"b")>
+=== scripts/hspice_kit/analyses/tran_tempvec/deck.sp
+file "scripts/hspice_kit/analyses/tran_tempvec/deck.sp"
+  title-line skipped=true line=1:0+38 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=119 lines=0
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=2:46:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:48:"r1" nodes=(3:51:"a" 3:53:"0") words=<#408f400000000000> key=- params=[3:58:"tc1"=#3f847ae147ae147b]
+  analysis 4:68:"tran" raw=4:73:"1n 10n tempvec=(0 25 5n 75)" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[4:80:"tempvec"='4:88:"(0 25 5n 75)"'] sweeps=<>
+  command cmd=5:102:"print" raw=5:108:"tran i(r1)" tokens=<val('5:108:"tran"') I(5:115:"r1")>
 === scripts/hspice_kit/analyses/tran_three_large/deck.sp
 file "scripts/hspice_kit/analyses/tran_three_large/deck.sp"
   title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6271,6 +7179,22 @@ file "scripts/hspice_kit/analyses/tran_three_start/deck.sp"
   elem C 4:91:"c1" nodes=(4:94:"b" 4:96:"0") words=<#3d719799812dea11> key=- params=[]
   analysis 5:102:"tran" raw=5:107:"1n 10n 4n start=2n" values=<#3e112e0be826d695 #3e45798ee2308c3a #3e312e0be826d695> params=[5:117:"start"=#3e212e0be826d695] sweeps=<>
   command cmd=6:127:"print" raw=6:133:"tran v(b)" tokens=<val('6:133:"tran"') V(6:140:"b")>
+=== scripts/hspice_kit/analyses/tran_tstep/deck.sp
+file "scripts/hspice_kit/analyses/tran_tstep/deck.sp"
+  title-line skipped=true line=1:0+33 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=94 lines=0
+  elem V 2:34:"v1" nodes=(2:37:"a" 2:39:"0") dc=2:41:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:43:"r1" nodes=(3:46:"a" 3:48:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:78:"print" raw=5:84:"tran v(a)" tokens=<val('5:84:"tran"') V(5:91:"a")>
+  diag unread_analysis error pos=4:53 at=4:76+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_tstop_tstep/deck.sp
+file "scripts/hspice_kit/analyses/tran_tstop_tstep/deck.sp"
+  title-line skipped=true line=1:0+39 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=100 lines=0
+  elem V 2:40:"v1" nodes=(2:43:"a" 2:45:"0") dc=2:47:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:84:"print" raw=5:90:"tran v(a)" tokens=<val('5:90:"tran"') V(5:97:"a")>
+  diag unread_analysis error pos=4:59 at=4:82+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/tran_twice/deck.sp
 file "scripts/hspice_kit/analyses/tran_twice/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6281,6 +7205,18 @@ file "scripts/hspice_kit/analyses/tran_twice/deck.sp"
   analysis 5:87:"tran" raw=5:92:"1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> sweeps=<>
   analysis 6:99:"tran" raw=6:104:"2n 6n" values=<#3e212e0be826d695 #3e39c511dc3a41df> sweeps=<>
   command cmd=7:111:"print" raw=7:117:"tran v(b)" tokens=<val('7:117:"tran"') V(7:124:"b")>
+=== scripts/hspice_kit/analyses/tran_two_sweeps/deck.sp
+file "scripts/hspice_kit/analyses/tran_two_sweeps/deck.sp"
+  title-line skipped=true line=1:0+42 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=162 lines=0
+  param 2:50:"k"=#3ff0000000000000
+  param 2:54:"q"=#3ff0000000000000
+  elem V 3:58:"v1" nodes=(3:61:"a" 3:63:"0") dc=3:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:67:"r1" nodes=(4:70:"a" 4:72:"b") words=<'4:75:"k*1k"'> key=- params=[]
+  elem C 5:81:"c1" nodes=(5:84:"b" 5:86:"0") words=<#3d719799812dea11> key=- params=[]
+  elem R 6:91:"r2" nodes=(6:94:"b" 6:96:"0") words=<'6:99:"q*1k"'> key=- params=[]
+  command cmd=8:146:"print" raw=8:152:"tran v(b)" tokens=<val('8:152:"tran"') V(8:159:"b")>
+  diag unread_analysis error pos=7:105 at=7:131+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/analyses/tran_uic/deck.sp
 file "scripts/hspice_kit/analyses/tran_uic/deck.sp"
   title-line skipped=true line=1:0+31 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6299,8 +7235,52 @@ file "scripts/hspice_kit/analyses/tran_uic_first/deck.sp"
   elem R 3:77:"r1" nodes=(3:80:"a" 3:82:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:87:"c1" nodes=(4:90:"b" 4:92:"0") words=<#3d719799812dea11> key=- params=[]
   ic 5:103:"b" #3fe0000000000000 subckt=-
-  analysis 6:111:"tran" raw=6:116:"uic 1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> uic sweeps=<>
   command cmd=7:127:"print" raw=7:133:"tran v(b)" tokens=<val('7:133:"tran"') V(7:140:"b")>
+  diag unread_analysis error pos=6:110 at=6:120+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_uic_last/deck.sp
+file "scripts/hspice_kit/analyses/tran_uic_last/deck.sp"
+  title-line skipped=true line=1:0+36 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=135 lines=0
+  param 2:44:"k"=#3ff0000000000000
+  elem V 3:48:"v1" nodes=(3:51:"a" 3:53:"0") dc=3:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:57:"r1" nodes=(4:60:"a" 4:62:"b") words=<'4:65:"k*1k"'> key=- params=[]
+  elem C 5:71:"c1" nodes=(5:74:"b" 5:76:"0") words=<#3d719799812dea11> key=- params=[5:81:"ic"=#3fe0000000000000]
+  command cmd=7:119:"print" raw=7:125:"tran v(b)" tokens=<val('7:125:"tran"') V(7:132:"b")>
+  diag unread_analysis error pos=6:88 at=6:114+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_uic_middle/deck.sp
+file "scripts/hspice_kit/analyses/tran_uic_middle/deck.sp"
+  title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=104 lines=0
+  elem V 2:45:"v1" nodes=(2:48:"a" 2:50:"0") dc=2:52:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:54:"r1" nodes=(3:57:"a" 3:59:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:88:"print" raw=5:94:"tran v(a)" tokens=<val('5:94:"tran"') V(5:101:"a")>
+  diag unread_analysis error pos=4:64 at=4:80+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_uic_start/deck.sp
+file "scripts/hspice_kit/analyses/tran_uic_start/deck.sp"
+  title-line skipped=true line=1:0+38 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=117 lines=0
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=2:46:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:48:"r1" nodes=(3:51:"a" 3:53:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:58:"c1" nodes=(4:61:"b" 4:63:"0") words=<#3d719799812dea11> key=- params=[4:68:"ic"=#3fe0000000000000]
+  command cmd=6:101:"print" raw=6:107:"tran v(b)" tokens=<val('6:107:"tran"') V(6:114:"b")>
+  diag unread_analysis error pos=5:75 at=5:91+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_uic_value/deck.sp
+file "scripts/hspice_kit/analyses/tran_uic_value/deck.sp"
+  title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=97 lines=0
+  elem V 2:26:"v1" nodes=(2:29:"a" 2:31:"0") dc=2:33:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:35:"r1" nodes=(3:38:"a" 3:40:"b") words=<#408f400000000000> key=- params=[]
+  elem C 4:45:"c1" nodes=(4:48:"b" 4:50:"0") words=<#3d719799812dea11> key=- params=[4:55:"ic"=#3fe0000000000000]
+  command cmd=6:81:"print" raw=6:87:"tran v(b)" tokens=<val('6:87:"tran"') V(6:94:"b")>
+  diag unread_analysis error pos=5:62 at=5:77+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
+=== scripts/hspice_kit/analyses/tran_undefined/deck.sp
+file "scripts/hspice_kit/analyses/tran_undefined/deck.sp"
+  title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=98 lines=0
+  elem V 2:46:"v1" nodes=(2:49:"a" 2:51:"0") dc=2:53:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:66:"tran" raw=4:71:"1n nosuch" values=<#3e112e0be826d695 '4:74:"nosuch"'> sweeps=<>
+  command cmd=5:82:"print" raw=5:88:"tran v(a)" tokens=<val('5:88:"tran"') V(5:95:"a")>
 === scripts/hspice_kit/analyses/tran_unknown_key/deck.sp
 file "scripts/hspice_kit/analyses/tran_unknown_key/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6308,9 +7288,16 @@ file "scripts/hspice_kit/analyses/tran_unknown_key/deck.sp"
   elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=- ac=- phase=- func=2:65:"pulse"{2:71:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:92:"r1" nodes=(3:95:"a" 3:97:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:102:"c1" nodes=(4:105:"b" 4:107:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:113:"tran" raw=5:118:"1n 10n foo=3" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a) kv(5:125:"foo"=#4008000000000000)>
+  analysis 5:113:"tran" raw=5:118:"1n 10n foo=3" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[5:125:"foo"=#4008000000000000] sweeps=<>
   command cmd=6:132:"print" raw=6:138:"tran v(b)" tokens=<val('6:138:"tran"') V(6:145:"b")>
-  diag unread_analysis warning pos=5:112 at=5:125+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+=== scripts/hspice_kit/analyses/tran_word_after/deck.sp
+file "scripts/hspice_kit/analyses/tran_word_after/deck.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=109 lines=0
+  elem V 2:57:"v1" nodes=(2:60:"a" 2:62:"0") dc=2:64:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:66:"r1" nodes=(3:69:"a" 3:71:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:77:"tran" raw=4:82:"1n 3n foo" values=<#3e112e0be826d695 #3e29c511dc3a41df '4:88:"foo"'> sweeps=<>
+  command cmd=5:93:"print" raw=5:99:"tran v(a)" tokens=<val('5:99:"tran"') V(5:106:"a")>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 file "scripts/hspice_kit/cards/kit/decks/c_body_param.sp"
   title-line skipped=true line=1:0+105 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6731,7 +7718,7 @@ file "scripts/hspice_kit/cards/kit/decks/c_stat_param.sp"
 file "scripts/hspice_kit/cards/kit/decks/c_temper.sp"
   title-line skipped=true line=1:0+80 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=16 start=587 lines=0
-  command cmd=2:82:"temp" raw=2:87:"50" tokens=<val(#4049000000000000)>
+  analysis 2:82:"temp" raw=2:87:"50" values=<#4049000000000000> sweeps=<>
   model 3:97:"mtp" type=NMOS params=[3:106:"level"=#404b000000000000 3:115:"vth0"='3:121:"0.2+temper*2m"' 4:138:"k1"=#0000000000000000 4:143:"k2"=#0000000000000000 4:148:"k3"=#0000000000000000 4:153:"dvt0"=#0000000000000000 4:160:"dvt0w"=#0000000000000000 4:168:"eta0"=#0000000000000000 4:175:"etab"=#0000000000000000 4:182:"dvtp0"=#0000000000000000 4:190:"lpe0"=#0000000000000000 4:197:"lpeb"=#0000000000000000 4:204:"lint"=#0000000000000000 4:211:"wint"=#0000000000000000 4:218:"xl"=#0000000000000000 4:223:"xw"=#0000000000000000 4:228:"kt1"=#0000000000000000 4:234:"kt1l"=#0000000000000000 4:241:"kt2"=#0000000000000000]
   elem M 5:247:"M1" nodes=(5:250:"d" 5:252:"g" 5:254:"0" 5:256:"0") extra=() model=5:258:"mtp" pos=<> params=[5:262:"l"=#3eb0c6f7a0b5ed8d 5:267:"w"=#3eb0c6f7a0b5ed8d]
   model 6:279:"ctl" type=NMOS params=[6:288:"level"=#404b000000000000 6:297:"vth0"=#3fd3333333333333 7:308:"k1"=#0000000000000000 7:313:"k2"=#0000000000000000 7:318:"k3"=#0000000000000000 7:323:"dvt0"=#0000000000000000 7:330:"dvt0w"=#0000000000000000 7:338:"eta0"=#0000000000000000 7:345:"etab"=#0000000000000000 7:352:"dvtp0"=#0000000000000000 7:360:"lpe0"=#0000000000000000 7:367:"lpeb"=#0000000000000000 7:374:"lint"=#0000000000000000 7:381:"wint"=#0000000000000000 7:388:"xl"=#0000000000000000 7:393:"xw"=#0000000000000000 7:398:"kt1"=#0000000000000000 7:404:"kt1l"=#0000000000000000 7:411:"kt2"=#0000000000000000]
@@ -6837,7 +7824,7 @@ file "scripts/hspice_kit/choices/c_five_numbers/deck.sp"
   elem V 3:72:"v1" nodes=(3:75:"a" 3:77:"0") dc=3:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"0") words=<#408f400000000000> key=- params=[]
   elem C 5:91:"c1" nodes=(5:94:"a" 5:96:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
-  command cmd=6:119:"temp" raw=6:124:"125" tokens=<val(#405f400000000000)>
+  analysis 6:119:"temp" raw=6:124:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:129:"op" raw=7:131:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/c_four_numbers/deck.sp"
@@ -6847,7 +7834,7 @@ file "scripts/hspice_kit/choices/c_four_numbers/deck.sp"
   elem V 3:72:"v1" nodes=(3:75:"a" 3:77:"0") dc=3:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"0") words=<#408f400000000000> key=- params=[]
   elem C 5:91:"c1" nodes=(5:94:"a" 5:96:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=6:117:"temp" raw=6:122:"125" tokens=<val(#405f400000000000)>
+  analysis 6:117:"temp" raw=6:122:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:127:"op" raw=7:129:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_model_dash/deck.sp
 file "scripts/hspice_kit/choices/c_model_dash/deck.sp"
@@ -6868,7 +7855,7 @@ file "scripts/hspice_kit/choices/c_model_numbers/deck.sp"
   elem V 4:106:"v1" nodes=(4:109:"a" 4:111:"0") dc=4:113:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:115:"r1" nodes=(5:118:"a" 5:120:"0") words=<#408f400000000000> key=- params=[]
   elem C 6:125:"c1" nodes=(6:128:"a" 6:130:"0") words=<'6:132:"cmod"' #3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=7:156:"temp" raw=7:161:"125" tokens=<val(#405f400000000000)>
+  analysis 7:156:"temp" raw=7:161:"125" values=<#405f400000000000> sweeps=<>
   analysis 8:166:"op" raw=8:168:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_scale_tc/deck.sp
 file "scripts/hspice_kit/choices/c_scale_tc/deck.sp"
@@ -6879,7 +7866,7 @@ file "scripts/hspice_kit/choices/c_scale_tc/deck.sp"
   elem V 3:84:"v1" nodes=(3:87:"a" 3:89:"0") dc=3:91:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:93:"r1" nodes=(4:96:"a" 4:98:"0") words=<#408f400000000000> key=- params=[]
   elem C 5:103:"c1" nodes=(5:106:"a" 5:108:"0") words=<#3d719799812dea11> key=- params=[5:113:"tc1"=#3f70624dd2f1a9fc 5:123:"scale"=#4000000000000000 5:131:"dtemp"=#4034000000000000]
-  command cmd=6:141:"temp" raw=6:146:"125" tokens=<val(#405f400000000000)>
+  analysis 6:141:"temp" raw=6:146:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:151:"op" raw=7:153:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_six_numbers/deck.sp
 file "scripts/hspice_kit/choices/c_six_numbers/deck.sp"
@@ -6888,7 +7875,7 @@ file "scripts/hspice_kit/choices/c_six_numbers/deck.sp"
   option 2:65:"list"=-
   elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=5:90:"temp" raw=5:95:"125" tokens=<val(#405f400000000000)>
+  analysis 5:90:"temp" raw=5:95:"125" values=<#405f400000000000> sweeps=<>
   elem C 6:99:"c1" nodes=(6:102:"a" 6:104:"0") words=<#3d719799812dea11 #0000000000000000 #0000000000000000 #4008000000000000 #0000000000000000 #4000000000000000 #4022000000000000> key=- params=[]
   analysis 7:122:"op" raw=7:124:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_tc_expression/deck.sp
@@ -6909,7 +7896,7 @@ file "scripts/hspice_kit/choices/c_third_number/deck.sp"
   elem V 3:74:"v1" nodes=(3:77:"a" 3:79:"0") dc=3:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:83:"r1" nodes=(4:86:"a" 4:88:"0") words=<#408f400000000000> key=- params=[]
   elem C 5:93:"c1" nodes=(5:96:"a" 5:98:"0") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
-  command cmd=6:117:"temp" raw=6:122:"125" tokens=<val(#405f400000000000)>
+  analysis 6:117:"temp" raw=6:122:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:127:"op" raw=7:129:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/c_unit_tc/deck.sp
 file "scripts/hspice_kit/choices/c_unit_tc/deck.sp"
@@ -6918,7 +7905,7 @@ file "scripts/hspice_kit/choices/c_unit_tc/deck.sp"
   option 2:65:"list"=-
   elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=5:90:"temp" raw=5:95:"125" tokens=<val(#405f400000000000)>
+  analysis 5:90:"temp" raw=5:95:"125" values=<#405f400000000000> sweeps=<>
   elem C 6:99:"c1" nodes=(6:102:"a" 6:104:"0") words=<#3da5fd7fe1796495 #3f70624dd2f1a9fc> key=- params=[]
   analysis 7:118:"op" raw=7:120:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/card_digits/deck.sp
@@ -7912,7 +8899,7 @@ file "scripts/hspice_kit/choices/l_five_numbers/deck.sp"
   elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<#408f400000000000> key=- params=[]
   elem L 5:92:"l1" nodes=(5:95:"b" 5:97:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
-  command cmd=6:120:"temp" raw=6:125:"125" tokens=<val(#405f400000000000)>
+  analysis 6:120:"temp" raw=6:125:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:130:"op" raw=7:132:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/l_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/l_four_numbers/deck.sp"
@@ -7922,7 +8909,7 @@ file "scripts/hspice_kit/choices/l_four_numbers/deck.sp"
   elem V 3:73:"v1" nodes=(3:76:"a" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"r1" nodes=(4:85:"a" 4:87:"b") words=<#408f400000000000> key=- params=[]
   elem L 5:92:"l1" nodes=(5:95:"b" 5:97:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=6:118:"temp" raw=6:123:"125" tokens=<val(#405f400000000000)>
+  analysis 6:118:"temp" raw=6:123:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:128:"op" raw=7:130:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 file "scripts/hspice_kit/choices/l_model_numbers/deck.sp"
@@ -7933,7 +8920,7 @@ file "scripts/hspice_kit/choices/l_model_numbers/deck.sp"
   elem V 4:107:"v1" nodes=(4:110:"a" 4:112:"0") dc=4:114:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:116:"r1" nodes=(5:119:"a" 5:121:"b") words=<#408f400000000000> key=- params=[]
   elem L 6:126:"l1" nodes=(6:129:"b" 6:131:"0") words=<'6:133:"lmod"' #3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=7:157:"temp" raw=7:162:"125" tokens=<val(#405f400000000000)>
+  analysis 7:157:"temp" raw=7:162:"125" values=<#405f400000000000> sweeps=<>
   analysis 8:167:"op" raw=8:169:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/l_name_name/deck.sp
 file "scripts/hspice_kit/choices/l_name_name/deck.sp"
@@ -7942,7 +8929,7 @@ file "scripts/hspice_kit/choices/l_name_name/deck.sp"
   option 2:90:"list"=-
   elem V 3:95:"v1" nodes=(3:98:"a" 3:100:"0") dc=3:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:104:"r1" nodes=(4:107:"a" 4:109:"b") words=<#408f400000000000> key=- params=[]
-  command cmd=5:115:"temp" raw=5:120:"125" tokens=<val(#405f400000000000)>
+  analysis 5:115:"temp" raw=5:120:"125" values=<#405f400000000000> sweeps=<>
   param 6:131:"lval"=#3e212e0be826d695
   param 6:139:"k"=#3f70624dd2f1a9fc
   elem L 7:147:"l1" nodes=(7:150:"b" 7:152:"0") words=<'7:154:"lval"' '7:159:"k"'> key=- params=[]
@@ -7955,7 +8942,7 @@ file "scripts/hspice_kit/choices/l_third_number/deck.sp"
   elem V 3:75:"v1" nodes=(3:78:"a" 3:80:"0") dc=3:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:84:"r1" nodes=(4:87:"a" 4:89:"b") words=<#408f400000000000> key=- params=[]
   elem L 5:94:"l1" nodes=(5:97:"b" 5:99:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
-  command cmd=6:118:"temp" raw=6:123:"125" tokens=<val(#405f400000000000)>
+  analysis 6:118:"temp" raw=6:123:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:128:"op" raw=7:130:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/l_unit_tc/deck.sp
 file "scripts/hspice_kit/choices/l_unit_tc/deck.sp"
@@ -7964,7 +8951,7 @@ file "scripts/hspice_kit/choices/l_unit_tc/deck.sp"
   option 2:64:"list"=-
   elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"0") dc=3:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:78:"r1" nodes=(4:81:"a" 4:83:"b") words=<#408f400000000000> key=- params=[]
-  command cmd=5:89:"temp" raw=5:94:"125" tokens=<val(#405f400000000000)>
+  analysis 5:89:"temp" raw=5:94:"125" values=<#405f400000000000> sweeps=<>
   elem L 6:98:"l1" nodes=(6:101:"b" 6:103:"0") words=<#3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
   analysis 7:116:"op" raw=7:118:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/lib_more_words/deck.sp
@@ -8676,7 +9663,7 @@ file "scripts/hspice_kit/choices/r_card_name_name/deck.sp"
   title-line skipped=true line=1:0+84 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=8 start=164 lines=0
   elem V 2:85:"v1" nodes=(2:88:"a" 2:90:"0") dc=2:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:95:"temp" raw=3:100:"125" tokens=<val(#405f400000000000)>
+  analysis 3:95:"temp" raw=3:100:"125" values=<#405f400000000000> sweeps=<>
   param 4:111:"rval"=#409f400000000000
   param 4:119:"k"=#3f70624dd2f1a9fc
   model 5:134:"rmod" type=R params=[]
@@ -8687,7 +9674,7 @@ file "scripts/hspice_kit/choices/r_card_value_name/deck.sp"
   title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=8 start=144 lines=0
   elem V 2:75:"v1" nodes=(2:78:"a" 2:80:"0") dc=2:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:85:"temp" raw=3:90:"125" tokens=<val(#405f400000000000)>
+  analysis 3:85:"temp" raw=3:90:"125" values=<#405f400000000000> sweeps=<>
   param 4:101:"k"=#3f70624dd2f1a9fc
   model 5:116:"rmod" type=R params=[]
   elem R 6:123:"r1" nodes=(6:126:"a" 6:128:"0") words=<'6:130:"rmod"' #409f400000000000 '6:138:"k"'> key=- params=[]
@@ -8719,7 +9706,7 @@ file "scripts/hspice_kit/choices/r_digit_word/deck.sp"
   after-end line=6 start=111 lines=0
   elem V 2:74:"v1" nodes=(2:77:"a" 2:79:"0") dc=2:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:83:"r1" nodes=(3:86:"a" 3:88:"0") words=<#409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
-  command cmd=4:98:"temp" raw=4:103:"125" tokens=<val(#405f400000000000)>
+  analysis 4:98:"temp" raw=4:103:"125" values=<#405f400000000000> sweeps=<>
   analysis 5:108:"op" raw=5:110:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_digits_after/deck.sp
 file "scripts/hspice_kit/choices/r_digits_after/deck.sp"
@@ -8740,7 +9727,7 @@ file "scripts/hspice_kit/choices/r_digits_after_tc/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=93 lines=0
   elem V 2:53:"v1" nodes=(2:56:"a" 2:58:"0") dc=2:60:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:63:"temp" raw=3:68:"125" tokens=<val(#405f400000000000)>
+  analysis 3:63:"temp" raw=3:68:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:72:"r1" nodes=(4:75:"a" 4:77:"0") words=<#40af400000000000 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:90:"op" raw=5:92:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_digits_colon/deck.sp
@@ -8748,7 +9735,7 @@ file "scripts/hspice_kit/choices/r_digits_colon/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=94 lines=0
   elem V 2:53:"v1" nodes=(2:56:"a" 2:58:"0") dc=2:60:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:63:"temp" raw=3:68:"125" tokens=<val(#405f400000000000)>
+  analysis 3:63:"temp" raw=3:68:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:72:"r1" nodes=(4:75:"a" 4:77:"0") words=<#409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:91:"op" raw=5:93:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_digits_hash/deck.sp
@@ -8756,7 +9743,7 @@ file "scripts/hspice_kit/choices/r_digits_hash/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=93 lines=0
   elem V 2:52:"v1" nodes=(2:55:"a" 2:57:"0") dc=2:59:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:62:"temp" raw=3:67:"125" tokens=<val(#405f400000000000)>
+  analysis 3:62:"temp" raw=3:67:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:71:"r1" nodes=(4:74:"a" 4:76:"0") words=<#409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:90:"op" raw=5:92:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_digits_times/deck.sp
@@ -8792,7 +9779,7 @@ file "scripts/hspice_kit/choices/r_expression_name/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=115 lines=0
   elem V 2:63:"v1" nodes=(2:66:"a" 2:68:"0") dc=2:70:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:73:"temp" raw=3:78:"125" tokens=<val(#405f400000000000)>
+  analysis 3:73:"temp" raw=3:78:"125" values=<#405f400000000000> sweeps=<>
   param 4:89:"k"=#3f70624dd2f1a9fc
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"1k*2"' '5:109:"k"'> key=- params=[]
   analysis 6:112:"op" raw=6:114:"" values=<> sweeps=<>
@@ -8804,7 +9791,7 @@ file "scripts/hspice_kit/choices/r_five_numbers/deck.sp"
   option 3:83:"list"=-
   elem V 4:88:"v1" nodes=(4:91:"a" 4:93:"0") dc=4:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000 #401c000000000000> key=- params=[]
-  command cmd=6:127:"temp" raw=6:132:"125" tokens=<val(#405f400000000000)>
+  analysis 6:127:"temp" raw=6:132:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:137:"op" raw=7:139:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_four_numbers/deck.sp
 file "scripts/hspice_kit/choices/r_four_numbers/deck.sp"
@@ -8814,14 +9801,14 @@ file "scripts/hspice_kit/choices/r_four_numbers/deck.sp"
   option 3:83:"list"=-
   elem V 4:88:"v1" nodes=(4:91:"a" 4:93:"0") dc=4:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:97:"r1" nodes=(5:100:"a" 5:102:"0") words=<'5:104:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=6:125:"temp" raw=6:130:"125" tokens=<val(#405f400000000000)>
+  analysis 6:125:"temp" raw=6:130:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:135:"op" raw=7:137:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_key_then_word/deck.sp
 file "scripts/hspice_kit/choices/r_key_then_word/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=104 lines=0
   elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  analysis 3:71:"temp" raw=3:76:"125" values=<#405f400000000000> sweeps=<>
   the next line has an error
   elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<> key=- params=[4:87:"tc1"='4:91:"0.004"']
   analysis 5:101:"op" raw=5:103:"" values=<> sweeps=<>
@@ -8831,7 +9818,7 @@ file "scripts/hspice_kit/choices/r_minus_name/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=112 lines=0
   elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  analysis 3:71:"temp" raw=3:76:"125" values=<#405f400000000000> sweeps=<>
   param 4:87:"k"=#3f50624dd2f1a9fc
   elem R 5:95:"r1" nodes=(5:98:"a" 5:100:"0") words=<#408f400000000000 '5:105:"-k"'> key=- params=[]
   analysis 6:109:"op" raw=6:111:"" values=<> sweeps=<>
@@ -8840,7 +9827,7 @@ file "scripts/hspice_kit/choices/r_minus_number/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=101 lines=0
   elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=2:68:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:71:"temp" raw=3:76:"125" tokens=<val(#405f400000000000)>
+  analysis 3:71:"temp" raw=3:76:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<#408f400000000000 #bf50624dd2f1a9fc> key=- params=[]
   analysis 5:98:"op" raw=5:100:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_minus_space/deck.sp
@@ -8848,7 +9835,7 @@ file "scripts/hspice_kit/choices/r_minus_space/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=99 lines=0
   elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:68:"temp" raw=3:73:"125" tokens=<val(#405f400000000000)>
+  analysis 3:68:"temp" raw=3:73:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<#408f400000000000 '4:87:"-"' #3f50624dd2f1a9fc> key=- params=[]
   analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_minus_tc/deck.sp
@@ -8858,7 +9845,7 @@ file "scripts/hspice_kit/choices/r_minus_tc/deck.sp"
   param 2:72:"k"=#408f480000000000
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:95:"k-1"' #3f70624dd2f1a9fc> key=- params=[]
-  command cmd=5:106:"temp" raw=5:111:"125" tokens=<val(#405f400000000000)>
+  analysis 5:106:"temp" raw=5:111:"125" values=<#405f400000000000> sweeps=<>
   analysis 6:116:"op" raw=6:118:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_model_amp/deck.sp
 file "scripts/hspice_kit/choices/r_model_amp/deck.sp"
@@ -8920,7 +9907,7 @@ file "scripts/hspice_kit/choices/r_model_numbers/deck.sp"
   option 3:102:"list"=-
   elem V 4:107:"v1" nodes=(4:110:"a" 4:112:"0") dc=4:114:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:116:"r1" nodes=(5:119:"a" 5:121:"0") words=<'5:123:"rmod"' #409f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000 #4000000000000000> key=- params=[]
-  command cmd=6:147:"temp" raw=6:152:"125" tokens=<val(#405f400000000000)>
+  analysis 6:147:"temp" raw=6:152:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:157:"op" raw=7:159:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_model_or_expression/deck.sp
 file "scripts/hspice_kit/choices/r_model_or_expression/deck.sp"
@@ -8930,7 +9917,7 @@ file "scripts/hspice_kit/choices/r_model_or_expression/deck.sp"
   model 3:110:"k-1" type=R params=[3:116:"rsh"=#4059000000000000]
   elem V 4:124:"v1" nodes=(4:127:"a" 4:129:"0") dc=4:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:133:"r1" nodes=(5:136:"a" 5:138:"0") words=<'5:140:"k-1"' #409f400000000000> key=- params=[]
-  command cmd=6:148:"temp" raw=6:153:"125" tokens=<val(#405f400000000000)>
+  analysis 6:148:"temp" raw=6:153:"125" values=<#405f400000000000> sweeps=<>
   analysis 7:158:"op" raw=7:160:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp
 file "scripts/hspice_kit/choices/r_model_or_expression_alone/deck.sp"
@@ -8970,7 +9957,7 @@ file "scripts/hspice_kit/choices/r_name_name/deck.sp"
   title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=129 lines=0
   elem V 2:69:"v1" nodes=(2:72:"a" 2:74:"0") dc=2:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:79:"temp" raw=3:84:"125" tokens=<val(#405f400000000000)>
+  analysis 3:79:"temp" raw=3:84:"125" values=<#405f400000000000> sweeps=<>
   param 4:95:"rval"=#409f400000000000
   param 4:103:"k"=#3f70624dd2f1a9fc
   elem R 5:111:"r1" nodes=(5:114:"a" 5:116:"0") words=<'5:118:"rval"' '5:123:"k"'> key=- params=[]
@@ -8988,7 +9975,7 @@ file "scripts/hspice_kit/choices/r_number_name/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=109 lines=0
   elem V 2:59:"v1" nodes=(2:62:"a" 2:64:"0") dc=2:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:69:"temp" raw=3:74:"125" tokens=<val(#405f400000000000)>
+  analysis 3:69:"temp" raw=3:74:"125" values=<#405f400000000000> sweeps=<>
   param 4:85:"k"=#3f70624dd2f1a9fc
   elem R 5:93:"r1" nodes=(5:96:"a" 5:98:"0") words=<#409f400000000000 '5:103:"k"'> key=- params=[]
   analysis 6:106:"op" raw=6:108:"" values=<> sweeps=<>
@@ -9004,7 +9991,7 @@ file "scripts/hspice_kit/choices/r_number_paren_tc/deck.sp"
   title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=115 lines=0
   elem V 2:75:"v1" nodes=(2:78:"a" 2:80:"0") dc=2:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:85:"temp" raw=3:90:"125" tokens=<val(#405f400000000000)>
+  analysis 3:85:"temp" raw=3:90:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:94:"r1" nodes=(4:97:"a" 4:99:"0") words=<'4:101:"2k(0.004)"'> key=- params=[]
   analysis 5:112:"op" raw=5:114:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_number_semicolon/deck.sp
@@ -9012,7 +9999,7 @@ file "scripts/hspice_kit/choices/r_number_semicolon/deck.sp"
   title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=111 lines=0
   elem V 2:72:"v1" nodes=(2:75:"a" 2:77:"0") dc=2:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:82:"temp" raw=3:87:"125" tokens=<val(#405f400000000000)>
+  analysis 3:82:"temp" raw=3:87:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:91:"r1" nodes=(4:94:"a" 4:96:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:108:"op" raw=5:110:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
@@ -9022,7 +10009,7 @@ file "scripts/hspice_kit/choices/r_number_third/deck.sp"
   option 2:72:"list"=-
   elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<#409f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
-  command cmd=5:110:"temp" raw=5:115:"125" tokens=<val(#405f400000000000)>
+  analysis 5:110:"temp" raw=5:115:"125" values=<#405f400000000000> sweeps=<>
   analysis 6:120:"op" raw=6:122:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_number_undefined/deck.sp
 file "scripts/hspice_kit/choices/r_number_undefined/deck.sp"
@@ -9075,7 +10062,7 @@ file "scripts/hspice_kit/choices/r_tc_expression/deck.sp"
   param 2:62:"k"=#3f60624dd2f1a9fc
   elem V 3:70:"v1" nodes=(3:73:"a" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000 '4:89:"k*2"'> key=- params=[]
-  command cmd=5:94:"temp" raw=5:99:"125" tokens=<val(#405f400000000000)>
+  analysis 5:94:"temp" raw=5:99:"125" values=<#405f400000000000> sweeps=<>
   analysis 6:104:"op" raw=6:106:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_tc_keyword/deck.sp
 file "scripts/hspice_kit/choices/r_tc_keyword/deck.sp"
@@ -9084,7 +10071,7 @@ file "scripts/hspice_kit/choices/r_tc_keyword/deck.sp"
   param 2:59:"rval"=#409f400000000000
   elem V 3:67:"v1" nodes=(3:70:"a" 3:72:"0") dc=3:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:76:"r1" nodes=(4:79:"a" 4:81:"0") words=<'4:83:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[4:99:"tc1"=#3f7cac083126e979]
-  command cmd=5:109:"temp" raw=5:114:"125" tokens=<val(#405f400000000000)>
+  analysis 5:109:"temp" raw=5:114:"125" values=<#405f400000000000> sweeps=<>
   analysis 6:119:"op" raw=6:121:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_third_number/deck.sp
 file "scripts/hspice_kit/choices/r_third_number/deck.sp"
@@ -9093,7 +10080,7 @@ file "scripts/hspice_kit/choices/r_third_number/deck.sp"
   param 2:69:"rval"=#409f400000000000
   elem V 3:77:"v1" nodes=(3:80:"a" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:86:"r1" nodes=(4:89:"a" 4:91:"0") words=<'4:93:"rval"' #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4008000000000000> key=- params=[]
-  command cmd=5:112:"temp" raw=5:117:"125" tokens=<val(#405f400000000000)>
+  analysis 5:112:"temp" raw=5:117:"125" values=<#405f400000000000> sweeps=<>
   analysis 6:122:"op" raw=6:124:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_two_points/deck.sp
 file "scripts/hspice_kit/choices/r_two_points/deck.sp"
@@ -9114,7 +10101,7 @@ file "scripts/hspice_kit/choices/r_unit_tc/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=100 lines=0
   elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:68:"temp" raw=3:73:"125" tokens=<val(#405f400000000000)>
+  analysis 3:68:"temp" raw=3:73:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:77:"r1" nodes=(4:80:"a" 4:82:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:97:"op" raw=5:99:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_unit_three/deck.sp
@@ -9122,7 +10109,7 @@ file "scripts/hspice_kit/choices/r_unit_three/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=123 lines=0
   elem V 2:73:"v1" nodes=(2:76:"a" 2:78:"0") dc=2:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:83:"temp" raw=3:88:"125" tokens=<val(#405f400000000000)>
+  analysis 3:83:"temp" raw=3:88:"125" values=<#405f400000000000> sweeps=<>
   elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"0") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1 #4000000000000000> key=- params=[]
   analysis 5:120:"op" raw=5:122:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/r_word_key_word/deck.sp
@@ -9130,7 +10117,7 @@ file "scripts/hspice_kit/choices/r_word_key_word/deck.sp"
   title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=131 lines=0
   elem V 2:83:"v1" nodes=(2:86:"a" 2:88:"0") dc=2:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:93:"temp" raw=3:98:"125" tokens=<val(#405f400000000000)>
+  analysis 3:93:"temp" raw=3:98:"125" values=<#405f400000000000> sweeps=<>
   the next line has an error
   elem R 4:102:"r1" nodes=(4:105:"a" 4:107:"0") words=<#408f400000000000> key=- params=[4:112:"tc1"='4:116:"0.004"']
   analysis 5:128:"op" raw=5:130:"" values=<> sweeps=<>
@@ -9277,7 +10264,7 @@ file "scripts/hspice_kit/choices/temp_digits/deck.sp"
   title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=99 lines=0
   elem V 2:59:"v1" nodes=(2:62:"a" 2:64:"0") dc=2:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  command cmd=3:69:"temp" raw=3:74:"125;" tokens=<val(#405f400000000000)>
+  analysis 3:69:"temp" raw=3:74:"125;" values=<#405f400000000000> sweeps=<>
   elem R 4:79:"r1" nodes=(4:82:"a" 4:84:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
@@ -11031,9 +12018,8 @@ file "scripts/hspice_kit/real_decks/rn_ac_one/deck.sp"
   elem V 2:38:"v1" nodes=(2:41:"a" 2:43:"0") dc=2:48:"0":#0000000000000000 ac=2:53:"1":#3ff0000000000000 phase=- func=- params=[]
   elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:65:"c1" nodes=(4:68:"b" 4:70:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:76:"ac" raw=5:79:"1k" tokens=<val(#408f400000000000)>
   command cmd=6:83:"print" raw=6:89:"ac vm(b)" tokens=<val('6:89:"ac"') val('6:92:"vm(b)"')>
-  diag unread_analysis warning pos=5:75 at=5:79+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:75 at=5:79+0 "the `.ac` line does not read here: its form is `.ac dec|oct|lin np start stop [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 file "scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -11083,18 +12069,16 @@ file "scripts/hspice_kit/real_decks/rn_dc_param/deck.sp"
   param 2:68:"k"=#3ff0000000000000
   elem V 3:72:"v1" nodes=(3:75:"a" 3:77:"0") dc=3:79:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:81:"r1" nodes=(4:84:"a" 4:86:"0") words=<'4:89:"k*1k"'> key=- params=[]
-  command cmd=5:96:"dc" raw=5:99:"param k 1 2 1" tokens=<val('5:99:"param"') val('5:105:"k"') val(#3ff0000000000000) val(#4000000000000000) val(#3ff0000000000000)>
   command cmd=6:114:"print" raw=6:120:"dc i(v1)" tokens=<val('6:120:"dc"') I(6:125:"v1")>
-  diag unread_analysis warning pos=5:95 at=5:111+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:95 at=5:111+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
 file "scripts/hspice_kit/real_decks/rn_dc_short/deck.sp"
   title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=95 lines=0
   elem V 2:49:"v1" nodes=(2:52:"a" 2:54:"0") dc=2:56:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:58:"r1" nodes=(3:61:"a" 3:63:"0") words=<#408f400000000000> key=- params=[]
-  command cmd=4:69:"dc" raw=4:72:"v1 0 1" tokens=<val('4:72:"v1"') val(#0000000000000000) val(#3ff0000000000000)>
   command cmd=5:80:"print" raw=5:86:"dc i(v1)" tokens=<val('5:86:"dc"') I(5:91:"v1")>
-  diag unread_analysis warning pos=4:68 at=4:72+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=4:68 at=4:72+0 "the `.dc` line does not read here: its form is `.dc name start stop step [name start stop step] or [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 file "scripts/hspice_kit/real_decks/rn_header_left/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -11179,9 +12163,8 @@ file "scripts/hspice_kit/real_decks/rn_tran_key/deck.sp"
   elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=- ac=- phase=- func=2:55:"pulse"{2:61:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:82:"r1" nodes=(3:85:"a" 3:87:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:92:"c1" nodes=(4:95:"b" 4:97:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:103:"tran" raw=5:108:"1n 10n method=gear" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a) kv(5:115:"method"='5:122:"gear"')>
+  analysis 5:103:"tran" raw=5:108:"1n 10n method=gear" values=<#3e112e0be826d695 #3e45798ee2308c3a> params=[5:115:"method"='5:122:"gear"'] sweeps=<>
   command cmd=6:128:"print" raw=6:134:"tran v(b)" tokens=<val('6:134:"tran"') V(6:141:"b")>
-  diag unread_analysis warning pos=5:102 at=5:115+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
 === scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
 file "scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp"
   title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -11198,9 +12181,8 @@ file "scripts/hspice_kit/real_decks/rn_tran_one/deck.sp"
   elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=- ac=- phase=- func=2:46:"pulse"{2:52:"0 1 1n 1n 1n 3n 10n"} params=[]
   elem R 3:73:"r1" nodes=(3:76:"a" 3:78:"b") words=<#408f400000000000> key=- params=[]
   elem C 4:83:"c1" nodes=(4:86:"b" 4:88:"0") words=<#3d719799812dea11> key=- params=[]
-  command cmd=5:94:"tran" raw=5:99:"10n" tokens=<val(#3e45798ee2308c3a)>
   command cmd=6:104:"print" raw=6:110:"tran v(b)" tokens=<val('6:110:"tran"') V(6:117:"b")>
-  diag unread_analysis warning pos=5:93 at=5:102+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. The line is kept as written, and what it runs is not known. (HSPICE P-2019.06 was not asked about it)"
+  diag unread_analysis error pos=5:93 at=5:102+0 "the `.tran` line does not read here: its form is `.tran step stop [step stop ...] [start=time] [uic] [sweep ...]`. HSPICE stops at it"
 === scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
 file "scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -12551,7 +13533,7 @@ file "tests/decks/liberate.sp"
   elem M 36:1935:"MM47_0" nodes=(36:1942:"net212" 36:1949:"D" 36:1951:"VSS" 36:1955:"VSS") extra=() model=36:1959:"nch_mac" pos=<> params=[36:1967:"l"=#3e601b2b29a4692b 36:1975:"nf"=#3ff0000000000000 36:1980:"w"=#3e88d48d35882223]
   elem V 61:2444:"VVDD" nodes=(61:2449:"VDD" 61:2453:"0") dc=61:2455:"0.8":#3fe999999999999a ac=- phase=- func=- params=[]
   elem V 62:2459:"VVSS" nodes=(62:2464:"VSS" 62:2468:"0") dc=62:2470:"0":#0000000000000000 ac=- phase=- func=- params=[]
-  command cmd=64:2474:"temp" raw=64:2479:"25" tokens=<val(#4039000000000000)>
+  analysis 64:2474:"temp" raw=64:2479:"25" values=<#4039000000000000> sweeps=<>
   param 69:2577:"CDN_t0"=#0000000000000000
   param 70:2605:"CDN_v0"=#3fe999999999999a
   param 71:2633:"CDN_t1"=#3d8949eca9b20079
@@ -12881,7 +13863,7 @@ file "tests/decks/values.sp"
   title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=36 start=1429 lines=0
   option 2:36:"tnom"=#403b000000000000
-  command cmd=3:45:"temp" raw=3:50:"85 125" tokens=<val(#4055400000000000) val(#405f400000000000)>
+  analysis 3:45:"temp" raw=3:50:"85 125" values=<#4055400000000000 #405f400000000000> sweeps=<>
   param 5:84:"n1"=#3ec4f8b588e368f1
   param 5:92:"n2"=#412e848000000000
   param 5:100:"n3"=#3f50624dd2f1a9fc

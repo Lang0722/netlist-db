@@ -1525,6 +1525,35 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_no_hertz/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_second/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_data_temp/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_dec/deck.sp
 errors = false
 parhier = global
@@ -1535,7 +1564,22 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_key/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/ac_keys/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_lin/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_lin_back/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1545,11 +1589,27 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/analyses/ac_none/deck.sp
+=== scripts/hspice_kit/analyses/ac_lin_zero_start/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_no_word/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 1>
+=== scripts/hspice_kit/analyses/ac_none/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/ac_nsteps/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_oct_uneven/deck.sp
 errors = false
 parhier = global
@@ -1571,10 +1631,10 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_step/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_sweep/deck.sp
 errors = false
 parhier = global
@@ -1582,14 +1642,55 @@ temper = 2.5e1
 k = 1e0
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_three/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_two_lines/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_uic/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_expression/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+n = 3e0
+k = 1e0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_rows/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_short_row/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 1e0
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_temp/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_temper/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 errors = false
@@ -1617,6 +1718,37 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_data_second/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_data_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_data_temp_first/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_data_temp_second/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_data_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+q = 1e0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_data_unknown/deck.sp
 errors = false
 parhier = global
@@ -1632,7 +1764,22 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_cross/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_fraction/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_negative/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1647,11 +1794,51 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_equals/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_in_body/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_in_instance/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_key_first/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_key_same/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_key_second/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_keys/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_keys_order/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_keys_other/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_last_a/deck.sp
 errors = false
 parhier = global
@@ -1687,10 +1874,26 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_back/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_fraction/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_lin_one/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+n = 3e0
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 errors = false
@@ -1698,21 +1901,27 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_list/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_local_param/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_missing_two/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_monte/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
+k = 1e0
 <exit code 0>
-=== scripts/hspice_kit/analyses/dc_monte/deck.sp
+=== scripts/hspice_kit/analyses/dc_monte_first/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1730,6 +1939,12 @@ parhier = global
 temper = 2.5e1
 k = 1e0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_key/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_monte_list/deck.sp
 errors = false
 parhier = global
@@ -1742,12 +1957,22 @@ parhier = global
 temper = 2.5e1
 k = 1e0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_name_quoted/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_none/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_oct/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/analyses/dc_oct/deck.sp
+=== scripts/hspice_kit/analyses/dc_oct_none/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1758,6 +1983,11 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_one_point/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1805,17 +2035,38 @@ parhier = global
 temper = 2.5e1
 w = 1e0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_path_unknown/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_poi/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/analyses/dc_poi_fewer/deck.sp
+=== scripts/hspice_kit/analyses/dc_poi_commas/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_poi_fewer/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_poi_more/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_poi_param/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+n = 2e0
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_poi_parens/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1826,17 +2077,44 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_resistor_value/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_same_twice/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_source/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_source_value/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 k = 1e0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_sweep_alone/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_sweep_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_sweep_data_temp/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_sweep_data_temp_first/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1847,7 +2125,22 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_temp_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_temp_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_temp_reverse/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1864,26 +2157,53 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_three/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_two/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_two_data/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_two_lines/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_two_monte/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_two_sweep/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_two_temp/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_type_after/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_type_name/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_undefined/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -1898,6 +2218,11 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_words_after/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_zero_step/deck.sp
 errors = false
 parhier = global
@@ -2082,6 +2407,19 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/monte_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+n = 2e0
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/monte_zero/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
 === scripts/hspice_kit/analyses/nodeset_body/deck.sp
 errors = false
 parhier = global
@@ -2122,6 +2460,16 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_guess/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/op_key/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/op_time/deck.sp
 errors = false
 parhier = global
@@ -2147,22 +2495,43 @@ errors = false
 parhier = global
 temper = 5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_expression/deck.sp
+errors = false
+parhier = global
+temper = 6e1
+t0 = 3e1
+<exit code 0>
 === scripts/hspice_kit/analyses/temp_if/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/analyses/temp_none/deck.sp
+=== scripts/hspice_kit/analyses/temp_in_body/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_key/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/temp_none/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_param/deck.sp
 errors = false
 parhier = global
 temper = 5e1
 t = 5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_parens_two/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_same_twice/deck.sp
 errors = false
 parhier = global
@@ -2183,7 +2552,36 @@ errors = false
 parhier = global
 temper = 7.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_commas/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_no_time/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_data_time_second/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -2205,6 +2603,21 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_five_inside/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_five_past/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_five_start/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_four_equal/deck.sp
 errors = false
 parhier = global
@@ -2215,11 +2628,26 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/analyses/tran_none/deck.sp
+=== scripts/hspice_kit/analyses/tran_in_body/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_key_after_start/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_key_second/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_none/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_pair_back/deck.sp
 errors = false
 parhier = global
@@ -2245,7 +2673,72 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_runlvl/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_runlvl_one/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_runlvl_pairs/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_seven/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_six_dec/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_first/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_key_first/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_start_large/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_middle/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_start_negative/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_start_uic/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_step_is_stop/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -2260,6 +2753,40 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_stop_negative/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_stop_step/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_sweep_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_sweep_data_temp_first/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_sweep_data_temper/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_sweep_monte/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
 === scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp
 errors = false
 parhier = global
@@ -2267,6 +2794,17 @@ temper = 2.5e1
 k = 1e0
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_sweep_source/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_sweep_temp/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_tempvec/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -2281,22 +2819,70 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_tstep/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_tstop_tstep/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_twice/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/tran_two_sweeps/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+k = 1e0
+q = 1e0
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_uic/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_uic_first/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_uic_last/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_uic_middle/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_uic_start/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_uic_value/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/analyses/tran_undefined/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_unknown_key/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/tran_word_after/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -3754,7 +4340,7 @@ temper = 2.5e1
 === scripts/hspice_kit/choices/temp_digits/deck.sp
 errors = false
 parhier = global
-temper = 2.5e1
+temper = 1.25e2
 <exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 errors = true
@@ -4458,10 +5044,10 @@ temper = 2.5e1
 b = 2e3
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_ac_one/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 errors = true
 parhier = global
@@ -4483,16 +5069,16 @@ parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 k = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 errors = true
 parhier = global
@@ -4550,10 +5136,10 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/real_decks/rn_tran_one/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
 errors = false
 parhier = global

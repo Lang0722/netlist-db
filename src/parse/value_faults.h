@@ -101,7 +101,6 @@ void for_each_value(S& scope, Record record, F f) {
     }
     case RecordKind::Command:
         for (auto& token : scope.commands[i].tokens) f(token.value);
-        for (auto& value : scope.commands[i].values) f(value);
         return;
     case RecordKind::Subckt: key_values(scope.subckts[i].params); return;
     case RecordKind::Global:

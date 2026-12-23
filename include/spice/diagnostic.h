@@ -19,7 +19,7 @@ enum class DiagnosticKind {
     Encrypted,          // a `.prot freelib` block, skipped
     UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
     ControlBlock,       // a `.control` block of ngspice, kept as text: HSPICE has none
-    UnreadAnalysis,     // a `.tran`, `.dc`, `.ac` or `.op` line kept as written
+    UnreadAnalysis,     // a `.tran`, `.dc`, `.ac`, `.op` or `.temp` line that does not read
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
     Semicolon,          // `;` comments, read as `$` comments: HSPICE has none
@@ -51,6 +51,8 @@ enum class DiagnosticKind {
     PwlOddValues,       // a PWL with an odd number of values: kept, HSPICE warns
     PwlRepeatDropped,   // a PWL repeat time not before its last time point
     // From the netlist build (netlist.h), not the parser
+    AnalysisInSubckt,   // a `.tran`, `.dc`, `.ac` or `.op` line in a `.subckt`: not kept
+    TempInSubckt,       // a `.temp` line in a `.subckt`: not kept
     StrayCond,          // `.elseif`, `.else` or `.endif` with no open `.if`
     AfterElse,          // `.elseif` or `.else` after the `.else` of its block
     MissingEndif,       // an `.if` block with no `.endif`

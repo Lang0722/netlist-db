@@ -329,18 +329,16 @@ struct Sweep {
     std::vector<KeyValue> params; // Monte: `firstrun=`. Optimize: `results=`, `model=`
 };
 
-// `.op`, `.dc`, `.ac` or `.tran`. A line that does not read as one is a Command,
-// with a warning.
+// `.op`, `.dc`, `.ac`, `.tran` or `.temp`
 struct Analysis {
-    enum class Kind : std::uint8_t { Op, Dc, Ac, Tran };
+    enum class Kind : std::uint8_t { Op, Dc, Ac, Tran, Temp };
     Kind kind = Kind::Op;
     Span name;                    // `tran`
     Span raw;                     // the text after the name, `+` lines included
-    // Tran: step and stop by turns, as written (four values can also be step, stop,
-    // start and the largest step). Op: the times, without the words that say what
-    // to print.
+    // Tran: the numbers by their places, step and stop by turns. Op: the times,
+    // without the words that say what to print. Temp: the temperatures.
     std::vector<Value> values;
-    std::vector<KeyValue> params; // Tran: `start=`, `runlvl=`, `tempvec=`
+    std::vector<KeyValue> params; // Tran: `start=`, `runlvl=`, `tempvec=` and others
     bool uic = false;             // Tran
     // The first one is the inner loop. Dc: its variables. Ac: its frequencies.
     // Then those after `sweep`.
@@ -363,7 +361,6 @@ struct Command {
     std::vector<Token> tokens; // best effort; empty when the text does not read as words
     Span raw;                  // the text after the name, `+` lines included; for
                                // `.variation`, the block up to `.end_variation`
-    std::vector<Value> values; // `.temp`: its temperatures (empty for another command)
 };
 
 // The lines of a `.prot` ... `.unprot` region whose text was not read

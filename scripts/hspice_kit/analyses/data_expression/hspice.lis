@@ -1,0 +1,41 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 15:25:59 2026
+  **error** (deck.sp:8) syntax error at or before "'n*2" 
+
+Syntax reference: 
+Syntax
+Inline command
+.DATA datanm pnam1 [pnam2 pnam3 ... pnamxxx]
++ pval1 [pval2 pval3 ... pvalxxx]
++ pval1' [pval2' pval3' ... pvalxxx']
+.ENDDATA
+External File command for concatenated data files
+.DATA datanm MER
++ FILE='filename1' pname1=colnum [pname2=colnum ...]
++ [FILE='filename2' pname1=colnum
++ [pname2=colnum ...] ... [OUT='fileout']
+.ENDDATA
+Column Laminated command (not available for HSPICE RF)
+.DATA datanm LAM
++ FILE='filename1' pname1=colnum
++ [pname2=colnum ...]
++ [FILE='filename2' pname1=colnum
++ pname2=colnum ...] ... [OUT='fileout']
+.ENDDATA
+Inline command with parameters
+.DATA datanm pnam1 [pnam2 pnam3 ... pnamxxx]  DATAFORM
++ pval1|param [pval2|param pval3|param ... pvalxxx|param]
++ pval1'|param [pval2'|param pval3'|param ... pvalxxx'|param]
+.ENDDATA
+
+
+
+               ***** job aborted

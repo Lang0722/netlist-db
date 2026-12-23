@@ -177,10 +177,10 @@ std::vector<string> parhier_alter_caveats(const Session& session) {
 
 std::vector<string> temp_alter_caveats(const Session& session) {
     std::vector<string> caveats;
-    for_each_alter(session, &Level::commands, [&](std::size_t k, const Item<Command>& command) {
-        if (command_of(command.text(command->name)) != "temp") return;
+    for_each_alter(session, &Level::analyses, [&](std::size_t k, const Item<Analysis>& line) {
+        if (line->kind != Analysis::Kind::Temp) return;
         caveats.push_back("the temperature is set again by " +
-                          alter_at(session, k, command.file, command->name.line) +
+                          alter_at(session, k, line.file, line->name.line) +
                           ": this is the first run's temperature");
     });
     return caveats;

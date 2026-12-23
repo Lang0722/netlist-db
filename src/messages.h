@@ -88,6 +88,9 @@ Diagnostic pwl_repeat_dropped(std::string_view repeat, std::string_view last);
 
 // The diagnostics of the netlist build.
 
+// AnalysisInSubckt, or TempInSubckt for the command `temp`
+Diagnostic analysis_in_subckt(std::string_view command);
+
 // `keyword`: `elseif`, `else` or `endif`
 Diagnostic stray_cond(std::string_view keyword);
 // `keyword`: `elseif` or `else`

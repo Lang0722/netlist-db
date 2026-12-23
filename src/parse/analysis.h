@@ -1,5 +1,5 @@
-// The analyses: `.op`, `.dc`, `.ac` and `.tran`, with their sweeps. The forms are
-// those of the HSPICE reference manual, Commands and Control Options.
+// The lines that say what to run: `.op`, `.dc`, `.ac` and `.tran` with their sweeps,
+// and `.temp`. Rules measured on HSPICE: golden/NOTES.md, "Analysis lines".
 #pragma once
 
 #include <string_view>
@@ -10,11 +10,11 @@
 
 namespace spice {
 
-// Whether `command` (`tran`) is one of the four
+// Whether `command` (`tran`) is one of the five
 bool is_analysis(std::string_view command);
 
 // The text after the name of the analysis `command`, up to the end of the statement:
-// `c` moves to the next one. Fails with a warning where the line does not read.
+// `c` moves to the next one
 bool read_analysis(Cursor& c, std::string_view command, Analysis& analysis, Failure& failure);
 
 } // namespace spice

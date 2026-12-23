@@ -110,13 +110,12 @@ const Item<Option>* tnom_of(const std::vector<const Item<Option>*>& options) {
 // `temper`: the first value of the first `.temp` line, else `tnom`. Else, or
 // when the `.temp` value fails, unchanged.
 void set_temper(ParamScope& scope, const Item<Option>* tnom,
-                const std::vector<const Item<Command>*>& commands) {
-    for (const Item<Command>* command : commands) {
-        if (command_of(command->text((*command)->name)) != "temp") continue;
-        const std::vector<Value>& values = (*command)->values;
-        if (values.empty()) return;
-        EvalResult value = scope.eval(value_ref(*command->file, values.front()));
-        Origin origin{Origin::Kind::Temp, command->file, (*command)->name, values.front().text()};
+                const std::vector<const Item<Analysis>*>& analyses) {
+    for (const Item<Analysis>* line : analyses) {
+        if ((*line)->kind != Analysis::Kind::Temp) continue;
+        const Value& first = (*line)->values.front();
+        const EvalResult value = scope.eval(value_ref(*line->file, first));
+        const Origin origin{Origin::Kind::Temp, line->file, (*line)->name, first.text()};
         if (value.ok) scope.define("temper", ValueRef::of_number(value.value), origin);
         return;
     }
@@ -139,11 +138,10 @@ TopLevel top_level(const Netlist& netlist) {
 
     const std::vector<const Level*>& active = top.active.branches;
     auto options = in_order(level, active, &Level::options, &BlockPlace::options);
-    auto commands = in_order(level, active, &Level::commands, &BlockPlace::commands);
     scope.set_parhier(parhier_of(options));
     const Item<Option>* tnom = tnom_of(options);
     if (tnom != nullptr) top.tnom = (*tnom)->value.as_number();
-    set_temper(scope, tnom, commands);
+    set_temper(scope, tnom, in_order(level, active, &Level::analyses, &BlockPlace::analyses));
     return top;
 }
 

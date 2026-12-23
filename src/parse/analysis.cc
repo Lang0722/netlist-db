@@ -55,29 +55,41 @@ bool read_keyed(Cursor& c, string_view key, Reader read) {
     });
 }
 
+// The `key=value` words whose key is one of `keys`; no keys: any key
+void read_params(Cursor& c, std::initializer_list<string_view> keys,
+                 std::vector<KeyValue>& params) {
+    for (;;) {
+        Cursor at = c;
+        KeyValue kv;
+        if (!read_key_value_word(at, kv)) return;
+        if (keys.size() > 0 && !is_one_of(text_at(at, kv.key), keys)) return;
+        params.push_back(kv);
+        c = at;
+    }
+}
+
+// The values of the `key=value` words with a key of `keys`. HSPICE takes them by their
+// places, whatever the key: `stop=2 step=0.5 start=1` is `2 0.5 1` (deck `dc_keys_order`).
+std::vector<Value> read_keyed_numbers(Cursor& c, std::initializer_list<string_view> keys) {
+    std::vector<KeyValue> params;
+    read_params(c, keys, params);
+    std::vector<Value> numbers;
+    for (const KeyValue& kv : params) numbers.push_back(kv.value);
+    return numbers;
+}
+
 // ---------------------------------------------------------------- sweeps
 
-// `start stop step` in this order, each with or without its key. With the keys,
-// in any order: `stop=1 start=0 step=0.1`.
+// `start stop step`: all three with a key, or none
 bool read_steps(Cursor& c, std::vector<Value>& values) {
-    constexpr string_view kKeys[] = {"start", "stop", "step"};
-    constexpr std::size_t kCount = std::size(kKeys);
+    constexpr std::size_t kCount = 3;
     Cursor at = c;
-    std::vector<Value> found(kCount);
-    for (std::size_t word = 0; word < kCount; ++word) {
-        std::size_t place = word;
-        KeyValue kv;
-        if (read_key_value_word(at, kv)) {
-            const string_view key = text_at(at, kv.key);
-            place = 0;
-            while (place < kCount && !equals_ignore_case(key, kKeys[place])) ++place;
-            if (place == kCount) return false;
-        } else if (!read_value_word(at, kv.value)) {
-            return false;
-        }
-        if (found[place].is_set()) return false;
-        found[place] = kv.value;
+    std::vector<Value> found = read_keyed_numbers(at, {"start", "stop", "step"});
+    if (found.empty()) {
+        Value value;
+        while (found.size() < kCount && read_value_word(at, value)) found.push_back(value);
     }
+    if (found.size() != kCount) return false;
     values = std::move(found);
     c = at;
     return true;
@@ -144,18 +156,6 @@ bool read_data_sweep(Cursor& c, Sweep& sweep) {
     return true;
 }
 
-// The `key=value` words after `monte=` or `optimize=` whose key is one of `keys`
-void read_params(Cursor& c, std::initializer_list<string_view> keys,
-                 std::vector<KeyValue>& params) {
-    for (;;) {
-        Cursor at = c;
-        KeyValue kv;
-        if (!read_key_value_word(at, kv) || !is_one_of(text_at(at, kv.key), keys)) return;
-        params.push_back(kv);
-        c = at;
-    }
-}
-
 // A parameter, a source or `temp`, with its values
 bool read_variable(Cursor& c, Sweep& sweep) {
     Cursor at = c;
@@ -180,7 +180,7 @@ bool read_sweep(Cursor& c, Sweep& sweep) {
     } else if (read_keyed(c, "monte", [&](Cursor& at) { return read_value(at, count); })) {
         s.kind = Sweep::Kind::Monte;
         s.values.push_back(count);
-        read_params(c, {"firstrun"}, s.params);
+        read_params(c, {}, s.params); // HSPICE ignores one that it does not know
     } else if (read_keyed(c, "optimize", [&](Cursor& at) { return read_name(at, s.name); })) {
         s.kind = Sweep::Kind::Optimize;
         read_params(c, {"results", "model"}, s.params);
@@ -191,20 +191,18 @@ bool read_sweep(Cursor& c, Sweep& sweep) {
     return true;
 }
 
-// The outer loops. Each is after `sweep`, which a second variable of `.dc` and
+// The one outer loop. It is after `sweep`, which a second variable of `.dc` and
 // `optimize=` do not need.
-void read_outer_sweeps(Cursor& c, Analysis& analysis) {
-    for (;;) {
-        Cursor at = c;
-        const bool after_keyword = read_keyword(at, "sweep");
-        Sweep sweep;
-        if (!read_sweep(at, sweep)) return;
-        const bool needs_keyword = analysis.kind != Analysis::Kind::Dc &&
-                                   sweep.kind != Sweep::Kind::Optimize;
-        if (needs_keyword && !after_keyword) return;
-        analysis.sweeps.push_back(std::move(sweep));
-        c = at;
-    }
+void read_outer_sweep(Cursor& c, Analysis& analysis) {
+    Cursor at = c;
+    const bool after_keyword = read_keyword(at, "sweep");
+    Sweep sweep;
+    if (!read_sweep(at, sweep)) return;
+    const bool needs_keyword =
+        analysis.kind != Analysis::Kind::Dc && sweep.kind != Sweep::Kind::Optimize;
+    if (needs_keyword && !after_keyword) return;
+    analysis.sweeps.push_back(std::move(sweep));
+    c = at;
 }
 
 // -------------------------------------------------------------- analyses
@@ -236,7 +234,7 @@ bool read_dc(Cursor& c, Analysis& dc) {
     Sweep first;
     if (!read_sweep(c, first)) return false;
     dc.sweeps.push_back(std::move(first));
-    read_outer_sweeps(c, dc);
+    read_outer_sweep(c, dc);
     return true;
 }
 
@@ -250,53 +248,69 @@ bool read_ac(Cursor& c, Analysis& ac) {
     if (!has_points) return false;
     c = at;
     ac.sweeps.push_back(std::move(frequencies));
-    read_outer_sweeps(c, ac);
+    read_outer_sweep(c, ac);
     return true;
 }
 
-// `step stop [step stop ...]` or `step= stop=`, and between them `start=`, `uic`
-// and options; or `data=`
+// A number of a `.tran` line, which is no `uic`, no `sweep` and no `key=`
+bool read_tran_number(Cursor& c, Value& number) {
+    Cursor at = c;
+    KeyValue kv;
+    if (read_keyword(at, "uic") || read_keyword(at, "sweep") || read_key_value_word(at, kv)) {
+        return false;
+    }
+    return read_value_word(c, number);
+}
+
+// `step stop [step stop ...]`, all with a key or none; then other keys, `uic` and the
+// sweep, in this order. Or `data=`, and the sweep.
 bool read_tran(Cursor& c, Analysis& tran) {
     Sweep data;
     if (read_data_sweep(c, data)) {
         tran.sweeps.push_back(std::move(data));
-        read_outer_sweeps(c, tran);
+        read_outer_sweep(c, tran);
         return true;
     }
-    Value step;
-    Value stop;
-    for (;;) {
-        Cursor at = c;
-        KeyValue kv;
+    tran.values = read_keyed_numbers(c, {"step", "stop"});
+    if (tran.values.empty()) {
+        Value number;
+        while (read_tran_number(c, number)) tran.values.push_back(number);
+    }
+    tran.uic = read_keyword(c, "uic");
+    KeyValue kv;
+    while (!tran.uic && read_key_value_word(c, kv)) {
+        tran.params.push_back(kv);
+        tran.uic = read_keyword(c, "uic");
+    }
+    read_outer_sweep(c, tran);
+    return tran.values.size() >= 2;
+}
+
+// `t1 t2 ...`, with or without a `=` before them
+bool read_temp(Cursor& c, Analysis& temp) {
+    auto read_temperature = [&](Cursor& at) {
         Value value;
-        if (read_keyword(at, "sweep")) break;
-        if (read_keyword(at, "uic")) {
-            tran.uic = true;
-        } else if (read_key_value_word(at, kv)) {
-            const string_view key = text_at(at, kv.key);
-            if (equals_ignore_case(key, "step")) step = kv.value;
-            else if (equals_ignore_case(key, "stop")) stop = kv.value;
-            else if (is_one_of(key, {"start", "runlvl", "tempvec"})) tran.params.push_back(kv);
-            else break;
-        } else if (read_value_word(at, value)) {
-            tran.values.push_back(value);
-        } else {
-            break;
-        }
+        // HSPICE stops at a group here: `(50 75)` (deck `temp_parens_two`)
+        if (!read_value(at, value)) return false;
+        const bool has_group = text_at(at, value.text()).find('(') != string_view::npos;
+        if (has_group && !value.quoted()) return false;
+        temp.values.push_back(value);
+        return true;
+    };
+    if (!read_equal(c, read_temperature)) {
+        Cursor at = c;
+        if (!read_list_sep(at) || !read_temperature(at)) return false;
         c = at;
     }
-    if (step.is_set() || stop.is_set()) {
-        if (!step.is_set() || !stop.is_set() || !tran.values.empty()) return false;
-        tran.values = {step, stop};
-    }
-    read_outer_sweeps(c, tran);
-    const std::size_t count = tran.values.size();
-    return count == 3 || (count >= 2 && count % 2 == 0);
+    for (Cursor at = c; read_list_sep(at) && read_temperature(at);) c = at;
+    return true;
 }
 
 } // namespace
 
-bool is_analysis(string_view command) { return is_one_of(command, {"op", "dc", "ac", "tran"}); }
+bool is_analysis(string_view command) {
+    return is_one_of(command, {"op", "dc", "ac", "tran", "temp"});
+}
 
 bool read_analysis(Cursor& c, string_view command, Analysis& analysis, Failure& failure) {
     Cursor at = c;
@@ -310,11 +324,14 @@ bool read_analysis(Cursor& c, string_view command, Analysis& analysis, Failure& 
     } else if (command == "ac") {
         analysis.kind = Analysis::Kind::Ac;
         complete = read_ac(at, analysis);
+    } else if (command == "temp") {
+        analysis.kind = Analysis::Kind::Temp;
+        complete = read_temp(at, analysis);
     } else {
         analysis.kind = Analysis::Kind::Tran;
         complete = read_tran(at, analysis);
     }
-    read_trailing_delims(at); // optional: `(sweep k 1 3 1)`
+    if (complete) read_trailing_delims(at); // optional: `(sweep k 1 3 1)`
     Cursor next;
     const bool ends = statement_ends(at, next);
     if (!ends || !complete) {

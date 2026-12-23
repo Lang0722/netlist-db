@@ -45,12 +45,12 @@ StepKind step_kind(const TraceStep& step) {
 }
 
 // The `.temp` lines of the first run
-std::vector<const Item<Command>*> temp_lines(const Level& top) {
-    std::vector<const Item<Command>*> lines;
-    auto add = [&](const Item<Command>& command, bool) {
-        if (command_of(command.text(command->name)) == "temp") lines.push_back(&command);
+std::vector<const Item<Analysis>*> temp_lines(const Level& top) {
+    std::vector<const Item<Analysis>*> lines;
+    auto add = [&](const Item<Analysis>& line, bool) {
+        if (line->kind == Analysis::Kind::Temp) lines.push_back(&line);
     };
-    for_each_written(top, &Level::commands, &BlockPlace::commands, add);
+    for_each_written(top, &Level::analyses, &BlockPlace::analyses, add);
     return lines;
 }
 
@@ -308,7 +308,7 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
     case Origin::Kind::Temp:
     case Origin::Kind::Tnom:
     case Origin::Kind::Engine: {
-        const std::vector<const Item<Command>*> temps = temp_lines(session_.netlist().top);
+        const std::vector<const Item<Analysis>*> temps = temp_lines(session_.netlist().top);
         if (!temps.empty() && (temps.size() > 1 || (*temps.front())->values.size() > 1)) {
             caveats.push_back("the deck sets more than one temperature (`.temp` at " +
                               loc_text(session_, temps.front()->file,

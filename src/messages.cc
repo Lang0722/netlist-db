@@ -26,13 +26,13 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::UnreadBlock:
-    case DiagnosticKind::UnreadAnalysis:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
     case DiagnosticKind::BracesOutput:
     case DiagnosticKind::ParamNoValue:
     case DiagnosticKind::PwlOddValues:
     case DiagnosticKind::PwlRepeatDropped:
+    case DiagnosticKind::TempInSubckt:
         return Severity::Warning;
     default:
         return Severity::SyntaxError;
@@ -80,6 +80,8 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::FuncNoArgs: return "func_no_args";
     case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
     case DiagnosticKind::PwlRepeatDropped: return "pwl_repeat_dropped";
+    case DiagnosticKind::AnalysisInSubckt: return "analysis_in_subckt";
+    case DiagnosticKind::TempInSubckt: return "temp_in_subckt";
     case DiagnosticKind::StrayCond: return "stray_cond";
     case DiagnosticKind::AfterElse: return "after_else";
     case DiagnosticKind::MissingEndif: return "missing_endif";
@@ -232,14 +234,15 @@ Diagnostic unread_analysis(string_view command) {
     if (command == "tran") {
         form = "tran step stop [step stop ...] [start=time] [uic] [sweep ...]";
     } else if (command == "dc") {
-        form = "dc name start stop step [name start stop step] [sweep ...]";
+        form = "dc name start stop step [name start stop step] or [sweep ...]";
     } else if (command == "ac") {
         form = "ac dec|oct|lin np start stop [sweep ...]";
+    } else if (command == "temp") {
+        form = "temp t1 [t2 ...]";
     }
     return make(DiagnosticKind::UnreadAnalysis,
                 join({"the `.", command, "` line does not read here: its form is `.", form,
-                      "`. The line is kept as written, and what it runs is not known. (HSPICE "
-                      "P-2019.06 was not asked about it)"}));
+                      "`. HSPICE stops at it"}));
 }
 
 Diagnostic unread_block_no_end(string_view command, string_view closing) {
@@ -381,6 +384,13 @@ Diagnostic pwl_repeat_dropped(string_view repeat, string_view last) {
                       " s) is not before its last time point `", last,
                       "`, so HSPICE drops the repeat, with a warning (`delay greater than "
                       "piece-wise`). `R` is kept as written"}));
+}
+
+Diagnostic analysis_in_subckt(string_view command) {
+    const bool temp = command == "temp";
+    return make(temp ? DiagnosticKind::TempInSubckt : DiagnosticKind::AnalysisInSubckt,
+                join({"a `.", command, "` line in a `.subckt`: HSPICE ",
+                      temp ? "ignores it, with a warning" : "stops at it"}));
 }
 
 Diagnostic stray_cond(string_view keyword) {

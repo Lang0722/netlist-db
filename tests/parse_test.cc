@@ -201,39 +201,6 @@ TEST(SourceFunction, PwlFileHasNoArguments) {
     EXPECT_EQ(p.text(v.func_text()), "");
 }
 
-// golden/NOTES.md: `.temp 50,75`, `.temp 50$room`, ... (decks `t_*`)
-TEST(TempValues, AreReadByTheParser) {
-    auto values = [](const std::string& line) {
-        Parsed p = parse(line + "\n");
-        std::vector<std::string> out;
-        for (const Value& v : p.root().commands.at(0).values) {
-            std::string text(p.text(v.text()));
-            out.push_back(v.is_number() ? "n:" + text : v.quoted() ? "q:" + text : "e:" + text);
-        }
-        return out;
-    };
-    using Words = std::vector<std::string>;
-    EXPECT_EQ(values(".temp 85 125"), (Words{"n:85", "n:125"}));
-    EXPECT_EQ(values(".temp = '2*10' 30"), (Words{"q:2*10", "n:30"}));
-    EXPECT_EQ(values(".temp=25"), (Words{"n:25"}));
-    EXPECT_EQ(values(".temp 50,75"), (Words{"n:50", "n:75"}));
-    EXPECT_EQ(values(".temp 50, 75"), (Words{"n:50", "n:75"}));
-    EXPECT_EQ(values(".temp 50,"), (Words{"n:50"}));
-    EXPECT_EQ(values(".temp 50$room"), (Words{"n:50"}));
-    EXPECT_EQ(values(".temp 50 $room"), (Words{"n:50"}));
-    EXPECT_EQ(values(".temp t$1 2"), (Words{"e:t$1", "n:2"}));
-    EXPECT_EQ(values(".temp \"50\""), (Words{"q:50"}));
-    EXPECT_EQ(values(".temp 25\n+ 50"), (Words{"n:25", "n:50"}));
-    EXPECT_EQ(values(".temp"), Words{});
-    // `.te` and `.temperature` are `.temp`
-    EXPECT_EQ(values(".temperature 30"), (Words{"n:30"}));
-}
-
-TEST(TempValues, OtherCommandsHaveNone) {
-    Parsed p = parse(".noise v(a) v1 50\n");
-    EXPECT_TRUE(p.root().commands.at(0).values.empty());
-}
-
 TEST(ValueFault, OfAText) {
     EXPECT_EQ(value_fault("2*w", true), Fault::None);
     EXPECT_EQ(value_fault("a $ b", true), Fault::DollarInQuotes);
@@ -330,7 +297,7 @@ TEST(ValueFault, BracesAreOneValue) {
              {".nodeset v(a)={vdd}", {"{vdd}"}},
              {".tran 1n {t}", {"{t}"}},
              {".dc v1 0 '{vdd}' 0.1", {"{vdd}"}},
-             {".temp {t}", {"{t}", "{t}"}}, // (a token, and a temperature)
+             {".temp {t}", {"{t}"}},
          }) {
         SCOPED_TRACE(test.line);
         Parsed p = parse(std::string(test.line) + "\n");

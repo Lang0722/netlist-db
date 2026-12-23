@@ -9,7 +9,8 @@ the values for a case, and golden/tools/lis2json.py reads them from the listing 
 a kit deck. This script runs `spice_elab --list` on each deck and compares these
 with the circuit. For a deck that HSPICE rejects, the netlist or the circuit must
 have an error, and for one that it runs, neither may have one. The voltage of an
-`.ic` must be that of its node in the operating point, where HSPICE holds it.
+`.ic` must be that of its node in the operating point, where HSPICE holds it, and the
+temperatures must be those of the operating point.
 
     python3 tests/golden.py            # every deck
     python3 tests/golden.py NAME...    # these decks, with their differences in full
@@ -71,14 +72,12 @@ KNOWN_BY_REASON = {
     "Known differences)": "func_nested_global",
     # ---- to correct
     "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
-    "a line of an analysis that does not read is a warning here": """
-        ac_none ac_step ac_three dc_list dc_missing_two dc_none dc_poi_fewer dc_poi_more
-        dc_resistor_value dc_type_after rn_ac_one rn_dc_param rn_dc_short rn_tran_key rn_tran_one
-        temp_none tran_none""",
-    "the numbers of an analysis are not checked": """
-        ac_points_zero ac_start_zero dc_data_unknown dc_dec_zero dc_lin_zero dc_three
-        dc_zero_step op_word tran_four_equal tran_four_start tran_pair_back tran_start_large
-        tran_step_large tran_step_zero tran_sweep_no_word tran_uic_first""",
+    "the numbers of an analysis and the rows of a `.data` block are not checked": """
+        ac_points_zero ac_start_zero data_no_rows data_short_row data_twice dc_data_unknown
+        dc_dec_zero dc_lin_zero dc_oct_none dc_one_point_zero dc_undefined dc_zero_step monte_zero
+        op_word rn_tran_key tran_four_equal tran_four_start tran_pair_back tran_runlvl
+        tran_runlvl_one tran_start_is_stop tran_start_large tran_step_large tran_step_zero
+        tran_stop_negative tran_stop_step tran_sweep_no_word tran_undefined tran_word_after""",
     "a card name with `&` or `!`: these are operators of a condition too, and the parser rejects a "
     "condition with no quotes before the cards are known": "r_model_amp r_model_bang",
     "an F or an H line in a body can name a V source of a caller, and a K line an inductor by "
@@ -134,9 +133,10 @@ def listing_of(folder):
 
 
 def temperatures(listing):
-    """The temperature of the first operating point, and the one of `.option tnom`."""
+    """The temperature of the first operating point, and the one of `.option tnom`; None for
+    a listing with no operating point."""
     found = re.search(r"operating point information tnom= *(\S+) temp= *(\S+)", listing)
-    return (float(found.group(2)), float(found.group(1))) if found else (25.0, 25.0)
+    return (float(found.group(2)), float(found.group(1))) if found else None
 
 
 def resistance(fields, temperature, nominal):
@@ -198,16 +198,19 @@ def plain(name):
     return re.sub(r"\\([^A-Za-z0-9\s])", r"\1", name).lower()
 
 
-def circuit(result, temperature, nominal):
+def circuit(result):
     """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
-    one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines, and
-    {K line: its two inductors}."""
+    one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines,
+    {K line: its two inductors}, and the two temperatures."""
+    rows = [line.split("\t") for line in
+            result.stdout.decode("utf-8", errors="replace").splitlines()]
+    given = {row[0]: float(row[1]) for row in rows if row[0].endswith("temperature")}
+    temperature, nominal = given["temperature"], given["nominal temperature"]
     resistors = {}
     held = {}
     coupled = {}
     totals = dict.fromkeys(KINDS.values(), 0)
-    for line in result.stdout.decode("utf-8", errors="replace").splitlines():
-        fields = line.split("\t")
+    for fields in rows:
         if fields[0] == "ic":
             held[plain(fields[1])] = float(fields[2])
         if len(fields) < 6 or fields[0] not in KINDS:
@@ -223,7 +226,7 @@ def circuit(result, temperature, nominal):
     counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
     totals["nodes"] = int(counts.group(1))
     totals["subckt_instances"] = int(counts.group(2)) - 1
-    return resistors, totals, held, coupled
+    return resistors, totals, held, coupled, (temperature, nominal)
 
 
 def differences(folder):
@@ -240,7 +243,10 @@ def differences(folder):
         return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
     found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
     listing = listing_of(folder)
-    resistors, totals, held, coupled = circuit(result, *temperatures(listing))
+    resistors, totals, held, coupled, ours_at = circuit(result)
+    printed_at = temperatures(listing)
+    if printed_at is not None and printed_at != ours_at:
+        found.append(f"temp and tnom: HSPICE {printed_at}, here {ours_at}")
     printed = dict(expected["totals"], resistors=None)
     printed.update(statistics(listing))
     skipped = {name.lower() for name in expected["extra"].get("skip_value_check", [])}

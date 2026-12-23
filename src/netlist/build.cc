@@ -14,6 +14,7 @@
 #include "parse/body.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice {
 
@@ -163,7 +164,7 @@ class Builder {
                 break;
             case RecordKind::Model: level.models.push_back({&file, &scope.models[i]}); break;
             case RecordKind::Option: level.options.push_back({&file, &scope.options[i]}); break;
-            case RecordKind::Analysis: level.analyses.push_back({&file, &scope.analyses[i]}); break;
+            case RecordKind::Analysis: analysis({&file, &scope.analyses[i]}, depth, level); break;
             case RecordKind::Command: command({&file, &scope.commands[i]}, level); break;
             case RecordKind::Global: level.globals.push_back({&file, &scope.globals[i]}); break;
             case RecordKind::Connect: level.connects.push_back({&file, &scope.connects[i]}); break;
@@ -193,6 +194,18 @@ class Builder {
         }
         report_before(at, to, kEndOfText);
         return nullptr;
+    }
+
+    // Only the top level has analyses (decks `tran_in_body` and `temp_in_body` of
+    // scripts/hspice_kit/analyses)
+    void analysis(const Item<Analysis>& line, std::size_t depth, Level& level) {
+        if (depth == 0) {
+            level.analyses.push_back(line);
+            return;
+        }
+        const std::string command = command_of(line.text(line->name));
+        report(*line.file, messages::analysis_in_subckt(command),
+               Pos{line->name.start, line->name.line});
     }
 
     void command(const Item<Command>& command, Level& level) {

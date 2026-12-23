@@ -1279,7 +1279,7 @@ file "245.sp"
 file "246.sp"
   global 1:8:"vdd"
   global 1:12:"vss"
-  command cmd=2:17:"temp" raw=2:22:"25" tokens=<val(#4039000000000000)>
+  analysis 2:17:"temp" raw=2:22:"25" values=<#4039000000000000> sweeps=<>
   analysis 3:26:"tran" raw=3:31:"1p 10n SWEEP data=d1" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<data 3:49:"d1" values=<>>
   analysis 4:53:"op" raw=4:55:"" values=<> sweeps=<>
   option 5:65:"post"=#4000000000000000
@@ -1357,7 +1357,7 @@ file "258.sp"
 === 259.sp
 file "259.sp"
   cond if 1:5:"0" pos=1:0
-  command cmd=2:9:"temp" raw=2:14:"75" tokens=<val(#4052c00000000000)>
+  analysis 2:9:"temp" raw=2:14:"75" values=<#4052c00000000000> sweeps=<>
   cond endif pos=3:17
 === 260.sp
 file "260.sp"
@@ -1495,7 +1495,7 @@ file "281.sp"
 === 282.sp
 file "282.sp"
   cond if 1:5:"1" pos=1:0
-  command cmd=2:9:"temp" raw=2:14:"75" tokens=<val(#4052c00000000000)>
+  analysis 2:9:"temp" raw=2:14:"75" values=<#4052c00000000000> sweeps=<>
   cond endif pos=3:17
 === 283.sp
 file "283.sp"
@@ -2629,7 +2629,7 @@ file "511.sp"
 === 512.sp
 file "512.sp"
   option 1:8:"tnom"=#4049000000000000
-  command cmd=2:17:"temp" raw=2:22:"75" tokens=<val(#4052c00000000000)>
+  analysis 2:17:"temp" raw=2:22:"75" values=<#4052c00000000000> sweeps=<>
 === 513.sp
 file "513.sp"
   option 1:8:"wl"=-
@@ -3443,7 +3443,7 @@ file "673.sp"
 === 674.sp
 file "674.sp"
   param 1:7:"t"=#4052c00000000000
-  command cmd=2:13:"temp" raw=2:18:"t" tokens=<val('2:18:"t"')>
+  analysis 2:13:"temp" raw=2:18:"t" values=<'2:18:"t"'> sweeps=<>
 === 675.sp
 file "675.sp"
   param 1:7:"top"=#3ff0000000000000
@@ -4020,7 +4020,7 @@ file "763.sp"
 === 764.sp
 file "764.sp"
   subckt 1:8:"s" ports=(1:10:"d" 1:12:"g") params=[] text=1:0+29
-    command cmd=2:15:"temp" raw=2:20:"75" tokens=<val(#4052c00000000000)>
+    analysis 2:15:"temp" raw=2:20:"75" values=<#4052c00000000000> sweeps=<>
   ends
   elem X 4:29:"X1" nodes=(4:32:"d" 4:34:"g") subckt=4:36:"s" params=[]
 === 765.sp
@@ -4273,63 +4273,63 @@ file "808.sp"
   diag syntax_error error pos=2:21 at=2:22+0 "Syntax error"
 === 809.sp
 file "809.sp"
-  command cmd=1:1:"te" raw=1:4:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"te" raw=1:4:"75" values=<#4052c00000000000> sweeps=<>
 === 810.sp
 file "810.sp"
-  command cmd=1:1:"temp" raw=1:6:"'50'" tokens=<val('1:7:"50"')>
+  analysis 1:1:"temp" raw=1:6:"'50'" values=<'1:7:"50"'> sweeps=<>
 === 811.sp
 file "811.sp"
-  command cmd=1:1:"temp" raw=1:6:"'50+25'" tokens=<val('1:7:"50+25"')>
+  analysis 1:1:"temp" raw=1:6:"'50+25'" values=<'1:7:"50+25"'> sweeps=<>
 === 812.sp
 file "812.sp"
-  diag syntax_error error pos=1:0 at=- "Syntax error"
+  diag unread_analysis error pos=1:0 at=1:6+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === 813.sp
 file "813.sp"
-  diag syntax_error error pos=1:0 at=- "Syntax error"
+  diag unread_analysis error pos=1:0 at=1:6+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === 814.sp
 file "814.sp"
-  command cmd=1:1:"temp" raw=1:6:"25" tokens=<val(#4039000000000000)>
+  analysis 1:1:"temp" raw=1:6:"25" values=<#4039000000000000> sweeps=<>
 === 815.sp
 file "815.sp"
-  diag syntax_error error pos=1:0 at=- "Syntax error"
+  diag unread_analysis error pos=1:0 at=1:10+0 "the `.temp` line does not read here: its form is `.temp t1 [t2 ...]`. HSPICE stops at it"
 === 816.sp
 file "816.sp"
-  command cmd=1:1:"temp" raw=1:6:"50" tokens=<val(#4049000000000000)>
-  command cmd=2:10:"temp" raw=2:15:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temp" raw=1:6:"50" values=<#4049000000000000> sweeps=<>
+  analysis 2:10:"temp" raw=2:15:"75" values=<#4052c00000000000> sweeps=<>
 === 817.sp
 file "817.sp"
-  command cmd=1:1:"temp" raw=1:6:"50 $ (a comment)" tokens=<val(#4049000000000000)>
+  analysis 1:1:"temp" raw=1:6:"50 $ (a comment)" values=<#4049000000000000> sweeps=<>
 === 818.sp
 file "818.sp"
-  command cmd=1:1:"temp" raw=1:6:"50 $room" tokens=<val(#4049000000000000)>
+  analysis 1:1:"temp" raw=1:6:"50 $room" values=<#4049000000000000> sweeps=<>
 === 819.sp
 file "819.sp"
-  command cmd=1:1:"temp" raw=1:6:"50$room" tokens=<val(#4049000000000000)>
+  analysis 1:1:"temp" raw=1:6:"50$room" values=<#4049000000000000> sweeps=<>
 === 820.sp
 file "820.sp"
-  command cmd=1:1:"temp" raw=1:6:"50," tokens=<>
+  analysis 1:1:"temp" raw=1:6:"50," values=<#4049000000000000> sweeps=<>
 === 821.sp
 file "821.sp"
-  command cmd=1:1:"temp" raw=1:6:"50, 75" tokens=<>
+  analysis 1:1:"temp" raw=1:6:"50, 75" values=<#4049000000000000 #4052c00000000000> sweeps=<>
 === 822.sp
 file "822.sp"
-  command cmd=1:1:"temp" raw=1:6:"50,75" tokens=<>
+  analysis 1:1:"temp" raw=1:6:"50,75" values=<#4049000000000000 #4052c00000000000> sweeps=<>
 === 823.sp
 file "823.sp"
-  command cmd=1:1:"temp" raw=1:6:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temp" raw=1:6:"75" values=<#4052c00000000000> sweeps=<>
   param 2:16:"t"='2:19:"temper"'
   cond if 3:32:"t>50" pos=3:27
 === 824.sp
 file "824.sp"
-  command cmd=1:1:"temp" raw=1:6:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temp" raw=1:6:"75" values=<#4052c00000000000> sweeps=<>
   param 2:16:"t"='2:19:"temper*1"'
   cond if 3:34:"t" pos=3:29
 === 825.sp
 file "825.sp"
-  command cmd=1:1:"temp" raw=1:6:"75 100" tokens=<val(#4052c00000000000) val(#4059000000000000)>
+  analysis 1:1:"temp" raw=1:6:"75 100" values=<#4052c00000000000 #4059000000000000> sweeps=<>
 === 826.sp
 file "826.sp"
-  command cmd=1:1:"temp" raw=1:6:"85" tokens=<val(#4055400000000000)>
+  analysis 1:1:"temp" raw=1:6:"85" values=<#4055400000000000> sweeps=<>
   subckt 2:17:"tcell" ports=(2:23:"a" 2:25:"b") params=[] text=2:9+61
     elem M 3:27:"M1" nodes=(3:30:"a" 3:32:"b" 3:34:"0" 3:36:"0") extra=() model=3:38:"nch" pos=<> params=[3:42:"w"='3:45:"temper*1e-8"' 3:58:"l"=#3e6ad7f29abcaf48]
   ends
@@ -4341,19 +4341,19 @@ file "826.sp"
   elem X 10:140:"X3" nodes=(10:143:"a" 10:145:"b") subckt=10:147:"tblk" params=[10:152:"temper"=#4069000000000000]
 === 827.sp
 file "827.sp"
-  command cmd=1:1:"temp" raw=1:6:"kept" tokens=<val('1:6:"kept"')>
+  analysis 1:1:"temp" raw=1:6:"kept" values=<'1:6:"kept"'> sweeps=<>
 === 828.sp
 file "828.sp"
-  command cmd=1:1:"temp" raw=1:5:"=75" tokens=<>
+  analysis 1:1:"temp" raw=1:5:"=75" values=<#4052c00000000000> sweeps=<>
 === 829.sp
 file "829.sp"
-  command cmd=1:1:"temper" raw=1:8:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temper" raw=1:8:"75" values=<#4052c00000000000> sweeps=<>
 === 830.sp
 file "830.sp"
-  command cmd=1:1:"temperature" raw=1:13:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temperature" raw=1:13:"75" values=<#4052c00000000000> sweeps=<>
 === 831.sp
 file "831.sp"
-  command cmd=1:1:"temperatures" raw=1:14:"75" tokens=<val(#4052c00000000000)>
+  analysis 1:1:"temperatures" raw=1:14:"75" values=<#4052c00000000000> sweeps=<>
 === 832.sp
 file "832.sp"
   command cmd=1:1:"tempx" raw=1:7:"75" tokens=<val(#4052c00000000000)>
@@ -4368,7 +4368,7 @@ file "834.sp"
   analysis 2:14:"op" raw=2:16:"" values=<> sweeps=<>
   analysis 3:18:"dc" raw=3:21:"v1 0 1 0.1" values=<> sweeps=<step 3:21:"v1" values=<#0000000000000000 #3ff0000000000000 #3fb999999999999a>>
   analysis 4:33:"ac" raw=4:36:"dec 10 1 1g" values=<> sweeps=<dec - values=<#4024000000000000 #3ff0000000000000 #41cdcd6500000000>>
-  command cmd=5:49:"temp" raw=5:54:"50" tokens=<val(#4049000000000000)>
+  analysis 5:49:"temp" raw=5:54:"50" values=<#4049000000000000> sweeps=<>
   command cmd=6:58:"print" raw=6:64:"tran v(a) i(r1)" tokens=<val('6:64:"tran"') V(6:71:"a") I(6:76:"r1")>
   command cmd=7:81:"probe" raw=7:87:"tran v(a)" tokens=<val('7:87:"tran"') V(7:94:"a")>
   command cmd=8:98:"meas" raw=8:103:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" tokens=<val('8:103:"tran"') val('8:108:"t1"') val('8:111:"trig"') V(8:118:"a") kv(8:121:"val"=#3fe0000000000000) kv(8:129:"rise"=#3ff0000000000000) val('8:136:"targ"') V(8:143:"b") kv(8:146:"val"=#3fe0000000000000) kv(8:154:"rise"=#3ff0000000000000)>

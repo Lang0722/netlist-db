@@ -39,10 +39,4 @@ bool read_node_voltages(Cursor& c, std::vector<NodeVoltage>& out);
 // the next statement.
 bool read_connect(Cursor& c, Connect& connect, Failure& failure);
 
-// The values of a `.temp` line, `c` after `.temp`: `75`, `=75`, `'50+25'`,
-// a name. A space or a comma ends a value (`50,75` is two), and a `$` right
-// after a number starts a comment (`50$room`). Never fails: what does not
-// read ends the list.
-void read_temp_values(Cursor c, std::vector<Value>& values);
-
 } // namespace spice

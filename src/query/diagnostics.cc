@@ -168,6 +168,7 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     case DiagnosticKind::Io: return "Its statements are missing";
     case DiagnosticKind::NoLibSection: return "This `.lib` call loads nothing";
     case DiagnosticKind::StrayEnds:
+    case DiagnosticKind::AnalysisInSubckt:
     case DiagnosticKind::StrayCond:
     case DiagnosticKind::AfterElse: return "It was ignored";
     case DiagnosticKind::MissingEnds: return "The definition takes the rest of the file";
