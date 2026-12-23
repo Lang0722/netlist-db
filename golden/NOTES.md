@@ -850,9 +850,11 @@ corner decks too.
 
 ## Known differences
 
-HSPICE rejects each deck below, and the loader gives no Error for it
-(Task 13a). Each line gives the reason. The test
-`rejected_decks_have_errors` takes the case names of this section.
+HSPICE rejects each deck below, and the loader of the queries gives no Error
+for it (Task 13a). Each line gives the reason. The test
+`Rejects.RejectedDecksHaveErrors` takes the case names of this section. The
+circuit computes every value, and has an error for each deck that HSPICE
+rejects, also for these (`tests/golden.py`).
 
 - `m_expr_zero`: an `m` expression with the value 0 or less. In general the
   value depends on the instance path, so a load check must evaluate it on

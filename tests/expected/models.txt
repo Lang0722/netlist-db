@@ -97,7 +97,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/dup_subckt/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dotted_name_collision/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -297,7 +297,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_dup_nested/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_empty_kinds/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -375,7 +375,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/inc_twice/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice/sub.inc
 path	model name	L	W	NF	model
 <exit code 0>
@@ -387,7 +387,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/inc_twice_params/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice_params/params.inc
 path	model name	L	W	NF	model
 <exit code 0>
@@ -441,7 +441,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/lib_twice/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/lib_twice/m.lib
 path	model name	L	W	NF	model
 <exit code 0>

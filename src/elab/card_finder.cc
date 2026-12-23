@@ -19,6 +19,15 @@ bool line_uses(RecordKind kind, ModelType type) {
 
 } // namespace
 
+bool inductor_level_wrong(const Item<Model>& card) {
+    const KeyValue* level = nullptr;
+    for (const KeyValue& kv : card->params) {
+        if (equals_ignore_case(card.text(kv.key), "level")) level = &kv;
+    }
+    if (level == nullptr) return true;
+    return level->value.is_number() && level->value.as_number() != 3;
+}
+
 const CardFinder::Cards& CardFinder::cards_of(const Level& level) {
     auto known = by_level_.find(&level);
     if (known != by_level_.end()) return known->second;

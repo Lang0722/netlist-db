@@ -23,7 +23,7 @@ class Elaborator : public CellWalk {
   public:
     // Fills `circuit` as the walk runs, once: from `run` to `finish`.
     Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
-    void finish();
+    void finish(const Netlist& netlist);
 
   protected:
     void enter() override;

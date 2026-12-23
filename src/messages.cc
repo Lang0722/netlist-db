@@ -13,9 +13,10 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::CircularInclude:
     case DiagnosticKind::FuncNoArgs:
     case DiagnosticKind::DuplicatePort:
+    case DiagnosticKind::DuplicateSubckt:
+    case DiagnosticKind::DuplicateModel:
         return Severity::Error;
     case DiagnosticKind::Unknown:
-    case DiagnosticKind::DuplicateSubckt:
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::UnreadBlock:
@@ -73,6 +74,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::MissingEndif: return "missing_endif";
     case DiagnosticKind::DuplicatePort: return "duplicate_port";
     case DiagnosticKind::DuplicateSubckt: return "duplicate_subckt";
+    case DiagnosticKind::DuplicateModel: return "duplicate_model";
     case DiagnosticKind::IncludeLimit: return "include_limit";
     case DiagnosticKind::CircularInclude: return "include_cycle";
     }
@@ -376,10 +378,18 @@ Diagnostic duplicate_port(string_view port, string_view subckt) {
                       "` is written twice: HSPICE rejects the definition"}));
 }
 
-Diagnostic duplicate_subckt(string_view name, std::uint32_t line, string_view file) {
-    return make(DiagnosticKind::DuplicateSubckt,
-                join({"Duplicate definition of subckt `", name, "`: the first is at line ",
-                      std::to_string(line), file.empty() ? "" : " of ", file}));
+Diagnostic duplicate_definition(DiagnosticKind kind, string_view name, std::uint32_t line,
+                                string_view file) {
+    std::string message = join({"Duplicate definition of ",
+                                kind == DiagnosticKind::DuplicateModel ? "model" : "subckt", " `",
+                                name, "`: "});
+    if (line == 0) {
+        message += "its file is read twice";
+    } else {
+        message += join({"the first is at line ", std::to_string(line),
+                         file.empty() ? "" : " of ", file});
+    }
+    return make(kind, std::move(message));
 }
 
 Diagnostic include_chain_too_long(std::size_t limit) {

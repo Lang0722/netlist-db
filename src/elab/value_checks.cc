@@ -2,6 +2,7 @@
 // reads them.
 #include "elab/value_checks.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <unordered_map>
 #include <unordered_set>
@@ -35,17 +36,6 @@ bool reads_name(string_view text, string_view name) {
     Expr tree;
     EvalError error;
     return parse_expr(text, tree, error) && reads_name(tree, ascii_lower(name));
-}
-
-// An `l` card: HSPICE takes its last `level`, and an inductor needs level 3.
-// A level that is an expression is not checked.
-bool inductor_level_wrong(const Item<Model>& card) {
-    const KeyValue* level = nullptr;
-    for (const KeyValue& kv : card->params) {
-        if (equals_ignore_case(card.text(kv.key), "level")) level = &kv;
-    }
-    if (level == nullptr) return true;
-    return level->value.is_number() && level->value.as_number() != 3;
 }
 
 // The value of an R, C or L line, not a TC or another key
@@ -140,6 +130,17 @@ void ValueChecks::passed(const ElementLine& line, const ParamScope& child,
 
 std::vector<UndefinedTopParam> undefined_top_params(const Netlist& netlist,
                                                     const TopLevel& top) {
+    const std::vector<const Item<KeyValue>*> params =
+        in_order(netlist.top, top.active.branches, &Level::params, &BlockPlace::params);
+    // Most netlists have none, so the names are gathered only when one fails.
+    const auto fails = [&](const Item<KeyValue>* param) {
+        if (!(*param)->value.is_expr()) return false;
+        const EvalResult result = top.scope.get(param->text((*param)->key));
+        return !result.ok && result.error.kind == EvalError::Kind::Undefined;
+    };
+    std::vector<UndefinedTopParam> out;
+    if (std::none_of(params.begin(), params.end(), fails)) return out;
+
     std::unordered_set<string> in_later_runs;
     for (const Level& run : netlist.alters) {
         for (const Item<KeyValue>& param : run.params) {
@@ -147,22 +148,15 @@ std::vector<UndefinedTopParam> undefined_top_params(const Netlist& netlist,
         }
     }
     // The last definition of each name wins (golden `dup_param`)
-    const std::vector<const Item<KeyValue>*> params =
-        in_order(netlist.top, top.active.branches, &Level::params, &BlockPlace::params);
     std::unordered_map<string, const Item<KeyValue>*> last;
     for (const Item<KeyValue>* param : params) {
         last[ascii_lower(param->text((*param)->key))] = param;
     }
-    std::vector<UndefinedTopParam> out;
     for (const Item<KeyValue>* param : params) {
         string_view key = param->text((*param)->key);
-        const Value& value = (*param)->value;
-        auto at = last.find(ascii_lower(key));
-        if (at == last.end() || at->second != param || !value.is_expr()) continue;
-        EvalResult result = top.scope.get(key);
-        if (result.ok || result.error.kind != EvalError::Kind::Undefined) continue;
-        const string& name = result.error.name;
-        string_view text = value_ref(*param->file, value).expr;
+        if (last.at(ascii_lower(key)) != param || !fails(param)) continue;
+        const string name = top.scope.get(key).error.name;
+        string_view text = value_ref(*param->file, (*param)->value).expr;
         if (in_later_runs.count(ascii_lower(name)) != 0 || !reads_name(text, name)) continue;
         UndefinedTopParam found;
         found.param = param;

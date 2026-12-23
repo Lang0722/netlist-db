@@ -335,7 +335,7 @@ V	v1	1 0	-	dc=1e0	m=1e0
 R	x1.r1	1 0	-	2e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dotted_name_collision/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
@@ -1098,7 +1098,7 @@ V	v1	1 0	-	dc=1e0	m=1e0
 R	x1.xc.rc	1 0	-	3e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_empty_kinds/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	t1 0	-	1e3	m=1e0	
@@ -1363,7 +1363,7 @@ V	v2	2 0	-	dc=1e0	m=1e0
 R	x1.rc	1 0	-	1e3	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice/sub.inc
 kind	path	nodes	model	values	m	parameters
 errors	0
@@ -1390,7 +1390,7 @@ V	v2	2 0	-	dc=1e0	m=1e0
 model	rmod#0	r	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice_params/params.inc
 kind	path	nodes	model	values	m	parameters
 errors	0
@@ -1422,18 +1422,20 @@ R	r1	2 0	-	1e3	m=1e0
 L	L1	1 2	lmod#0	1e-9	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 model	lmod#0	l	 level=3e0 level=1e0
-errors	0
+error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_nolevel/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	2 0	-	1e3	m=1e0	
 L	L1	1 2	lmod#0	1e-9	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 model	lmod#0	l	
-errors	0
+error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_value/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	2 0	-	1e3	m=1e0	
@@ -1540,7 +1542,7 @@ R	x1.rc	1 0	-	1e3	m=1e0
 model	rmod#0	r	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/lib_twice/m.lib
 kind	path	nodes	model	values	m	parameters
 errors	0
@@ -2108,9 +2110,10 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_blank_args/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	3e3	m=1e0	
@@ -2197,7 +2200,8 @@ R	x1.r1	1 0	-	-	m=1e0
 R	x2.xl.r3	2 0	-	-	m=1e0	
 error: x1.r1: value: undefined parameter `b`
 error: x2.xl.r3: value: undefined parameter `c`
-errors	2
+error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	3
 warnings	0
 <exit code 1>
 === golden/cases/pe_scope_local/deck.sp
@@ -5460,6 +5464,8 @@ warnings	0
 <exit code 0>
 === tests/decks/values.sp
 kind	path	nodes	model	values	m	parameters
-errors	0
+error: the top-level `.param` `e3` reads `nowhere`, which no top-level `.param` defines: HSPICE rejects the deck
+error: the top-level `.param` `t2` reads `tnom`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>

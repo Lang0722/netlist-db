@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "elab/value_checks.h"
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
@@ -203,7 +204,7 @@ void Elaborator::leave() {
     cards_.pop_back();
 }
 
-void Elaborator::finish() {
+void Elaborator::finish(const Netlist& netlist) {
     const std::vector<Count> copies = this->copies({root()});
     for (std::size_t id = 0; id < copies.size(); ++id) {
         Cell& cell = circuit_.cells[id];
@@ -221,6 +222,11 @@ void Elaborator::finish() {
         }
     }
     circuit_.far_reads = far_reads();
+    for (const UndefinedTopParam& found : undefined_top_params(netlist, top())) {
+        circuit_error("", "the top-level `.param` " + quoted(found.problem.value) + " reads " +
+                              quoted(found.problem.name) +
+                              ", which no top-level `.param` defines: HSPICE rejects the deck");
+    }
 }
 
 // Counts a line to read. At the limit it stops the walk, with an error.
@@ -561,6 +567,10 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     LineCard found = finder_.line_card(path(), line.kind(), name);
     switch (found.status) {
     case LineCard::Status::Found:
+        if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
+            error(line, "the `level` of the model " + quoted(name) +
+                            " is not 3, which HSPICE needs for an inductor");
+        }
         return card_id(line, *found.card, found.level);
     case LineCard::Status::NoCard:
         error(line, "no model " + quoted(name));
@@ -616,7 +626,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
     if (!elaborator.run(options.subckt)) return false;
-    elaborator.finish();
+    elaborator.finish(netlist);
     return true;
 }
 

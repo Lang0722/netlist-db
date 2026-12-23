@@ -110,6 +110,42 @@ TEST(Netlist, ReplacedDefinitionsAreKept) {
     EXPECT_TRUE(top.subckts[1].replaced.empty());
     ASSERT_EQ(b->netlist.diagnostics.size(), 2u);
     EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.kind, DiagnosticKind::DuplicateSubckt);
+    EXPECT_TRUE(b->netlist.has_errors);
+}
+
+// golden `inc_twice_params`: HSPICE rejects a second card of a name at its
+// level. An `.if` branch is not the level around it.
+TEST(Netlist, ASecondModelOfANameIsAnError) {
+    auto b = build(".model m nmos\n"
+                   ".model n nmos\n"
+                   ".MODEL M pmos\n"
+                   ".subckt s a\n.model m nmos\n.model k r\n.model k r\n.ends\n"
+                   ".if (1)\n.model n nmos\n.else\n.model n pmos\n.endif\n");
+    std::vector<std::string> found;
+    for (const NetlistDiagnostic& nd : b->netlist.diagnostics) {
+        EXPECT_EQ(nd.diagnostic.kind, DiagnosticKind::DuplicateModel);
+        found.push_back(std::to_string(nd.diagnostic.pos.line) + ": " + nd.diagnostic.message);
+    }
+    EXPECT_EQ(found, (std::vector<std::string>{
+                         "8: Duplicate definition of model `k`: the first is at line 7",
+                         "4: Duplicate definition of model `M`: the first is at line 2"}));
+    EXPECT_TRUE(b->netlist.has_errors);
+    EXPECT_EQ(b->netlist.top.models.size(), 3u);
+}
+
+// HSPICE reads a file again at each `.include` of it (golden `inc_twice`,
+// `inc_twice_params`).
+TEST(Netlist, TheDefinitionsOfAFileThatIsReadTwice) {
+    TempFolder folder;
+    folder.write("a.inc", "* a\n.model m nmos\n.subckt s a\nR1 a 0 1\n.ends\n");
+    test_kit::Built b(folder.write("deck.sp", "* t\n.inc 'a.inc'\n.inc 'a.inc'\n").string());
+    std::vector<std::string> found;
+    for (const NetlistDiagnostic& nd : b.netlist.diagnostics) {
+        found.push_back(nd.diagnostic.message);
+    }
+    EXPECT_EQ(found, (std::vector<std::string>{
+                         "Duplicate definition of subckt `s`: its file is read twice",
+                         "Duplicate definition of model `m`: its file is read twice"}));
 }
 
 // golden `alter`: each run after the first is the statements of its block

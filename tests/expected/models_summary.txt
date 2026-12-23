@@ -129,7 +129,7 @@ total	0
 === golden/cases/dup_subckt/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dotted_name_collision/deck.sp
 model	MOSFETs	share
 total	0
@@ -373,7 +373,7 @@ total	0
 === golden/cases/hier_dup_nested/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_empty_kinds/deck.sp
 model	MOSFETs	share
 total	0
@@ -473,7 +473,7 @@ model	MOSFETs	share
 === golden/cases/inc_twice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice/sub.inc
 model	MOSFETs	share
 cell:total	0
@@ -488,7 +488,7 @@ model	MOSFETs	share
 === golden/cases/inc_twice_params/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice_params/params.inc
 model	MOSFETs	share
 <exit code 0>
@@ -556,7 +556,7 @@ model	MOSFETs	share
 === golden/cases/lib_twice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/lib_twice/m.lib
 model	MOSFETs	share
 <exit code 0>

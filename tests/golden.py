@@ -4,8 +4,9 @@
 Each case of golden/cases has a deck and `expected.json`, which holds what
 HSPICE P-2019.06 printed for it: the value of each resistor by its path,
 and how many resistors, capacitors, MOSFETs and subckt instances the
-circuit has. This script runs `spice_elab --list` on each deck that HSPICE
-accepted and compares these with the circuit.
+circuit has. This script runs `spice_elab --list` on each deck and compares
+these with the circuit. For a deck that HSPICE rejected, the circuit must have
+an error.
 
     python3 tests/golden.py            # every case
     python3 tests/golden.py NAME...    # these cases, with their differences in full
@@ -44,9 +45,9 @@ KNOWN = {
 }
 
 
-def circuit(deck):
-    """What `spice_elab --list` gives for `deck`: {resistor path: value / m}, and the totals."""
-    result = subprocess.run([TOOL, "--list", deck], capture_output=True, timeout=120)
+def circuit(result):
+    """The circuit in the output of `spice_elab --list`: {resistor path: value / m}, and the
+    totals."""
     resistors = {}
     totals = {"resistors": 0, "capacitors": 0, "mosfets": 0}
     kinds = {"R": "resistors", "C": "capacitors", "M": "mosfets"}
@@ -68,12 +69,15 @@ def circuit(deck):
 
 
 def differences(case):
-    """The differences between HSPICE and the circuit for `case`; None when HSPICE rejected it."""
+    """The differences between HSPICE and the circuit for `case`, and whether HSPICE rejects it."""
     with open(os.path.join(CASES, case, "expected.json"), encoding="utf-8") as file:
         expected = json.load(file)
+    deck = os.path.join(CASES, case, "deck.sp")
+    result = subprocess.run([TOOL, "--list", deck], capture_output=True, timeout=120)
     if "rejected" in expected["extra"]:
-        return None
-    resistors, totals = circuit(os.path.join(CASES, case, "deck.sp"))
+        has_error = b"error: " in result.stdout + result.stderr
+        return [] if has_error else ["HSPICE rejects the deck, and the circuit has no error"], True
+    resistors, totals = circuit(result)
     skipped = {name.lower() for name in expected["extra"].get("skip_value_check", [])}
     found = []
     for resistor in expected["resistors"]:
@@ -88,7 +92,7 @@ def differences(case):
     for what, count in expected["totals"].items():
         if count is not None and totals.get(what) != count:
             found.append(f"{what}: HSPICE {count}, here {totals.get(what)}")
-    return found
+    return found, False
 
 
 def main():
@@ -97,21 +101,21 @@ def main():
     same = rejected = known = 0
     different = []
     for case in cases:
-        found = differences(case)
-        if found is None:
-            rejected += 1
-        elif case in KNOWN and not names:
+        found, is_rejected = differences(case)
+        if case in KNOWN and not names:
             known += 1
         elif found:
             different.append((case, found))
+        elif is_rejected:
+            rejected += 1
         else:
             same += 1
     for case, found in different:
         print(f"--- {case}")
         for line in found if names else found[:4]:
             print("    " + line)
-    print(f"golden: {same} cases as HSPICE, {len(different)} different, {known} known "
-          f"differences, {rejected} that HSPICE rejected (not compared)")
+    print(f"golden: {same} cases as HSPICE, {rejected} rejected as by HSPICE, "
+          f"{len(different)} different, {known} known differences")
     return 1 if different else 0
 
 

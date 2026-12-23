@@ -863,6 +863,29 @@ TEST(Elaborate, ValuesThatOnlyASimulationKnows) {
 
 // Instances that differ only in what a function of time or an expression reads
 // are different cells.
+// HSPICE needs level 3 in the card of an inductor: the last `level` counts
+// (golden `ind_model_nolevel`, `ind_level_twice`).
+TEST(Elaborate, TheModelOfAnInductorHasLevel3) {
+    auto b = build(".model none l l=1n\n.model last l level=3 level=1\n"
+                   ".model good l level=1 level=3\n"
+                   "L1 a 0 none\nL2 a 0 last\nL3 a 0 good\n");
+    EXPECT_TRUE(b->has_problem("L1", "`level`"));
+    EXPECT_TRUE(b->has_problem("L2", "`level`"));
+    EXPECT_EQ(b->circuit.errors, 2u);
+}
+
+// HSPICE evaluates each top-level `.param`, also one that no line reads
+// (golden `param_undef_unused`). One of a subckt it does not.
+TEST(Elaborate, ATopLevelParameterThatReadsAnUndefinedOne) {
+    auto b = build(".param a='2*nowhere' b='a+1' c=1\n"
+                   ".subckt s x\n.param d='nowhere'\nR1 x 0 1\n.ends\n"
+                   "X1 n s\n");
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_TRUE(b->has_problem("", "`a`"));
+    EXPECT_TRUE(b->has_problem("", "`nowhere`"));
+    EXPECT_EQ(b->circuit.errors, 1u);
+}
+
 TEST(Elaborate, ACellKeepsWhatItsTextsRead) {
     auto b = build(".option parhier=local\n"
                    ".subckt drive a hi=1\nV1 a 0 pulse(0 hi)\n.ends\n"

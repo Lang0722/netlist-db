@@ -176,10 +176,10 @@ c = 3e0
 d = 7e0
 <exit code 0>
 === golden/cases/dup_subckt/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dotted_name_collision/deck.sp
 errors = false
 parhier = global
@@ -491,10 +491,10 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/hier_dup_nested/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_empty_kinds/deck.sp
 errors = false
 parhier = global
@@ -608,11 +608,11 @@ temper = 2.5e1
 pi = 1e3
 <exit code 0>
 === golden/cases/inc_twice/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 pi = 1e3
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice/sub.inc
 errors = false
 parhier = global
@@ -632,11 +632,11 @@ temper = 2.5e1
 pi = 1e3
 <exit code 0>
 === golden/cases/inc_twice_params/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 pi = 1e3
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice_params/params.inc
 errors = false
 parhier = global
@@ -732,11 +732,11 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/lib_twice/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 pl = 1e3
-<exit code 0>
+<exit code 1>
 === golden/cases/lib_twice/m.lib
 errors = false
 parhier = global

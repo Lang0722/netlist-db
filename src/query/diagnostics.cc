@@ -3,7 +3,6 @@
 #include "query/diagnostics.h"
 
 #include <set>
-#include <unordered_map>
 #include <utility>
 
 #include "dspf/format/scanner.h"
@@ -69,7 +68,6 @@ class Gather {
     void connects();
     void duplicates();
     void multipliers();
-    void duplicate_models();
     void unresolved();
     // The M lines with more than 7 nodes, sorted with the parse errors
     void mosfet_nodes();
@@ -176,11 +174,7 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
 void Gather::netlist() {
     for (const NetlistDiagnostic& nd : session_.netlist().diagnostics) {
         const Diagnostic& d = nd.diagnostic;
-        // A later definition replaces the earlier one, and HSPICE rejects the
-        // deck (golden `dup_subckt`)
-        const DiagLevel level = d.is_warning() && d.kind != DiagnosticKind::DuplicateSubckt
-                                    ? DiagLevel::Warning
-                                    : DiagLevel::Error;
+        const DiagLevel level = d.is_warning() ? DiagLevel::Warning : DiagLevel::Error;
         if (d.kind == DiagnosticKind::LoneCr || d.kind == DiagnosticKind::Encoding) {
             // About a whole file: at the line it names
             const std::uint32_t line =
@@ -193,9 +187,11 @@ void Gather::netlist() {
         if (d.kind == DiagnosticKind::Io) message = "cannot read the included file: " + message;
         const char* then = skipped_text(nd);
         if (then != nullptr) message += string(". ") + then;
-        if (d.kind == DiagnosticKind::DuplicateSubckt) {
-            message += ". HSPICE rejects this deck (golden `dup_subckt`, `hier_dup_nested`). "
-                       "Queries use the last definition";
+        if (d.kind == DiagnosticKind::DuplicateSubckt || d.kind == DiagnosticKind::DuplicateModel) {
+            message += ". HSPICE rejects this deck (golden ";
+            message += d.kind == DiagnosticKind::DuplicateModel ? "`inc_twice_params`"
+                                                                : "`dup_subckt`, `hier_dup_nested`";
+            message += "). Queries use the last definition";
         }
         if (d.kind == DiagnosticKind::ParamNoValue) message += ". Only this item was skipped";
         if (d.kind == DiagnosticKind::Unknown) {
@@ -596,33 +592,6 @@ void Gather::duplicates() {
     for_each_cell(check);
 }
 
-// Two `.model` cards with one name at one level: HSPICE rejects the deck
-// (golden `inc_twice_params`, NOTES "duplicated model definition"); the
-// engine takes the later card
-void Gather::duplicate_models() {
-    auto check = [&](const SubcktDef*, const Level& level) {
-        std::unordered_map<string, const Item<Model>*> first;
-        for (const Item<Model>& model : level.models) {
-            const auto [it, added] = first.emplace(ascii_lower(model.text(model->name)), &model);
-            if (added) continue;
-            const Item<Model>& earlier = *it->second;
-            string message = "duplicated model definition " + ticked(model.text(model->name));
-            if (earlier.file == model.file && earlier.record == model.record) {
-                message += " (its file is read twice: HSPICE reads a file again at each "
-                           "`.include` or `.lib` call)";
-            } else {
-                message += " (the first is at line " + to_string(earlier->name.line);
-                if (earlier.file != model.file) message += " of " + earlier.file->path;
-                message += ")";
-            }
-            add(DiagLevel::Error, "duplicate_model",
-                message + ": HSPICE rejects this deck. Queries use the last definition", model.file,
-                model->name.line);
-        }
-    };
-    for_each_cell(check);
-}
-
 // The element and `X` lines with `m` <= 0 (query/multiplier.h)
 void Gather::multipliers() {
     auto check = [&](const SubcktDef* def, const Level& level) {
@@ -702,13 +671,17 @@ void Gather::unresolved() {
     }
 }
 
+// Whether the netlist has all of the statement, though HSPICE rejects it
+bool is_kept(DiagnosticKind kind) {
+    return kind == DiagnosticKind::FuncNoArgs || kind == DiagnosticKind::DuplicatePort ||
+           kind == DiagnosticKind::DuplicateSubckt || kind == DiagnosticKind::DuplicateModel;
+}
+
 // Whether a definition can be missing: a statement skipped, a file not read
 // or a `.prot` region, which is not parsed
 bool names_may_be_missing(const Session& session) {
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
-        const DiagnosticKind kind = nd.diagnostic.kind;
-        // A `.param` function with no arguments is kept
-        if (!nd.diagnostic.is_warning() && kind != DiagnosticKind::FuncNoArgs) return true;
+        if (!nd.diagnostic.is_warning() && !is_kept(nd.diagnostic.kind)) return true;
     }
     return session.has_protected();
 }
@@ -1174,7 +1147,6 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.commands();
     gather.parhier_values();
     gather.alter_blocks();
-    gather.duplicate_models();
     gather.connects();
     gather.mosfet_nodes();
     gather.sort_read();

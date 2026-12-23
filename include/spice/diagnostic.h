@@ -51,6 +51,7 @@ enum class DiagnosticKind {
     AfterElse,          // `.elseif` or `.else` after the `.else` of its block
     MissingEndif,       // an `.if` block with no `.endif`
     DuplicateSubckt,    // a second definition of a subckt: it replaces the first
+    DuplicateModel,     // a second `.model` card of a name: it is the one used
     IncludeLimit,       // includes that nest or expand too much: skipped
     CircularInclude,    // a file that includes itself, also through others
 };

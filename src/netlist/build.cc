@@ -6,6 +6,8 @@
 // report no diagnostics.
 #include <algorithm>
 #include <limits>
+#include <string>
+#include <unordered_map>
 #include <utility>
 
 #include "messages.h"
@@ -77,6 +79,7 @@ class Builder {
             if (file.has_after_end) end = Pos{file.after_end.start, file.after_end.line};
             close_all(to, end, file);
         }
+        check_models(netlist_.top);
         // The levels move no more.
         link_parents(netlist_.top, nullptr);
         for (Level& run : netlist_.alters) link_parents(run, nullptr);
@@ -216,10 +219,8 @@ class Builder {
         if (subckt.def != nullptr) {
             Pos written{subckt.def->text.start, subckt.def->text.line};
             subckt.replaced.push_back(WrittenAt{subckt.file, written});
-            const WrittenAt& first = subckt.replaced.front();
-            string_view other_file;
-            if (first.file != &file) other_file = first.file->path;
-            report(file, messages::duplicate_subckt(name, first.pos.line, other_file), name_pos);
+            const WrittenAt here{&file, Pos{def.text.start, def.text.line}};
+            duplicate(DiagnosticKind::DuplicateSubckt, name, subckt.replaced.front(), here);
         }
         subckt.file = &file;
         subckt.def = &def;
@@ -229,6 +230,33 @@ class Builder {
         body.level = &subckt.body;
         scope(file, def.body, body, depth + 1);
         close_all(body, name_pos, file);
+        check_models(subckt.body);
+    }
+
+    // The definition of `name` at `here` comes after the one at `first`.
+    void duplicate(DiagnosticKind kind, string_view name, const WrittenAt& first,
+                   const WrittenAt& here) {
+        const bool other_file = first.file != here.file;
+        const bool read_twice = !other_file && first.pos.start == here.pos.start;
+        report(*here.file,
+               messages::duplicate_definition(kind, name, read_twice ? 0 : first.pos.line,
+                                              other_file ? first.file->path : string_view()),
+               here.pos);
+    }
+
+    // HSPICE rejects two cards of one name at one level (golden
+    // `inc_twice_params`). Not checked: the cards of an `.if` branch and of an
+    // `.alter` run, which it was not asked about.
+    void check_models(const Level& level) {
+        if (level.models.size() < 2) return;
+        std::unordered_map<std::string, WrittenAt> first;
+        first.reserve(level.models.size());
+        for (const Item<Model>& model : level.models) {
+            const string_view name = model.text(model->name);
+            const WrittenAt here{model.file, Pos{model->name.start, model->name.line}};
+            const auto [known, is_first] = first.try_emplace(ascii_lower(name), here);
+            if (!is_first) duplicate(DiagnosticKind::DuplicateModel, name, known->second, here);
+        }
     }
 
     void cond_line(const SourceFile& file, const CondLine& line, Target& to, std::size_t depth) {

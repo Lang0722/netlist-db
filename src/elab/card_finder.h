@@ -26,6 +26,11 @@ struct LineCard {
     std::size_t level = 0; // the index of that level in the path
 };
 
+// Whether HSPICE rejects the `l` card `card` on an L line: its last `level` is
+// not 3 (golden `ind_model_nolevel`, `ind_level_twice`). A level that is an
+// expression is not checked.
+bool inductor_level_wrong(const Item<Model>& card);
+
 class CardFinder {
   public:
     // The card of the nearest level that has one named `name` (of any type),

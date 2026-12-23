@@ -674,7 +674,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dotted_name_collision/deck.sp
 cells	3
 instances	3
@@ -1968,7 +1968,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_empty_kinds/deck.sp
 cells	5
 instances	7
@@ -2463,7 +2463,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice/sub.inc
 cells	1
 instances	1
@@ -2547,7 +2547,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/inc_twice_params/params.inc
 cells	1
 instances	1
@@ -2630,9 +2630,10 @@ other devices	0
 model cards	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_nolevel/deck.sp
 cells	1
 instances	1
@@ -2651,9 +2652,10 @@ other devices	0
 model cards	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_value/deck.sp
 cells	1
 instances	1
@@ -2926,7 +2928,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/lib_twice/m.lib
 cells	1
 instances	1
@@ -3830,9 +3832,10 @@ other devices	0
 model cards	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_blank_args/deck.sp
 cells	1
 instances	1
@@ -4085,7 +4088,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.r1: value: undefined parameter `b`
 error: x2.xl.r3: value: undefined parameter `c`
-errors	2
+error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	3
 warnings	0
 <exit code 1>
 === golden/cases/pe_scope_local/deck.sp
@@ -10154,6 +10158,8 @@ other devices	0
 model cards	0
 temperature	8.5e1
 nominal temperature	2.7e1
-errors	0
+error: the top-level `.param` `e3` reads `nowhere`, which no top-level `.param` defines: HSPICE rejects the deck
+error: the top-level `.param` `t2` reads `tnom`, which no top-level `.param` defines: HSPICE rejects the deck
+errors	2
 warnings	0
-<exit code 0>
+<exit code 1>
