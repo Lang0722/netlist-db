@@ -1475,7 +1475,7 @@ TEST(Elaborate, AnElementWithoutWhatItNeedsIsAnError) {
     for (const char* line : {
              "T1 a 0 b z0=50 td=1n", "T1 a 0 b 0 td=1n", "T1 a 0 b 0 z0=50",
              "T1 a 0 b 0 50 1n", "T1 a 0 b 0 z0=zz td=1n", "T1 a 0 b 0 wm l=1",
-             "U1 a 0 b 0 um", "U1 a b 0 c 0 um l=1", "U1 a 0 b 0 nocard l=1",
+             "U1 a 0 b 0 um", "U1 a 0 b um l=1", "U1 a b 0 c 0 um l=1", "U1 a 0 b 0 nocard l=1",
              "W1 a 0 b 0 rlgcmodel=wm", "W1 a 0 b 0 n=1", "W1 a 0 b 0 n=k rlgcmodel=wm",
              "W1 a 0 b n=1 rlgcmodel=wm", "W1 a 0 b 0 n=1 umodel=wm",
              "W1 a 0 b 0 n=1 umodel=um rlgcmodel=wm", "S1 a b sm", "S1 a b mname=wm",

@@ -241,7 +241,8 @@ void Elaborator::multiport(const ElementLine& line) {
     if (!values_.model.empty()) device.model = model(line, values_.model);
     for (const ElementValue& value : values_.values) add_key(device, value);
     const bool is_u = ascii_lower(line.name().front()) == 'u';
-    if (!is_u || circuit_.models[device.model].card == nullptr) return;
+    // (a line with an error can have no model)
+    if (!is_u || device.model == kNoId || circuit_.models[device.model].card == nullptr) return;
     // The `nl` signal lines of the card, 1 without it, and the reference at each end
     const Param* nl = circuit_.models[device.model].param("nl");
     const double want = 2 * ((nl == nullptr ? 1 : nl->value) + 1);

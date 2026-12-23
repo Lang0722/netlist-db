@@ -355,12 +355,14 @@ circuit keeps each different cell once:
   `Call` for each X line: the cell that the line makes an instance of, the
   nodes at its ports, its `m`. A cell comes after the cells that it calls, so
   the last one is the top level. `multiports` has the elements with any number
-  of nodes: the T, U, W, S, B and N lines;
+  of nodes: the T, U, W, S, B and N lines, and an L line with the matrix of
+  several inductors;
 - a `Device` has what a simulator takes for it: its line, its model, its
   nodes by number, its `m`, and its parameters as name and number. The
   devices of a type add their values (`l`, `w` and `nf` of a MOSFET, the
   resistance, the DC and AC values of a source, the numbers of its function
-  of time);
+  of time, the form and the numbers of a controlled source). A list (`poly` of
+  a C line) is one parameter for each number, all with its name;
 - a value that only a simulation knows is an `Expression` of its device: a
   resistance `'r0*(1+vc*v(a,b))'`, as the resistors of a PDK have it, a
   controlled source `vol='v(a)*gain'`, anything that reads `time`. Its text
