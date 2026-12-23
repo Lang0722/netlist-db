@@ -23204,7 +23204,77 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
-=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
 cells	1
 instances	1
 nodes	2
@@ -23227,6 +23297,237 @@ nominal temperature	2.5e1
 error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 error: v1: r: the value has text after it that does not read, which HSPICE rejects
 errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: v1: r: undefined parameter `foo`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp

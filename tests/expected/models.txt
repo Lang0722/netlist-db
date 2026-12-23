@@ -3092,9 +3092,48 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/pwl_odd/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
-=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

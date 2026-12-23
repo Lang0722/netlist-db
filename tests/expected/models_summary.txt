@@ -4030,10 +4030,62 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
-=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 model	MOSFETs	share
 total	0

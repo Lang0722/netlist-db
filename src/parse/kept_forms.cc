@@ -41,7 +41,7 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
     if (!source.func_name.is_set() || !equals_ignore_case(text_of(text, source.func_name), "pwl")) {
         return;
     }
-    // The values end at a repeat flag `R` (golden `pwl_repeat`,
+    // The values end at the repeat `R` (golden `pwl_repeat`,
     // `pwl_r_param_last`) or a key (`td=1n`): Source::func_values
     auto word = [&](std::size_t k) { return text_of(text, source.func_args[k].written()); };
     const std::size_t count = source.func_values;
@@ -53,8 +53,10 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
         out.push_back(std::move(d));
     }
     const KeyValue* repeat = nullptr;
-    for (const KeyValue& param : source.params) {
-        if (equals_ignore_case(text_of(text, param.key), "r")) repeat = &param;
+    for (const auto* params : {&source.func_params, &source.params}) {
+        for (const KeyValue& param : *params) {
+            if (equals_ignore_case(text_of(text, param.key), "r")) repeat = &param;
+        }
     }
     if (repeat == nullptr || count < (odd ? 1u : 2u)) return;
     const string_view last_time = word(count - (odd ? 1 : 2));

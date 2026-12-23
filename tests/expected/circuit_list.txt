@@ -12495,16 +12495,148 @@ analysis	tran	1e-9..3e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 ac=1e0,0e0 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: v1: r: the value has text after it that does not read, which HSPICE rejects
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0 td=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=2e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=0e0 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..5e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=0e0 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..5e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=1e-9 r=0e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..5e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..6e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
-error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: v1: r: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: v1: r: undefined parameter `foo`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp

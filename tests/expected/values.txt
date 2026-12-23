@@ -5406,11 +5406,77 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
-=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 1e-9
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 errors = false
 parhier = global

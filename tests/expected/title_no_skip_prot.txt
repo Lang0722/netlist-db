@@ -11368,15 +11368,110 @@ file "scripts/hspice_kit/choices/pwl_odd/deck.sp"
   analysis 4:75:"tran" raw=4:80:"1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> sweeps=<>
   command cmd=5:87:"print" raw=5:93:"tran v(a)" tokens=<val('5:93:"tran"') V(5:100:"a")>
   diag pwl_odd_values warning pos=2:45 at=2:52+3 "the PWL has an odd number of values (3), so its last time point `1n` has no value. HSPICE uses a value for it, with a warning (`missing terminal voltage`). The values are kept as written"
+=== scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_ac/deck.sp"
+  after-end line=6 start=111 lines=0
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=- ac=2:70:"1":#3ff0000000000000 phase=- func=2:42:"pwl"{2:46:"0 0.3 1n 1 2n 0.5"} params=[2:65:"r"=#0000000000000000]
+  elem R 3:72:"r1" nodes=(3:75:"a" 3:77:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:83:"tran" raw=4:88:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:95:"print" raw=5:101:"tran v(a)" tokens=<val('5:101:"tran"') V(5:108:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_bare_value/deck.sp"
+  after-end line=6 start=137 lines=0
+  elem V 2:64:"v1" nodes=(2:67:"a" 2:69:"0") dc=- ac=- phase=- func=2:71:"pwl"{2:75:"0 0.3 1n 1 2n 0.5"} params=[2:93:"r"=#3e112e0be826d695]
+  elem R 3:98:"r1" nodes=(3:101:"a" 3:103:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:109:"tran" raw=4:114:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:121:"print" raw=5:127:"tran v(a)" tokens=<val('5:127:"tran"') V(5:134:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp"
+  after-end line=6 start=111 lines=0
+  the next line has an error
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=- ac=- phase=- func=2:42:"pwl"{2:46:"0 0.3 1n 1 2n 0.5"} params=[2:65:"r"=#0000000000000000]
+  elem R 3:72:"r1" nodes=(3:75:"a" 3:77:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:83:"tran" raw=4:88:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:95:"print" raw=5:101:"tran v(a)" tokens=<val('5:101:"tran"') V(5:108:"a")>
+  diag bad_source error pos=2:35 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
+=== scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp"
+  after-end line=6 start=116 lines=0
+  the next line has an error
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=- ac=- phase=- func=2:46:"pwl"{2:50:"0 0.3 1n 1 2n 0.5"} params=[2:69:"r"='2:71:"td"']
+  elem R 3:77:"r1" nodes=(3:80:"a" 3:82:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:88:"tran" raw=4:93:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:100:"print" raw=5:106:"tran v(a)" tokens=<val('5:106:"tran"') V(5:113:"a")>
+  diag trailing_text error pos=2:39 at=2:74+0 "text after the end of the statement"
+=== scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp"
+  after-end line=6 start=157 lines=0
+  elem V 2:81:"v1" nodes=(2:84:"a" 2:86:"0") dc=- ac=- phase=- func=2:88:"pwl"{2:92:"0 0.3 1n 1 2n 0.5 r=1n"} params=[2:116:"r"=#0000000000000000]
+  elem R 3:118:"r1" nodes=(3:121:"a" 3:123:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:129:"tran" raw=4:134:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:141:"print" raw=5:147:"tran v(a)" tokens=<val('5:147:"tran"') V(5:154:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_in_delay/deck.sp"
+  after-end line=6 start=138 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=- ac=- phase=- func=2:68:"pwl"{2:72:"0 0.3 1n 1 2n 0.5 r td=1n"} params=[]
+  elem R 3:99:"r1" nodes=(3:102:"a" 3:104:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:110:"tran" raw=4:115:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:122:"print" raw=5:128:"tran v(a)" tokens=<val('5:128:"tran"') V(5:135:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_in_last/deck.sp"
+  after-end line=6 start=153 lines=0
+  elem V 2:79:"v1" nodes=(2:82:"a" 2:84:"0") dc=- ac=- phase=- func=2:86:"pwl"{2:90:"0 0.3 1n 1 2n 0.5 r=2n"} params=[]
+  elem R 3:114:"r1" nodes=(3:117:"a" 3:119:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:125:"tran" raw=4:130:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:137:"print" raw=5:143:"tran v(a)" tokens=<val('5:143:"tran"') V(5:150:"a")>
+  diag pwl_repeat_dropped warning pos=2:79 at=2:86+3 "the repeat time `R` of the PWL (2e-9 s) is not before its last time point `2n`, so HSPICE drops the repeat, with a warning (`delay greater than piece-wise`). `R` is kept as written"
+=== scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_in_value/deck.sp"
+  after-end line=6 start=132 lines=0
+  elem V 2:58:"v1" nodes=(2:61:"a" 2:63:"0") dc=- ac=- phase=- func=2:65:"pwl"{2:69:"0 0.3 1n 1 2n 0.5 r 1n"} params=[]
+  elem R 3:93:"r1" nodes=(3:96:"a" 3:98:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:104:"tran" raw=4:109:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:116:"print" raw=5:122:"tran v(a)" tokens=<val('5:122:"tran"') V(5:129:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_param/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_param/deck.sp"
+  after-end line=7 start=139 lines=0
+  param 2:61:"q"=#3e112e0be826d695
+  elem V 3:66:"v1" nodes=(3:69:"a" 3:71:"0") dc=- ac=- phase=- func=3:73:"pwl"{3:77:"0 0.3 1n 1 2n 0.5"} params=[3:96:"r"='3:98:"q"']
+  elem R 4:100:"r1" nodes=(4:103:"a" 4:105:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:111:"tran" raw=5:116:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=6:123:"print" raw=6:129:"tran v(a)" tokens=<val('6:129:"tran"') V(6:136:"a")>
 === scripts/hspice_kit/choices/pwl_repeat_two/deck.sp
 file "scripts/hspice_kit/choices/pwl_repeat_two/deck.sp"
   after-end line=6 start=104 lines=0
-  the next line has an error
-  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=- ac=- phase=- func=2:42:"pwl"{2:46:"0 0 1n 1 2n 0"} params=[2:61:"r"='2:61:"r"']
+  elem V 2:35:"v1" nodes=(2:38:"a" 2:40:"0") dc=- ac=- phase=- func=2:42:"pwl"{2:46:"0 0 1n 1 2n 0"} params=[2:61:"r"=#0000000000000000 2:63:"r"=#0000000000000000]
   elem R 3:65:"r1" nodes=(3:68:"a" 3:70:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:76:"tran" raw=4:81:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
   command cmd=5:88:"print" raw=5:94:"tran v(a)" tokens=<val('5:94:"tran"') V(5:101:"a")>
-  diag trailing_text error pos=2:35 at=2:63+0 "text after the end of the statement"
+=== scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_two_in/deck.sp"
+  after-end line=6 start=126 lines=0
+  elem V 2:57:"v1" nodes=(2:60:"a" 2:62:"0") dc=- ac=- phase=- func=2:64:"pwl"{2:68:"0 0 1n 1 2n 0 r r"} params=[]
+  elem R 3:87:"r1" nodes=(3:90:"a" 3:92:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:98:"tran" raw=4:103:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
+  command cmd=5:110:"print" raw=5:116:"tran v(a)" tokens=<val('5:116:"tran"') V(5:123:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_two_values/deck.sp"
+  after-end line=6 start=129 lines=0
+  elem V 2:55:"v1" nodes=(2:58:"a" 2:60:"0") dc=- ac=- phase=- func=2:62:"pwl"{2:66:"0 0 1n 1 2n 0"} params=[2:81:"r"=#3e112e0be826d695 2:86:"r"=#0000000000000000]
+  elem R 3:90:"r1" nodes=(3:93:"a" 3:95:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:101:"tran" raw=4:106:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
+  command cmd=5:113:"print" raw=5:119:"tran v(a)" tokens=<val('5:119:"tran"') V(5:126:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_value/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_value/deck.sp"
+  after-end line=6 start=110 lines=0
+  elem V 2:36:"v1" nodes=(2:39:"a" 2:41:"0") dc=- ac=- phase=- func=2:43:"pwl"{2:47:"0 0.3 1n 1 2n 0.5"} params=[2:66:"r"=#3e112e0be826d695]
+  elem R 3:71:"r1" nodes=(3:74:"a" 3:76:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:82:"tran" raw=4:87:"1n 6n" values=<#3e112e0be826d695 #3e39c511dc3a41df> sweeps=<>
+  command cmd=5:94:"print" raw=5:100:"tran v(a)" tokens=<val('5:100:"tran"') V(5:107:"a")>
+=== scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
+file "scripts/hspice_kit/choices/pwl_repeat_word/deck.sp"
+  after-end line=6 start=123 lines=0
+  elem V 2:52:"v1" nodes=(2:55:"a" 2:57:"0") dc=- ac=- phase=- func=2:59:"pwl"{2:63:"0 0 1n 1 2n 0"} params=[2:78:"r"='2:80:"foo"']
+  elem R 3:84:"r1" nodes=(3:87:"a" 3:89:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:95:"tran" raw=4:100:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
+  command cmd=5:107:"print" raw=5:113:"tran v(a)" tokens=<val('5:113:"tran"') V(5:120:"a")>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 file "scripts/hspice_kit/choices/pwl_td_spaces/deck.sp"
   after-end line=6 start=128 lines=0

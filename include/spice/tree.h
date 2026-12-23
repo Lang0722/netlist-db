@@ -146,11 +146,12 @@ struct Source {
     // Its arguments, in parentheses also the words that are no value (`td=1n`
     // of `PWL(0 0 1n 1 td=1n)`): Value::word
     std::vector<Value> func_args;
-    // How many of them come before the first `key=value` and the repeat flag
-    // `R` of a PWL: the times and values of a PWL
+    // How many of them come before the first `key=value` and the repeat `R` of
+    // a PWL: the times and values of a PWL
     std::size_t func_values = 0;
     std::vector<KeyValue> func_params; // the `key=value` among them
-    std::vector<KeyValue> params;
+    std::vector<KeyValue> params;      // those after them
+    // (The repeat of a PWL is in these two: `R 1n` is `R=1n`, a bare `R` is `R=0`)
 
     // From the first argument to the last one; empty, after the name of the
     // function, when there is none

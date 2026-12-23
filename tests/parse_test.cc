@@ -189,9 +189,38 @@ TEST(SourceFunction, WordThatIsNoValueHasItsText) {
     const Source& v = p.root().voltage_sources[0];
     ASSERT_EQ(v.func_args.size(), 6u);
     EXPECT_EQ(p.text(v.func_args[4].written()), "R");
-    EXPECT_TRUE(v.func_args[4].is_expr());
+    EXPECT_FALSE(v.func_args[4].is_set());
     EXPECT_EQ(p.text(v.func_args[5].written()), "td=1n");
     EXPECT_FALSE(v.func_args[5].is_set());
+}
+
+// The repeat of a PWL is `R=1n` or `R 1n`, and a bare `R` is `R=0`: in its
+// parentheses, after them, and twice (decks `pwl_repeat_*` of
+// scripts/hspice_kit/choices)
+TEST(SourceFunction, TheRepeatOfAPwl) {
+    const auto repeats = [](const std::string& function) {
+        Parsed p = parse(".param q=1n\nV1 a 0 " + function + "\n");
+        EXPECT_TRUE(p.root().diagnostics.empty()) << function;
+        const Source& v = p.root().voltage_sources.at(0);
+        EXPECT_EQ(v.func_values, 6u) << function;
+        std::string out;
+        for (const auto* params : {&v.func_params, &v.params}) {
+            for (const KeyValue& kv : *params) {
+                out.append(p.text(kv.key)).append("=").append(p.text(kv.value.written())) += " ";
+            }
+        }
+        return out;
+    };
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r"), "r=r ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r r"), "r=r r=r ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r 1n"), "r=1n ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r q ac 1"), "r=q ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r 1n r"), "r=1n r=r ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0) r td=1n"), "r=r td=1n ");
+    EXPECT_EQ(repeats("pwl 0 0 1n 1 2n 0 r 1n"), "r=1n ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0 r)"), "r=r ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0, r, 1n)"), "r=1n ");
+    EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0 r 1n td=1n) r"), "r=1n td=1n r=r ");
 }
 
 TEST(SourceFunction, PwlFileHasNoArguments) {
@@ -420,9 +449,10 @@ TEST(KeptForms, PwlValues) {
                      "V2 2 0 PWL 0 0.3 1n 1\n"
                      "V3 3 0 PWL(0 0.3 1n 1) R=1n\n"
                      "V4 4 0 PWL(0 0.3 1n 1 2n 0.5) R=1n\n"
-                     "V5 5 0 PWL(0 0.3 1n 1) R\n");
+                     "V5 5 0 PWL(0 0.3 1n 1) R\n"
+                     "V6 6 0 PWL(0 0.3 1n 1 R=1n)\n");
     const std::vector<Diagnostic>& diagnostics = p.root().diagnostics;
-    ASSERT_EQ(diagnostics.size(), 2u);
+    ASSERT_EQ(diagnostics.size(), 3u);
     // an odd count: the last time point has no value
     EXPECT_EQ(diagnostics[0].kind, DiagnosticKind::PwlOddValues);
     EXPECT_EQ(diagnostics[0].pos.line, 3u);
@@ -432,6 +462,9 @@ TEST(KeptForms, PwlValues) {
     EXPECT_EQ(diagnostics[1].kind, DiagnosticKind::PwlRepeatDropped);
     EXPECT_EQ(diagnostics[1].pos.line, 5u);
     EXPECT_TRUE(diagnostics[1].is_warning());
+    // (also in the parentheses: deck `pwl_repeat_in_last`)
+    EXPECT_EQ(diagnostics[2].kind, DiagnosticKind::PwlRepeatDropped);
+    EXPECT_EQ(diagnostics[2].pos.line, 8u);
 }
 
 // `(o 0)` and `o 0` are the same two nodes, before each form of the line

@@ -74,6 +74,14 @@ bool read_operand_after_comma(Cursor& c, Value& out) {
     return true;
 }
 
+// The next argument, after a comma or not
+bool read_argument(Cursor& c, Value& out) {
+    Cursor at = c;
+    if (!(read_comma(at) ? read_operand_after_comma(at, out) : read_operand(at, out))) return false;
+    c = at;
+    return true;
+}
+
 // The length after the `(` of a function up to its closing `)`, with nested
 // parentheses, skipping `'...'` (which can go on on a `+` line) and comments,
 // also from a `*` between the arguments. kNotFound when it does not close in
@@ -113,18 +121,30 @@ std::size_t arguments_len(string_view s) {
     return kNotFound;
 }
 
-// `R` after a PWL function: its repeat flag
-bool is_repeat_flag(bool after_pwl, string_view word) {
+// `R` in or after a PWL function: its repeat
+bool is_repeat(bool after_pwl, string_view word) {
     return after_pwl && equals_ignore_case(word, "r");
 }
 
-// `DC`, `AC`, a function name, or the repeat flag. (`inline` here and on
+// The repeat of a PWL, from after its `R`, the word `key`: `R 1n` is `R=1n`,
+// and `R` alone is `R=0` (decks `pwl_repeat_*` of scripts/hspice_kit/choices)
+KeyValue read_repeat(Cursor& c, Span key) {
+    Cursor at = c;
+    Value value;
+    if (!read_argument(at, value) || is_repeat(true, text_at(c, value.written()))) {
+        return KeyValue{key, Value::number(0.0, key)};
+    }
+    c = at;
+    return KeyValue{key, value};
+}
+
+// `DC`, `AC`, a function name, or the `R` of a PWL. (`inline` here and on
 // `read_key_item`: tried at each item, they cost 1% of a parse out of line.)
 inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
     Cursor at = c;
     if (!read_name(at, word)) return false;
     string_view text = text_at(c, word);
-    if (!is_keyword(text) && !is_repeat_flag(after_pwl, text)) return false;
+    if (!is_keyword(text) && !is_repeat(after_pwl, text)) return false;
     c = at;
     return true;
 }
@@ -146,10 +166,10 @@ bool read_ac_phase(Cursor& c, bool after_pwl, Value& phase) {
     Value read;
     if (read_comma(at)) {
         if (!read_operand_after_comma(at, read)) return false;
-        if (is_repeat_flag(after_pwl, text_at(c, read.written()))) return false;
+        if (is_repeat(after_pwl, text_at(c, read.written()))) return false;
     } else {
         if (!read_operand(at, read)) return true;
-        if (is_repeat_flag(after_pwl, text_at(c, read.written()))) return true;
+        if (is_repeat(after_pwl, text_at(c, read.written()))) return true;
     }
     phase = read;
     c = at;
@@ -201,7 +221,11 @@ void read_args_inside(Cursor inside, bool pwl, Source& source) {
         Cursor at = start;
         if (read_value(at, arg) && ends_argument(at) && (arg.is_number() || !eq_follows(at))) {
             inside = at;
-            in_values = in_values && !is_repeat_flag(pwl, text_at(start, arg.written()));
+            if (is_repeat(pwl, text_at(start, arg.written()))) {
+                source.func_params.push_back(read_repeat(inside, arg.written()));
+                arg = Value::word(span_between(start, inside));
+                in_values = false;
+            }
         } else if (at = start; read_key_item(at, kv) && ends_argument(at)) {
             arg = Value::word(span_between(start, at));
             source.func_params.push_back(kv);
@@ -231,20 +255,18 @@ bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& sourc
 }
 
 // The values up to the next keyword or `key=value`, spaces or commas between
-// them. The values of a PWL end at its repeat flag, and can be absent before
+// them. The values of a PWL end at its `R`, and can be absent before
 // `PWLFILE=`.
 bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
                               Source& source, Failure& failure) {
-    auto read_argument = [&](Cursor& at, Value& out) {
-        Cursor next = at;
-        bool found =
-            read_comma(next) ? read_operand_after_comma(next, out) : read_operand(next, out);
-        if (!found || is_repeat_flag(pwl, text_at(c, out.written()))) return false;
-        at = next;
+    auto read_value_argument = [&](Value& out) {
+        Cursor at = c;
+        if (!read_argument(at, out) || is_repeat(pwl, text_at(c, out.written()))) return false;
+        c = at;
         return true;
     };
     Value arg;
-    if (!read_argument(c, arg)) {
+    if (!read_value_argument(arg)) {
         Cursor at = c;
         Span word;
         bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
@@ -254,7 +276,7 @@ bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
     }
     do {
         source.func_args.push_back(arg);
-    } while (read_argument(c, arg));
+    } while (read_value_argument(arg));
     source.func_values = source.func_args.size();
     return true;
 }
@@ -282,8 +304,7 @@ bool read_source(Cursor& c, string_view element, Source& source, Failure& failur
         "name and rejects the line. Write `DC` first";
     constexpr string_view kNoPhase = "the `,` after the AC magnitude has no AC phase after it";
 
-    // After a PWL function, until its repeat flag: a bare `R` is that flag
-    bool after_pwl = false;
+    bool after_pwl = false; // `R` is the repeat of the PWL
     std::size_t items = 0;
     for (;; ++items) {
         KeyValue kv;
@@ -304,9 +325,7 @@ bool read_source(Cursor& c, string_view element, Source& source, Failure& failur
                                   [&](Cursor& at) { return read_keyword(at, after_pwl, word); })) {
             string_view keyword = text_at(c, word);
             if (equals_ignore_case(keyword, "r")) {
-                // The repeat flag is `R=0`
-                source.params.push_back(KeyValue{word, Value::number(0.0, word)});
-                after_pwl = false;
+                source.params.push_back(read_repeat(c, word));
             } else if (equals_ignore_case(keyword, "dc")) {
                 if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
                 if (!read_operand(c, source.dc)) return bad("`DC` has no value after it");

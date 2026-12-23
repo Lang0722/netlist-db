@@ -67,15 +67,9 @@ void source_values(const ElementLine& line, ElementValues& out) {
     place("acphase", written.ac_phase);
     out.function = written.func_name;
     out.function_text = written.func_text();
-    for (std::size_t k = 0; k < written.func_args.size(); ++k) {
-        const Span text = written.func_args[k].written();
-        if (k < written.func_values) {
-            out.values.push_back(ElementValue{line.text(written.func_name),
-                                              source_argument(line, k), text, Form::Argument});
-        } else if (equals_ignore_case(line.text(text), "r")) {
-            out.values.push_back(ElementValue{line.text(text), ValueRef::of_number(0), text,
-                                              Form::ArgumentKey});
-        }
+    for (std::size_t k = 0; k < written.func_values; ++k) {
+        out.values.push_back(ElementValue{line.text(written.func_name), source_argument(line, k),
+                                          written.func_args[k].written(), Form::Argument});
     }
     for (const KeyValue& kv : written.func_params) {
         add(out, line.text(kv.key), *line.file, kv.value, Form::ArgumentKey);
