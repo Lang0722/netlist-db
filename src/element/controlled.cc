@@ -12,7 +12,10 @@
 //     E1 o 0 OPAMP a b                        or `a b LEVEL=1`
 //     E1 o 0 TRANSFORMER a b 2                or `a b LEVEL=2 2`
 //     E1 o 0 NOISE DATA=table
+//     E1 o 0 VMRF i+ i- q+ q- FREQ=1g         a carrier with two inputs that modulate it
 // The numbers can have keys before and after them, not between (deck `e_pwl_words`).
+#include <algorithm>
+#include <iterator>
 #include <string_view>
 
 #include "element/families.h"
@@ -68,56 +71,60 @@ bool bad(string_view what, Failure& failure) {
     return failure.set(messages::bad_source("a controlled source", what));
 }
 
+constexpr std::size_t kCounted = kNoLimit; // `(n)` after the word tells the number of inputs
+
+struct Function {
+    string_view name;
+    Form form;
+    std::size_t inputs;
+    bool all_letters; // false: HSPICE has it on E and G lines only
+};
+constexpr Function kFunctions[] = {
+    {"poly", Form::Poly, kCounted, true},
+    {"pwl", Form::Pwl, kCounted, true},
+    {"npwl", Form::Pwl, kCounted, true},
+    {"ppwl", Form::Pwl, kCounted, true},
+    {"and", Form::Pwl, kCounted, true},
+    {"nand", Form::Pwl, kCounted, true},
+    {"or", Form::Pwl, kCounted, true},
+    {"nor", Form::Pwl, kCounted, true},
+    {"delay", Form::Delay, 1, true},
+    {"vmrf", Form::Vmrf, 2, true},
+    {"laplace", Form::Laplace, 1, false},
+    {"pole", Form::Pole, 1, false},
+    {"ztrans", Form::Ztrans, 1, false},
+    {"freq", Form::Freq, 1, false},
+    {"foster", Form::Foster, 1, false},
+    {"opamp", Form::Opamp, 1, false},
+    {"transformer", Form::Transformer, 1, false},
+    {"noise", Form::Noise, 0, false},
+};
+
 // A function word with its `(n)`, if there is one, and how many inputs come after it
 bool read_function(Cursor& c, ControlledSource& source, std::size_t& inputs, Failure& failure) {
-    struct Function {
-        string_view name;
-        Form form;
-        bool has_count;
-    };
-    static constexpr Function kFunctions[] = {
-        {"poly", Form::Poly, true},
-        {"pwl", Form::Pwl, true},
-        {"npwl", Form::Pwl, true},
-        {"ppwl", Form::Pwl, true},
-        {"and", Form::Pwl, true},
-        {"nand", Form::Pwl, true},
-        {"or", Form::Pwl, true},
-        {"nor", Form::Pwl, true},
-        {"laplace", Form::Laplace, false},
-        {"pole", Form::Pole, false},
-        {"ztrans", Form::Ztrans, false},
-        {"freq", Form::Freq, false},
-        {"foster", Form::Foster, false},
-        {"delay", Form::Delay, false},
-        {"opamp", Form::Opamp, false},
-        {"transformer", Form::Transformer, false},
-        {"noise", Form::Noise, false},
-    };
     Cursor at = c;
     Span word;
     if (!read_after_sep(at, [&](Cursor& text) { return read_key(text, word); }) || eq_follows(at)) {
         return true;
     }
+    const string_view text = text_at(c, word);
     // (the manual has it after `vcr`: decks `g_epwl`, `g_vcr_epwl`)
-    if (equals_ignore_case(text_at(c, word), "epwl")) return bad("HSPICE rejects `epwl`", failure);
-    for (const Function& known : kFunctions) {
-        if (!equals_ignore_case(text_at(c, word), known.name)) continue;
-        if (known.form == Form::Noise) {
-            if (!key_follows(at)) return true; // a node with this name
-            inputs = 0;
-        }
-        if (known.has_count && !read_count(at, inputs)) {
-            return bad("its function has no `(n)`, the number of its inputs", failure);
-        }
-        if (!known.has_count && known.form != Form::Delay && !source.by_nodes()) {
-            return bad("only an E or a G line has this function", failure);
-        }
-        source.form = known.form;
-        source.function = word;
-        c = at;
-        return true;
+    if (equals_ignore_case(text, "epwl")) return bad("HSPICE rejects `epwl`", failure);
+    const Function* known = std::find_if(
+        std::begin(kFunctions), std::end(kFunctions),
+        [&](const Function& function) { return equals_ignore_case(text, function.name); });
+    if (known == std::end(kFunctions)) return true;
+    if (known->form == Form::Noise && !key_follows(at)) return true; // a node with this name
+    inputs = known->inputs;
+    if (inputs == kCounted && !read_count(at, inputs)) {
+        return bad("its function has no `(n)`, the number of its inputs", failure);
     }
+    if (!known->all_letters && !source.by_nodes()) {
+        return bad("only an E or a G line has this function", failure);
+    }
+    source.form = known->form;
+    source.function = word;
+    c = at;
     return true;
 }
 

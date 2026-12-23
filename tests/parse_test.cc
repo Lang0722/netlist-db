@@ -224,6 +224,31 @@ TEST(SourceFunction, TheRepeatOfAPwl) {
     EXPECT_EQ(repeats("pwl(0 0 1n 1 2n 0 r 1n td=1n) r"), "r=1n td=1n r=r ");
 }
 
+// Decks `rf_*`, `p_rf`: `hb`, `hbac` and `snac` are lists of numbers
+TEST(SourceFunction, RfWords) {
+    const auto shown = [](const std::string& line) {
+        Parsed p = parse(line + "\n");
+        if (!p.root().diagnostics.empty()) return std::string("error");
+        const Source& s = p.root().order[0].kind == RecordKind::Port
+                              ? p.root().port_elements[0]
+                              : p.root().voltage_sources[0];
+        std::string out = "dc " + std::string(p.text(s.dc.text())) + " ac " +
+                          std::string(p.text(s.ac_mag.text())) + " " +
+                          std::string(p.text(s.func_name));
+        for (const KeyValue& kv : s.params) {
+            out.append(" ").append(p.text(kv.key)).append("=").append(p.text(kv.value.text()));
+        }
+        return out;
+    };
+    EXPECT_EQ(shown("v1 a 0 1 hb 1 0 hb k 'k*2' ac 1 90"), "dc 1 ac 1  hb=1 hb=0 hb=k hb=k*2");
+    EXPECT_EQ(shown("v1 a 0 ac 1 hbac=1,90 snac 1"), "dc  ac 1  hbac=1 hbac=90 snac=1");
+    EXPECT_EQ(shown("v1 a 0 hb 1,0 pulse(0 1) m=2"), "dc  ac  pulse hb=1 hb=0 m=2");
+    EXPECT_EQ(shown("v1 a 0 hb"), "dc hb ac  "); // a parameter
+    EXPECT_EQ(shown("v1 a 0 hb ac 1"), "dc hb ac 1 ");
+    EXPECT_EQ(shown("p1 a 0 hbac 1 port=1"), "dc  ac   hbac=1 port=1");
+    EXPECT_EQ(shown("v1 a 0 1 hb"), "error");
+}
+
 TEST(SourceFunction, PwlFileHasNoArguments) {
     Parsed p = parse("V1 a 0 PWL pwlfile='w.txt'\n");
     const Source& v = p.root().voltage_sources[0];
@@ -666,6 +691,8 @@ TEST(ControlledSource, Forms) {
              Line{"E1 o 0 a b level=2 3", Form::Transformer, 2, 1, 0, 1},
              Line{"E1 o 0 transformer a b 3", Form::Transformer, 2, 1, 0, 0},
              Line{"E1 o 0 noise data=nd", Form::Noise, 0, 0, 0, 1},
+             Line{"E1 o 0 vmrf a 0 b 0 freq=1g phase=0", Form::Vmrf, 4, 0, 0, 2},
+             Line{"F1 o 0 vmrf v1 v2 freq=1g", Form::Vmrf, 2, 0, 0, 1},
              Line{"E1 o 0 noise 0 2", Form::Linear, 2, 1, 0, 0}, // a node with this name
              Line{"G1 o 0 noise='1e-20'", Form::Behavioral, 0, 0, 0, 1},
          }) {

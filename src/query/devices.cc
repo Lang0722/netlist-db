@@ -34,7 +34,18 @@ void set(DeviceRow& row, DeviceValue value) {
 void set(DeviceRow& row, string_view name, double number) {
     // (`C1 a b infinity`: JSON has no such number)
     const bool is_infinity = std::isinf(number);
-    set(row, DeviceValue{ascii_lower(name), !is_infinity, number, is_infinity ? "infinity" : ""});
+    set(row,
+        DeviceValue{ascii_lower(name), !is_infinity, number, is_infinity ? "infinity" : "", {}});
+}
+
+// One more number of the list `name`
+void add_to_list(DeviceRow& row, string_view name, double number) {
+    for (DeviceValue& known : row.params) {
+        if (known.list.empty() || !equals_ignore_case(known.name, name)) continue;
+        known.list.push_back(number);
+        return;
+    }
+    row.params.push_back(DeviceValue{ascii_lower(name), true, number, string(), {number}});
 }
 
 // The devices of one kind, or of every kind for an empty `kind`
@@ -114,14 +125,13 @@ class DeviceList {
         add_values(at, d, row);
         for (const Param& p : d.params) {
             if (is_list_name(p.name)) {
-                row.form = ascii_lower(p.name);
-                row.values.push_back(p.value);
+                add_to_list(row, p.name, p.value);
             } else if (!is_multiplier(p.name)) {
                 set(row, p.name, p.value);
             }
         }
         for (const Expression& e : d.expressions) {
-            set(row, DeviceValue{ascii_lower(e.name), false, 0, e.text});
+            set(row, DeviceValue{ascii_lower(e.name), false, 0, e.text, {}});
         }
         return row;
     }

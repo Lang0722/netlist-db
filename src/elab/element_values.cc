@@ -258,7 +258,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 }
 
 bool is_list_name(string_view name) {
-    return is_one_of(name, {"poly", "reluctance", "transformer_nt"});
+    return is_one_of(name, {"poly", "reluctance", "transformer_nt", "hb", "hbac", "snac"});
 }
 
 bool can_be_word(const ElementLine& line, string_view name) {

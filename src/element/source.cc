@@ -5,6 +5,7 @@
 //     V1 a 0 DC=1.8 AC=1,90
 //     V1 a 0 PULSE(0 1 0 1n 1n 5n 10n)
 //     V1 a 0 PWL 0 0 1n 1 R TD=1n
+//     V1 a 0 1 HB 1 0 1 1         for harmonic balance: also HBAC and SNAC
 //     P1 a 0 port=1 z0=50 AC 1    a port: 2 nodes, 3 or 5
 #include <string_view>
 
@@ -30,6 +31,8 @@ bool is_keyword(string_view word) {
            is_source_function(word);
 }
 
+bool is_rf_keyword(const Cursor& after, string_view word);
+
 // A value that is not a keyword. `SIN(0,1,1meg)` reads as one word, so the
 // name before the `(` is tested too.
 bool read_source_value(Cursor& c, Value& out) {
@@ -37,7 +40,7 @@ bool read_source_value(Cursor& c, Value& out) {
     if (!read_value(at, out)) return false;
     if (out.is_expr()) {
         string_view text = text_at(c, out.written());
-        if (is_keyword(text.substr(0, text.find('(')))) return false;
+        if (is_keyword(text.substr(0, text.find('('))) || is_rf_keyword(at, text)) return false;
     }
     c = at;
     return true;
@@ -78,6 +81,22 @@ bool read_argument(Cursor& c, Value& out) {
     if (!(read_comma(at) ? read_operand_after_comma(at, out) : read_operand(at, out))) return false;
     c = at;
     return true;
+}
+
+// `HB`, `HBAC` or `SNAC` before a number, which ends at `after`. With no number it is the name
+// of a parameter (deck `rf_param`).
+bool is_rf_keyword(const Cursor& after, string_view word) {
+    if (!is_one_of(word, {"hb", "hbac", "snac"})) return false;
+    Cursor at = after;
+    Value number;
+    return read_argument(at, number);
+}
+
+// The numbers after `key`, one item for each
+void read_rf_numbers(Cursor& c, Span key, std::vector<KeyValue>& params) {
+    KeyValue item;
+    item.key = key;
+    while (read_argument(c, item.value)) params.push_back(item);
 }
 
 // The length after the `(` of a function up to its closing `)`, with nested
@@ -136,13 +155,13 @@ KeyValue read_repeat(Cursor& c, Span key) {
     return KeyValue{key, value};
 }
 
-// `DC`, `AC`, a function name, or the `R` of a PWL. (`inline` here and on
+// `DC`, `AC`, `HB`, a function name, or the `R` of a PWL. (`inline` here and on
 // `read_key_item`: tried at each item, they cost 1% of a parse out of line.)
 inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
     Cursor at = c;
     if (!read_name(at, word)) return false;
     string_view text = text_at(c, word);
-    if (!is_keyword(text) && !is_repeat(after_pwl, text)) return false;
+    if (!is_keyword(text) && !is_repeat(after_pwl, text) && !is_rf_keyword(at, text)) return false;
     c = at;
     return true;
 }
@@ -315,6 +334,7 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
             } else {
                 source.params.push_back(kv);
+                if (is_rf_keyword(c, key)) read_rf_numbers(c, kv.key, source.params);
             }
         } else if (read_after_sep(c,
                                   [&](Cursor& at) { return read_keyword(at, after_pwl, word); })) {
@@ -327,6 +347,8 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
             } else if (equals_ignore_case(keyword, "ac")) {
                 if (!read_operand(c, source.ac_mag)) return bad("`AC` has no magnitude after it");
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
+            } else if (!is_source_function(keyword)) {
+                read_rf_numbers(c, word, source.params);
             } else {
                 if (source.func_name.is_set()) return bad("two transient functions. Write one");
                 after_pwl = is_pwl_function(keyword);
@@ -366,7 +388,8 @@ bool read_port(Cursor& c, Source& p, Failure& failure) {
     if (!read_two_nodes(c, p.n1, p.n2, failure)) return false;
     Span node;
     while (read_after_sep(c, [&](Cursor& at) {
-        return read_name(at, node) && !eq_follows(at) && !is_keyword(text_at(at, node));
+        return read_name(at, node) && !eq_follows(at) && !is_keyword(text_at(at, node)) &&
+               !is_rf_keyword(at, text_at(at, node));
     })) {
         p.more_nodes.push_back(node);
     }

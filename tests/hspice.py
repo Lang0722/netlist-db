@@ -114,6 +114,7 @@ KNOWN_BY_REASON = {
     "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
     "digit": "d_area_points",
     "HSPICE rejects a key that a P line does not have, and here it is kept": "probe_noxref",
+    "HSPICE does not read `dc 2` after `hbac 1` (docs/KNOWN_ISSUES.md)": "rf_hbac_dc",
     "a K line can name an L line with `transformer_nt=` (docs/KNOWN_ISSUES.md)": "l_nt_of_mutual",
     "the files that an S line and its card name are not read (docs/KNOWN_ISSUES.md)":
         "sline_node_count sline_many_nodes",

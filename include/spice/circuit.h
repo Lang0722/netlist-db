@@ -111,7 +111,7 @@ struct Device {
     // given by place under the name of the place (`tc1`, `ad`, `area`);
     // without those that cannot be computed. The sizes are those after
     // `.option scale`: meters and square meters. A list (`poly` of a C or L line, `reluctance=`
-    // of an L line) is one item for each number, all with its name.
+    // of an L line, `hb` of a V line) is one item for each number, all with its name.
     std::vector<Param> params;
     // Those that are no number, of an R, C, L, E, F, G or H line; `r`, `c` or `l`
     // for the value of an R, C or L line. In `port_elements`, `multiports` and

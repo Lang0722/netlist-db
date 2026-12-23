@@ -73,7 +73,7 @@ std::string Instance::full_name(std::string_view name) const {
 const char* form_name(ControlledSourceDevice::Form form) {
     static constexpr const char* kNames[] = {
         "linear", "poly", "pwl", "behavioral", "laplace", "pole", "ztrans", "freq", "foster",
-        "delay", "opamp", "transformer", "noise"};
+        "delay", "opamp", "transformer", "noise", "vmrf"};
     return kNames[static_cast<std::size_t>(form)];
 }
 

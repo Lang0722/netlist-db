@@ -223,6 +223,7 @@ struct DeviceValue {
     bool is_number = true;
     double number = 0;
     std::string text;
+    std::vector<double> list; // of a list (`poly`): its numbers, and `number` is the first one
 };
 
 // A device of the flat circuit, as the circuit has it (spice/circuit.h)
@@ -240,7 +241,6 @@ struct DeviceRow {
     // V, I, P: the function of time (`pulse`; empty: none). E, F, G, H: the form, `linear`,
     // `poly`, `pwl`, `behavioral`, `laplace`, ... (ControlledSource::Form of spice/tree.h)
     std::string function;
-    // Also C, L: `poly`; L: `reluctance` or `transformer_nt`
     std::string form;
     // The arguments of the function; the numbers of the form
     std::vector<double> values;

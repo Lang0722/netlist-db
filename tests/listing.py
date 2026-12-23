@@ -100,7 +100,8 @@ def temperatures(run):
     return found and (float(found[2]), float(found[1]))
 
 
-# The names in the statistics of a run with `.option sim_dspf`, or with a `transformer_nt=`
+# The names in the statistics of a run with `.option sim_dspf`, `transformer_nt=` or `vmrf`,
+# where they are not those of the other runs
 _OTHER_NAMES = {"resistor": "resistors", "capacitor": "capacitors", "inductor": "inductors",
                 "vsrc": "volt_srcs", "nmos": "mosfets", "pmos": "mosfets"}
 
@@ -111,7 +112,7 @@ def counts(run):
     found = Counter()
     if table := re.search(r"^Netlist Statistics\nType +Count\n((?:\w+ +\d+\n)+)", run, re.M):
         for name, count in re.findall(r"(\w+) +(\d+)", table[1]):
-            found[_OTHER_NAMES[name]] += int(count)
+            found[_OTHER_NAMES.get(name, name)] += int(count)
         return found
     for name, count in re.findall(r"# (\w[\w ]*?) = (\d+)", run):
         found[name] = int(count)

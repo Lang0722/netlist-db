@@ -75,7 +75,8 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 
 // Whether `name` is a list, of which each number is one value: the `poly` of a C or L line, the
-// `reluctance` and the `transformer_nt` of an L line. Another name counts once in a line, and
+// `reluctance` and the `transformer_nt` of an L line, the `hb`, `hbac` and `snac` of a V, I or
+// P line. Another name counts once in a line, and
 // its last value is the one that HSPICE uses.
 bool is_list_name(std::string_view name);
 

@@ -153,7 +153,8 @@ struct Source {
     // a PWL: the times and values of a PWL
     std::size_t func_values = 0;
     std::vector<KeyValue> func_params; // the `key=value` among them
-    std::vector<KeyValue> params;      // those after them
+    std::vector<KeyValue> params;      // those after them, and one item `hb`, `hbac` or `snac`
+                                       // for each number after this word
     // (The repeat of a PWL is in these two: `R 1n` is `R=1n`, a bare `R` is `R=0`)
 
     // From the first argument to the last one; empty, after the name of the
@@ -216,6 +217,7 @@ struct ControlledSource {
         Opamp,       // no number counts
         Transformer, // the first number is the ratio
         Noise,       // a table of noise: `data=` is the name of the `.data` block
+        Vmrf,        // the two inputs I and Q modulate a carrier: `freq=`, `phase=`, `scale=`
     };
     Span name;
     char kind = 'E'; // 'E', 'F', 'G' or 'H'

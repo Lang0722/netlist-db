@@ -677,7 +677,9 @@ static void write(JsonWriter& out, const DeviceRow& row) {
     out.key("params");
     out.begin_object();
     for (const DeviceValue& value : row.params) {
-        if (value.is_number) {
+        if (!value.list.empty()) {
+            field(out, value.name.c_str(), value.list);
+        } else if (value.is_number) {
             out.real(value.name, value.number);
         } else {
             out.string(value.name, value.text);

@@ -60,9 +60,10 @@ What a rule checker or a simulator needs and does not have yet
   - `vcr`, `vccap`, `npwl`, `ppwl` and the gates (`and`, `or`, ...) are a `pwl`
     source in the circuit. Their word is in the line only
     (`ControlledSource::keyword` and `function`).
-  - The words of the RF analyses on a V, I or P line (`hb`, `hbac`, `snac`,
-    `vmrf`), the `vmrf` of an E, F, G or H line, and the lists of a port
-    (`dfe_tap=`, `dfe_coeff=`, `rj=`) are an error.
+  - The function `vmrf` of a V or I line (a carrier with a bit stream) and a
+    `rj=` with more than one number on a P line are an error.
+  - `dc 2` after `hb`, `hbac` or `snac` is the DC value here. HSPICE does not
+    read it there, only `dc=2` (`rf_hbac_dc`).
   - A K line cannot name an L line with `reluctance` or `transformer_nt=`
     (`l_nt_of_mutual`).
 - **An F, H or K line finds no element of the instances above it**: in a body,
