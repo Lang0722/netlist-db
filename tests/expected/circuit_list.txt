@@ -457,6 +457,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.ra.rb)	i(rt1)	i(rt2)
 errors	0
 warnings	0
 <exit code 0>
@@ -472,6 +473,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.ra.rb)	i(rt1)	i(rt2)
 errors	0
 warnings	0
 <exit code 0>
@@ -1240,8 +1242,10 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.xa.xb.xk.rk)	i(x0.xa.xb.rc)	i(rt2)
+warning: golden/cases/hier_dotted_collision_below/deck.sp:24: `.print dc i(x0.xa.xb.xk.rk) i(x0.xa.xb.xk.rc) i(x0.xa.xb.rc) i(rt2)`: the circuit has no element `x0.xa.xb.xk.rc`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === golden/cases/hier_dotted_collision_deep/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -1268,8 +1272,11 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.xa.xb.rc)	i(rt2)
+warning: golden/cases/hier_dotted_collision_hidden/deck.sp:21: `.print dc i(x0.xa.xb.rz) i(x0.xa.xb.rc) i(x0.xa.xb.rq) i(rt2)`: the circuit has no element `x0.xa.xb.rz`: HSPICE leaves the output out
+warning: golden/cases/hier_dotted_collision_hidden/deck.sp:21: `.print dc i(x0.xa.xb.rz) i(x0.xa.xb.rc) i(x0.xa.xb.rq) i(rt2)`: the circuit has no element `x0.xa.xb.rq`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	2
 <exit code 0>
 === golden/cases/hier_dotted_collision_order/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -1313,6 +1320,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.xa.xb.xk.rk)	i(x0.xa.xb.rc)	i(x9.xp.rp)	i(x9.ro)	i(rt3)
 errors	0
 warnings	0
 <exit code 0>
@@ -1329,6 +1337,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	i(x0.xa.xb.rc)	i(x0.xp.rf)	i(rt1)	i(rt2)
 errors	0
 warnings	0
 <exit code 0>
@@ -2389,6 +2398,7 @@ R	x1.r2	x1.n 0	-	1e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+measure	tran	vx	find v(x1.n) at=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -2400,6 +2410,7 @@ R	x1.r2	x1.n.1 0	-	1e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+measure	tran	vx	find v(x1.n.1) at=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -2413,6 +2424,7 @@ R	x1.n.r2	x1.n.1 0	-	1e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+measure	tran	vx	find v(x1.n.1) at=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -2426,6 +2438,7 @@ R	x1.r2	x1.n.1 0	-	3e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+measure	tran	vx	find v(x1.n.1) at=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -3677,6 +3690,8 @@ loop	step	parameter pv	3	1e3 2e3 3e3
 analysis	tran	1e-9..2e-9
 loop	data	parameter pd	2	1e3 4e3
 analysis	op
+print	dc	i(r1)	i(r3)
+print	tran	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -3882,6 +3897,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	3	1e1 1e2 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3894,6 +3910,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	1e3 5e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3906,6 +3923,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	2e3 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3918,6 +3936,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	-2e3 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3930,6 +3949,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	1e0 2e0
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3942,6 +3962,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency, parameter k	2	1e3,1e0 2e3,3e0
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3954,6 +3975,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency, parameter hertz	2	1e0,1e5 2e0,2e5
+print	ac	vm(b)
 warning: scripts/hspice_kit/analyses/ac_data_second/deck.sp:10: `.ac data=d1`: `hertz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -3968,6 +3990,7 @@ nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	1e3 2e3
 loop	step	parameter k	2	1e0 3e0
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -3980,6 +4003,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency, parameter temp	2	1e3,2.5e1 2e3,7.5e1
+print	ac	vm(b)
 warning: scripts/hspice_kit/analyses/ac_data_temp/deck.sp:9: `.ac data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -3993,6 +4017,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	0e0 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4005,6 +4030,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	5	1e3 3.16227766017e3 1e4 3.16227766017e4 1e5
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4017,6 +4043,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	4	1e3 2.34622884814e3 5.50478980785e3 1.291549665015e4
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4027,6 +4054,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 error: scripts/hspice_kit/analyses/ac_dec_negative/deck.sp:5: `.ac dec 1 -100 -1`: `dec` needs a start above 0
 errors	1
 warnings	0
@@ -4040,6 +4068,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	5	1e3 3.16227766017e3 1e4 3.16227766017e4 1e5
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4050,6 +4079,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4060,6 +4090,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4072,6 +4103,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	3	1e3 2e3 3e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4084,6 +4116,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	3	1e3 2e3 3e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4096,6 +4129,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	2	1e3 1.588235294118e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4108,6 +4142,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	3	-1e3 0e0 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4120,6 +4155,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	1	1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4132,6 +4168,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	3	0e0 1e3 2e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4142,6 +4179,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4152,6 +4190,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4162,6 +4201,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4174,6 +4214,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	oct	frequency	6	1e3 1.414213562373e3 2e3 2.828427124746e3 4e3 5.65685424949e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4186,6 +4227,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	poi	frequency	2	5e3 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4198,6 +4240,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	poi	frequency	2	0e0 1e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4208,6 +4251,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 error: scripts/hspice_kit/analyses/ac_points_zero/deck.sp:5: `.ac dec 0 1k 10k`: fewer than 1 point
 errors	1
 warnings	0
@@ -4219,6 +4263,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 error: scripts/hspice_kit/analyses/ac_start_zero/deck.sp:5: `.ac dec 1 0 1k`: `dec` needs a start above 0
 errors	1
 warnings	0
@@ -4230,6 +4275,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4243,6 +4289,7 @@ nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	2	1e5 1e6
 loop	step	parameter k	3	1e0 2e0 3e0
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4253,6 +4300,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4267,6 +4315,7 @@ analysis	ac
 loop	lin	frequency	2	1e3 2e3
 analysis	ac
 loop	lin	frequency	2	5e3 6e3
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4277,6 +4326,7 @@ C	c1	b 0	-	1e-9	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -4288,6 +4338,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4299,6 +4350,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4319,6 +4371,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 R	x1.r9	a 0	-	1e3	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_body_param/deck.sp:14: `.dc data=d1`: undefined parameter `p`
 errors	1
 warnings	0
@@ -4329,6 +4382,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_brace_row/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4341,6 +4395,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter k	2	1e0,5e0 2e0,6e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4352,6 +4407,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter zz	2	1e0,5e0 2e0,6e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/data_column_unknown/deck.sp:9: `.dc data=d1`: `zz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -4364,6 +4420,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	2	1e0,2e0 3e0,4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4375,6 +4432,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4386,6 +4444,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4395,6 +4454,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_element_line/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4405,6 +4465,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_end_same_line/deck.sp:8: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4415,6 +4476,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_expression/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4427,6 +4489,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	3e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4438,6 +4501,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4449,6 +4513,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4461,6 +4526,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4472,6 +4538,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4481,6 +4548,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_in_if_not/deck.sp:11: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4493,6 +4561,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4504,6 +4573,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	2	1e0,2e0 3e0,4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4525,6 +4595,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4536,6 +4607,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4545,8 +4617,9 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp:8: `.dc data=d1`: no `.data` block has the name `d1`
+warning: scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp:9: `.print dc i(r1)`: the circuit has no element `r1`: HSPICE leaves the output out; a file or a statement that could not be read can define it
 errors	1
-warnings	0
+warnings	1
 <exit code 1>
 === scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -4556,6 +4629,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4567,6 +4641,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	0	
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 1>
@@ -4588,6 +4663,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4597,6 +4673,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_paren/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4607,6 +4684,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_plus_enddata/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4619,6 +4697,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	5e-1 2.5e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4628,6 +4707,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_row_param/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4638,6 +4718,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/data_row_undefined/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -4657,6 +4738,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 1>
@@ -4679,6 +4761,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	1	1e0,2e0
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 1>
@@ -4690,6 +4773,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4701,6 +4785,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	1	1e0,3e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 1>
@@ -4714,6 +4799,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	5e1 7.5e1
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4727,6 +4813,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	5e1 7.5e1
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4738,6 +4825,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	1	2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 1>
@@ -4751,6 +4839,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	3e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4763,6 +4852,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4775,6 +4865,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4797,6 +4888,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 1>
@@ -4808,6 +4900,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4821,6 +4914,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4832,6 +4926,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -4848,6 +4943,9 @@ loop	lin	frequency	2	1e3 2e3
 analysis	dc
 loop	step	source v1	2	0e0 1e0
 analysis	op
+print	tran	v(b)
+print	dc	v(b)
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4859,6 +4957,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	1e0 5e-1 0e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -4870,6 +4969,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	1e0 5e-1 0e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -4883,6 +4983,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
+print	dc	v(a)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4894,6 +4995,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source i1	2	1e-3 2e-3
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -4905,6 +5007,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter v1	3	1e0 5e0 2e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/dc_data/deck.sp:9: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -4919,6 +5022,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	data	parameter k	2	1e0 3e0
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4932,6 +5036,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 3e0
 loop	step	source v1	2	1e0 2e0
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4945,6 +5050,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature, parameter k	2	2.5e1,1e0 7.5e1,1.5e0
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -4956,6 +5062,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter temp	2	1e0,2.5e1 1.5e0,7.5e1
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/dc_data_temp_second/deck.sp:9: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -4969,6 +5076,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	2	1e0,2e0 3e0,4e0
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -4978,6 +5086,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_data_unknown/deck.sp:4: `.dc data=nosuch`: no `.data` block has the name `nosuch`
 errors	1
 warnings	0
@@ -4990,6 +5099,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	5	1e0 3.16227766017e0 1e1 3.16227766017e1 1e2
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5001,6 +5111,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	5	1e0 3.16227766017e0 1e1 3.16227766017e1 1e2
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5010,6 +5121,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_dec_cross/deck.sp:4: `.dc v1 dec 1 -1 10`: `dec` needs a start above 0
 errors	1
 warnings	0
@@ -5022,6 +5134,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	31	1e0 1.258925411794e0 1.58489319246e0 1.99526231497e0 2.51188643151e0 3.16227766017e0 3.981071705535e0 5.01187233627e0 6.3095734448e0 7.94328234724e0 1e1 1.258925411794e1 1.58489319246e1 1.99526231497e1 2.51188643151e1 3.16227766017e1 3.981071705535e1 5.01187233627e1 6.3095734448e1 7.94328234724e1 1e2 1.258925411794e2 1.58489319246e2 1.99526231497e2 2.51188643151e2 3.16227766017e2 3.981071705535e2 5.01187233627e2 6.3095734448e2 7.94328234724e2 1e3
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5033,6 +5146,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	7	1e0 2.34622884814e0 5.50478980785e0 1.291549665015e1 3.030271082866e1 7.10970943231e1 1e2
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5044,6 +5158,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	3	1e0 1e1 1e2
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5055,6 +5170,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	3	1e0 1e1 1e2
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5064,6 +5180,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_dec_negative/deck.sp:4: `.dc v1 dec 1 -1 -100`: `dec` needs a start above 0
 errors	1
 warnings	0
@@ -5076,6 +5193,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	dec	source v1	7	1e0 2.15443469003e0 4.64158883361e0 1e1 2.15443469003e1 4.64158883361e1 5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5085,6 +5203,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_dec_zero/deck.sp:4: `.dc v1 dec 2 0 1`: `dec` needs a start above 0
 errors	1
 warnings	0
@@ -5095,6 +5214,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5104,6 +5224,7 @@ R	x1.r1	a 0	-	1e3	m=1e0
 V	x1.v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5116,6 +5237,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source x1.v1	2	1e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5125,6 +5247,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5136,6 +5259,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	1e0 1.5e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5145,6 +5269,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5156,6 +5281,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	1e0 1.5e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5167,6 +5293,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	2e0 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5176,6 +5303,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5187,6 +5315,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	0e0 3.3334e-1 6.6668e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5198,6 +5327,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	0e0 3.33334e-1 6.66668e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5209,6 +5339,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	4	0e0 3.333334e-1 6.666668e-1 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5220,6 +5351,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	4	0e0 1e-1 2e-1 3e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5231,6 +5363,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	0e0 3.334e-1 6.668e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5242,6 +5375,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	4	0e0 3.3333334e-1 6.6666668e-1 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5253,6 +5387,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	3	0e0 5e-1 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5264,6 +5399,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	3	0e0 5e-1 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5275,6 +5411,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	2	0e0 5.88235294118e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5286,6 +5423,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	1	0e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5297,6 +5435,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	1	1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5308,6 +5447,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	lin	source v1	3	0e0 5e-1 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5317,6 +5457,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_lin_zero/deck.sp:4: `.dc v1 lin 0 0 1`: fewer than 1 point
 errors	1
 warnings	0
@@ -5327,6 +5468,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5338,6 +5480,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter w	2	1e0 2e0
+print	dc	i(v1)
 warning: scripts/hspice_kit/analyses/dc_local_param/deck.sp:7: `.dc w 1 2 1`: `w` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -5352,6 +5495,7 @@ V	v2	b 0	-	dc=1e0	m=1e0
 V	v3	c 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -5364,6 +5508,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	monte	run	2	1e0 2e0
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5375,6 +5520,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	monte	run	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5387,6 +5533,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	3e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5399,6 +5546,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	5	1e0 2e0 3e0 4e0 5e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5411,6 +5559,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5423,6 +5572,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	list	run	2	2e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5435,6 +5585,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	list	run	3	1e0 2e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5444,6 +5595,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5453,6 +5605,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5464,6 +5617,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	oct	source v1	7	1e0 1.414213562373e0 2e0 2.828427124746e0 4e0 5.65685424949e0 8e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5473,6 +5627,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_oct_none/deck.sp:4: `.dc v1 oct 0 1 8`: fewer than 1 point
 errors	1
 warnings	0
@@ -5485,6 +5640,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	oct	source v1	6	1e0 1.414213562373e0 2e0 2.828427124746e0 4e0 5e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5496,6 +5652,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5505,6 +5662,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp:4: `.dc v1 1 1 0`: the step is 0
 errors	1
 warnings	0
@@ -5518,6 +5676,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5529,6 +5688,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5540,6 +5700,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5551,6 +5712,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(x1.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5562,6 +5724,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(x1.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5574,6 +5737,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter w	2	1e0 2e0
+print	dc	i(x1.r1)	i(x2.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5586,6 +5750,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter w	2	1e0 2e0
+print	dc	i(x1.r1)	i(x2.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5597,6 +5762,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter x1.v9	2	1e0 2e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/dc_path_unknown/deck.sp:7: `.dc x1.v9 1 2 1`: `x1.v9` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -5609,6 +5775,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	poi	source v1	3	5e0 1e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5620,6 +5787,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	poi	source v1	3	1e0 2e0 3e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5629,6 +5797,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5638,6 +5807,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5647,6 +5817,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5658,6 +5829,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	poi	source v1	3	1e0 2e0 3e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5669,6 +5841,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter r1	2	1e3 2e3
+print	dc	i(v1)
 warning: scripts/hspice_kit/analyses/dc_resistor/deck.sp:4: `.dc r1 1k 2k 1k`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -5679,6 +5852,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 1>
@@ -5691,6 +5865,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	step	source v1	2	5e0 6e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5700,6 +5875,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5711,6 +5887,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter v1	2	1e0 2e0
+print	dc	v(a)	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5722,6 +5899,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5731,6 +5909,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5743,6 +5922,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5755,6 +5935,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	data	parameter k, parameter temp	2	1e0,2.5e1 1.5e0,7.5e1
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/dc_sweep_data_temp/deck.sp:9: `.dc v1 1 1 1 sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -5770,6 +5951,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	data	temperature, parameter k	2	2.5e1,1e0 7.5e1,1.5e0
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -5783,6 +5965,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(v1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -5794,6 +5977,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter v1, parameter temp	2	1e0,2.5e1 2e0,7.5e1
+print	dc	i(r1)	v(a)
 warning: scripts/hspice_kit/analyses/dc_temp_data/deck.sp:8: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 warning: scripts/hspice_kit/analyses/dc_temp_data/deck.sp:8: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
@@ -5807,8 +5991,9 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 error: scripts/hspice_kit/analyses/dc_temp_if/deck.sp:3: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+warning: scripts/hspice_kit/analyses/dc_temp_if/deck.sp:9: `.print dc i(r1)`: the circuit has no element `r1`: HSPICE leaves the output out
 errors	1
-warnings	0
+warnings	1
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -5819,6 +6004,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5830,6 +6016,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	7.5e1 2.5e1
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -5842,6 +6029,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -5853,6 +6041,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter temper	2	2.5e1 7.5e1
+print	dc	i(v1)
 warning: scripts/hspice_kit/analyses/dc_temper/deck.sp:4: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -5867,6 +6056,7 @@ V	v2	b 0	-	dc=1e0	m=1e0
 V	v3	c 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)	v(b)	v(c)
 errors	0
 warnings	0
 <exit code 1>
@@ -5883,6 +6073,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	step	source v2	2	5e0 6e0
+print	dc	v(a)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -5894,6 +6085,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 V	v2	b 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -5907,6 +6099,7 @@ analysis	dc
 loop	step	source v1	2	0e0 1e0
 analysis	dc
 loop	step	source v1	2	5e0 6e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5918,6 +6111,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 V	v2	b 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -5934,6 +6128,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	step	source v2	2	5e0 6e0
+print	dc	v(a)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -5945,6 +6140,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 V	v2	b 0	-	dc=2.5e1	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -5954,6 +6150,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5963,6 +6160,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -5972,6 +6170,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_undefined/deck.sp:4: `.dc v1 0 nosuch 0.1`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -5984,6 +6183,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	4	0e0 3e-1 6e-1 9e-1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -5995,6 +6195,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter nosuch	2	0e0 1e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/dc_unknown/deck.sp:4: `.dc nosuch 0 1 1`: `nosuch` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -6005,6 +6206,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -6014,6 +6216,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/dc_zero_step/deck.sp:4: `.dc v1 0 1 0`: the step is 0
 errors	1
 warnings	0
@@ -6036,6 +6239,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -6060,6 +6264,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)	v(x2.n)	v(b)	v(c)
 errors	0
 warnings	0
 <exit code 0>
@@ -6079,6 +6284,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)	v(x2.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6093,6 +6299,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6106,6 +6313,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 error: scripts/hspice_kit/analyses/ic_braces/deck.sp:7: `.ic v(n)`: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
@@ -6121,6 +6329,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6134,6 +6343,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 warning: scripts/hspice_kit/analyses/ic_connect/deck.sp:7: `.ic v(k)`: no line of its level uses the node
 errors	0
 warnings	1
@@ -6149,6 +6359,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6176,6 +6387,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(vdd)
 errors	0
 warnings	0
 <exit code 0>
@@ -6190,6 +6402,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 warning: scripts/hspice_kit/analyses/ic_ground/deck.sp:6: `.ic v(0)`: the ground has no other voltage
 errors	0
 warnings	1
@@ -6210,6 +6423,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)	v(x1.n)	v(x2.n)
 error: scripts/hspice_kit/analyses/ic_named/deck.sp:13: `.ic v(n)`: undefined parameter `w`
 errors	1
 warnings	0
@@ -6292,6 +6506,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)	v(x1.k)
 errors	0
 warnings	0
 <exit code 0>
@@ -6305,6 +6520,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 warning: scripts/hspice_kit/analyses/ic_named_unknown/deck.sp:6: `.ic v(n)`: the circuit has no instance of the subckt `nosuch`
 errors	0
 warnings	1
@@ -6320,6 +6536,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6334,6 +6551,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6352,6 +6570,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)	v(x2.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6366,6 +6585,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.x2.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6385,6 +6605,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(x1.n)	v(x2.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6399,6 +6620,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -6439,6 +6661,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6453,6 +6676,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6467,6 +6691,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6480,6 +6705,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 1>
@@ -6518,6 +6744,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 error: scripts/hspice_kit/analyses/ic_undefined/deck.sp:6: `.ic v(n)`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -6533,6 +6760,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 warning: scripts/hspice_kit/analyses/ic_unknown/deck.sp:6: `.ic v(nosuch)`: no line of its level uses the node
 errors	0
 warnings	1
@@ -6549,6 +6777,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n1)	v(n2)
 warning: scripts/hspice_kit/analyses/ic_wildcard/deck.sp:8: `.ic v(n*)`: no line of its level uses the node
 errors	0
 warnings	1
@@ -6564,6 +6793,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6578,6 +6808,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6590,6 +6821,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	2e0 3e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -6602,6 +6834,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	1e0 2e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/monte_firstrun_negative/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=-2`: HSPICE ignores a `firstrun=` below 1
 errors	0
 warnings	1
@@ -6612,6 +6845,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_firstrun_undefined/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -6625,6 +6859,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	1e0 2e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/monte_firstrun_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=0`: HSPICE ignores a `firstrun=` below 1
 errors	0
 warnings	1
@@ -6638,6 +6873,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	1e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -6647,6 +6883,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_half/deck.sp:5: `.dc v1 1 1 1 sweep monte=0.5`: no run
 errors	1
 warnings	0
@@ -6657,6 +6894,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_list_back/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(4 2)`: the runs do not go up
 errors	1
 warnings	0
@@ -6667,6 +6905,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_list_overlap/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(1:3 2)`: the runs do not go up
 errors	1
 warnings	0
@@ -6680,6 +6919,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	list	run	3	1e0 2e0 3e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -6689,6 +6929,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_list_range_back/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(4:2)`: the runs do not go up
 errors	1
 warnings	0
@@ -6702,6 +6943,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	list	run	1	2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -6711,6 +6953,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_list_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(0 1)`: the first run is 1
 errors	1
 warnings	0
@@ -6724,6 +6967,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	1	1e0
+print	dc	v(a)
 warning: scripts/hspice_kit/analyses/monte_negative/deck.sp:5: `.dc v1 1 1 1 sweep monte=-2`: HSPICE ignores a `monte=` below 0
 errors	0
 warnings	1
@@ -6737,6 +6981,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
 loop	monte	run	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -6746,6 +6991,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	v(a)
 error: scripts/hspice_kit/analyses/monte_undefined/deck.sp:5: `.dc v1 1 1 1 sweep monte=nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -6756,6 +7002,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/monte_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=0`: no run
 errors	1
 warnings	0
@@ -6817,6 +7064,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 analysis	op
+print	tran	v(n)
 errors	0
 warnings	0
 <exit code 0>
@@ -6887,6 +7135,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6899,6 +7148,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -6913,6 +7163,7 @@ analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6926,6 +7177,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6939,6 +7191,7 @@ nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	tran	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6952,6 +7205,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6965,6 +7219,8 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	tran	1e-9..2e-9
+print	dc	i(r1)	i(r2)
+print	tran	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -6977,6 +7233,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	1e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7007,6 +7264,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	2e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7019,6 +7277,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	1e-9	2e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7031,6 +7290,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	5e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7043,6 +7303,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	1e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7056,6 +7317,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7068,6 +7330,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op	1e-9	2e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7101,6 +7364,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/op_undefined/deck.sp:5: `.op 'nosuch*1n'`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -7125,6 +7389,7 @@ nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency, parameter q	2	1e1,2e0 2e1,4e0
 analysis	op
+print	ac	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7138,6 +7403,7 @@ analysis	ac
 loop	lin	frequency	2	1e1 2e1
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	ac	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7152,6 +7418,7 @@ analysis	ac
 loop	lin	frequency	1	1e3
 loop	data	parameter k, parameter q	2	1e1,2e0 2e1,4e0
 analysis	op
+print	ac	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7165,6 +7432,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	5e-7 1.5e-6 2.5e-6
+print	dc	i(vd)
 errors	0
 warnings	0
 <exit code 0>
@@ -7178,6 +7446,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	5e-7 1.5e-6 2.5e-6
+print	dc	i(vd)
 errors	0
 warnings	0
 <exit code 0>
@@ -7191,6 +7460,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	5e-6 1e-5 1.5e-5
+print	dc	i(vd)
 errors	0
 warnings	0
 <exit code 0>
@@ -7203,6 +7473,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7216,6 +7487,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7230,6 +7502,7 @@ analysis	dc
 loop	step	source v1	2	1e0 2e0
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7243,6 +7516,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter temp	2	1e0,2.5e1 2e0,7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 warning: scripts/hspice_kit/analyses/point_data_temp_second_param/deck.sp:10: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -7257,6 +7531,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7270,6 +7545,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 1>
@@ -7283,6 +7559,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter temper	2	1e0,2.5e1 2e0,7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 warning: scripts/hspice_kit/analyses/point_data_temper_second/deck.sp:10: `.dc data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -7296,6 +7573,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	0e0 1e0
 loop	step	parameter k	3	1e0 2e0 3e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7309,6 +7587,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7322,6 +7601,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter temper	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)	i(r2)
 warning: scripts/hspice_kit/analyses/point_dc_temper_read/deck.sp:5: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7334,6 +7614,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(x1.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7346,6 +7627,7 @@ nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency	2	4e0 5e0
 analysis	op
+print	ac	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7359,6 +7641,7 @@ analysis	ac
 loop	lin	frequency	1	1e3
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	ac	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp:4: `.ac lin 1 1k 1k sweep k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7383,6 +7666,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	5e0 4e0 3e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_back/deck.sp:4: `.dc k 5 3 -1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7396,6 +7680,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7421,6 +7706,7 @@ loop	step	parameter q	3	6e0 7e0 8e0
 analysis	tran	1e-9..2e-9
 loop	step	parameter k	2	3e0 4e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_chain/deck.sp:4: `.dc q 'k*2' 8 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 warning: scripts/hspice_kit/analyses/point_first_chain/deck.sp:5: `.tran 1n 2n sweep k 3 4 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
@@ -7435,6 +7721,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	4e0 5e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_data/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7460,6 +7747,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	7e0 8e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_data_dc/deck.sp:8: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7495,6 +7783,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dc/deck.sp:4: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7508,6 +7797,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	7e0 8e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dc_data/deck.sp:4: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7521,6 +7811,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	6e0 7e0 8e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dc_param/deck.sp:5: `.dc k 'p*2' 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7535,6 +7826,7 @@ analysis	dc
 loop	step	source v1	2	0e0 1e0
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dc_second/deck.sp:4: `.dc v1 0 1 1 k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7548,6 +7840,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	dec	parameter k	3	1e1 1e2 1e3
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dec/deck.sp:4: `.dc k dec 1 10 1000`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7561,6 +7854,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	dec	parameter k	5	1e0 3.16227766017e0 1e1 3.16227766017e1 1e2
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_dec_down/deck.sp:4: `.dc k dec 2 100 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7574,6 +7868,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_first_default/deck.sp:7: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7587,6 +7882,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_first_default_local/deck.sp:8: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7600,6 +7896,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/point_first_function/deck.sp:4: r1: r: undefined parameter `k`
 warning: scripts/hspice_kit/analyses/point_first_function/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
@@ -7614,6 +7911,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	lin	parameter k	3	4e0 5e0 6e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_lin/deck.sp:4: `.dc k lin 3 4 6`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7628,6 +7926,7 @@ analysis	dc
 loop	step	source v1	3	0e0 1e0 2e0
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_no_op/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7652,6 +7951,7 @@ analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 loop	step	parameter k	2	7e0 8e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_outer/deck.sp:4: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7665,6 +7965,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_first_passed/deck.sp:7: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7678,6 +7979,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	poi	parameter k	3	5e0 1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_poi/deck.sp:4: `.dc k poi 3 5 1 2`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -7703,6 +8005,8 @@ loop	step	parameter k	3	3e0 4e0 5e0
 analysis	tran	1e-9..2e-9
 loop	step	parameter k	2	7e0 8e0
 analysis	op
+print	dc	i(r1)
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_two/deck.sp:4: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 warning: scripts/hspice_kit/analyses/point_first_two/deck.sp:5: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
@@ -7719,6 +8023,8 @@ loop	step	parameter k	2	7e0 8e0
 analysis	dc
 loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/point_first_two_back/deck.sp:4: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 warning: scripts/hspice_kit/analyses/point_first_two_back/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
@@ -7742,6 +8048,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7755,6 +8062,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..3e-10
 loop	step	parameter k	2	2e-1 6e-1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7767,6 +8075,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..3e-10	uic
 loop	step	parameter k	2	2e-1 6e-1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -7780,8 +8089,9 @@ loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
 error: scripts/hspice_kit/analyses/point_if_in_body/deck.sp:4: x1: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
 warning: scripts/hspice_kit/analyses/point_if_in_body/deck.sp:11: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_if_in_body/deck.sp:13: `.print dc i(x1.r1)`: the circuit has no element `x1.r1`: HSPICE leaves the output out
 errors	1
-warnings	1
+warnings	2
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_passed/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -7793,8 +8103,9 @@ loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
 error: scripts/hspice_kit/analyses/point_if_passed/deck.sp:4: x1: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
 warning: scripts/hspice_kit/analyses/point_if_passed/deck.sp:11: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_if_passed/deck.sp:13: `.print dc i(x1.r1)`: the circuit has no element `x1.r1`: HSPICE leaves the output out
 errors	1
-warnings	1
+warnings	2
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_through_param/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -7806,8 +8117,9 @@ loop	step	parameter k	3	3e0 4e0 5e0
 analysis	op
 error: scripts/hspice_kit/analyses/point_if_through_param/deck.sp:4: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
 warning: scripts/hspice_kit/analyses/point_if_through_param/deck.sp:9: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_if_through_param/deck.sp:11: `.print dc i(r1)`: the circuit has no element `r1`: HSPICE leaves the output out
 errors	1
-warnings	1
+warnings	2
 <exit code 1>
 === scripts/hspice_kit/analyses/point_inner_data_param/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -7816,6 +8128,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/point_inner_data_param/deck.sp:9: `.dc data=d1 sweep k 1 2 1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
@@ -7830,6 +8143,7 @@ analysis	dc
 loop	step	parameter q	3	1e0 2e0 3e0
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7843,6 +8157,7 @@ analysis	dc
 loop	step	parameter q	2	0e0 1e0
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7856,6 +8171,7 @@ analysis	dc
 loop	poi	parameter q	2	1e0 2e0
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7869,6 +8185,7 @@ analysis	dc
 loop	poi	parameter q	3	1e0 2e0 5e0
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7882,6 +8199,7 @@ analysis	dc
 loop	step	parameter q	1	1e0
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7895,6 +8213,7 @@ analysis	dc
 loop	step	source v1	3	1e0 2e0 3e0
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7908,6 +8227,7 @@ analysis	dc
 loop	step	parameter q	2	5e0 1e1
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7921,6 +8241,7 @@ analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7934,6 +8255,7 @@ analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 loop	step	parameter k	3	1e0 2e0 3e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7946,6 +8268,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(x1.r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -7958,6 +8281,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	4	1e0 2e0 3e0 4e0
 analysis	op
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7970,6 +8294,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	1e0 2e0 3e0
+print	dc	i(r1)	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7982,6 +8307,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 0e0
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -7994,6 +8320,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 loop	step	parameter k	2	3e0 4e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8005,6 +8332,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 loop	step	parameter k	2	1e0 2e0
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8016,6 +8344,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	1e0 2e0 3e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8028,6 +8357,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	3	3e0 4e0 5e0
 analysis	op
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/point_source_as_param/deck.sp:3: r1: r: undefined parameter `v1`
 errors	1
 warnings	0
@@ -8040,6 +8370,7 @@ temperature	1.25e2
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	0e0 1e-2
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8052,6 +8383,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/point_temp_as_param/deck.sp:3: r1: r: undefined parameter `temp`
 errors	1
 warnings	0
@@ -8065,6 +8397,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	temperature, parameter k	2	2.5e1,1e0 7.5e1,2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_temp_column_as_param/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8079,6 +8412,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source v1	2	1e0 2e0
+print	dc	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -8091,6 +8425,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8102,6 +8437,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8113,6 +8449,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	i(x1.r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8126,6 +8463,7 @@ nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	0e0 1e-9 2e-9
 analysis	op
+print	tran	i(r1)	i(r2)
 warning: scripts/hspice_kit/analyses/point_tran_data_first_param/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
@@ -8138,6 +8476,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 loop	step	parameter k	2	2e-9 4e-9
+print	tran	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8151,6 +8490,7 @@ nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 loop	step	temperature	2	2.5e1 7.5e1
 analysis	op
+print	tran	i(r1)	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -8163,6 +8503,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10	uic
 loop	data	parameter k	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8175,6 +8516,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10	uic
 loop	poi	parameter k	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8187,6 +8529,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10	uic
 loop	step	parameter k	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8199,6 +8542,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10	uic
 loop	step	temperature	2	2.5e1 7.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8211,6 +8555,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10	uic
 loop	step	parameter k	3	1e0 2e0 3e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8222,6 +8567,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8246,6 +8592,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_undefined_body/deck.sp:7: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8260,6 +8607,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_card/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8272,6 +8620,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_data/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8285,6 +8634,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8309,6 +8659,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..2e-10
 loop	step	parameter k	2	1e0 2e0
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/point_undefined_ic/deck.sp:6: `.tran 0.1n 0.2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8322,8 +8673,9 @@ analysis	dc
 loop	step	parameter k	2	1e0 2e0
 error: scripts/hspice_kit/analyses/point_undefined_if/deck.sp:3: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
 warning: scripts/hspice_kit/analyses/point_undefined_if/deck.sp:8: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_if/deck.sp:9: `.print dc i(r1)`: the circuit has no element `r1`: HSPICE leaves the output out
 errors	1
-warnings	1
+warnings	2
 <exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -8334,6 +8686,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	tran	1e-9..2e-9
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8347,6 +8700,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_undefined_local/deck.sp:8: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8361,6 +8715,7 @@ analysis	dc
 loop	step	parameter k	2	1e0 2e0
 loop	step	parameter q	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp:4: `.dc k 1 2 1 sweep q 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 warning: scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp:4: `.dc k 1 2 1 sweep q 1 2 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
@@ -8375,6 +8730,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_op/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8388,6 +8744,7 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8400,6 +8757,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)
 error: scripts/hspice_kit/analyses/point_undefined_other/deck.sp:3: r1: r: undefined parameter `q`
 warning: scripts/hspice_kit/analyses/point_undefined_other/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
@@ -8414,6 +8772,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_param/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8427,6 +8786,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	op
+print	dc	i(x1.r1)
 warning: scripts/hspice_kit/analyses/point_undefined_passed/deck.sp:7: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8441,6 +8801,7 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter r1	2	1e0 2e0
 analysis	op
+print	dc	i(r1)	i(r2)
 warning: scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp:5: `.dc r1 1 2 1`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8454,6 +8815,8 @@ nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	tran	1e-9..2e-9
+print	dc	i(r1)
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_tran/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8466,6 +8829,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 loop	step	parameter k	2	1e0 2e0
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp:4: `.tran 1n 2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8480,6 +8844,7 @@ analysis	dc
 loop	step	parameter k	2	1e0 2e0
 analysis	dc
 loop	step	source v1	3	0e0 1e0 2e0
+print	dc	i(r1)
 warning: scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
@@ -8494,6 +8859,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter k	3	1e0 2e0 3e0
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8507,6 +8873,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	1e0 2e0
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8520,6 +8887,7 @@ temperature	3e1
 nominal temperature	3e1
 analysis	dc
 loop	step	temperature	2	2.5e1 7.5e1
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8583,6 +8951,7 @@ temperature	2.5e1	5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8596,6 +8965,7 @@ temperature	5e1	5.00000001e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8683,6 +9053,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1e0
+print	dc	v(b)
 error: scripts/hspice_kit/analyses/temp_undefined/deck.sp:6: `.temp nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -8695,6 +9066,7 @@ temperature	7.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	temperature	2	2.5e1 5e1
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -8710,6 +9082,7 @@ analysis	dc
 loop	step	source v1	2	5e0 6e0
 analysis	dc
 loop	step	source v1	3	7e0 8e0 9e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8723,6 +9096,8 @@ nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	2e-9..6e-9
 analysis	tran	1e-9..8e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8733,6 +9108,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8745,6 +9121,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	0e0 1e-9 2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_data/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
@@ -8756,6 +9133,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_data_back/deck.sp:10: `.tran data=d1`: the times do not go up from 0
 errors	1
 warnings	0
@@ -8769,6 +9147,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	1e-9 2e-9 3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8781,6 +9160,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran
 loop	data	time	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8793,6 +9173,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	0e0 1e-9 2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_data_param/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
@@ -8804,6 +9185,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_data_same/deck.sp:11: `.tran data=d1`: the times do not go up from 0
 errors	1
 warnings	0
@@ -8818,6 +9200,7 @@ nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	0e0 1e-9 2e-9
 loop	step	parameter k	2	1e0 3e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8831,6 +9214,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran
 loop	data	time	3	0e0 1e-9 2e-9
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/tran_data_time_second/deck.sp:12: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
@@ -8843,6 +9227,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	start=5e-10
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_delmax_key/deck.sp:5: `.tran 1n 10n delmax=0.5n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
@@ -8855,6 +9240,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8866,6 +9252,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8877,6 +9264,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9	start=5e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_end_start/deck.sp:5: `.tran 1n 4n 2n 10n 3n start=5n`: the run ends at 3e-9, before its start: no results
 errors	0
 warnings	1
@@ -8889,6 +9277,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..0e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8900,6 +9289,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8911,6 +9301,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -8921,6 +9312,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..7e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8931,6 +9323,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8941,6 +9334,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9	start=2e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -8951,6 +9345,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_four_equal/deck.sp:5: `.tran 1n 10n 4n 10n`: the interval ends at 1e-8, not after 1e-8
 errors	1
 warnings	0
@@ -8962,6 +9357,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_four_start/deck.sp:5: `.tran 1n 10n 4n 0.5n start=2n`: the interval ends at 5e-10, not after 1e-8
 errors	1
 warnings	0
@@ -8974,6 +9370,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	1e-9..6e-9	start=5e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -8983,6 +9382,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 R	x1.r1	a 0	-	1e3	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -8993,6 +9393,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9	start=2e-9
+print	tran	v(a)
 warning: scripts/hspice_kit/analyses/tran_key_after_start/deck.sp:4: `.tran 1n 5n start=2n delmax=0.5n`: HSPICE ignores `delmax=` after `start=`
 errors	0
 warnings	1
@@ -9005,6 +9406,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..8e-9	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_key_after_start_inside/deck.sp:5: `.tran 1n 8n start=2n foo=5n`: HSPICE ignores `foo=` after `start=`
 errors	0
 warnings	1
@@ -9017,6 +9419,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-10	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_key_before_start/deck.sp:5: `.tran 1n 5n delmax=0.5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 warning: scripts/hspice_kit/analyses/tran_key_before_start/deck.sp:5: `.tran 1n 5n delmax=0.5n start=2n`: the run ends at 5e-10, before its start: no results
 errors	0
@@ -9030,6 +9433,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_key_before_start_inside/deck.sp:5: `.tran 1n 8n foo=5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
@@ -9040,6 +9444,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9050,6 +9455,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_key_undefined_after_start/deck.sp:5: `.tran 1n 5n start=2n method=gear`: undefined parameter `gear`
 errors	1
 warnings	0
@@ -9062,6 +9468,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp:5: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ignores `bar=` after `start=`
 warning: scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp:5: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
@@ -9075,6 +9482,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9086,6 +9494,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_keys_pair_after_start/deck.sp:5: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `foo=` after `start=`
 warning: scripts/hspice_kit/analyses/tran_keys_pair_after_start/deck.sp:5: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `bar=` after `start=`
 errors	0
@@ -9099,6 +9508,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	start=4e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_keys_two/deck.sp:5: `.tran 1n 10n foo=4n bar=0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
@@ -9110,6 +9520,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9121,6 +9532,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9131,6 +9543,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_pair_back/deck.sp:5: `.tran 1n 5n 6n 2n`: the interval ends at 2e-9, not after 5e-9
 errors	1
 warnings	0
@@ -9143,6 +9556,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	4e-9..2e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9154,6 +9568,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9165,6 +9580,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..1e-8	start=2e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9176,6 +9592,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9	2e-9..6e-9	1e-9..8e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9185,6 +9602,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9194,6 +9612,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9204,6 +9623,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9214,6 +9634,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9	2e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9224,6 +9645,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 warning: scripts/hspice_kit/analyses/tran_six_dec/deck.sp:4: `.tran 1n 5n 0 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
@@ -9236,6 +9658,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_start_equal_third/deck.sp:5: `.tran 1n 5n 5n`: HSPICE ignores the third number
 errors	0
 warnings	1
@@ -9246,6 +9669,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9255,6 +9679,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 error: scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp:4: `.tran 1n 5n start=5n`: the start 5e-9 is not before the end, 5e-9
 errors	1
 warnings	0
@@ -9265,6 +9690,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9275,6 +9701,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_start_large/deck.sp:5: `.tran 1n 5n start=10n`: the start 1e-8 is not before the end, 5e-9
 errors	1
 warnings	0
@@ -9285,6 +9712,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9295,6 +9723,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9305,6 +9734,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9	start=3e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9316,6 +9746,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9	start=2e-9	uic
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9327,6 +9758,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	2e-9..1e-8	start=3e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9337,6 +9771,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9347,6 +9782,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_large/deck.sp:5: `.tran 10n 1n`: the step 1e-8 is longer than its interval, 1e-9
 errors	1
 warnings	0
@@ -9358,6 +9794,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_near/deck.sp:5: `.tran 1.0000001n 1n`: the step 1e-9 is longer than its interval, 1e-9
 errors	1
 warnings	0
@@ -9369,6 +9806,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_negative/deck.sp:5: `.tran -1n 4n`: the step -1e-9 is not above 0
 errors	1
 warnings	0
@@ -9380,6 +9818,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_second/deck.sp:5: `.tran 1n 4n 9n 10n`: the step 9e-9 is longer than its interval, 6e-9
 errors	1
 warnings	0
@@ -9391,6 +9830,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_third_zero/deck.sp:5: `.tran 1n 4n 0 10n`: the step 0 is not above 0
 errors	1
 warnings	0
@@ -9402,6 +9842,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_step_zero/deck.sp:5: `.tran 0 10n`: the step 0 is not above 0
 errors	1
 warnings	0
@@ -9412,6 +9853,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 error: scripts/hspice_kit/analyses/tran_stop_negative/deck.sp:4: `.tran 1n -5n`: the interval ends at -5e-9, not after 0
 errors	1
 warnings	0
@@ -9422,6 +9864,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 error: scripts/hspice_kit/analyses/tran_stop_step/deck.sp:4: `.tran stop=10n step=1n`: the step 1e-8 is longer than its interval, 1e-9
 errors	1
 warnings	0
@@ -9434,6 +9877,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
 loop	data	parameter k, parameter temp	2	1e0,2.5e1 2e0,7.5e1
+print	tran	i(r1)
 warning: scripts/hspice_kit/analyses/tran_sweep_data/deck.sp:9: `.tran 1n 1n sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -9448,6 +9892,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
 loop	data	temperature, parameter k	2	2.5e1,1e0 7.5e1,1.5e0
+print	tran	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9461,6 +9906,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
 loop	data	parameter k, parameter temper	2	1e0,2.5e1 1.5e0,7.5e1
+print	tran	i(r1)	v(b)
 warning: scripts/hspice_kit/analyses/tran_sweep_data_temper/deck.sp:11: `.tran 1n 1n sweep data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
@@ -9473,6 +9919,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
 loop	monte	run	2	1e0 2e0
+print	tran	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -9483,6 +9930,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp:6: `.tran 1n 3n k 1 2 1`: the step 1 is longer than its interval, 1
 errors	1
 warnings	0
@@ -9496,6 +9944,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
 loop	step	source v1	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9509,6 +9958,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-9
 loop	step	temperature	2	2.5e1 7.5e1
+print	tran	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9519,6 +9969,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -9530,6 +9981,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_third_negative/deck.sp:5: `.tran 1n 5n -1n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
@@ -9542,6 +9994,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_third_zero/deck.sp:5: `.tran 1n 5n 0`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
@@ -9554,6 +10007,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_three_large/deck.sp:5: `.tran 1n 5n 10n`: HSPICE ignores the third number
 errors	0
 warnings	1
@@ -9566,6 +10020,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	start=2e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_three_start/deck.sp:5: `.tran 1n 10n 4n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
@@ -9578,6 +10033,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	start=5e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 warning: scripts/hspice_kit/analyses/tran_three_start_before/deck.sp:5: `.tran 1n 10n 4n start=5n`: HSPICE ends the run at the third number, though it says that it ignores the number
 warning: scripts/hspice_kit/analyses/tran_three_start_before/deck.sp:5: `.tran 1n 10n 4n start=5n`: the run ends at 4e-9, before its start: no results
 errors	0
@@ -9591,6 +10049,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9	start=2e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 warning: scripts/hspice_kit/analyses/tran_three_start_end/deck.sp:5: `.tran 1n 10n 6n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
@@ -9603,6 +10064,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9	start=2e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 warning: scripts/hspice_kit/analyses/tran_three_start_large/deck.sp:5: `.tran 1n 5n 10n start=2n`: HSPICE ignores the third number
 errors	0
 warnings	1
@@ -9615,6 +10079,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..0e0	start=2e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 warning: scripts/hspice_kit/analyses/tran_three_start_zero/deck.sp:5: `.tran 1n 5n 0 start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 warning: scripts/hspice_kit/analyses/tran_three_start_zero/deck.sp:5: `.tran 1n 5n 0 start=2n`: the run ends at 0, before its start: no results
 errors	0
@@ -9626,6 +10093,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9635,6 +10103,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9647,6 +10116,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	2e-9..6e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9658,6 +10128,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9670,6 +10141,7 @@ ic	b	5e-1
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9	uic
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9681,6 +10153,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 ic	b	5e-1
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9691,6 +10164,7 @@ C	c1	b 0	-	1e-12	m=1e0	 ic=5e-1
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9700,6 +10174,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -9710,6 +10185,7 @@ C	c1	b 0	-	1e-12	m=1e0	 ic=5e-1
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9720,6 +10196,7 @@ C	c1	b 0	-	1e-12	m=1e0	 ic=5e-1
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -9729,6 +10206,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 error: scripts/hspice_kit/analyses/tran_undefined/deck.sp:4: `.tran 1n nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
@@ -9741,6 +10219,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	3e-9..1e-8
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9752,6 +10233,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..4e-9	2e-9..5e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9763,6 +10247,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	3e-9..1e-8	2e-9..2e-8
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9774,6 +10261,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	3e-9..1e-8	2e-9..2e-8	start=1.1e-8
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9785,6 +10275,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	3e-9..9.0000001e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9796,6 +10289,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	3e-9..1e-8	start=4e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=9e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -9807,6 +10303,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(b)
 warning: scripts/hspice_kit/analyses/tran_unknown_key/deck.sp:5: `.tran 1n 10n foo=3`: HSPICE ignores the third number
 errors	0
 warnings	1
@@ -9817,6 +10314,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(a)
 error: scripts/hspice_kit/analyses/tran_word_after/deck.sp:4: `.tran 1n 3n foo`: undefined parameter `foo`
 errors	1
 warnings	0
@@ -9832,6 +10330,8 @@ analysis	ac
 loop	lin	frequency	2	1e3 2e3
 analysis	ac
 loop	lin	frequency	3	5e5 6e5 7e5
+print	ac	vm(b)
+measure	ac	m1	max vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9846,6 +10346,8 @@ analysis	ac
 loop	lin	frequency	3	5e5 6e5 7e5
 analysis	ac
 loop	lin	frequency	2	1e3 2e3
+print	ac	vm(b)
+measure	ac	m1	max vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9862,6 +10364,7 @@ loop	lin	frequency	2	1e3 2e3
 loop	step	parameter k	2	1e0 2e0
 analysis	ac
 loop	lin	frequency	3	5e5 6e5 7e5
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9873,6 +10376,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	0e0 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9888,6 +10392,9 @@ analysis	dc
 loop	step	parameter k	2	2e0 3e0
 analysis	dc
 loop	step	source v2	2	5e0 6e0
+print	dc	i(r1)	v(b)
+measure	dc	m1	max i(r1)
+measure	dc	m2	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9903,6 +10410,9 @@ analysis	dc
 loop	step	source v2	2	5e0 6e0
 analysis	dc
 loop	step	parameter k	2	2e0 3e0
+print	dc	i(r1)	v(b)
+measure	dc	m1	max i(r1)
+measure	dc	m2	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9916,6 +10426,9 @@ analysis	dc
 loop	step	source v1	2	0e0 1e0
 analysis	dc
 loop	step	source v1	2	5e0 6e0
+print	dc	v(a)
+measure	dc	m1	max v(a)
+measure	dc	m2	min v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -9931,6 +10444,9 @@ analysis	dc
 loop	step	source v1	2	3e0 4e0
 analysis	dc
 loop	step	source v2	2	5e0 6e0
+print	dc	v(a)	v(b)
+measure	dc	m1	max v(a)
+measure	dc	m2	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9947,6 +10463,7 @@ loop	step	source v1	2	3e0 4e0
 loop	step	parameter k	2	1e0 2e0
 analysis	dc
 loop	step	source v2	2	5e0 6e0
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9963,6 +10480,7 @@ loop	step	source v2	2	5e0 6e0
 analysis	dc
 loop	step	source v1	2	3e0 4e0
 loop	step	parameter k	2	1e0 2e0
+print	dc	i(r1)	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9984,6 +10502,8 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -9996,6 +10516,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	2e-9..6e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -10008,6 +10530,9 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	2e-9..6e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=2.5e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -10020,6 +10545,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	1e-9..3e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -10032,6 +10559,9 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	2e-9..6e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
+measure	tran	m2	find v(b) at=2.5e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -10046,6 +10576,8 @@ nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 loop	step	parameter k	2	1e0 2e0
 analysis	tran	2e-9..6e-9
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -10060,6 +10592,8 @@ nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
 analysis	tran	2e-9..6e-9
 loop	step	parameter k	2	1e0 2e0
+print	tran	v(b)
+measure	tran	m1	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -10080,6 +10614,10 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m0) at=1e0
+measure	dc	p1	find lv9(x2.m0) at=1e0
+measure	dc	p2	find lv9(x3.m0) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10098,6 +10636,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m0) at=1e0
+measure	dc	p1	find lv9(x2.m0) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10116,6 +10657,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m0) at=1e0
+measure	dc	p1	find lv9(x2.m0) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10133,6 +10677,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vp	1	6e-1
+measure	dc	ctl	find i(dctl) at=6e-1
+measure	dc	p0	find i(x1.d1) at=6e-1
+measure	dc	p1	find i(x2.d1) at=6e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -10149,6 +10696,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10165,6 +10714,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.x1.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10183,6 +10734,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10201,6 +10755,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10218,6 +10775,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10236,6 +10796,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10252,6 +10815,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.x1.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10268,6 +10833,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.x1.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10285,6 +10852,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Va	1	1e0
+measure	dc	ctl	find i(rctl) at=1e0
+measure	dc	p0	find i(x1.x1.r1) at=1e0
+measure	dc	p1	find i(x2.r1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10303,6 +10873,10 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Va	1	1e0
+measure	dc	ctl	find i(rctl) at=1e0
+measure	dc	p0	find i(x1.r1) at=1e0
+measure	dc	p1	find i(x2.r1) at=1e0
+measure	dc	p2	find i(r0) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10322,6 +10896,10 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Va	1	1e0
+measure	dc	ctl	find i(rctl) at=1e0
+measure	dc	p0	find i(x1.r1) at=1e0
+measure	dc	p1	find i(x2.r1) at=1e0
+measure	dc	p2	find i(r0) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10338,6 +10916,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(m1) at=1e0
 error: scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp:2: M1: vth0: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
@@ -10355,6 +10935,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10371,6 +10953,8 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10388,6 +10972,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -10405,6 +10992,9 @@ nominal temperature	2.5e1
 analysis	op
 analysis	dc
 loop	step	source Vd	1	1e0
+measure	dc	ctl	find lv9(mctl) at=1e0
+measure	dc	p0	find lv9(x1.m1) at=1e0
+measure	dc	p1	find lv9(x2.m1) at=1e0
 error: scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp:3: X1.M1: vth0: undefined parameter `dv`
 errors	1
 warnings	0
@@ -10423,6 +11013,7 @@ V	v1	a 0	-	dc(t=0)=0e0 ac=1e0,0e0 sin(0e0 1e0 1e6)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-7..5e-7
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -11024,6 +11615,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/dollar_pwl/deck.sp:2: v1: pwl: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
@@ -12620,6 +13212,7 @@ ic	a[1]	1e-1
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+print	tran	v(a\[1\])
 errors	0
 warnings	0
 <exit code 0>
@@ -13442,6 +14035,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x1.r.1)	v(x1.n.2)	i(x1.r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -13455,8 +14049,10 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	1.2e1
+print	dc	i(x0.xa.xb.rc)
+warning: scripts/hspice_kit/choices/path_element_dot_later/deck.sp:19: `.print dc i(x0.xa.xb.r.b) i(x0.xa.xb.rc)`: the circuit has no element `x0.xa.xb.r.b`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/choices/path_element_dot_longest/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -13467,6 +14063,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x0.ra.rb.rc)	i(v1)
 errors	0
 warnings	0
 <exit code 0>
@@ -13479,8 +14076,10 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x1.r.r9)
+warning: scripts/hspice_kit/choices/path_element_dot_owner/deck.sp:12: `.print dc i(x1.r.1) i(x1.r.r9)`: the circuit has no element `x1.r.1`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/choices/path_element_dot_owner_rev/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -13491,8 +14090,10 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x0.ra.rc)
+warning: scripts/hspice_kit/choices/path_element_dot_owner_rev/deck.sp:12: `.print dc i(x0.ra.rb) i(x0.ra.rc)`: the circuit has no element `x0.ra.rb`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/choices/path_element_dot_three/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -13502,6 +14103,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x0.ra.rb.rc)
 errors	0
 warnings	0
 <exit code 0>
@@ -13514,8 +14116,10 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	i(x0.ra.rc)
+warning: scripts/hspice_kit/choices/path_element_dot_two/deck.sp:12: `.print dc i(x0.ra.rb.rc) i(x0.ra.rc)`: the circuit has no element `x0.ra.rb.rc`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/choices/path_escape_dot/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -13541,6 +14145,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	v(x0.b.c.d)	v(x0.b.c.n)	v(x0.b.n)
 errors	0
 warnings	0
 <exit code 0>
@@ -13721,6 +14326,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 0e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pulse_braces/deck.sp:3: v1: pulse: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
@@ -13732,6 +14338,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 0e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pulse_dollar/deck.sp:3: v1: pulse: undefined parameter `b$c`
 errors	1
 warnings	0
@@ -13743,6 +14350,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pulse_repeat/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
@@ -13754,6 +14362,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..3e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13764,6 +14373,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 ac=1e0,0e0 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13774,6 +14384,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13784,6 +14395,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
@@ -13795,6 +14407,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
@@ -13806,6 +14419,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13816,6 +14430,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=0e0 td=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13826,6 +14441,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=2e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13836,6 +14452,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13846,6 +14463,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13856,6 +14474,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=0e0 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13866,6 +14485,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=0e0 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13876,6 +14496,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 r=1e-9 r=0e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13886,6 +14507,7 @@ V	v1	a 0	-	dc(t=0)=3e-1 pwl(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 r=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..6e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13896,6 +14518,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 error: scripts/hspice_kit/choices/pwl_repeat_word/deck.sp:2: v1: r: undefined parameter `foo`
 errors	1
 warnings	0
@@ -13907,6 +14530,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0 2e-9 0e0)	m=1e0	 td=1e-9
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..5e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -13980,6 +14604,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	0e0 1e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -14674,6 +15299,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	2	1e3 2e3
+print	ac	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -14725,6 +15351,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	2	1e3 2e3
+print	ac	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -14736,6 +15363,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	lin	frequency	2	1e3 2e3
+print	ac	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -14777,6 +15405,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter hertz	3	1e0 2e0 3e0
+print	dc	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -14888,6 +15517,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+print	tran	i(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -16588,6 +17218,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	1	2e0
+print	dc	v(1)	v(cc)	v(x)
 errors	0
 warnings	0
 <exit code 0>
@@ -17029,6 +17660,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+print	ac	vm(out)
+measure	ac	vout	find vm(out) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17042,6 +17675,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+print	ac	vm(out)
+measure	ac	vout	find vm(out) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17246,6 +17881,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+measure	ac	vout	find vm(out) at=1e4
+measure	ac	vout2	find vm(out2) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17262,6 +17899,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+measure	ac	vout	find vm(out) at=1e4
+measure	ac	vout2	find vm(out2) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17278,6 +17917,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+measure	ac	vout	find vm(out) at=1e4
+measure	ac	vout2	find vm(out2) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17294,6 +17935,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	1	1e4
+measure	ac	vout	find vm(out) at=1e4
+measure	ac	vout2	find vm(out2) at=1e4
 errors	0
 warnings	0
 <exit code 0>
@@ -17794,6 +18437,24 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+measure	ac	m0	max v(a)
+measure	dc	m1	max v(a)
+measure	dc_cont	m2	max v(a)
+measure	ac_cont	m3	max v(a)
+measure	tran_cont	m4	max v(a)
+measure	fft	m5	max v(a)
+measure	env	m6	max v(a)
+measure	hb	m7	max v(a)
+measure	hbac	m8	max v(a)
+measure	hbnoise	m9	max v(a)
+measure	hbtr	m10	max v(a)
+measure	sn	m11	max v(a)
+measure	snac	m12	max v(a)
+measure	snfd	m13	max v(a)
+measure	snnoise	m14	max v(a)
+measure	phasenoise	m15	max v(a)
+measure	trannoise	m16	max v(a)
+measure	tran	m	max v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -17808,6 +18469,31 @@ analysis	tran	1e-9..1e-8
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_edges/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 4e-9 1e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..4e-8
+measure	tran	w1	when v(a) val=5e-1 rise=2e0
+measure	tran	w2	when v(a) val=5e-1 rise=1e0
+measure	tran	w3	when v(a) val=5e-1 rise=1e0
+measure	tran	w4	when v(a) val=5e-1 rise=-1e0
+measure	tran	w5	when v(a) val=5e-1 rise=-1e0
+measure	tran	w6	when v(a) val=5e-1 rise=-2e0
+measure	tran	w7	when v(a) val=5e-1 rise=1e0
+measure	tran	w8	when v(a) val=5e-1 fall=2e0
+measure	tran	g1	trig v(a) val=5e-1 rise=-1e0	targ v(b) val=2e-1 rise=1e0
+measure	tran	g2	trig v(a) val=5e-1 rise=-2e0	targ v(b) val=2e-1 rise=1e0
+measure	tran	h1	trig at=0e0	targ v(a) val=5e-1 rise=-1e0
+measure	tran	h2	trig at=0e0	targ v(a) val=5e-1 rise=-2e0
+warning: scripts/hspice_kit/outputs/meas_edges/deck.sp:9: `.meas tran w3 when v(a)=0.5 rise=0`: HSPICE takes `rise=1` for `rise=0`
+warning: scripts/hspice_kit/outputs/meas_edges/deck.sp:13: `.meas tran w7 when v(a)=0.5 rise=-3`: HSPICE takes `rise=1` for `rise=-3`
+errors	0
+warnings	2
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -17827,6 +18513,24 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+measure	tran	m1	trig v(a) val=1e-1 rise=1e0	targ v(b) val=2.5e-1 cross=-1e0
+measure	tran	M2	trig at=1e-9	targ V(A) rise=1e0 val=5e-1 td=0e0
+measure	tran	m3	trig v(a) val=1e-1 rise=1e0	targ v(b) val=2.5e-1 rise=1e0 reverse=1e0
+measure	tran	m4	when v(a) val=5e-1 cross=1e0
+measure	tran	m5	when v(a) v(b) td=1e-9
+measure	tran	m6	when par('v(a)-v(b)') val=2.5e-1 rise=1e0
+measure	tran	m7	find v(b) at=5e-9
+measure	tran	m8	find par('v(a)*2')	when v(b) val=2.5e-1 rise=1e0
+measure	tran	m9	deriv v(a) at=5e-9
+measure	tran	m10	deriv v(a)	when v(a) val=5e-1
+measure	tran	m11	avg v(a) from=2e-9 to=4e-9
+measure	tran	m12	integ i(v1)
+measure	tran	m13	rms par('v(a)*2') goal=1e0 weight=2e0 minval=1e-9
+measure	tran	m14	err1 v(a) v(b) ymin=1e-1
+measure	tran	m15	param param='m7*2'
+measure	tran	m16	param param='m7*2'
+measure	tran	m17	param param='m7+m9'
+measure	tran	m18	max power print=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -17863,6 +18567,19 @@ analysis	tran	1e-9..1e-8
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+measure	tran	M1	max v(b)
+error: scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp:7: `.meas tran M1 max v(b)`: another measure has the result `m1`: HSPICE stops at a second one in another letter case
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -17871,6 +18588,10 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+measure	tran	max	max v(a)
+measure	tran	dc	max v(b)
+measure	tran	m1	max v(a)
+measure	tran	m.1-x[2]	max v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -17883,7 +18604,69 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	dec	frequency	31	1e3 1.258925411794e3 1.58489319246e3 1.99526231497e3 2.51188643151e3 3.16227766017e3 3.981071705535e3 5.01187233627e3 6.3095734448e3 7.94328234724e3 1e4 1.258925411794e4 1.58489319246e4 1.99526231497e4 2.51188643151e4 3.16227766017e4 3.981071705535e4 5.01187233627e4 6.3095734448e4 7.94328234724e4 1e5 1.258925411794e5 1.58489319246e5 1.99526231497e5 2.51188643151e5 3.16227766017e5 3.981071705535e5 5.01187233627e5 6.3095734448e5 7.94328234724e5 1e6
+print	ac	vm(b)
+measure	ac	m2	find vm(b) at=1e4
 errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_not_found/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 4e-9 1e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..1.5e-8
+measure	tran	m10	param param='v(a)*2'
+measure	tran	m11	min v(a)
+measure	tran	m12	max v(a)
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:15: `.meas tran m11 max v(a)`: a later measure has the same result `m11`: HSPICE ignores this one
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:5: `.meas tran m1 max v(a) from=nosuch`: undefined parameter `nosuch`: HSPICE ignores the measure; 3 more lines name it
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:7: `.meas tran m3 when v(a)=0.5 rise=first`: undefined parameter `first`: HSPICE ignores the measure
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:9: `.meas tran m5 max v(nosuch)`: the circuit has no node `nosuch`: the measure fails
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:10: `.meas tran m6 max i(nosuch)`: the circuit has no element `nosuch`: the measure fails
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:12: `.meas tran m8 max a`: `a` is no output: the measure fails
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:13: `.meas tran m9 max vdb(a)`: `vdb` is an output of an `.ac`: the measure fails
+warning: scripts/hspice_kit/outputs/meas_not_found/deck.sp:14: `.meas tran m10 param='v(a)*2'`: HSPICE takes the last point of what a `param=` reads of the simulation
+errors	0
+warnings	8
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_numbers/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 4e-9 1e-8)	m=1e0	
+V	v2	c 0	-	dc(t=0)=-1e0 pulse(-1e0 1e0 1e-9 1e-9 1e-9 4e-9 1e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..4e-8
+probe	tran	y=par('v(a)*2')	z=par('m1*2')
+measure	tran	t1	trig at=0e0	targ v(a) val=5e-1 rise=2e0
+measure	tran	t2	trig at=0e0	targ v(a) val=1e-1 rise=1e0
+measure	tran	t3	trig v(a) val=5e-1 rise=2e0	targ v(b) val=2.5e-1 fall=1e0 td='trig'
+measure	tran	t4	trig v(a) at=1e-9 val=3e-1	targ v(a) val=5e-1 rise=1e0
+measure	tran	t5	trig at=0e0	targ v(c) rise=2e0
+measure	tran	t6	when v(a) val='v(b)+0.4' rise=1e0
+measure	tran	m1	max v(a) from='t6' to='t7*2'
+measure	tran	t7	when v(a) val=2e-1 rise=1e0
+measure	tran	k	max v(b)
+measure	tran	m2	param param=2e1
+measure	tran	m3	max v(a) from=3e-9 to=1e-9
+measure	tran	m4	max par('y*2')
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+analysis	op
+error: scripts/hspice_kit/outputs/meas_op/deck.sp:7: `.meas op m1 find v(a) at=0`: a `.meas op` takes only `param=`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
@@ -17894,7 +18677,20 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+measure	tran	m1	max v(a)
 errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+measure	tran	m1	max v(a)
+error: scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp:6: `.meas tran m2 param='nofun(m1)*2'`: unknown function `nofun`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
@@ -17927,6 +18723,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+measure	tran	m1	max v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -17949,6 +18746,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-10..3e-8
+measure	tran	m1	trig v(a) val=5e-1 rise=1e0
 errors	0
 warnings	0
 <exit code 0>
@@ -17993,8 +18791,28 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)	v(b)
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `hertz` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `onoise` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `inoise` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `rn` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `y` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `zin` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `zin1` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `zout` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `yin` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `yout` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `hd2` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `hd3` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `sim2` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `dim2` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `dim3` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `s11` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `y12` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `z21` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_ac_words/deck.sp:6: `.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3`: `h22` is an output of an `.ac`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	19
 <exit code 0>
 === scripts/hspice_kit/outputs/out_analysis_words/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -18004,8 +18822,45 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+probe	dc	v(a)
+probe	ac	v(a)
+probe	tran	v(a)
+probe	op	v(a)
+probe	noise	v(a)
+probe	disto	v(a)
+probe	tran	v(a)
+probe	hb	v(a)
+probe	hbac	v(a)
+probe	hbnoise	v(a)
+probe	hbosc	v(a)
+probe	hbtr	v(a)
+probe	hbtran	v(a)
+probe	hbxf	v(a)
+probe	hblsp	v(a)
+probe	hblin	v(a)
+probe	tran	v(a)
+probe	sn	v(a)
+probe	snac	v(a)
+probe	snfd	v(a)
+probe	tran	v(a)
+probe	snnoise	v(a)
+probe	snxf	v(a)
+probe	snosc	v(a)
+probe	env	v(a)
+probe	phasenoise	v(a)
+probe	lstb	v(a)
+probe	tran	v(a)
+probe	tran	v(a)
+probe	trannoise	v(a)
+probe	dcmatch	v(a)
+print	tran	v(a)
+warning: scripts/hspice_kit/outputs/out_analysis_words/deck.sp:12: `.probe sp v(a)`: `sp` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_analysis_words/deck.sp:22: `.probe hbfd v(a)`: `hbfd` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_analysis_words/deck.sp:26: `.probe sntd v(a)`: `sntd` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_analysis_words/deck.sp:33: `.probe sens v(a)`: `sens` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_analysis_words/deck.sp:34: `.probe stat v(a)`: `stat` is an output of an `.ac`: HSPICE leaves the output out
 errors	0
-warnings	0
+warnings	5
 <exit code 0>
 === scripts/hspice_kit/outputs/out_bars/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -18015,6 +18870,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -18026,7 +18882,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
-errors	0
+print	tran	v(a)
+error: scripts/hspice_kit/outputs/out_braces_par/deck.sp:6: `.print tran v(a) par('{v(b)*2}')`: the value has `{` or `}`, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/outputs/out_braces_plot/deck.sp
@@ -18037,6 +18895,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -18059,6 +18918,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	source v1	2	1e0 2e0
+print	dc	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -18070,6 +18930,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a,b)	v(a,b)	v(a)	V(B)	power	y=par('v(a)*2')	z=par('v(b)')	w=v(b)	par('2')	par('-i(v1)')	deriv('v(a)')	integ('v(a)')	p(r1)
 errors	0
 warnings	0
 <exit code 0>
@@ -18081,6 +18942,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -18095,6 +18957,127 @@ analysis	tran	1e-9..2e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_in_a_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+V	v2	b 0	-	dc=2e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+R	x2.r1	b x2.n	-	1e3	m=1e0	
+R	x2.r2	x2.n 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(a)
+warning: scripts/hspice_kit/outputs/out_in_a_body/deck.sp:5: `.print tran v(n) i(r1)`: in the body of a subckt, HSPICE reads the line in each instance: it is not read here
+warning: scripts/hspice_kit/outputs/out_in_a_body/deck.sp:6: `.meas tran m1 max v(n)`: in the body of a subckt, HSPICE reads the line in each instance: it is not read here
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_mos_gm/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	d 0	-	dc=1e0	m=1e0	
+V	v2	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	nch#0	nmos	 level=1e0 vto=5e-1 kp=1e-3
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	gm(m1)	v(d)
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_found/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+R	r3	vcc a	-	1e3	m=1e0	
+R	r4	vcc 0	-	1e3	m=1e0	
+R	r5	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+V	v2	X1.n 0	-	dc=3e0	m=1e0	
+R	X1.r6	a X1.n	-	1e3	m=1e0	
+R	X1.r7	X1.n 0	-	1e3	m=1e0	
+R	X1.X2.r8	X1.n X1.X2.in	-	1e3	m=1e0	
+R	X1.X2.r9	X1.X2.in 0	-	1e3	m=1e0	
+R	Xy.r6	a Xy.n	-	1e3	m=1e0	
+R	Xy.r7	Xy.n 0	-	1e3	m=1e0	
+R	Xy.X2.r8	Xy.n Xy.X2.in	-	1e3	m=1e0	
+R	Xy.X2.r9	Xy.X2.in 0	-	1e3	m=1e0	
+R	Xz.r10	a Xz.m.k	-	1e3	m=1e0	
+R	Xz.r11	Xz.m.k b	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(x1.n)	v(xy.n)	V(XY.X2.IN)	v(xy.p)	v(xy.x2.q)	v(xz.m.k)
+print	tran	v(a,xy.n)	v(0)	v(gnd)	v(xy.0)	v(xz.0)	v(xy.vcc)	v(b)
+print	tran	i(r1)	i(xy.r6)	I(XY.X2.R8)	isub(xy.p)	isub(XY.x2.q)	p(xy)	p(xy.r6)
+print	tran	v(xy.*)	i(xy.x?.*)
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_not_found/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+R	r5	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	xy.r6	a xy.n	-	1e3	m=1e0	
+R	xy.r7	xy.n 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)	v(no*)
+print	tran	v(a)
+print	tran	v(a)
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:13: `.print tran v(a) v(nosuch)`: the circuit has no node `nosuch`: HSPICE leaves the output out; 1 more line names it
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:14: `.print tran v(a) v(xy.nosuch)`: the circuit has no node `xy.nosuch`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:15: `.print tran v(a) v(xy:n)`: the circuit has no node `xy:n`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:16: `.print tran v(a) v(xy/n)`: the circuit has no node `xy/n`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:17: `.print tran v(a) v(xy.gnd)`: the circuit has no node `xy.gnd`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:18: `.print tran v(a) v(c)`: the circuit has no node `c`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:19: `.print tran v(a) v(r1)`: the circuit has no node `r1`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:20: `.print tran v(a) v(xy)`: the circuit has no node `xy`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:22: `.print tran v(a) i(nosuch)`: the circuit has no element `nosuch`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:23: `.print tran v(a) i(xy.nosuch)`: the circuit has no element `xy.nosuch`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:24: `.print tran v(a) i(a)`: the circuit has no element `a`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:25: `.print tran v(a) i(xy)`: `xy` is an instance, which has a power only: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:26: `.print tran v(a) isub(xy)`: `xy` is no port of an instance: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:27: `.print tran v(a) isub(xy.n)`: `xy.n` is no port of an instance: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:29: `.print tran v(a) vm(b)`: `vm` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_names_not_found/deck.sp:30: `.print tran v(a) idb(r1)`: `idb` is an output of an `.ac`: HSPICE leaves the output out
+errors	0
+warnings	16
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_no_analysis/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	1	1e3
+print	ac	vm(a)
+warning: scripts/hspice_kit/outputs/out_no_analysis/deck.sp:4: `.print v(a)`: no `.dc`, `.ac` or `.tran` line is before it: HSPICE ignores the line
+warning: scripts/hspice_kit/outputs/out_no_analysis/deck.sp:5: `.meas m1 max v(a)`: no `.dc`, `.ac` or `.tran` line is before it: HSPICE ignores the line
+errors	0
+warnings	2
+<exit code 0>
 === scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -18105,6 +19088,74 @@ analysis	tran	1e-9..2e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_par_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	d 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+V	v2	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+R	x1.r1	g 0	-	1e3	m=1e0	
+model	nch#0	nmos	 level=1e0 vto=4e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+print	tran	v(d)	par('lx7(m1)*2')	par('gmo(m1)*2')	par('p(x1.r1)+isub(x1.p)')
+print	tran	par('y*2')	par('(v(d)*2)+3')	par('time*1e9')	par('3')
+print	tran	y=par('v(d)*3')	k=par('v(d)')
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_no_element/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(a)
+error: scripts/hspice_kit/outputs/out_par_no_element/deck.sp:5: `.print tran v(a) par('gmo(nosuch)*2')`: unknown function `gmo`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_par_not_found/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+print	tran	v(a)
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:5: `.print tran v(a) par('v(a)*nosuch')`: undefined parameter `nosuch`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:6: `.print tran v(a) par('v(nosuch)*2')`: the circuit has no node `nosuch`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:7: `.print tran v(a) par('i(nosuch)*2')`: the circuit has no element `nosuch`: HSPICE leaves the output out; 2 more lines name it
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:9: `.print tran v(a) par('power*2')`: undefined parameter `power`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:10: `.print tran v(a) par('vm(a)*2')`: `vm` is an output of an `.ac`: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:12: `.print tran v(a) par('isub(r1.p)*2')`: `r1.p` is no port of an instance: HSPICE leaves the output out
+warning: scripts/hspice_kit/outputs/out_par_not_found/deck.sp:13: `.print tran v(a) par('gmo(x1)*2')`: `x1` is an instance, which has a power only: HSPICE leaves the output out
+errors	0
+warnings	7
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+print	tran	v(a)
+error: scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp:6: `.print tran x=par('nosuch(v(a))') v(a)`: unknown function `nosuch`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -18113,6 +19164,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 1>
@@ -18124,6 +19176,9 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)	v(b)	v(a)	par('-v(b)')
+print	tran	v(b)
+probe	tran	v(*)
 errors	0
 warnings	0
 <exit code 0>
@@ -18135,6 +19190,12 @@ V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
+print	tran	v(a)
+print	tran	v(b)
+probe	tran	v(a)
+probe	tran	v(b)
+plot	tran	v(a)
+graph	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -18160,6 +19221,19 @@ analysis	tran	1e-9..2e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_swept/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 0e0 1e-8 1e-9 1e-8 3e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+loop	step	parameter k	3	1e0 2e0 3e0
+print	tran	v(a)	par('v(a)*5')
+measure	tran	m1	find v(a) at=5e-9
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/outputs/out_three_nodes/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -18169,6 +19243,28 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+print	tran	v(a,b)
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_which_analysis/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	1e0 2e0
+analysis	tran	1e-9..2e-9
+analysis	op
+analysis	ac
+loop	lin	frequency	1	1e3
+print	tran	v(a)
+print	dc	v(b)
+print	tran	v(a,b)
+print	ac	i(r1)
+print	dc	i(r2)
 errors	0
 warnings	0
 <exit code 0>
@@ -18180,6 +19276,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..2e-9
+print	tran	v(a)
 errors	0
 warnings	0
 <exit code 0>
@@ -18357,6 +19454,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	ac	vm(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -18414,6 +19512,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 1>
@@ -18423,6 +19522,7 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	dc	i(v1)
 errors	0
 warnings	0
 <exit code 1>
@@ -18532,6 +19632,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	start=4e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/real_decks/rn_tran_four/deck.sp:5: `.tran 1n 10n 4n 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
@@ -18543,6 +19644,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 error: scripts/hspice_kit/real_decks/rn_tran_key/deck.sp:5: `.tran 1n 10n method=gear`: undefined parameter `gear`
 errors	1
 warnings	0
@@ -18555,6 +19657,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	start=4e-9
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -18565,6 +19668,7 @@ C	c1	b 0	-	1e-12	m=1e0
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 1>
@@ -18577,6 +19681,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8
 loop	step	parameter k	2	1e0 2e0
+print	tran	v(b)
 errors	0
 warnings	0
 <exit code 0>
@@ -18588,6 +19693,7 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-9..1e-8	start=4e-9
+print	tran	v(b)
 warning: scripts/hspice_kit/real_decks/rn_tran_three/deck.sp:5: `.tran 1n 10n 4n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
@@ -19114,6 +20220,17 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
 analysis	tran	1e-9..2e-9
+measure	tran	case1	find v(xc1.x1.n) at=1e-9
+measure	tran	case2	find v(xc2.x1.n) at=1e-9
+measure	tran	case3	find v(xc3.x1.x1.n) at=1e-9
+measure	tran	case4	find v(xc4.x1.x1.n) at=1e-9
+measure	tran	case5	find v(xc5.x1.n) at=1e-9
+measure	tran	case6	find v(xc6.x1.n) at=1e-9
+measure	tran	case7	find i(v7) at=1e-9
+measure	tran	case8	find i(v8) at=1e-9
+measure	tran	case9	find i(v9) at=1e-9
+measure	tran	case10	find i(v10) at=1e-9
+measure	tran	case11	find i(v11) at=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -19665,6 +20782,46 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	tran	1e-12..2.2118626e-9
 loop	data	parameter CDN_t0, parameter CDN_v0, parameter CDN_t1, parameter CDN_v1, parameter icap_t1, parameter icap_t2, parameter icap_tend0, parameter icap_tend1, parameter icap_tend2, parameter icap_tend3, parameter icap_tend4, parameter icap_tend5, parameter icap_tend6, parameter icap_tend7, parameter icap_tend8, parameter power_tend, parameter Q_cap, parameter tran_tend	64	0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,2.875e-12,0e0,2.875e-14,2.84625e-12,0e0,2.875e-13,8.6249999e-13,1.4375e-12,1.725e-12,2.0125e-12,2.3e-12,2.5875e-12,2.8747125e-12,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,1.1375e-11,0e0,1.1375e-13,1.126125e-11,0e0,1.1375e-12,3.4125e-12,5.6875001e-12,6.8250001e-12,7.9625001e-12,9.1000001e-12,1.02375e-11,1.1373863e-11,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,2.85e-11,0e0,2.85e-13,2.8215e-11,0e0,2.85e-12,8.5499999e-12,1.425e-11,1.71e-11,1.995e-11,2.28e-11,2.565e-11,2.849715e-11,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,6.2749999e-11,0e0,6.2749999e-13,6.2122499e-11,0e0,6.2749999e-12,1.8825e-11,3.1374999e-11,3.7649999e-11,4.3924999e-11,5.0199999e-11,5.6474999e-11,6.2743724e-11,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,1.3124999e-10,0e0,1.3124999e-12,1.2993749e-10,0e0,1.3124999e-11,3.9374998e-11,6.5624996e-11,7.8749995e-11,9.1874995e-11,1.0499999e-10,1.1812499e-10,1.3123687e-10,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,2.6812499e-10,0e0,2.6812499e-12,2.6544374e-10,0e0,2.6812499e-11,8.0437496e-11,1.3406249e-10,1.6087499e-10,1.8768749e-10,2.1449999e-10,2.4131249e-10,2.6809817e-10,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,5.4187497e-10,0e0,5.4187497e-12,5.3645622e-10,0e0,5.4187497e-11,1.6256249e-10,2.7093749e-10,3.2512498e-10,3.7931248e-10,4.3349998e-10,4.8768748e-10,5.4182079e-10,2.2107626e-9,1.114e-13,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,1.5000001e-16,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,1.03e-15,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,2.78e-15,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,6.2799998e-15,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,1.329e-14,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,2.7310001e-14,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,5.5339999e-14,2.2118626e-9 0e0,8e-1,1.089375e-9,0e0,1.089375e-11,1.0784812e-9,0e0,1.089375e-10,3.268125e-10,5.4468749e-10,6.5362499e-10,7.6256249e-10,8.7149999e-10,9.8043749e-10,1.0892661e-9,2.2107626e-9,1.114e-13,2.2118626e-9
+print	tran	v(Q)	i(VQ)
+measure	tran	AltosCap	integ i(VCDN) from=2.875e-14 to=2.84625e-12
+measure	tran	AltosCap1	integ i(VCDN) from=0e0 to=2.875e-13
+measure	tran	AltosCap2	integ i(VCDN) from=0e0 to=8.6249999e-13
+measure	tran	AltosCap3	integ i(VCDN) from=0e0 to=1.4375e-12
+measure	tran	AltosCap4	integ i(VCDN) from=0e0 to=1.725e-12
+measure	tran	AltosCap5	integ i(VCDN) from=0e0 to=2.0125e-12
+measure	tran	AltosCap6	integ i(VCDN) from=0e0 to=2.3e-12
+measure	tran	AltosCap7	integ i(VCDN) from=0e0 to=2.5875e-12
+measure	tran	AltosCap8	integ i(VCDN) from=0e0 to=2.8747125e-12
+measure	tran	AltosLeakCross	trig at=0e0	targ v(Q) val=4e-1 fall=-1e0
+measure	tran	AltosOutputVoltage000	find v(Q) at=2.2107626e-9
+measure	tran	AltosPinPower000	integ i(VCP) from=0e0 to=2.2107626e-9
+measure	tran	AltosPinPower001	integ i(VD) from=0e0 to=2.2107626e-9
+measure	tran	AltosPower000	integ i(VVDD) from=0e0 to=2.2107626e-9
+measure	tran	AltosPower001	integ i(VVSS) from=0e0 to=2.2107626e-9
+measure	tran	AltosBgnVoltage_ml_ax_000000	find v(ml_ax) at=0e0
+measure	tran	AltosEndVoltage_ml_ax_000000	find v(ml_ax) at=2.2108626e-9
+measure	tran	AltosBgnVoltage_sl_bx_000001	find v(sl_bx) at=0e0
+measure	tran	AltosEndVoltage_sl_bx_000001	find v(sl_bx) at=2.2108626e-9
+measure	tran	AltosConsLastVoltage	find v(Q) at=2.2108626e-9
+measure	tran	altosFirstOrlastdelay	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=4e-1 fall=1e0
+measure	tran	AltosDelay	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=4e-1 fall=-1e0
+measure	tran	AltosTransitionFirstOrLast0	trig at=0e0	targ v(Q) val=5.6e-1 fall=1e0
+measure	tran	AltosTransitionFirstOrLast1	trig at=0e0	targ v(Q) val=2.4e-1 fall=1e0
+measure	tran	AltosTransition0	trig at=0e0	targ v(Q) val=5.6e-1 fall=-1e0
+measure	tran	AltosTransition1	trig at=0e0	targ v(Q) val=2.4e-1 fall=-1e0
+measure	tran	AltosECSM000	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=7.84e-1 fall=-1e0
+measure	tran	AltosECSM001	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=7.6e-1 fall=-1e0
+measure	tran	AltosECSM002	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=7.2e-1 fall=-1e0
+measure	tran	AltosECSM003	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=6.4e-1 fall=-1e0
+measure	tran	AltosECSM004	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=5.6e-1 fall=-1e0
+measure	tran	AltosECSM005	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=4.8e-1 fall=-1e0
+measure	tran	AltosECSM006	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=4e-1 fall=-1e0
+measure	tran	AltosECSM007	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=3.2e-1 fall=-1e0
+measure	tran	AltosECSM008	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=2.40001e-1 fall=-1e0
+measure	tran	AltosECSM009	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=1.60001e-1 fall=-1e0
+measure	tran	AltosECSM010	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=8.0001e-2 fall=-1e0
+measure	tran	AltosECSM011	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=4.0001e-2 fall=-1e0
+measure	tran	AltosECSM012	trig v(CDN) val=4e-1 fall=1e0	targ v(Q) val=1.6001e-2 fall=-1e0
 error: tests/decks/liberate.sp:9: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET (14 lines)
 error: tests/decks/liberate.sp:11: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET (14 lines)
 errors	2
@@ -19805,6 +20962,8 @@ V	VVSS	VSS 0	-	dc=0e0	m=1e0
 ic	Y	7e-1
 temperature	2.5e1
 nominal temperature	2.5e1
+measure	tran	BTDCell_TransitionBgn_Y	trig at=0e0	targ v(Y) val=4.9e-1 fall=-1e0
+measure	tran	BTDCell_TransitionEnd_Y	trig at=0e0	targ v(Y) val=2.1e-1 fall=-1e0
 warning: tests/decks/tran.sp:2: `.ic v(net61)`: no line of its level uses the node
 errors	0
 warnings	1

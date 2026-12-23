@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "query/page.h"
+#include "spice/output_plan.h"
 
 namespace spice::dspf {
 struct ReadError;
@@ -606,12 +607,39 @@ struct AnalysisRow {
     std::vector<LoopRow> loops; // the inner loop first
 };
 
-// The answer of `analyses`: what the first run of the deck simulates
+// A `.print`, `.probe`, `.plot` or `.graph` line
+struct OutputRow {
+    std::string command;                // `print`, ...
+    std::string analysis;               // the one whose results it gives: `tran`
+    std::vector<std::string> variables; // `v(a,b)`, `y=par('v(a)*2')`: a parameter is a number
+    Loc loc;
+};
+
+// A `.meas` line
+struct MeasureRow {
+    struct Part {
+        std::string kind; // `trig`, `targ`, `find`, `when`, `max`, `param`, ...
+        std::vector<std::string> variables;
+        std::vector<MeasureNumber> values;
+    };
+
+    std::string result; // its name
+    std::string analysis;
+    bool continuous = false; // `tran_cont`
+    std::vector<Part> parts;
+    std::string text; // the line, on one line
+    Loc loc;
+};
+
+// The answer of `analyses`: what the first run of the deck simulates, prints and measures. Each
+// list is in netlist order.
 struct Analyses {
     std::vector<double> temperatures; // the deck runs at each of them
-    Paged<AnalysisRow> analyses;      // in netlist order
-    // The lines that HSPICE rejects, which are not in `analyses`, or reads in a way of its own;
-    // the lines of the `.alter` blocks
+    Paged<AnalysisRow> analyses;
+    Paged<OutputRow> outputs;
+    Paged<MeasureRow> measures;
+    // The lines that HSPICE rejects, which are not in the lists, or reads in a way of its own; what
+    // it leaves out of an output line; the lines of the `.alter` blocks
     std::vector<std::string> caveats;
 };
 

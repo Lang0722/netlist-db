@@ -467,6 +467,11 @@ bool is_ground_name(std::string_view node) {
     return false;
 }
 
+Span RunLine::name() const {
+    if (kind() == RecordKind::Output) return output().name;
+    return kind() == RecordKind::Measure ? measure().name : analysis().name;
+}
+
 const SubcktDef* Level::find_subckt(std::string_view name) const {
     return find_subckt_key(subckt_key(name));
 }

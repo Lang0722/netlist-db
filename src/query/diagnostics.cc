@@ -50,6 +50,7 @@ class Gather {
     void lib_overrides();
     void commands();
     void analyses();
+    void outputs();
     void parhier_values();
     void alter_blocks();
     // Sorts what was gathered in reading order, and drops repeats (a file
@@ -243,8 +244,7 @@ void Gather::lib_overrides() {
 // The commands of every level and run as written that no query reads, one
 // note for each command at its first line
 void Gather::commands() {
-    static constexpr string_view kNotRead[] = {"print", "probe", "measure", "hdl", "save",
-                                               "tf",    "noise", "sens",    "four"};
+    static constexpr string_view kNotRead[] = {"hdl", "save", "tf", "noise", "sens", "four"};
     struct Count {
         string name;
         std::size_t count = 0;
@@ -276,10 +276,6 @@ void Gather::commands() {
     };
     auto count = [&](const Level& level) {
         for (const Item<Command>& command : level.commands) add_line(command.file, command->name);
-        for (const RunLine& line : level.run_lines) {
-            if (line.kind() == RecordKind::Output) add_line(line.file, line.output().name);
-            if (line.kind() == RecordKind::Measure) add_line(line.file, line.measure().name);
-        }
     };
     for_each_level(session_.netlist().top, count);
     for (const Level& run : session_.netlist().alters) for_each_level(run, count);
@@ -458,6 +454,20 @@ void Gather::analyses() {
     }
 }
 
+// The same for an output line or a measure
+void Gather::outputs() {
+    using Kind = OutputProblem::Kind;
+    const bool has_dspf = !session_.line_maps().empty();
+    for (const OutputProblem& problem : session_.outputs().problems) {
+        // (the parasitic lines of a DSPF have more names)
+        if (problem.kind == Kind::BadText || (problem.kind == Kind::UnknownName && has_dspf)) {
+            continue;
+        }
+        add(problem.is_error() ? DiagLevel::Error : DiagLevel::Warning, "output_values",
+            problem.message, problem.line->file, problem.line->name().line);
+    }
+}
+
 // "`M1` in subckt `a`", "3 lines, the first `M1` in subckt `a`"; for a statement with a value
 // "`vto` at the top level"
 string subject(const ElabProblem& p) {
@@ -491,7 +501,8 @@ void Gather::circuit() {
         switch (p.kind) {
         case Kind::ParserError:  // (the parse gives it)
         case Kind::Connect:      // `connects` has the nodes of the DSPF files too
-        case Kind::Analysis:     // `analyses` has them for each root
+        case Kind::Analysis:     // `analyses` and `outputs` have them for each root
+        case Kind::Output:
         case Kind::NotInCircuit: // the queries read those lines
             continue;
         default: break;
@@ -785,6 +796,7 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.lib_overrides();
     gather.commands();
     gather.analyses();
+    gather.outputs();
     gather.parhier_values();
     gather.alter_blocks();
     gather.connects();

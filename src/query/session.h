@@ -16,6 +16,7 @@
 #include "elab/analysis_plans.h"
 #include "elab/card_finder.h"
 #include "elab/facts.h"
+#include "elab/output_plans.h"
 #include "hier/order.h"
 #include "hier/path.h"
 #include "models/instance_nodes.h"
@@ -131,6 +132,8 @@ class Session {
     const HierFacts& facts() const;
     // What the analysis lines of the first run do
     const AnalysisPlans& analyses() const;
+    // What its output lines and its measures read
+    const OutputPlans& outputs() const;
     // Every diagnostic, in the order of `diagnostics.h`
     const std::vector<Diag>& diagnostics() const;
     // Of the files that the parser read without some of their lines
@@ -194,6 +197,8 @@ class Session {
     mutable HierFacts facts_;
     mutable std::once_flag analyses_once_;
     mutable AnalysisPlans analyses_;
+    mutable std::once_flag outputs_once_;
+    mutable OutputPlans outputs_;
     mutable std::once_flag diagnostics_once_;
     mutable std::vector<Diag> diagnostics_;
     mutable std::once_flag bound_once_;

@@ -21,6 +21,7 @@
 #include <string_view>
 #include <vector>
 
+#include "spice/output_plan.h"
 #include "spice/parser.h"
 
 namespace {
@@ -305,12 +306,8 @@ class Dump {
     }
 
     string measure(const Measure& m) const {
-        // in the order of MeasurePart::Kind
-        static const char* const kKinds[] = {"trig",   "targ",  "find", "when", "deriv", "avg",
-                                             "em_avg", "integ", "min",  "max",  "pp",    "rms",
-                                             "err1",   "err2",  "err3", "param"};
         const auto part = [&](const MeasurePart& p) {
-            return kKinds[static_cast<int>(p.kind)] + variables(p.variables) + "[" +
+            return kind_name(p.kind) + variables(p.variables) + "[" +
                    join(p.params, [&](const KeyValue& kv) {
                        return opt_span(kv.key) + "=" + opt_value(kv.value);
                    }) + "]";

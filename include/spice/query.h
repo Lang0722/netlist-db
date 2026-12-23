@@ -95,7 +95,8 @@ bool spice_summary(const spice_deck* deck, char** answer);
 /* The diagnostics of the level `level` (`error`, `warning`, `info`; left
  * out: every level) */
 bool spice_diagnostics(const spice_deck* deck, spice_str level, spice_page page, char** answer);
-/* What the analysis lines run, with their numbers computed */
+/* What the analysis lines run, and what the output lines and the measures
+ * read, with their numbers computed; the page is one of each list */
 bool spice_analyses(const spice_deck* deck, spice_page page, char** answer);
 /* The definitions whose names hold `filter` (left out: all), sorted by
  * `sort` (`name`, `copies`, `devices`) */

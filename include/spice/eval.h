@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -241,6 +242,15 @@ class CreationOrder {
                                  std::string_view name) = 0;
 };
 
+// What an expression of an output line or of a measure can read besides the parameters and what
+// an element line can read
+struct SimulatedNames {
+    // Whether `name` is the label of an output, or the result of a measure
+    std::function<bool(std::string_view name)> is_result;
+    // Of `gmo(m1)`, where nothing defines the function `gmo`: whether the simulator has it
+    std::function<bool(std::string_view function, std::string_view name)> is_output;
+};
+
 struct ScopeData; // (src/eval/scope_data.h)
 
 // The parameters of one level of the hierarchy. It must outlive its children
@@ -317,6 +327,11 @@ class ParamScope {
     // the `.param` functions written out, `1000*(1+(0.5*v(a,b)))`. The result
     // is then ok with no number of its own; else `expression` stays as it is.
     EvalResult eval_for_simulator(ValueRef value, std::string& expression) const;
+    // The same for an expression of an output line or of a measure, which can read `names` too.
+    // They stay in `expression` as they are. `outputs` gets what the text reads of the
+    // simulation: `v(a,b)`, `gmo(m1)`.
+    EvalResult eval_for_output(ValueRef value, const SimulatedNames& names,
+                               std::string& expression, std::vector<std::string>& outputs) const;
 
     // The value (or error) of `name` at the level whose definition this level
     // reads; `in_condition`: as an `.if` condition reads it. False when no

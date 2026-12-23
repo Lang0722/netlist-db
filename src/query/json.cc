@@ -618,10 +618,50 @@ static void write(JsonWriter& out, const AnalysisRow& row) {
     out.end_object();
 }
 
+static void write(JsonWriter& out, const OutputRow& row) {
+    out.begin_object();
+    out.string("command", row.command);
+    out.string("analysis", row.analysis);
+    field(out, "variables", row.variables);
+    field(out, "loc", row.loc);
+    out.end_object();
+}
+
+// A value is a number, or the text of one that only the simulation has.
+static void write(JsonWriter& out, const MeasureRow::Part& part) {
+    out.begin_object();
+    out.string("kind", part.kind);
+    field(out, "variables", part.variables);
+    out.key("values");
+    out.begin_object();
+    for (const MeasureNumber& value : part.values) {
+        if (value.expression.empty()) {
+            out.real(value.name, value.value);
+        } else {
+            out.string(value.name, value.expression);
+        }
+    }
+    out.end_object();
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const MeasureRow& row) {
+    out.begin_object();
+    out.string("result", row.result);
+    out.string("analysis", row.analysis);
+    if (row.continuous) out.boolean("continuous", true);
+    field(out, "parts", row.parts);
+    out.string("text", row.text);
+    field(out, "loc", row.loc);
+    out.end_object();
+}
+
 static void write(JsonWriter& out, const Analyses& answer) {
     out.begin_object();
     field(out, "temperatures", answer.temperatures);
     field(out, "analyses", answer.analyses);
+    field(out, "outputs", answer.outputs);
+    field(out, "measures", answer.measures);
     field(out, "caveats", answer.caveats);
     out.end_object();
 }

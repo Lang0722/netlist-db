@@ -4575,6 +4575,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/outputs/meas_avg_parens/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_edges/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4590,15 +4593,30 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/outputs/meas_name_digit/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/outputs/meas_noise_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_not_found/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_numbers/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_op/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4653,7 +4671,36 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/outputs/out_i_two/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_in_a_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_mos_gm/deck.sp
+path	model name	L	W	NF	model
+m1	nch	1e-6	1e-6	1	nch
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_found/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_not_found/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_no_analysis/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_names/deck.sp
+path	model name	L	W	NF	model
+m1	nch	1e-6	1e-6	1	nch
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_no_element/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_not_found/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
@@ -4671,7 +4718,13 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/outputs/out_sum/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_swept/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/outputs/out_three_nodes/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_which_analysis/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/outputs/out_word_middle/deck.sp

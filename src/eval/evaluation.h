@@ -60,6 +60,10 @@ class Evaluation {
     // ParamScope::eval_for_simulator of a text (reduce.cc)
     EvalResult for_simulator(const ScopeData& level, std::string_view expr,
                              std::string& expression);
+    // ParamScope::eval_for_output of a text
+    EvalResult for_output(const ScopeData& level, std::string_view expr,
+                          const SimulatedNames& names, std::string& expression,
+                          std::vector<std::string>& outputs);
     // Any number, also not finite.
     EvalResult raw_text(const ScopeData& level, std::string_view expr);
 
@@ -128,6 +132,8 @@ class Evaluation {
 
     // The expression for a simulator (reduce.cc). `args`: those of the function
     // whose body is read.
+    EvalResult reduced_text(const ScopeData& level, std::string_view expr,
+                            std::string& expression);
     bool reduce(const ScopeData& level, const Expr& expr, const Frame& frame,
                 const std::vector<Expr>& args, Expr& out);
     bool reduce_name(const ScopeData& level, const Expr& expr, const Frame& frame,
@@ -199,6 +205,9 @@ class Evaluation {
     Overflow overflow_;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
     std::size_t reduced_calls_ = 0;
+    // Those of `for_output`, else null
+    const SimulatedNames* simulated_names_ = nullptr;
+    std::vector<std::string>* outputs_ = nullptr;
     std::unique_ptr<Traced> traced_; // null without a trace
 };
 

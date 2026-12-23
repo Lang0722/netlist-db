@@ -57,6 +57,7 @@ const char* kind_name(ElabProblem::Kind kind) {
     case Kind::Connect: return "connect";
     case Kind::StartVoltage: return "start_voltage";
     case Kind::Analysis: return "analysis_values";
+    case Kind::Output: return "output_values";
     case Kind::NotInCircuit: return "not_in_circuit";
     case Kind::TooLarge: return "circuit_too_large";
     }

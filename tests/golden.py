@@ -11,9 +11,10 @@ with the circuit. For a deck that HSPICE rejects, the netlist or the circuit mus
 have an error, and for one that it runs, neither may have one. The voltage of an
 `.ic` must be that of its node in the operating point, where HSPICE holds it, and the
 temperatures must be those of the operating point. The tables that `.print` gives for a
-`.dc`, an `.ac` and a `.tran` must have the points of the analyses, and the currents of the
-resistors there must be those of the circuit at each point (`--at`). Where HSPICE stops at a
-point of a sweep, the circuit of that point must have an error.
+`.dc`, an `.ac` and a `.tran` must have the points of the analyses and a column for each output
+that the circuit has, and the currents of the resistors there must be those of the circuit at
+each point (`--at`). Where HSPICE stops at a point of a sweep, the circuit of that point must
+have an error.
 
     python3 tests/golden.py            # every deck
     python3 tests/golden.py NAME...    # these decks, with their differences in full
@@ -64,6 +65,10 @@ KNOWN_BY_REASON = {
     "HSPICE reads the word before the model name of a C line as a node":
         "cap_name_model cap_value_model",
     "HSPICE leaves a time out of its table for the second point of the sweep": "tran_data_sweep",
+    "HSPICE reads the output lines in a body in each instance; here they are a warning, and only "
+    "those of the top level are read": "out_in_a_body",
+    "a MOSFET has no `gm()` in HSPICE; here nothing checks which values an element has":
+        "out_mos_gm",
     "the heading of the `.op` has the last temperature of a `.data` block, and its values are "
     "those of the temperature of the deck": """
         op_after_data_temp point_data_temp_defined_after point_data_temp_of_param
@@ -213,7 +218,8 @@ TABLES = {"dc transfer curves": "dc", "ac analysis": "ac", "transient analysis":
 
 def printed_tables(listing):
     """The tables of the first run, in the order of the listing: {dc, ac or tran: [(the point
-    of the outer loop, the points in the first column, {resistor: its currents there})]}"""
+    of the outer loop, the points in the first column, {resistor: its currents there}, how many
+    outputs it has)]}"""
     tables = {}
     kind = outer = None
     lines = iter(listing.split("job statistics summary")[0].splitlines())
@@ -235,7 +241,8 @@ def printed_tables(listing):
         currents = {name.lower(): column
                     for what, name, column in zip(kinds[1:], names, columns[1:])
                     if what == "current" and re.match(r"(.*\.)?r", name.lower())}
-        tables.setdefault(kind, []).append((outer, columns[0] if columns else [], currents))
+        tables.setdefault(kind, []).append(
+            (outer, columns[0] if columns else [], currents, len(names)))
     return tables
 
 
@@ -334,9 +341,16 @@ def currents_in(rows, kind, changes):
     return currents
 
 
-def table_differences(kind, printed, planned):
+def outputs_in(rows, kind):
+    """How many outputs the `.print` lines have for the analysis `kind`, or None with a wildcard"""
+    outputs = [output for row in rows if row[:2] == ["print", kind] for output in row[2:]]
+    return None if any(re.search(r"\(.*[*?].*\)", output) and "'" not in output
+                       for output in outputs) else len(outputs)
+
+
+def table_differences(kind, printed, planned, outputs):
     """The differences between the tables `printed` for `kind` and those `planned`. The listing
-    has one table or more for each, with other columns."""
+    has one table or more for each, with other columns: `outputs` in all."""
     def is_near(a, b):
         return a == b or abs(a - b) <= 2e-4 * abs(b)  # (five digits)
 
@@ -354,7 +368,10 @@ def table_differences(kind, printed, planned):
         return [f"points of the .{kind}: HSPICE {[table[:2] for table in printed]}, "
                 f"here {[table[:2] for table in planned]}"[:900]]
     found = []
-    for (_, points, printed_currents), (shown, _, currents) in pairs:
+    columns = sum(table[3] for table in printed) // len(planned)
+    if outputs is not None and columns != outputs:
+        found.append(f"outputs of the .{kind}: HSPICE {columns}, here {outputs}")
+    for (_, points, printed_currents, _), (shown, _, currents) in pairs:
         for name, column in printed_currents.items():
             for point, value, ours in zip(points, column, currents):
                 if name in ours and not any(is_near(value, current) for current in ours[name]):
@@ -466,7 +483,7 @@ def differences(folder):
     for kind, lines in planned.items():
         # (of two lines of one kind the listing has a mix: deck `two_tran_short_long`)
         if kind in tables and len(lines) == 1:
-            found += table_differences(kind, tables[kind], lines[0])
+            found += table_differences(kind, tables[kind], lines[0], outputs_in(rows, kind))
     for name, pair in couplings(listing).items():
         if coupled.get(name) != pair:
             found.append(f"{name}: HSPICE couples {pair}, here {coupled.get(name)}")

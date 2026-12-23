@@ -31,6 +31,7 @@ bool Evaluation::reduce(const ScopeData& level, const Expr& expr, const Frame& f
     case Expr::Kind::Output:
         // Its nodes are those of the level of the line, where its text is.
         if (frame.function != nullptr) return fail(EvalError::Kind::NotStatic, expr.name);
+        if (outputs_ != nullptr) outputs_->push_back(expr.name);
         out = expr;
         return true;
     case Expr::Kind::Name:
@@ -53,7 +54,9 @@ bool Evaluation::reduce_name(const ScopeData& level, const Expr& expr, const Fra
             return true;
         }
     }
-    const bool is_variable = expr.name == "time" || expr.name == "hertz";
+    const bool is_variable =
+        expr.name == "time" || expr.name == "hertz" ||
+        (simulated_names_ != nullptr && simulated_names_->is_result(expr.name));
     if (is_variable && param_of(level, expr.name).level == nullptr) {
         out = expr;
         return true;
@@ -95,6 +98,17 @@ bool Evaluation::reduce_call(const ScopeData& level, const Expr& call, const Fra
     const Function* function = nullptr;
     const ScopeData* holder = nullptr;
     if (!find_callee(level, call, frame, function, holder)) return false;
+    // `gmo(m1)` (kit deck `out_par_names`). Else it is an undefined function, whatever its
+    // arguments are (`out_par_no_element`).
+    if (simulated_names_ != nullptr && function == nullptr && !is_builtin(call.name)) {
+        if (call.parts.size() != 1 || call.parts[0].kind != Expr::Kind::Name ||
+            !simulated_names_->is_output(call.name, call.parts[0].name)) {
+            return fail(EvalError::Kind::UnknownFunction, call.name);
+        }
+        outputs_->push_back(expr_text(call));
+        out = call;
+        return true;
+    }
     std::vector<Expr> values(call.parts.size());
     bool all_numbers = true;
     for (std::size_t k = 0; k < values.size(); ++k) {

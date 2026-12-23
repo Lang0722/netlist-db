@@ -172,11 +172,12 @@ std::vector<string> analysis_alter_caveats(const Session& session) {
     std::size_t runs = 0;
     const std::vector<Level>& alters = session.netlist().alters;
     for (std::size_t k = 0; k < alters.size(); ++k) {
-        if (alters[k].analyses.empty()) continue;
-        const Item<Analysis>& line = alters[k].analyses.front();
+        if (alters[k].run_lines.empty()) continue;
+        const RunLine& line = alters[k].run_lines.front();
         if (runs++ > 0) continue;
-        caveats.push_back(alter_at(session, k, line.file, line->name.line) +
-                          " has analysis lines of its own: this answer describes the first run");
+        caveats.push_back(alter_at(session, k, line.file, line.name().line) +
+                          " has analyses, outputs or measures of its own: this answer describes "
+                          "the first run");
     }
     if (runs > 1) caveats.back() += " (" + counted(runs, "block", "blocks") + " have some)";
     return caveats;

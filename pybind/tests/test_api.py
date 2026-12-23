@@ -200,6 +200,24 @@ def test_analyses(tmp_path):
     assert netlist_db.load(deck).analyses(limit=1)["analyses"]["next_cursor"] == "1"
 
 
+def test_outputs_and_measures(tmp_path):
+    deck = tmp_path / "deck.sp"
+    deck.write_text("* t\n.param vdd=2\nv1 a 0 1\nr1 a 0 1\n.tran 1n 10n\n"
+                    ".print v(a) y=par('v(a)*vdd')\n.meas m1 max v(a) from=1n\n"
+                    ".meas m2 when v(a)='vdd/4' rise=last\n.meas m3 param='m1*vdd'\n.end\n")
+    answer = netlist_db.load(deck).analyses(limit=2)
+    (output,) = answer["outputs"]["items"]
+    assert (output["command"], output["analysis"]) == ("print", "tran")
+    assert output["variables"] == ["v(a)", "y=par('v(a)*2')"] and output["loc"]["line"] == 6
+    m1, m2 = answer["measures"]["items"]
+    assert m1["parts"] == [{"kind": "max", "variables": ["v(a)"], "values": {"from": 1e-9}}]
+    assert m2["parts"][0]["values"] == {"val": 0.5, "rise": -1}
+    assert answer["measures"]["next_cursor"] == "2"
+    rest = netlist_db.load(deck).analyses(cursor="2")
+    assert rest["outputs"]["items"] == []
+    assert rest["measures"]["items"][0]["parts"][0]["values"] == {"param": "m1*2"}
+
+
 def test_net_info_paging(tmp_path):
     lines = ["* fanout", "v1 hub 0 1"] + [f"r{k} hub n{k} 1k" for k in range(120)]
     deck = tmp_path / "fanout.sp"

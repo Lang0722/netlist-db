@@ -189,6 +189,13 @@ const AnalysisPlans& Session::analyses() const {
     return analyses_;
 }
 
+const OutputPlans& Session::outputs() const {
+    std::call_once(outputs_once_, [&] {
+        outputs_ = output_plans(netlist(), top_level(netlist()), circuit());
+    });
+    return outputs_;
+}
+
 void Session::bind_lines() const {
     const HierFacts& hier = facts();
     auto add = [&](const Level& level) {

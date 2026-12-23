@@ -95,6 +95,7 @@ def test_analyses():
     lines = call("analyses", handle=h)
     assert lines == lib.analyses()
     assert call("summary", handle=h)["analyses"] == {"dc": 1, "op": 1, "tran": 1}
+    assert {output["command"] for output in lines["outputs"]["items"]} == {"print"}
     # two loops in one page, then the other line
     page = call("analyses", handle=h, limit=2)["analyses"]
     assert len(page["items"]) == 2 and page["next_cursor"] == "2"

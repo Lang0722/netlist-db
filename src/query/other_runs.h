@@ -38,7 +38,7 @@ std::vector<std::string> parhier_alter_caveats(const Session& session);
 // The `.temp` lines of the later runs
 std::vector<std::string> temp_alter_caveats(const Session& session);
 
-// The analysis lines of the later runs
+// The analysis lines, the output lines and the measures of the later runs
 std::vector<std::string> analysis_alter_caveats(const Session& session);
 
 // The analyses of the first run that sweep the top-level parameter `name`,

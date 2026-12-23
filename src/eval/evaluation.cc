@@ -177,16 +177,30 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
 EvalResult Evaluation::for_simulator(const ScopeData& level, std::string_view expr,
                                      std::string& expression) {
     EvalResult value = text(level, expr, Origin::Kind::Element);
-    if (!simulated_) return value;
+    return simulated_ ? reduced_text(level, expr, expression) : value;
+}
+
+EvalResult Evaluation::for_output(const ScopeData& level, std::string_view expr,
+                                  const SimulatedNames& names, std::string& expression,
+                                  std::vector<std::string>& outputs) {
+    simulated_names_ = &names;
+    outputs_ = &outputs;
+    return reduced_text(level, expr, expression);
+}
+
+EvalResult Evaluation::reduced_text(const ScopeData& level, std::string_view expr,
+                                    std::string& expression) {
     EvalError error;
     const Parsed* parsed = level.session->parse(expr, error);
+    if (parsed == nullptr) return EvalResult::failed(std::move(error));
     TextUnit body;
     Frame frame;
     frame.text = &body;
     Expr reduced;
-    value = outermost([&](double& number) {
+    EvalResult value = outermost([&](double& number) {
         reduced = Expr();
         reduced_calls_ = 0;
+        if (outputs_ != nullptr) outputs_->clear();
         const bool ok = reduce(level, parsed->tree, frame, {}, reduced);
         number = reduced.number;
         return ok;

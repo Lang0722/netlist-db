@@ -7939,6 +7939,13 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_edges/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+last = 2e0
+k = 2e0
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
 errors = true
 parhier = global
@@ -7965,6 +7972,11 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 errors = false
 parhier = global
@@ -7975,11 +7987,33 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_not_found/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_numbers/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+vdd = 1e0
+k = 2e0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_op/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
 errors = true
 parhier = global
@@ -8071,7 +8105,53 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_in_a_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_mos_gm/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_found/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_names_not_found/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_no_analysis/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_names/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 3e0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_no_element/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_not_found/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -8101,10 +8181,22 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/outputs/out_swept/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 5e0
+<exit code 0>
 === scripts/hspice_kit/outputs/out_three_nodes/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_which_analysis/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
 <exit code 0>
 === scripts/hspice_kit/outputs/out_word_middle/deck.sp
 errors = false

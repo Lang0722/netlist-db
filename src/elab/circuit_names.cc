@@ -76,7 +76,14 @@ const Device* CircuitNames::device_in(CellId id, string_view name) {
     return place == NameTable::kNone ? nullptr : &device_at(cell, place);
 }
 
+NodeId CircuitNames::shared_node(string_view name) {
+    const auto names = [this](size_t k) { return circuit_.shared_nodes[k]; };
+    if (!shared_nodes_.is_made()) shared_nodes_ = NameTable(circuit_.shared_nodes.size(), names);
+    return shared_nodes_.find(name, names); // (kNone is kNoId)
+}
+
 void CircuitNames::make_tables(CellId id) {
+    (void)shared_node("");
     (void)calls(id);
     (void)node_in(id, "");
     (void)device_in(id, "");
@@ -154,6 +161,26 @@ const Device* CircuitNames::find_device(const Cell& cell, const NameTable& calls
     if (longest == 0) return nullptr;
     way = way_to(all, longest);
     return device_in(way.back()->cell, path.substr(all[longest].rest));
+}
+
+// ------------------------------------------------------- from a cell of the circuit
+
+bool CircuitNames::find_instance(CellId top, string_view path, Way& way) {
+    way.clear();
+    return path.empty() || find_instance(circuit_.cells[top], calls(top), path, way);
+}
+
+bool CircuitNames::find_node(CellId top, string_view path, Way& way, NodeId& node) {
+    way.clear();
+    node = shared_node(is_ground_name(path) ? "0" : path);
+    if (node == kNoId) node = node_in(top, path);
+    return node != kNoId || find_node(circuit_.cells[top], calls(top), path, way, node);
+}
+
+const Device* CircuitNames::find_device(CellId top, string_view path, Way& way) {
+    way.clear();
+    const Device* found = device_in(top, path);
+    return found != nullptr ? found : find_device(circuit_.cells[top], calls(top), path, way);
 }
 
 } // namespace spice

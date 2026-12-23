@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "elab/analysis_plans.h"
+#include "elab/output_plans.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
 #include "netlist/level_walk.h"
@@ -361,6 +362,13 @@ void Elaborator::analyses(const ElabOptions& options) {
     for (AnalysisProblem& problem : planned.problems) {
         circuit_problem(Kind::Analysis, problem.kind != AnalysisProblem::Kind::Warning,
                         problem.line->file, (*problem.line)->name, std::move(problem.message));
+    }
+    OutputPlans read = output_plans(netlist_, top(), circuit_);
+    circuit_.outputs = std::move(read.outputs);
+    circuit_.measures = std::move(read.measures);
+    for (OutputProblem& problem : read.problems) {
+        circuit_problem(Kind::Output, problem.is_error(), problem.line->file, problem.line->name(),
+                        std::move(problem.message));
     }
 }
 

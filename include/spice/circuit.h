@@ -34,6 +34,7 @@
 #include "spice/count.h"
 #include "spice/eval.h"
 #include "spice/netlist.h"
+#include "spice/output_plan.h"
 
 namespace spice {
 
@@ -337,6 +338,7 @@ struct ElabProblem {
         Connect,
         StartVoltage, // `.ic`, `.nodeset`
         Analysis,
+        Output, // an output line or a measure
 
         NotInCircuit, // what the circuit does not have yet: the nodes of a J line
         TooLarge,     // the circuit has more lines than ElabOptions::max_lines
@@ -384,6 +386,10 @@ struct Circuit {
     // ElabOptions::subckt has none.
     std::vector<double> temperatures;
     std::vector<AnalysisPlan> analyses;
+    // What the output lines and the measures of the top level read of the results, in netlist
+    // order, for the same run. What HSPICE leaves out is not there: it is one of the problems.
+    std::vector<OutputPlan> outputs;
+    std::vector<MeasurePlan> measures;
 
     // In the order that the lines are read
     std::vector<ElabProblem> problems;

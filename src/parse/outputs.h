@@ -14,6 +14,10 @@ namespace spice {
 // Whether `command` (`print`) is one of the four output lines
 bool is_output(std::string_view command);
 
+// Whether `word`, with no parentheses after it, is an output: `power`, or one of an `.ac` or a
+// `.noise` (`out_ac_words`, `out_analysis_words`). `v1#branch` is not one.
+bool is_output_word(std::string_view word);
+
 // The text after the name of the output line `command`, up to the end of the statement: `c`
 // moves to the next one. HSPICE ignores most of what it does not read, with a warning: that is
 // in `ignored`, and not in `output`.

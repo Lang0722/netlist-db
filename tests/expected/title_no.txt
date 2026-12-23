@@ -15976,6 +15976,27 @@ file "scripts/hspice_kit/outputs/meas_avg_parens/deck.sp"
   elem R 4:78:"r2" nodes=(4:81:"b" 4:83:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:89:"tran" raw=5:94:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   diag unread_measure error pos=6:101 at=6:118+0 "HSPICE stops at this `.meas` line, which does not read at `(i(v1)*-v(a))`. After the name comes `trig v(a) val=1 rise=1 targ v(b) val=1 fall=1`, `find v(a) at=1n`, `[find v(a)] when v(b)=1`, `deriv v(a) at=1n`, `avg|integ|max|min|pp|rms v(a) [from=1n] [to=2n]`, `err1 v(a) v(b)` or `param='expression'`"
+=== scripts/hspice_kit/outputs/meas_edges/deck.sp
+file "scripts/hspice_kit/outputs/meas_edges/deck.sp"
+  after-end line=19 start=690 lines=0
+  param 2:85:"last"=#4000000000000000
+  param 2:92:"k"=#4000000000000000
+  elem V 3:96:"v1" nodes=(3:99:"a" 3:101:"0") dc=- ac=- phase=- func=3:103:"pulse"{3:109:"0 1 1n 1n 1n 4n 10n"} params=[]
+  elem R 4:130:"r1" nodes=(4:133:"a" 4:135:"b") words=<#408f400000000000> key=- params=[]
+  elem R 5:140:"r2" nodes=(5:143:"b" 5:145:"0") words=<#408f400000000000> key=- params=[]
+  analysis 6:151:"tran" raw=6:156:"0.1n 40n" values=<#3ddb7cdfd9d7bdbb #3e65798ee2308c3a> sweeps=<>
+  measure 7:166:"meas" raw=7:171:"tran w1 when v(a)=0.5 rise=k" analysis=7:171:"tran" result=7:176:"w1" parts=<when<7:184:"v"(7:186:"a")>[-=#3fe0000000000000 7:193:"rise"='7:198:"k"']>
+  measure 8:201:"meas" raw=8:206:"tran w2 when v(a)=0.5 rise=1.5" analysis=8:206:"tran" result=8:211:"w2" parts=<when<8:219:"v"(8:221:"a")>[-=#3fe0000000000000 8:228:"rise"=#3ff8000000000000]>
+  measure 9:238:"meas" raw=9:243:"tran w3 when v(a)=0.5 rise=0" analysis=9:243:"tran" result=9:248:"w3" parts=<when<9:256:"v"(9:258:"a")>[-=#3fe0000000000000 9:265:"rise"=#0000000000000000]>
+  measure 10:273:"meas" raw=10:278:"tran w4 when v(a)=0.5 rise=last" analysis=10:278:"tran" result=10:283:"w4" parts=<when<10:291:"v"(10:293:"a")>[-=#3fe0000000000000 10:300:"rise"='10:305:"last"']>
+  measure 11:311:"meas" raw=11:316:"tran w5 when v(a)=0.5 rise=-1" analysis=11:316:"tran" result=11:321:"w5" parts=<when<11:329:"v"(11:331:"a")>[-=#3fe0000000000000 11:338:"rise"=#bff0000000000000]>
+  measure 12:347:"meas" raw=12:352:"tran w6 when v(a)=0.5 rise=-2" analysis=12:352:"tran" result=12:357:"w6" parts=<when<12:365:"v"(12:367:"a")>[-=#3fe0000000000000 12:374:"rise"=#c000000000000000]>
+  measure 13:383:"meas" raw=13:388:"tran w7 when v(a)=0.5 rise=-3" analysis=13:388:"tran" result=13:393:"w7" parts=<when<13:401:"v"(13:403:"a")>[-=#3fe0000000000000 13:410:"rise"=#c008000000000000]>
+  measure 14:419:"meas" raw=14:424:"tran w8 when v(a)=0.5 rise=1 fall=2" analysis=14:424:"tran" result=14:429:"w8" parts=<when<14:437:"v"(14:439:"a")>[-=#3fe0000000000000 14:446:"rise"=#3ff0000000000000 14:453:"fall"=#4000000000000000]>
+  measure 15:461:"meas" raw=15:466:"tran g1 trig v(a) val=0.5 rise=-1 targ v(b) val=0.2 rise=1" analysis=15:466:"tran" result=15:471:"g1" parts=<trig<15:479:"v"(15:481:"a")>[15:484:"val"=#3fe0000000000000 15:492:"rise"=#bff0000000000000] targ<15:505:"v"(15:507:"b")>[15:510:"val"=#3fc999999999999a 15:518:"rise"=#3ff0000000000000]>
+  measure 16:526:"meas" raw=16:531:"tran g2 trig v(a) val=0.5 rise=-2 targ v(b) val=0.2 rise=1" analysis=16:531:"tran" result=16:536:"g2" parts=<trig<16:544:"v"(16:546:"a")>[16:549:"val"=#3fe0000000000000 16:557:"rise"=#c000000000000000] targ<16:570:"v"(16:572:"b")>[16:575:"val"=#3fc999999999999a 16:583:"rise"=#3ff0000000000000]>
+  measure 17:591:"meas" raw=17:596:"tran h1 trig at=0 targ v(a) val=0.5 rise=-1" analysis=17:596:"tran" result=17:601:"h1" parts=<trig<>[17:609:"at"=#0000000000000000] targ<17:619:"v"(17:621:"a")>[17:624:"val"=#3fe0000000000000 17:632:"rise"=#bff0000000000000]>
+  measure 18:641:"meas" raw=18:646:"tran h2 trig at=0 targ v(a) val=0.5 rise=-2" analysis=18:646:"tran" result=18:651:"h2" parts=<trig<>[18:659:"at"=#0000000000000000] targ<18:669:"v"(18:671:"a")>[18:674:"val"=#3fe0000000000000 18:682:"rise"=#c000000000000000]>
 === scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
 file "scripts/hspice_kit/outputs/meas_find_nothing/deck.sp"
   after-end line=7 start=134 lines=0
@@ -16034,6 +16055,15 @@ file "scripts/hspice_kit/outputs/meas_name_digit/deck.sp"
   elem R 4:90:"r2" nodes=(4:93:"b" 4:95:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:101:"tran" raw=5:106:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   diag unread_measure error pos=6:113 at=6:124+0 "HSPICE stops at this `.meas` line, which does not read at `1m`. After the name comes `trig v(a) val=1 rise=1 targ v(b) val=1 fall=1`, `find v(a) at=1n`, `[find v(a)] when v(b)=1`, `deriv v(a) at=1n`, `avg|integ|max|min|pp|rms v(a) [from=1n] [to=2n]`, `err1 v(a) v(b)` or `param='expression'`"
+=== scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
+file "scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp"
+  after-end line=8 start=169 lines=0
+  elem V 2:68:"v1" nodes=(2:71:"a" 2:73:"0") dc=- ac=- phase=- func=2:75:"pwl"{2:79:"0 0 10n 1"} params=[]
+  elem R 3:90:"r1" nodes=(3:93:"a" 3:95:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:100:"r2" nodes=(4:103:"b" 4:105:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:111:"tran" raw=5:116:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
+  measure 6:124:"meas" raw=6:129:"tran m1 max v(a)" analysis=6:129:"tran" result=6:134:"m1" parts=<max<6:141:"v"(6:143:"a")>[]>
+  measure 7:147:"meas" raw=7:152:"tran M1 max v(b)" analysis=7:152:"tran" result=7:157:"M1" parts=<max<7:164:"v"(7:166:"b")>[]>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 file "scripts/hspice_kit/outputs/meas_names/deck.sp"
   after-end line=10 start=234 lines=0
@@ -16056,6 +16086,58 @@ file "scripts/hspice_kit/outputs/meas_noise_word/deck.sp"
   measure 8:159:"meas" raw=8:164:"ac m2 find vm(b) at=10k" analysis=8:164:"ac" result=8:167:"m2" parts=<find<8:175:"vm"(8:178:"b")>[8:181:"at"=#40c3880000000000]>
   output 9:189:"print" raw=9:195:"ac vm(b)" analysis=9:195:"ac" variables=<9:198:"vm"(9:201:"b")>
   diag unread_measure error pos=7:124 at=7:136+0 "HSPICE stops at this `.meas` line, which does not read at `m1`. After the name comes `trig v(a) val=1 rise=1 targ v(b) val=1 fall=1`, `find v(a) at=1n`, `[find v(a)] when v(b)=1`, `deriv v(a) at=1n`, `avg|integ|max|min|pp|rms v(a) [from=1n] [to=2n]`, `err1 v(a) v(b)` or `param='expression'`"
+=== scripts/hspice_kit/outputs/meas_not_found/deck.sp
+file "scripts/hspice_kit/outputs/meas_not_found/deck.sp"
+  after-end line=18 start=496 lines=0
+  elem V 2:61:"v1" nodes=(2:64:"a" 2:66:"0") dc=- ac=- phase=- func=2:68:"pulse"{2:74:"0 1 1n 1n 1n 4n 10n"} params=[]
+  elem R 3:95:"r1" nodes=(3:98:"a" 3:100:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:106:"tran" raw=4:111:"0.1n 15n" values=<#3ddb7cdfd9d7bdbb #3e501b2b29a4692b> sweeps=<>
+  measure 5:121:"meas" raw=5:126:"tran m1 max v(a) from=nosuch" analysis=5:126:"tran" result=5:131:"m1" parts=<max<5:138:"v"(5:140:"a")>[5:143:"from"='5:148:"nosuch"']>
+  measure 6:156:"meas" raw=6:161:"tran m2 when v(a)=nosuch" analysis=6:161:"tran" result=6:166:"m2" parts=<when<6:174:"v"(6:176:"a")>[-='6:179:"nosuch"']>
+  measure 7:187:"meas" raw=7:192:"tran m3 when v(a)=0.5 rise=first" analysis=7:192:"tran" result=7:197:"m3" parts=<when<7:205:"v"(7:207:"a")>[-=#3fe0000000000000 7:214:"rise"='7:219:"first"']>
+  measure 8:226:"meas" raw=8:231:"tran m4 param='nosuch*2'" analysis=8:231:"tran" result=8:236:"m4" parts=<param<>[8:239:"param"='8:246:"nosuch*2"']>
+  measure 9:257:"meas" raw=9:262:"tran m5 max v(nosuch)" analysis=9:262:"tran" result=9:267:"m5" parts=<max<9:274:"v"(9:276:"nosuch")>[]>
+  measure 10:285:"meas" raw=10:290:"tran m6 max i(nosuch)" analysis=10:290:"tran" result=10:295:"m6" parts=<max<10:302:"i"(10:304:"nosuch")>[]>
+  measure 11:313:"meas" raw=11:318:"tran m7 max par('v(a)*nosuch')" analysis=11:318:"tran" result=11:323:"m7" parts=<max<11:330:"par"'11:335:"v(a)*nosuch"'>[]>
+  measure 12:350:"meas" raw=12:355:"tran m8 max a" analysis=12:355:"tran" result=12:360:"m8" parts=<max<12:367:"a">[]>
+  measure 13:370:"meas" raw=13:375:"tran m9 max vdb(a)" analysis=13:375:"tran" result=13:380:"m9" parts=<max<13:387:"vdb"(13:391:"a")>[]>
+  measure 14:395:"meas" raw=14:400:"tran m10 param='v(a)*2'" analysis=14:400:"tran" result=14:405:"m10" parts=<param<>[14:409:"param"='14:416:"v(a)*2"']>
+  measure 15:425:"meas" raw=15:430:"tran m11 max v(a)" analysis=15:430:"tran" result=15:435:"m11" parts=<max<15:443:"v"(15:445:"a")>[]>
+  measure 16:449:"meas" raw=16:454:"tran m11 min v(a)" analysis=16:454:"tran" result=16:459:"m11" parts=<min<16:467:"v"(16:469:"a")>[]>
+  measure 17:473:"meas" raw=17:478:"tran m12 max v(a)" analysis=17:478:"tran" result=17:483:"m12" parts=<max<17:491:"v"(17:493:"a")>[]>
+=== scripts/hspice_kit/outputs/meas_numbers/deck.sp
+file "scripts/hspice_kit/outputs/meas_numbers/deck.sp"
+  after-end line=22 start=735 lines=0
+  param 2:47:"vdd"=#3ff0000000000000
+  param 2:53:"k"=#4000000000000000
+  elem V 3:57:"v1" nodes=(3:60:"a" 3:62:"0") dc=- ac=- phase=- func=3:64:"pulse"{3:70:"0 1 1n 1n 1n 4n 10n"} params=[]
+  elem R 4:91:"r1" nodes=(4:94:"a" 4:96:"b") words=<#408f400000000000> key=- params=[]
+  elem R 5:101:"r2" nodes=(5:104:"b" 5:106:"0") words=<#408f400000000000> key=- params=[]
+  elem V 6:111:"v2" nodes=(6:114:"c" 6:116:"0") dc=- ac=- phase=- func=6:118:"pulse"{6:124:"-1 1 1n 1n 1n 4n 10n"} params=[]
+  elem R 7:146:"r3" nodes=(7:149:"c" 7:151:"0") words=<#408f400000000000> key=- params=[]
+  analysis 8:157:"tran" raw=8:162:"0.1n 40n" values=<#3ddb7cdfd9d7bdbb #3e65798ee2308c3a> sweeps=<>
+  measure 9:172:"meas" raw=9:177:"tran t1 trig at=0 targ v(a) val='vdd/2' rise=k" analysis=9:177:"tran" result=9:182:"t1" parts=<trig<>[9:190:"at"=#0000000000000000] targ<9:200:"v"(9:202:"a")>[9:205:"val"='9:210:"vdd/2"' 9:217:"rise"='9:222:"k"']>
+  measure 10:225:"meas" raw=10:230:"tran t2 trig at=0 targ v(a) val=0.9 val=0.1 rise=1" analysis=10:230:"tran" result=10:235:"t2" parts=<trig<>[10:243:"at"=#0000000000000000] targ<10:253:"v"(10:255:"a")>[10:258:"val"=#3feccccccccccccd 10:266:"val"=#3fb999999999999a 10:274:"rise"=#3ff0000000000000]>
+  measure 11:282:"meas" raw=11:287:"tran t3 trig v(a) val=0.5 rise=2 targ v(b) val=0.25 fall=1 td=trig" analysis=11:287:"tran" result=11:292:"t3" parts=<trig<11:300:"v"(11:302:"a")>[11:305:"val"=#3fe0000000000000 11:313:"rise"=#4000000000000000] targ<11:325:"v"(11:327:"b")>[11:330:"val"=#3fd0000000000000 11:339:"fall"=#3ff0000000000000 11:346:"td"='11:349:"trig"']>
+  measure 12:355:"meas" raw=12:360:"tran t4 trig v(a) at=1n val=0.3 targ v(a) val=0.5 rise=1" analysis=12:360:"tran" result=12:365:"t4" parts=<trig<12:373:"v"(12:375:"a")>[12:378:"at"=#3e112e0be826d695 12:384:"val"=#3fd3333333333333] targ<12:397:"v"(12:399:"a")>[12:402:"val"=#3fe0000000000000 12:410:"rise"=#3ff0000000000000]>
+  measure 13:418:"meas" raw=13:423:"tran t5 trig at=0 targ v(c) rise=2" analysis=13:423:"tran" result=13:428:"t5" parts=<trig<>[13:436:"at"=#0000000000000000] targ<13:446:"v"(13:448:"c")>[13:451:"rise"=#4000000000000000]>
+  measure 14:459:"meas" raw=14:464:"tran t6 when v(a)='v(b)+k*0.2' rise=1" analysis=14:464:"tran" result=14:469:"t6" parts=<when<14:477:"v"(14:479:"a")>[-='14:483:"v(b)+k*0.2"' 14:495:"rise"=#3ff0000000000000]>
+  measure 15:503:"meas" raw=15:508:"tran m1 max v(a) from=t6 to='t7*k'" analysis=15:508:"tran" result=15:513:"m1" parts=<max<15:520:"v"(15:522:"a")>[15:525:"from"='15:530:"t6"' 15:533:"to"='15:537:"t7*k"']>
+  measure 16:544:"meas" raw=16:549:"tran t7 when v(a)=0.2 rise=1" analysis=16:549:"tran" result=16:554:"t7" parts=<when<16:562:"v"(16:564:"a")>[-=#3fc999999999999a 16:571:"rise"=#3ff0000000000000]>
+  measure 17:579:"meas" raw=17:584:"tran k max v(b)" analysis=17:584:"tran" result=17:589:"k" parts=<max<17:595:"v"(17:597:"b")>[]>
+  measure 18:601:"meas" raw=18:606:"tran m2 param='k*10'" analysis=18:606:"tran" result=18:611:"m2" parts=<param<>[18:614:"param"='18:621:"k*10"']>
+  measure 19:628:"meas" raw=19:633:"tran m3 max v(a) from=3n to=1n" analysis=19:633:"tran" result=19:638:"m3" parts=<max<19:645:"v"(19:647:"a")>[19:650:"from"=#3e29c511dc3a41df 19:658:"to"=#3e112e0be826d695]>
+  output 20:665:"probe" raw=20:671:"tran y=par('v(a)*2') z=par('m1*2')" analysis=20:671:"tran" variables=<20:676:"y"=20:678:"par"'20:683:"v(a)*2"' 20:692:"z"=20:694:"par"'20:699:"m1*2"'>
+  measure 21:707:"meas" raw=21:712:"tran m4 max par('y*2')" analysis=21:712:"tran" result=21:717:"m4" parts=<max<21:724:"par"'21:729:"y*2"'>[]>
+=== scripts/hspice_kit/outputs/meas_op/deck.sp
+file "scripts/hspice_kit/outputs/meas_op/deck.sp"
+  after-end line=8 start=106 lines=0
+  elem V 2:20:"v1" nodes=(2:23:"a" 2:25:"0") dc=- ac=- phase=- func=2:27:"pwl"{2:31:"0 0 10n 1"} params=[]
+  elem R 3:42:"r1" nodes=(3:45:"a" 3:47:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:52:"r2" nodes=(4:55:"b" 4:57:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:63:"tran" raw=5:68:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
+  analysis 6:76:"op" raw=6:78:"" values=<> sweeps=<>
+  measure 7:80:"meas" raw=7:85:"op m1 find v(a) at=0" analysis=7:85:"op" result=7:88:"m1" parts=<find<7:96:"v"(7:98:"a")>[7:101:"at"=#0000000000000000]>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
 file "scripts/hspice_kit/outputs/meas_param_parens/deck.sp"
   after-end line=8 start=139 lines=0
@@ -16065,6 +16147,14 @@ file "scripts/hspice_kit/outputs/meas_param_parens/deck.sp"
   analysis 5:77:"tran" raw=5:82:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   measure 6:90:"meas" raw=6:95:"tran m1 max v(a)" analysis=6:95:"tran" result=6:100:"m1" parts=<max<6:107:"v"(6:109:"a")>[]>
   diag unread_measure error pos=7:112 at=7:126+0 "HSPICE stops at this `.meas` line, which does not read at `param=(m1*2)`. After the name comes `trig v(a) val=1 rise=1 targ v(b) val=1 fall=1`, `find v(a) at=1n`, `[find v(a)] when v(b)=1`, `deriv v(a) at=1n`, `avg|integ|max|min|pp|rms v(a) [from=1n] [to=2n]`, `err1 v(a) v(b)` or `param='expression'`"
+=== scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
+file "scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp"
+  after-end line=7 start=185 lines=0
+  elem V 2:97:"v1" nodes=(2:100:"a" 2:102:"0") dc=2:104:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:106:"r1" nodes=(3:109:"a" 3:111:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:117:"tran" raw=4:122:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  measure 5:129:"meas" raw=5:134:"tran m1 max v(a)" analysis=5:134:"tran" result=5:139:"m1" parts=<max<5:146:"v"(5:148:"a")>[]>
+  measure 6:152:"meas" raw=6:157:"tran m2 param='nofun(m1)*2'" analysis=6:157:"tran" result=6:162:"m2" parts=<param<>[6:165:"param"='6:172:"nofun(m1)*2"']>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
 file "scripts/hspice_kit/outputs/meas_print_word/deck.sp"
   after-end line=7 start=123 lines=0
@@ -16247,6 +16337,104 @@ file "scripts/hspice_kit/outputs/out_i_two/deck.sp"
   analysis 5:52:"tran" raw=5:57:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 6:64:"print" raw=6:70:"tran i(r1,r2) v(a)" analysis=6:70:"tran" variables=<>
   diag unread_output warning pos=6:63 at=6:75+0 "the `.print` line does not read here: HSPICE ignores the whole line, with a warning. An expression is `par('v(a)+v(b)')`"
+=== scripts/hspice_kit/outputs/out_in_a_body/deck.sp
+file "scripts/hspice_kit/outputs/out_in_a_body/deck.sp"
+  after-end line=14 start=218 lines=0
+  subckt 2:75:"s" ports=(2:77:"p" 2:79:"q") params=[] text=2:67+86
+    elem R 3:81:"r1" nodes=(3:84:"p" 3:86:"n") words=<#408f400000000000> key=- params=[]
+    elem R 4:91:"r2" nodes=(4:94:"n" 4:96:"q") words=<#408f400000000000> key=- params=[]
+    output 5:102:"print" raw=5:108:"tran v(n) i(r1)" analysis=5:108:"tran" variables=<5:113:"v"(5:115:"n") 5:118:"i"(5:120:"r1")>
+    measure 6:125:"meas" raw=6:130:"tran m1 max v(n)" analysis=6:130:"tran" result=6:135:"m1" parts=<max<6:142:"v"(6:144:"n")>[]>
+  ends
+  elem V 8:153:"v1" nodes=(8:156:"a" 8:158:"0") dc=8:160:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:162:"v2" nodes=(9:165:"b" 9:167:"0") dc=9:169:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 10:171:"x1" nodes=(10:174:"a" 10:176:"0") subckt=10:178:"s" params=[]
+  elem X 11:180:"x2" nodes=(11:183:"b" 11:185:"0") subckt=11:187:"s" params=[]
+  analysis 12:190:"tran" raw=12:195:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 13:202:"print" raw=13:208:"tran v(a)" analysis=13:208:"tran" variables=<13:213:"v"(13:215:"a")>
+=== scripts/hspice_kit/outputs/out_mos_gm/deck.sp
+file "scripts/hspice_kit/outputs/out_mos_gm/deck.sp"
+  after-end line=8 start=138 lines=0
+  model 2:28:"nch" type=NMOS params=[2:37:"level"=#3ff0000000000000 2:45:"vto"=#3fe0000000000000 2:53:"kp"=#3f50624dd2f1a9fc]
+  elem V 3:59:"v1" nodes=(3:62:"d" 3:64:"0") dc=3:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 4:68:"v2" nodes=(4:71:"g" 4:73:"0") dc=4:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem M 5:77:"m1" nodes=(5:80:"d" 5:82:"g" 5:84:"0" 5:86:"0") extra=() model=5:88:"nch" pos=<> params=[5:92:"w"=#3eb0c6f7a0b5ed8d 5:97:"l"=#3eb0c6f7a0b5ed8d]
+  analysis 6:103:"tran" raw=6:108:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 7:115:"print" raw=7:121:"tran gm(m1) v(d)" analysis=7:121:"tran" variables=<7:126:"gm"(7:129:"m1") 7:133:"v"(7:135:"d")>
+=== scripts/hspice_kit/outputs/out_names_found/deck.sp
+file "scripts/hspice_kit/outputs/out_names_found/deck.sp"
+  after-end line=32 start=624 lines=0
+  global 2:120:"vcc"
+  elem V 3:124:"v1" nodes=(3:127:"a" 3:129:"0") dc=3:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 4:133:"v2" nodes=(4:136:"x1.n" 4:141:"0") dc=4:143:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem R 5:145:"r1" nodes=(5:148:"a" 5:150:"b") words=<#408f400000000000> key=- params=[]
+  elem R 6:155:"r2" nodes=(6:158:"b" 6:160:"0") words=<#408f400000000000> key=- params=[]
+  elem R 7:165:"r3" nodes=(7:168:"vcc" 7:172:"a") words=<#408f400000000000> key=- params=[]
+  elem R 8:177:"r4" nodes=(8:180:"vcc" 8:184:"0") words=<#408f400000000000> key=- params=[]
+  elem R 9:189:"r5" nodes=(9:192:"c" 9:194:"0") words=<#408f400000000000> key=- params=[]
+  connect 10:208:"b" 10:210:"c"
+  elem X 11:212:"X1" nodes=(11:215:"a") subckt=11:217:"s" params=[]
+  elem X 12:219:"Xy" nodes=(12:222:"a") subckt=12:224:"s" params=[]
+  elem X 13:226:"Xz" nodes=(13:229:"a" 13:231:"b") subckt=13:233:"w" params=[]
+  subckt 14:243:"s" ports=(14:245:"P") params=[] text=14:235+47
+    elem R 15:247:"r6" nodes=(15:250:"p" 15:252:"n") words=<#408f400000000000> key=- params=[]
+    elem R 16:257:"r7" nodes=(16:260:"n" 16:262:"gnd") words=<#408f400000000000> key=- params=[]
+    elem X 17:269:"X2" nodes=(17:272:"n") subckt=17:274:"t" params=[]
+  ends
+  subckt 19:290:"t" ports=(19:292:"q") params=[] text=19:282+40
+    elem R 20:294:"r8" nodes=(20:297:"q" 20:299:"in") words=<#408f400000000000> key=- params=[]
+    elem R 21:305:"r9" nodes=(21:308:"in" 21:311:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 23:330:"w" ports=(23:332:"p" 23:334:"r") params=[] text=23:322+46
+    elem R 24:336:"r10" nodes=(24:340:"p" 24:342:"m.k") words=<#408f400000000000> key=- params=[]
+    elem R 25:349:"r11" nodes=(25:353:"m.k" 25:357:"r") words=<#408f400000000000> key=- params=[]
+  ends
+  analysis 27:369:"tran" raw=27:374:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 28:381:"print" raw=28:387:"tran v(x1.n) v(xy.n) V(XY.X2.IN) v(xy.p) v(xy.x2.q) v(xz.m.k)" analysis=28:387:"tran" variables=<28:392:"v"(28:394:"x1.n") 28:400:"v"(28:402:"xy.n") 28:408:"V"(28:410:"XY.X2.IN") 28:420:"v"(28:422:"xy.p") 28:428:"v"(28:430:"xy.x2.q") 28:439:"v"(28:441:"xz.m.k")>
+  output 29:450:"print" raw=29:456:"tran v(a,xy.n) v(0) v(gnd) v(xy.0) v(xz.0) v(xy.vcc) v(b)" analysis=29:456:"tran" variables=<29:461:"v"(29:463:"a" 29:465:"xy.n") 29:471:"v"(29:473:"0") 29:476:"v"(29:478:"gnd") 29:483:"v"(29:485:"xy.0") 29:491:"v"(29:493:"xz.0") 29:499:"v"(29:501:"xy.vcc") 29:509:"v"(29:511:"b")>
+  output 30:515:"print" raw=30:521:"tran i(r1) i(xy.r6) I(XY.X2.R8) isub(xy.p) isub(XY.x2.q) p(xy) p(xy.r6)" analysis=30:521:"tran" variables=<30:526:"i"(30:528:"r1") 30:532:"i"(30:534:"xy.r6") 30:541:"I"(30:543:"XY.X2.R8") 30:553:"isub"(30:558:"xy.p") 30:564:"isub"(30:569:"XY.x2.q") 30:578:"p"(30:580:"xy") 30:584:"p"(30:586:"xy.r6")>
+  output 31:594:"print" raw=31:600:"tran v(xy.*) i(xy.x?.*)" analysis=31:600:"tran" variables=<31:605:"v"(31:607:"xy.*") 31:613:"i"(31:615:"xy.x?.*")>
+=== scripts/hspice_kit/outputs/out_names_not_found/deck.sp
+file "scripts/hspice_kit/outputs/out_names_not_found/deck.sp"
+  after-end line=31 start=646 lines=0
+  elem V 2:76:"v1" nodes=(2:79:"a" 2:81:"0") dc=2:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:85:"r1" nodes=(3:88:"a" 3:90:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:95:"r2" nodes=(4:98:"b" 4:100:"0") words=<#408f400000000000> key=- params=[]
+  elem R 5:105:"r5" nodes=(5:108:"c" 5:110:"0") words=<#408f400000000000> key=- params=[]
+  connect 6:124:"b" 6:126:"c"
+  elem X 7:128:"xy" nodes=(7:131:"a") subckt=7:133:"s" params=[]
+  subckt 8:143:"s" ports=(8:145:"P") params=[] text=8:135+40
+    elem R 9:147:"r6" nodes=(9:150:"p" 9:152:"n") words=<#408f400000000000> key=- params=[]
+    elem R 10:157:"r7" nodes=(10:160:"n" 10:162:"gnd") words=<#408f400000000000> key=- params=[]
+  ends
+  analysis 12:176:"tran" raw=12:181:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 13:188:"print" raw=13:194:"tran v(a) v(nosuch)" analysis=13:194:"tran" variables=<13:199:"v"(13:201:"a") 13:204:"v"(13:206:"nosuch")>
+  output 14:215:"print" raw=14:221:"tran v(a) v(xy.nosuch)" analysis=14:221:"tran" variables=<14:226:"v"(14:228:"a") 14:231:"v"(14:233:"xy.nosuch")>
+  output 15:245:"print" raw=15:251:"tran v(a) v(xy:n)" analysis=15:251:"tran" variables=<15:256:"v"(15:258:"a") 15:261:"v"(15:263:"xy:n")>
+  output 16:270:"print" raw=16:276:"tran v(a) v(xy/n)" analysis=16:276:"tran" variables=<16:281:"v"(16:283:"a") 16:286:"v"(16:288:"xy/n")>
+  output 17:295:"print" raw=17:301:"tran v(a) v(xy.gnd)" analysis=17:301:"tran" variables=<17:306:"v"(17:308:"a") 17:311:"v"(17:313:"xy.gnd")>
+  output 18:322:"print" raw=18:328:"tran v(a) v(c)" analysis=18:328:"tran" variables=<18:333:"v"(18:335:"a") 18:338:"v"(18:340:"c")>
+  output 19:344:"print" raw=19:350:"tran v(a) v(r1)" analysis=19:350:"tran" variables=<19:355:"v"(19:357:"a") 19:360:"v"(19:362:"r1")>
+  output 20:367:"print" raw=20:373:"tran v(a) v(xy)" analysis=20:373:"tran" variables=<20:378:"v"(20:380:"a") 20:383:"v"(20:385:"xy")>
+  output 21:390:"print" raw=21:396:"tran v(a) v(b,nosuch)" analysis=21:396:"tran" variables=<21:401:"v"(21:403:"a") 21:406:"v"(21:408:"b" 21:410:"nosuch")>
+  output 22:419:"print" raw=22:425:"tran v(a) i(nosuch)" analysis=22:425:"tran" variables=<22:430:"v"(22:432:"a") 22:435:"i"(22:437:"nosuch")>
+  output 23:446:"print" raw=23:452:"tran v(a) i(xy.nosuch)" analysis=23:452:"tran" variables=<23:457:"v"(23:459:"a") 23:462:"i"(23:464:"xy.nosuch")>
+  output 24:476:"print" raw=24:482:"tran v(a) i(a)" analysis=24:482:"tran" variables=<24:487:"v"(24:489:"a") 24:492:"i"(24:494:"a")>
+  output 25:498:"print" raw=25:504:"tran v(a) i(xy)" analysis=25:504:"tran" variables=<25:509:"v"(25:511:"a") 25:514:"i"(25:516:"xy")>
+  output 26:521:"print" raw=26:527:"tran v(a) isub(xy)" analysis=26:527:"tran" variables=<26:532:"v"(26:534:"a") 26:537:"isub"(26:542:"xy")>
+  output 27:547:"print" raw=27:553:"tran v(a) isub(xy.n)" analysis=27:553:"tran" variables=<27:558:"v"(27:560:"a") 27:563:"isub"(27:568:"xy.n")>
+  output 28:575:"print" raw=28:581:"tran v(a) v(no*)" analysis=28:581:"tran" variables=<28:586:"v"(28:588:"a") 28:591:"v"(28:593:"no*")>
+  output 29:599:"print" raw=29:605:"tran v(a) vm(b)" analysis=29:605:"tran" variables=<29:610:"v"(29:612:"a") 29:615:"vm"(29:618:"b")>
+  output 30:622:"print" raw=30:628:"tran v(a) idb(r1)" analysis=30:628:"tran" variables=<30:633:"v"(30:635:"a") 30:638:"idb"(30:642:"r1")>
+=== scripts/hspice_kit/outputs/out_no_analysis/deck.sp
+file "scripts/hspice_kit/outputs/out_no_analysis/deck.sp"
+  after-end line=8 start=183 lines=0
+  elem V 2:99:"v1" nodes=(2:102:"a" 2:104:"0") dc=- ac=2:109:"1":#3ff0000000000000 phase=- func=- params=[]
+  elem R 3:111:"r1" nodes=(3:114:"a" 3:116:"0") words=<#408f400000000000> key=- params=[]
+  output 4:122:"print" raw=4:128:"v(a)" analysis=- variables=<4:128:"v"(4:130:"a")>
+  measure 5:134:"meas" raw=5:139:"m1 max v(a)" analysis=- result=5:139:"m1" parts=<max<5:146:"v"(5:148:"a")>[]>
+  analysis 6:152:"ac" raw=6:155:"lin 1 1k 1k" values=<> sweeps=<lin - values=<#3ff0000000000000 #408f400000000000 #408f400000000000>>
+  output 7:168:"print" raw=7:174:"ac vm(a)" analysis=7:174:"ac" variables=<7:177:"vm"(7:180:"a")>
 === scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
 file "scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp"
   after-end line=6 start=82 lines=0
@@ -16255,6 +16443,57 @@ file "scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp"
   analysis 4:64:"tran" raw=4:69:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 5:76:"print" raw=5:81:"" analysis=- variables=<>
   diag unread_output warning pos=5:75 at=- "the `.print` line does not read here: HSPICE ignores the whole line, with a warning. An expression is `par('v(a)+v(b)')`"
+=== scripts/hspice_kit/outputs/out_par_names/deck.sp
+file "scripts/hspice_kit/outputs/out_par_names/deck.sp"
+  after-end line=15 start=391 lines=0
+  model 2:55:"nch" type=NMOS params=[2:64:"level"=#3ff0000000000000 2:72:"vto"=#3fd999999999999a]
+  param 3:87:"k"=#4008000000000000
+  func 3:91:"f" args=(3:93:"x") body=3:97:"x*2"
+  elem V 4:102:"v1" nodes=(4:105:"d" 4:107:"0") dc=- ac=- phase=- func=4:109:"pwl"{4:113:"0 0 10n 1"} params=[]
+  elem V 5:124:"v2" nodes=(5:127:"g" 5:129:"0") dc=5:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem M 6:133:"m1" nodes=(6:136:"d" 6:138:"g" 6:140:"0" 6:142:"0") extra=() model=6:144:"nch" pos=<> params=[6:148:"w"=#3eb0c6f7a0b5ed8d 6:153:"l"=#3eb0c6f7a0b5ed8d]
+  elem X 7:158:"x1" nodes=(7:161:"g") subckt=7:163:"s" params=[]
+  subckt 8:173:"s" ports=(8:175:"p") params=[] text=8:165+28
+    elem R 9:177:"r1" nodes=(9:180:"p" 9:182:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  analysis 11:194:"tran" raw=11:199:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
+  output 12:207:"print" raw=12:213:"tran v(d) par('lx7(m1)*2') par('gmo(m1)*2') par('p(x1.r1)+isub(x1.p)')" analysis=12:213:"tran" variables=<12:218:"v"(12:220:"d") 12:223:"par"'12:228:"lx7(m1)*2"' 12:240:"par"'12:245:"gmo(m1)*2"' 12:257:"par"'12:262:"p(x1.r1)+isub(x1.p)"'>
+  output 13:285:"print" raw=13:291:"tran par('y*2') par('f(v(d))+k') par('time*1e9') par('k')" analysis=13:291:"tran" variables=<13:296:"par"'13:301:"y*2"' 13:307:"par"'13:312:"f(v(d))+k"' 13:324:"par"'13:329:"time*1e9"' 13:340:"par"'13:345:"k"'>
+  output 14:350:"print" raw=14:356:"tran y=par('v(d)*3') k=par('v(d)')" analysis=14:356:"tran" variables=<14:361:"y"=14:363:"par"'14:368:"v(d)*3"' 14:377:"k"=14:379:"par"'14:384:"v(d)"'>
+=== scripts/hspice_kit/outputs/out_par_no_element/deck.sp
+file "scripts/hspice_kit/outputs/out_par_no_element/deck.sp"
+  after-end line=6 start=145 lines=0
+  elem V 2:76:"v1" nodes=(2:79:"a" 2:81:"0") dc=2:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:85:"r1" nodes=(3:88:"a" 3:90:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:96:"tran" raw=4:101:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 5:108:"print" raw=5:114:"tran v(a) par('gmo(nosuch)*2')" analysis=5:114:"tran" variables=<5:119:"v"(5:121:"a") 5:124:"par"'5:129:"gmo(nosuch)*2"'>
+=== scripts/hspice_kit/outputs/out_par_not_found/deck.sp
+file "scripts/hspice_kit/outputs/out_par_not_found/deck.sp"
+  after-end line=18 start=464 lines=0
+  elem V 2:78:"v1" nodes=(2:81:"a" 2:83:"0") dc=2:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:87:"r1" nodes=(3:90:"a" 3:92:"0") words=<#408f400000000000> key=- params=[]
+  analysis 4:98:"tran" raw=4:103:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 5:110:"print" raw=5:116:"tran v(a) par('v(a)*nosuch')" analysis=5:116:"tran" variables=<5:121:"v"(5:123:"a") 5:126:"par"'5:131:"v(a)*nosuch"'>
+  output 6:146:"print" raw=6:152:"tran v(a) par('v(nosuch)*2')" analysis=6:152:"tran" variables=<6:157:"v"(6:159:"a") 6:162:"par"'6:167:"v(nosuch)*2"'>
+  output 7:182:"print" raw=7:188:"tran v(a) par('i(nosuch)*2')" analysis=7:188:"tran" variables=<7:193:"v"(7:195:"a") 7:198:"par"'7:203:"i(nosuch)*2"'>
+  output 8:218:"print" raw=8:224:"tran v(a) par('v(a)*lx7(nosuch)')" analysis=8:224:"tran" variables=<8:229:"v"(8:231:"a") 8:234:"par"'8:239:"v(a)*lx7(nosuch)"'>
+  output 9:259:"print" raw=9:265:"tran v(a) par('power*2')" analysis=9:265:"tran" variables=<9:270:"v"(9:272:"a") 9:275:"par"'9:280:"power*2"'>
+  output 10:291:"print" raw=10:297:"tran v(a) par('vm(a)*2')" analysis=10:297:"tran" variables=<10:302:"v"(10:304:"a") 10:307:"par"'10:312:"vm(a)*2"'>
+  output 11:323:"print" raw=11:329:"tran v(a) par('p(nosuch)*2')" analysis=11:329:"tran" variables=<11:334:"v"(11:336:"a") 11:339:"par"'11:344:"p(nosuch)*2"'>
+  output 12:359:"print" raw=12:365:"tran v(a) par('isub(r1.p)*2')" analysis=12:365:"tran" variables=<12:370:"v"(12:372:"a") 12:375:"par"'12:380:"isub(r1.p)*2"'>
+  output 13:396:"print" raw=13:402:"tran v(a) par('gmo(x1)*2')" analysis=13:402:"tran" variables=<13:407:"v"(13:409:"a") 13:412:"par"'13:417:"gmo(x1)*2"'>
+  elem X 14:429:"x1" nodes=(14:432:"a") subckt=14:434:"s" params=[]
+  subckt 15:444:"s" ports=(15:446:"p") params=[] text=15:436+28
+    elem R 16:448:"r2" nodes=(16:451:"p" 16:453:"0") words=<#408f400000000000> key=- params=[]
+  ends
+=== scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
+file "scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp"
+  after-end line=7 start=147 lines=0
+  elem V 2:67:"v1" nodes=(2:70:"a" 2:72:"0") dc=2:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:76:"r1" nodes=(3:79:"a" 3:81:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:86:"r2" nodes=(4:89:"b" 4:91:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:97:"tran" raw=5:102:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  output 6:109:"print" raw=6:115:"tran x=par('nosuch(v(a))') v(a)" analysis=6:115:"tran" variables=<6:120:"x"=6:122:"par"'6:127:"nosuch(v(a))"' 6:142:"v"(6:144:"a")>
 === scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
 file "scripts/hspice_kit/outputs/out_plot_syntax/deck.sp"
   after-end line=8 start=135 lines=0
@@ -16304,6 +16543,15 @@ file "scripts/hspice_kit/outputs/out_sum/deck.sp"
   analysis 5:66:"tran" raw=5:71:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 6:78:"print" raw=6:84:"tran v(a)+v(b)" analysis=6:84:"tran" variables=<>
   diag unread_output warning pos=6:77 at=6:93+0 "the `.print` line does not read here: HSPICE ignores the whole line, with a warning. An expression is `par('v(a)+v(b)')`"
+=== scripts/hspice_kit/outputs/out_swept/deck.sp
+file "scripts/hspice_kit/outputs/out_swept/deck.sp"
+  after-end line=8 start=230 lines=0
+  param 2:89:"k"=#4014000000000000
+  elem V 3:93:"v1" nodes=(3:96:"a" 3:98:"0") dc=- ac=- phase=- func=3:100:"pulse"{3:106:"0 1 0 10n 1n 10n 30n"} params=[]
+  elem R 4:128:"r1" nodes=(4:131:"a" 4:133:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:139:"tran" raw=5:144:"1n 10n sweep k 1 3 1" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<step 5:157:"k" values=<#3ff0000000000000 #4008000000000000 #3ff0000000000000>>
+  output 6:166:"print" raw=6:172:"tran v(a) par('v(a)*k')" analysis=6:172:"tran" variables=<6:177:"v"(6:179:"a") 6:182:"par"'6:187:"v(a)*k"'>
+  measure 7:197:"meas" raw=7:202:"tran m1 find v(a) at='k*1n'" analysis=7:202:"tran" result=7:207:"m1" parts=<find<7:215:"v"(7:217:"a")>[7:220:"at"='7:224:"k*1n"']>
 === scripts/hspice_kit/outputs/out_three_nodes/deck.sp
 file "scripts/hspice_kit/outputs/out_three_nodes/deck.sp"
   after-end line=8 start=105 lines=0
@@ -16314,6 +16562,26 @@ file "scripts/hspice_kit/outputs/out_three_nodes/deck.sp"
   analysis 6:68:"tran" raw=6:73:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 7:80:"print" raw=7:86:"tran v(a,b,c) v(b)" analysis=7:86:"tran" variables=<7:91:"v"(7:93:"a" 7:95:"b")>
   diag unread_output warning pos=7:79 at=7:97+1 "`c` is no output of a `.print` line: HSPICE ignores it and all that follows on the line, with a warning"
+=== scripts/hspice_kit/outputs/out_which_analysis/deck.sp
+file "scripts/hspice_kit/outputs/out_which_analysis/deck.sp"
+  after-end line=19 start=264 lines=0
+  param 2:77:"k"=#3ff0000000000000
+  elem V 3:81:"v1" nodes=(3:84:"a" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:90:"r1" nodes=(4:93:"a" 4:95:"b") words=<#408f400000000000> key=- params=[]
+  elem R 5:100:"r2" nodes=(5:103:"b" 5:105:"0") words=<#408f400000000000> key=- params=[]
+  output 6:111:"print" raw=6:117:"v(a)" analysis=- variables=<6:117:"v"(6:119:"a")>
+  analysis 7:123:"dc" raw=7:126:"v1 1 2 1" values=<> sweeps=<step 7:126:"v1" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
+  output 8:136:"print" raw=8:142:"v(b)" analysis=- variables=<8:142:"v"(8:144:"b")>
+  analysis 9:148:"tran" raw=9:153:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
+  analysis 10:160:"op" raw=10:162:"" values=<> sweeps=<>
+  analysis 11:164:"temp" raw=11:169:"25" values=<#4039000000000000> sweeps=<>
+  cond if 12:177:"k == 2" pos=12:172
+  analysis 13:186:"dc" raw=13:189:"v1 5 6 1" values=<> sweeps=<step 13:189:"v1" values=<#4014000000000000 #4018000000000000 #3ff0000000000000>>
+  cond endif pos=14:198
+  output 15:206:"print" raw=15:212:"v(a,b)" analysis=- variables=<15:212:"v"(15:214:"a" 15:216:"b")>
+  analysis 16:220:"ac" raw=16:223:"lin 1 1k 1k" values=<> sweeps=<lin - values=<#3ff0000000000000 #408f400000000000 #408f400000000000>>
+  output 17:236:"print" raw=17:242:"i(r1)" analysis=- variables=<17:242:"i"(17:244:"r1")>
+  output 18:249:"print" raw=18:255:"dc i(r2)" analysis=18:255:"dc" variables=<18:258:"i"(18:260:"r2")>
 === scripts/hspice_kit/outputs/out_word_middle/deck.sp
 file "scripts/hspice_kit/outputs/out_word_middle/deck.sp"
   after-end line=7 start=122 lines=0

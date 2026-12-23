@@ -1,0 +1,245 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 19:08:18 2026
+   **Info** (deck.sp:6) Node c is replaced by node b.
+
+ ac output variable type=vm     not allowed for transient or dc
+
+ ac output variable type=idb    not allowed for transient or dc
+
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * out_names_not_found: names that an output does not find, each beside v(a)
+
+ ****** circuit name directory
+ circuit number to circuit name directory
+   number circuitname                     definition         multiplier
+        0 main circuit
+        1 xy.                             s                  1.00 
+  **warning** (deck.sp:28) Can not find wildcard: v(no*) in .print. Ignore it.
+  **warning** (deck.sp:13) Unable to find referenced node nosuch; Output variable ignored. Specify a valid node.
+
+ **warning** Node specified unrecognized for element 0:nosuch branch; output ignored
+
+
+ **warning** Node specified unrecognized for element 1:nosuch branch; output ignored
+
+  **warning** (deck.sp:24) Element a in .print, .plot, .probe or .measure statements is invalid. Output is ignored.
+  **warning** (deck.sp:27) ISUB() unsupported for top-level nodes xy ;branch output ignored.
+  **warning** (deck.sp:3) Attempt to reference undefined pin xy.n in isub() ;branch output ignored. Specify a valid pin name.
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+ ******  
+ * out_names_not_found: names that an output does not find, each beside v(a)
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is voltage   simulation time is     0.     
+    node    =voltage      node    =voltage      node    =voltage
+
+ +0:a       =   1.0000  0:b       = 333.3333m 1:n       = 500.0000m
+
+ ******
+ * out_names_not_found: names that an output does not find, each beside v(a)
+
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+x
+
+ time         voltage   
+             a          
+    0.          1.0000  
+    1.00000n    1.0000  
+    2.00000n    1.0000  
+y
+
+          ***** job concluded
+ ******  
+ * out_names_not_found: names that an output does not find, each beside v(a)
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       4 # elements   =       6
+  # resistors   =       5 # capacitors =       0 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           1
+  transient          0.00           3           8           4 rev=         0
+  readin             0.01
+  errchk             0.00
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         82.63 megabytes
+           total cpu time            0.02 seconds
+           total elapsed time        1.29 seconds
+           job started at     19:08:18 12/23/2026
+           job ended   at     19:08:20 12/23/2026
+           job total runtime         1.29 seconds
+
+

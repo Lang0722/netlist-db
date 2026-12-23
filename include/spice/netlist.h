@@ -68,6 +68,7 @@ struct RunLine {
     const Analysis& analysis() const { return scope->analyses[record.index]; }
     const Output& output() const { return scope->outputs[record.index]; }
     const Measure& measure() const { return scope->measures[record.index]; }
+    Span name() const; // of the command: `tran`, `print`, `meas`
 };
 
 struct SubcktDef;

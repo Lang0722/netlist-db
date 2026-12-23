@@ -8,7 +8,8 @@
 //                  nodes, model, values, parameters (`name=number`, or
 //                  `name={expression}` for one that only a simulation knows);
 //                  then the models, the voltages of `.ic` and `.nodeset`, the
-//                  temperatures, and the analyses with the points of their loops
+//                  temperatures, the analyses with the points of their loops,
+//                  and what the output lines and the measures read
 //   --nodes        every node instead: its number and full name
 //   --node NAME    the node with this full name instead, then each pin on it: the
 //                  path of the device and the number of the pin, from 1
@@ -205,6 +206,28 @@ void print_analyses(const Circuit& circuit) {
     }
 }
 
+// `print  tran  v(a)  y=par('v(a)*2')`, and `measure  tran  m1  trig v(a) val=5e-1  targ ...`
+void print_outputs(const Circuit& circuit) {
+    for (const spice::OutputPlan& plan : circuit.outputs) {
+        std::string row = plan.command + "\t" + plan.analysis;
+        for (const spice::PlanVariable& v : plan.variables) row += "\t" + v.text();
+        print(row + "\n");
+    }
+    for (const spice::MeasurePlan& plan : circuit.measures) {
+        std::string row = "measure\t" + plan.analysis + (plan.is_continuous ? "_cont" : "") +
+                          "\t" + std::string(plan.result);
+        for (const spice::MeasurePlan::Part& part : plan.parts) {
+            row += std::string("\t") + kind_name(part.kind);
+            for (const spice::PlanVariable& v : part.variables) row += " " + v.text();
+            for (const spice::MeasureNumber& n : part.numbers) {
+                row += " " + n.name + "=";
+                row += n.expression.empty() ? number(n.value) : "'" + n.expression + "'";
+            }
+        }
+        print(row + "\n");
+    }
+}
+
 void list_devices(const Circuit& circuit) {
     print("kind\tpath\tnodes\tmodel\tvalues\tm\tparameters\n");
     circuit.for_each_instance([&](const Instance& x) { Lister(circuit, x).print_all(); });
@@ -223,6 +246,7 @@ void list_devices(const Circuit& circuit) {
     }
     print_temperatures(circuit);
     print_analyses(circuit);
+    print_outputs(circuit);
 }
 
 void list_nodes(const Circuit& circuit) {
@@ -277,6 +301,8 @@ void summary(const Circuit& circuit) {
     count("black boxes", circuit.count(&Cell::black_boxes));
     count("models", circuit.models.size());
     count("analyses", circuit.analyses.size());
+    count("outputs", circuit.outputs.size());
+    count("measures", circuit.measures.size());
     print_temperatures(circuit);
 }
 

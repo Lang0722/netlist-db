@@ -1,6 +1,7 @@
 // The names in the instances of a cell: the one reader of a path (`x1.x2.n`). The elaborator
-// finds with it what a line names (`V1 Xb.vreg 0 1`, `K1 X1.L1 X2.L1 0.5`), and a CircuitIndex what
-// has a full name. Rules measured on HSPICE (golden/NOTES.md, "Instance, element and node names"):
+// finds with it what a line names (`V1 Xb.vreg 0 1`, `K1 X1.L1 X2.L1 0.5`), the output plans what a
+// `.print` or a `.meas` reads, and a CircuitIndex what has a full name. Rules measured on HSPICE
+// (golden/NOTES.md, "Instance, element and node names"):
 //   - A name can hold a `.`, so `x1.x2.n` can go into `x1`, into `x2` in `x1`, and into an instance
 //     that is named `x1.x2`. Of two instances with one full name, the one that HSPICE makes first
 //     has it: level by level, in a level by the order of the instances above, then by that of the
@@ -44,12 +45,21 @@ class CircuitNames {
     const Device* find_device(const Cell& cell, const NameTable& calls, std::string_view path,
                               Way& way);
 
+    // The same from an instance of the cell `top` of the circuit, with what is in the instance
+    // itself: its way is empty. The ground has all its names.
+    bool find_instance(CellId top, std::string_view path, Way& way);
+    bool find_node(CellId top, std::string_view path, Way& way, NodeId& node);
+    const Device* find_device(CellId top, std::string_view path, Way& way);
+
+    // The ground by its name `0`, or a `.global` net; kNoId for nothing
+    NodeId shared_node(std::string_view name);
+
     // What `name` names in the cell `id` itself: a port or an own node, a device. kNoId or null
     // for nothing
     NodeId node_in(CellId id, std::string_view name);
     const Device* device_in(CellId id, std::string_view name);
 
-    // The tables of a cell are made at their first use, or by this
+    // The tables of a cell, and that of the shared nodes, are made at their first use, or by this
     void make_tables(CellId id);
     const NameTable& calls(CellId id);
 
@@ -71,6 +81,7 @@ class CircuitNames {
 
     const Circuit& circuit_;
     std::unordered_map<CellId, CellTables> tables_;
+    NameTable shared_nodes_;
 };
 
 } // namespace spice

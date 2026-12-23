@@ -55,7 +55,9 @@ class Netlist:
     def analyses(self, limit: int = 50, cursor: Optional[str] = None) -> dict:
         """What the `.op`, `.dc`, `.ac` and `.tran` lines run, with their
         numbers computed: the temperatures, the loops (what each one changes,
-        its points), the times of a `.tran`."""
+        its points), the times of a `.tran`. And what the deck prints and
+        measures: the `outputs` of `.print` and `.probe`, and the `measures`.
+        A page is one of each of the three lists."""
         return json.loads(self._n.analyses(_i64(limit), cursor))
 
     def list_subckts(

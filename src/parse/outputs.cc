@@ -152,18 +152,6 @@ bool is_word_alone(const OutputVariable& variable) {
 
 // --------------------------------------------------------------- outputs
 
-// A word that is an output: `power`, or one of an `.ac` or a `.noise` (`out_ac_words`,
-// `out_analysis_words`). `v1#branch` is not one.
-bool is_output_word(string_view word) {
-    if (is_one_of(word, {"power", "hertz", "onoise", "inoise", "rn", "y", "zin", "zin1", "zout",
-                         "yin", "yout", "hd2", "hd3", "sim2", "dim2", "dim3", "sp", "hbfd", "sntd",
-                         "sens", "stat"})) {
-        return true;
-    }
-    return word.size() == 3 && is_one_of(word.substr(0, 1), {"s", "y", "z", "h"}) &&
-           is_ascii_digit(word[1]) && is_ascii_digit(word[2]); // `s11`
-}
-
 // A function that needs a name: `v1`, `idb`, `lx7` (`out_dc_v1`)
 bool is_function_word(string_view word) {
     if (is_one_of(word, {"vm", "vp", "vr", "vi", "vt", "vdb", "im", "ip", "ir", "ii", "idb", "isub",
@@ -386,6 +374,16 @@ bool read_result(Cursor& c, Span& result) {
 
 bool is_output(string_view command) {
     return is_one_of(command, {"print", "probe", "plot", "graph"});
+}
+
+bool is_output_word(string_view word) {
+    if (is_one_of(word, {"power", "hertz", "onoise", "inoise", "rn", "y", "zin", "zin1", "zout",
+                         "yin", "yout", "hd2", "hd3", "sim2", "dim2", "dim3", "sp", "hbfd", "sntd",
+                         "sens", "stat"})) {
+        return true;
+    }
+    return word.size() == 3 && is_one_of(word.substr(0, 1), {"s", "y", "z", "h"}) &&
+           is_ascii_digit(word[1]) && is_ascii_digit(word[2]); // `s11`
 }
 
 bool read_output(Cursor& c, string_view command, Output& output,

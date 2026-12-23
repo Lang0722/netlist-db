@@ -244,7 +244,8 @@ questions about it, in JSON:
   their model and their values as numbers (`devices`): the input of a graph or
   of a check. A transistor of a PDK that is not on disk is a device too.
 - What the deck simulates: its `.op`, `.dc`, `.ac` and `.tran` lines with
-  their numbers computed, the points of each sweep, and the temperatures
+  their numbers computed, the points of each sweep, and the temperatures.
+  What it prints and measures: its `.print`, `.probe` and `.meas` lines
   (`analyses`).
 - The `.model` card that an element uses and the values of the card's
   parameters (`resolve_model`). For a MOSFET the card is the bin that HSPICE
@@ -370,6 +371,11 @@ list of an answer; its tool `more` then gives the rest, to the last item
   of a `poi` list. The values that the other answers give are those of the
   deck, which are the `.op` values: a value that a sweep changes has a
   caveat.
+- `outputs` and `measures` of `analyses` have what HSPICE reads: the analysis
+  of a line, its variables with each parameter as a number, and the numbers of
+  a measure. The result of another measure stays a text, `m1*2`, and
+  `rise=last` is -1. A node or an element that the deck does not have is not
+  there. It is a caveat, and a warning `output_values` of `diagnostics`.
 
 ### Limits
 

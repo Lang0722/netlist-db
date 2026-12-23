@@ -1,4 +1,5 @@
-// The answer `analyses`, from the plans of the lines (elab/analysis_plans.h).
+// The answer `analyses`, from the plans of the lines (elab/analysis_plans.h,
+// elab/output_plans.h).
 #include "query/analyses.h"
 
 #include <utility>
@@ -18,6 +19,12 @@ std::vector<double> values_at(const Loop& loop, Count point) {
     std::vector<double> values;
     for (std::size_t k = 0; k < loop.variables.size(); ++k) values.push_back(loop.value(point, k));
     return values;
+}
+
+// `.tran 1n 10n`, on one line
+string line_text(const SourceFile& file, Span name, Span raw) {
+    const string rest = one_line(text_of(file.text, raw), false);
+    return "." + string(text_of(file.text, name)) + (rest.empty() ? "" : " " + rest);
 }
 
 LoopRow loop_row(const Session& session, const Loop& loop) {
@@ -49,9 +56,7 @@ AnalysisRow analysis_row(const Session& session, const AnalysisPlan& plan) {
     const Item<Analysis>& line = *plan.line;
     AnalysisRow row;
     row.kind = command_of(line.text(line->name));
-    row.text = "." + string(line.text(line->name));
-    const string rest = one_line(line.text(line->raw), false);
-    if (!rest.empty()) row.text += " " + rest;
+    row.text = line_text(*line.file, line->name, line->raw);
     row.loc = session.loc(line.file, line->name.line);
     row.times = plan.times;
     for (const AnalysisPlan::Interval& part : plan.intervals) {
@@ -63,19 +68,64 @@ AnalysisRow analysis_row(const Session& session, const AnalysisPlan& plan) {
     return row;
 }
 
+std::vector<string> texts_of(const std::vector<PlanVariable>& variables) {
+    std::vector<string> texts;
+    for (const PlanVariable& v : variables) texts.push_back(v.text());
+    return texts;
+}
+
+OutputRow output_row(const Session& session, const OutputPlan& plan) {
+    const RunLine& line = *plan.line;
+    OutputRow row;
+    row.command = plan.command;
+    row.analysis = plan.analysis;
+    row.variables = texts_of(plan.variables);
+    row.loc = session.loc(line.file, line.name().line);
+    return row;
+}
+
+MeasureRow measure_row(const Session& session, const MeasurePlan& plan) {
+    const RunLine& line = *plan.line;
+    MeasureRow row;
+    row.result = string(plan.result);
+    row.analysis = plan.analysis;
+    row.continuous = plan.is_continuous;
+    for (const MeasurePlan::Part& part : plan.parts) {
+        row.parts.push_back({kind_name(part.kind), texts_of(part.variables), part.numbers});
+    }
+    row.text = line_text(*line.file, line.measure().name, line.measure().raw);
+    row.loc = session.loc(line.file, line.name().line);
+    return row;
+}
+
+// The page `page` of the rows that `row_of` makes of `plans`
+template <class Row, class Plan>
+bool page_of_plans(const Session& session, const std::vector<Plan>& plans,
+                   Row (*row_of)(const Session&, const Plan&), const Page& page, Paged<Row>& rows,
+                   QueryError& error) {
+    PageRange range;
+    if (!page_range(plans.size(), page, range, error)) return false;
+    rows = paged<Row>(range, page);
+    for (std::size_t k = range.first; k < range.last; ++k) {
+        rows.items.push_back(row_of(session, plans[k]));
+    }
+    return true;
+}
+
 } // namespace
 
 bool analyses(const Session& session, const Page& page, Analyses& answer, QueryError& error) {
-    const AnalysisPlans& all = session.analyses();
-    PageRange range;
-    if (!page_range(all.plans.size(), page, range, error)) return false;
+    const AnalysisPlans& runs = session.analyses();
+    const OutputPlans& read = session.outputs();
     answer = Analyses{};
-    answer.temperatures = all.temperatures;
-    answer.analyses = paged<AnalysisRow>(range, page);
-    for (std::size_t k = range.first; k < range.last; ++k) {
-        answer.analyses.items.push_back(analysis_row(session, all.plans[k]));
+    if (!page_of_plans(session, runs.plans, analysis_row, page, answer.analyses, error) ||
+        !page_of_plans(session, read.outputs, output_row, page, answer.outputs, error) ||
+        !page_of_plans(session, read.measures, measure_row, page, answer.measures, error)) {
+        return false;
     }
-    for (const AnalysisProblem& problem : all.problems) answer.caveats.push_back(problem.message);
+    answer.temperatures = runs.temperatures;
+    for (const AnalysisProblem& problem : runs.problems) answer.caveats.push_back(problem.message);
+    for (const OutputProblem& problem : read.problems) answer.caveats.push_back(problem.message);
     append(answer.caveats, analysis_alter_caveats(session));
     return true;
 }

@@ -259,7 +259,8 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     EXPECT_EQ(rc.def, "cellb");
     EXPECT_EQ(r_value(rc), 3.0);
     EXPECT_TRUE(net.element_info("x0.xa.xb.xk.rc").failed_with(QueryError::Kind::NotFound));
-    EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
+    ASSERT_EQ(problems(net).size(), 1u) << shown(problems(net));
+    EXPECT_TRUE(contains(problems(net)[0].message, "has no element `x0.xa.xb.xk.rc`"));
     // a device that only the later instance holds has no path
     TempFolder folder;
     net = load_text(folder, "dotted_hidden",
@@ -351,7 +352,9 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
                          "Could not find branch element x0.xa.xb.rz"));
     EXPECT_EQ(printed_value(name, "x0.xa.xb.rc"), "250.0000m");
     Net net = load(deck_of(name));
-    EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
+    ASSERT_EQ(problems(net).size(), 2u) << shown(problems(net));
+    EXPECT_TRUE(contains(problems(net)[0].message, "has no element `x0.xa.xb.rz`"));
+    EXPECT_TRUE(contains(problems(net)[1].message, "has no element `x0.xa.xb.rq`"));
     const Reply<ElementInfo> rz = net.element_info("x0.xa.xb.rz");
     ASSERT_TRUE(rz.failed_with(QueryError::Kind::BadArgument)) << rz.error.message;
     const string& msg = rz.error.message;

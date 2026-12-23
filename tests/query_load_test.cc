@@ -259,18 +259,19 @@ TEST(QueryLoad, PagingLimits) {
 TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
     TempFolder folder;
     Net net = load_text(folder, "analysis",
-                        "* t\nR1 a 0 1\n.op\n.meas tran a1 avg v(a)\n.meas tran a2 avg v(a)\n"
-                        ".meas tran a3 avg v(a)\n.tran 1n 10n\n.print v(a)\n");
+                        "* t\nR1 a 0 1\n.op\n.four 1k v(a)\n.four 2k v(a)\n"
+                        ".four 3k v(a)\n.tran 1n 10n\n.print v(a)\n.meas m max v(a)\n"
+                        ".save v(a)\n");
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Info);
     const std::vector<DiagnosticRow> cmds = of_code(diags, "analysis_commands");
     EXPECT_EQ(cmds.size(), 2u) << shown(diags);
-    const auto meas = std::find_if(cmds.begin(), cmds.end(), [](const DiagnosticRow& d) {
-        return contains(d.message, ".measure");
+    const auto four = std::find_if(cmds.begin(), cmds.end(), [](const DiagnosticRow& d) {
+        return contains(d.message, ".four");
     });
-    ASSERT_NE(meas, cmds.end());
-    EXPECT_TRUE(contains(meas->message, "3")) << meas->message;
-    EXPECT_TRUE(meas->has_loc);
-    EXPECT_EQ(meas->loc.line, 4u);
+    ASSERT_NE(four, cmds.end());
+    EXPECT_TRUE(starts_with(four->message, "3 ")) << four->message;
+    EXPECT_TRUE(four->has_loc);
+    EXPECT_EQ(four->loc.line, 4u);
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty());
 }
 
@@ -478,12 +479,12 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
                                            ".subckt s a\n"
                                            "R2 a b\n"
                                            ".ends\n"
-                                           ".print v(a)\n"
+                                           ".save v(a)\n"
                                            ".option parhier=bad2\n"
                                            "R3 a b\n"
                                            ".inc 'twice.sp'\n"
                                            ".inc 'twice.sp'\n"
-                                           ".print v(b)\n"
+                                           ".save v(b)\n"
                                            ".temp 25 75\n"
                                            ".op\n"
                                            ".op\n"},
@@ -496,10 +497,10 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
         {"file_included_twice", "twice.sp", 3}, {"analysis_values", "main.sp", 14},
     };
     EXPECT_EQ(code_file_line(all_diags(net)), want);
-    const std::vector<DiagnosticRow> print =
+    const std::vector<DiagnosticRow> save =
         of_code(diags_of_level(net, DiagLevel::Info), "analysis_commands");
-    ASSERT_FALSE(print.empty());
-    EXPECT_TRUE(starts_with(print[0].message, "2 `.print` lines")) << print[0].message;
+    ASSERT_FALSE(save.empty());
+    EXPECT_TRUE(starts_with(save[0].message, "2 `.save` lines")) << save[0].message;
 }
 
 TEST(QueryLoad, SummaryFirstRun) {

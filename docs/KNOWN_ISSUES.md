@@ -82,6 +82,12 @@ What a rule checker or a simulator needs and does not have yet
 - **`runlvl=(t1 r1 ...)` and `tempvec=(t1 temp1 ...)` of a `.tran` line stay
   text**: they are in `Analysis::params`, and an `AnalysisPlan` does not have
   them (`tran_tempvec`).
+- **An output line or a measure in the body of a subckt is a warning**, and is
+  not in `Circuit::outputs` or `Circuit::measures`. HSPICE reads it in each
+  instance (`out_in_a_body`). Of 65,870 real netlists, 8 have one.
+- **Nothing checks which values an element has**: `gm(m1)` stays an output, and
+  `par('foo(m1)')` an expression. HSPICE leaves the first one out with a warning
+  (`out_mos_gm`), and stops at the second one.
 - **The circuit at a point of a sweep is made from the start** (`elaborate` with
   `ElabOptions::point`), also where the loop changes only a few of its values.
 - **The `scale=` of an R, C or L line is not applied to its value**:

@@ -135,6 +135,14 @@ EvalResult ParamScope::eval_for_simulator(ValueRef value, std::string& expressio
     return Evaluation(Mode::Value, nullptr).for_simulator(*data_, value.expr, expression);
 }
 
+EvalResult ParamScope::eval_for_output(ValueRef value, const SimulatedNames& names,
+                                       std::string& expression,
+                                       std::vector<std::string>& outputs) const {
+    if (value.is_number || value.fault != Value::Fault::None) return eval(value);
+    Evaluation evaluation(Mode::Value, nullptr);
+    return evaluation.for_output(*data_, value.expr, names, expression, outputs);
+}
+
 bool ParamScope::binding(std::string_view name, bool in_condition, EvalResult& value) const {
     const Mode mode = in_condition ? Mode::Condition : Mode::Value;
     const Binding used = find_param(*data_, ascii_lower(name), mode);

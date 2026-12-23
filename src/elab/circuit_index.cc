@@ -46,21 +46,11 @@ struct CircuitIndex::Tables {
     const Circuit& circuit;
     const CellId root;
     CircuitNames names; // (it does not change after the tables are made)
-    NameTable shared_nodes;
     std::vector<CellPins> pins; // of each cell
 };
 
-namespace {
-
-auto shared_names(const Circuit& circuit) {
-    return [&circuit](std::size_t k) { return circuit.shared_nodes[k]; };
-}
-
-} // namespace
-
 CircuitIndex::Tables::Tables(const Circuit& circuit)
-    : circuit(circuit), root(circuit.root_cell), names(circuit),
-      shared_nodes(circuit.shared_nodes.size(), shared_names(circuit)) {
+    : circuit(circuit), root(circuit.root_cell), names(circuit) {
     pins.reserve(circuit.cells.size());
     for (CellId id = 0; id < circuit.cells.size(); ++id) {
         names.make_tables(id);
@@ -132,37 +122,25 @@ CircuitIndex::~CircuitIndex() = default;
 
 bool CircuitIndex::find_node(string_view name, FlatNode& found) const {
     Tables& in = *tables_;
-    const Cell& root = in.circuit.cells[in.root];
-    const std::uint32_t shared =
-        in.shared_nodes.find(is_ground_name(name) ? "0" : name, shared_names(in.circuit));
-    NodeId node = shared != NameTable::kNone ? shared : in.names.node_in(in.root, name);
     Way way;
-    if (node == kNoId && !in.names.find_node(root, in.names.calls(in.root), name, way, node)) {
-        return false;
-    }
+    NodeId node = kNoId;
+    if (!in.names.find_node(in.root, name, way, node)) return false;
     found = in.circuit.node(in.instance_at(way), node);
     return true;
 }
 
 bool CircuitIndex::find_instance(string_view path, Instance& found) const {
     Tables& in = *tables_;
-    const Cell& root = in.circuit.cells[in.root];
     Way way;
-    if (!path.empty() && !in.names.find_instance(root, in.names.calls(in.root), path, way)) {
-        return false;
-    }
+    if (!in.names.find_instance(in.root, path, way)) return false;
     found = in.instance_at(way);
     return true;
 }
 
 const Device* CircuitIndex::find_device(string_view name, Instance& at) const {
     Tables& in = *tables_;
-    const Cell& root = in.circuit.cells[in.root];
     Way way;
-    const Device* found = in.names.device_in(in.root, name);
-    if (found == nullptr) {
-        found = in.names.find_device(root, in.names.calls(in.root), name, way);
-    }
+    const Device* found = in.names.find_device(in.root, name, way);
     if (found != nullptr) at = in.instance_at(way);
     return found;
 }
