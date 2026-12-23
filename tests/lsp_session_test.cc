@@ -375,25 +375,33 @@ TEST(LspSession, TheFaultsOfAnIncludedFileAreShown) {
 // The faults of an included file stay when one of two decks that include it is
 // closed, and they are published once.
 TEST(LspSession, TheFaultsOfAFileThatTwoDecksInclude) {
-    Folder folder;
-    std::string bad = folder.uri("bad.inc");
-    folder.write("bad.inc", "r1 a\n");
-    Live s;
-    for (const char* name : {"a.sp", "b.sp"}) {
-        const std::string uri = folder.uri(name);
-        s.notify("textDocument/didOpen", open_params(uri, "* t\n.include 'bad.inc'\n"));
-        s.parsed(uri);
+    // Two faults in a deck, and one in a document of its own, where line 1 is
+    // the title
+    const std::string text = "r1 a\nr2 a\n";
+    for (const bool waits : {false, true}) {
+        Folder folder;
+        std::string bad = folder.uri("bad.inc");
+        folder.write("bad.inc", text);
+        Live s;
+        for (const char* name : {"a.sp", "b.sp"}) {
+            const std::string uri = folder.uri(name);
+            s.notify("textDocument/didOpen", open_params(uri, "* t\n.include 'bad.inc'\n"));
+            s.parsed(uri);
+        }
+        s.notify("textDocument/didClose", document(folder.uri("b.sp")));
+        // The included file is opened and closed: the editor drops what it
+        // shows for it, so it is published again. Its own document has a fault
+        // to show only when its parse ends before the close.
+        s.notify("textDocument/didOpen", open_params(bad, text));
+        if (waits) s.parsed(bad);
+        s.notify("textDocument/didClose", document(bad));
+        s.parsed(folder.uri("a.sp"));
+        std::vector<std::size_t> counts = s.end().published(bad);
+        const auto own = std::remove(counts.begin(), counts.end(), 1u);
+        if (waits) EXPECT_EQ(counts.end() - own, 1);
+        counts.erase(own, counts.end());
+        EXPECT_EQ(counts, (std::vector<std::size_t>{2, 0, 2}));
     }
-    s.notify("textDocument/didClose", document(folder.uri("b.sp")));
-    // The included file is opened and closed at once: the editor drops what it
-    // shows for it, so it is published again
-    s.notify("textDocument/didOpen", open_params(bad, "r1 a\n"));
-    s.notify("textDocument/didClose", document(bad));
-    s.parsed(folder.uri("a.sp"));
-    std::vector<std::size_t> counts = s.end().published(bad);
-    EXPECT_EQ(counts.front(), 1u);
-    EXPECT_EQ(counts.back(), 1u);
-    EXPECT_EQ(std::count(counts.begin(), counts.end(), 0u), 1);
 }
 
 namespace {
