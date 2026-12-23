@@ -46,6 +46,7 @@ class LibFile {
         bool defines = false;     // when `opens`: no call, by the parser's rule
         std::size_t name = 0;     // when `opens`: where the name starts
         std::size_t name_len = 0; // and its length: 0 when there is none
+        std::size_t text = 0;     // the text of the section, after its name
     };
 
     // Where the text of a section is, as `section` gives it

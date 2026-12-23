@@ -159,7 +159,7 @@ TEST(LibFile, SectionIsFoundByItsWholeName) {
 }
 
 // A comma is a delimiter of HSPICE (golden/NOTES.md, "Other forms"), so it is
-// no part of the name; it stays in the text of the section
+// no part of the name, nor of the text of the section
 TEST(LibFile, ACommaEndsTheNameOfASection) {
     LibFile lib(decode_bytes(".lib tt,\n"
                              ".param a=1\n"
@@ -167,7 +167,7 @@ TEST(LibFile, ACommaEndsTheNameOfASection) {
     std::string body;
     std::uint32_t lines_before = 0;
     EXPECT_TRUE(lib.section("tt", body, lines_before));
-    EXPECT_EQ(body, ",\n.param a=1\n");
+    EXPECT_EQ(body, "\n.param a=1\n");
     EXPECT_FALSE(lib.section("tt,", body, lines_before));
     EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"tt"}));
 }
@@ -332,6 +332,32 @@ TEST(Loader, ReportsAMissingFileOnEachLine) {
     EXPECT_EQ(deck.includes[2].error.kind, DiagnosticKind::NoLibSection);
     // The rest of the file is read.
     EXPECT_EQ(deck.files[0]->root.resistors.size(), 1u);
+}
+
+// The name of a section is read by one rule: where a call names it, on its own
+// `.lib` line and after its `.endl`.
+TEST(Loader, CallsASectionWithADashOrADotInItsName) {
+    TempFolder folder;
+    folder.write("m.lib", ".lib tt\n.param a=1\n.endl tt\n"
+                          ".lib tt-lv\n.param a=2\n.endl tt-lv\n"
+                          ".lib tt.hv,\n.param a=3\n.endl tt.hv\n");
+    std::string top = folder.write("top.sp", "* t\n"
+                                             ".lib 'm.lib' TT.HV $ high\n"
+                                             ".lib 'm.lib'tt-lv\n"
+                                             ".lib 'm.lib' tt * typical\n"
+                                             ".inc 'm.lib'\n")
+                          .string();
+    Deck deck = parse_with(top, 2);
+    std::vector<std::string> values;
+    for (const auto& file : deck.files) {
+        EXPECT_TRUE(file->root.diagnostics.empty()) << file->root.diagnostics[0].message;
+        for (const KeyValue& p : file->root.params) {
+            values.emplace_back(text_of(file->text, p.value.text()));
+        }
+    }
+    EXPECT_EQ(values, (std::vector<std::string>{"3", "2", "1"}));
+    ASSERT_EQ(deck.includes.size(), 4u);
+    for (const auto& include : deck.includes) EXPECT_TRUE(include.ok());
 }
 
 // A `.lib` line that is neither a call nor `.lib <section>` is a syntax

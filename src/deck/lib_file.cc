@@ -27,20 +27,6 @@ void for_each_line(string_view text, Visit visit) {
     }
 }
 
-// The name of a section on its `.lib` line, from `rest` (after the spaces
-// that follow `.lib`): the whole first word, up to a space, a comma or a `$`
-// comment. So `.lib tt` does not define `tt-lv`, nor `.lib tt-lv` define
-// `tt`. Not probed (golden/NOTES.md, "Choices not probed").
-string_view section_name(string_view rest) {
-    std::size_t len = 0;
-    while (len < rest.size()) {
-        Char ch = first_char(rest.substr(len));
-        if (is_whitespace(ch.code) || ch.code == ',' || ch.code == '$') break;
-        len += ch.len;
-    }
-    return rest.substr(0, len);
-}
-
 // The start of the run of blank lines that ends at `at` (a line start), not
 // before `floor` (an earlier line start)
 std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t floor) {
@@ -86,7 +72,10 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
             found.opens = true;
             found.defines = is_section_definition(name);
             found.name = name.offset;
-            found.name_len = section_name(line.substr(name.offset - start)).size();
+            Span word;
+            if (read_section_name(name, word)) found.name_len = name.offset - found.name;
+            (void)read_trailing_commas(name);
+            found.text = name.offset;
         } else {
             return;
         }
@@ -108,9 +97,8 @@ void LibFile::index_sections() {
             continue;
         }
         for (const auto& [name, first] : open) {
-            sections_[name] = Section{first->name + first->name_len,
-                                      blank_lines_before(text, line.start, first->end),
-                                      first->number};
+            sections_[name] = Section{
+                first->text, blank_lines_before(text, line.start, first->end), first->number};
         }
         open.clear();
     }

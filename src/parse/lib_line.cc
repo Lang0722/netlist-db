@@ -28,6 +28,21 @@ bool skip_to_endl(Cursor& c, EndlSearch& search) {
 
 } // namespace
 
+bool read_section_name(Cursor& c, Span& name) {
+    const string_view s = c.rest();
+    if (c.starts_with('\'') || c.starts_with('"') || c.starts_with('*')) return false;
+    std::size_t len = 0;
+    while (len < s.size()) {
+        const Char ch = first_char(s.substr(len));
+        if (is_whitespace(ch.code) || ch.code == ',' || ch.code == '$') break;
+        len += ch.len;
+    }
+    if (len == 0) return false;
+    name = span_at(c, len);
+    c.skip(len);
+    return true;
+}
+
 bool ends_section(string_view text) {
     return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
 }
@@ -39,10 +54,11 @@ bool is_section_definition(const Cursor& c) {
     // No words: HSPICE rejects the line (`scripts/hspice_kit/odd_lines`:
     // `ol_lib_bare`, `ol_lib_bare_endl`)
     if (statement_ends(at, next)) return false;
-    // A quoted word is a file: the call is missing its section
-    if (at.starts_with('\'') || at.starts_with('"')) return false;
+    // (a word in quotes is a file: the call is missing its section)
     Span name;
-    return read_path(at, name) && statement_ends(at, next);
+    if (!read_section_name(at, name)) return false;
+    (void)read_trailing_commas(at);
+    return statement_ends(at, next);
 }
 
 bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
@@ -54,7 +70,7 @@ bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
     Span section;
     if (read_path(at, file)) {
         skip_optional_sep(at);
-        if (read_key(at, section)) {
+        if (read_section_name(at, section)) {
             line.is_call = true;
             line.file = text_at(c, file);
             line.section = ascii_lower(text_at(c, section));
@@ -70,7 +86,7 @@ bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
     if (!skip_to_endl(at, search)) return false;
     Cursor name = at;
     Span ignored;
-    if (read_spaces(name) && read_key(name, ignored)) at = name;
+    if (read_spaces(name) && read_section_name(name, ignored)) at = name;
     line.is_call = false;
     c = at;
     return true;

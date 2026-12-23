@@ -42,7 +42,7 @@ bool read_mos_sep(Cursor& c);
 // (`.param a=1u,b=2u`)
 bool read_list_sep(Cursor& c);
 
-// The `,` that can end a `.param` or `.option` statement
+// The `,` that can end a `.param`, `.option` or `.lib <section>` statement
 bool read_trailing_commas(Cursor& c);
 
 // The `)` of `V1 (a 0) 1`; the white space after it is left for the next

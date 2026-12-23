@@ -17,6 +17,11 @@ struct LibLine {
     std::string section;   // a call: in lower case
 };
 
+// The name of a section, where a line defines, calls or ends it: a word not in
+// quotes, up to a space, a comma or a `$` comment. So `.lib tt` does not define
+// `tt-lv`. Not probed (golden/NOTES.md, "Choices not probed").
+bool read_section_name(Cursor& c, Span& name);
+
 // Whether a line, from its text after spaces and tabs, ends a section: `.endl`
 // in any letter case. An `.endl` in a comment or a longer word (`.endlx`) does
 // not.
