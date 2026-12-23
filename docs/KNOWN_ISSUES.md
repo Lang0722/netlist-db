@@ -41,6 +41,11 @@ the decks where the two differ, by the reason.
   `'1e200*1e200 > 1'` is 0), and a NaN becomes 0 or 1 (`'fmod(5,0) != 1'` is 1,
   `'fmod(5,0) ? 7 : 8'` is 8). A condition rejects only a NaN
   (`ParamScope::condition`), so `.if (1e200*1e200)` takes its branch.
+- **A parameter of a subckt that no line reads is not evaluated**, nor is a
+  function that no text calls. HSPICE evaluates each one that is in effect in
+  an instance, and stops at an undefined name (`param_undef_body_unread`) or a
+  statistical function in an expression (`stat_body_unread`,
+  `stat_func_unused`). The top-level parameters are all evaluated.
 - **`spice_models --summary` can name one more read from far above than the
   list does**, and can give a smaller number of levels for a read that both
   name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an

@@ -256,6 +256,10 @@ void Elaborator::finish(const Netlist& netlist, const ElabOptions& options) {
                             quoted(found.problem.name) +
                             ", which no top-level `.param` defines: HSPICE rejects the deck");
     }
+    // (after the check above, which reads each top-level parameter)
+    for (const StatisticalCall& call : statistical_calls()) {
+        circuit_problem(true, "", call.message());
+    }
     circuit_.temperatures.push_back(circuit_.temperature);
     if (circuit_.cells.back().def != nullptr) return; // ElabOptions::subckt
     AnalysisPlans planned = analysis_plans(netlist, top());

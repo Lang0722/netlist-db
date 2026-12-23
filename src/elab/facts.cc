@@ -41,6 +41,7 @@ struct CellFacts {
 
 class FactsWalk : public CellWalk {
   public:
+    using HierarchyWalk::top;
     FactsWalk(const Netlist& netlist, HierFacts& facts) : CellWalk(netlist, true), facts_(facts) {}
 
     std::vector<CellFacts> cells;              // by CellId
@@ -239,6 +240,9 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : walk_(netlist, fac
     }
     walk_.run(root);
     add_root_run(walk_.root());
+    // (this reads each top-level parameter, so it comes first)
+    facts_.undefined_top_params = undefined_top_params(netlist, walk_.top());
+    facts_.statistical_calls = walk_.statistical_calls();
 
     std::vector<CellId> roots;
     auto run = [&](const SubcktDef* from) {

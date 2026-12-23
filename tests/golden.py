@@ -114,8 +114,9 @@ KNOWN_BY_REASON = {
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
     "the values of an X line that lead back to one another":
         "override_ring ring_chain ring_three_reader",
-    "a statistical function must be the whole value of a `.param`, with no quotes": """
-        override_stat stat_quoted stat_quoted_sum stat_sum stat_times""",
+    "HSPICE evaluates each parameter and function in effect; here those of a body, and all "
+    "functions, are evaluated only when a line reads them (docs/KNOWN_ISSUES.md)":
+        "param_undef_body_unread stat_body_unread stat_func_unused",
 }
 KNOWN = {deck for decks in KNOWN_BY_REASON.values() for deck in decks.split()}
 

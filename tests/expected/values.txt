@@ -5353,6 +5353,11 @@ parhier = global
 temper = 2.5e1
 rx = 5e3
 <exit code 0>
+=== scripts/hspice_kit/choices/param_undef_body_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 errors = false
 parhier = global
@@ -5989,7 +5994,107 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/stat_body_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_body_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_body_unused/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_choice_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_default_bare/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_default_passed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_default_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_dquoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_func_bare/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_func_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_func_unused/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_group/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_hidden/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 2e0
+<exit code 0>
 === scripts/hspice_kit/choices/stat_in_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_minus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = -1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_nested_bare/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_nested_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_override_bare/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_override_sum/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -6006,6 +6111,19 @@ parhier = global
 temper = 2.5e1
 k = 2e0
 <exit code 0>
+=== scripts/hspice_kit/choices/stat_quoted_unused/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+z = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_spaces/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
 === scripts/hspice_kit/choices/stat_sum/deck.sp
 errors = false
 parhier = global
@@ -6013,6 +6131,12 @@ temper = 2.5e1
 k = 2e0
 <exit code 0>
 === scripts/hspice_kit/choices/stat_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_twice_last/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1

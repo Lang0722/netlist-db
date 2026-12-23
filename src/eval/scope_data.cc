@@ -11,6 +11,7 @@ Def Def::of(ValueRef value, const Origin& origin) {
     Def def;
     def.is_number = value.is_number;
     def.fault = value.fault;
+    def.quoted = value.quoted;
     def.number = value.number;
     def.expr.assign(value.expr);
     def.origin = origin;
@@ -35,6 +36,13 @@ bool calls_statistical(const Expr& expr) {
     return false;
 }
 
+StatisticalUse statistical_use(std::string_view text, const Expr& tree) {
+    if (!calls_statistical(tree)) return StatisticalUse::None;
+    const bool in_part = std::any_of(tree.parts.begin(), tree.parts.end(), calls_statistical);
+    const bool in_group = starts_with(trim_start(text), '(');
+    return in_part || in_group ? StatisticalUse::Inside : StatisticalUse::Whole;
+}
+
 } // namespace
 
 const Parsed* Session::parse(std::string_view text, EvalError& error) {
@@ -43,7 +51,7 @@ const Parsed* Session::parse(std::string_view text, EvalError& error) {
     auto parsed = std::make_unique<Parsed>();
     if (!parse_expr(text, parsed->tree, error)) return nullptr;
     parsed->text.assign(text);
-    parsed->calls_statistical = calls_statistical(parsed->tree);
+    parsed->statistical = statistical_use(text, parsed->tree);
     const Parsed* kept = parsed.get();
     std::string_view key = parsed->text;
     parsed_.emplace(key, std::move(parsed));
@@ -58,6 +66,14 @@ void Session::note_read(const std::string& name, std::size_t levels) {
         }
     }
     far_reads_.push_back(FarRead{name, levels});
+}
+
+void Session::note_statistical(const Origin& origin, const std::string& function) {
+    if (origin.file == nullptr) return;
+    const char* key = text_of(origin.file->text, origin.key).data();
+    if (statistical_keys_.insert(key).second) {
+        statistical_.push_back(StatisticalCall{origin, function});
+    }
 }
 
 Binding find_param(const ScopeData& reader, const std::string& key, Mode mode) {

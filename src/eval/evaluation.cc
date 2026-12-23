@@ -158,7 +158,7 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
     const Parsed* parsed = level.session->parse(expr, error);
     if (parsed == nullptr) return EvalResult::failed(std::move(error));
     bool direct = kind == Origin::Kind::Element || kind == Origin::Kind::Card;
-    if (direct && parsed->calls_statistical) {
+    if (direct && parsed->statistical != StatisticalUse::None) {
         if (const Expr* call = direct_statistical(level, parsed->tree)) {
             error.kind = EvalError::Kind::Statistical;
             error.name = call->name;
@@ -365,11 +365,21 @@ bool Evaluation::value_of(const ScopeData& level, const Def& def, const TextUnit
     return parsed != nullptr && eval_parsed(level, *parsed, text, out);
 }
 
-// Null when the expression of `def` is not valid.
+// Null when the expression of `def` is not valid. A statistical function that
+// HSPICE does not take there is noted, and has its nominal value.
 const Parsed* Evaluation::parse(const ScopeData& level, const Def& def) {
-    if (def.fault == Value::Fault::None) return level.session->parse(def.expr, error_);
-    fail(fault_error(def.expr, def.fault));
-    return nullptr;
+    if (def.fault != Value::Fault::None) {
+        fail(fault_error(def.expr, def.fault));
+        return nullptr;
+    }
+    const Parsed* parsed = level.session->parse(def.expr, error_);
+    if (parsed == nullptr || parsed->statistical == StatisticalUse::None) return parsed;
+    const bool is_value = parsed->statistical == StatisticalUse::Whole && !def.quoted &&
+                          def.origin.kind != Origin::Kind::Function;
+    if (is_value) return parsed;
+    const Expr* call = direct_statistical(level, parsed->tree);
+    if (call != nullptr) level.session->note_statistical(def.origin, call->name);
+    return parsed;
 }
 
 bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,

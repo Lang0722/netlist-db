@@ -90,6 +90,10 @@ struct HierFacts {
     std::vector<Problem> problems;
     // On the paths from the root, in the order met.
     std::vector<Rejected> rejected;
+    // Whatever the root: HSPICE evaluates all the top-level parameters.
+    std::vector<UndefinedTopParam> undefined_top_params;
+    // Of the top-level parameters, and of what is read on the paths from the root
+    std::vector<StatisticalCall> statistical_calls;
     // Met in the walks of the definitions the root does not reach, in lines
     // written there.
     std::vector<Problem> unreached_problems;

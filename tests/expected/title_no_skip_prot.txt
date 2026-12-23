@@ -11282,6 +11282,17 @@ file "scripts/hspice_kit/choices/param_sum_digits/deck.sp"
   param 3:86:"rx"='3:89:"1k+4k7"'
   elem R 4:96:"r1" nodes=(4:99:"a" 4:101:"0") words=<'4:103:"rx"'> key=- params=[]
   analysis 5:107:"op" raw=5:109:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/param_undef_body_unread/deck.sp
+file "scripts/hspice_kit/choices/param_undef_body_unread/deck.sp"
+  after-end line=10 start=175 lines=0
+  subckt 2:104:"s" ports=(2:106:"p") params=[] text=2:96+49
+    param 3:115:"z"='3:118:"nowhere*2"'
+    elem R 4:129:"r1" nodes=(4:132:"p" 4:134:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 6:145:"v1" nodes=(6:148:"a" 6:150:"0") dc=6:152:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:154:"r0" nodes=(7:157:"a" 7:159:"0") words=<#408f400000000000> key=- params=[]
+  elem X 8:164:"x1" nodes=(8:167:"a") subckt=8:169:"s" params=[]
+  analysis 9:172:"op" raw=9:174:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 file "scripts/hspice_kit/choices/param_underscore/deck.sp"
   after-end line=6 start=86 lines=0
@@ -12179,6 +12190,121 @@ file "scripts/hspice_kit/choices/source_no_value/deck.sp"
   elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=- ac=- phase=- func=- params=[]
   elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:60:"op" raw=4:62:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_body_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_body_quoted/deck.sp"
+  after-end line=10 start=163 lines=0
+  subckt 2:82:"s" ports=(2:84:"p") params=[] text=2:74+59
+    param 3:93:"k"='3:96:"agauss(1,0.1,3)"'
+    elem R 4:113:"r1" nodes=(4:116:"p" 4:118:"0") words=<'4:121:"k*1k"'> key=- params=[]
+  ends
+  elem V 6:133:"v1" nodes=(6:136:"a" 6:138:"0") dc=6:140:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:142:"r0" nodes=(7:145:"a" 7:147:"0") words=<#408f400000000000> key=- params=[]
+  elem X 8:152:"x1" nodes=(8:155:"a") subckt=8:157:"s" params=[]
+  analysis 9:160:"op" raw=9:162:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_body_unread/deck.sp
+file "scripts/hspice_kit/choices/stat_body_unread/deck.sp"
+  after-end line=10 start=178 lines=0
+  subckt 2:101:"s" ports=(2:103:"p") params=[] text=2:93+55
+    param 3:112:"z"='3:115:"agauss(1,0.1,3)"'
+    elem R 4:132:"r1" nodes=(4:135:"p" 4:137:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 6:148:"v1" nodes=(6:151:"a" 6:153:"0") dc=6:155:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:157:"r0" nodes=(7:160:"a" 7:162:"0") words=<#408f400000000000> key=- params=[]
+  elem X 8:167:"x1" nodes=(8:170:"a") subckt=8:172:"s" params=[]
+  analysis 9:175:"op" raw=9:177:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_body_unused/deck.sp
+file "scripts/hspice_kit/choices/stat_body_unused/deck.sp"
+  after-end line=10 start=154 lines=0
+  subckt 2:66:"s" ports=(2:68:"p") params=[] text=2:58+59
+    param 3:77:"k"='3:80:"agauss(1,0.1,3)"'
+    elem R 4:97:"r1" nodes=(4:100:"p" 4:102:"0") words=<'4:105:"k*1k"'> key=- params=[]
+  ends
+  elem V 6:117:"v1" nodes=(6:120:"a" 6:122:"0") dc=6:124:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:126:"r0" nodes=(7:129:"a" 7:131:"0") words=<#408f400000000000> key=- params=[]
+  analysis 9:151:"op" raw=9:153:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_choice_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_choice_quoted/deck.sp"
+  after-end line=6 start=137 lines=0
+  param 2:82:"k"='2:85:"1 ? 2 : agauss(1,0.1,3)"'
+  elem V 3:110:"v1" nodes=(3:113:"a" 3:115:"0") dc=3:117:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:119:"r1" nodes=(4:122:"a" 4:124:"0") words=<'4:127:"k*1k"'> key=- params=[]
+  analysis 5:134:"op" raw=5:136:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_default_bare/deck.sp
+file "scripts/hspice_kit/choices/stat_default_bare/deck.sp"
+  after-end line=9 start=152 lines=0
+  subckt 2:80:"s" ports=(2:82:"p") params=[2:84:"k"='2:86:"agauss(1,0.1,3)"'] text=2:72+50
+    elem R 3:102:"r1" nodes=(3:105:"p" 3:107:"0") words=<'3:110:"k*1k"'> key=- params=[]
+  ends
+  elem V 5:122:"v1" nodes=(5:125:"a" 5:127:"0") dc=5:129:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:131:"r0" nodes=(6:134:"a" 6:136:"0") words=<#408f400000000000> key=- params=[]
+  elem X 7:141:"x1" nodes=(7:144:"a") subckt=7:146:"s" params=[]
+  analysis 8:149:"op" raw=8:151:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_default_passed/deck.sp
+file "scripts/hspice_kit/choices/stat_default_passed/deck.sp"
+  after-end line=9 start=149 lines=0
+  subckt 2:71:"s" ports=(2:73:"p") params=[2:75:"k"='2:78:"agauss(1,0.1,3)"'] text=2:63+52
+    elem R 3:95:"r1" nodes=(3:98:"p" 3:100:"0") words=<'3:103:"k*1k"'> key=- params=[]
+  ends
+  elem V 5:115:"v1" nodes=(5:118:"a" 5:120:"0") dc=5:122:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:124:"r0" nodes=(6:127:"a" 6:129:"0") words=<#408f400000000000> key=- params=[]
+  elem X 7:134:"x1" nodes=(7:137:"a") subckt=7:139:"s" params=[7:141:"k"=#4000000000000000]
+  analysis 8:146:"op" raw=8:148:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_default_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_default_quoted/deck.sp"
+  after-end line=9 start=163 lines=0
+  subckt 2:89:"s" ports=(2:91:"p") params=[2:93:"k"='2:96:"agauss(1,0.1,3)"'] text=2:81+52
+    elem R 3:113:"r1" nodes=(3:116:"p" 3:118:"0") words=<'3:121:"k*1k"'> key=- params=[]
+  ends
+  elem V 5:133:"v1" nodes=(5:136:"a" 5:138:"0") dc=5:140:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:142:"r0" nodes=(6:145:"a" 6:147:"0") words=<#408f400000000000> key=- params=[]
+  elem X 7:152:"x1" nodes=(7:155:"a") subckt=7:157:"s" params=[]
+  analysis 8:160:"op" raw=8:162:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_dquoted/deck.sp
+file "scripts/hspice_kit/choices/stat_dquoted/deck.sp"
+  after-end line=6 start=110 lines=0
+  param 2:63:"k"='2:66:"agauss(1,0.1,3)"'
+  elem V 3:83:"v1" nodes=(3:86:"a" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"0") words=<'4:100:"k*1k"'> key=- params=[]
+  analysis 5:107:"op" raw=5:109:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_func_bare/deck.sp
+file "scripts/hspice_kit/choices/stat_func_bare/deck.sp"
+  after-end line=6 start=141 lines=0
+  func 2:84:"f" args=(2:86:"x") body=2:89:"agauss(x,0.1,3)"
+  param 2:105:"k"='2:108:"f(1)"'
+  elem V 3:114:"v1" nodes=(3:117:"a" 3:119:"0") dc=3:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:123:"r1" nodes=(4:126:"a" 4:128:"0") words=<'4:131:"k*1k"'> key=- params=[]
+  analysis 5:138:"op" raw=5:140:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_func_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_func_quoted/deck.sp"
+  after-end line=6 start=144 lines=0
+  func 2:85:"f" args=(2:87:"x") body=2:91:"agauss(x,0.1,3)"
+  param 2:108:"k"='2:111:"f(1)"'
+  elem V 3:117:"v1" nodes=(3:120:"a" 3:122:"0") dc=3:124:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:126:"r1" nodes=(4:129:"a" 4:131:"0") words=<'4:134:"k*1k"'> key=- params=[]
+  analysis 5:141:"op" raw=5:143:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_func_unused/deck.sp
+file "scripts/hspice_kit/choices/stat_func_unused/deck.sp"
+  after-end line=6 start=120 lines=0
+  func 2:66:"f" args=(2:68:"x") body=2:72:"agauss(x,0.1,3)"
+  param 2:89:"k"=#3ff0000000000000
+  elem V 3:93:"v1" nodes=(3:96:"a" 3:98:"0") dc=3:100:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:102:"r1" nodes=(4:105:"a" 4:107:"0") words=<'4:110:"k*1k"'> key=- params=[]
+  analysis 5:117:"op" raw=5:119:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_group/deck.sp
+file "scripts/hspice_kit/choices/stat_group/deck.sp"
+  after-end line=6 start=106 lines=0
+  param 2:59:"k"='2:61:"(agauss(1,0.1,3))"'
+  elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:96:"k*1k"'> key=- params=[]
+  analysis 5:103:"op" raw=5:105:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_hidden/deck.sp
+file "scripts/hspice_kit/choices/stat_hidden/deck.sp"
+  after-end line=6 start=160 lines=0
+  func 2:99:"unif" args=(2:104:"a" 2:106:"b") body=2:110:"(a+b)/2"
+  param 2:119:"k"='2:122:"unif(1,3)"'
+  elem V 3:133:"v1" nodes=(3:136:"a" 3:138:"0") dc=3:140:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:142:"r1" nodes=(4:145:"a" 4:147:"0") words=<'4:150:"k*1k"'> key=- params=[]
+  analysis 5:157:"op" raw=5:159:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/stat_in_body/deck.sp
 file "scripts/hspice_kit/choices/stat_in_body/deck.sp"
   after-end line=9 start=130 lines=0
@@ -12189,6 +12315,47 @@ file "scripts/hspice_kit/choices/stat_in_body/deck.sp"
   elem V 6:110:"v1" nodes=(6:113:"a" 6:115:"0") dc=6:117:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 7:119:"x1" nodes=(7:122:"a") subckt=7:124:"s" params=[]
   analysis 8:127:"op" raw=8:129:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_minus/deck.sp
+file "scripts/hspice_kit/choices/stat_minus/deck.sp"
+  after-end line=6 start=91 lines=0
+  param 2:45:"k"='2:47:"-agauss(1,0.1,3)"'
+  elem V 3:64:"v1" nodes=(3:67:"a" 3:69:"0") dc=3:71:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:73:"r1" nodes=(4:76:"a" 4:78:"0") words=<'4:81:"k*1k"'> key=- params=[]
+  analysis 5:88:"op" raw=5:90:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_nested_bare/deck.sp
+file "scripts/hspice_kit/choices/stat_nested_bare/deck.sp"
+  after-end line=6 start=140 lines=0
+  param 2:81:"k"='2:83:"agauss(agauss(1,0.1,3),0.1,3)"'
+  elem V 3:113:"v1" nodes=(3:116:"a" 3:118:"0") dc=3:120:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:122:"r1" nodes=(4:125:"a" 4:127:"0") words=<'4:130:"k*1k"'> key=- params=[]
+  analysis 5:137:"op" raw=5:139:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_nested_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_nested_quoted/deck.sp"
+  after-end line=6 start=128 lines=0
+  param 2:67:"k"='2:69:"agauss('agauss(1,0.1,3)',0.1,3)"'
+  elem V 3:101:"v1" nodes=(3:104:"a" 3:106:"0") dc=3:108:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:110:"r1" nodes=(4:113:"a" 4:115:"0") words=<'4:118:"k*1k"'> key=- params=[]
+  analysis 5:125:"op" raw=5:127:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_override_bare/deck.sp
+file "scripts/hspice_kit/choices/stat_override_bare/deck.sp"
+  after-end line=9 start=153 lines=0
+  subckt 2:77:"s" ports=(2:79:"p") params=[2:81:"k"=#3ff0000000000000] text=2:69+36
+    elem R 3:85:"r1" nodes=(3:88:"p" 3:90:"0") words=<'3:93:"k*1k"'> key=- params=[]
+  ends
+  elem V 5:105:"v1" nodes=(5:108:"a" 5:110:"0") dc=5:112:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:114:"r0" nodes=(6:117:"a" 6:119:"0") words=<#408f400000000000> key=- params=[]
+  elem X 7:124:"x1" nodes=(7:127:"a") subckt=7:129:"s" params=[7:131:"k"='7:133:"agauss(1,0.1,3)"']
+  analysis 8:150:"op" raw=8:152:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_override_sum/deck.sp
+file "scripts/hspice_kit/choices/stat_override_sum/deck.sp"
+  after-end line=9 start=139 lines=0
+  subckt 2:61:"s" ports=(2:63:"p") params=[2:65:"k"=#3ff0000000000000] text=2:53+36
+    elem R 3:69:"r1" nodes=(3:72:"p" 3:74:"0") words=<'3:77:"k*1k"'> key=- params=[]
+  ends
+  elem V 5:89:"v1" nodes=(5:92:"a" 5:94:"0") dc=5:96:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:98:"r0" nodes=(6:101:"a" 6:103:"0") words=<#408f400000000000> key=- params=[]
+  elem X 7:108:"x1" nodes=(7:111:"a") subckt=7:113:"s" params=[7:115:"k"='7:117:"1+agauss(1,0.1,3)"']
+  analysis 8:136:"op" raw=8:138:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/stat_quoted/deck.sp
 file "scripts/hspice_kit/choices/stat_quoted/deck.sp"
   after-end line=6 start=122 lines=0
@@ -12203,6 +12370,21 @@ file "scripts/hspice_kit/choices/stat_quoted_sum/deck.sp"
   elem V 3:79:"v1" nodes=(3:82:"a" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:88:"r1" nodes=(4:91:"a" 4:93:"0") words=<'4:96:"k*1k"'> key=- params=[]
   analysis 5:103:"op" raw=5:105:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_quoted_unused/deck.sp
+file "scripts/hspice_kit/choices/stat_quoted_unused/deck.sp"
+  after-end line=6 start=149 lines=0
+  param 2:98:"k"=#3ff0000000000000
+  param 2:102:"z"='2:105:"agauss(1,0.1,3)"'
+  elem V 3:122:"v1" nodes=(3:125:"a" 3:127:"0") dc=3:129:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:131:"r1" nodes=(4:134:"a" 4:136:"0") words=<'4:139:"k*1k"'> key=- params=[]
+  analysis 5:146:"op" raw=5:148:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_spaces/deck.sp
+file "scripts/hspice_kit/choices/stat_spaces/deck.sp"
+  after-end line=6 start=110 lines=0
+  param 2:57:"k"='2:61:"agauss( 1 , 0.1 , 3 )"'
+  elem V 3:83:"v1" nodes=(3:86:"a" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"0") words=<'4:100:"k*1k"'> key=- params=[]
+  analysis 5:107:"op" raw=5:109:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/stat_sum/deck.sp
 file "scripts/hspice_kit/choices/stat_sum/deck.sp"
   after-end line=6 start=110 lines=0
@@ -12217,6 +12399,14 @@ file "scripts/hspice_kit/choices/stat_times/deck.sp"
   elem V 3:85:"v1" nodes=(3:88:"a" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:94:"r1" nodes=(4:97:"a" 4:99:"0") words=<'4:102:"k*1k"'> key=- params=[]
   analysis 5:109:"op" raw=5:111:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_twice_last/deck.sp
+file "scripts/hspice_kit/choices/stat_twice_last/deck.sp"
+  after-end line=7 start=142 lines=0
+  param 2:84:"k"='2:87:"agauss(1,0.1,3)"'
+  param 3:111:"k"=#4000000000000000
+  elem V 4:115:"v1" nodes=(4:118:"a" 4:120:"0") dc=4:122:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:124:"r1" nodes=(5:127:"a" 5:129:"0") words=<'5:132:"k*1k"'> key=- params=[]
+  analysis 6:139:"op" raw=6:141:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/subckt_unused/deck.sp
 file "scripts/hspice_kit/choices/subckt_unused/deck.sp"
   after-end line=13 start=169 lines=0

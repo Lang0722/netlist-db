@@ -15,7 +15,9 @@ namespace spice {
 
 // A value of `file` as the evaluator takes it; a value not set is 0.
 inline ValueRef value_ref(const SourceFile& file, const Value& value) {
-    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()), value.fault());
+    if (value.is_expr()) {
+        return ValueRef::of_expr(text_of(file.text, value.text()), value.fault(), value.quoted());
+    }
     return ValueRef::of_number(value.is_number() ? value.as_number() : 0.0);
 }
 

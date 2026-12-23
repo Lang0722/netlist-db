@@ -157,4 +157,8 @@ std::vector<FarRead> ParamScope::far_reads() const {
     return far;
 }
 
+const std::vector<StatisticalCall>& ParamScope::statistical_calls() const {
+    return data_->session->statistical_calls();
+}
+
 } // namespace spice

@@ -88,14 +88,16 @@ struct EvalResult {
 struct ValueRef {
     bool is_number = true;
     Value::Fault fault = Value::Fault::None;
+    bool quoted = false; // `expr` is in quotes as written
     double number = 0;
     std::string_view expr;
 
     static ValueRef of_number(double number) {
-        return ValueRef{true, Value::Fault::None, number, {}};
+        return ValueRef{true, Value::Fault::None, false, number, {}};
     }
-    static ValueRef of_expr(std::string_view expr, Value::Fault fault = Value::Fault::None) {
-        return ValueRef{false, fault, 0, expr};
+    static ValueRef of_expr(std::string_view expr, Value::Fault fault = Value::Fault::None,
+                            bool quoted = false) {
+        return ValueRef{false, fault, quoted, 0, expr};
     }
 };
 
@@ -138,6 +140,16 @@ constexpr std::size_t kHspiceReadReach = 31;
 struct FarRead {
     std::string name;       // the parameter or function, in lower case
     std::size_t levels = 0; // how many levels above the reader, at most
+
+    std::string message() const;
+};
+
+// A definition that calls a statistical function in an expression: HSPICE
+// rejects the deck. It takes such a function only as the whole value of a
+// parameter, with no quotes (decks `stat_*` of scripts/hspice_kit/choices).
+struct StatisticalCall {
+    Origin origin;        // the parameter, the value passed or the function
+    std::string function; // `agauss`
 
     std::string message() const;
 };
@@ -315,6 +327,8 @@ class ParamScope {
 
     // The reads past kHspiceReadReach so far in this whole hierarchy, by name
     std::vector<FarRead> far_reads() const;
+    // Those of the definitions read so far, each once, in the order read
+    const std::vector<StatisticalCall>& statistical_calls() const;
 
   private:
     explicit ParamScope(std::unique_ptr<ScopeData> data);

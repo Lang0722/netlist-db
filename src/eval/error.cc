@@ -76,6 +76,17 @@ std::string FarRead::message() const {
            "use a different value here";
 }
 
+std::string StatisticalCall::message() const {
+    const std::string_view file_text = origin.file->text;
+    const bool is_function = origin.kind == Origin::Kind::Function;
+    std::string out = is_function ? "the function `" : "the parameter `";
+    out.append(text_of(file_text, origin.key)).append("` = `");
+    out.append(text_of(file_text, origin.value)).append("` calls `").append(function);
+    return out + "` in an expression, and HSPICE rejects the deck (\"cannot be defined in "
+                 "expressions directly\"): such a function must be the whole value of a "
+                 "parameter, with no quotes. The value here is the nominal one";
+}
+
 EvalResult EvalResult::failed(EvalError error) {
     EvalResult result;
     result.error = std::move(error);

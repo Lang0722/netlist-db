@@ -404,12 +404,46 @@ TEST(HierFacts, UndefinedTopParams) {
                        ".subckt s a\n.param inner='nowhere'\n.ends\n"
                        ".alter\n"
                        ".param later=1\n");
-    TopLevel top = top_level(built->netlist);
-    std::vector<UndefinedTopParam> found = undefined_top_params(built->netlist, top);
+    const HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    const std::vector<UndefinedTopParam>& found = facts.undefined_top_params;
     ASSERT_EQ(found.size(), 1u);
     EXPECT_EQ(found[0].problem.value, "a");
     EXPECT_EQ(found[0].problem.name, "b");
     EXPECT_EQ(found[0].problem.text, "b+1");
+}
+
+// HSPICE takes a statistical function only as the whole value of a parameter,
+// with no quotes. It looks at each parameter in effect, used or not (decks
+// `stat_*` of scripts/hspice_kit/choices).
+TEST(HierFacts, StatisticalFunctionsInExpressions) {
+    const auto found = [](const std::string& deck) {
+        auto built = build(deck);
+        const HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+        std::string out;
+        for (const StatisticalCall& call : facts.statistical_calls) {
+            out.append(text_of(call.origin.file->text, call.origin.key));
+            out += " " + call.function + " ";
+        }
+        return out;
+    };
+    EXPECT_EQ(found(".param k=agauss(1,0.1,3) l = GAUSS( 1 , 0.1 , '3' )\n"), "");
+    for (const std::string value :
+         {"'agauss(1,0.1,3)'", "\"agauss(1,0.1,3)\"", "'1+agauss(1,0.1,3)'", "1+agauss(1,0.1,3)",
+          "agauss(1,0.1,3)*2", "-agauss(1,0.1,3)", "(agauss(1,0.1,3))",
+          "'1 ? 2 : agauss(1,0.1,3)'", "agauss('agauss(1,0.1,3)',0.1,3)"}) {
+        EXPECT_EQ(found(".param k=" + value + "\n"), "k agauss ") << value;
+    }
+    // a value that a later line replaces, and a function that hides the name
+    EXPECT_EQ(found(".param k='agauss(1,0.1,3)'\n.param k=2\n"), "");
+    EXPECT_EQ(found(".param unif(a,b)='(a+b)/2' k='unif(1,3)'\n"), "");
+    EXPECT_EQ(found(".param f(x)='agauss(x,0.1,3)' k='f(1)'\n"), "f agauss ");
+
+    const std::string body = ".subckt s a k='agauss(1,0.1,3)'\n.param p='2*gauss(1,0.1,3)'\n"
+                             "r1 a 0 'k*p'\n.ends\n";
+    EXPECT_EQ(found(body), "");
+    EXPECT_EQ(found(body + "x1 a s\nx2 b s\n"), "k agauss p gauss ");
+    EXPECT_EQ(found(body + "x1 a s k=agauss(2,0.1,3)\n"), "p gauss ");
+    EXPECT_EQ(found(body + "x1 a s k='limit(1,0.1)'\n"), "k limit p gauss ");
 }
 
 // A name is undefined on the instance paths that lack it only: the key of an

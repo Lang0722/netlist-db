@@ -38,6 +38,9 @@ class HierarchyWalk {
 
     // So far.
     std::vector<FarRead> far_reads() const { return top_.scope.far_reads(); }
+    const std::vector<StatisticalCall>& statistical_calls() const {
+        return top_.scope.statistical_calls();
+    }
 
   protected:
     // Makes the instance of `def` at `line` (null: where the walk starts) and

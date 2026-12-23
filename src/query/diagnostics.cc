@@ -752,7 +752,7 @@ void Gather::rejected_values() {
     // A name is undefined only when every definition was read
     const bool names = !names_may_be_missing(session_);
     if (names) {
-        for (const UndefinedTopParam& found : undefined_top_params(session_.netlist(), top_)) {
+        for (const UndefinedTopParam& found : session_.facts().undefined_top_params) {
             const RejectedValue& p = found.problem;
             add(DiagLevel::Error, "undefined_param",
                 "top-level `.param " + p.value + "` uses " + ticked(p.name) +
@@ -762,6 +762,10 @@ void Gather::rejected_values() {
                     "`param_undef_unused`)",
                 found.param->file, (*found.param)->key.line);
         }
+    }
+    for (const StatisticalCall& call : session_.facts().statistical_calls) {
+        add(DiagLevel::Error, "statistical_in_param", call.message(), call.origin.file,
+            call.origin.key.line);
     }
     for (const HierFacts::Rejected& r : session_.facts().rejected) {
         const RejectedValue& p = r.what;

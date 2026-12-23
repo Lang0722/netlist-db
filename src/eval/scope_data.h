@@ -7,6 +7,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "eval/expr.h"
@@ -20,6 +21,7 @@ namespace spice {
 struct Def {
     bool is_number = true;
     Value::Fault fault = Value::Fault::None;
+    bool quoted = false;
     double number = 0;
     std::string expr;
     Origin origin;
@@ -62,11 +64,18 @@ const typename Map::value_type* find_in(const Map& map, const std::string& key) 
     return it == map.end() ? nullptr : &*it;
 }
 
+// How a text calls a statistical function
+enum class StatisticalUse {
+    None,
+    Whole,  // the text is the call: `agauss(1, 0.1, 3)`
+    Inside, // `2*agauss(1, 0.1, 3)`, `(agauss(1, 0.1, 3))`
+};
+
 // A text parsed once.
 struct Parsed {
     std::string text;
     Expr tree;
-    bool calls_statistical = false; // whether a statistical function is called in it
+    StatisticalUse statistical = StatisticalUse::None;
 };
 
 // What all the levels of one hierarchy share.
@@ -86,10 +95,16 @@ class Session {
     void note_read(const std::string& name, std::size_t levels);
     const std::vector<FarRead>& far_reads() const { return far_reads_; }
 
+    // Keeps a call of the statistical `function` in an expression.
+    void note_statistical(const Origin& origin, const std::string& function);
+    const std::vector<StatisticalCall>& statistical_calls() const { return statistical_; }
+
   private:
     // The key views the `text` of its value.
     std::unordered_map<std::string_view, std::unique_ptr<Parsed>> parsed_;
     std::vector<FarRead> far_reads_;
+    std::vector<StatisticalCall> statistical_;
+    std::unordered_set<const char*> statistical_keys_; // where they are written
 };
 
 // One level of the hierarchy.

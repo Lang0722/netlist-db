@@ -1177,6 +1177,14 @@ TEST(Elaborate, ATopLevelParameterThatReadsAnUndefinedOne) {
     EXPECT_EQ(b->circuit.errors, 1u);
 }
 
+TEST(Elaborate, AStatisticalFunctionInAnExpression) {
+    auto b = build(".param k='1+agauss(1,0.1,3)'\nR1 a 0 k\n");
+    EXPECT_EQ(b->root().resistors.at(0).value, 2.0);
+    EXPECT_TRUE(b->has_problem("", "the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an "
+                                   "expression, and HSPICE rejects the deck"));
+    EXPECT_EQ(b->circuit.errors, 1u);
+}
+
 TEST(Elaborate, ACellKeepsWhatItsTextsRead) {
     auto b = build(".option parhier=local\n"
                    ".subckt drive a hi=1\nV1 a 0 pulse(0 hi)\n.ends\n"

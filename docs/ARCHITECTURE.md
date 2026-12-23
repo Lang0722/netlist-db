@@ -262,9 +262,12 @@ function at its nominal value, `time` read as 0, `asin` out of range, a far
 read). A trace never computes a value of its own: the value comes first, from
 the evaluation that every reader uses, and a second pass gives its steps. An
 evaluation is told what its text is: an element value or a card item cannot
-call a statistical function directly (golden `stat_direct`). The errors stay
-structured (`EvalError`): a loop names its cycle, and a value with a fault of
-its text (`Value::fault`) has an error that names the fault.
+call a statistical function directly (golden `stat_direct`). A parameter that
+calls one in an expression has its nominal value, and the evaluator notes it
+(`ParamScope::statistical_calls`), for the circuit and the queries to report:
+HSPICE rejects the deck. The errors stay structured (`EvalError`): a loop
+names its cycle, and a value with a fault of its text (`Value::fault`) has an
+error that names the fault.
 
 **The parameters of a netlist** (`levels.h`). `define_statements` gives a
 scope the `.param` lines of a level, and `activate` finds the active

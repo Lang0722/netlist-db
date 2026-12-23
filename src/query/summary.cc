@@ -182,12 +182,13 @@ string caveats(const Session& session, const HierFacts& facts) {
                         " ground by another node, and HSPICE rejects the deck (diagnostic "
                         "`connect_ground`); the counts do not change");
     }
-    if (std::size_t n = take({"undefined_param", "override_self", "statistical_in_element",
-                              "name_then_model", "inductor_model_level"})) {
+    if (std::size_t n =
+            take({"undefined_param", "override_self", "statistical_in_element",
+                  "statistical_in_param", "name_then_model", "inductor_model_level"})) {
         notes.push_back("caveat: " + counted(n, "line", "lines") + " " + plural(n, "has", "have") +
                         " a form that HSPICE rejects (diagnostics `undefined_param`, "
-                        "`override_self`, `statistical_in_element`, `name_then_model`, "
-                        "`inductor_model_level`); the counts do not change");
+                        "`override_self`, `statistical_in_element`, `statistical_in_param`, "
+                        "`name_then_model`, `inductor_model_level`); the counts do not change");
     }
     std::size_t others = 0; // the errors of the load
     for (const auto& [code, count] : errors) others += count;

@@ -17,7 +17,7 @@ namespace {
 
 // The codes of the load checks of the forms that HSPICE rejects
 const std::vector<string> kCodes = {"undefined_param", "unresolved_model", "override_self",
-                                    "statistical_in_element",
+                                    "statistical_in_element", "statistical_in_param",
                                     "name_then_model", "inductor_model_level"};
 
 std::vector<DiagnosticRow> errors_of(const Net& net) {
@@ -122,6 +122,11 @@ TEST(Rejects, LoadChecksNameTheirForm) {
         EXPECT_EQ(e.loc.line, c.line) << c.name;
         EXPECT_TRUE(contains(e.message, c.name)) << c.name << ": " << e.message;
     }
+    const string body = "scripts/hspice_kit/choices/stat_body_quoted/deck.sp";
+    const std::vector<DiagnosticRow> in_param = errors(repo(body));
+    ASSERT_EQ(in_param.size(), 1u) << shown(in_param);
+    EXPECT_EQ(in_param[0].code, "statistical_in_param");
+    EXPECT_EQ(in_param[0].loc.line, 3u);
     // the summary note of the expanded totals says so
     const string note = load(repo("golden/cases/stat_direct/deck.sp")).summary().expanded_note;
     EXPECT_TRUE(contains(note, "1 line has a form that HSPICE rejects")) << note;
