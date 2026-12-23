@@ -156,7 +156,7 @@ void Circuit::for_each_instance(const std::vector<bool>& wanted,
             if (has_one[call.cell]) has_one[id] = true;
         }
     }
-    if (has_one.back()) visit(*this, root(), wanted, has_one, f);
+    if (has_one[root_cell]) visit(*this, root(), wanted, has_one, f);
 }
 
 FlatNode Circuit::node(const Instance& instance, NodeId node) const {

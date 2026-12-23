@@ -1559,6 +1559,8 @@ TEST(Elaborate, TheSubcktsThatTheRootDoesNotReach) {
     EXPECT_EQ(c.shared_nodes.size(), 1u);
     EXPECT_EQ(b->nodes(), alone->nodes());
     EXPECT_EQ(c.instance_count(), 2u);
+    ASSERT_EQ(c.start_voltages().size(), 1u);
+    EXPECT_EQ(c.node_name(c.start_voltages()[0].first), "n");
     EXPECT_EQ(c.analyses.size(), 1u);
     EXPECT_EQ(c.errors, alone->circuit.errors);
     EXPECT_EQ(c.warnings, alone->circuit.warnings);
