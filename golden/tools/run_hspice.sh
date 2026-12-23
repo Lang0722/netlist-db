@@ -86,15 +86,16 @@ fi
 stop_run() {
   local all="Get-CimInstance Win32_Process | Where-Object {"
   all+=" \$_.ProcessId -ne \$PID -and \$_.CommandLine -like '*ndbgold?${case_name}''*' }"
-  timeout 60 prlctl exec "$vm" powershell -NoProfile -Command \
+  timeout -k 10 60 prlctl exec "$vm" powershell -NoProfile -Command \
     "$all | ForEach-Object { taskkill /T /F /PID \$_.ProcessId }" >&2 || true
 }
 
 echo "[$case_name] upload $nfiles file(s) and run HSPICE" >&2
 rc=0
-run_out=$(timeout "${NDBGOLD_RUN_LIMIT:-180}" prlctl exec "$vm" powershell -NoProfile \
+# (`-k`: prlctl can go on after the first signal; 137 is the end by the second one)
+run_out=$(timeout -k 10 "${NDBGOLD_RUN_LIMIT:-180}" prlctl exec "$vm" powershell -NoProfile \
   -Command "$ps" 2>&1 | tr -d '\r') || rc=$?
-if (( rc == 124 )); then
+if (( rc == 124 || rc == 137 )); then
   echo "[$case_name] the run does not end: it is stopped" >&2
   stop_run
 fi
@@ -124,7 +125,7 @@ trap 'rm -f "$tmp" "$tmp.clean"' EXIT
 ok=0
 for attempt in 1 2 3 4 5; do
   : > "$tmp"
-  timeout 180 prlctl exec "$vm" cmd /c "type ${remote}\\hspice.lis" 2>/dev/null | tr -d '\r' > "$tmp" || true
+  timeout -k 10 180 prlctl exec "$vm" cmd /c "type ${remote}\\hspice.lis" 2>/dev/null | tr -d '\r' > "$tmp" || true
   lis_start=$(listing_start "$tmp")
   if ! grep -Eq 'job concluded|job aborted' "$tmp"; then
     why="listing not complete"
