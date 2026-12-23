@@ -3,6 +3,7 @@
 #include "netlist/connect.h"
 
 #include <unordered_set>
+#include <utility>
 
 #include "text/chars.h"
 
@@ -12,12 +13,15 @@ namespace {
 
 using std::string_view;
 
-constexpr std::size_t kNoGroup = SIZE_MAX;
+constexpr std::size_t kGround = 0; // the node of ground
+constexpr std::size_t kNoNet = SIZE_MAX;
 
 // The nodes named by the statements, with the nets they are in: a
 // union-find whose root names its net
 class Nets {
   public:
+    Nets() { node("0", "0"); } // kGround
+
     // The node of the key `key` (`name` as written, the first time)
     std::size_t node(const std::string& key, string_view name) {
         auto found = index_.find(key);
@@ -25,7 +29,7 @@ class Nets {
         std::size_t id = parent_.size();
         index_.emplace(key, id);
         parent_.push_back(id);
-        born_.push_back(kNoGroup);
+        born_.push_back(kNoNet);
         names_.push_back(name);
         keys_.push_back(key);
         return id;
@@ -45,33 +49,12 @@ class Nets {
     // Two new nodes make a net named by `a`; a new node joins the net of
     // the other; two nets keep the root of the older one.
     void join(std::size_t a, std::size_t b) {
-        std::size_t root_a = find(a);
-        std::size_t root_b = find(b);
-        bool grouped_a = born_[root_a] != kNoGroup;
-        bool grouped_b = born_[root_b] != kNoGroup;
-        if (!grouped_a && !grouped_b) {
-            born_[a] = made_++;
-            parent_[b] = a;
-        } else if (!grouped_b) {
-            parent_[root_b] = root_a;
-        } else if (!grouped_a) {
-            parent_[root_a] = root_b;
-        } else if (root_a != root_b) {
-            bool a_older = born_[root_a] < born_[root_b];
-            parent_[a_older ? root_b : root_a] = a_older ? root_a : root_b;
-        }
-    }
-
-    // The ground node, or kNoGroup when no statement names ground
-    std::size_t ground() const {
-        auto found = index_.find("0");
-        return found == index_.end() ? kNoGroup : found->second;
-    }
-
-    // The root of the net of ground, or kNoGroup
-    std::size_t ground_root() {
-        std::size_t ground = this->ground();
-        return ground == kNoGroup ? kNoGroup : find(ground);
+        a = find(a);
+        b = find(b);
+        if (a == b) return;
+        if (born_[b] < born_[a]) std::swap(a, b);
+        if (born_[a] == kNoNet) born_[a] = made_++;
+        parent_[b] = a;
     }
 
     std::size_t size() const { return parent_.size(); }
@@ -164,23 +147,22 @@ ConnectJoins join_nodes(const std::vector<const Item<Connect>*>& statements,
 
         std::size_t a = nets.node(keys[0], names[0]);
         std::size_t b = nets.node(keys[1], names[1]);
-        bool ground_kept = nets.ground_root() == nets.ground();
+        bool ground_kept = nets.find(kGround) == kGround;
         nets.join(a, b);
-        if (ground_kept && nets.ground_root() != nets.ground()) {
+        if (ground_kept && nets.find(kGround) != kGround) {
             ConnectProblem replaced;
             replaced.kind = ConnectProblem::Kind::GroundReplaced;
             replaced.statement = k;
-            replaced.node = nets.name(nets.ground_root());
+            replaced.node = nets.name(nets.find(kGround));
             out.problems.push_back(replaced);
         }
     }
 
-    std::size_t ground = nets.ground();
-    std::size_t ground_root = nets.ground_root();
-    for (std::size_t id = 0; id < nets.size(); ++id) {
+    const std::size_t ground_root = nets.find(kGround);
+    for (std::size_t id = kGround + 1; id < nets.size(); ++id) {
         std::size_t root = nets.find(id);
         if (root == ground_root) {
-            if (id != ground) out.joined.emplace(nets.key(id), "0");
+            out.joined.emplace(nets.key(id), "0");
         } else if (root != id) {
             out.joined.emplace(nets.key(id), nets.name(root));
         }
