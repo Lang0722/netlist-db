@@ -349,9 +349,9 @@ def main():
     # the commit of the answers, before the kit's own files change
     commit = subprocess.run(["git", "-C", REPO, "describe", "--always", "--dirty"],
                             capture_output=True, text=True).stdout.strip()
-    if os.path.exists(out):
-        shutil.rmtree(out)
+    # (`results/`, what HSPICE gave, stays)
     decks_dir = os.path.join(out, "decks")
+    shutil.rmtree(decks_dir, ignore_errors=True)
     os.makedirs(decks_dir)
     with open(os.path.join(decks_dir, LIBRARY), "w", newline="\n") as f:
         f.write(PDK)

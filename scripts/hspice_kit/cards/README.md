@@ -43,12 +43,10 @@ are still `resolve_model`'s. After a change of the query, make the kit again:
 ```
 cmake -B build && cmake --build build
 python3 scripts/hspice_kit/cards/make_cards_kit.py scripts/hspice_kit/cards/kit
-git checkout -- scripts/hspice_kit/cards/kit/results
 ```
 
-`make_cards_kit.py` removes the whole of `kit/` first, `results/` too: the last
-line brings HSPICE's results back. Then compare them with the new answers
-(below).
+`make_cards_kit.py` does not touch `kit/results/`. Compare HSPICE's results with
+the new answers (below).
 
 ## How a deck tells HSPICE's value
 
