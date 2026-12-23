@@ -520,7 +520,7 @@ file "tests/decks/elab_errors.sp"
   elem F 34:567:"F1" nodes=(34:570:"a" 34:572:"0") keyword=- poly=- pwl=- ctrl=<> sources=(34:574:"Vmissing") coeffs=<#4000000000000000> params=[]
   elem K 35:585:"K1" inductors=(35:588:"Lx" 35:591:"Ly") coupling=#3fe0000000000000 params=[]
   elem E 36:598:"E1" nodes=(36:601:"a" 36:603:"0") keyword=- poly=- pwl=- ctrl=<36:605:"b",36:607:"0"> sources=() coeffs=<'36:609:"undefined5"'> params=[]
-  elem ?t 37:620:"T1" nodes=(37:623:"a" 37:625:"0" 37:627:"b" 37:629:"0") params=[37:631:"z0"=#4049000000000000 37:637:"td"=#3e112e0be826d695]
+  elem multiport 37:620:"T1" nodes=(37:623:"a" 37:625:"0" 37:627:"b" 37:629:"0") model=1:0:"" key=1:0:"" params=[37:631:"z0"=#4049000000000000 37:637:"td"=#3e112e0be826d695]
 <exit code 0>
 === tests/decks/elab_nodes.sp
 file "tests/decks/elab_nodes.sp"

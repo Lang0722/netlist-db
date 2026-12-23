@@ -1415,6 +1415,52 @@ TEST(Elaborate, APortIsASourceWithAnImpedance) {
     EXPECT_EQ(build("P1 a b 0 c port=1\n")->netlist.diagnostics.size(), 1u);
 }
 
+// Decks `tline_*`, `uline_*`, `wline_*`, `sline_*`, `bline_*`
+TEST(Elaborate, ElementsWithAnyNumberOfNodes) {
+    auto b = build(".model wm w modeltype=rlgc n=2 lo=1u 0.1u 1u co=2p\n.model um u nl=2\n"
+                   ".model sm s fqmodel=table z0=(50,75)\n"
+                   "T1 a 0 b 0 z0=50 td=1n ic=1,2,3,4\nT2 a 0 b 0 um l=1\n"
+                   "U1 a b 0 c d 0 um l=1m\n"
+                   "W1 n=2 a b 0 c d 0 l=1 rlgcmodel=wm nodemap=i1i2o1o2\n"
+                   "S1 a b 0 mname=sm type=y\nB1 a b file='chip.ibs' model='out'\nN1 a b\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    const std::vector<Device>& all = b->root().multiports;
+    ASSERT_EQ(all.size(), 7u);
+    EXPECT_EQ(params_of(all[0]), "z0=50 td=0.000000001 v1=1 i1=2 v2=3 i2=4 ");
+    EXPECT_EQ(all[0].model, kNoId);
+    EXPECT_EQ(b->circuit.models[all[1].model].name, "um");
+    EXPECT_EQ(all[2].nodes.size(), 6u);
+    EXPECT_EQ(all[3].nodes.size(), 6u);
+    ASSERT_EQ(all[3].expressions.size(), 1u);
+    EXPECT_EQ(all[3].expressions[0].text, "i1i2o1o2");
+    // a list of a card has one name, and a word of it is no number
+    const ModelCard& card = b->circuit.models[all[3].model];
+    ASSERT_EQ(card.params.size(), 5u);
+    EXPECT_EQ(card.params[2].name, "lo");
+    EXPECT_EQ(card.params[2].value, 1e-7);
+    ASSERT_EQ(card.words.size(), 1u);
+    EXPECT_EQ(card.words[0].text, "rlgc");
+    EXPECT_EQ(b->circuit.models[all[4].model].type(), ModelType::S);
+    EXPECT_EQ(all[5].expressions[0].text, "chip.ibs");
+    EXPECT_EQ(all[6].nodes.size(), 2u);
+}
+
+TEST(Elaborate, AnElementWithoutWhatItNeedsIsAnError) {
+    for (const char* line : {
+             "T1 a 0 b z0=50 td=1n", "T1 a 0 b 0 td=1n", "T1 a 0 b 0 z0=50",
+             "T1 a 0 b 0 50 1n", "T1 a 0 b 0 z0=zz td=1n", "T1 a 0 b 0 wm l=1",
+             "U1 a 0 b 0 um", "U1 a b 0 c 0 um l=1", "U1 a 0 b 0 nocard l=1",
+             "W1 a 0 b 0 rlgcmodel=wm", "W1 a 0 b 0 n=1", "W1 a 0 b 0 n=k rlgcmodel=wm",
+             "W1 a 0 b n=1 rlgcmodel=wm", "W1 a 0 b 0 n=1 umodel=wm",
+             "W1 a 0 b 0 n=1 umodel=um rlgcmodel=wm", "S1 a b sm", "S1 a b mname=wm",
+             "S1 mname=sm a b", "B1 a b model=out", "A1 a b 1", "Y1 a b 1",
+         }) {
+        auto b = build(".param k=1\n.model wm w n=1\n.model um u nl=1\n.model sm s n=2\n" +
+                       std::string(line) + "\n");
+        EXPECT_GE(b->circuit.errors + b->netlist.diagnostics.size(), 1u) << line;
+    }
+}
+
 TEST(Elaborate, TheScaleOption) {
     auto b = build(".option scale=0.5\n.model n nmos level=54\n.model d1 d level=1\n"
                    ".model d3 d level=3\n.model rs r rsh=1\n.model cs c cox=1\n.model q npn\n"

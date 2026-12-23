@@ -255,9 +255,7 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_EQ(loaded.text(0, values[3].end() - 8, 8), "'2*half'");
 }
 
-// A line of a letter that has no reader of its own (`T`, `J`, ...): its words
-// and its parameters
-TEST(EditorDocument, AnElementOfAnotherLetter) {
+TEST(EditorDocument, ATransmissionLine) {
     const TempFolder files;
     const string deck = "* other\nt1 in 0 out 0 z0=50 td=1n\n";
     const Loaded loaded(files.write("main.sp", deck).string());

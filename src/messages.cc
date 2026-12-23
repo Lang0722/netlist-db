@@ -78,6 +78,8 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::NodeCount: return "node_count";
     case DiagnosticKind::NoModel: return "no_model";
     case DiagnosticKind::NoSubcktName: return "no_subckt_name";
+    case DiagnosticKind::MissingKey: return "missing_key";
+    case DiagnosticKind::UnknownElement: return "unknown_element";
     case DiagnosticKind::TooManyValues: return "too_many_values";
     case DiagnosticKind::DigitFirstModel: return "digit_first_model";
     case DiagnosticKind::BadSource: return "bad_source";
@@ -346,6 +348,15 @@ Diagnostic no_model(string_view element) {
 
 Diagnostic no_subckt_name() {
     return make(DiagnosticKind::NoSubcktName, "an `X` line has no subcircuit name");
+}
+
+Diagnostic missing_key(string_view element, string_view key) {
+    return make(DiagnosticKind::MissingKey, join({element, " needs `", key, "`"}));
+}
+
+Diagnostic unknown_element(string_view name) {
+    return make(DiagnosticKind::UnknownElement,
+                join({"`", name, "`: HSPICE has no element with this first letter"}));
 }
 
 Diagnostic too_many_values(string_view element, std::size_t found, Names names,

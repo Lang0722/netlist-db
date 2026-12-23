@@ -11,6 +11,7 @@
 #include "netlist/connect.h"
 #include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
+#include "parse/records.h"
 #include "text/chars.h"
 #include "text/digest.h"
 #include "text/number_text.h"
@@ -28,7 +29,7 @@ bool takes_expression(RecordKind kind, const ElementValue& value) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor:
-    case RecordKind::OtherElement: return true;
+    case RecordKind::Multiport: return true;
     case RecordKind::ControlledSource: return value.form == ElementValue::Form::Key;
     default: return false;
     }
@@ -416,8 +417,8 @@ void Elaborator::add_param(Device& device, const ElementValue& value) {
     if (is_multiplier(value.name)) device.m = number;
 }
 
-// The same of a line whose keys are not known here. A value with no number is
-// no error: it can be a word (`rlgcmodel=w1`).
+// The same of a value that can be a word (`nodemap=i1o1`), so that one with no number is
+// no error
 void Elaborator::add_param_or_word(Device& device, const ElementValue& value) {
     std::string expression;
     if (scope().eval_for_simulator(value.value, expression).ok) {
@@ -427,11 +428,16 @@ void Elaborator::add_param_or_word(Device& device, const ElementValue& value) {
     }
 }
 
+void Elaborator::add_key(Device& device, const ElementValue& value) {
+    can_be_word(*device.line, value.name) ? add_param_or_word(device, value)
+                                          : add_param(device, value);
+}
+
 // ------------------------------------------------------------- model cards
 
-// The model `name` of an R, C, L, D or Q line
+// The model `name` of a line other than a MOSFET
 ModelId Elaborator::model(const ElementLine& line, string_view name) {
-    const LineCard found = finder_.line_card(path(), line.kind(), name);
+    const LineCard found = finder_.line_card(path(), line, name);
     if (found.status == LineCard::Status::Found) {
         if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
             error(Kind::InductorLevel, line,
@@ -441,7 +447,7 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
         return card_id(line, *found.card, found.level);
     }
     error(found.card == nullptr ? Kind::MissingModel : Kind::WrongModel, line,
-          missing_card_message(line.kind(), name, found));
+          missing_card_message(line, name, found));
     return no_card(line, name);
 }
 
@@ -479,6 +485,8 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
         if (result.ok) {
             made.params.push_back(Param{key, result.value});
             contents.add(bits_of(result.value));
+        } else if (takes_lists_and_words(card->type)) {
+            made.words.push_back(Expression{key, std::string(card.text(kv.value.text()))});
         } else {
             problem(kv, kind_of(result.error), result.error.message());
             contents.add(problems.back().message);
@@ -503,7 +511,7 @@ ModelId Elaborator::no_card(const ElementLine& line, string_view name) {
     const auto next = static_cast<ModelId>(circuit_.models.size());
     const auto [known, is_new] =
         no_cards_.emplace(std::make_pair(line.kind(), ascii_lower(name)), next);
-    if (is_new) circuit_.models.push_back(ModelCard{nullptr, name, {}});
+    if (is_new) circuit_.models.push_back(ModelCard{nullptr, name, {}, {}});
     return known->second;
 }
 

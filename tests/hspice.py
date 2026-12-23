@@ -43,6 +43,8 @@ KINDS = {
     "R": "resistors", "C": "capacitors", "L": "inductors", "K": "mutual_inds", "V": "volt_srcs",
     "I": "curr_srcs", "E": "vcvs", "F": "cccs", "G": "vccs", "H": "ccvs", "D": "diodes",
     "Q": "bjts", "J": "jfets", "M": "mosfets", "P": "P elements",
+    "T": "T elements", "U": "U elements", "W": "W elements", "S": "S elements",
+    "B": "B elements", "N": "N elements",
 }
 
 # The decks where netlist-db is known to differ from HSPICE, by the reason. A deck that no
@@ -111,7 +113,9 @@ KNOWN_BY_REASON = {
         h_top_source_in_body k_path_from_top""",
     "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
     "digit": "d_area_points",
-    "a P line is kept as written, with a warning (docs/KNOWN_ISSUES.md)": "probe_noxref",
+    "HSPICE rejects a key that a P line does not have, and here it is kept": "probe_noxref",
+    "the files that an S line and its card name are not read (docs/KNOWN_ISSUES.md)":
+        "sline_node_count sline_many_nodes",
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
     "a statistical function in a top-level function that no text calls "
     "(docs/KNOWN_ISSUES.md)": "stat_func_unused",
@@ -418,6 +422,8 @@ def circuit_differences(run, circuit):
         check(f"the nodes of {name}", sorted(printed), sorted(nodes.get(name, ())),
               printed == nodes.get(name))
     printed, ours = listing.counts(run), circuit.counts()
+    if any(ours[KINDS[letter]] for letter in "USB"):
+        printed.pop("nodes", None)  # (HSPICE makes nodes of its own for these elements)
     for what in [*KINDS.values(), *(printed.keys() & {"nodes", "instances"})]:
         check(what, printed[what], ours[what], printed[what] == ours[what])
     voltages = listing.voltages(run)

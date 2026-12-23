@@ -33,7 +33,7 @@ struct Counts {
 void count(const Scope& scope, Counts& counts) {
     counts.elements += static_cast<std::size_t>(
         std::count_if(scope.order.begin(), scope.order.end(), [](const Record& record) {
-            return record.kind <= RecordKind::OtherElement; // (the elements are the first kinds)
+            return record.kind <= RecordKind::Multiport; // (the elements are the first kinds)
         }));
     counts.subckts += scope.subckts.size();
     counts.diagnostics += scope.diagnostics.size();

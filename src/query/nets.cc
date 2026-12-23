@@ -461,19 +461,6 @@ string shown_name(const InstanceView& view, const FoundNet& found, string_view a
     return found.spelled.empty() ? string(asked) : found.spelled;
 }
 
-std::vector<string> unread_on(const InstanceView& view, const std::vector<LinePin>& pins) {
-    std::vector<string> names;
-    std::uint32_t last = UINT32_MAX;
-    for (const LinePin& pin : pins) {
-        // the pins of one element are next to each other
-        const ElementLine& line = *view.nets().elements()[pin.element];
-        if (pin.element == last || line.kind() != RecordKind::OtherElement) continue;
-        last = pin.element;
-        names.emplace_back(line.name());
-    }
-    return names;
-}
-
 namespace {
 
 // The element lines of `scope` before its first `.alter` with a load error

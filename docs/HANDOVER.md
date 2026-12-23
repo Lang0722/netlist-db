@@ -101,7 +101,4 @@ What it showed:
    `CircuitIndex`: the pins on a node, and a node by its name. A rule that
    depends only on the contents of a cell runs once for each cell, and the
    voltages of a net need the instances.
-2. The devices that a rule cannot read yet: the nodes of a line of another
-   letter, such as `J` or `T` (`docs/KNOWN_ISSUES.md`, "The circuit"). An X line
-   with no definition is a device with its nodes.
-3. The rules, with the ratings of the models as their input.
+2. The rules, with the ratings of the models as their input.

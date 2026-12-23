@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "eval/expr.h"
+#include "parse/records.h"
 #include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
@@ -85,9 +86,6 @@ string no_model(string_view path, const ElementLine& line) {
     case RecordKind::SubcktCall:
         return shown + " is a subckt instance: an `X` line has no model card (resolve_element "
                        "gives its parameters)";
-    case RecordKind::OtherElement:
-        return shown + " is an element of a type that the parser does not read: its model is "
-                       "not known";
     case RecordKind::ControlledSource:
         return shown + " is a controlled source: it has no model card";
     case RecordKind::MutualInductor:
@@ -253,7 +251,7 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
     const ElementLine& line = *element.line;
     const string_view model = element.values.model;
     const string kind = kind_name(line.kind(), line.name());
-    const LineCard found = readers.cards.line_card(element.path, line.kind(), model);
+    const LineCard found = readers.cards.line_card(element.path, line, model);
     if (found.status == LineCard::Status::NoCard) {
         choice.why =
             "no `.model " + string(model) + "` card is on the instance path of the element";
@@ -351,7 +349,10 @@ Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_l
     const KeyValue* last = nullptr;
     for (const KeyValue& other : card->params) {
         if (!equals_ignore_case(card.text(other.key), name)) continue;
-        lines.push_back(other.value.text().line);
+        // (the values of one list have one key)
+        if (last == nullptr || last->key.start != other.key.start) {
+            lines.push_back(other.value.text().line);
+        }
         last = &other;
     }
     const ValueRef value = value_ref(*card.file, item.value);
@@ -378,7 +379,8 @@ Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_l
                                   "defined");
         }
     }
-    if (&item != last && !limit) {
+    if (!out.has_value && takes_lists_and_words(card->type)) out.unresolved = kIsWord;
+    if (item.key.start != last->key.start && !limit) {
         out.has_value = false;
         out.unresolved = set_again(name, last->value.text().line);
     }
@@ -419,7 +421,8 @@ bool has_model(const ElementLine& line, const ElementValues& values) {
     case RecordKind::Mosfet:
     case RecordKind::Bjt:
     case RecordKind::Jfet:
-    case RecordKind::Diode: return !values.model.empty();
+    case RecordKind::Diode:
+    case RecordKind::Multiport: return !values.model.empty();
     default: return false;
     }
 }

@@ -85,6 +85,7 @@ const char* model_type_name(ModelType type) {
     case ModelType::U: return "U";
     case ModelType::W: return "W";
     case ModelType::S: return "S";
+    case ModelType::Sp: return "SP";
     case ModelType::Unknown: break;
     }
     return "?";
@@ -221,9 +222,9 @@ class Dump {
                " coupling=" + value(e.coupling) + " params=" + kvs(e.params);
     }
 
-    string other(const OtherElement& e) const {
-        return string("elem ?") + e.letter + " " + span(e.name) + " nodes=" + spans(e.nodes) +
-               " params=" + kvs(e.params);
+    string multiport(const Multiport& e) const {
+        return "elem multiport " + span(e.name) + " nodes=" + spans(e.nodes) +
+               " model=" + span(e.model) + " key=" + span(e.model_key) + " params=" + kvs(e.params);
     }
 
     // ------------------------------------------------------- statements
@@ -370,7 +371,7 @@ class Dump {
                 line(depth, controlled(s.controlled_sources[k]));
                 break;
             case RecordKind::MutualInductor: line(depth, mutual(s.mutual_inductors[k])); break;
-            case RecordKind::OtherElement: line(depth, other(s.other_elements[k])); break;
+            case RecordKind::Multiport: line(depth, multiport(s.multiports[k])); break;
             case RecordKind::Param: line(depth, "param " + kv(s.params[k])); break;
             case RecordKind::ParamFunction: {
                 const ParamFunction& f = s.param_functions[k];

@@ -13,7 +13,7 @@
 
 namespace spice {
 
-// The card that an R, C, L, D, Q or J line uses, or why it has none.
+// The card that a line other than a MOSFET uses, or why it has none.
 struct LineCard {
     enum class Status : std::uint8_t {
         Found,
@@ -26,8 +26,9 @@ struct LineCard {
     std::size_t level = 0; // the index of that level in the path
 };
 
-// Why `found` gives an R, C, L, D, Q or J line no card, for a message; `name` as the line writes it
-std::string missing_card_message(RecordKind kind, std::string_view name, const LineCard& found);
+// Why `found` gives `line` no card, for a message; `name` as the line writes it
+std::string missing_card_message(const ElementLine& line, std::string_view name,
+                                 const LineCard& found);
 
 // The value of the last `level` of `card`, or null
 const Value* card_level(const Item<Model>& card);
@@ -61,10 +62,9 @@ class CardFinder {
     // of that level.
     const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
 
-    // The card `name` of a line of `kind` (R, C, L, D, Q or J) at the end of
-    // `path`: the nearest card of the name, of the type of the line (`r`,
-    // `c`, `l`, `d`; `npn` or `pnp` for Q; `njf` or `pjf` for J).
-    LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
+    // The card `name` of `line`, no MOSFET, at the end of `path`: the nearest card of
+    // the name, of a type that the line can use (card_finder.cc).
+    LineCard line_card(const InstancePath& path, const ElementLine& line, std::string_view name);
 
     // What the X line `line` of `netlist` at the end of `path` calls. No
     // definition of such a subckt is visible from it.

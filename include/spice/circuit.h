@@ -82,8 +82,11 @@ struct ModelCard {
     const Item<Model>* card = nullptr;
     // As in the card; without one, as the first line that names it has it
     std::string_view name;
-    // In the order of the card, without those that cannot be computed
+    // In the order of the card, without those that cannot be computed. A list of a W, S
+    // or SP card is one item for each value, with one name.
     std::vector<Param> params;
+    // Of a W, S or SP card, the values that are a word, as written (`modeltype=rlgc`)
+    std::vector<Expression> words;
 
     ModelType type() const { return card == nullptr ? ModelType::Unknown : (*card)->type; }
     // The parameter `name` (any letter case), or null. Of one given twice
@@ -110,8 +113,8 @@ struct Device {
     // `.option scale`: meters and square meters.
     std::vector<Param> params;
     // Those that are no number, of an R, C, L, E, F, G or H line; `r`, `c` or `l`
-    // for the value of an R, C or L line. In `other_devices` and `black_boxes`
-    // also a word, as it is written (`rlgcmodel=w1`)
+    // for the value of an R, C or L line. In `port_elements`, `multiports` and
+    // `black_boxes` also a word, as it is written (`nodemap=i1o1`)
     std::vector<Expression> expressions;
 
     std::string_view name() const { return line->name(); }
@@ -255,9 +258,7 @@ struct Cell {
     std::vector<Device> diodes;
     std::vector<ControlledSourceDevice> controlled_sources;
     std::vector<MutualInductorDevice> mutual_inductors;
-    // Lines of another letter (T, W, ...): no node, since it is not known
-    // which words are nodes. Each is a problem of the circuit.
-    std::vector<Device> other_devices;
+    std::vector<Device> multiports; // T, U, W, S, B and N lines
     // X lines whose instance cannot be made, each a problem of the circuit: most
     // often no definition of the subckt is there (a transistor of a PDK that the
     // deck does not hold). `model` has the name of the subckt; with a card, it is
@@ -284,7 +285,7 @@ void for_each_list(C& cell, F f) {
     f(cell.resistors), f(cell.capacitors), f(cell.inductors);
     f(cell.voltage_sources), f(cell.current_sources), f(cell.port_elements);
     f(cell.mosfets), f(cell.bjts), f(cell.jfets), f(cell.diodes);
-    f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.other_devices);
+    f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.multiports);
     f(cell.black_boxes);
 }
 
@@ -323,7 +324,7 @@ struct ElabProblem {
 
         // The model of a line
         MissingModel,   // no card of the name
-        WrongModel,     // a card of a type that the line cannot use
+        WrongModel,     // a card of a type, or with a number of nodes, that the line cannot use
         NoBin,          // none of the bins of the name holds the size
         BinLimits,      // a bin of the name does not set its limits
         InductorLevel,  // an `l` card whose `level` is not 3

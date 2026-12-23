@@ -72,7 +72,7 @@ class Names {
     void model_element(const ModelElement& element, std::uint32_t file, std::uint32_t level);
     void call(const SubcktCall& element, std::uint32_t file, std::uint32_t level);
     void controlled(const ControlledSource& element, std::uint32_t file, std::uint32_t level);
-    void other(const OtherElement& element, std::uint32_t file, std::uint32_t level);
+    void multiport(const Multiport& element, std::uint32_t file, std::uint32_t level);
     void node(std::uint32_t file, Span node, std::uint32_t level);
     void positional(std::uint32_t file, const std::vector<Value>& values, std::uint32_t level);
     void keys(std::uint32_t file, Span element, const std::vector<KeyValue>& params,
@@ -233,8 +233,10 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
 
 void Names::model(const Model& model, std::uint32_t file, std::uint32_t level) {
     define(DefKind::Model, file, model.name, level);
+    std::uint32_t last_key = kNone; // (the values of one list have one key)
     for (const KeyValue& param : model.params) {
-        site(file, param.key, SiteKind::CardKey, level);
+        if (param.key.start != last_key) site(file, param.key, SiteKind::CardKey, level);
+        last_key = param.key.start;
         expr(file, param.value, level);
     }
 }
@@ -308,7 +310,7 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
         site(file, scope.mutual_inductors[at].name, SiteKind::Element, level);
         keys(file, scope.mutual_inductors[at].name, scope.mutual_inductors[at].params, level);
         break;
-    case RecordKind::OtherElement: other(scope.other_elements[at], file, level); break;
+    case RecordKind::Multiport: multiport(scope.multiports[at], file, level); break;
     default: break;
     }
     of_ = kNone;
@@ -406,9 +408,10 @@ void Names::controlled(const ControlledSource& element, std::uint32_t file,
     keys(file, element.name, element.params, level);
 }
 
-void Names::other(const OtherElement& element, std::uint32_t file, std::uint32_t level) {
+void Names::multiport(const Multiport& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
-    for (Span word : element.nodes) node(file, word, level);
+    for (Span pin : element.nodes) node(file, pin, level);
+    site(file, element.model, SiteKind::Model, level);
     keys(file, element.name, element.params, level);
 }
 

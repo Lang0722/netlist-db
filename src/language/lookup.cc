@@ -65,7 +65,7 @@ bool param_of(const Reader& reader, const SubcktDef& def, string_view name, Targ
 // The card of the type of `line` named `name` in `context`
 bool line_card(Reader& reader, Context& context, const ElementLine& line, string_view name,
                Target& found) {
-    LineCard card = reader.line_card(context.path, line.kind(), name);
+    LineCard card = reader.line_card(context.path, line, name);
     if (card.status != LineCard::Status::Found) return false;
     found = card_target(reader, *card.card);
     return true;
@@ -87,6 +87,7 @@ void model_targets(Reader& reader, Context& context, const Asked& asked, const E
     case RecordKind::Diode:
     case RecordKind::Bjt:
     case RecordKind::Jfet:
+    case RecordKind::Multiport:
         if (line_card(reader, context, line, name, card)) found.push_back(card);
         return;
     default: return;

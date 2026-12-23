@@ -74,6 +74,11 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 
+// Whether the value of the key `name` of `line` can be a word that is no parameter
+// (`power=dbm` of a P line, `nodemap=i1o1` of a W line). On a T or U line, and for `l` and
+// `m` of a W line, it is a number (decks `tline_undefined`, `wline_undefined`).
+bool can_be_word(const ElementLine& line, std::string_view name);
+
 // What `.option scale` multiplies the value `name` of a line by: the `scale` for a length, its
 // square for an area, 1 for the others. `card` is the model card of the line, or null. HSPICE
 // scales the sizes of an M line, of an R or C line with a card, and of a D line with a card of

@@ -160,10 +160,6 @@ bool find_net(NetQuestion& question, const InstanceView& view, std::string_view 
 // joined node, else as the level writes it
 std::string shown_name(const InstanceView& view, const FoundNet& found, std::string_view asked);
 
-// The elements among `pins` whose nodes are not known to the engine (no
-// reader of their kind): their node lists are not trusted. As written.
-std::vector<std::string> unread_on(const InstanceView& view, const std::vector<LinePin>& pins);
-
 // The names of the element lines of the instance's definition whose nodes are
 // not all known because of a load error, in lower case
 std::vector<std::string> lines_without_nodes(const Session& session, const SubcktDef* def);

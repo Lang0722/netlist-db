@@ -526,7 +526,7 @@ Span ElementLine::name_span() const {
     case RecordKind::SubcktCall: return subckt_call().name;
     case RecordKind::ControlledSource: return controlled_source().name;
     case RecordKind::MutualInductor: return mutual_inductor().name;
-    default: return other_element().name;
+    default: return multiport().name;
     }
 }
 

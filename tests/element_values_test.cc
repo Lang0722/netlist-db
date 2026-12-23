@@ -67,8 +67,9 @@ struct Read {
         return out;
     }
 
-    LineCard card(RecordKind kind, std::string_view name) {
-        return cards.line_card(path, kind, name);
+    // The card `name` for the line `of`
+    LineCard card(std::string_view of, std::string_view name) {
+        return cards.line_card(path, line(of), name);
     }
 };
 
@@ -343,18 +344,26 @@ TEST(ElementValues, OtherKinds) {
 }
 
 TEST(LineCard, TheNearestCardOfTheTypeOfTheLine) {
-    auto r = read(".model rmod r\n.model dmod npn\n.model q1 pnp\nR1 a b rmod\n");
-    LineCard found = r->card(RecordKind::Resistor, "RMOD");
+    auto r = read(".model rmod r\n.model dmod npn\n.model q1 pnp\n.model wm w\n.model um u\n"
+                  "R1 a b rmod\nC1 a b 1p\nD1 a b dmod\nQ1 a b c q1\nT1 a 0 b 0 um\n"
+                  "W1 a 0 b 0 n=1 umodel=um\nW2 a 0 b 0 n=1 rlgcmodel=wm\n");
+    LineCard found = r->card("R1", "RMOD");
     EXPECT_EQ(found.status, LineCard::Status::Found);
     ASSERT_NE(found.card, nullptr);
     EXPECT_EQ(found.card->text((*found.card)->name), "rmod");
     EXPECT_EQ(found.level, 0u);
-    EXPECT_EQ(r->card(RecordKind::Bjt, "q1").status, LineCard::Status::Found);
-    LineCard wrong = r->card(RecordKind::Diode, "dmod");
+    EXPECT_EQ(r->card("Q1", "q1").status, LineCard::Status::Found);
+    LineCard wrong = r->card("D1", "dmod");
     EXPECT_EQ(wrong.status, LineCard::Status::WrongType);
     EXPECT_NE(wrong.card, nullptr);
-    EXPECT_EQ(r->card(RecordKind::Capacitor, "rmod").status, LineCard::Status::WrongType);
-    EXPECT_EQ(r->card(RecordKind::Diode, "nosuch").status, LineCard::Status::NoCard);
+    EXPECT_EQ(r->card("C1", "rmod").status, LineCard::Status::WrongType);
+    EXPECT_EQ(r->card("D1", "nosuch").status, LineCard::Status::NoCard);
+    // the key of a W line tells the type (decks `wline_type_wrong*`)
+    EXPECT_EQ(r->card("T1", "um").status, LineCard::Status::Found);
+    EXPECT_EQ(r->card("W1", "um").status, LineCard::Status::Found);
+    EXPECT_EQ(r->card("W1", "wm").status, LineCard::Status::WrongType);
+    EXPECT_EQ(r->card("W2", "wm").status, LineCard::Status::Found);
+    EXPECT_EQ(r->card("W2", "um").status, LineCard::Status::WrongType);
 }
 
 TEST(Selection, TheBinsPassedAndTheRangesCompared) {

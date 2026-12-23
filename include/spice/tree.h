@@ -225,11 +225,15 @@ struct MutualInductor {
     std::vector<KeyValue> params;
 };
 
-// An element line of a letter with no reader of its own, as written
-struct OtherElement {
+// A line of an element with any number of nodes: T, U, W (transmission lines), S (S
+// parameters), B (an IBIS buffer) or N (a dummy device). The first letter of the name tells
+// which.
+struct Multiport {
     Span name;
-    char letter = '?'; // the first letter of the name, in lower case
     std::vector<Span> nodes;
+    Span model;     // empty when the line names no model
+    Span model_key; // `rlgcmodel` of `rlgcmodel=w1`, which is not in `params`; empty on a T or
+                    // U line, which writes the name after the nodes
     std::vector<KeyValue> params;
 };
 
@@ -255,10 +259,12 @@ struct Option {
 
 enum class ModelType : std::uint8_t {
     Amp, C, Core, D, L, Njf, Nmos, Npn, Opt, Pjf, Pmos, Pnp, R, U, W, S,
+    Sp, // a table of S, Y or Z parameters
     Unknown, // another word: see Model::type_text
 };
 
-// `.model name type [key=value...]`
+// `.model name type [key=value...]`. A list of a W, S or SP card (`lo=1u 0.1u 1u`) is one
+// item of `params` for each value, all with the key of the list.
 struct Model {
     Span name;
     ModelType type = ModelType::Unknown;
@@ -433,7 +439,7 @@ struct Subckt;
 // The kind of a record, and so the list of the Scope that holds it
 enum class RecordKind : std::uint8_t {
     Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Port, Mosfet, Bjt,
-    Jfet, Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
+    Jfet, Diode, SubcktCall, ControlledSource, MutualInductor, Multiport,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
     InitialCondition, Nodeset, Analysis, Output, Measure, Command, EncryptedBlock, IgnoredEnd,
     Include, CondLine, Alter, Subckt,
@@ -464,7 +470,7 @@ struct Scope {
     std::vector<SubcktCall> subckt_calls;
     std::vector<ControlledSource> controlled_sources;
     std::vector<MutualInductor> mutual_inductors;
-    std::vector<OtherElement> other_elements;
+    std::vector<Multiport> multiports;
 
     std::vector<KeyValue> params;
     std::vector<ParamFunction> param_functions;

@@ -147,9 +147,6 @@ void Trace::note(Reached& net, const InstanceView& view, const dspf::LogicalNet&
     auto full = [&](const string& name) { return path.empty() ? name : path + "." + name; };
     const std::size_t before = incomplete_.size();
     const std::vector<LinePin> pins = view.pins_on(logical);
-    for (const string& element : unread_on(view, pins)) {
-        incomplete_.push_back(full(name_key(element)));
-    }
     const auto known = without_nodes_.try_emplace(at.def);
     if (known.second) known.first->second = lines_without_nodes(question_.session(), at.def);
     for (const string& line : known.first->second) incomplete_.push_back(full(line));

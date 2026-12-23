@@ -75,6 +75,10 @@ Diagnostic word_alone(std::string_view word);
 Diagnostic node_count(std::string_view element, std::string_view want, std::size_t found);
 Diagnostic no_model(std::string_view element);
 Diagnostic no_subckt_name();
+// The line has no `key=`, which it needs
+Diagnostic missing_key(std::string_view element, std::string_view key);
+// A line of the letter A, O, Y or Z
+Diagnostic unknown_element(std::string_view name);
 // `after`: `its model name` or `its value`
 Diagnostic too_many_values(std::string_view element, std::size_t found, Names names,
                            std::string_view after);

@@ -18,6 +18,10 @@ namespace spice {
 // syntax error where the word should stand.
 bool read_model(Cursor& c, Model& model, Failure& failure);
 
+// Whether a value of a card of `type` can be a list, or a word that is no parameter
+// (`modeltype=rlgc`): decks `wline_two`, `wline_forms`, `sline_fqmodel`
+bool takes_lists_and_words(ModelType type);
+
 // `.data name pname1 pname2 ...` with its rows, or `.data name MER|LAM` with
 // its `FILE=` items. The block goes up to the next command, which can be a
 // `.enddata`, and its lines need no `+` (decks `data_no_enddata*`). Fails with

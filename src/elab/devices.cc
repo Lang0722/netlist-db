@@ -9,6 +9,7 @@
 #include "models/mos_line.h"
 #include "netlist/level_nets.h"
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice {
 
@@ -40,7 +41,7 @@ void Elaborator::element(const ElementLine& line) {
     case RecordKind::Diode: model_element(line, cell.diodes); break;
     case RecordKind::ControlledSource: controlled_source(line); break;
     case RecordKind::MutualInductor: mutual_inductor(line); break;
-    default: other(line); break;
+    default: multiport(line); break;
     }
 }
 
@@ -108,9 +109,7 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
                     "the points of a `pwl` are in the file `" +
                         std::string(line.text(value.text)) + "`, which is not read");
         } else if (value.form != ElementValue::Form::Place) {
-            // (`power=dbm`, `encode=dw8b10b` of a port)
-            line.kind() == RecordKind::Port ? add_param_or_word(device, value)
-                                            : add_param(device, value);
+            add_key(device, value);
         } else if (value.name == "dc") {
             device.has_dc = true;
             (void)compute(device, value, device.dc);
@@ -231,14 +230,21 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
     }
 }
 
-void Elaborator::other(const ElementLine& line) {
-    Device& device = frames_.back().cell.other_devices.emplace_back();
-    device.line = &line;
-    element_values(line, path(), finder_, selector(), values_);
-    for (const ElementValue& value : values_.values) add_param_or_word(device, value);
-    warning(Kind::NotInCircuit, line,
-            std::string("an element of the letter `") + line.other_element().letter +
-                "` is kept as written: it joins no node");
+void Elaborator::multiport(const ElementLine& line) {
+    Device& device = frames_.back().cell.multiports.emplace_back();
+    start(device, line);
+    if (!values_.model.empty()) device.model = model(line, values_.model);
+    for (const ElementValue& value : values_.values) add_key(device, value);
+    const bool is_u = ascii_lower(line.name().front()) == 'u';
+    if (!is_u || circuit_.models[device.model].card == nullptr) return;
+    // The `nl` signal lines of the card, 1 without it, and the reference at each end
+    const Param* nl = circuit_.models[device.model].param("nl");
+    const double want = 2 * ((nl == nullptr ? 1 : nl->value) + 1);
+    if (static_cast<double>(device.nodes.size()) == want) return;
+    error(Kind::WrongModel, line,
+          "it has " + counted(device.nodes.size(), "node") + ", and its model " +
+              ticked(values_.model) + " has " + short_number(want) +
+              " (`nl` lines and a reference, two times)");
 }
 
 // An X line that the walk cannot follow is a black box.

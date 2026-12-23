@@ -33,7 +33,7 @@ struct Item {
 struct ElementLine {
     const SourceFile* file = nullptr;
     const Scope* scope = nullptr;
-    Record record{RecordKind::OtherElement, false, 0};
+    Record record{RecordKind::Resistor, false, 0};
 
     RecordKind kind() const { return record.kind; }
     bool has_error() const { return record.has_error; } // see Record
@@ -50,7 +50,7 @@ struct ElementLine {
         return scope->controlled_sources[record.index];
     }
     const MutualInductor& mutual_inductor() const { return scope->mutual_inductors[record.index]; }
-    const OtherElement& other_element() const { return scope->other_elements[record.index]; }
+    const Multiport& multiport() const { return scope->multiports[record.index]; }
     std::string_view name() const { return text(name_span()); }
     // The name as written, with its line
     Span name_span() const;

@@ -350,10 +350,12 @@ circuit keeps each different cell once:
 - `cells`: a `Cell` is a subckt with one set of contents. It has the names
   of its own nodes, one list for each kind of device (`resistors`,
   `capacitors`, `inductors`, `voltage_sources`, `current_sources`,
-  `mosfets`, `bjts`, `diodes`, `controlled_sources`, `mutual_inductors`,
-  `other_devices`, `black_boxes`), and a `Call` for each X line: the cell
-  that the line makes an instance of, the nodes at its ports, its `m`. A
-  cell comes after the cells that it calls, so the last one is the top level;
+  `port_elements`, `mosfets`, `bjts`, `jfets`, `diodes`,
+  `controlled_sources`, `mutual_inductors`, `multiports`, `black_boxes`), and a
+  `Call` for each X line: the cell that the line makes an instance of, the
+  nodes at its ports, its `m`. A cell comes after the cells that it calls, so
+  the last one is the top level. `multiports` has the elements with any number
+  of nodes: the T, U, W, S, B and N lines;
 - a `Device` has what a simulator takes for it: its line, its model, its
   nodes by number, its `m`, and its parameters as name and number. The
   devices of a type add their values (`l`, `w` and `nf` of a MOSFET, the
@@ -465,8 +467,6 @@ data, ready for that code. Also not done yet:
 - an output line or a measure in the body of a subckt is a warning. HSPICE reads
   it in each instance (`out_in_a_body`);
 - nothing checks which values an element has for an output (`gm(m1)`);
-- an element of another letter (T, W, ...) is kept in `other_devices`
-  with a warning: the parser does not know which of its words are nodes;
 - where no two instances are alike, nothing is shared: some 700 bytes for
   each instance with one MOSFET. `elaborate` stops with an error after
   reading `ElabOptions::max_lines` lines (20 million) more than the

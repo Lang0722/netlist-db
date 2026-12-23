@@ -232,8 +232,7 @@ TEST(QueryNets, TraceUpEndsAtANetOfEveryLevel) {
     EXPECT_EQ(info(net, "x2", "vdd").total, 0u);
 }
 
-// E, F, G and H lines are read, so their pins are known; a line of a type that the engine
-// does not read (here `T`) makes its nets incomplete. A `\` before a character that is no
+// A `\` before a character that is no
 // letter and no digit is not a part of a name (decks `name_backslash`,
 // `name_escape_instance`): both spellings are one net and one instance.
 TEST(QueryNets, ABackslashInAName) {
@@ -255,28 +254,20 @@ TEST(QueryNets, ABackslashInAName) {
     }
 }
 
-TEST(QueryNets, UnknownLetterIncomplete) {
+// The pins of an E line and those of a T line are `n1`, `n2`, ...
+TEST(QueryNets, PinsOfATransmissionLine) {
     TempFolder folder;
-    Net net = load_text(folder, "unknown_letter",
+    Net net = load_text(folder, "transmission_line",
                         "* t\nv1 in 0 1\nE1 out 0 in 0 2\nT1 out 0 in 0 z0=50 td=1n\nr1 out 0 "
                         "1k\nr2 x 0 1k\n"
                         ".subckt amp p q\nT2 q 0 p 0 z0=50 td=1n\n.ends\nxa x out amp\n");
     const NetInfo out = info(net, "", "out");
-    EXPECT_TRUE(out.connectivity_incomplete);
-    EXPECT_EQ(out.incomplete_due_to, std::vector<string>{"T1"});
-    EXPECT_TRUE(info(net, "", "in").connectivity_incomplete);
-    const NetInfo x = info(net, "", "x");
-    EXPECT_TRUE(!x.connectivity_incomplete && x.incomplete_due_to.empty());
-    // the pins of an E line are `n1`, `n2`, ..., and so are those of a type
-    // that is not read
+    EXPECT_FALSE(out.connectivity_incomplete);
     EXPECT_TRUE(has_pin(pins(out), "e1", "n1"));
     EXPECT_TRUE(has_pin(pins(out), "t1", "n1"));
-    // a trace that reaches it says so
-    const NetTrace t = net.trace_net("", "x", TraceDir::Down, 2, all_page()).get();
-    EXPECT_TRUE(t.connectivity_incomplete);
-    EXPECT_EQ(t.incomplete_due_to, std::vector<string>{"xa.t2"});
-    ASSERT_FALSE(t.hops.items.empty());
-    EXPECT_TRUE(t.hops.items[0].connectivity_incomplete);
+    EXPECT_TRUE(has_pin(pins(info(net, "", "in")), "t1", "n3"));
+    EXPECT_FALSE(
+        net.trace_net("", "x", TraceDir::Down, 2, all_page()).get().connectivity_incomplete);
 }
 
 TEST(QueryNets, NetInfoPagesHighFanout) {

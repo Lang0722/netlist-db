@@ -104,10 +104,10 @@ has each finding with its deck.
   parameters are evaluated where the card is defined. HSPICE was measured
   to do so for the limits of a bin (with one known gap,
   the header of `src/models/selector.h`) and for the other card parameters.
-- An element letter that the parser does not read (for example `T`, `W`,
-  `B`) is counted by its letter, and its nets are marked
-  `connectivity_incomplete`. So are the nets of a definition with an
-  element line whose nodes a load error hides (for example `X1 a {b} inv`).
+- The nets of a definition with an element line whose nodes a load error
+  hides (for example `X1 a {b} inv`) are marked `connectivity_incomplete`.
+- A value that is a word (`nodemap=i1o1` of a W line, `modeltype=rlgc` of a
+  card) has no number: `unresolved` says so, and the chain has the text.
 - An element line with an error in its values (for example `R1 a b 1k foo`)
   is in the answers with its nodes. HSPICE rejects the deck, and each answer
   about the line says so. A value after the error can be missing.

@@ -24,6 +24,7 @@
 // The circuit goes to stdout, diagnostics and times to stderr. Exit status:
 // 1 when the netlist or the circuit has an error, or no node the name asked for;
 // 2 for a wrong command line.
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -68,6 +69,14 @@ std::string params_text(const std::vector<spice::Param>& params) {
     return text;
 }
 
+std::string words_text(const std::vector<spice::Expression>& words) {
+    std::string text;
+    for (const spice::Expression& e : words) {
+        text.append(" ").append(e.name).append("={").append(e.text).append("}");
+    }
+    return text;
+}
+
 // The rows of the devices of one instance
 class Lister {
   public:
@@ -93,8 +102,9 @@ class Lister {
             row("K", d,
                 inductor_name(d.l1) + " " + inductor_name(d.l2) + " k=" + number(d.coupling));
         }
-        for (const spice::Device& d : cell.other_devices) {
-            row(string_view(&d.line->other_element().letter, 1), d, "");
+        for (const spice::Device& d : cell.multiports) {
+            const char letter = static_cast<char>(std::toupper(d.name().front()));
+            row(string_view(&letter, 1), d, "");
         }
         for (const spice::Device& d : cell.black_boxes) row("X", d, "");
     }
@@ -110,10 +120,7 @@ class Lister {
         line.append("\t").append(model_name(circuit_, d.model)).append("\t").append(values);
         line.append("\tm=").append(number(instance_.m * d.m));
         line.append("\t").append(params_text(d.params));
-        for (const spice::Expression& e : d.expressions) {
-            line.append(" ").append(e.name).append("={").append(e.text).append("}");
-        }
-        line.append("\n");
+        line.append(words_text(d.expressions)).append("\n");
         print(line);
     }
 
@@ -239,7 +246,8 @@ void list_devices(const Circuit& circuit) {
         const string_view type =
             model.card == nullptr ? "-" : model.card->text((*model.card)->type_text);
         print("model\t" + model_name(circuit, static_cast<spice::ModelId>(k)) + "\t" +
-              std::string(type) + "\t" + params_text(model.params) + "\n");
+              std::string(type) + "\t" + params_text(model.params) +
+              words_text(model.words) + "\n");
     }
     for (const auto& [node, given] : circuit.start_voltages()) {
         print(std::string(given->is_held ? "ic" : "nodeset") + "\t" + circuit.node_name(node) +
@@ -288,7 +296,7 @@ void summary(const Circuit& circuit) {
     count("diodes", circuit.count(&Cell::diodes));
     count("controlled sources", circuit.count(&Cell::controlled_sources));
     count("mutual inductors", circuit.count(&Cell::mutual_inductors));
-    count("other devices", circuit.count(&Cell::other_devices));
+    count("multiports", circuit.count(&Cell::multiports));
     count("black boxes", circuit.count(&Cell::black_boxes));
     count("models", circuit.models.size());
     count("analyses", circuit.analyses.size());

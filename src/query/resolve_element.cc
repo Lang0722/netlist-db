@@ -76,7 +76,12 @@ ChainStep Items::step(string_view name, Span text) const {
 }
 
 Resolved Items::value(const ElementValue& value) const {
-    return values_.value(level_, value.value, Origin::Kind::Element, step(value.name, value.text));
+    Resolved out =
+        values_.value(level_, value.value, Origin::Kind::Element, step(value.name, value.text));
+    if (!out.has_value && value.form == ElementValue::Form::Key && can_be_word(line_, value.name)) {
+        out.unresolved = kIsWord;
+    }
+    return out;
 }
 
 // A value of 0 that the line does not write
@@ -102,13 +107,6 @@ void Items::read(Readers& readers) {
     case RecordKind::CurrentSource:
     case RecordKind::Port: source(); break;
     case RecordKind::SubcktCall: x_line(); break;
-    case RecordKind::OtherElement:
-        for (const ElementValue& v : element_.values.values) {
-            const ChainStep own = step(v.name, v.text);
-            answer_.params.push_back(Values::failed(
-                string(v.name), "element type not parsed: its parameters are not resolved", &own));
-        }
-        break;
     default:
         for (const ElementValue& v : element_.values.values) {
             answer_.params.push_back(value(v));
@@ -139,7 +137,7 @@ void Items::rcl(Readers& readers) {
     const Session& session = values_.session();
     const string_view model = element_.values.model;
     LineCard card;
-    if (!model.empty()) card = readers.cards.line_card(element_.path, line_.kind(), model);
+    if (!model.empty()) card = readers.cards.line_card(element_.path, line_, model);
     const bool has_card = card.status == LineCard::Status::Found;
     if (!model.empty() && !has_card) {
         string caveat = "no `.model " + string(model) + "` card is visible from the line";
@@ -506,8 +504,10 @@ void Items::option_scale(Readers& readers) {
     }
     if (option == nullptr) return;
     const string_view model = element_.values.model;
-    LineCard card;
-    if (!model.empty()) card = readers.cards.line_card(element_.path, line_.kind(), model);
+    LineCard card; // (the sizes of a MOSFET are scaled with any card)
+    if (!model.empty() && line_.kind() != RecordKind::Mosfet) {
+        card = readers.cards.line_card(element_.path, line_, model);
+    }
     if (card.status != LineCard::Status::Found) card.card = nullptr;
     for (Resolved& size : answer_.params) {
         const double factor = scale_factor(scale, line_.kind(), card.card, size.name);

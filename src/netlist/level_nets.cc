@@ -45,8 +45,8 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
             add(pair.second);
         }
         break;
-    case RecordKind::OtherElement:
-        for (Span node : line.other_element().nodes) add(node);
+    case RecordKind::Multiport:
+        for (Span node : line.multiport().nodes) add(node);
         break;
     default: break;
     }

@@ -20,6 +20,9 @@ bool read_voltage_source(Cursor& c, Source& v, Failure& failure);
 bool read_current_source(Cursor& c, Source& i, Failure& failure);
 bool read_port(Cursor& c, Source& p, Failure& failure);
 
+// multiport.cc: a T, U, W, S, B or N line, by the letter of `e.name`
+bool read_multiport(Cursor& c, Multiport& e, Failure& failure);
+
 // mosfet.cc
 bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure);
 

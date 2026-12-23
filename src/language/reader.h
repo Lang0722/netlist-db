@@ -84,7 +84,7 @@ class Reader {
                                               std::string_view name);
     // The card of a line of `kind` named `name` on `path`, and the card named
     // `name` (`level`: where), with the card finder of the session
-    LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
+    LineCard line_card(const InstancePath& path, const ElementLine& line, std::string_view name);
     // The words of the R, C or L line `line` at the end of `path`
     RclReading rcl_line(const InstancePath& path, const ElementLine& line);
     const Item<Model>* find_card(const InstancePath& path, std::string_view name,

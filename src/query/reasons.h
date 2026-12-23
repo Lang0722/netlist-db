@@ -14,6 +14,8 @@ namespace spice::query {
 // Why `error` gives no value. `has_encrypted`: the deck has an encrypted block,
 // which can define a name.
 std::string why_no_value(const EvalError& error, bool has_encrypted);
+// Of a value that can be a word (`modeltype=rlgc`)
+constexpr const char* kIsWord = "the value is a word, not a number";
 
 // The value of a function whose value varies: `agauss`, `opt1`
 std::string nominal_value_of(std::string_view function);

@@ -453,7 +453,7 @@ voltage sources	1
 mosfets	3
 controlled sources	2
 mutual inductors	1
-other devices	1
+multiports	1
 black boxes	3
 models	5
 temperature	2.5e1
@@ -470,13 +470,12 @@ error: tests/decks/elab_errors.sp:30: V1: dc: undefined parameter `undefined3`
 error: tests/decks/elab_errors.sp:31: M1: W: undefined parameter `undefined4`
 error: tests/decks/elab_errors.sp:32: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: tests/decks/elab_errors.sp:36: E1: gain: undefined parameter `undefined5`
-warning: tests/decks/elab_errors.sp:37: T1: an element of the letter `t` is kept as written: it joins no node
 error: tests/decks/elab_errors.sp:34: F1: no voltage source `Vmissing` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Lx` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Ly` at its level
 error: tests/decks/elab_errors.sp:33: M3: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	16
-warnings	1
+warnings	0
 <exit code 1>
 kind	path	nodes	model	values	m	parameters
 R	R1	a b	-	-	m=1e0	
@@ -489,7 +488,7 @@ M	M3	a b 0 0	nch#3	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
 F	F1	a 0	-	linear by=- 2e0	m=1e0	
 E	E1	a 0 b 0	-	linear 0e0	m=1e0	
 K	K1		-	- - k=5e-1	m=1e0	
-t	T1		-		m=1e0	 z0=5e1 td=1e-9
+T	T1	a 0 b 0	-		m=1e0	 z0=5e1 td=1e-9
 X	X3	a b	nosuch#0		m=1e0	
 X	X4	a	leaf#1		m=1e0	
 R	X1.R1	a b	-	1e3	m=1e0	
@@ -517,13 +516,12 @@ error: tests/decks/elab_errors.sp:30: V1: dc: undefined parameter `undefined3`
 error: tests/decks/elab_errors.sp:31: M1: W: undefined parameter `undefined4`
 error: tests/decks/elab_errors.sp:32: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: tests/decks/elab_errors.sp:36: E1: gain: undefined parameter `undefined5`
-warning: tests/decks/elab_errors.sp:37: T1: an element of the letter `t` is kept as written: it joins no node
 error: tests/decks/elab_errors.sp:34: F1: no voltage source `Vmissing` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Lx` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Ly` at its level
 error: tests/decks/elab_errors.sp:33: M3: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	16
-warnings	1
+warnings	0
 <exit code 1>
 === tests/decks/elab_nodes.sp
 cells	7

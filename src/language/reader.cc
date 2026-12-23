@@ -231,9 +231,10 @@ std::vector<const Item<Model>*> Reader::mos_cards(Context& context, std::uint32_
     return cards_in(*selectors_[netlist]);
 }
 
-LineCard Reader::line_card(const InstancePath& path, RecordKind kind, std::string_view name) {
+LineCard Reader::line_card(const InstancePath& path, const ElementLine& line,
+                           std::string_view name) {
     return session().with_readers(
-        [&](query::Readers& readers) { return readers.cards.line_card(path, kind, name); });
+        [&](query::Readers& readers) { return readers.cards.line_card(path, line, name); });
 }
 
 RclReading Reader::rcl_line(const InstancePath& path, const ElementLine& line) {

@@ -437,7 +437,7 @@ TEST(Loader, AVariationBlockIsKeptAsText) {
     std::vector<std::string> names;
     for (const auto& r : root.resistors) names.emplace_back(text_of(file.text, r.name));
     EXPECT_EQ(names, (std::vector<std::string>{"r1", "r2"}));
-    EXPECT_TRUE(root.other_elements.empty());
+    EXPECT_TRUE(root.multiports.empty());
     EXPECT_TRUE(root.subckt_calls.empty());
     ASSERT_EQ(root.commands.size(), 3u);
     EXPECT_EQ(text_of(file.text, root.commands[0].name), "variation");

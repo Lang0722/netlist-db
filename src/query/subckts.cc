@@ -37,6 +37,7 @@ string_view model_of(CardFinder& cards, const InstancePath& path, const ElementL
     case RecordKind::Bjt:
     case RecordKind::Jfet:
     case RecordKind::Diode: return line.text(line.model_element().model);
+    case RecordKind::Multiport: return line.text(line.multiport().model);
     default: return {};
     }
 }

@@ -164,7 +164,7 @@ string value_of_card(Readers& readers, const Session& session, const PathElement
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place) return string();
     }
-    const LineCard card = readers.cards.line_card(element.path, kind, values.model);
+    const LineCard card = readers.cards.line_card(element.path, line, values.model);
     if (card.status != LineCard::Status::Found) return string();
     const Item<Model>& model = *card.card;
     return ticked(values.model) + " is a model (`.model " + string(model.text(model->name)) +
@@ -177,11 +177,6 @@ string value_of_card(Readers& readers, const Session& session, const PathElement
 std::vector<string> element_problems(const FoundPath& found, bool pins) {
     std::vector<string> caveats;
     const ElementLine& line = *found.element;
-    if (line.kind() == RecordKind::OtherElement) {
-        caveats.push_back("element type not parsed: its node list and its parameters are not "
-                          "trusted");
-        return caveats;
-    }
     if (line.kind() != RecordKind::SubcktCall || found.makes_instance) return caveats;
     caveats.push_back(no_instance(ticked(line.name()), line, found.binds_to, found.not_followed) +
                       (pins ? "; its pins are listed as n1, n2, …" : ""));

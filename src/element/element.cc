@@ -63,7 +63,7 @@ bool check_values(const Cursor& c, MutualInductor& e, Failure& failure) {
     return check_params(c, e.params, failure) && check_value(c, e.coupling, failure);
 }
 bool check_values(const Cursor&, SubcktCall&, Failure&) { return true; }
-// Mosfet, ModelElement, ControlledSource, OtherElement: only parameters
+// Mosfet, ModelElement, ControlledSource, Multiport: only parameters
 template <class Element>
 bool check_values(const Cursor& c, Element& e, Failure& failure) {
     return check_params(c, e.params, failure);
@@ -77,7 +77,7 @@ bool has_nodes(const Source& e) { return e.n2.len > 0; }
 bool has_nodes(const ControlledSource& e) { return e.n2.len > 0; }
 bool has_nodes(const SubcktCall& e) { return e.subckt.len > 0; }
 bool has_nodes(const MutualInductor& e) { return e.coupling.is_set(); }
-bool has_nodes(const OtherElement& e) { return !e.nodes.empty(); }
+bool has_nodes(const Multiport& e) { return !e.nodes.empty(); }
 // Mosfet, ModelElement: the nodes are those before the model name
 template <class Element>
 bool has_nodes(const Element& e) {
@@ -155,12 +155,13 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
                         source.kind = static_cast<char>(letter - 'a' + 'A');
                         return read_controlled_source(at, source, why);
                     });
-    default:
-        return read(RecordKind::OtherElement, scope.other_elements,
-                    [letter](Cursor& at, OtherElement& other, Failure& why) {
-                        other.letter = letter;
-                        return read_nodes_params(at, other.nodes, other.params, why);
-                    });
+    case 't':
+    case 'u':
+    case 'w':
+    case 's':
+    case 'b':
+    case 'n': return read(RecordKind::Multiport, scope.multiports, read_multiport);
+    default: return failure.at_word(messages::unknown_element(text_at(c, name)), name);
     }
 }
 

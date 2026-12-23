@@ -62,6 +62,181 @@ Q3 c3 b e qmod area=2
   ft       843.0286g  421.5143g  843.0286g
   # nodes = 6 # elements = 8 # volt_srcs = 5 # bjts = 3
 
+=== bline_no_file
+--- deck.sp
+* bline_no_file: a B line with no file
+.option list node
+vp vcc 0 3.3
+vi in 0 pulse 0 1 1n 1n 1n 5n 20n
+r1 pad 0 50
+b1 pu pd pad in model='outp'
+.op
+.end
+--- buf.ibs
+[IBIS Ver] 3.2
+[File Name] buf.ibs
+[File Rev] 1.0
+[Date] 1/1/2020
+[Source] none
+[Component] part
+[Manufacturer] none
+[Package]
+R_pkg 0 NA NA
+L_pkg 0 NA NA
+C_pkg 0 NA NA
+[Pin] signal_name model_name R_pin L_pin C_pin
+1 in inp NA NA NA
+2 out outp NA NA NA
+[Model] inp
+Model_type Input
+Vinl = 0.8
+Vinh = 2.0
+C_comp 1p NA NA
+[Voltage Range] 3.3 NA NA
+[Temperature Range] 25 NA NA
+[GND Clamp]
+-3.3 -0.1 NA NA
+0 0 NA NA
+3.3 0 NA NA
+[Model] outp
+Model_type Output
+C_comp 1p NA NA
+[Voltage Range] 3.3 NA NA
+[Temperature Range] 25 NA NA
+[Pulldown]
+-3.3 -0.1 NA NA
+0 0 NA NA
+3.3 0.05 NA NA
+6.6 0.06 NA NA
+[Pullup]
+-3.3 0.1 NA NA
+0 0 NA NA
+3.3 -0.05 NA NA
+6.6 -0.06 NA NA
+[Ramp]
+dV/dt_r 1.0/0.5n NA NA
+dV/dt_f 1.0/0.5n NA NA
+[End]
+--- hspice
+  **error** (deck.sp:6) property FILE is expected
+               ***** job aborted
+
+=== bline_output
+--- deck.sp
+* bline_output: the output buffer of an IBIS file
+.option list node
+vp vcc 0 3.3
+vi in 0 pulse 0 1 1n 1n 1n 5n 20n
+r1 pad 0 50
+b1 pu pd pad in file='buf.ibs' model='outp' power=on
+.tran 1n 5n
+.print v(pad)
+.end
+--- buf.ibs
+[IBIS Ver] 3.2
+[File Name] buf.ibs
+[File Rev] 1.0
+[Date] 1/1/2020
+[Source] none
+[Component] part
+[Manufacturer] none
+[Package]
+R_pkg 0 NA NA
+L_pkg 0 NA NA
+C_pkg 0 NA NA
+[Pin] signal_name model_name R_pin L_pin C_pin
+1 in inp NA NA NA
+2 out outp NA NA NA
+[Model] inp
+Model_type Input
+Vinl = 0.8
+Vinh = 2.0
+C_comp 1p NA NA
+[Voltage Range] 3.3 NA NA
+[Temperature Range] 25 NA NA
+[GND Clamp]
+-3.3 -0.1 NA NA
+0 0 NA NA
+3.3 0 NA NA
+[Model] outp
+Model_type Output
+C_comp 1p NA NA
+[Voltage Range] 3.3 NA NA
+[Temperature Range] 25 NA NA
+[Pulldown]
+-3.3 -0.1 NA NA
+0 0 NA NA
+3.3 0.05 NA NA
+6.6 0.06 NA NA
+[Pullup]
+-3.3 0.1 NA NA
+0 0 NA NA
+3.3 -0.05 NA NA
+6.6 -0.06 NA NA
+[Ramp]
+dV/dt_r 1.0/0.5n NA NA
+dV/dt_f 1.0/0.5n NA NA
+[End]
+--- hspice
+  **info** (deck.sp:4) DC voltage reset to initial transient source value in source 0:vi. new dc=0.0000D+00
+  **warning** (b1:6) Ramp_rwf is invalid so the ramp data is used, where File = buf.ibs, Model = outp
+  **warning** (b1:6) Inconsistent data between Ramp and PU/PD data : Falling Waveform, where File = buf.ibs, Model = outp
+  **warning** (b1:6) Inconsistent data between Ramp and PU/PD data : Rising Waveform, where File = buf.ibs, Model = outp
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:pad
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vi  in                0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     1.0000n
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+  vp  vcc               0                    3.3000     0.         0.      dc
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:3)vp                      0:vcc              defined in subckt 0                     0:0                defined in subckt 0
+ 0                r1 vi vp
+ in               vi b1
+ pad              r1 b1
+ pd               b1
+ pu               b1
+ vcc              vp
+ **info** rebuilding matrix with pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   0.      0:pad     =  93.8793p 0:pd      =   0.
+ +0:pu      =   3.3000  0:vcc     =   3.3000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             pad
+    0.         93.8793p
+    1.00000n   93.8793p
+    2.00000n  341.7229m
+    3.00000n    1.4195
+    4.00000n    1.4230
+    5.00000n    1.4198
+y
+  # nodes = 8 # elements = 5 # resistors = 2 # volt_srcs = 2 # B elements = 1
+
 === c_digit_word
 --- deck.sp
 * c_digit_word: `1p 4mx` on a C line
@@ -3129,6 +3304,84 @@ l1 b 0 1nH 0.004
   v drop     0.
   current    0.
   # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== letter_a
+--- deck.sp
+* letter_a: an element line of the letter `a`
+.option list node
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+a1 a b 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Unknown element "a1"
+               ***** job aborted
+
+=== letter_n_nodes
+--- deck.sp
+* letter_n_nodes: an N line with nodes only
+.option list node
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+n1 a b
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:b
+ node2               0:b        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** element node table
+ 0                r2 v1
+ a                r1 v1
+ b                r1 r2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 1 # N elements = 1
+
+=== letter_y
+--- deck.sp
+* letter_y: an element line of the letter `y`
+.option list node
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+y1 a b 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6)  unknown data card:  y1
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
 
 === list_ic_j
 --- deck.sp
@@ -6226,6 +6479,264 @@ R1 1 0 2k rmod
           ***** job aborted
   # nodes = 3 # elements = 2 # resistors = 1 # volt_srcs = 1
 
+=== s_lists
+--- deck.sp
+* s_lists: a vector and words on an S line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+s1 a b 0 mname=sm z0=(50,75) type=s interpolation=linear
+.model sm s n=2 fqmodel=sf
+.model sf sp n=2 spacing=nonuniform interpolation=linear matrix=symmetric valtype=real
++ data=1 0 0 1 0
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r1 v1 s1
+ a                v1 s1
+ b                r1 s1
+ **info** rebuilding matrix with pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.2247
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -30.0000m
+ **** resistors
+ element  0:r1
+  r value   50.0000
+  v drop     1.2247
+  current   24.4949m
+  # nodes = 5 # elements = 3 # resistors = 1 # volt_srcs = 1 # S elements = 1
+
+=== s_name_param
+--- deck.sp
+* s_name_param: a string parameter as the model of an S line
+.option list node
+.param sn=str('sm')
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+s1 a b 0 mname=str(sn)
+.model sm s n=2 fqmodel=sf
+.model sf sp n=2 spacing=nonuniform interpolation=linear matrix=symmetric valtype=real
++ data=1 0 0 1 0
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r1 v1 s1
+ a                v1 s1
+ b                r1 s1
+ **info** rebuilding matrix with pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -20.0000m
+ **** resistors
+ element  0:r1
+  r value   50.0000
+  v drop     1.0000
+  current   20.0000m
+  # nodes = 5 # elements = 3 # resistors = 1 # volt_srcs = 1 # S elements = 1
+
+=== sline_fqmodel
+--- deck.sp
+* sline_fqmodel: an S line with `fqmodel=` and no `mname=`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+s1 a b 0 fqmodel=sf
+.model sf sp n=2 spacing=nonuniform interpolation=linear matrix=symmetric valtype=real
++ data=1 0 0 1 0
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r1 v1 s1
+ a                v1 s1
+ b                r1 s1
+ **info** rebuilding matrix with pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -20.0000m
+ **** resistors
+ element  0:r1
+  r value   50.0000
+  v drop     1.0000
+  current   20.0000m
+  # nodes = 5 # elements = 3 # resistors = 1 # volt_srcs = 1 # S elements = 1
+
+=== sline_many_nodes
+--- deck.sp
+* sline_many_nodes: five nodes on an S line with a model of two ports
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+r2 c 0 50
+r3 e 0 50
+.model sm s tstonefile='two.s2p'
+s1 a b c e 0 mname=sm
+.ac lin 1 1g 1g
+.print v(b)
+.end
+--- two.s2p
+! a 50 ohm through
+# hz s ma r 50
+0 0 0 1 0 1 0 0 0
+1e9 0 0 1 0 1 0 0 0
+1e10 0 0 1 0 1 0 0 0
+--- hspice
+Touchstone File [two.s2p] s-params: 3 pts 0Hz - 1e+10Hz
+   No noise parameter read.
+  **error**  s-model [sm] port number doesn't match with instance
+          ***** job aborted
+  # nodes = 5 # elements = 5 # resistors = 3 # volt_srcs = 1 # S elements = 1
+
+=== sline_no_mname
+--- deck.sp
+* sline_no_mname: an S line with its model as a word
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+r2 c 0 50
+r3 e 0 50
+.model sm s tstonefile='two.s2p'
+s1 a b 0 sm
+.ac lin 1 1g 1g
+.print v(b)
+.end
+--- two.s2p
+! a 50 ohm through
+# hz s ma r 50
+0 0 0 1 0 1 0 0 0
+1e9 0 0 1 0 1 0 0 0
+1e10 0 0 1 0 1 0 0 0
+--- hspice
+  **error** (deck.sp:8) syntax error at or before ".ac" "lin" "1" "1g" "1g"
+               ***** job aborted
+
+=== sline_node_count
+--- deck.sp
+* sline_node_count: one node on an S line with a model of two ports
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+r2 c 0 50
+r3 e 0 50
+.model sm s tstonefile='two.s2p'
+s1 a mname=sm
+.ac lin 1 1g 1g
+.print v(b)
+.end
+--- two.s2p
+! a 50 ohm through
+# hz s ma r 50
+0 0 0 1 0 1 0 0 0
+1e9 0 0 1 0 1 0 0 0
+1e10 0 0 1 0 1 0 0 0
+--- hspice
+  **error** (s1:0) S element needs at least 2 terminals.
+          ***** job aborted
+  # nodes = 5 # elements = 5 # resistors = 3 # volt_srcs = 1 # S elements = 1
+
+=== sline_type_wrong
+--- deck.sp
+* sline_type_wrong: an S line with a W card
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+s1 a b 0 mname=w1
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Definition of model/subckt "w1" is not found for the element "s1". Please specify a defined model/subckt name.
+ **error** S model used but not defined
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # S elements = 1
+
+=== sline_words_after
+--- deck.sp
+* sline_words_after: nodes after keys on an S line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+s1 mname=sm a b 0
+.model sm s fqmodel=sf
+.model sf sp n=2 spacing=nonuniform interpolation=linear matrix=symmetric valtype=real
++ data=1 0 0 1 0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "mname" "sm" "a" "b" "0"
+               ***** job aborted
+
 === source_pu
 --- deck.sp
 * source_pu: the `pu` function of a V line
@@ -6287,6 +6798,71 @@ x
     5.00000n    1.0000
 y
   # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== t_mixed
+--- deck.sp
+* t_mixed: T lines with a list and keys in other orders
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+t1 b 0 o 0 td=1n z0=50 ic=0,0,0,0
+t2 b 0 p 0 z0=50 f=1g nl=0.5 l=2
+r3 o 0 50
+r4 p 0 50
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3      0:r4
+ node1               0:a        0:b        0:o       0:p
+ node2               0:b        0:0        0:0       0:0
+ model
+ res eff             1.0000k    1.0000k   50.0000   50.0000
+ tc1                 0.         0.         0.        0.
+ tc2                 0.         0.         0.        0.
+ scale               1.0000     1.0000     1.0000    1.0000
+ m                   1.0000     1.0000     1.0000    1.0000
+ ac                  1.0000k    1.0000k   50.0000   50.0000
+ temp               25.0000    25.0000    25.0000   25.0000
+ l                   0.         0.         0.        0.
+ w                   0.         0.         0.        0.
+ cap                 0.         0.         0.        0.
+ noise            1.000e+00  1.000e+00  1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ **** transmission lines
+    element name    0:t1           0:t2
+   model name    -no model-     -no model-
+   port1 input      0:b            0:b
+   port1 ref        0:0            0:0
+   port2 output     0:o            0:p
+   port2 ref        0:0            0:0
+   len              1.0000         2.0000
+   z0              50.0000        50.0000
+   td(eff)          1.0000n        1.0000n
+ ****** element node table
+ 0                r2               r3               r4               v1
+                  t1               t2
+ a                r1               v1
+ b                r1               r2               t1               t2
+ o                r3               t1
+ p                r4               t2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =  23.8095m 0:o       =  23.8095m
+ +0:p       =  23.8095m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -976.1905u
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k   50.0000    50.0000
+  v drop   976.1905m   23.8095m   23.8095m   23.8095m
+  current  976.1905u   23.8095u  476.1905u  476.1905u
+  # nodes = 5 # elements = 7 # resistors = 4 # volt_srcs = 1 # T elements = 2
 
 === tc_tnom_dtemp
 --- deck.sp
@@ -6366,6 +6942,461 @@ rn 1 0 1k
   v drop     1.0000
   current    1.0000m
   # nodes = 2 # elements = 8 # resistors = 7 # volt_srcs = 1
+
+=== tline_forms
+--- deck.sp
+* tline_forms: the forms of a T line
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+t1 a 0 b 0 z0=50 td=1n
+t2 a 0 c 0 z0=50 f=100meg nl=0.25
+t3 a 0 e 0 z0=50 td=1n l=2 ic=0,0,0,0
+t4 a 0 g 0 z0=50 f=1g
+r2 c 0 50
+r3 e 0 50
+r4 g 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3      0:r4
+ node1               0:b       0:c       0:e       0:g
+ node2               0:0       0:0       0:0       0:0
+ model
+ res eff            50.0000   50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.        0.
+ tc2                 0.        0.        0.        0.
+ scale               1.0000    1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000   25.0000
+ l                   0.        0.        0.        0.
+ w                   0.        0.        0.        0.
+ cap                 0.        0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ **** transmission lines
+    element name    0:t1           0:t2           0:t3           0:t4
+   model name    -no model-     -no model-     -no model-     -no model-
+   port1 input      0:a            0:a            0:a            0:a
+   port1 ref        0:0            0:0            0:0            0:0
+   port2 output     0:b            0:c            0:e            0:g
+   port2 ref        0:0            0:0            0:0            0:0
+   len              1.0000         1.0000         2.0000         1.0000
+   z0              50.0000        50.0000        50.0000        50.0000
+   td(eff)          1.0000n        2.5000n        2.0000n      250.0000p
+ ****** element node table
+ 0                r1               r2               r3               r4
+                  v1               t1               t2               t3
+                  t4
+ a                v1               t1               t2               t3
+                  t4
+ b                r1               t1
+ c                r2               t2
+ e                r3               t3
+ g                r4               t4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   0.
+ +0:e       =   0.      0:g       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n    0.
+    2.00000n  928.1013m
+    3.00000n 1000.0000m
+    4.00000n 1000.0000m
+    5.00000n    1.0000
+y
+  # nodes = 6 # elements = 9 # resistors = 4 # volt_srcs = 1 # T elements = 4
+
+=== tline_model_z
+--- deck.sp
+* tline_model_z: a T line with a U model that has `zk` and `delay`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 elev=3 plev=1 zk=50 delay=1n
+t1 a 0 b 0 um l=1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ **** transmission lines
+    element name    0:t1
+   model name       0:um
+   port1 input      0:a
+   port1 ref        0:0
+   port2 output     0:b
+   port2 ref        0:0
+   len              1.0000
+   z0              50.0000
+   td(eff)          1.0000n
+ ****** element node table
+ 0                r1 v1 t1
+ a                v1 t1
+ b                r1 t1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n   28.2819n
+    2.00000n  945.2313m
+    3.00000n 1000.0000m
+    4.00000n 1000.0000m
+    5.00000n 1000.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # T elements = 1
+
+=== tline_no_delay
+--- deck.sp
+* tline_no_delay: a T line with no `td` and no `f`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+t1 a 0 b 0 z0=50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **error** (deck.sp:5) td is not specified or the value of td <= 0, please check it.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # T elements = 1
+
+=== tline_no_z0
+--- deck.sp
+* tline_no_z0: a T line with no `z0`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+t1 a 0 b 0 td=1n
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ **error** undefined z0 .......in element       0:t1
+  **error** (t1:0) Z0 and Delay should be larger than 0
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # T elements = 1
+
+=== tline_positional
+--- deck.sp
+* tline_positional: a T line with its numbers by place
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+t1 a 0 b 0 50 1n
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "50" "1n"
+               ***** job aborted
+
+=== tline_type_wrong
+--- deck.sp
+* tline_type_wrong: a T line with a W card
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+t1 a 0 b 0 w1 l=0.1
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) definition of model w1 not found. Please specify a defined model name.
+               ***** job aborted
+
+=== tline_undefined
+--- deck.sp
+* tline_undefined: an undefined name on a T line
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+t1 a 0 b 0 z0=zz td=1n
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "zz" for t1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # volt_srcs = 1 # T elements = 1
+
+=== tline_words_after
+--- deck.sp
+* tline_words_after: nodes after keys on a T line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+t1 z0=50 td=1n a 0 b 0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "z0" "50" "td" "=" "1n" "a" "0" "b" "0"
+               ***** job aborted
+
+=== uline_forms
+--- deck.sp
+* uline_forms: a U line with one conductor
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+u1 a 0 b 0 um l=1m
+u2 a 0 c 0 um l=1m lumps=5
+r2 c 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2
+ node1               0:b       0:c
+ node2               0:0       0:0
+ model
+ res eff            50.0000   50.0000
+ tc1                 0.        0.
+ tc2                 0.        0.
+ scale               1.0000    1.0000
+ m                   1.0000    1.0000
+ ac                 50.0000   50.0000
+ temp               25.0000   25.0000
+ l                   0.        0.
+ w                   0.        0.
+ cap                 0.        0.
+ noise            1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ **** lumped transmission lines
+    element name    0:u1           0:u2
+   port1 inp#1      0:a            0:a
+   port1 inp#2
+   port1 inp#3
+   port1 inp#4
+   port1 inp#5
+   port1 ref        0:0            0:0
+   port2 out#1      0:b            0:c
+   port2 out#2
+   port2 out#3
+   port2 out#4
+   port2 out#5
+   port2 ref        0:0            0:0
+  model             0:um           0:um
+  length            1.00m          1.00m
+  #lumps            4.00           5.00
+  impedance        92.15          92.15
+  delay             5.44p          5.44p
+ ****** element node table
+ 0                r1               r2               v1               u1:r
+                  u2:r
+ a                v1               u1               u2
+ b                r1               u1:o
+ c                r2               u2:o
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n  928.4410m
+    2.00000n  936.3289m
+    3.00000n  936.3295m
+    4.00000n  936.3296m
+    5.00000n  936.3296m
+y
+  # nodes = 22 # elements = 5 # resistors = 2 # volt_srcs = 1 # U elements = 2
+
+=== uline_nl_two
+--- deck.sp
+* uline_nl_two: a U line with fewer nodes than its card
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+u1 a 0 b 0 um l=1m
+.model um u level=3 plev=1 elev=1 dlev=1 nl=2 sp=5u ht=10u wd=5u th=1u kd=4
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Number of nodes "   4" of U-element "u1" does not match with number of nodes "   6" specified for U model "um". Number of nodes of instance should match with the model.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # U elements = 1
+
+=== uline_no_length
+--- deck.sp
+* uline_no_length: a U line with no `l=`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+u1 a 0 b 0 um
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **error** (deck.sp:6) Physical length defined for U-element u1 cannot be zero or negative. Please define a positive value to L.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # U elements = 1
+
+=== uline_odd
+--- deck.sp
+* uline_odd: five nodes on a U line
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+u1 a c 0 b 0 um l=1m
+r2 c 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **error** (deck.sp:6) Number of nodes "   5" of U-element "u1" does not match with number of nodes "   4" specified for U model "um". Number of nodes of instance should match with the model.
+          ***** job aborted
+  # nodes = 4 # elements = 4 # resistors = 2 # volt_srcs = 1 # U elements = 1
+
+=== uline_two
+--- deck.sp
+* uline_two: a U line with two conductors
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 plev=1 elev=1 dlev=1 nl=2 ht=10u wd=5u th=1u sp=5u kd=4
+u1 a c 0 b d 0 um l=1m
+r2 c 0 50
+r3 d 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3
+ node1               0:b       0:c       0:d
+ node2               0:0       0:0       0:0
+ model
+ res eff            50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.
+ tc2                 0.        0.        0.
+ scale               1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000
+ l                   0.        0.        0.
+ w                   0.        0.        0.
+ cap                 0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ **** lumped transmission lines
+    element name    0:u1
+   port1 inp#1      0:a
+   port1 inp#2      0:c
+   port1 inp#3
+   port1 inp#4
+   port1 inp#5
+   port1 ref        0:0
+   port2 out#1      0:b
+   port2 out#2      0:d
+   port2 out#3
+   port2 out#4
+   port2 out#5
+   port2 ref        0:0
+  model             0:um
+  length            1.00m
+  #lumps            4.00
+  impedance       109.90
+  delay             4.98p
+ ****** element node table
+ 0                r1               r2               r3               v1
+                  u1:o             u1:r
+ a                v1               u1
+ b                r1               u1:r
+ c                r2               u1:r
+ d                r3               u1:r
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   0.
+ +0:d       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n  927.2627m
+    2.00000n  936.3284m
+    3.00000n  936.3294m
+    4.00000n  936.3296m
+    5.00000n  936.3296m
+y
+  # nodes = 17 # elements = 5 # resistors = 3 # volt_srcs = 1 # U elements = 1
 
 === v_cos
 --- deck.sp
@@ -7000,3 +8031,601 @@ x
     5.00000n    2.0000
 y
   # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== w_forms
+--- deck.sp
+* w_forms: W lines with lists and a node map
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+w1 b 0 o 0 n=1 l=0.1 rlgcmodel=w1 delayopt=1 nodemap=i1o1
+r3 o 0 1k
+.model w1 w modeltype=rlgc n=1 lo=3e-7 co=1e-10 ro=1 go=0 rs=0 gd=0
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:b
+  port1 reference         0:0
+  port2 output#1          0:o
+  port2 reference         0:0
+  n lines                  1
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                w1
+  model type           RLGC_model
+ ****** element node table
+ 0                r2               r3               v1               w1
+ a                r1               v1
+ b                r1               r2               w1
+ o                r3               w1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 333.3442m 0:o       = 333.3109m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -666.6558u
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6558m  333.3442m  333.3109m
+  current  666.6558u  333.3442u  333.3109u
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 1 # W elements = 1
+
+=== wline_file
+--- deck.sp
+* wline_file: a W line with its matrices in a file
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+w1 a 0 b 0 rlgcfile=line.rlc n=1 l=0.1
+.tran 1n 5n
+.print v(b)
+.end
+--- line.rlc
+* one line
+1
+250n
+100p
+1
+0
+0
+0
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:a
+  port1 reference         0:0
+  port2 output#1          0:b
+  port2 reference         0:0
+  n lines                  1
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                line.rlc
+  model type           rlgc file
+ ****** element node table
+ 0                r1 v1 w1
+ a                v1 w1
+ b                r1 w1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n    0.
+    2.00000n    0.
+    3.00000n    0.
+    4.00000n    0.
+    5.00000n    0.
+y
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1
+
+=== wline_forms
+--- deck.sp
+* wline_forms: the forms of a W line
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b 0 rlgcmodel=w1 n=1 l=0.1
+w2 n=1 a 0 c 0 rlgcmodel=w1 l=0.1
+r2 c 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2
+ node1               0:b       0:c
+ node2               0:0       0:0
+ model
+ res eff            50.0000   50.0000
+ tc1                 0.        0.
+ tc2                 0.        0.
+ scale               1.0000    1.0000
+ m                   1.0000    1.0000
+ ac                 50.0000   50.0000
+ temp               25.0000   25.0000
+ l                   0.        0.
+ w                   0.        0.
+ cap                 0.        0.
+ noise            1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:a
+  port1 reference         0:0
+  port2 output#1          0:b
+  port2 reference         0:0
+  n lines                  1
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                w1
+  model type           RLGC_model
+  element name            0:w2
+  port1 input #1          0:a
+  port1 reference         0:0
+  port2 output#1          0:c
+  port2 reference         0:0
+  n lines                  1
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                w1
+  model type           RLGC_model
+ ****** element node table
+ 0                r1               r2               v1               w1
+                  w2
+ a                v1               w1               w2
+ b                r1               w1
+ c                r2               w2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n  499.4660m
+    2.00000n  998.2166m
+    3.00000n  998.0481m
+    4.00000n  998.0481m
+    5.00000n  998.0481m
+y
+  # nodes = 4 # elements = 5 # resistors = 2 # volt_srcs = 1 # W elements = 2
+
+=== wline_n_param
+--- deck.sp
+* wline_n_param: the number of lines of a W line as a parameter
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+.param nn=1
+w1 a 0 b 0 rlgcmodel=w1 n=nn l='nn*0.1'
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:7)  Value is missing,  token number=   9
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== wline_no_length
+--- deck.sp
+* wline_no_length: a W line with no `l=`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b 0 rlgcmodel=w1 n=1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **warning** (w1:0)W element length cannot be set to 0, reset length to 1.
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:a
+  port1 reference         0:0
+  port2 output#1          0:b
+  port2 reference         0:0
+  n lines                  1
+  length                  0.
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                w1
+  model type           RLGC_model
+ ****** element node table
+ 0                r1 v1 w1
+ a                v1 w1
+ b                r1 w1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n    0.
+    2.00000n    0.
+    3.00000n    0.
+    4.00000n    0.
+    5.00000n    0.
+y
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1
+
+=== wline_no_model
+--- deck.sp
+* wline_no_model: a W line that names no model
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b 0 n=1 l=0.1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:6)  Missing transmission line model.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== wline_no_n
+--- deck.sp
+* wline_no_n: a W line with no `n=`
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b 0 rlgcmodel=w1 l=0.1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:6) Number of conductors (N) parameter not found, for W element .Please define value of N.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== wline_node_count
+--- deck.sp
+* wline_node_count: a W line with fewer nodes than `n` needs
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b rlgcmodel=w1 n=1 l=0.1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:6) The W-element  has invalid number of terminals            3 for the given number of signal conductors N =            1. The number of terminals should be 2(N + 1). Enter valid number of terminals.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== wline_two
+--- deck.sp
+* wline_two: a W line with two conductors
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w2 w modeltype=rlgc n=2 lo=250n 10n 250n co=100p -5p 100p ro=1 0 1
+w1 a c 0 b d 0 rlgcmodel=w2 n=2 l=0.1
+r2 c 0 50
+r3 d 0 50
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3
+ node1               0:b       0:c       0:d
+ node2               0:0       0:0       0:0
+ model
+ res eff            50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.
+ tc2                 0.        0.        0.
+ scale               1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000
+ l                   0.        0.        0.
+ w                   0.        0.        0.
+ cap                 0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:a
+  port1 input #2          0:c
+  port1 reference         0:0
+  port2 output#1          0:b
+  port2 output#2          0:d
+  port2 reference         0:0
+  n lines                  2
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                w2
+  model type           RLGC_model
+ ****** element node table
+ 0                r1               r2               r3               v1
+                  w1
+ a                v1               w1
+ b                r1               w1
+ c                r2               w1
+ d                r3               w1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   0.
+ +0:d       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n  499.6526m
+    2.00000n  998.0216m
+    3.00000n  998.0553m
+    4.00000n  998.0555m
+    5.00000n  998.0555m
+y
+  # nodes = 5 # elements = 5 # resistors = 3 # volt_srcs = 1 # W elements = 1
+
+=== wline_two_models
+--- deck.sp
+* wline_two_models: two model keys on a W line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+w1 a 0 b 0 rlgcmodel=w1 umodel=um n=1 l=0.1
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+.op
+.end
+--- hspice
+  **error** (deck.sp:5)  incompatible parameter being set
+  **error** (deck.sp:5) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== wline_type_wrong
+--- deck.sp
+* wline_type_wrong: `umodel=` with a W card
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+w1 a 0 b 0 umodel=w1 n=1 l=0.1
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Definition of model/subckt "w1" is not found for the element "w1". Please specify a defined model/subckt name.
+  **error** [w-element model: w1 ] Zero Lo matrix is not allowed
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1
+
+=== wline_type_wrong_u
+--- deck.sp
+* wline_type_wrong_u: `rlgcmodel=` with a U card
+.option list node
+v1 a 0 dc 1 ac 1
+r1 b 0 50
+w1 a 0 b 0 rlgcmodel=um n=1 l=0.1
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Definition of model/subckt "um" is not found for the element "w1". Please specify a defined model/subckt name.
+ **error**  number of signal lines in W-element does not match with the one specified in .MODEL W.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1
+
+=== wline_umodel
+--- deck.sp
+* wline_umodel: a W line with a U model
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model um u level=3 plev=1 elev=1 dlev=1 nl=1 ht=10u wd=5u th=1u kd=4
+w1 a 0 b 0 umodel=um n=1 l=0.1
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff            50.0000
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                 50.0000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     0.
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ *** w-element transmission line
+  element name            0:w1
+  port1 input #1          0:a
+  port1 reference         0:0
+  port2 output#1          0:b
+  port2 reference         0:0
+  n lines                  1
+  length                100.0000m
+  fgd                    -1.0000
+  includersimag            yes
+  includegdimag            no
+  printws                  no
+  model                um
+  model type           U_model
+ ****** element node table
+ 0                r1 v1 w1
+ a                v1 w1
+ b                r1 w1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n   43.2159m
+    2.00000n  109.6276m
+    3.00000n  109.3465m
+    4.00000n  109.2157m
+    5.00000n  109.1706m
+y
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1
+
+=== wline_undefined
+--- deck.sp
+* wline_undefined: an undefined name as the length of a W line
+.option list node
+v1 a 0 pulse 0 1 0 1n 1n 5n 20n
+r1 b 0 50
+.model w1 w modeltype=rlgc n=1 lo=250n co=100p ro=1 go=0
+w1 a 0 b 0 rlgcmodel=w1 n=1 l=zz
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "zz" for w1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # volt_srcs = 1 # W elements = 1

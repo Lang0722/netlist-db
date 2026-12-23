@@ -40,7 +40,7 @@ struct HierFacts {
     };
     // Devices: element lines that are not X lines.
     struct Devices {
-        RecordKind kind = RecordKind::OtherElement;
+        RecordKind kind = RecordKind::Resistor;
         char letter = 0; // the first of the name, in lower case
         Count count = 0;
     };

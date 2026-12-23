@@ -6,16 +6,32 @@ namespace spice {
 
 namespace {
 
-bool line_uses(RecordKind kind, ModelType type) {
-    switch (kind) {
-    case RecordKind::Resistor: return type == ModelType::R;
-    case RecordKind::Capacitor: return type == ModelType::C;
-    case RecordKind::Inductor: return type == ModelType::L;
-    case RecordKind::Diode: return type == ModelType::D;
-    case RecordKind::Bjt: return type == ModelType::Npn || type == ModelType::Pnp;
-    case RecordKind::Jfet: return type == ModelType::Njf || type == ModelType::Pjf;
-    default: return false;
+using std::string_view;
+
+// The types of the cards that a line can use, two for a Q or J line
+struct CardTypes {
+    const char* text; // in a message
+    ModelType first;
+    ModelType second;
+};
+constexpr CardTypes only(const char* text, ModelType type) { return {text, type, type}; }
+
+CardTypes card_types(const ElementLine& line) {
+    switch (line.kind()) {
+    case RecordKind::Resistor: return only("R", ModelType::R);
+    case RecordKind::Capacitor: return only("C", ModelType::C);
+    case RecordKind::Inductor: return only("L", ModelType::L);
+    case RecordKind::Diode: return only("D", ModelType::D);
+    case RecordKind::Bjt: return {"NPN or PNP", ModelType::Npn, ModelType::Pnp};
+    case RecordKind::Jfet: return {"NJF or PJF", ModelType::Njf, ModelType::Pjf};
+    default: break;
     }
+    // A T or U line has no model key. (Decks `sline_type_wrong`, `tline_type_wrong`,
+    // `uline_type_wrong`, `wline_type_wrong*`)
+    const string_view key = line.text(line.multiport().model_key);
+    if (key.empty() || equals_ignore_case(key, "umodel")) return only("U", ModelType::U);
+    if (is_one_of(key, {"mname", "smodel"})) return only("S", ModelType::S);
+    return only("W", ModelType::W);
 }
 
 // The types of the `.model` cards that HSPICE reads itself
@@ -70,35 +86,34 @@ const Item<Model>* CardFinder::find(const InstancePath& path, std::string_view n
     return nullptr;
 }
 
-LineCard CardFinder::line_card(const InstancePath& path, RecordKind kind, std::string_view name) {
+LineCard CardFinder::line_card(const InstancePath& path, const ElementLine& line,
+                               std::string_view name) {
     LineCard out;
     out.card = find(path, name, out.level);
     if (out.card == nullptr) {
         out.status = LineCard::Status::NoCard;
     } else {
-        bool usable = line_uses(kind, (*out.card)->type);
+        const CardTypes types = card_types(line);
+        const ModelType type = (*out.card)->type;
+        const bool usable = type == types.first || type == types.second;
         out.status = usable ? LineCard::Status::Found : LineCard::Status::WrongType;
     }
     return out;
 }
 
-std::string missing_card_message(RecordKind kind, std::string_view name, const LineCard& found) {
+std::string missing_card_message(const ElementLine& line, std::string_view name,
+                                 const LineCard& found) {
     const std::string model = ticked(name);
-    const char* types = "";
-    bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
-    switch (kind) {
-    case RecordKind::Bjt: types = "NPN or PNP"; break;
-    case RecordKind::Jfet: types = "NJF or PJF"; break;
-    case RecordKind::Diode: types = "D"; break;
-    case RecordKind::Resistor: types = "R", or_parameter = true; break;
-    case RecordKind::Capacitor: types = "C", or_parameter = true; break;
-    default: types = "L", or_parameter = true; break;
-    }
+    const char* types = card_types(line).text;
     if (found.card != nullptr) {
         return "the model " + model + " is of the type `" +
                std::string(found.card->text((*found.card)->type_text)) +
                "`, and the line needs one of the type " + types;
     }
+    // the word of an R, C or L line can be a parameter too (elab/rcl_line.h)
+    const bool or_parameter = line.kind() == RecordKind::Resistor ||
+                              line.kind() == RecordKind::Capacitor ||
+                              line.kind() == RecordKind::Inductor;
     return std::string("no ") + types + " card " + model +
            (or_parameter ? ", nor a parameter of this name," : "") +
            " on the instance path of the line";

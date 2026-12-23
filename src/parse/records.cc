@@ -29,7 +29,7 @@ constexpr ModelTypeName kModelTypes[] = {
     {"nmos", ModelType::Nmos}, {"npn", ModelType::Npn},   {"opt", ModelType::Opt},
     {"pjf", ModelType::Pjf},   {"pmos", ModelType::Pmos}, {"pnp", ModelType::Pnp},
     {"r", ModelType::R},       {"u", ModelType::U},       {"w", ModelType::W},
-    {"s", ModelType::S},
+    {"s", ModelType::S},       {"sp", ModelType::Sp},
 };
 
 ModelType model_type_of(string_view word) {
@@ -187,6 +187,21 @@ bool read_subckt_name(Cursor& c, Span& name) {
 
 } // namespace
 
+bool takes_lists_and_words(ModelType type) {
+    return type == ModelType::W || type == ModelType::S || type == ModelType::Sp;
+}
+
+// One more value of the list that the last item of `params` starts
+bool read_list_value(Cursor& c, std::vector<KeyValue>& params) {
+    if (params.empty()) return false;
+    KeyValue item = params.back();
+    Cursor at = c;
+    if (!read_node_sep(at) || !read_assigned_value(at, item.value)) return false;
+    params.push_back(item);
+    c = at;
+    return true;
+}
+
 bool read_model(Cursor& c, Model& model, Failure& failure) {
     Cursor at = c;
     Model m;
@@ -197,6 +212,9 @@ bool read_model(Cursor& c, Model& model, Failure& failure) {
     }
     m.type = model_type_of(text_at(c, m.type_text));
     read_each(at, m.params, read_key_value);
+    if (takes_lists_and_words(m.type)) {
+        while (read_list_value(at, m.params)) read_each(at, m.params, read_key_value);
+    }
     read_trailing_delims(at); // optional
     model = std::move(m);
     c = at;

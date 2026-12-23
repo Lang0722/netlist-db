@@ -85,7 +85,7 @@ void for_each_value(S& scope, Record record, F f) {
         f(scope.mutual_inductors[i].coupling);
         key_values(scope.mutual_inductors[i].params);
         return;
-    case RecordKind::OtherElement: key_values(scope.other_elements[i].params); return;
+    case RecordKind::Multiport: key_values(scope.multiports[i].params); return;
     case RecordKind::Param: f(scope.params[i].value); return;
     case RecordKind::ParamFunction: f(scope.param_functions[i].body); return;
     case RecordKind::Option: f(scope.options[i].value); return;

@@ -52,9 +52,9 @@ HSPICE and netlist-db differ, by the reason.
 What a rule checker or a simulator needs and does not have yet
 (`docs/HANDOVER.md` says which come first).
 
-- **A line of another letter (T, U, W, S, B) joins no node**, with a
-  warning (`Elaborator::other`): the parser does not know which of its words
-  are nodes. The words are in `OtherElement::nodes`.
+- **The files that a W, S or B line names are not read** (`rlgcfile=`,
+  `tstonefile=`, an IBIS file), so nothing compares the nodes of an S line with
+  the ports of its data (`sline_node_count`, `sline_many_nodes`).
 - **Rare forms of the element lines that HSPICE has.** The numbers are the decks
   that use the form, of 6,348 real decks of HSPICE.
   - `opamp` (4), `transformer` (4), `laplace`, `pole`, `freq`, `foster` and

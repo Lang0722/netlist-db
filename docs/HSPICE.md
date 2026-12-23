@@ -420,6 +420,16 @@ decks that were not kept.
 - More functions of a V, I or P line. `pu` is `pulse` (`v_pu_paren`, `source_pu`). `cos` is `offset + amplitude * cos(...)` with the arguments of a `sin` (`v_cos`, `v_cos_phase`). `pl` is a `pwl` that writes each value before its time (`v_pl`, `v_pl_shift`), and a last value with no time gives a warning (`v_pl_odd`). In a `pwlz`, the value `z` disconnects the source, also when a parameter has the name `z` (`v_pwlz`, `v_pwlz_first`, `v_pwlz_param`).
 - A P line has 2, 3 or 5 nodes and then what a V line has: `dc`, `ac`, a function and keys, in any order (`port_forms`, `port_list`, `port_five`). 4 nodes stop the deck (`port_four`). Each word before the first keyword or key is a node, so the `1` of `p1 a 0 1` is one (`port_plain_value`). HSPICE runs a line with no `port=` (`port_no_number`), and two lines with the same number.
 
+#### Elements with any number of nodes
+
+- A T line has 4 nodes, then the name of a U card or none, then keys (`tline_forms`, `tline_model_z`, `t_mixed`). Without a card it needs `z0=` and one of `td=` and `f=` (`tline_no_z0`, `tline_no_delay`). `ic=v1,i1,v2,i2` is a list. A number by place and a node after a key stop the deck (`tline_positional`, `tline_words_after`).
+- A U line has the nodes, then the name of a U card, and needs `l=` (`uline_forms`, `uline_two`, `uline_no_length`). It has two times the `nl` of the card and a reference: other counts stop the deck (`uline_odd`, `uline_nl_two`).
+- A W line has its nodes and its keys in any order (`wline_forms`, `w_forms`). It needs `n=` as a plain number, not a parameter (`wline_no_n`, `wline_n_param`), `2*(n+1)` nodes (`wline_node_count`), and exactly one of `rlgcmodel=`, `umodel=`, `fsmodel=`, `tablemodel=`, `smodel=` and `rlgcfile=` (`wline_no_model`, `wline_two_models`, `wline_file`). The key tells the type of the card: U, S, or W for the others (`wline_type_wrong`, `wline_type_wrong_u`). Without `l=`, a warning and a length of 1 (`wline_no_length`).
+- An S line has only nodes before its keys, and needs `mname=`, an S card, or `fqmodel=` (`sline_fqmodel`, `sline_no_mname`, `sline_words_after`, `sline_type_wrong`). The name can come from a string parameter, `mname=str(s)` (`s_name_param`), and `z0=` can be a vector (`s_lists`).
+- A B line has only nodes before its keys and needs `file=` (`bline_output`, `bline_no_file`). An N line, a dummy device of the TMI, has only nodes (`letter_n_nodes`).
+- HSPICE has no element of the letters A, O, Y and Z: the deck stops (`letter_a`, `letter_y`).
+- On a W, S or SP card a value can be a list, `lo=250n 10n 250n` (`wline_two`, `sline_fqmodel`), or a word, `modeltype=rlgc`.
+
 ### Includes and libraries
 
 - `lib_corner`: `.lib 'models.lib' tt` gives tt values (rcorner=1k). `lib_corner_ff` gives ff (2k). A `.lib 'models.lib' base` call inside a section works (rbase=100).

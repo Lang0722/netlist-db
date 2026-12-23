@@ -44,6 +44,8 @@ enum class DiagnosticKind {
     NodeCount,          // an element with the wrong number of nodes
     NoModel,            // an element line without its model name
     NoSubcktName,       // an X line without a subckt name
+    MissingKey,         // a T, U, W, S or B line without a `key=` that it needs
+    UnknownElement,     // a line of a letter that is no element (A, O, Y, Z)
     TooManyValues,      // more numbers than names for them
     DigitFirstModel,    // a model name that starts with a digit
     BadSource,          // V or I: source parts in a form HSPICE does not read

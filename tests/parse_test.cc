@@ -320,7 +320,7 @@ TEST(ValueFault, BracesAreOneValue) {
              {"F1 a 0 v1 {gain}", {"{gain}"}},
              {"K1 L1 L2 {k}", {"{k}"}},
              {"X1 a b inv w={w} l = { l * 2 }", {"{w}", "{ l * 2 }"}},
-             {"B1 a 0 v={v(b) * 2}", {"{v(b) * 2}"}},
+             {"B1 a 0 file={v(b) * 2}", {"{v(b) * 2}"}},
              {".model nch nmos level=1 vto={vt} tox=1n", {"{vt}"}},
              {".option scale={s} post=1", {"{s}"}},
              {".ic v(a)={vdd} v(b)=1", {"{vdd}"}},

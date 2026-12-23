@@ -112,6 +112,7 @@ class Elaborator : public CellWalk {
     bool compute(Device& device, const ElementValue& value, double& out);
     void add_param(Device& device, const ElementValue& value);
     void add_param_or_word(Device& device, const ElementValue& value);
+    void add_key(Device& device, const ElementValue& value);
     ModelId model(const ElementLine& line, std::string_view name);
     ModelId card_id(const ElementLine& line, const Item<Model>& card, std::size_t level);
     ModelId no_card(const ElementLine& line, std::string_view name);
@@ -125,7 +126,7 @@ class Elaborator : public CellWalk {
     void model_element(const ElementLine& line, std::vector<Device>& list);
     void controlled_source(const ElementLine& line);
     void mutual_inductor(const ElementLine& line);
-    void other(const ElementLine& line);
+    void multiport(const ElementLine& line);
     ModelId undefined_callee(const ElementLine& line);
     // What the F, H and K lines name, when the level ends: a line can name a
     // source that comes later.

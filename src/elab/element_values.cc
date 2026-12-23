@@ -36,6 +36,9 @@ std::vector<string_view> list_names(RecordKind kind, string_view key) {
     case RecordKind::Jfet:
         if (equals_ignore_case(key, "ic")) return {"vds", "vgs"};
         break;
+    case RecordKind::Multiport: // a T line (deck `t_mixed`)
+        if (equals_ignore_case(key, "ic")) return {"v1", "i1", "v2", "i2"};
+        break;
     default: break;
     }
     return {};
@@ -238,9 +241,17 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         mutual_values(line, out);
         break;
     default:
-        add_keys(line, line.other_element().params, out);
+        out.model = line.text(line.multiport().model);
+        add_keys(line, line.multiport().params, out);
         break;
     }
+}
+
+bool can_be_word(const ElementLine& line, string_view name) {
+    if (line.kind() != RecordKind::Multiport) return line.kind() == RecordKind::Port;
+    const string_view element = line.name().substr(0, 1);
+    if (is_one_of(element, {"t", "u"})) return false;
+    return !equals_ignore_case(element, "w") || !is_one_of(name, {"l", "m"});
 }
 
 double scale_factor(double scale, RecordKind kind, const Item<Model>* card, string_view name) {
