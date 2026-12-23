@@ -343,7 +343,7 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "elseif") return dot_if(start, c, CondLine::Kind::ElseIf);
     if (command == "else") return dot_else(start, c, CondLine::Kind::Else);
     if (command == "endif") return dot_else(start, c, CondLine::Kind::EndIf);
-    if (command == "ic") {
+    if (command == "ic" || command == "dcvolt") {
         return dot_node_voltages(c, RecordKind::InitialCondition, scope_->initial_conditions);
     }
     if (command == "nodeset") return dot_node_voltages(c, RecordKind::Nodeset, scope_->nodesets);

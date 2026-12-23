@@ -35,6 +35,12 @@ class Elaborator : public CellWalk {
     void leave() override;
 
   private:
+    // The ports and the own nodes of a cell by `node_key`, and the places in Cell::calls
+    // by the name in lower case
+    struct CellNames {
+        std::unordered_map<std::string, NodeId> nodes;
+        std::unordered_map<std::string, std::uint32_t> calls;
+    };
     // A level that the walk is reading
     struct Frame {
         Cell cell;
@@ -43,13 +49,15 @@ class Elaborator : public CellWalk {
         std::unordered_map<std::string, NodeId> nodes;
         // What its `.connect` statements join
         ConnectJoins joins;
+        // The calls, for the names of nodes in instances: made at the end of the level, when a
+        // name has a `.`
+        CellNames names;
         std::vector<ElabProblem> problems;
     };
-    // The ports and the own nodes of a cell by `node_key`, and the places in Cell::calls
-    // by the name in lower case
-    struct CellNames {
-        std::unordered_map<std::string, NodeId> nodes;
-        std::unordered_map<std::string, std::uint32_t> calls;
+    // The voltages of the lines of the top level that name a subckt (`subckt=`)
+    struct NamedVoltages {
+        std::vector<StartVoltage> voltages;
+        bool has_instance = false; // the walk read an instance of the subckt
     };
     // A node of a cell that a path names: the node `node` of the cell, or one in its instances
     // (`node` is kNoId), counted as Call::first_node
@@ -63,12 +71,19 @@ class Elaborator : public CellWalk {
     // Nodes
     void add_shared_nodes();
     NodeId node(std::string_view name);
-    void place_nodes(Cell& cell);
-    void take_inner_nodes(Cell& cell);
+    void place_nodes(Frame& frame);
+    void take_inner_nodes(Frame& frame);
+    const CellNames& call_names(Frame& frame);
     bool find_node(CellId id, std::string_view name, PathNode& found);
     bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view path,
                          PathNode& found);
     PathNode seen_from_above(const Call& call, PathNode found) const;
+    // The `.ic` and `.nodeset` lines (start_voltages.cc)
+    void read_named_voltages();
+    void start_voltages();
+    void start_voltage(StartVoltage given);
+    void unused_named_voltages();
+
     void connect();
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement);
 
@@ -115,6 +130,8 @@ class Elaborator : public CellWalk {
     // The problems of the cells, by the number of the level first read as it
     std::map<std::size_t, std::pair<CellId, std::vector<ElabProblem>>> problems_;
     std::size_t kept_problems_ = 0;
+
+    std::map<std::string, NamedVoltages> named_voltages_; // by the `subckt_key`
 
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key

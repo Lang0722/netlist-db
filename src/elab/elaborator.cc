@@ -102,6 +102,12 @@ Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
         digest.add(list.size());
         for (const auto& device : list) add(digest, device);
     });
+    digest.add(cell.start_voltages.size());
+    for (const StartVoltage& given : cell.start_voltages) {
+        digest.add_pointer(given.line);
+        digest.add(given.node);
+        digest.add(bits_of(given.value));
+    }
     for (const ElabProblem& problem : problems) {
         digest.add(problem.path);
         digest.add(problem.message);
@@ -143,6 +149,7 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     EvalResult temper = top().scope.get("temper");
     if (temper.ok) circuit_.temperature = temper.value;
     circuit_.nominal_temperature = top().tnom;
+    read_named_voltages();
 }
 
 // ------------------------------------------------------------------- cells
@@ -189,9 +196,10 @@ void Elaborator::leave() {
     Frame& frame = frames_.back();
     Cell& cell = frame.cell;
     bind_names(cell);
+    start_voltages();
     if (new_cell(contents(cell, frame.problems))) {
         check_lines(cell);
-        place_nodes(cell);
+        place_nodes(frame);
         for (ElabProblem& problem : frame.problems) {
             (problem.is_error ? cell.errors : cell.warnings) += 1;
             problem.path.insert(0, prefix());
@@ -217,6 +225,7 @@ void Elaborator::finish(const Netlist& netlist) {
         circuit_.warnings =
             add_counts(circuit_.warnings, multiply_counts(cell.warnings, cell.copies));
     }
+    unused_named_voltages();
     for (auto& [number, of_cell] : problems_) {
         for (ElabProblem& problem : of_cell.second) {
             if (circuit_.problems.size() >= kMaxProblems) break;
@@ -286,16 +295,17 @@ NodeId Elaborator::node(string_view name) {
     return known->second;
 }
 
-// Numbers the nodes of `cell` and of the instances in it: its own nodes, then
+// Numbers the nodes of a cell and of the instances in it: its own nodes, then
 // those of each call.
-void Elaborator::place_nodes(Cell& cell) {
+void Elaborator::place_nodes(Frame& frame) {
+    Cell& cell = frame.cell;
     // First counted from the end of its own nodes
     FlatNode inside = 0;
     for (Call& call : cell.calls) {
         call.first_node = inside;
         inside = add_counts(inside, circuit_.cells[call.cell].all_nodes);
     }
-    take_inner_nodes(cell);
+    take_inner_nodes(frame);
     const std::size_t own = cell.nodes.size();
     for (Call& call : cell.calls) call.first_node = add_counts(call.first_node, own);
     for (FlatNode& node : cell.inner_nodes) node = add_counts(node, own);
@@ -305,16 +315,16 @@ void Elaborator::place_nodes(Cell& cell) {
 // HSPICE has one node for each full name: a line that names `Xb.vreg` is on
 // the node `vreg` of the instance `Xb` (golden `node_dotted_collision`), and
 // `Xb.p` with a port `p` is the node that the port joins (`port_from_outside`).
-// The nodes of `cell` that have such a name become its `inner_nodes`, or that
-// other node of `cell`.
-void Elaborator::take_inner_nodes(Cell& cell) {
+// The nodes of the cell that have such a name become its `inner_nodes`, or that
+// other node of the cell.
+void Elaborator::take_inner_nodes(Frame& frame) {
+    Cell& cell = frame.cell;
     const auto has_dot = [](string_view name) { return name.find('.') != string_view::npos; };
     if (cell.calls.empty() || std::none_of(cell.nodes.begin(), cell.nodes.end(), has_dot)) return;
-    CellNames names;
-    names.calls = places(cell.calls);
+    const CellNames& names = call_names(frame);
     const std::size_t first = circuit_.shared_nodes.size() + cell.ports;
     const auto number_of = [&](std::size_t place) { return static_cast<NodeId>(first + place); };
-    // What each own node is: itself, another node of `cell`, or a node in an instance
+    // What each own node is: itself, another node of the cell, or one in an instance
     std::vector<PathNode> is(cell.nodes.size());
     bool has_path = false;
     for (std::size_t k = 0; k < is.size(); ++k) {
@@ -356,16 +366,23 @@ void Elaborator::take_inner_nodes(Cell& cell) {
         number[k] = is[k].node < first ? is[k].node : number[is[k].node - first];
     }
 
-    const auto renumber = [&](std::vector<NodeId>& nodes) {
-        for (NodeId& node : nodes) {
-            if (node >= first) node = number[node - first];
-        }
+    const auto renumber = [&](NodeId& node) {
+        if (node >= first) node = number[node - first];
     };
-    for (Call& call : cell.calls) renumber(call.nodes);
+    const auto renumber_all = [&](std::vector<NodeId>& nodes) {
+        for (NodeId& node : nodes) renumber(node);
+    };
+    for (Call& call : cell.calls) renumber_all(call.nodes);
     for_each_list(cell, [&](auto& list) {
-        for (auto& device : list) renumber(device.nodes);
+        for (auto& device : list) renumber_all(device.nodes);
     });
+    for (StartVoltage& given : cell.start_voltages) renumber(given.node);
     cell.nodes = std::move(own);
+}
+
+const Elaborator::CellNames& Elaborator::call_names(Frame& frame) {
+    if (frame.names.calls.empty()) frame.names.calls = places(frame.cell.calls);
+    return frame.names;
 }
 
 // The node with the full name `name` in an instance of the cell `id`; false

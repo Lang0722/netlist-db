@@ -22,7 +22,7 @@ language server each give the net of the listing.
 | `nr_port_gnd_tied` | a port `gnd` tied to ground, a port `vdd` with the name of a `.global` net | the ports are the X line's nodes |
 | `nr_port_gnd_nested_leaf` | an instance inside an instance that has a port `gnd` | in the inner instance `0` and `gnd` are ground |
 | `nr_port_gnd_nested_pass` | the port `gnd` passed on as `gnd` and as `0` | both pass the X line's node |
-| `nr_port_gnd_nested` | as `nr_port_gnd_nested_leaf`, with inner subckt `t` | stops: the definition of `t` is not found (not explained; the `_leaf` deck asks the question again) |
+| `nr_port_gnd_nested` | as `nr_port_gnd_nested_leaf`, with inner subckt `t` | the same. In some runs HSPICE stops, because it does not find the definition of `t` (`golden/NOTES.md`, "How the decks are run") |
 | `nr_sub_global_port` | `.connect vdd p` in a subckt, `vdd` a `.global` name, `p` a port | both are the X line's node |
 | `nr_sub_port_global` | `.connect p vdd` | the same |
 | `nr_sub_ground_port` | `.connect 0 p` in a subckt | `0` in the instance is the X line's node |

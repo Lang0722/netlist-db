@@ -8,7 +8,8 @@ subckt instances and devices of each type the circuit has. `expected.json` holds
 the values for a case, and golden/tools/lis2json.py reads them from the listing of
 a kit deck. This script runs `spice_elab --list` on each deck and compares these
 with the circuit. For a deck that HSPICE rejects, the netlist or the circuit must
-have an error, and for one that it runs, neither may have one.
+have an error, and for one that it runs, neither may have one. The voltage of an
+`.ic` must be that of its node in the operating point, where HSPICE holds it.
 
     python3 tests/golden.py            # every deck
     python3 tests/golden.py NAME...    # these decks, with their differences in full
@@ -56,8 +57,6 @@ KNOWN_BY_REASON = {
     "does not count what is in it": "prot_subckt",
     "HSPICE merges two instances between the same nodes: its values are those of both":
         "nr_port_gnd_nested_pass",
-    "HSPICE does not find the definition of a subckt named `t`, and nobody knows why (the deck "
-    "nr_port_gnd_nested_leaf asks the same with another name)": "nr_port_gnd_nested",
     "two nodes of two instances have the same full name, and are one node in HSPICE "
     "(docs/KNOWN_ISSUES.md)": "node_dotted_two_splits_a node_dotted_two_splits_b",
     "HSPICE makes nodes in a MOSFET for its drain and source resistance": "mos_positional_all",
@@ -69,16 +68,15 @@ KNOWN_BY_REASON = {
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
     "Known differences)": "func_nested_global",
     # ---- to correct
-    "`.ic` and `.nodeset` are not in the circuit": "ic_named ic_undefined",
     "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
     "a line of an analysis that does not read is a warning here": """
         ac_none ac_step ac_three dc_list dc_missing_two dc_none dc_poi_fewer dc_poi_more
         dc_resistor_value dc_type_after rn_ac_one rn_dc_param rn_dc_short rn_tran_key rn_tran_one
         temp_none tran_none""",
     "the numbers of an analysis are not checked": """
-        dc_data_unknown dc_three dc_zero_step op_word tran_four_equal tran_four_start
-        tran_pair_back tran_start_large tran_step_large tran_step_zero tran_sweep_no_word
-        tran_uic_first""",
+        ac_points_zero ac_start_zero dc_data_unknown dc_dec_zero dc_lin_zero dc_three
+        dc_zero_step op_word tran_four_equal tran_four_start tran_pair_back tran_start_large
+        tran_step_large tran_step_zero tran_sweep_no_word tran_uic_first""",
     "after the value of an R, C or L line come TC1, TC2 and the scale, then M (R) or IC and M "
     "(C) or IC (L), each a number or an expression": """
         c_digit_word c_five_numbers c_four_numbers c_model_numbers c_tc_expression c_third_number
@@ -106,7 +104,9 @@ KNOWN_BY_REASON = {
     "HSPICE rejects `- - -` in an expression": "minus_minus",
     "the values of an X line that lead back to one another":
         "override_ring ring_chain ring_three_reader",
-    "HSPICE rejects a statistical function in a value of an X line": "override_stat",
+    "a statistical function must be the whole value of a `.param`, with no quotes": """
+        override_stat stat_quoted stat_quoted_sum stat_sum stat_times""",
+    "`x1.gnd` is not the port `gnd` of `x1`": "port_gnd_from_outside",
     "a `'` with no end in a command that HSPICE does not know": "unknown_command_quote",
     "a second `R` after a PWL": "pwl_repeat_two",
 }
@@ -173,13 +173,27 @@ def statistics(listing):
     return counts
 
 
+def node_voltages(listing):
+    """The voltages of the first operating point by the full names of the nodes."""
+    directory = lis2json.parse_directory(listing.splitlines())
+    table = re.search(r"node +=voltage.*?\n(.*?)\n *\*\*\*\*", listing, re.S)
+    found = {}
+    for number, name, value in re.findall(r"(\d+):(\S+) *= *(\S+)", table.group(1) if table else ""):
+        path = directory[int(number)][0] if int(number) != 0 else ""
+        found[f"{path}.{name}" if path else name] = lis2json.parse_value(value)
+    return found
+
+
 def circuit(result, temperature, nominal):
     """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
-    one that only its model card gives}, and the totals."""
+    one that only its model card gives}, the totals, and {node: voltage} of the `.ic` lines."""
     resistors = {}
+    held = {}
     totals = dict.fromkeys(KINDS.values(), 0)
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
         fields = line.split("\t")
+        if fields[0] == "ic":
+            held[fields[1].lower()] = float(fields[2])
         if len(fields) < 6 or fields[0] not in KINDS:
             continue
         totals[KINDS[fields[0]]] += 1
@@ -191,7 +205,7 @@ def circuit(result, temperature, nominal):
     counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
     totals["nodes"] = int(counts.group(1))
     totals["subckt_instances"] = int(counts.group(2)) - 1
-    return resistors, totals
+    return resistors, totals, held
 
 
 def differences(folder):
@@ -208,7 +222,7 @@ def differences(folder):
         return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
     found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
     listing = listing_of(folder)
-    resistors, totals = circuit(result, *temperatures(listing))
+    resistors, totals, held = circuit(result, *temperatures(listing))
     printed = dict(expected["totals"], resistors=None)
     printed.update(statistics(listing))
     skipped = {name.lower() for name in expected["extra"].get("skip_value_check", [])}
@@ -224,6 +238,11 @@ def differences(folder):
     for what, count in printed.items():
         if count is not None and totals[what] != count:
             found.append(f"{what}: HSPICE {count}, here {totals[what]}")
+    if held:
+        voltages = node_voltages(listing)
+        for node, value in held.items():
+            if node in voltages and abs(voltages[node] - value) > 1e-3 * abs(value):
+                found.append(f"node {node}: HSPICE {voltages[node]}, the `.ic` here {value}")
     return found, False
 
 

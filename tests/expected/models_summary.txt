@@ -1096,6 +1096,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_back/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_data/deck.sp
 model	MOSFETs	share
 total	0
@@ -1112,7 +1116,15 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_lin_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_none/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_oct_uneven/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1120,11 +1132,27 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_points_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_start_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_step/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_sweep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_three/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_two_lines/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1156,7 +1184,19 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_back/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_zero/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1164,7 +1204,39 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_a/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_b/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_c/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_d/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_e/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_f/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_lin/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1184,6 +1256,22 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_firstrun/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_five/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_list/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_list_range/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_none/deck.sp
 model	MOSFETs	share
 total	0
@@ -1192,7 +1280,39 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_one_point/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_card/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_chain/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_if/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_if_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_same_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_same_name_global/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1216,11 +1336,24 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_source_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_sweep_data/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_temp/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_temp_if/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_temp_temper/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1233,6 +1366,10 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_two_lines/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1284,6 +1421,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ic_deep_bodies/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ic_global/deck.sp
 model	MOSFETs	share
 total	0
@@ -1293,6 +1434,26 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_named/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_deep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_in_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_in_body_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_no_instance/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_no_node/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1325,6 +1486,14 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_port_path/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_siblings/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_siblings_deep/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1400,6 +1569,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_time_no_tran/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_two_lines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/op_word/deck.sp
 model	MOSFETs	share
 total	0
@@ -1408,6 +1585,11 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_if/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
+total	0
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_none/deck.sp
 model	MOSFETs	share
 total	0
@@ -1416,11 +1598,19 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_same_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/temp_two/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_two_lines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1872,6 +2062,24 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/ground_from_outside/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/if_param_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/if_temper_param/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/if_temper_param_body/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. x1.if
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/include_cycle/b.inc
 model	MOSFETs	share
 <exit code 1>
@@ -2133,6 +2341,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/port_gnd_from_outside/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/probe_noxref/deck.sp
 model	MOSFETs	share
 total	0
@@ -2266,6 +2478,30 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/source_no_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_in_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_quoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_quoted_sum/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_sum/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_times/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/subckt_unused/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

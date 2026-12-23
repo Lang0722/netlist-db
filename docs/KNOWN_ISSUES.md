@@ -58,6 +58,9 @@ What a rule checker or a simulator needs and does not have yet
 - **A line of another letter (J, T, U, W, S, B, O, P) joins no node**, with a
   warning (`Elaborator::other`): the parser does not know which of its words
   are nodes. The words are in `OtherElement::nodes`.
+- **A name with `*` in an `.ic` or a `.nodeset` names no node**: `.ic v(n*)=0.1`
+  gives a warning. In HSPICE it is every node whose name fits (`ic_wildcard`).
+  No line of 65,870 real netlists has one.
 - **The `scale=` of an R, C or L line is not applied to its value**:
   `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside it,
   as a simulator takes it. `resolve_element` answers the effective value, 2e3

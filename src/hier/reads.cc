@@ -196,6 +196,13 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, NameLi
                                : element_reads(line, all);
         if (!known) return false;
     }
+    if (values_) {
+        for (const auto* voltages : {&level.initial_conditions, &level.nodesets}) {
+            for (const Item<NodeVoltage>& voltage : *voltages) {
+                if (!all.add(names(value_ref(*voltage.file, voltage->value)))) return false;
+            }
+        }
+    }
     for (const IfBlock& block : level.blocks) {
         for (const IfBranch& branch : block.branches) {
             const Level& inside = branch.level;

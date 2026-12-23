@@ -27,6 +27,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "spice/count.h"
@@ -195,6 +196,15 @@ struct Call {
     std::string_view name() const { return line->name(); }
 };
 
+// A voltage that an `.ic` or a `.nodeset` line gives a node for the operating point
+struct StartVoltage {
+    const Item<NodeVoltage>* line = nullptr;
+    NodeId node = kGround; // of the cell
+    double value = 0;
+    // `.ic` holds the node at the value; with `.nodeset` the solver only starts there
+    bool is_held = false;
+};
+
 struct Cell {
     const SubcktDef* def = nullptr; // null: the top level of the netlist
     // None where the elaboration starts: the ports of a subckt are own nodes there
@@ -225,6 +235,11 @@ struct Cell {
     // deck does not hold). `model` has the name of the subckt; with a card, it is
     // the model of a Verilog-A module. Their values are computed at this level.
     std::vector<Device> black_boxes;
+
+    // The voltages of the `.ic` and `.nodeset` lines of its body, then those of the lines of
+    // the top level that name its subckt (`subckt=`). A node can have more than one, here and
+    // in the instances: Circuit::start_voltages has the one that counts.
+    std::vector<StartVoltage> start_voltages;
 
     Count copies = 0;       // its instances in the flat circuit
     FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
@@ -317,6 +332,11 @@ struct Circuit {
     FlatNode node(const Instance& instance, NodeId node) const;
     // `X1.X2.n`; `0` for the ground
     std::string node_name(FlatNode node) const;
+
+    // The nodes with a voltage of an `.ic` or a `.nodeset`, by their numbers, each with the one
+    // that HSPICE takes: an `.ic` before a `.nodeset`, then that of the deepest instance, then
+    // the last one (decks `ic_*` of scripts/hspice_kit/analyses)
+    std::vector<std::pair<FlatNode, const StartVoltage*>> start_voltages() const;
 };
 
 // How many problems a Circuit keeps

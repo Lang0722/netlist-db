@@ -374,6 +374,10 @@ hundred cells, so the circuit keeps each different cell once:
   cards as numbers. A card inside a subckt can have other values in each
   instance (a macro model), so each set of values is a card of its own,
   shared by the instances that have the same values;
+- `start_voltages`: the voltages of the `.ic` and `.nodeset` lines, of the
+  nodes of a cell by number. A node can have more than one, in its cell and in
+  the instances. `Circuit::start_voltages` gives for each node of the flat
+  circuit the one that HSPICE takes;
 - **a deck without its PDK stays whole**, as most decks that people share
   are. Each line that the walk reads is in the circuit. An X line whose subckt
   has no definition (`X1 d g s b nch_lvt w=1u`) is a device of `black_boxes`,
@@ -416,8 +420,8 @@ data, ready for that code. Also not done yet:
 - the nodes in a `v(...)` of an expression are names, not numbers;
 - the points of a `PWLFILE=` are not read, and the pattern of a `pat` source
   is only in its line;
-- `.ic`, `.nodeset` and the analysis lines are in the parse tree, not in
-  the circuit, and a node cannot be found by its full name yet;
+- the analysis lines are in the parse tree, not in the circuit, and a node
+  cannot be found by its full name yet;
 - an element of another letter (J, T, W, ...) is kept in `other_devices`
   with a warning: the parser does not know which of its words are nodes;
 - where no two instances are alike, nothing is shared: some 700 bytes for

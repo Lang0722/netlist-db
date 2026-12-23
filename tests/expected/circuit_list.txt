@@ -3052,6 +3052,14 @@ V	v1	1 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_back/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_data/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -3084,10 +3092,26 @@ V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_lin_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_none/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_oct_uneven/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 errors	0
 warnings	0
@@ -3100,6 +3124,22 @@ V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_points_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_start_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_step/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -3108,10 +3148,26 @@ V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/ac_sweep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ac_three/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ac_two_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
 errors	0
 warnings	0
@@ -3167,7 +3223,28 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_back/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_dec_zero/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -3182,7 +3259,63 @@ V	x1.v1	a 0	-	dc=5e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_a/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_b/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_c/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_d/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_e/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_last_f/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_lin/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -3221,6 +3354,34 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_firstrun/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_five/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_list/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_monte_list_range/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_none/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -3235,10 +3396,69 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_one_point/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_card/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	-	m=1e0	 l=1e-5 w=1e-6
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	 rsh=1e2
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_if_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	5e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_same_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	9e3	m=1e0	
+R	x2.r1	a 0	-	5e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_param_same_name_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+R	x2.r1	a 0	-	1e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -3277,6 +3497,13 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/dc_source_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/dc_sweep_data/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -3290,6 +3517,21 @@ R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
 R	r2	b 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 V	v2	b 0	-	dc=2.5e1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_temp_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: if: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/dc_temp_temper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2.5e4	m=1e0	
+R	r2	a 0	-	5e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -3319,6 +3561,13 @@ R	r3	c 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 V	v2	b 0	-	dc=1e0	m=1e0	
 V	v3	c 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/dc_two_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -3374,6 +3623,10 @@ R	x2.r1	a x2.n	-	1e3	m=1e0
 R	x2.r2	x2.n c	-	1e3	m=1e0	
 C	x2.c1	x2.n 0	-	1e-9	m=1e0	
 C	x2.c2	c 0	-	1e-9	m=1e0	
+ic	b	2e-1
+ic	c	2e-1
+ic	x1.n	1e-1
+ic	x2.n	3e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3387,6 +3640,8 @@ C	x1.c1	x1.n 0	-	1e-9	m=1e0
 R	x2.r1	b x2.n	-	1e3	m=1e0	
 R	x2.r2	x2.n 0	-	1e3	m=1e0	
 C	x2.c1	x2.n 0	-	1e-9	m=1e0	
+ic	x1.n	1e-1
+ic	x2.n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3396,6 +3651,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 R	x1.r1	a x1.n	-	1e3	m=1e0	
 R	x1.r2	x1.n 0	-	1e3	m=1e0	
 C	x1.c1	x1.n 0	-	1e-9	m=1e0	
+ic	x1.n	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3405,7 +3661,8 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-errors	0
+error: ic: `.ic v(n)`: the value has `{` or `}`, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/ic_branch/deck.sp
@@ -3414,6 +3671,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3423,8 +3681,9 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+warning: ic: `.ic v(k)`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_dcvolt/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3432,6 +3691,16 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_deep_bodies/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.x9.r1	a x1.x9.n	-	1e3	m=1e0	
+R	x1.x9.r2	x1.x9.n 0	-	1e3	m=1e0	
+ic	x1.x9.n	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3442,6 +3711,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 R	x1.r1	a 0	-	1e3	m=1e0	
 R	x1.r2	vdd 0	-	1e3	m=1e0	
 C	x1.c1	vdd 0	-	1e-9	m=1e0	
+ic	vdd	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3451,8 +3721,10 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
+warning: ic: `.ic v(0)`: the ground has no other voltage
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_named/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3466,8 +3738,58 @@ C	x1.c1	x1.n 0	-	1e-9	m=1e0
 R	x2.r1	a x2.n	-	1e3	m=1e0	
 R	x2.r2	x2.n 0	-	1e3	m=1e0	
 C	x2.c1	x2.n 0	-	1e-9	m=1e0	
+error: `.ic v(n)`: undefined parameter `w`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/ic_named_deep/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r9	a x1.m	-	1e3	m=1e0	
+R	x1.x9.r1	x1.m 0	-	1e3	m=1e0	
+ic	x1.m	2e-1
 errors	0
 warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x2.x1.r1	a x2.x1.n	-	1e3	m=1e0	
+R	x2.x1.r2	x2.x1.n 0	-	1e3	m=1e0	
+R	x3.r1	a x3.n	-	1e3	m=1e0	
+R	x3.r2	x3.n 0	-	1e3	m=1e0	
+warning: x2.ic: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_in_body_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x2.x1.r1	a x2.x1.n	-	1e3	m=1e0	
+R	x2.x1.r2	x2.x1.n 0	-	1e3	m=1e0	
+R	x3.r1	a x3.n	-	1e3	m=1e0	
+R	x3.r2	x3.n 0	-	1e3	m=1e0	
+warning: x2.ic: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_no_instance/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+warning: `.ic v(n)`: the circuit has no instance of the subckt `t`
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_named_no_node/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+warning: x1.ic: `.ic v(zz)`: no line of its level uses the node
+errors	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_named_two/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3477,6 +3799,8 @@ R	x1.r2	x1.n x1.k	-	1e3	m=1e0
 R	x1.r3	x1.k 0	-	1e3	m=1e0	
 C	x1.c1	x1.n 0	-	1e-9	m=1e0	
 C	x1.c2	x1.k 0	-	1e-9	m=1e0	
+ic	x1.n	1e-1
+ic	x1.k	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3486,8 +3810,9 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+warning: `.ic v(n)`: the circuit has no instance of the subckt `nosuch`
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_no_equals/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3495,6 +3820,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3504,6 +3830,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3517,6 +3844,7 @@ C	x1.c1	x1.n 0	-	1e-9	m=1e0
 R	x2.r1	b x2.n	-	1e3	m=1e0	
 R	x2.r2	x2.n 0	-	1e3	m=1e0	
 C	x2.c1	x2.n 0	-	1e-9	m=1e0	
+ic	x1.n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3526,6 +3854,7 @@ V	v1	a 0	-	dc=1e0	m=1e0
 R	x1.x2.r1	a x1.x2.n	-	1e3	m=1e0	
 R	x1.x2.r2	x1.x2.n 0	-	1e3	m=1e0	
 C	x1.x2.c1	x1.x2.n 0	-	1e-9	m=1e0	
+ic	x1.x2.n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3539,6 +3868,8 @@ C	x1.c1	x1.n 0	-	1e-9	m=1e0
 R	x2.r1	b x2.n	-	1e3	m=1e0	
 R	x2.r2	x2.n 0	-	1e3	m=1e0	
 C	x2.c1	x2.n 0	-	1e-9	m=1e0	
+ic	x1.n	1e-1
+ic	x2.n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3548,6 +3879,27 @@ R	r2	b 0	-	1e3	m=1e0
 C	c1	b 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.r1	a b	-	1e3	m=1e0	
+ic	b	1e-1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_siblings/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r9	a b	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	b 0	-	1e3	m=1e0	
+R	x2.r1	b 0	-	1e3	m=1e0	
+ic	b	3e-1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/ic_siblings_deep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r9	a b	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.x3.r1	b 0	-	1e3	m=1e0	
+R	x2.r1	b 0	-	1e3	m=1e0	
+ic	b	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3557,6 +3909,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3566,6 +3919,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3575,6 +3929,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	2e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3593,17 +3948,20 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-errors	0
+error: ic: `.ic v(n)`: undefined parameter `nosuch`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_unknown/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a n	-	1e3	m=1e0	
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	2e-1
+warning: ic: `.ic v(nosuch)`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_wildcard/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3613,8 +3971,9 @@ R	r3	n2 0	-	1e3	m=1e0
 C	c1	n1 0	-	1e-9	m=1e0	
 C	c2	n2 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+warning: ic: `.ic v(n*)`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_word_equals/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3622,6 +3981,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3631,6 +3991,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3646,6 +4007,10 @@ R	x2.r1	x2.a 0	-	1e3	m=1e0
 R	x2.r2	x2.b 0	-	1e3	m=1e0	
 E	x2.e1	x2.a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	x2.e2	x2.b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	x1.a	9e-1
+nodeset	x1.b	-9e-1
+nodeset	x2.a	-9e-1
+nodeset	x2.b	9e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3663,6 +4028,10 @@ R	x2.r2	x2.b 0	-	1e3	m=1e0
 R	x2.r3	x2.a t2	-	1e3	m=1e0	
 E	x2.e1	x2.a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	x2.e2	x2.b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	x1.a	-9e-1
+nodeset	x1.b	9e-1
+nodeset	x2.a	-9e-1
+nodeset	x2.b	9e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3672,6 +4041,7 @@ R	r1	a n	-	1e3	m=1e0
 R	r2	n 0	-	1e3	m=1e0	
 C	c1	n 0	-	1e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+ic	n	1e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3681,6 +4051,8 @@ R	r1	a 0	-	1e3	m=1e0
 R	r2	b 0	-	1e3	m=1e0	
 E	e1	a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	e2	b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	a	9e-1
+nodeset	b	-9e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3690,6 +4062,8 @@ R	r1	a 0	-	1e3	m=1e0
 R	r2	b 0	-	1e3	m=1e0	
 E	e1	a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	e2	b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	a	-9e-1
+nodeset	b	9e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3699,8 +4073,11 @@ R	r1	a 0	-	1e3	m=1e0
 R	r2	b 0	-	1e3	m=1e0	
 E	e1	a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	e2	b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	a	9e-1
+nodeset	b	-9e-1
+warning: nodeset: `.nodeset v(nosuch)`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/nodeset_words/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -3708,6 +4085,8 @@ R	r1	a 0	-	1e3	m=1e0
 R	r2	b 0	-	1e3	m=1e0	
 E	e1	a 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(b))}
 E	e2	b 0	-	behavioral	m=1e0	 vol={(-1)*tanh(5*v(a))}
+nodeset	a	-9e-1
+nodeset	b	9e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3727,6 +4106,20 @@ V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_time_no_tran/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_two_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/op_word/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -3741,6 +4134,13 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/temp_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: if: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_none/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -3749,6 +4149,13 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/temp_same_twice/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -3770,6 +4177,13 @@ R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
 R	r2	b 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 V	v2	b 0	-	dc=7.5e1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -3938,6 +4352,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 C	c1	b 0	-	1e-12	m=1e0	
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+ic	b	5e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -3946,6 +4361,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 C	c1	b 0	-	1e-12	m=1e0	
 V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+ic	b	5e-1
 errors	0
 warnings	0
 <exit code 0>
@@ -4685,6 +5101,37 @@ R	x1.r1	0 vdd	-	1e3	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/ground_from_outside/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	a x1.0	-	1e3	m=1e0	
+R	r3	a x1.gnd	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/if_param_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	5e3	m=1e0	
+R	x2.r1	a 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/if_temper_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: if: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/if_temper_param_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: x1.if: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/include_cycle/b.inc
 kind	path	nodes	model	values	m	parameters
 errors	0
@@ -5122,8 +5569,9 @@ R	r1	k a[1]	-	1e3	m=1e0
 R	r2	a[1] 0	-	1e3	m=1e0	
 C	c1	a[1] 0	-	1e-9	m=1e0	
 V	v1	k 0	-	dc=1e0	m=1e0	
+warning: ic: `.ic v(a\[1\])`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_paren/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -5254,6 +5702,16 @@ R	r2	a 0	-	1e3	m=1e0
 R	r3	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.r1	a 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/port_gnd_from_outside/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	m 0	-	1e3	m=1e0	
+R	r3	m 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=3e0	m=1e0	
+V	v2	m 0	-	dc=1e0	m=1e0	
+R	x1.r1	a m	-	1e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -5542,6 +6000,49 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_quoted_sum/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_sum/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/subckt_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -7907,6 +8408,13 @@ M	MM55_0	clkbb clkb VSS VSS	nch_mac#0	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e
 M	MM47_0	net212 D VSS VSS	nch_mac#0	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
 model	nch_mac#0	-	
 model	pch_mac#1	-	
+ic	ml_ax	0e0
+ic	clkbb	8e-1
+ic	sl_bx	0e0
+ic	sl_a	8e-1
+ic	ml_b	8e-1
+ic	clkb	0e0
+ic	Q	8e-1
 error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
 errors	2
@@ -8034,8 +8542,10 @@ V	VC	C 0	-	dc=7e-1	m=1e0
 V	VGND	0 0	-	dc=0e0	m=1e0	
 V	VVDD	VDD 0	-	dc=7e-1	m=1e0	
 V	VVSS	VSS 0	-	dc=0e0	m=1e0	
+ic	Y	7e-1
+warning: ic: `.ic v(net61)`: no line of its level uses the node
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === tests/decks/units.sp
 kind	path	nodes	model	values	m	parameters

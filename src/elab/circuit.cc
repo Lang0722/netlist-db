@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <tuple>
 
 #include "models/bin_rules.h"
 #include "text/chars.h"
@@ -135,6 +136,48 @@ std::string Circuit::node_name(FlatNode node) const {
         cell = &cells[call.cell];
     }
     return name.append(cell->nodes[node]);
+}
+
+std::vector<std::pair<FlatNode, const StartVoltage*>> Circuit::start_voltages() const {
+    // The cells that have one, or an instance with one: most circuits have few
+    std::vector<bool> has_one(cells.size());
+    for (std::size_t id = 0; id < cells.size(); ++id) {
+        const std::vector<Call>& calls = cells[id].calls;
+        has_one[id] = !cells[id].start_voltages.empty() ||
+                      std::any_of(calls.begin(), calls.end(),
+                                  [&](const Call& call) { return has_one[call.cell]; });
+    }
+    struct Given {
+        FlatNode node;
+        std::size_t depth; // of the instance
+        const StartVoltage* voltage;
+    };
+    std::vector<Given> all;
+    const std::function<void(const Instance&, std::size_t)> visit = [&](const Instance& at,
+                                                                        std::size_t depth) {
+        for (const StartVoltage& given : at.cell->start_voltages) {
+            all.push_back(Given{node(at, given.node), depth, &given});
+        }
+        for (const Call& call : at.cell->calls) {
+            if (has_one[call.cell]) visit(child(at, call), depth + 1);
+        }
+    };
+    visit(root(), 0);
+
+    const auto key = [](const Given& given) {
+        return std::make_tuple(given.node, given.voltage->is_held, given.depth);
+    };
+    std::stable_sort(all.begin(), all.end(),
+                     [&](const Given& a, const Given& b) { return key(a) < key(b); });
+    std::vector<std::pair<FlatNode, const StartVoltage*>> voltages;
+    for (const Given& given : all) {
+        if (voltages.empty() || voltages.back().first != given.node) {
+            voltages.emplace_back(given.node, given.voltage);
+        } else {
+            voltages.back().second = given.voltage;
+        }
+    }
+    return voltages;
 }
 
 } // namespace spice

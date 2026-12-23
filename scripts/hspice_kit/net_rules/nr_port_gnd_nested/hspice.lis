@@ -7,13 +7,59 @@
   this software is strictly prohibited.
   Input File: deck.sp                                                           
   Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
-  Start time: Tue Dec 22 21:56:04 2026
+  Start time: Wed Dec 23 14:22:30 2026
   **warning** (deck.sp:6) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
-  **error** (deck.sp:8) Definition of model/subckt "t" is not found for the element "x1.x2". Please specify a defined model/subckt name.
-  **error** (deck.sp:9) Definition of model/subckt "t" is not found for the element "x1.x3". Please specify a defined model/subckt name.
-
-          ***** job aborted
 1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * nr_port_gnd_nested: an instance inside an instance whose port is named gnd
+
+ ****** circuit name directory
+ circuit number to circuit name directory
+   number circuitname                     definition         multiplier
+        0 main circuit
+        1 x1.                             s                  1.00 
+        2 x1.x2.                          t                  1.00 
+        3 x1.x3.                          t                  1.00 
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+ ******  
+ * nr_port_gnd_nested: an instance inside an instance whose port is named gnd
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is     0.     
+    node    =voltage      node    =voltage
+
+ +0:p       =   3.0000  0:q       =   1.0000 
+
+
+ **** voltage sources
+
+ subckt                        
+ element  0:v1       0:v2      
+  volts      3.0000     1.0000 
+  current   -3.1250m    1.6250m
+  power      9.3750m   -1.6250m
+
+     total voltage source power dissipation=    7.7500m       watts
+
+
+
+ **** resistors
+
+ subckt   x1         x1.x2      x1.x2      x1.x3      x1.x3     
+ element  1:r1       2:r3       2:r4       3:r3       3:r4      
+  r value    1.0000k    4.0000k    8.0000k    4.0000k    8.0000k
+  v drop     2.0000     3.0000     3.0000     1.0000     1.0000 
+  current    2.0000m  750.0000u  375.0000u  250.0000u  125.0000u
+  power      4.0000m    2.2500m    1.1250m  250.0000u  125.0000u
+
+
+          ***** job concluded
  ******  
  * nr_port_gnd_nested: an instance inside an instance whose port is named gnd
 
@@ -27,8 +73,8 @@
 
 
   ******  Circuit Statistics  ******
-  # nodes       =       0 # elements   =       5
-  # resistors   =       3 # capacitors =       0 # inductors   =       0
+  # nodes       =       3 # elements   =       7
+  # resistors   =       5 # capacitors =       0 # inductors   =       0
   # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
   # cccs        =       0 # ccvs       =       0 # volt_srcs   =       2
   # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
@@ -41,18 +87,18 @@
   ******  Runtime Statistics (seconds)  ******
 
   analysis           time    # points   tot. iter  conv.iter
-  op point           0.00           1           0
-  readin             0.01
+  op point           0.01           1           1
+  readin             0.02
   errchk             0.00
   setup              0.00
   output             0.00
 
 
-           peak memory used         82.61 megabytes
-           total cpu time            0.01 seconds
-           total elapsed time        1.47 seconds
-           job started at     21:56:04 12/22/2026
-           job ended   at     21:56:06 12/22/2026
-           job total runtime         1.47 seconds
+           peak memory used         83.35 megabytes
+           total cpu time            0.03 seconds
+           total elapsed time        1.51 seconds
+           job started at     14:22:30 12/23/2026
+           job ended   at     14:22:31 12/23/2026
+           job total runtime         1.51 seconds
 
 

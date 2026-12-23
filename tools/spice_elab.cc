@@ -6,7 +6,8 @@
 //
 //   --list         every device instead, instance by instance: kind, path,
 //                  nodes, model, values, parameters (`name=number`, or
-//                  `name={expression}` for one that only a simulation knows)
+//                  `name={expression}` for one that only a simulation knows);
+//                  then the models, and the voltages of `.ic` and `.nodeset`
 //   --nodes        every node instead: its number and full name
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
@@ -153,6 +154,10 @@ void list_devices(const Circuit& circuit) {
             model.card == nullptr ? "-" : model.card->text((*model.card)->type_text);
         print("model\t" + model_name(circuit, static_cast<spice::ModelId>(k)) + "\t" +
               std::string(type) + "\t" + params_text(model.params) + "\n");
+    }
+    for (const auto& [node, given] : circuit.start_voltages()) {
+        print(std::string(given->is_held ? "ic" : "nodeset") + "\t" + circuit.node_name(node) +
+              "\t" + number(given->value) + "\n");
     }
 }
 
