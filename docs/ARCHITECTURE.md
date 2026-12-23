@@ -40,8 +40,7 @@ engine through its C header `include/spice/query.h`.
         src/hier: the walks down the hierarchy, the paths
             │                             │
   src/elab: the circuit,       src/dspf: the parasitics
-  the lists and counts                    │
-  of the MOSFETs, the facts               │
+  and the facts read from it              │
             └──────────────┬──────────────┘
                            │
            src/query: the answers about a deck
@@ -55,10 +54,10 @@ engine through its C header `include/spice/query.h`.
 
 One parser reads a deck, and every stage below it uses the tree:
 
-- **The circuit and the models** (`src/elab/`). A walk goes down the
-  hierarchy and gives a reader each instance. The readers make the circuit,
-  the model of each MOSFET, and the count of the MOSFETs by model. "The engine"
-  below has a paragraph for each stage.
+- **The circuit** (`src/elab/`). A walk goes down the hierarchy and gives the
+  elaborator each different instance. The elaborator makes the circuit: the
+  devices with their nodes, their values and their models. "The engine" below
+  has a paragraph for each stage.
 - **The query layer** (`src/query/`). A session holds the deck, the
   `Netlist`, its DSPF files and the root, and makes the circuit on first use.
   The counts of the hierarchy (`facts`) and what HSPICE rejects in it
@@ -287,11 +286,12 @@ knows how an X line makes an instance: which definition it calls (the
 nearest one), the parameters of the instance, its active `.if` branches,
 and the X lines that cannot be followed (no definition, a wrong number of
 nodes, a subckt inside itself, more than 256 levels). It does not know
-what the lines are for. A reader derives from it and gets four calls:
-`enter` a level, an `element` line, `leave` the level, a `problem`. The
-list of MOSFET models reads every instance this way. The other readers
-derive from the cell walk below, which overrides one step, `follow`: how
-an instance is read. So the hierarchy is expanded by one piece of code.
+what the lines are for. A reader derives from it and is told each level
+(`enter`, `leave`), each line (`element`, `subckt_line`), and what the walk
+cannot follow (`not_followed`, `failed_condition`). The cell walk below derives
+from it and overrides one step, `follow`: how an instance is read. So the
+hierarchy is expanded by one piece of code. Read alone, this walk visits every
+instance: the tests check the circuit and the facts with it.
 
 **The creation order** (`src/hier/order.h`). HSPICE creates the instances
 breadth-first, and the `.param` function that a call in a text takes can
