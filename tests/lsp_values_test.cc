@@ -46,10 +46,6 @@ std::string open_values(const Folder& folder, Batch& s) {
     return uri;
 }
 
-bool starts_with(const std::string& text, const std::string& start) {
-    return text.rfind(start, 0) == 0;
-}
-
 // The number of `text` as a whole; none for another text
 std::optional<double> number_of(const std::string& text) {
     if (text.empty()) return std::nullopt;
@@ -222,7 +218,7 @@ TEST(LspValues, HintsCanBeOffAndARequestCanBeCancelled) {
     auto hover = s.at("textDocument/hover", uri, 1, 18);
     s.notify("$/cancelRequest", R"({"id": )" + std::to_string(hover) + "}");
     Answers a = s.run();
-    EXPECT_EQ(a.result(init)["capabilities"]["inlayHintProvider"], json("false"));
+    EXPECT_EQ(a.result(init)["capabilities"]["inlayHintProvider"], json_of("false"));
     // the request was answered once: cancelled, or with its values when the
     // evaluation was there first
     std::vector<const Value*> answers;
@@ -230,7 +226,7 @@ TEST(LspValues, HintsCanBeOffAndARequestCanBeCancelled) {
         if (message["id"].natural() == hover) answers.push_back(&message);
     }
     ASSERT_EQ(answers.size(), 1u);
-    bool cancelled = (*answers[0])["error"]["code"] == json("-32800");
+    bool cancelled = (*answers[0])["error"]["code"] == json_of("-32800");
     EXPECT_TRUE(cancelled ||
                 (*answers[0])["result"]["contents"].kind() == Value::Kind::Object)
         << text_of(*answers[0]);
@@ -249,15 +245,13 @@ TEST(LspValues, TheValuesAreThoseOfHspice) {
     };
     Batch s;
     std::vector<Asked> asked;
-    for (const std::filesystem::path& folder : golden_cases()) {
-        std::string deck = spice::lsp::canonical((folder / "deck.sp").string());
-        std::filesystem::path listed = folder / "expected.json";
-        if (!std::filesystem::is_regular_file(deck) || !std::filesystem::is_regular_file(listed)) {
-            continue;
-        }
-        std::string text = read_bytes(deck);
+    for (const std::string& golden : golden_cases()) {
+        std::string deck = spice::lsp::canonical(golden_deck(golden));
+        std::string listed = repo("golden/cases/" + golden + "/expected.json");
+        if (!std::filesystem::is_regular_file(listed)) continue;
+        std::string text = read_file(deck);
         if (!is_utf8(text)) continue;
-        Value expected = json(read_bytes(listed));
+        Value expected = json_of(read_file(listed));
         if (expected["resistors"].kind() != Value::Kind::Array) continue;
         std::string uri = spice::lsp::uri_of(deck);
         s.open(uri, text);
@@ -281,7 +275,7 @@ TEST(LspValues, TheValuesAreThoseOfHspice) {
             }
             if (found.size() == 1) {
                 auto id = s.at("textDocument/hover", uri, found[0], 0);
-                asked.push_back({id, folder.filename().string(), *path, *value});
+                asked.push_back({id, golden, *path, *value});
             }
         }
     }
@@ -409,8 +403,8 @@ TEST(LspValues, TheNodesOfAnXLineShowTheirPorts) {
         EXPECT_EQ(pins_of(a.result(hints)),
                   (Hints{{6, 3, "a:"}, {6, 7, "b:"}, {7, 2, "y:"}, {7, 10, "vss:"}}));
         const Value& first = a.result(hints)[0];
-        EXPECT_EQ(first["kind"], json("2"));
-        EXPECT_EQ(first["paddingRight"], json("true"));
+        EXPECT_EQ(first["kind"], json_of("2"));
+        EXPECT_EQ(first["paddingRight"], json_of("true"));
     }
     // the editor can turn them off
     Batch s;

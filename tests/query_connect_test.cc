@@ -524,7 +524,7 @@ TEST(Connect, ThePinsOfAnElementNameTheJoinedNet) {
               "`net` is the node as written; `joined_net` is the node that HSPICE keeps, and "
               "`net_info` gives one net for either name");
     const Json written = json(e);
-    EXPECT_EQ(written["pins"][0]["joined_net"].string(), "a");
+    EXPECT_EQ(string_of(written["pins"][0]["joined_net"]), "a");
     EXPECT_FALSE(written["pins"][1].has("joined_net"));
     // the kept node itself is not moved
     const ElementInfo r1 = net.element_info("r1").get();

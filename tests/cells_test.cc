@@ -2,7 +2,6 @@
 #include <gtest/gtest.h>
 
 #include <map>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -11,25 +10,12 @@
 #include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
+using namespace test_kit;
 
 namespace {
-
-struct Built {
-    Deck deck;
-    Netlist netlist;
-};
-
-// The netlist `text` (a title line is added)
-std::unique_ptr<Built> build(const std::string& text) {
-    TempFolder folder;
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    built->netlist = build_netlist(built->deck);
-    return built;
-}
 
 // Keeps each cell as text: the values of its R lines, and the `vth0` of the
 // card of its M lines, each computed where HSPICE computes it.

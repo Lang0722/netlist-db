@@ -96,8 +96,7 @@ void add_prefixes(string_view name, string_view divider, NameSet& out) {
     if (!name.empty()) add(name.substr(first_char(name).len));
 }
 
-bool read_included(const string& path, DecodedText& text, IncludedRead& read, string& error,
-                   std::size_t limit) {
+bool read_included(const string& path, DecodedText& text, IncludedRead& read, string& error) {
     Source& source = read.source;
     source.path = path;
     if (!Stamp::of(path, source.stamp, error)) return false;
@@ -106,7 +105,7 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     Lines lines;
     if (!lines.open(path, LineStart{}, Ahead::Thread, error)) return false;
     ParserText parser_text{text, read.lines, heads.notes};
-    Scanner scanner(lines, heads.facts, true, &parser_text, limit);
+    Scanner scanner(lines, heads.facts, true, &parser_text);
     BlockReader blocks(heads, read);
     read.blocks.reserve(heads.names.size());
     while (const BlockBuf* block = scanner.next()) blocks.add(*block);

@@ -92,9 +92,9 @@ std::uint64_t count_of(const std::map<string, std::uint64_t>& map, const string&
 TEST(HierCounts, GoldenHierCounts) {
     Net net = load(repo("golden/cases/hier_counts/deck.sp"));
     const Json want = expected("hier_counts");
-    ASSERT_EQ(want["extra"]["marker_counts"].type(), Json::Type::Object);
-    for (const auto& [def, n] : want["extra"]["marker_counts"].object()) {
-        EXPECT_EQ(copies(net, def), n.u64()) << "copies of " << def;
+    ASSERT_EQ(want["extra"]["marker_counts"].kind(), Json::Kind::Object);
+    for (const auto& [def, n] : want["extra"]["marker_counts"].members()) {
+        EXPECT_EQ(copies(net, def), n.natural()) << "copies of " << def;
     }
     EXPECT_EQ(copies(net, "unused"), 0u);
     EXPECT_EQ(row(net, "unused").x_lines, 0u);
@@ -103,12 +103,12 @@ TEST(HierCounts, GoldenHierCounts) {
     EXPECT_EQ(row(net, "mid").x_lines, 3u);
     EXPECT_EQ(row(net, "blk").x_lines, 2u);
     const Json& totals = want["totals"];
-    EXPECT_EQ(expanded(net, "resistor"), totals["resistors"].u64());
-    EXPECT_EQ(expanded(net, "capacitor"), totals["capacitors"].u64());
-    EXPECT_EQ(expanded(net, "mosfet"), totals["mosfets"].u64());
+    EXPECT_EQ(expanded(net, "resistor"), totals["resistors"].natural());
+    EXPECT_EQ(expanded(net, "capacitor"), totals["capacitors"].natural());
+    EXPECT_EQ(expanded(net, "mosfet"), totals["mosfets"].natural());
     EXPECT_EQ(expanded(net, "vsource"), 1u);
     const Summary s = net.summary();
-    EXPECT_EQ(expanded_instances(s), totals["subckt_instances"].u64());
+    EXPECT_EQ(expanded_instances(s), totals["subckt_instances"].natural());
     EXPECT_EQ(s.expanded_note, "");
     // `m=2` is reported, never multiplied into the copies
     const ElementInfo xm2 = info(net, "x1.xm2");
@@ -166,12 +166,12 @@ TEST(HierCounts, GoldenTotalsAllCases) {
         const Json& totals = want["totals"];
         for (const auto& [key, kind] : std::vector<std::pair<string, string>>{
                  {"resistors", "resistor"}, {"capacitors", "capacitor"}, {"mosfets", "mosfet"}}) {
-            const std::optional<std::uint64_t> n = totals[key].u64();
+            const std::optional<std::uint64_t> n = totals[key].natural();
             if (!n) continue;
             // `dspf_backannot`: the totals are those of the pre-layout deck
             EXPECT_EQ(count_of(got, kind), *n) << name << ": " << kind;
         }
-        if (const std::optional<std::uint64_t> n = totals["subckt_instances"].u64()) {
+        if (const std::optional<std::uint64_t> n = totals["subckt_instances"].natural()) {
             EXPECT_EQ(expanded_instances(s), *n) << name << ": instances";
         }
         if (const std::optional<Counts> counts = listing_counts(name)) {
@@ -198,7 +198,7 @@ TEST(HierCounts, GoldenHierEmptyKinds) {
     EXPECT_EQ(copies(net, "empty"), 2u);
     EXPECT_EQ(copies(net, "kinds"), 2u);
     const Json want = expected("hier_empty_kinds");
-    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].u64());
+    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].natural());
     EXPECT_EQ(net.summary().expanded_note, "");
 }
 

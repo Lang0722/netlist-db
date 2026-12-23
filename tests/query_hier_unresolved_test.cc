@@ -31,7 +31,7 @@ TEST(HierUnresolved, GoldenHierTopNestedOnly) {
     // HSPICE rejects the deck
     Net net = load(repo("golden/cases/hier_top_nested_only/deck.sp"));
     EXPECT_TRUE(
-        contains(expected("hier_top_nested_only")["extra"]["rejected"].string().value_or(""),
+        contains(string_of(expected("hier_top_nested_only")["extra"]["rejected"]),
                  "is not found for the element \"x2\""));
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
@@ -50,7 +50,7 @@ TEST(HierUnresolved, GoldenHierUnresInSubckt) {
     // rejects the deck
     Net net = load(repo("golden/cases/hier_unres_in_subckt/deck.sp"));
     EXPECT_TRUE(
-        contains(expected("hier_unres_in_subckt")["extra"]["rejected"].string().value_or(""),
+        contains(string_of(expected("hier_unres_in_subckt")["extra"]["rejected"]),
                  "for the element \"x2.xn\""));
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
@@ -174,7 +174,7 @@ TEST(HierUnresolved, GoldenHierModelCallee) {
     // line: HSPICE rejects the deck ("Definition of model/subckt "rmod" is
     // not found for the element "x1"")
     const string rejected =
-        expected("hier_model_callee")["extra"]["rejected"].string().value_or("");
+        string_of(expected("hier_model_callee")["extra"]["rejected"]);
     EXPECT_TRUE(contains(rejected, "(deck.sp:4)")) << rejected;
     Net net = load(repo("golden/cases/hier_model_callee/deck.sp"));
     const std::vector<DiagnosticRow> u = with_code(net, "unresolved_subckt");

@@ -97,7 +97,7 @@ TEST(HierCycles, GoldenHierReentry) {
     // which no line calls), and the same with `a` and `s`
     for (const auto& [name, def] : std::vector<std::pair<string, string>>{
              {"hier_reentry", "aa"}, {"hier_reentry_unscoped", "a"}}) {
-        const string rejected = expected(name)["extra"]["rejected"].string().value_or("");
+        const string rejected = string_of(expected(name)["extra"]["rejected"]);
         EXPECT_TRUE(contains(rejected, "defined recursively")) << rejected;
         Net net = load(repo("golden/cases/" + name + "/deck.sp"));
         const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
@@ -200,8 +200,8 @@ TEST(HierCycles, GoldenHierUnusedNested) {
     EXPECT_EQ(unres[0].loc.line, 4u);
     EXPECT_EQ(copies(net, "outer>helper"), 0u);
     Json want = expected("hier_unused_nested_unres");
-    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].u64());
-    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].u64());
+    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].natural());
+    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].natural());
 
     net = load(repo("golden/cases/hier_unused_nested_cycle/deck.sp"));
     EXPECT_EQ(net.summary().errors, 0u) << shown(all_diags(net));
@@ -213,6 +213,6 @@ TEST(HierCycles, GoldenHierUnusedNested) {
         << cycles[0].message;
     EXPECT_EQ(copies(net, "outer>loop"), 0u);
     want = expected("hier_unused_nested_cycle");
-    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].u64());
+    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].natural());
     EXPECT_EQ(net.summary().expanded_note, "");
 }

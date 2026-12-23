@@ -40,8 +40,8 @@ std::optional<double> r_value(const ElementInfo& e) {
 
 // The expected resistor with the path `path` of `want`; null when none
 const Json* resistor_at(const Json& want, const string& path) {
-    for (const Json* r : want["resistors"].array()) {
-        if ((*r)["path"].string() == path) return r;
+    for (const Json& r : want["resistors"].elements()) {
+        if (string_of(r["path"]) == path) return &r;
     }
     return nullptr;
 }
@@ -156,14 +156,14 @@ TEST(HierPaths, GoldenHierDottedNames) {
     // `x0.xm` (cell3) has no `n`
     Net net = load(deck_of("hier_dotted_names"));
     const Json want = expected("hier_dotted_names");
-    const std::vector<const Json*> resistors = want["resistors"].array();
+    const std::vector<Json>& resistors = want["resistors"].elements();
     EXPECT_EQ(resistors.size(), 10u);
-    for (const Json* r : resistors) {
-        const string path = (*r)["path"].string().value_or("");
+    for (const Json& r : resistors) {
+        const string path = string_of(r["path"]);
         const ElementInfo e = info(net, path);
         EXPECT_EQ(e.kind, "resistor") << path;
         EXPECT_EQ(e.path, path);
-        EXPECT_EQ(r_value(e), (*r)["value"].number()) << path;
+        EXPECT_EQ(r_value(e), r["value"].number()) << path;
     }
     EXPECT_EQ(info(net, "x0.xm.n.rc").def, "cell3");
     const ElementInfo xmn = info(net, "X0.XM.N");
@@ -202,20 +202,19 @@ TEST(HierPaths, GoldenHierDottedCollision) {
          }) {
         Net net = load(deck_of(name));
         const Json want = expected(name);
-        for (const Json* r : want["resistors"].array()) {
-            const string path = (*r)["path"].string().value_or("");
+        for (const Json& r : want["resistors"].elements()) {
+            const string path = string_of(r["path"]);
             const ElementInfo e = info(net, path);
             EXPECT_EQ(e.path, path) << name;
             EXPECT_EQ(e.kind, "resistor") << name << ": " << path;
-            EXPECT_EQ(r_value(e), (*r)["value"].number()) << name << ": " << path;
+            EXPECT_EQ(r_value(e), r["value"].number()) << name << ": " << path;
         }
         // the resistor of the later instance (circuit `.`) has no path: its
         // path names the resistor of the first instance
-        const std::vector<const Json*> unnamed = want["extra"]["unnamed_circuit_resistors"].array();
+        const std::vector<Json>& unnamed = want["extra"]["unnamed_circuit_resistors"].elements();
         ASSERT_EQ(unnamed.size(), 1u) << name;
-        const ElementInfo e =
-            info(net, shared + "." + (*unnamed[0])["element"].string().value_or(""));
-        EXPECT_NE(r_value(e), (*unnamed[0])["value"].number()) << name;
+        const ElementInfo e = info(net, shared + "." + string_of(unnamed[0]["element"]));
+        EXPECT_NE(r_value(e), unnamed[0]["value"].number()) << name;
         EXPECT_TRUE(any_holds(e.caveats, "2 instances have the full name"))
             << name << ": " << joined(e.caveats);
         // the instance path names the first instance
@@ -225,7 +224,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
         EXPECT_TRUE(problems(net).empty()) << name << ": " << shown(problems(net));
         const std::optional<std::uint64_t> instances = expanded_instances(net.summary());
         ASSERT_TRUE(instances) << name;
-        EXPECT_EQ(instances, want["totals"]["subckt_instances"].u64()) << name;
+        EXPECT_EQ(instances, want["totals"]["subckt_instances"].natural()) << name;
     }
     Net net = load(deck_of("hier_dotted_collision_deep"));
     EXPECT_EQ(info(net, "x0.xa.xb.xc.rl").def, "leafb");
@@ -284,14 +283,14 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
     for (const string name : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
         EXPECT_EQ(printed_value(name, "x0.ra.rb"), "333.3333m") << name;
         const Json want = expected(name);
-        const std::vector<const Json*> shared = want["extra"]["shared_path_resistors"].array();
+        const std::vector<Json>& shared = want["extra"]["shared_path_resistors"].elements();
         EXPECT_EQ(shared.size(), 2u) << name;
         const Json* rb = nullptr;
-        for (const Json* r : shared) {
-            if ((*r)["element"].string() == "rb") rb = r;
+        for (const Json& r : shared) {
+            if (string_of(r["element"]) == "rb") rb = &r;
         }
         ASSERT_NE(rb, nullptr) << name;
-        EXPECT_EQ((*rb)["definition"].string(), "cell") << name;
+        EXPECT_EQ(string_of((*rb)["definition"]), "cell") << name;
         Net net = load(deck_of(name));
         EXPECT_TRUE(problems(net).empty()) << name << ": " << shown(problems(net));
         const ElementInfo e = info(net, "x0.ra.rb");
@@ -345,9 +344,9 @@ TEST(HierPaths, GoldenHierDottedCollisionShift) {
     EXPECT_EQ(printed_value(name, "x0.xa.xb.xk.rp"), "115.7895m");
     EXPECT_EQ(printed_value(name, "x0.xa.xb.rc"), "250.0000m");
     const Json want = expected(name);
-    const std::vector<const Json*> collided = want["extra"]["collided_circuits"].array();
+    const std::vector<Json>& collided = want["extra"]["collided_circuits"].elements();
     ASSERT_EQ(collided.size(), 1u);
-    EXPECT_EQ(collided[0]->u64(), 5u);
+    EXPECT_EQ(collided[0].natural(), 5u);
     Net net = load(deck_of(name));
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
     for (const auto& [path, def, value] : std::vector<std::tuple<string, string, double>>{

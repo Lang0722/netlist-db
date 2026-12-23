@@ -22,7 +22,7 @@ using spice::lsp::write_message;
 
 namespace {
 
-Value json(std::string_view text) {
+Value json_of(std::string_view text) {
     Value value;
     EXPECT_TRUE(parse_json(text, value)) << text;
     return value;
@@ -43,9 +43,9 @@ TEST(LspWire, AMessageIsReadAsItWasWritten) {
     std::istringstream input(bytes.str());
     Value message;
     ASSERT_EQ(read_message(input, message), Read::Message);
-    EXPECT_EQ(message, json(body));
+    EXPECT_EQ(message, json_of(body));
     ASSERT_EQ(read_message(input, message), Read::Message);
-    EXPECT_EQ(message, json(body));
+    EXPECT_EQ(message, json_of(body));
     EXPECT_EQ(read_message(input, message), Read::End);
 }
 
@@ -57,16 +57,16 @@ TEST(LspWire, ABodyThatIsNotJsonIsPassedOver) {
     std::string good = R"({"jsonrpc": "2.0", "method": "x"})";
     write_message(bytes, good);
     std::istringstream input(bytes.str());
-    Value message = json(R"("not yet read")");
+    Value message = json_of(R"("not yet read")");
     ASSERT_EQ(read_message(input, message), Read::Message);
     EXPECT_TRUE(message.is_null());
     ASSERT_EQ(read_message(input, message), Read::Message);
-    EXPECT_EQ(message, json(good));
+    EXPECT_EQ(message, json_of(good));
 }
 
 TEST(LspWire, AResponseIsWrittenAsJson) {
     spice::query::JsonWriter out;
-    spice::lsp::begin_response(out, json("7"));
+    spice::lsp::begin_response(out, json_of("7"));
     out.begin_array();
     out.begin_object();
     out.key("a");
@@ -74,9 +74,9 @@ TEST(LspWire, AResponseIsWrittenAsJson) {
     out.end_object();
     out.end_array();
     out.end_object();
-    EXPECT_EQ(json(out.take()), json(R"({"jsonrpc": "2.0", "id": 7, "result": [{"a": 1}]})"));
-    EXPECT_EQ(json(spice::lsp::error_response(json(R"("q")"), -32601, "no such method")),
-              json(R"({"jsonrpc": "2.0", "id": "q",
+    EXPECT_EQ(json_of(out.take()), json_of(R"({"jsonrpc": "2.0", "id": 7, "result": [{"a": 1}]})"));
+    EXPECT_EQ(json_of(spice::lsp::error_response(json_of(R"("q")"), -32601, "no such method")),
+              json_of(R"({"jsonrpc": "2.0", "id": "q",
                        "error": {"code": -32601, "message": "no such method"}})"));
 }
 
@@ -96,7 +96,7 @@ TEST(LspWire, TheHeaderNameIsOfAnyCase) {
     std::istringstream input("content-length: 2\r\nContent-Type: x\r\n\r\n{}");
     Value message;
     ASSERT_EQ(read_message(input, message), Read::Message);
-    EXPECT_EQ(message, json("{}"));
+    EXPECT_EQ(message, json_of("{}"));
 }
 
 TEST(LspWire, TheJsonReaderIsStrict) {
@@ -131,7 +131,7 @@ TEST(LspWire, EveryCharacterOfALongStringIsRead) {
         for (const auto& [written, read] :
              {std::pair<std::string, std::string>{"\\n", "\n"}, {"\\\"", "\""},
               {"é", "é"}, {"\x7f", "\x7f"}, {" ", " "}}) {
-            Value value = json("\"" + before + written + after + "\"");
+            Value value = json_of("\"" + before + written + after + "\"");
             ASSERT_NE(value.string(), nullptr) << at << " " << written;
             EXPECT_EQ(*value.string(), before + read + after) << at << " " << written;
         }
@@ -139,7 +139,7 @@ TEST(LspWire, EveryCharacterOfALongStringIsRead) {
 }
 
 TEST(LspWire, AJsonValueIsReadAndWrittenBack) {
-    Value value = json(R"({"a": [1, 2.5, -3], "b": "é\n\"", "c": null, "d": false})");
+    Value value = json_of(R"({"a": [1, 2.5, -3], "b": "é\n\"", "c": null, "d": false})");
     EXPECT_EQ(value["a"][1].number(), 2.5);
     EXPECT_EQ(value["a"][0].natural(), 1u);
     EXPECT_FALSE(value["a"][2].natural().has_value());
@@ -149,14 +149,14 @@ TEST(LspWire, AJsonValueIsReadAndWrittenBack) {
     EXPECT_FALSE(value.has("e"));
     EXPECT_TRUE(value["e"]["f"][3].is_null());
     EXPECT_EQ(value["d"].boolean(), false);
-    EXPECT_EQ(json(spice::lsp::to_json(value)), value);
+    EXPECT_EQ(json_of(spice::lsp::to_json(value)), value);
     // the members of an object are equal in any order; the last of a name is read
-    EXPECT_EQ(json(R"({"x": 1, "y": 2})"), json(R"({"y": 2, "x": 1})"));
-    EXPECT_EQ(json(R"({"x": 1, "x": 2})")["x"].natural(), 2u);
-    EXPECT_NE(json("[1, 2]"), json("[2, 1]"));
-    EXPECT_NE(json("1.0"), json("1"));
-    EXPECT_EQ(json("1.0"), json("1e0"));
-    EXPECT_EQ(spice::lsp::to_json(json("[-3, -2.5, 18446744073709551615]")),
+    EXPECT_EQ(json_of(R"({"x": 1, "y": 2})"), json_of(R"({"y": 2, "x": 1})"));
+    EXPECT_EQ(json_of(R"({"x": 1, "x": 2})")["x"].natural(), 2u);
+    EXPECT_NE(json_of("[1, 2]"), json_of("[2, 1]"));
+    EXPECT_NE(json_of("1.0"), json_of("1"));
+    EXPECT_EQ(json_of("1.0"), json_of("1e0"));
+    EXPECT_EQ(spice::lsp::to_json(json_of("[-3, -2.5, 18446744073709551615]")),
               "[-3,-2.5e0,18446744073709551615]");
 }
 

@@ -363,10 +363,10 @@ TEST(QueryLoad, LoadErrors) {
 TEST(QueryLoad, SummaryAndDiagnosticsJson) {
     Net net = load(repo("tests/decks/top.sp"));
     const Json s = json(net.summary());
-    EXPECT_EQ(s["root"].string(), "top-level");
-    EXPECT_EQ(s["parhier"].string(), "global");
+    EXPECT_EQ(string_of(s["root"]), "top-level");
+    EXPECT_EQ(string_of(s["parhier"]), "global");
     const Json d = json(net.diagnostics(std::nullopt).get());
-    EXPECT_GT(d["total"].u64().value_or(0), 0u);
+    EXPECT_GT(d["total"].natural().value_or(0), 0u);
     EXPECT_TRUE(d["items"][0]["level"].string());
 }
 
@@ -493,14 +493,14 @@ TEST(QueryLoad, SummaryFirstRun) {
     EXPECT_EQ(s.definitions, 1u);
     EXPECT_EQ(s.alter_definitions, 2u);
     EXPECT_EQ(s.alter_runs, 1u);
-    EXPECT_EQ(json(s)["alter_definitions"].u64(), 2u);
+    EXPECT_EQ(json(s)["alter_definitions"].natural(), 2u);
 }
 
 TEST(QueryLoad, LoadErrorJson) {
     const Json v = json(load_error(options_for(repo("tests/no_such_file.sp"))));
-    EXPECT_EQ(v["error"]["kind"].string(), "io");
-    EXPECT_TRUE(contains(v["error"]["message"].string().value_or(""), "no_such_file.sp"))
-        << v["error"]["message"].string().value_or("");
+    EXPECT_EQ(string_of(v["error"]["kind"]), "io");
+    EXPECT_TRUE(contains(string_of(v["error"]["message"]), "no_such_file.sp"))
+        << string_of(v["error"]["message"]);
 }
 
 TEST(QueryLoad, FindTopRule) {

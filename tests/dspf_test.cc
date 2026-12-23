@@ -480,5 +480,6 @@ TEST(DspfNames, DefaultTerminals) {
     EXPECT_EQ(terminal(RecordKind::OtherElement, 3, "g", 'e'), -1);
     EXPECT_EQ(terminal_names(RecordKind::Mosfet, 'm'), "D, G, S, B");
     EXPECT_EQ(terminal_names(RecordKind::Resistor, 'r'), "A or P, M or B or C or N, S");
-    EXPECT_EQ(terminal_names(RecordKind::Inductor, 'l'), "no default names (only terminal numbers)");
+    EXPECT_EQ(terminal_names(RecordKind::Inductor, 'l'),
+              "no default names (only terminal numbers)");
 }

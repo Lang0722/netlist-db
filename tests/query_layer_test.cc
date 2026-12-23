@@ -16,30 +16,13 @@
 #include "query/suggest.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
 using namespace spice::query;
+using namespace test_kit;
 
 namespace {
-
-struct Built {
-    Deck deck;
-    Netlist netlist;
-};
-
-// The netlist of `text` (a title line is added), with the files `more`
-// (name, text) beside it
-std::unique_ptr<Built> build(const std::string& text,
-                             const std::vector<std::pair<std::string, std::string>>& more = {}) {
-    TempFolder folder;
-    for (const auto& file : more)
-        folder.write(file.first, file.second);
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    built->netlist = build_netlist(built->deck);
-    return built;
-}
 
 // The diagnostics of the load of `path` with the code `code`
 std::vector<Diag> diagnostics_of(const std::string& path, const std::string& code) {
@@ -178,7 +161,7 @@ TEST(Diagnostics, DuplicateModel) {
 // for each reason, at the file (kit `dspf_hier`)
 TEST(Diagnostics, DspfNamesThatMissOncePerReason) {
     const std::vector<Diag> missing = diagnostics_of(
-        std::string(SPICE_REPO_DIR) + "/scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp",
+        repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp"),
         "dspf_path_instance_missing");
     ASSERT_EQ(missing.size(), 1u);
     EXPECT_NE(missing[0].message.find("HSPICE: \"netlist missing instance\""), std::string::npos);

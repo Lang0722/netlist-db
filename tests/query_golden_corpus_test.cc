@@ -51,12 +51,12 @@ TEST(GoldenCorpus, AllResistors) {
             ++rejected;
             continue;
         }
-        EXPECT_EQ(exp["resistors"].type(), Json::Type::Array) << name;
-        const std::vector<const Json*> resistors = exp["resistors"].array();
+        EXPECT_EQ(exp["resistors"].kind(), Json::Kind::Array) << name;
+        const std::vector<Json>& resistors = exp["resistors"].elements();
         std::vector<string> skip;
-        for (const Json* s : extra["skip_value_check"].array()) {
-            EXPECT_TRUE(s->string()) << name << ": a skipped path that is not a string";
-            skip.push_back(s->string().value_or(""));
+        for (const Json& s : extra["skip_value_check"].elements()) {
+            EXPECT_TRUE(s.string()) << name << ": a skipped path that is not a string";
+            skip.push_back(string_of(s));
         }
         if (!skip.empty()) {
             EXPECT_TRUE(line_holds(notes, "`" + name + "`", "skip_value_check"))
@@ -64,7 +64,7 @@ TEST(GoldenCorpus, AllResistors) {
         }
         for (const string& s : skip) {
             EXPECT_TRUE(std::any_of(resistors.begin(), resistors.end(),
-                                    [&](const Json* r) { return (*r)["path"].string() == s; }))
+                                    [&](const Json& r) { return string_of(r["path"]) == s; }))
                 << name << ": skipped path `" << s << "` is not a resistor of the case";
         }
         LoadError error;
@@ -74,15 +74,15 @@ TEST(GoldenCorpus, AllResistors) {
             continue;
         }
         ++loaded;
-        for (const Json* r : resistors) {
-            const string path = (*r)["path"].string().value_or("");
-            EXPECT_TRUE((*r)["path"].string() && (*r)["value"].number()) << name;
+        for (const Json& r : resistors) {
+            const string path = string_of(r["path"]);
+            EXPECT_TRUE(r["path"].string() && r["value"].number()) << name;
             if (std::find(skip.begin(), skip.end(), path) != skip.end()) {
                 ++skipped;
                 continue;
             }
             const double want =
-                (*r)["value"].number().value_or(0) * (*r)["m"].number().value_or(1.0);
+                r["value"].number().value_or(0) * r["m"].number().value_or(1.0);
             const Reply<ElementParams> got = net.resolve_element(path);
             if (got.ok && has_param(got.answer, "r") && param(got.answer, "r").has_value &&
                 close_golden(param(got.answer, "r").value, want)) {
@@ -116,10 +116,10 @@ TEST(GoldenCorpus, Sources) {
         const string dir = repo("golden/cases/" + name);
         const Json exp = json_file(dir + "/expected.json");
         const Json& extra = exp["extra"];
-        if (extra["sources"].type() != Json::Type::Object) continue;
+        if (extra["sources"].kind() != Json::Kind::Object) continue;
         if (!extra["rejected"].is_null()) continue;
         const Net net = load(dir + "/deck.sp");
-        for (const auto& entry : extra["sources"].object()) {
+        for (const auto& entry : extra["sources"].members()) {
             const string& source = entry.first;
             const Json& s = entry.second;
             const Reply<ElementParams> ep = net.resolve_element(source);

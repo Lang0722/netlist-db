@@ -2,7 +2,6 @@
 // from any definition (hier/walk.h) and instance paths (hier/path.h).
 #include <gtest/gtest.h>
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,44 +12,12 @@
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
+using namespace test_kit;
 
 namespace {
-
-// A netlist with its top level. (It points into the deck.)
-struct Built {
-    Deck deck;
-    Netlist netlist;
-    std::unique_ptr<TopLevel> top;
-};
-
-std::unique_ptr<Built> build_file(const std::string& path) {
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({path});
-    built->netlist = build_netlist(built->deck);
-    built->top = std::make_unique<TopLevel>(top_level(built->netlist));
-    return built;
-}
-
-// The netlist `text` (a title line is added)
-std::unique_ptr<Built> build(const std::string& text) {
-    TempFolder folder;
-    return build_file(folder.write("deck.sp", "* test\n" + text).string());
-}
-
-std::unique_ptr<Built> golden(const std::string& name) {
-    return build_file(std::string(SPICE_REPO_DIR) + "/golden/cases/" + name + "/deck.sp");
-}
-
-const SubcktDef* def_named(const Netlist& netlist, const std::string& name) {
-    FoundDefinition found = find_definition(netlist, name);
-    EXPECT_EQ(found.result, FoundDefinition::Result::Found) << name;
-    return found.def;
-}
-
-std::string qualified(const SubcktDef* def) { return def == nullptr ? "-" : qualified_name(*def); }
 
 // The definitions of the levels of `found`, past the top level, as `a/b`
 std::string defs_of(const FoundPath& found) {
@@ -159,7 +126,8 @@ TEST(Roots, ANestedRootSeesItsTextParents) {
 
 TEST(Paths, TheRootAndItsLevels) {
     auto built = build(kNested);
-    PathFinder finder(built->netlist, *built->top);
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     ASSERT_TRUE(finder.find(nullptr, " . ", PathWant::Element, found, error));
@@ -190,7 +158,8 @@ TEST(Paths, AnInstanceHasItsParameters) {
                        ".ends\n"
                        "x1 1 0 cell w=2\n"
                        "x2 1 0 cell\n");
-    PathFinder finder(built->netlist, *built->top);
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     ASSERT_TRUE(finder.find(nullptr, "x1", PathWant::Instance, found, error));
@@ -218,7 +187,8 @@ TEST(Paths, Errors) {
                        "xnone 1 0 nosuch\n"
                        "xports 1 0 two\n"
                        "r9 1 0 1\n");
-    PathFinder finder(built->netlist, *built->top);
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     EXPECT_FALSE(finder.find(nullptr, "x1.", PathWant::Element, found, error));
@@ -264,8 +234,9 @@ TEST(Paths, TheInstanceCreatedFirstHasTheName) {
           std::make_pair("hier_dotted_collision_order_rev", "cella"),
           std::make_pair("hier_dotted_collision_deep", "leafb"),
           std::make_pair("hier_dotted_collision_xline_order", "cellb")}) {
-        auto built = golden(deck);
-        PathFinder finder(built->netlist, *built->top);
+        auto built = build_golden(deck);
+        const TopLevel top = top_level(built->netlist);
+        PathFinder finder(built->netlist, top);
         FoundPath found;
         PathError error;
         std::string path =
@@ -282,8 +253,9 @@ TEST(Paths, TheInstanceCreatedFirstHasTheName) {
 }
 
 TEST(Paths, BelowTheLaterInstanceOfAName) {
-    auto built = golden("hier_dotted_collision_below");
-    PathFinder finder(built->netlist, *built->top);
+    auto built = build_golden("hier_dotted_collision_below");
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     ASSERT_TRUE(finder.find(nullptr, "x0.xa.xb.xk.rk", PathWant::Element, found, error));
@@ -294,8 +266,9 @@ TEST(Paths, BelowTheLaterInstanceOfAName) {
 
 TEST(Paths, AnElementPathSplitsAtItsLastDot) {
     for (const char* deck : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
-        auto built = golden(deck);
-        PathFinder finder(built->netlist, *built->top);
+        auto built = build_golden(deck);
+        const TopLevel top = top_level(built->netlist);
+        PathFinder finder(built->netlist, top);
         FoundPath found;
         PathError error;
         ASSERT_TRUE(finder.find(nullptr, "x0.ra.rb", PathWant::Element, found, error)) << deck;
@@ -307,8 +280,9 @@ TEST(Paths, AnElementPathSplitsAtItsLastDot) {
 }
 
 TEST(Paths, ADeviceOfALaterInstanceIsHidden) {
-    auto built = golden("hier_dotted_collision_hidden");
-    PathFinder finder(built->netlist, *built->top);
+    auto built = build_golden("hier_dotted_collision_hidden");
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     EXPECT_FALSE(finder.find(nullptr, "x0.xa.xb.rz", PathWant::Element, found, error));
@@ -321,8 +295,9 @@ TEST(Paths, ADeviceOfALaterInstanceIsHidden) {
 }
 
 TEST(Paths, InstanceNamesWithADot) {
-    auto built = golden("hier_dotted_names");
-    PathFinder finder(built->netlist, *built->top);
+    auto built = build_golden("hier_dotted_names");
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     FoundPath found;
     PathError error;
     ASSERT_TRUE(finder.find(nullptr, "x0.xm.n.rc", PathWant::Element, found, error));
@@ -338,7 +313,8 @@ TEST(Paths, InstanceNamesWithADot) {
                         "r.x a b 1\n"
                         ".ends\n"
                         "x1 1 0 cell\n");
-    PathFinder dotted_finder(dotted->netlist, *dotted->top);
+    const TopLevel dotted_top = top_level(dotted->netlist);
+    PathFinder dotted_finder(dotted->netlist, dotted_top);
     ASSERT_TRUE(dotted_finder.find(nullptr, "x1.r.x", PathWant::Element, found, error));
     EXPECT_EQ(found.pick, PathPick::DottedName);
     EXPECT_FALSE(found.has_owner);
@@ -358,7 +334,8 @@ TEST(Paths, ManyReadings) {
     }
     text += "xa 1 c0\n";
     auto built = build(text);
-    PathFinder finder(built->netlist, *built->top);
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
     auto path = [](int count) {
         std::string path = "xa";
         for (int k = 0; k < count; ++k) path += ".xa";

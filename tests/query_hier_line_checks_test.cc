@@ -20,7 +20,7 @@ namespace {
 string deck_of(const string& name) { return repo("golden/cases/" + name + "/deck.sp"); }
 
 string rejected_of(const string& name) {
-    return expected(name)["extra"]["rejected"].string().value_or("");
+    return string_of(expected(name)["extra"]["rejected"]);
 }
 
 bool all_level(const std::vector<DiagnosticRow>& diags, const string& level) {
@@ -95,7 +95,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
     ASSERT_FALSE(ms.empty());
     EXPECT_TRUE(contains(ms[0].message, "elem_m_zero_unused")) << ms[0].message;
     EXPECT_EQ(expanded(net, "resistor"),
-              expected("elem_m_zero_unused")["totals"]["resistors"].u64());
+              expected("elem_m_zero_unused")["totals"]["resistors"].natural());
     EXPECT_EQ(s.expanded_note, "");
     // a positive `m`, and an `m` expression (not evaluated here), give none
     net = load_text(folder, "m_fine",
@@ -206,7 +206,7 @@ TEST(HierLineChecks, GoldenDuplicateElementUnused) {
             << ds[0].message;
         EXPECT_LE(ds[0].message.size(), 100u) << ds[0].message;
         EXPECT_EQ(s.expanded_note, "") << name;
-        EXPECT_EQ(expanded(net, "resistor"), expected(name)["totals"]["resistors"].u64());
+        EXPECT_EQ(expanded(net, "resistor"), expected(name)["totals"]["resistors"].natural());
     }
 }
 
@@ -256,7 +256,8 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u) << shown(all_diags(net));
     EXPECT_EQ(s.expanded_note, "");
-    EXPECT_EQ(expanded(net, "resistor"), expected("hier_port_unused")["totals"]["resistors"].u64());
+    EXPECT_EQ(expanded(net, "resistor"),
+              expected("hier_port_unused")["totals"]["resistors"].natural());
 }
 
 TEST(HierLineChecks, GoldenHierPortForms) {

@@ -10,12 +10,10 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <limits>
 #include <map>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -33,54 +31,14 @@
 #include "query/subckts.h"
 #include "query/summary.h"
 #include "query/trace_net.h"
-#include "json_value.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 namespace query_kit {
 
 using namespace spice::query;
+using namespace test_kit;
 
-// ------------------------------------------------------------ the repository
-
-// The path of `rel` in the repository
-inline std::string repo(const std::string& rel) { return std::string(SPICE_REPO_DIR) + "/" + rel; }
-
-// The text of the file `path`
-inline std::string read_file(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    EXPECT_TRUE(in.good()) << path;
-    std::stringstream text;
-    text << in.rdbuf();
-    return text.str();
-}
-
-// The lines of `text`, without their line ends
-inline std::vector<std::string> lines_of(const std::string& text) {
-    std::vector<std::string> lines;
-    std::istringstream in(text);
-    for (std::string line; std::getline(in, line);) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        lines.push_back(line);
-    }
-    return lines;
-}
-
-// The names of the case folders of the golden corpus (`golden/cases`), sorted
-inline std::vector<std::string> golden_cases() {
-    std::vector<std::string> names;
-    for (const auto& entry : std::filesystem::directory_iterator(repo("golden/cases"))) {
-        if (entry.is_directory()) names.push_back(entry.path().filename().string());
-    }
-    std::sort(names.begin(), names.end());
-    return names;
-}
-
-// The JSON value of `text`; a test failure when it is not JSON
-inline Json json_of(const std::string& text) {
-    Json value;
-    EXPECT_TRUE(Json::parse(text, value)) << text.substr(0, 200);
-    return value;
-}
+// ------------------------------------------------------------------- JSON
 
 // The JSON value of the file `path`
 inline Json json_file(const std::string& path) { return json_of(read_file(path)); }
@@ -229,7 +187,7 @@ class Net {
         return reply;
     }
 
-    std::shared_ptr<Session> session_;
+    std::unique_ptr<Session> session_;
 };
 
 // ------------------------------------------------------------------- loads
@@ -263,8 +221,6 @@ inline Net load_top(const std::string& path, const std::string& top) {
     options.top = top;
     return load(options);
 }
-
-using Files = std::vector<std::pair<std::string, std::string>>;
 
 // Writes `files` (name, text) into the folder `dir` of `folder`; the path of
 // the first
@@ -352,18 +308,6 @@ inline std::vector<std::pair<std::string, std::uint32_t>> levels_and_lines(
 
 // ----------------------------------------------------------------- answers
 
-inline bool contains(std::string_view text, std::string_view part) {
-    return text.find(part) != std::string_view::npos;
-}
-
-inline bool starts_with(std::string_view text, std::string_view head) {
-    return text.substr(0, head.size()) == head;
-}
-
-inline bool ends_with(std::string_view text, std::string_view tail) {
-    return text.size() >= tail.size() && text.substr(text.size() - tail.size()) == tail;
-}
-
 // Some text of `texts` holds `part`
 inline bool any_holds(const std::vector<std::string>& texts, std::string_view part) {
     return std::any_of(texts.begin(), texts.end(),
@@ -375,15 +319,6 @@ inline std::string joined(const std::vector<std::string>& texts, std::string_vie
     for (const std::string& part : texts) {
         if (!text.empty()) text += between;
         text += part;
-    }
-    return text;
-}
-
-// `text` with every `from` replaced by `to`
-inline std::string replaced(std::string text, std::string_view from, std::string_view to) {
-    for (std::size_t at = text.find(from); at != std::string::npos;
-         at = text.find(from, at + to.size())) {
-        text.replace(at, from.size(), to);
     }
     return text;
 }
@@ -477,15 +412,6 @@ inline std::string file_name(const std::string& path) {
 }
 
 // ----------------------------------------------------------------- numbers
-
-// `a` and `b` differ by at most `rel` times the larger magnitude
-inline bool close_rel(double a, double b, double rel) {
-    return std::abs(a - b) <= rel * std::max(std::abs(a), std::abs(b));
-}
-
-// `a` and `b` agree to 12 digits: a number the engine computes, against the
-// same number written in the test
-inline bool close(double a, double b) { return close_rel(a, b, 1e-12); }
 
 // The golden tolerance: |got - want| <= 2e-4 * max(|want|, 1e-30). The
 // listings of HSPICE print 5 digits.

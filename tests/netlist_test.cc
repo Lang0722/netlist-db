@@ -11,28 +11,12 @@
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
+using namespace test_kit;
 
 namespace {
-
-struct Built {
-    Deck deck;
-    Netlist netlist;
-};
-
-// The netlist of `text` (a title line is added), with the files `more`
-// (name, text) beside it
-std::unique_ptr<Built> build(const std::string& text,
-                             const std::vector<std::pair<std::string, std::string>>& more = {}) {
-    TempFolder folder;
-    for (const auto& file : more) folder.write(file.first, file.second);
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    built->netlist = build_netlist(built->deck);
-    return built;
-}
 
 std::vector<std::string_view> element_names(const Level& level) {
     std::vector<std::string_view> names;

@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -76,22 +75,22 @@ TEST(LspSession, ADocumentHasDiagnosticsAnOutlineAndFolds) {
     auto folds = s.request("textDocument/foldingRange", document(top));
     auto unknown = s.request("textDocument/unknown", "{}");
     Answers a = s.run();
-    EXPECT_EQ(a.result(init)["capabilities"]["definitionProvider"], json("true"));
+    EXPECT_EQ(a.result(init)["capabilities"]["definitionProvider"], json_of("true"));
     const std::vector<Value>& diagnostics = a.diagnostics(top).elements();
     ASSERT_EQ(diagnostics.size(), 1u) << text_of(a.diagnostics(top));
-    EXPECT_EQ(diagnostics[0]["range"]["start"]["line"], json("11"));
-    EXPECT_EQ(diagnostics[0]["severity"], json("1"));
+    EXPECT_EQ(diagnostics[0]["range"]["start"]["line"], json_of("11"));
+    EXPECT_EQ(diagnostics[0]["severity"], json_of("1"));
     const Value& outline = a.result(symbols);
     EXPECT_EQ(names_of(outline),
               (std::vector<std::string>{"local", "vdd_v", "half", "x1", "r1", "m1", "x2"}));
-    EXPECT_EQ(outline[0]["children"][0]["name"], json(R"("r1")"));
-    EXPECT_EQ(outline[0]["range"]["start"]["line"], json("7"));
+    EXPECT_EQ(outline[0]["children"][0]["name"], json_of(R"("r1")"));
+    EXPECT_EQ(outline[0]["range"]["start"]["line"], json_of("7"));
     // (the text of a subckt ends where the line after its `.ends` starts)
-    EXPECT_EQ(outline[0]["range"]["end"], json(R"({"line": 10, "character": 0})"));
-    EXPECT_EQ(outline[3]["detail"], json(R"("inv")"));
-    EXPECT_EQ(a.result(folds), json(R"([{"startLine": 7, "endLine": 8}])"));
+    EXPECT_EQ(outline[0]["range"]["end"], json_of(R"({"line": 10, "character": 0})"));
+    EXPECT_EQ(outline[3]["detail"], json_of(R"("inv")"));
+    EXPECT_EQ(a.result(folds), json_of(R"([{"startLine": 7, "endLine": 8}])"));
     EXPECT_TRUE(std::any_of(a.messages().begin(), a.messages().end(), [&](const Value& m) {
-        return m["id"].natural() == unknown && m["error"]["code"] == json("-32601");
+        return m["id"].natural() == unknown && m["error"]["code"] == json_of("-32601");
     }));
 }
 
@@ -142,11 +141,11 @@ TEST(LspSession, AFileOpenedForItselfFindsTheNamesOfTheDeckThatReadsIt) {
     // the sections of a library file are in its outline
     const Value& outline = a.result(symbols);
     EXPECT_EQ(names_of(outline), (std::vector<std::string>{"lib tt", "lib ff"}));
-    EXPECT_EQ(outline[0]["children"][1]["name"], json(R"("pch")"));
-    EXPECT_EQ(outline[0]["children"][1]["range"]["start"]["line"], json("2"));
+    EXPECT_EQ(outline[0]["children"][1]["name"], json_of(R"("pch")"));
+    EXPECT_EQ(outline[0]["children"][1]["range"]["start"]["line"], json_of("2"));
     EXPECT_EQ(a.result(folds),
-              json(R"([{"startLine": 0, "endLine": 2}, {"startLine": 4, "endLine": 5}])"));
-    EXPECT_EQ(a.diagnostics(cells), json("[]"));
+              json_of(R"([{"startLine": 0, "endLine": 2}, {"startLine": 4, "endLine": 5}])"));
+    EXPECT_EQ(a.diagnostics(cells), json_of("[]"));
 }
 
 TEST(LspSession, TheTextInTheEditorIsReadNotTheFile) {
@@ -161,7 +160,7 @@ TEST(LspSession, TheTextInTheEditorIsReadNotTheFile) {
     auto callee = s.at("textDocument/definition", top, 4, 17);
     Answers a = s.run();
     EXPECT_EQ(place(a.result(callee)), at("cells.inc", 1, 8, 11));
-    EXPECT_EQ(a.diagnostics(top), json("[]"));
+    EXPECT_EQ(a.diagnostics(top), json_of("[]"));
 }
 
 // Every deck of `golden/cases` opens, and every third column of each of its
@@ -173,10 +172,9 @@ TEST(LspSession, TheGoldenDecksAnswerAtEveryPlace) {
     Batch s(spice::lsp::Session::kPatience);
     std::size_t asked = 0;
     std::size_t decks = 0;
-    for (const std::filesystem::path& folder : golden_cases()) {
-        if (!std::filesystem::is_regular_file(folder / "deck.sp")) continue;
-        std::string deck = spice::lsp::canonical((folder / "deck.sp").string());
-        std::string text = utf8_lossy(read_bytes(deck));
+    for (const std::string& name : golden_cases()) {
+        std::string deck = spice::lsp::canonical(golden_deck(name));
+        std::string text = utf8_lossy(read_file(deck));
         std::string uri = spice::lsp::uri_of(deck);
         s.open(uri, text);
         ++decks;
@@ -225,7 +223,7 @@ TEST(LspSession, ADiagnosticMarksTheWrongWord) {
     std::vector<std::string> lines = lines_of(deck);
     // the text of a range on one line, counted in UTF-16 units
     std::vector<std::pair<std::uint64_t, std::string>> found;
-    std::vector<Value> severities;
+    std::vector<std::uint64_t> severities;
     for (const Value& d : a.diagnostics(uri).elements()) {
         const Value& start = d["range"]["start"];
         const Value& end = d["range"]["end"];
@@ -233,7 +231,7 @@ TEST(LspSession, ADiagnosticMarksTheWrongWord) {
         std::uint64_t line = natural_of(start["line"]);
         found.emplace_back(line, utf16_slice(lines[line], natural_of(start["character"]),
                                              natural_of(end["character"])));
-        severities.push_back(d["severity"]);
+        severities.push_back(natural_of(d["severity"]));
     }
     EXPECT_EQ(found, (std::vector<std::pair<std::uint64_t, std::string>>{
                          {1, "extra"},
@@ -244,8 +242,7 @@ TEST(LspSession, ADiagnosticMarksTheWrongWord) {
                          {6, "lone"},
                          {7, ";"},
                      }));
-    EXPECT_EQ(severities, (std::vector<Value>{json("1"), json("1"), json("1"), json("2"),
-                                              json("2"), json("1")}));
+    EXPECT_EQ(severities, (std::vector<std::uint64_t>{1, 1, 1, 2, 2, 1}));
 }
 
 // A statement that a `\` at the end of a line continues: the places on its
@@ -288,7 +285,7 @@ TEST(LspSession, ABackslashContinuedLineKeepsItsPlaces) {
               (Hints{{1, 19, "= 900m"}, {4, 11, "= 900"}, {10, 17, "= 1.8k"}}));
     const std::vector<Value>& marks = a.diagnostics(uri).elements();
     ASSERT_EQ(marks.size(), 1u);
-    EXPECT_EQ(marks[0]["range"], json(R"({"start": {"line": 9, "character": 1},
+    EXPECT_EQ(marks[0]["range"], json_of(R"({"start": {"line": 9, "character": 1},
                                          "end": {"line": 9, "character": 6}})"));
 }
 
@@ -315,13 +312,13 @@ TEST(LspSession, TheAnswersNameTheFilesAsTheEditorDoes) {
     auto uses = s.at("textDocument/references", cells, 0, 9);
     Answers a = s.run();
     std::filesystem::remove(link);
-    EXPECT_EQ(a.result(callee)["uri"], json(json_string(cells)));
+    EXPECT_EQ(a.result(callee)["uri"], json_of(json_string(cells)));
     EXPECT_EQ(a.diagnostics(top).elements().size(), 1u);
     // (the `.` and `..` parts of the path are removed)
-    EXPECT_EQ(a.result(through_dots)["uri"], json(json_string(cells)));
+    EXPECT_EQ(a.result(through_dots)["uri"], json_of(json_string(cells)));
     std::vector<Value> uris;
     for (const Value& location : a.result(uses).elements()) uris.push_back(location["uri"]);
-    EXPECT_EQ(uris, (std::vector<Value>{json(json_string(cells)), json(json_string(top))}));
+    EXPECT_EQ(uris, (std::vector<Value>{json_of(json_string(cells)), json_of(json_string(top))}));
     // nothing is said about the path that the link leads to
     std::string real = spice::lsp::uri_of(folder.path()) + "/";
     for (const std::string& message : a.texts()) {
@@ -346,7 +343,7 @@ TEST(LspSession, TheFaultsOfAnIncludedFileAreShown) {
         Answers a = s.run();
         EXPECT_EQ(a.published(cells), (std::vector<std::size_t>{1}));
         const Value& fault = a.diagnostics(cells)[0];
-        EXPECT_EQ(fault["range"]["start"], json(R"({"line": 4, "character": 10})"));
+        EXPECT_EQ(fault["range"]["start"], json_of(R"({"line": 4, "character": 10})"));
         EXPECT_NE(string_of(fault["message"]).find("(`extra`)"), std::string::npos)
             << text_of(fault);
     }

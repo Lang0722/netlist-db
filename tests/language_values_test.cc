@@ -13,11 +13,12 @@
 #include "language/hover.h"
 #include "language/reader.h"
 #include "language/values.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using std::string;
 using std::string_view;
 using std::vector;
+using test_kit::contains;
 
 namespace language = spice::language;
 
@@ -72,8 +73,6 @@ struct Opened {
     }
 };
 
-bool contains(const string& text, string_view part) { return text.find(part) != string::npos; }
-
 } // namespace
 
 TEST(LanguageValues, AValueIsWrittenWithItsScaleLetter) {
@@ -95,7 +94,8 @@ TEST(LanguageValues, AValueIsWrittenWithItsScaleLetter) {
 
 TEST(LanguageHover, AStatementIsShownWithItsPlusLines) {
     string text = "r1 a b 1\n.subckt inv a y\n+ vdd vss\n  + w=1\nm1 y a 0 0 n\n";
-    EXPECT_EQ(language::statement_at(text, text.find("inv")), ".subckt inv a y\n+ vdd vss\n  + w=1");
+    EXPECT_EQ(language::statement_at(text, text.find("inv")),
+              ".subckt inv a y\n+ vdd vss\n  + w=1");
     EXPECT_EQ(language::statement_at(text, 0), "r1 a b 1");
 }
 

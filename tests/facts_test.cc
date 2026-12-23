@@ -4,12 +4,9 @@
 #include <gtest/gtest.h>
 
 #include <cctype>
-#include <filesystem>
 #include <map>
-#include <memory>
 #include <set>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "elab/value_checks.h"
@@ -19,36 +16,12 @@
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
+using namespace test_kit;
 
 namespace {
-
-// A netlist. (It points into the deck.)
-struct Built {
-    Deck deck;
-    Netlist netlist;
-};
-
-std::unique_ptr<Built> build_file(const std::string& path) {
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({path});
-    built->netlist = build_netlist(built->deck);
-    return built;
-}
-
-// The netlist `text` (a title line is added)
-std::unique_ptr<Built> build(const std::string& text) {
-    TempFolder folder;
-    return build_file(folder.write("deck.sp", "* test\n" + text).string());
-}
-
-std::unique_ptr<Built> golden(const std::string& name) {
-    return build_file(std::string(SPICE_REPO_DIR) + "/golden/cases/" + name + "/deck.sp");
-}
-
-std::string qualified(const SubcktDef* def) { return def == nullptr ? "-" : qualified_name(*def); }
 
 // The copies of each definition, by qualified name
 std::map<std::string, Count> copies(const HierFacts& facts) {
@@ -79,10 +52,6 @@ Count devices(const HierFacts& facts, char letter) {
         if (d.letter == letter) return d.count;
     }
     return 0;
-}
-
-const SubcktDef* def_named(const Netlist& netlist, const std::string& name) {
-    return find_definition(netlist, name).def;
 }
 
 // The facts of the root counted one instance after the other, as
@@ -153,15 +122,12 @@ std::vector<std::string> rejected(const HierFacts& facts) {
 
 // The facts are what a walk of every instance counts.
 TEST(HierFacts, FactsAreTheTallyOfTheWalk) {
-    std::filesystem::path cases = std::filesystem::path(SPICE_REPO_DIR) / "golden" / "cases";
     std::size_t decks = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(cases)) {
-        std::filesystem::path deck = entry.path() / "deck.sp";
-        if (!std::filesystem::exists(deck)) continue;
-        auto built = build_file(deck.string());
+    for (const std::string& name : golden_cases()) {
+        auto built = build_golden(name);
         Tally tally(built->netlist);
         tally.run(nullptr);
-        EXPECT_EQ(tally_of(hierarchy_facts(built->netlist, nullptr)), tally.counts) << deck;
+        EXPECT_EQ(tally_of(hierarchy_facts(built->netlist, nullptr)), tally.counts) << name;
         decks += 1;
     }
     EXPECT_GT(decks, 200u);
@@ -170,7 +136,7 @@ TEST(HierFacts, FactsAreTheTallyOfTheWalk) {
 // The instance counts of HSPICE's circuit directory (golden `hier_counts`):
 // `m` is not multiplied in.
 TEST(HierFacts, Copies) {
-    auto built = golden("hier_counts");
+    auto built = build_golden("hier_counts");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(copies(facts),
               (std::map<std::string, Count>{{"blk", 2}, {"mid", 5}, {"leaf", 17}, {"unused", 0}}));
@@ -189,7 +155,7 @@ TEST(HierFacts, Copies) {
 
 // An X line binds along the instance path (golden `nested_def_dynamic`).
 TEST(HierFacts, BindingsFollowTheInstancePath) {
-    auto built = golden("nested_def_dynamic");
+    auto built = build_golden("nested_def_dynamic");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(bindings(facts, "deep2", "xc"), (std::set<std::string>{"cell:1", "outer>cell:2"}));
     EXPECT_EQ(copies(facts)["deep2"], 3u);
@@ -214,7 +180,7 @@ TEST(HierFacts, LinesWithNoDefinition) {
 // written, and their X lines get bindings with no count (golden
 // `hier_unused_caller_reach`).
 TEST(HierFacts, UnreachedDefinitions) {
-    auto built = golden("hier_unused_caller_reach");
+    auto built = build_golden("hier_unused_caller_reach");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(bindings(facts, "t", "xn"), (std::set<std::string>{"outer>only:1"}));
     EXPECT_EQ(bindings(facts, "spare", "xs"), (std::set<std::string>{"t:0"}));
@@ -239,7 +205,7 @@ TEST(HierFacts, UnreachedDefinitions) {
 // HSPICE rejects): the walk does not go in, and the copies there are not
 // known.
 TEST(HierFacts, Recursion) {
-    auto built = golden("hier_reentry");
+    auto built = build_golden("hier_reentry");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     ASSERT_EQ(facts.problems.size(), 1u);
     const HierFacts::Problem& problem = facts.problems.front();

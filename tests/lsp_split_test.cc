@@ -2,7 +2,6 @@
 // the same deck as the original.
 #include <gtest/gtest.h>
 
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -16,13 +15,14 @@
 #include "query/session.h"
 #include "query/subckts.h"
 #include "query/summary.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 namespace fs = std::filesystem;
 using spice::language::SplitSize;
 using spice::lsp::split_command;
 using spice::lsp::split_file;
 using spice::lsp::SplitDone;
+using test_kit::contains;
 
 namespace {
 
@@ -98,10 +98,6 @@ std::string deck() {
     text += "xl a b long\nxw a b wrap7\nv1 a 0 vdd\n";
     text += ".alter\n.param vdd=1.2\n.end\n";
     return text;
-}
-
-bool contains(const std::string& text, const std::string& part) {
-    return text.find(part) != std::string::npos;
 }
 
 } // namespace

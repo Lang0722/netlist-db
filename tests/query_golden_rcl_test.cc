@@ -36,7 +36,7 @@ string exponent_form(double x) {
 
 // The parameters of `json` (an object) whose names start with `tc`
 std::size_t tc_keys(const Json& json) {
-    const auto& items = json.object();
+    const auto& items = json.members();
     return std::size_t(std::count_if(items.begin(), items.end(), [](const auto& item) {
         return starts_with(item.first, "tc");
     }));
@@ -44,8 +44,8 @@ std::size_t tc_keys(const Json& json) {
 
 // The op value of the resistor `name` of the golden `exp`
 std::optional<double> op_value(const Json& exp, const string& name) {
-    for (const Json* r : exp["resistors"].array()) {
-        if ((*r)["path"].string() == name) return (*r)["value"].number();
+    for (const Json& r : exp["resistors"].elements()) {
+        if (string_of(r["path"]) == name) return r["value"].number();
     }
     return std::nullopt;
 }
@@ -64,8 +64,8 @@ TEST(GoldenRcl, GoldenRclTc) {
                  {"capacitors", "c", "c_at_temp"}, {"inductors", "l", "l_at_temp"}}) {
             Net net = golden(name);
             const Json exp = expected(name);
-            if (exp["extra"][group].type() != Json::Type::Object) continue;
-            for (const auto& [element, want] : exp["extra"][group].object()) {
+            if (exp["extra"][group].kind() != Json::Kind::Object) continue;
+            for (const auto& [element, want] : exp["extra"][group].members()) {
                 const ElementParams ep = net.resolve_element(element).get();
                 approx(value(net, element, key), want[key].number().value_or(0));
                 for (const char* tc : {"tc1", "tc2"}) {
@@ -79,7 +79,7 @@ TEST(GoldenRcl, GoldenRclTc) {
                         approx(p.value, *w);
                     }
                 }
-                EXPECT_EQ(opt(!ep.model.empty(), ep.model), want["model"].string())
+                EXPECT_EQ(ep.model, string_of(want["model"]))
                     << element << ": model";
                 const Resolved v = param(ep, key);
                 if (want["tc1"].number() != 0.0) {
@@ -124,8 +124,8 @@ TEST(GoldenRcl, GoldenRclTc) {
         Net net = golden(name);
         const Json exp = expected(name);
         const std::optional<double> nominal = exp["extra"]["nominal_value"].number();
-        ASSERT_EQ(exp["extra"]["tc"].type(), Json::Type::Object) << name;
-        for (const auto& [element, tc] : exp["extra"]["tc"].object()) {
+        ASSERT_EQ(exp["extra"]["tc"].kind(), Json::Kind::Object) << name;
+        for (const auto& [element, tc] : exp["extra"]["tc"].members()) {
             const ElementParams ep = net.resolve_element(element).get();
             if (nominal) {
                 EXPECT_TRUE(param(ep, "r").has_value) << element;
@@ -136,7 +136,7 @@ TEST(GoldenRcl, GoldenRclTc) {
                           [](const Resolved& p) { return starts_with(p.name, "tc"); })),
                       tc_keys(tc))
                 << name << " " << element << ": " << joined(names_of(ep.params));
-            for (const auto& [k, w] : tc.object()) {
+            for (const auto& [k, w] : tc.members()) {
                 const Resolved p = param(ep, k);
                 EXPECT_TRUE(p.has_value) << element << "." << k;
                 approx(p.value, w.number().value_or(0));
@@ -346,8 +346,8 @@ TEST(GoldenRcl, ElementScale) {
     const Json exp = expected("elem_scale_cl");
     for (const auto& [group, key, eff] : std::vector<std::tuple<string, string, string>>{
              {"capacitors", "c", "cap_eff"}, {"inductors", "l", "ind_eff"}}) {
-        ASSERT_EQ(exp["extra"][group].type(), Json::Type::Object) << group;
-        for (const auto& [name, want] : exp["extra"][group].object()) {
+        ASSERT_EQ(exp["extra"][group].kind(), Json::Kind::Object) << group;
+        for (const auto& [name, want] : exp["extra"][group].members()) {
             const Resolved v = param_of(net, name, key);
             EXPECT_TRUE(v.has_value) << name;
             approx(v.value, want[eff].number().value_or(0));

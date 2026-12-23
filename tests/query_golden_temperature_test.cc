@@ -151,17 +151,17 @@ TEST(GoldenTemperature, TimeAndHertzReadZero) {
 TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
     Net net = golden("tc_tnom_dtemp");
     const Json exp = expected("tc_tnom_dtemp");
-    ASSERT_EQ(exp["extra"]["tc"].type(), Json::Type::Object);
-    for (const auto& [name, tc] : exp["extra"]["tc"].object()) {
+    ASSERT_EQ(exp["extra"]["tc"].kind(), Json::Kind::Object);
+    for (const auto& [name, tc] : exp["extra"]["tc"].members()) {
         const ElementParams ep = net.resolve_element(name).get();
-        for (const auto& [key, want] : tc.object()) {
+        for (const auto& [key, want] : tc.members()) {
             const Resolved p = param(ep, key);
             EXPECT_TRUE(p.has_value) << name << "." << key;
             approx(p.value, want.number().value_or(0));
         }
         const Json* row = nullptr;
-        for (const Json* r : exp["resistors"].array()) {
-            if ((*r)["path"].string() == name) row = r;
+        for (const Json& r : exp["resistors"].elements()) {
+            if (string_of(r["path"]) == name) row = &r;
         }
         ASSERT_NE(row, nullptr) << name;
         const std::optional<double> op = (*row)["value"].number();

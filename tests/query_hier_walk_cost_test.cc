@@ -4,7 +4,6 @@
 
 #include <chrono>
 #include <string>
-#include <tuple>
 #include <vector>
 
 #include "query_hier.h"

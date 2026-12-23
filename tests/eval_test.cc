@@ -7,7 +7,6 @@
 
 #include <cmath>
 #include <limits>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,13 +14,14 @@
 #include "spice/eval.h"
 #include "spice/levels.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 #include "text/number_text.h"
 
 namespace {
 
 using namespace spice;
 using Kind = EvalError::Kind;
+using test_kit::close; // for values that pass through a decimal scale
 
 // `count` times `text`
 std::string repeat(const std::string& text, int count) {
@@ -83,11 +83,6 @@ double val(const std::string& text) {
 
 EvalResult result_of(const std::string& text) {
     return ParamScope(ParHier::Global).eval_text(text);
-}
-
-// For values that pass through a decimal scale
-bool close(double a, double b) {
-    return a == b || std::fabs(a - b) <= 1e-12 * std::fmax(std::fabs(a), std::fabs(b));
 }
 
 } // namespace

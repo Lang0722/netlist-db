@@ -8,8 +8,6 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <string_view>
-#include <vector>
 
 #include "dspf/read.h"
 #include "query/element_info.h"
@@ -62,51 +60,26 @@ string chain_dspf(std::size_t n) {
 
 const std::size_t kChain = 2000;
 
-const char* const kTwoBlocks =
-    "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\n+ $ comment\n"
-    "C1 A:1 0 1f\n*|NET B 2e-15\n*|P (B I 0 0 0)\nR2 B B:1 1\nR3 B:1 B:2 2\nRX B:2 A 5\n"
-    "C2 B:2 0 1f\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n";
-
 } // namespace
 
-// The text that the parser reads, the line of the file of each of its
-// lines, and what is held of a block.
-TEST(IncludedDspf, TextForTheParser) {
-    const TempDeck deck(kTwoBlocks);
+// The line of the file of each line that the parser reads, and the lines of a
+// block that are devices. (tests/dspf_test.cc has the text and the sums.)
+TEST(IncludedDspf, LinesOfTheParser) {
+    const TempDeck deck("*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\n"
+                        "R1 A A:1 10\n+ $ comment\n*|NET B 2e-15\nR2 B B:1 1\nRX B:1 A 5\n"
+                        "* Instance Section\nM1 A B 0 0 n\n.ENDS\n");
     spice::DecodedText text;
     dspf::IncludedRead read;
     string error;
-    ASSERT_TRUE(dspf::read_included(deck.dspf_path(), text, read, error, std::size_t{1} << 20));
-    // the records of the first block follow a line that the parser reads;
-    // `RX` touches the net `A`: a device
-    EXPECT_EQ(text.text, "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nRX B:2 A 5\n"
+    ASSERT_TRUE(dspf::read_included(deck.dspf_path(), text, read, error));
+    // `RX` touches the net `A` in the block of `B`: a device
+    EXPECT_EQ(text.text, "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nRX B:1 A 5\n"
                          "* Instance Section\nM1 A B 0 0 n\n.ENDS\n");
-    const std::uint32_t lines[] = {1, 2, 3, 4, 12, 14, 15, 16};
+    const std::uint32_t lines[] = {1, 2, 3, 4, 9, 10, 11, 12};
     for (std::uint32_t k = 0; k < 8; ++k) EXPECT_EQ(read.lines.file_line(k + 1), lines[k]);
     EXPECT_EQ(read.stray.count, 1u);
-    EXPECT_EQ(read.stray.first_line, 12u);
-    ASSERT_EQ(read.blocks.size(), 2u);
-    const dspf::DspfNet& b = read.blocks[1].net;
-    EXPECT_EQ(b.r.count, 2u);
-    EXPECT_EQ(b.r.sum, 3.0);
-    EXPECT_EQ(b.c.count, 1u);
-    EXPECT_FALSE(b.unchecked);
-}
-
-// A block over the limit is counted with no connectivity check, and not held.
-TEST(IncludedDspf, ABlockTooLarge) {
-    const TempDeck deck(kTwoBlocks);
-    spice::DecodedText text;
-    dspf::IncludedRead read;
-    string error;
-    ASSERT_TRUE(dspf::read_included(deck.dspf_path(), text, read, error, 8));
-    ASSERT_EQ(read.blocks.size(), 2u);
-    const dspf::DspfNet& b = read.blocks[1].net;
-    EXPECT_EQ(b.r.count, 2u);
-    EXPECT_EQ(b.c.count, 1u);
-    EXPECT_TRUE(b.unchecked);
-    EXPECT_EQ(text.text.find("R3 "), string::npos);
-    EXPECT_NE(text.text.find("RX B:2 A 5"), string::npos);
+    EXPECT_EQ(read.stray.first_line, 9u);
+    EXPECT_EQ(read.blocks.size(), 2u);
 }
 
 // The physical view of a net lists the pins of its parasitic lines; the

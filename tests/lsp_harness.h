@@ -5,12 +5,9 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <istream>
 #include <mutex>
 #include <ostream>
@@ -28,29 +25,16 @@
 #include "lsp/session.h"
 #include "lsp/uri.h"
 #include "query/json.h"
-#include "temp_folder.h"
-
-namespace spice::lsp {
-
-// (how GoogleTest shows a value)
-inline void PrintTo(const Value& value, std::ostream* out) { *out << to_json(value); }
-
-} // namespace spice::lsp
+#include "test_kit.h"
 
 namespace lsp_test {
 
 using spice::lsp::Value;
+using namespace test_kit;
 
 // How long a request of a test waits for a deck or an evaluation: the
 // answers are those of the decks and their values, also on a slow machine
 constexpr std::chrono::milliseconds kPatience{10 * 60 * 1000};
-
-// The value of the JSON text `text`
-inline Value json(std::string_view text) {
-    Value value;
-    EXPECT_TRUE(spice::lsp::parse_json(text, value)) << text;
-    return value;
-}
 
 // `text` as a JSON string
 inline std::string json_string(std::string_view text) {
@@ -118,7 +102,7 @@ class Folder {
 class Answers {
   public:
     explicit Answers(std::vector<std::string> texts) : texts_(std::move(texts)) {
-        for (const std::string& text : texts_) messages_.push_back(json(text));
+        for (const std::string& text : texts_) messages_.push_back(json_of(text));
     }
 
     const std::vector<Value>& messages() const { return messages_; }
@@ -389,31 +373,10 @@ inline std::vector<Place> places(const Value& locations) {
     return found;
 }
 
-// The string of `value`, or "" for another value
-inline std::string string_of(const Value& value) {
-    const std::string* text = value.string();
-    return text != nullptr ? *text : "";
-}
-
 inline std::uint64_t natural_of(const Value& value) {
     std::optional<std::uint64_t> number = value.natural();
     EXPECT_TRUE(number.has_value()) << text_of(value);
     return number.value_or(UINT64_MAX);
-}
-
-// `text` with each `from` replaced by `to`
-inline std::string replaced(std::string text, const std::string& from, const std::string& to) {
-    for (std::size_t at = text.find(from); at != std::string::npos;
-         at = text.find(from, at + to.size())) {
-        text.replace(at, from.size(), to);
-    }
-    return text;
-}
-
-// The bytes of the file `path`
-inline std::string read_bytes(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 }
 
 // The length of the UTF-8 character at byte `at` of `text`; 0 for a byte
@@ -452,28 +415,6 @@ inline std::string utf8_lossy(const std::string& bytes) {
         }
     }
     return text;
-}
-
-// The lines of `text`, without their line breaks
-inline std::vector<std::string> lines_of(const std::string& text) {
-    std::vector<std::string> lines;
-    std::istringstream read(text);
-    for (std::string line; std::getline(read, line);) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        lines.push_back(line);
-    }
-    return lines;
-}
-
-// The folders of the golden decks, in order
-inline std::vector<std::filesystem::path> golden_cases() {
-    std::vector<std::filesystem::path> folders;
-    for (const auto& entry :
-         std::filesystem::directory_iterator(std::string(SPICE_REPO_DIR) + "/golden/cases")) {
-        folders.push_back(entry.path());
-    }
-    std::sort(folders.begin(), folders.end());
-    return folders;
 }
 
 // The whole document as the range of an `inlayHint` request

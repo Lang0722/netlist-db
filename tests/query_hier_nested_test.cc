@@ -136,8 +136,8 @@ TEST(HierNested, GoldenHierShadowOwn) {
          }) {
         EXPECT_EQ(info(net, path).def, def) << path;
         const Json* r = nullptr;
-        for (const Json* item : want["resistors"].array()) {
-            if ((*item)["path"].string() == path) r = item;
+        for (const Json& item : want["resistors"].elements()) {
+            if (string_of(item["path"]) == path) r = &item;
         }
         ASSERT_NE(r, nullptr) << path;
         const auto at = std::find(values.begin(), values.end(), def);
@@ -234,7 +234,7 @@ TEST(HierNested, UncalledNestedDefinitionsAddNoContexts) {
 TEST(HierNested, GoldenHierDupNested) {
     // two nested definitions with one name in one parent: HSPICE rejects
     // the deck at the second one
-    const string rejected = expected("hier_dup_nested")["extra"]["rejected"].string().value_or("");
+    const string rejected = string_of(expected("hier_dup_nested")["extra"]["rejected"]);
     EXPECT_TRUE(contains(rejected, "(deck.sp:6) duplicated subckt definition 'cell'")) << rejected;
     Net net = load(deck_of("hier_dup_nested"));
     const std::vector<DiagnosticRow> dups = with_code(net, "duplicate_subckt");

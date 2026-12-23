@@ -4,32 +4,17 @@
 
 #include <cstdint>
 #include <map>
-#include <memory>
 #include <string>
 
 #include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
+using namespace test_kit;
 
 namespace {
-
-// A netlist. (It points into the deck.)
-struct Built {
-    Deck deck;
-    Netlist netlist;
-};
-
-// The netlist `text` (a title line is added)
-std::unique_ptr<Built> build(const std::string& text) {
-    TempFolder folder;
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    built->netlist = build_netlist(built->deck);
-    return built;
-}
 
 // How many rows have each model, or each error message
 using Tally = std::map<std::string, std::uint64_t>;

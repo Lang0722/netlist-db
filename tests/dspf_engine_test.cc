@@ -18,14 +18,15 @@
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
 using namespace spice::dspf;
+using test_kit::def_named;
+using test_kit::golden_deck;
+using test_kit::repo;
 
 namespace {
-
-const std::string kRepo = SPICE_REPO_DIR;
 
 // A netlist with its top level and its DSPF files. (It points into the deck.)
 struct Built {
@@ -51,12 +52,6 @@ std::unique_ptr<Built> build(const std::string& path) {
     return built;
 }
 
-const SubcktDef* def_named(const Netlist& netlist, const std::string& name) {
-    FoundDefinition found = find_definition(netlist, name);
-    EXPECT_EQ(found.result, FoundDefinition::Result::Found) << name;
-    return found.def;
-}
-
 std::string names(const std::vector<std::string_view>& list) {
     std::string text;
     for (std::string_view name : list) text += (text.empty() ? "" : " ") + std::string(name);
@@ -69,7 +64,7 @@ std::string names(const std::vector<std::string>& list) {
 
 // The kit deck of `dspf_hier` that includes `top.dspf` as the netlist of `top`
 std::string flattened_deck(const TempFolder& folder) {
-    const std::string kit = kRepo + "/scripts/hspice_kit/dspf_hier/hier_missing_instance/";
+    const std::string kit = repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/");
     std::filesystem::copy_file(kit + "top.dspf", folder.file("top.dspf"));
     return folder
         .write("deck.sp", "* flattened\n.include 'top.dspf'\n.model nch nmos level=1\n"
@@ -80,7 +75,7 @@ std::string flattened_deck(const TempFolder& folder) {
 } // namespace
 
 TEST(DspfEngine, IncludedBlocksGoToTheirDefinition) {
-    auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp");
+    auto built = build(golden_deck("dspf_included"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     ASSERT_EQ(built->dspf->included_files().size(), 1u);
     std::vector<const IncludedDspf*> of_inv = built->dspf->included_in(inv);
@@ -107,7 +102,7 @@ TEST(DspfEngine, IncludedBlocksGoToTheirDefinition) {
 }
 
 TEST(DspfEngine, ParasiticLinesAreReadOnce) {
-    auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp");
+    auto built = build(golden_deck("dspf_included"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf& dspf = *built->dspf->included_in(inv)[0];
     ReadError error;
@@ -165,7 +160,7 @@ TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
 }
 
 TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
-    auto built = build(kRepo + "/scripts/hspice_kit/connect/connect_dspf/deck.sp");
+    auto built = build(repo("scripts/hspice_kit/connect/connect_dspf/deck.sp"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf* dspf = built->dspf->included_in(inv)[0];
     const ConnectJoins none;
@@ -191,7 +186,7 @@ TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
 
 TEST(DspfEngine, ConnectJoinsTwoBlocksIntoOneNet) {
     TempFolder folder;
-    std::ifstream golden(kRepo + "/golden/cases/dspf_included/deck.sp");
+    std::ifstream golden(golden_deck("dspf_included"));
     std::string text((std::istreambuf_iterator<char>(golden)), std::istreambuf_iterator<char>());
     text.insert(text.find(".ENDS"), ".connect MN1:D MN1:G\n");
     auto built = build(folder.write("deck.sp", text).string());
@@ -267,7 +262,7 @@ TEST(DspfEngine, ParasiticLinesOfAChangedFileAreAnError) {
 }
 
 TEST(DspfEngine, BackAnnotatedNamesBelowTheScope) {
-    auto built = build(kRepo + "/scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp");
+    auto built = build(repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp"));
     const std::vector<BackAnnotated>& files = built->dspf->back_annotated();
     ASSERT_EQ(files.size(), 1u);
     const BackAnnotated& dspf = files[0];
@@ -305,7 +300,7 @@ TEST(DspfEngine, BackAnnotatedNamesBelowTheScope) {
 }
 
 TEST(DspfEngine, BackAnnotatedScopes) {
-    auto built = build(kRepo + "/golden/cases/dspf_backannot/deck.sp");
+    auto built = build(golden_deck("dspf_backannot"));
     const BackAnnotated& dspf = built->dspf->back_annotated().at(0);
     ASSERT_EQ(dspf.status, BackAnnotated::Status::Read);
     EXPECT_EQ(dspf.target.kind, Target::Kind::Def);

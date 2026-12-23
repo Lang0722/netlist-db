@@ -84,11 +84,11 @@ TEST(LspTrees, TheCallTreeListsWhatACellCallsAndWhatCallsIt) {
         top_item = a.result(at_top)[0];
         buf_item = a.result(at_buf)[0];
     }
-    EXPECT_EQ(top_item["name"], json(R"("top.sp")"));
-    EXPECT_EQ(top_item["detail"], json(R"("top level")"));
-    EXPECT_EQ(buf_item["name"], json(R"("buf")"));
-    EXPECT_EQ(buf_item["detail"], json(R"("a y")"));
-    EXPECT_EQ(buf_item["selectionRange"]["start"], json(R"({"line": 2, "character": 8})"));
+    EXPECT_EQ(top_item["name"], json_of(R"("top.sp")"));
+    EXPECT_EQ(top_item["detail"], json_of(R"("top level")"));
+    EXPECT_EQ(buf_item["name"], json_of(R"("buf")"));
+    EXPECT_EQ(buf_item["detail"], json_of(R"("a y")"));
+    EXPECT_EQ(buf_item["selectionRange"]["start"], json_of(R"({"line": 2, "character": 8})"));
 
     Value inv_item;
     {
@@ -107,7 +107,7 @@ TEST(LspTrees, TheCallTreeListsWhatACellCallsAndWhatCallsIt) {
         // `inv` is defined in the included file, and both cells call it
         inv_item = a.result(from_buf)[0]["to"];
     }
-    EXPECT_EQ(inv_item["uri"], json(json_string(cells)));
+    EXPECT_EQ(inv_item["uri"], json_of(json_string(cells)));
     Batch s;
     s.open(top, kCallsTop);
     auto to_inv = s.request("callHierarchy/incomingCalls", about(inv_item));
@@ -151,12 +151,12 @@ TEST(LspTrees, APartOfASplitIsReadInTheWholeNetlist) {
         auto at_buf = s.at("textDocument/prepareCallHierarchy", part2, 1, 11);
         auto at_top = s.at("textDocument/prepareCallHierarchy", part2, 1, 0);
         Answers a = s.run();
-        EXPECT_EQ(a.result(definition)["uri"], json(json_string(part1)));
+        EXPECT_EQ(a.result(definition)["uri"], json_of(json_string(part1)));
         EXPECT_EQ(a.result(definition)["range"]["start"],
-                  json(R"({"line": 4, "character": 8})"));
+                  json_of(R"({"line": 4, "character": 8})"));
         buf_item = a.result(at_buf)[0];
-        EXPECT_EQ(buf_item["name"], json(R"("buf")"));
-        EXPECT_EQ(buf_item["uri"], json(json_string(part1)));
+        EXPECT_EQ(buf_item["name"], json_of(R"("buf")"));
+        EXPECT_EQ(buf_item["uri"], json_of(json_string(part1)));
         Batch again;
         again.open(part2, second);
         auto from_top = again.request("callHierarchy/outgoingCalls", about(a.result(at_top)[0]));
@@ -191,8 +191,8 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
         top_item = a.result(at_top)[0];
         buf_item = a.result(at_buf)[0];
     }
-    EXPECT_EQ(top_item["name"], json(R"("top.sp")"));
-    EXPECT_EQ(buf_item["name"], json(R"("buf")"));
+    EXPECT_EQ(top_item["name"], json_of(R"("top.sp")"));
+    EXPECT_EQ(buf_item["name"], json_of(R"("buf")"));
 
     Value x1;
     Value x9;
@@ -217,11 +217,11 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
         x1 = a.result(from_top)[0]["to"];
         x9 = a.result(from_top)[3]["to"];
         xa = a.result(from_buf)[0]["to"];
-        EXPECT_EQ(x1["uri"], json(json_string(top)));
-        EXPECT_EQ(x1["kind"], json("19"));
-        EXPECT_EQ(x1["range"], json(R"({"start": {"line": 6, "character": 0},
+        EXPECT_EQ(x1["uri"], json_of(json_string(top)));
+        EXPECT_EQ(x1["kind"], json_of("19"));
+        EXPECT_EQ(x1["range"], json_of(R"({"start": {"line": 6, "character": 0},
                                         "end": {"line": 6, "character": 13}})"));
-        EXPECT_EQ(x1["selectionRange"], json(R"({"start": {"line": 6, "character": 0},
+        EXPECT_EQ(x1["selectionRange"], json_of(R"({"start": {"line": 6, "character": 0},
                                                  "end": {"line": 6, "character": 2}})"));
         EXPECT_NE(x1["range"], a.result(from_top)[2]["to"]["range"]);
     }
@@ -403,8 +403,8 @@ TEST(LspTrees, ANetIsFollowedThroughTheCells) {
         EXPECT_EQ(starts(vcc), (Starts{{1, 8}, {6, 3}, {17, 3}}));
         out_item = a.result(root)[0];
     }
-    EXPECT_EQ(out_item["name"], json(R"("out")"));
-    EXPECT_EQ(out_item["detail"], json(R"("top level of top.sp")"));
+    EXPECT_EQ(out_item["name"], json_of(R"("out")"));
+    EXPECT_EQ(out_item["detail"], json_of(R"("top level of top.sp")"));
 
     auto ask = [&](const std::string& method, const Value& item) {
         Batch s;
@@ -424,5 +424,5 @@ TEST(LspTrees, ANetIsFollowedThroughTheCells) {
                      {"qb", "x2 in latch", 10, 7},
                      {"gated", "xg in top.sp", 15, 10}}));
     // nothing is above a net of the top level
-    EXPECT_EQ(ask("typeHierarchy/supertypes", out_item), json("[]"));
+    EXPECT_EQ(ask("typeHierarchy/supertypes", out_item), json_of("[]"));
 }

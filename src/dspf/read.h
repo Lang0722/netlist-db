@@ -47,9 +47,9 @@ struct IncludedRead {
     LineMap lines; // text line -> file line
 };
 
-// False when the file cannot be read to its end. `limit`: see `Scanner`.
+// False when the file cannot be read to its end.
 bool read_included(const std::string& path, DecodedText& text, IncludedRead& read,
-                   std::string& error, std::size_t limit = kBlockLimit);
+                   std::string& error);
 
 // The prefixes of `name` that end at `divider`, also those without its first
 // letter (the device-letter form: `mxb0/xi0/mn1` for the levels `xb0/xi0/`)

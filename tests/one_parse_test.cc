@@ -8,7 +8,6 @@
 #include "query_golden.h"
 #include "query_hier.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
 
 using namespace query_hier;
 using spice::Deck;

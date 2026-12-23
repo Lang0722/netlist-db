@@ -2,7 +2,6 @@
 // `list_subckts`: their fields, paging, sorting, suggestions and caveats.
 #include <gtest/gtest.h>
 
-#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -72,7 +71,7 @@ TEST(HierQueries, ElementInfoPinsAndParams) {
     // these letters count by their letter name
     EXPECT_EQ(expanded(net, "e"), 1u);
     EXPECT_EQ(expanded(net, "mosfet"), 1u);
-    EXPECT_EQ(json(m)["pins"][0]["role"].string(), "d");
+    EXPECT_EQ(string_of(json(m)["pins"][0]["role"]), "d");
 }
 
 TEST(HierQueries, InstancesOfListsOverrides) {
@@ -185,7 +184,7 @@ TEST(HierQueries, SubcktInfoContents) {
     EXPECT_EQ(opt(s.elements.has_next, s.elements.next_cursor), "3");
     EXPECT_EQ(s.elements.items[0].name, "mn");
     EXPECT_EQ(s.elements.items[0].model, "nch");
-    EXPECT_EQ(json(s)["devices_by_type"][0]["type"].string(), "mosfet");
+    EXPECT_EQ(string_of(json(s)["devices_by_type"][0]["type"]), "mosfet");
     EXPECT_EQ(row(net, "top").devices, 4u);
     EXPECT_EQ(row(net, "top").ports, 3u);
 }
@@ -440,7 +439,8 @@ TEST(HierQueries, ModelsOfADefinitionAsWritten) {
     const SubcktInfo cell = net.subckt_info("cell", all_page()).get();
     std::map<string, string> models;
     for (const ElementBrief& e : cell.elements.items) models[e.name] = e.model;
-    const std::map<string, string> right = {{"r1", "rif"}, {"r2", "rif"}, {"r3", ""}, {"r4", "rif"}};
+    const std::map<string, string> right = {
+        {"r1", "rif"}, {"r2", "rif"}, {"r3", ""}, {"r4", "rif"}};
     EXPECT_EQ(models, right);
     ASSERT_EQ(cell.devices_by_type.size(), 1u);
     EXPECT_EQ(cell.devices_by_type[0].models, Names{"rif"});

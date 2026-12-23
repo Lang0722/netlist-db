@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -35,13 +34,13 @@ void check_sums(const Parasitics& p, const Json& want) {
     EXPECT_TRUE(p.has_total_cap &&
                 close_rel(p.total_cap, want["total_cap"].number().value_or(-1), 1e-9))
         << p.total_cap;
-    EXPECT_EQ(p.r_count, want["r_count"].u64());
+    EXPECT_EQ(p.r_count, want["r_count"].natural());
     EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, want["r_sum"].number().value_or(-1), 1e-9))
         << p.r_sum;
-    EXPECT_EQ(p.c_count, want["c_count"].u64());
+    EXPECT_EQ(p.c_count, want["c_count"].natural());
     EXPECT_TRUE(p.has_c_sum && close_rel(p.c_sum, want["c_sum"].number().value_or(-1), 1e-9))
         << p.c_sum;
-    EXPECT_EQ(std::uint64_t{p.pins}, want["pins"].u64());
+    EXPECT_EQ(std::uint64_t{p.pins}, want["pins"].natural());
 }
 
 // The DSPF of the golden cases, as a file of its own
@@ -226,10 +225,10 @@ TEST(QueryDspf, NotInDeviceTotals) {
     Net net = load(repo("golden/cases/dspf_included/deck.sp"));
     const Summary s = net.summary();
     ASSERT_TRUE(s.has_expanded);
-    const std::uint64_t parasitic_r = golden["extra"]["parasitic_resistors"].u64().value_or(0);
-    const std::uint64_t parasitic_c = golden["extra"]["parasitic_capacitors"].u64().value_or(0);
+    const std::uint64_t parasitic_r = golden["extra"]["parasitic_resistors"].natural().value_or(0);
+    const std::uint64_t parasitic_c = golden["extra"]["parasitic_capacitors"].natural().value_or(0);
     EXPECT_EQ(total_of(s.expanded_devices, "resistor"),
-              golden["totals"]["resistors"].u64().value_or(0) - parasitic_r);
+              golden["totals"]["resistors"].natural().value_or(0) - parasitic_r);
     EXPECT_FALSE(total_of(s.expanded_devices, "capacitor"));
     EXPECT_EQ(total_of(s.expanded_devices, "mosfet"), 2u);
     EXPECT_EQ(total_of(s.expanded_parasitics, "resistor"), parasitic_r);
@@ -640,9 +639,9 @@ TEST(QueryDspf, HierBlocksBelowTheScope) {
     EXPECT_TRUE(codes(net).empty()) << shown(all_diags(net));
     // the JSON of a flat file that fits has neither field
     const Json flat = json(load(repo("golden/cases/dspf_backannot/deck.sp")).summary());
-    for (const Json* file : flat["dspf"].array()) {
-        EXPECT_FALSE(file->has("nets_below"));
-        EXPECT_FALSE(file->has("instance_pins"));
+    for (const Json& file : flat["dspf"].elements()) {
+        EXPECT_FALSE(file.has("nets_below"));
+        EXPECT_FALSE(file.has("instance_pins"));
     }
 }
 

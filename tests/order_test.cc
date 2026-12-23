@@ -14,17 +14,18 @@
 #include "hier/order.h"
 #include "spice/circuit.h"
 #include "spice/models.h"
-#include "spice/netlist.h"
-#include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 using namespace spice;
 
 namespace {
 
-struct Built {
-    Deck deck;
-    Netlist netlist;
+// A netlist with its circuit, which points into it
+struct Built : test_kit::Built {
+    explicit Built(const std::string& path) : test_kit::Built(path) {
+        elaborate(netlist, ElabOptions(), circuit);
+    }
+
     Circuit circuit;
 
     // The value of the resistor at `path`; NAN without one
@@ -39,7 +40,7 @@ struct Built {
     }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
-            if (p.path == path && p.message.find(part) != std::string::npos) return true;
+            if (p.path == path && test_kit::contains(p.message, part)) return true;
         }
         return false;
     }
@@ -64,13 +65,10 @@ struct Built {
     }
 };
 
+// The circuit of the netlist `text` (a title line is added)
 std::unique_ptr<Built> build(const std::string& text) {
     TempFolder folder;
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    built->netlist = build_netlist(built->deck);
-    elaborate(built->netlist, ElabOptions(), built->circuit);
-    return built;
+    return std::make_unique<Built>(folder.write("deck.sp", "* test\n" + text).string());
 }
 
 const std::string kLocal = ".option parhier=local\n"

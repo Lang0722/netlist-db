@@ -12,9 +12,7 @@
 #include <vector>
 
 #include "spice/circuit.h"
-#include "spice/netlist.h"
-#include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 #include "text/number_text.h"
 
 using namespace spice;
@@ -28,13 +26,13 @@ struct Placed {
     const T* device = nullptr;
 };
 
-// A netlist with its circuit. (The circuit points into the netlist, and
-// the netlist into the deck.)
-struct Built {
-    Deck deck;
-    Netlist netlist;
+// A netlist with its circuit, which points into it
+struct Built : test_kit::Built {
+    explicit Built(const std::string& path, ElabOptions options = ElabOptions())
+        : test_kit::Built(path), found(elaborate(netlist, options, circuit)) {}
+
     Circuit circuit;
-    bool found = false; // what `elaborate` returned
+    bool found; // what `elaborate` returned
 
     // The device of the path `path` in the lists `list`
     template <class T>
@@ -68,24 +66,16 @@ struct Built {
     const Cell& root() const { return circuit.cells.back(); }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
-            if (p.path == path && p.message.find(part) != std::string::npos) return true;
+            if (p.path == path && test_kit::contains(p.message, part)) return true;
         }
         return false;
     }
 };
 
-std::unique_ptr<Built> build_file(const std::string& path, ElabOptions options = ElabOptions()) {
-    auto built = std::make_unique<Built>();
-    built->deck = parse_deck({path});
-    built->netlist = build_netlist(built->deck);
-    built->found = elaborate(built->netlist, options, built->circuit);
-    return built;
-}
-
 // The circuit of the netlist `text` (a title line is added)
 std::unique_ptr<Built> build(const std::string& text, ElabOptions options = ElabOptions()) {
     TempFolder folder;
-    return build_file(folder.write("deck.sp", "* test\n" + text).string(), options);
+    return std::make_unique<Built>(folder.write("deck.sp", "* test\n" + text).string(), options);
 }
 
 double value(const Param* param) { return param == nullptr ? NAN : param->value; }
@@ -885,18 +875,18 @@ std::vector<std::string> devices(const Cell& cell) {
 // The cells stand for the flat circuit: an elaboration that makes a cell for
 // each instance gives the same instances, nodes, devices and model cards.
 TEST(Elaborate, TheCellsAreTheFlatCircuit) {
-    const std::filesystem::path repo = SPICE_REPO_DIR;
     std::size_t decks = 0, cells = 0, all = 0;
     for (const char* folder : {"golden/cases", "tests/decks", "scripts/hspice_kit"}) {
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(repo / folder)) {
+        const std::string root = test_kit::repo(folder);
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
             if (entry.path().extension() != ".sp") continue;
             SCOPED_TRACE(entry.path().string());
-            const auto shared = build_file(entry.path().string());
+            const Built shared(entry.path().string());
             ElabOptions options;
             options.share_cells = false;
-            const auto each = build_file(entry.path().string(), options);
-            const Circuit& a = shared->circuit;
-            const Circuit& b = each->circuit;
+            const Built each(entry.path().string(), options);
+            const Circuit& a = shared.circuit;
+            const Circuit& b = each.circuit;
             EXPECT_EQ(b.cells.size(), b.instance_count());
             EXPECT_EQ(a.instance_count(), b.instance_count());
             EXPECT_EQ(a.node_count(), b.node_count());

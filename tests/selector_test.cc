@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cmath>
 #include <memory>
 #include <cstddef>
 #include <string>
@@ -19,13 +18,16 @@
 #include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "temp_folder.h"
+#include "test_kit.h"
 
 namespace {
 
 using namespace spice::query;
 using std::string;
 using std::string_view;
+using test_kit::close;
+using test_kit::contains;
+using test_kit::starts_with;
 
 // A deck, by name. `* t` comes before its text, and `V1 d 0 1` and `.end`
 // after it.
@@ -486,11 +488,6 @@ string lower(string_view text) {
     return out;
 }
 
-// True when `a` and `b` agree to 12 digits
-bool close(double a, double b) {
-    return std::fabs(a - b) <= 1e-12 * std::max(std::fabs(a), std::fabs(b));
-}
-
 // The kind of an error of the selector, as `kind_of_reason` names it
 string_view kind_of(const spice::SelectError& error) {
     switch (error.kind) {
@@ -502,9 +499,6 @@ string_view kind_of(const spice::SelectError& error) {
     default: return "other";
     }
 }
-
-bool contains(string_view text, string_view part) { return text.find(part) != string_view::npos; }
-bool starts_with(string_view text, string_view part) { return text.substr(0, part.size()) == part; }
 
 // The kind of the reason `why` that `resolve_model` gives for no card
 string_view kind_of_reason(string_view why) {
