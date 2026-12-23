@@ -70,7 +70,7 @@ class PathSearch {
     std::vector<const ElementLine*> lines_of(size_t k) const;
     InstancePath path_of(size_t k) const;
     void make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def);
-    size_t element_place() const;
+    size_t longest() const;
     void levels_to(size_t k, FoundPath& found);
     void found_path(Found end, PathPick pick, FoundPath& found);
     bool hidden(Found f, PathError& error) const;
@@ -210,14 +210,15 @@ void PathSearch::make(size_t k, const ElementLine& line, size_t pos, const Subck
     insts_.push_back(std::move(made));
 }
 
-// After the last `.` of the path (0 when none).
-size_t PathSearch::element_place() const {
-    size_t dot = full_.rfind('.');
-    return dot == string_view::npos ? 0 : dot + 1;
+// The instance with the longest full name that the path goes on after; of these, the first one
+size_t PathSearch::longest() const {
+    size_t pos = full_.size();
+    while (first_[pos] == kNone) --pos; // the root is at the place 0
+    return first_[pos];
 }
 
 bool PathSearch::pick(PathWant want, FoundPath& found, PathError& error) {
-    size_t owner = first_[element_place()];
+    const size_t owner = longest();
     Found device = first_where(found_dev_, [&](const Found& f) { return f.inst == owner; });
     Found x = found_x_.empty() ? Found{} : found_x_.front();
     if (device.is_set() && (want == PathWant::Element || !x.is_set())) {
@@ -226,20 +227,6 @@ bool PathSearch::pick(PathWant want, FoundPath& found, PathError& error) {
     }
     if (x.is_set()) {
         found_path(x, PathPick::InstanceRule, found);
-        return true;
-    }
-    // A device that only a later instance with the full name before the
-    // last `.` holds; else a device in the first instance with its own full
-    // name.
-    size_t place = element_place();
-    Found later =
-        first_where(found_dev_, [&](const Found& f) { return insts_[f.inst].pos == place; });
-    Found own = first_where(found_dev_,
-                            [&](const Found& f) { return first_[insts_[f.inst].pos] == f.inst; });
-    if (later.is_set()) return hidden(later, error);
-    if (own.is_set()) {
-        found_path(own, PathPick::DottedName, found);
-        found.has_owner = owner != kNone;
         return true;
     }
     return found_dev_.empty() ? no_element(error) : hidden(found_dev_.front(), error);
@@ -287,22 +274,21 @@ void PathSearch::found_path(Found end, PathPick pick, FoundPath& found) {
 
 bool PathSearch::hidden(Found f, PathError& error) const {
     const PathInstance& it = insts_[f.inst];
+    const PathInstance& owner = insts_[longest()];
     error = PathError{};
     error.kind = PathError::Kind::Hidden;
     error.at = it.pos;
     error.def = it.def;
     error.line = f.line;
-    error.owner = insts_[first_[it.pos]].def;
+    error.owner = owner.def;
+    error.owner_at = owner.pos;
     return false;
 }
 
-// The error of the first instance with the longest full name.
 bool PathSearch::no_element(PathError& error) {
-    size_t pos = full_.size();
-    while (first_[pos] == kNone) --pos; // the root is at the place 0
-    size_t k = first_[pos];
+    const size_t k = longest();
     error = PathError{};
-    error.at = pos;
+    error.at = insts_[k].pos;
     error.def = insts_[k].def;
     // Its candidates do not end the path: X lines that make no instance, or
     // devices.

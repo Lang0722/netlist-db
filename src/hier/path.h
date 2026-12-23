@@ -5,7 +5,11 @@
 // instances breadth-first, level by level, in a level by the order of the
 // parents and in a parent by line order, and gives a full name to the
 // instance it creates first (golden `hier_dotted_collision_order`); the
-// others keep their names below it (`hier_dotted_collision_below`).
+// others keep their names below it (`hier_dotted_collision_below`). An
+// element is in the instance with the longest full name that the path starts
+// with, or nowhere (golden `elem_dotted_name_collision`, decks
+// `path_element_dot*` of scripts/hspice_kit/choices). The circuit finds a
+// name by the same rules (elab/circuit_names.h).
 #pragma once
 
 #include <cstddef>
@@ -32,9 +36,9 @@ struct ParasiticLine;
 
 // What a path names when it names more than one element.
 enum class PathWant {
-    // The element rule (the device of the first instance with the full name
-    // before the last `.`; golden `elem_dotted_name_collision`), else the
-    // instance rule.
+    // The element rule (the device in the instance with the longest full name
+    // on the path; golden `elem_dotted_name_collision`), else the instance
+    // rule.
     Element,
     // The instance rule (the X line of the instance created first that the
     // whole path names; golden `hier_dotted_collision_order`), else the
@@ -47,9 +51,6 @@ enum class PathPick {
     Root,         // the path is empty or `.`
     ElementRule,  // see PathWant
     InstanceRule, // see PathWant
-    // Neither rule names an element: a device with a `.` in its name, in the
-    // first instance with its own full name (not probed: HSPICE may not find it).
-    DottedName,
 };
 
 // How `dspf::find_path` read a path through the levels that an included DSPF
@@ -105,9 +106,6 @@ struct FoundPath {
     // The elements that the whole path names, in every instance whose full
     // name it starts with (more than one with names that hold a `.`).
     std::size_t named = 0;
-    // DottedName: an instance has the full name before the last `.` (the
-    // first one has no element of the name after it).
-    bool has_owner = false;
     std::string path; // trimmed, in lower case
     FlatReading flat;
     const dspf::ParasiticLine* parasitic = nullptr; // FlatReading::Kind::Parasitic
@@ -124,9 +122,11 @@ struct PathError {
         // `line`, an X line, continues the path and does not end it, and
         // makes no instance (`error`: NoSubckt, NodeCount, Recursive, TooDeep)
         NotFollowed,
-        // `line` is in a later instance (of `def`) with the full name before
-        // `at`; the one HSPICE created first (of `owner`) has no element of
-        // that name (golden `hier_dotted_collision_hidden`).
+        // `line` is a device of an instance (of `def`), and HSPICE looks for
+        // the path in another one (of `owner`), which has no such element:
+        // in one with a longer name on the path (deck `path_element_dot_owner`),
+        // or in the one it created first with the same name
+        // (golden `hier_dotted_collision_hidden`: `owner_at` is `at`).
         Hidden,
         // More than kMaxPathInstances instances have full names that start
         // the path.
@@ -145,6 +145,7 @@ struct PathError {
     const ElementLine* line = nullptr;
     SelectError error;                   // NotFollowed
     const SubcktDef* owner = nullptr;    // Hidden
+    std::size_t owner_at = 0;            // Hidden: where the path goes on in that instance
     // NoSuchName: the level there, with its active branches
     const Level* level = nullptr;
     std::vector<const Level*> branches;

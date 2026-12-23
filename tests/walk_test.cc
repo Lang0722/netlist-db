@@ -264,7 +264,8 @@ TEST(Paths, BelowTheLaterInstanceOfAName) {
     EXPECT_FALSE(finder.find(nullptr, "x0.xa.xb.xk.rc", PathWant::Element, found, error));
 }
 
-TEST(Paths, AnElementPathSplitsAtItsLastDot) {
+// (golden `elem_dotted_name_collision`)
+TEST(Paths, AnElementOfTheInstanceWithTheLongestName) {
     for (const char* deck : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
         auto built = build_golden(deck);
         const TopLevel top = top_level(built->netlist);
@@ -289,6 +290,7 @@ TEST(Paths, ADeviceOfALaterInstanceIsHidden) {
     EXPECT_EQ(error.kind, PathError::Kind::Hidden);
     EXPECT_EQ(qualified(error.def), "cella");
     EXPECT_EQ(qualified(error.owner), "cellb");
+    EXPECT_EQ(error.owner_at, error.at);
     EXPECT_EQ(error.line->name(), "rz");
     ASSERT_TRUE(finder.find(nullptr, "x0.xa.xb.rc", PathWant::Element, found, error));
     EXPECT_EQ(qualified(found.steps.back().def), "cellb");
@@ -307,18 +309,23 @@ TEST(Paths, InstanceNamesWithADot) {
     EXPECT_EQ(defs_of(found), "cell3");
     EXPECT_EQ(found.steps[1].name_length, 5u);
 
-    // A device with a `.` in its name, where no instance has the full name
-    // before the last `.`
+    // A device with a `.` in its name, where no instance has a longer name on the path
     auto dotted = build(".subckt cell a b\n"
                         "r.x a b 1\n"
                         ".ends\n"
-                        "x1 1 0 cell\n");
+                        "x1 1 0 cell\n"
+                        "x2 1 0 cell\nx2.r 1 0 cell\n");
     const TopLevel dotted_top = top_level(dotted->netlist);
     PathFinder dotted_finder(dotted->netlist, dotted_top);
     ASSERT_TRUE(dotted_finder.find(nullptr, "x1.r.x", PathWant::Element, found, error));
-    EXPECT_EQ(found.pick, PathPick::DottedName);
-    EXPECT_FALSE(found.has_owner);
+    EXPECT_EQ(found.pick, PathPick::ElementRule);
     EXPECT_EQ(found.element->name(), "r.x");
+    // `x2.r` is an instance, and has no `x` (deck `path_element_dot_owner`)
+    EXPECT_FALSE(dotted_finder.find(nullptr, "x2.r.x", PathWant::Element, found, error));
+    EXPECT_EQ(error.kind, PathError::Kind::Hidden);
+    EXPECT_EQ(error.line->name(), "r.x");
+    EXPECT_EQ(error.at, 3u);
+    EXPECT_EQ(error.owner_at, 5u);
 }
 
 // The lines of the branch taken are read with those around it, in line order:

@@ -77,14 +77,24 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                                        ", not a subckt instance: the path cannot go on below it");
     case Kind::NotFollowed: return not_followed(e, full, error);
     case Kind::Hidden: {
-        const string name = ascii_lower(full.substr(0, e.at)) + name_key(e.line->name());
+        const string element = name_key(e.line->name());
+        const string name = ascii_lower(full.substr(0, e.at)) + element;
+        const string holder = shown_to(full, e.at - 1) + " (a " + ticked(def_name(e.def)) + ")";
+        const string owner = " (a " + ticked(def_name(e.owner)) + ")";
+        if (e.owner_at != e.at) {
+            return bad_argument(error, ticked(name) + " is the device " + ticked(element) +
+                                           " of " + holder + ", and HSPICE does not find it: " +
+                                           shown_to(full, e.owner_at - 1) + " is an instance" +
+                                           owner + " with no element " +
+                                           ticked(ascii_lower(full.substr(e.owner_at))) +
+                                           " (deck `path_element_dot_owner`)");
+        }
         return bad_argument(error, ticked(name) + " is in a later instance with the full name " +
-                                       shown_to(full, e.at - 1) + " (a " +
-                                       ticked(def_name(e.def)) +
-                                       "): HSPICE gives that name to the instance it creates "
-                                       "first (a " +
-                                       ticked(def_name(e.owner)) +
-                                       "), which has no such element (golden "
+                                       holder +
+                                       ": HSPICE gives that name to the instance it creates "
+                                       "first" +
+                                       owner +
+                                       ", which has no such element (golden "
                                        "`hier_dotted_collision_hidden`)");
     }
     case Kind::TooManyReadings:
@@ -193,24 +203,11 @@ std::vector<string> reading_caveats(const FoundPath& found, string_view asked) {
                           "breadth-first, and lists the others as circuit `.` (golden "
                           "`hier_dotted_collision_order`); this answer follows it");
     }
-    if (found.pick == PathPick::DottedName) {
-        const std::size_t dot = found.path.rfind('.');
-        const string before = found.path.substr(0, dot);
-        const string why = found.has_owner ? "the first instance with the full name " +
-                                                 ticked(before) + " has no " +
-                                                 ticked(found.path.substr(dot + 1))
-                                           : "no instance has the full name " + ticked(before);
-        caveats.push_back("HSPICE splits an element path at its last `.` (golden "
-                          "`elem_dotted_name_collision`), and " +
-                          why +
-                          ": this answer is a device with a `.` in its name. Not probed: HSPICE "
-                          "may not find it");
-    } else if (found.named > 1) {
+    if (found.named > 1) {
         const char* rule =
             found.pick == PathPick::ElementRule
-                ? "HSPICE splits an element path at its last `.` and takes the element of the "
-                  "first instance with the full name before it (golden "
-                  "`elem_dotted_name_collision`)"
+                ? "HSPICE takes the element of the instance with the longest full name on the "
+                  "path (golden `elem_dotted_name_collision`)"
                 : "an instance path names the instance created first (golden "
                   "`hier_dotted_collision_order`)";
         caveats.push_back(ticked(found.path) + " names " + std::to_string(found.named) +

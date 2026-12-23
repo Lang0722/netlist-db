@@ -300,13 +300,45 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
         // the caveat names the rule and the other element
         bool named_rule = false;
         for (const string& c : e.caveats)
-            named_rule |= contains(c, "last `.`") && contains(c, "elem_dotted_name_collision");
+            named_rule |= contains(c, "longest") && contains(c, "elem_dotted_name_collision");
         EXPECT_TRUE(named_rule) << name << ": " << joined(e.caveats);
         const ElementParams r = net.resolve_element("x0.ra.rb").get();
         ASSERT_TRUE(has_named(r.params, "r")) << name;
         EXPECT_EQ(value_of(named(r.params, "r")), 2.0) << name;
         // the instance `x0.ra` is cell's
         EXPECT_EQ(info(net, "x0.ra").binds_to, "cell");
+    }
+}
+
+// Decks of scripts/hspice_kit/choices: an element is in the instance with the longest full name
+// that its path starts with, or nowhere.
+TEST(HierPaths, ADeviceWithADotInItsName) {
+    const auto deck = [](const string& name) {
+        return load(test_kit::repo("scripts/hspice_kit/choices/" + name + "/deck.sp"));
+    };
+    for (const auto& [name, path, ohms] : std::vector<std::tuple<string, string, double>>{
+             {"path_element_dot", "x1.r.1", 1e3},
+             {"path_element_dot_three", "x0.ra.rb.rc", 1e3},
+             {"path_element_dot_longest", "x0.ra.rb.rc", 2e3},
+             {"path_element_dot_owner", "x1.r.r9", 4e3},
+             {"path_element_dot_later", "x0.xa.xb.rc", 3e3},
+         }) {
+        const Net net = deck(name);
+        const ElementParams r = net.resolve_element(path).get();
+        ASSERT_TRUE(has_named(r.params, "r")) << name;
+        EXPECT_EQ(value_of(named(r.params, "r")), ohms) << name;
+        EXPECT_FALSE(any_holds(info(net, path).caveats, "may not find")) << name;
+    }
+    // HSPICE: `Could not find branch element`
+    for (const auto& [name, path, owner] : std::vector<std::tuple<string, string, string>>{
+             {"path_element_dot_owner", "x1.r.1", "`x1.r`"},
+             {"path_element_dot_owner_rev", "x0.ra.rb", "`x0.ra`"},
+             {"path_element_dot_two", "x0.ra.rb.rc", "`x0.ra`"},
+             {"path_element_dot_later", "x0.xa.xb.r.b", "`x0.xa.xb`"},
+         }) {
+        const Reply<ElementInfo> hidden = deck(name).element_info(path);
+        ASSERT_TRUE(hidden.failed_with(QueryError::Kind::BadArgument)) << name;
+        EXPECT_TRUE(contains(hidden.error.message, owner)) << hidden.error.message;
     }
 }
 

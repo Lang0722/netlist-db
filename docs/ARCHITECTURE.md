@@ -343,7 +343,8 @@ path starts at the top level or at any definition, a nested one inside
 its text parents. `find_definition` gives the definition of a name or a
 qualified name (`outer>cell`). `PathFinder` reads an instance or element
 path as HSPICE names the instances: breadth-first, the instance created
-first owns a full name, and an element path splits at its last `.`.
+first owns a full name, and an element is in the instance with the longest
+full name on its path.
 
 **Elaboration** (`circuit.h`, `src/elab/`). `elaborate` is the other
 reader, and fills a `Circuit`. A chip has millions of instances of some
