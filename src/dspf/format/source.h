@@ -16,15 +16,11 @@ namespace spice::dspf {
 // One `*|NET` block, as the load holds it
 struct DspfNet {
     std::string name; // as the DSPF writes it
-    // netkey.h; `kNoKey` when the deck does not have the name
-    std::uint32_t key = UINT32_MAX - 1;
     bool has_total_cap = false;
     double total_cap = 0;
     Sum r;
     Sum c;
     std::uint32_t pins = 0; // `*|P` and `*|I` records
-    // Net keys of the nodes that the deck has, sorted, each once
-    std::vector<std::uint32_t> nodes;
     std::uint32_t index = 0; // in the file
     LineStart at;            // where its `*|NET` line starts
     // Over the held size: its R and C were counted with no connectivity
@@ -35,8 +31,7 @@ struct DspfNet {
     std::uint32_t records_past_limit = 0;
 };
 
-// The key and the nodes are for the load to set.
-DspfNet held_net(const ReadBlock& block);
+DspfNet held_net(const BlockBuf& block);
 
 struct ReadError {
     // The file is not the one that the read started with or the load read;

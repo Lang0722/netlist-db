@@ -31,17 +31,17 @@ bool Scanner::line(const Line& line) {
         block_.begin(next_, rec.name, rec.has_total_cap, rec.total_cap, line.start);
         ++next_;
         in_block_ = true;
-        inside(line, Held{});
+        inside(line, Role::Trivia);
         break;
     case Edge::Inside:
         switch (kind.type) {
         case Kind::Type::Record: record(line, rec); break;
         case Kind::Type::Element: rc_line(line, kind); break; // (another element ends the block)
-        case Kind::Type::Plus: inside(line, Held{Held::Type::Plus, 0}); break;
-        case Kind::Type::Dot: inside(line, Held{Held::Type::Statement, 0}); break;
+        case Kind::Type::Plus: inside(line, Role::Plus); break;
+        case Kind::Type::Dot: inside(line, Role::Statement); break;
         case Kind::Type::Blank:
         case Kind::Type::Comment:
-        case Kind::Type::Dollar: inside(line, Held{}); break;
+        case Kind::Type::Dollar: inside(line, Role::Trivia); break;
         }
         break;
     case Edge::End:
@@ -70,13 +70,13 @@ void Scanner::record(const Line& line, const Record& record) {
             }
         }
     }
-    inside(line, Held{});
+    inside(line, Role::Trivia);
 }
 
 void Scanner::rc_line(const Line& line, const Kind& kind) {
     RcWords words;
     if (!read_rc_words(kind.text, words)) {
-        inside(line, Held{Held::Type::Statement, 0});
+        inside(line, Role::Statement);
         return;
     }
     RcLine rc;
@@ -85,16 +85,12 @@ void Scanner::rc_line(const Line& line, const Kind& kind) {
     rc.def_line = edges_.def_line();
     if (block_.unchecked) {
         // past the limit: counted now, not held
-        const Pin pin =
-            unchecked_pin(rc.letter, words.nodes, block_.node_name(block_.own()), facts_.nets);
-        if (pin != Pin::None) {
+        rc.pin = unchecked_pin(rc.letter, words.nodes, block_.node_name(block_.own()), facts_.nets);
+        if (rc.pin != Pin::None) {
             rc.has_value = rc_value(words, rc.letter, rc.value);
-            block_.tally.sums.add(rc.letter, rc.has_value, rc.value);
-            if (block_.tally.def_line == kNoDefLine) block_.tally.def_line = rc.def_line;
+            block_.tally.add(rc);
         }
-        if (text_) {
-            give(line.number, line.full, pin != Pin::None ? Role::Parasitic : Role::Statement);
-        }
+        inside(line, rc.pin != Pin::None ? Role::Parasitic : Role::Statement);
         return;
     }
     rc.has_value = rc_value(words, rc.letter, rc.value);
@@ -105,20 +101,17 @@ void Scanner::rc_line(const Line& line, const Kind& kind) {
             rc.words[k] = {start, start + static_cast<std::uint32_t>(word[k].size())};
         }
     }
-    inside(line, Held{Held::Type::Rc, block_.add_rc(rc, words)});
+    block_.add_rc(rc, words);
+    inside(line, Role::Statement); // or Parasitic: `give_held`
 }
 
 // Held, or for an unchecked block given to the sink now
-void Scanner::inside(const Line& line, Held held) {
+void Scanner::inside(const Line& line, Role role) {
     if (block_.unchecked) {
-        if (!text_) return;
-        Role role = Role::Statement;
-        if (held.type == Held::Type::Trivia) role = Role::Trivia;
-        if (held.type == Held::Type::Plus) role = Role::Plus;
-        give(line.number, line.full, role);
+        if (text_) give(line.number, line.full, role);
         return;
     }
-    if (text_) block_.hold(line.number, line.full, held);
+    if (text_) block_.hold(line.number, line.full, role);
     if (block_.held_bytes() > limit_) overflow();
 }
 
@@ -137,21 +130,15 @@ void Scanner::outside(const Line& line, const Kind& kind) {
 void Scanner::overflow() {
     block_.unchecked = true;
     const std::string_view own = block_.node_name(block_.own());
-    pins_.clear();
-    for (const RcLine& line : block_.rc) {
+    for (RcLine& line : block_.rc) {
         const std::string_view nodes[2] = {block_.node_name(line.nodes[0]),
                                            block_.node_name(line.nodes[1])};
-        const Pin pin = unchecked_pin(line.letter, nodes, own, facts_.nets);
-        if (pin != Pin::None) {
-            block_.tally.sums.add(line.letter, line.has_value, line.value);
-            if (block_.tally.def_line == kNoDefLine) block_.tally.def_line = line.def_line;
-        }
-        pins_.push_back(pin);
+        line.pin = unchecked_pin(line.letter, nodes, own, facts_.nets);
+        if (line.pin != Pin::None) block_.tally.add(line);
     }
     if (text_) give_held();
     // the lines are counted: only the records stay
     block_.drop_lines();
-    pins_.clear();
 }
 
 // Classifies the block, gives its lines and then itself to the sink. False
@@ -159,16 +146,12 @@ void Scanner::overflow() {
 bool Scanner::end_block() {
     if (!in_block_) return true;
     in_block_ = false;
-    if (block_.unchecked) {
-        pins_.clear();
-        sink_.block(ReadBlock{block_, pins_, nullptr});
-    } else {
-        classify(block_, facts_.nets, facts_.chars.delimiter, pins_, nodes_);
+    if (!block_.unchecked) {
+        classify(block_, facts_.nets, facts_.chars.delimiter);
         if (text_) give_held();
-        sink_.block(ReadBlock{block_, pins_, &nodes_});
     }
-    const bool last = last_ != kNoLastBlock && block_.index >= last_;
-    return !last && !sink_.done();
+    sink_.block(block_);
+    return last_ == kNoLastBlock || block_.index < last_;
 }
 
 void Scanner::give(std::uint32_t line, std::string_view full, Role role) {
@@ -186,20 +169,11 @@ void Scanner::give(std::uint32_t line, std::string_view full, Role role) {
     sink_.line(line, full, read || line == 1);
 }
 
-// An R or C line is a parasitic when `pins_` gives it a pin
 void Scanner::give_held() {
-    for (const HeldLine& held : block_.lines) {
-        Role role = Role::Statement;
-        switch (held.held.type) {
-        case Held::Type::Trivia: role = Role::Trivia; break;
-        case Held::Type::Plus: role = Role::Plus; break;
-        case Held::Type::Statement: break;
-        case Held::Type::Rc:
-            if (pins_[held.held.rc] != Pin::None) role = Role::Parasitic;
-            break;
-        }
-        give(held.line, block_.held_text(held), role);
+    for (const RcLine& rc : block_.rc) {
+        if (rc.pin != Pin::None) block_.lines[rc.held_at].role = Role::Parasitic;
     }
+    for (const HeldLine& held : block_.lines) give(held.line, block_.held_text(held), held.role);
 }
 
 } // namespace spice::dspf

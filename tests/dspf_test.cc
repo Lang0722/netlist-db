@@ -49,9 +49,9 @@ struct Seen : Sink {
     string text; // the lines that the parser reads
 
     bool reads_text() const override { return true; }
-    void block(const ReadBlock& block) override {
-        blocks.push_back({held_net(block), block.buf.held_bytes(), block.buf.records.size(),
-                          block.buf.inst_pins.size()});
+    void block(const BlockBuf& block) override {
+        blocks.push_back(
+            {held_net(block), block.held_bytes(), block.records.size(), block.inst_pins.size()});
     }
     void line(std::uint32_t, string_view full, bool parser_reads) override {
         if (parser_reads) text += full;
@@ -265,7 +265,6 @@ TEST(DspfSyntax, RcValues) {
     EXPECT_FALSE(value("R1 a b", RcLetter::R, v));
     RcWords words;
     EXPECT_FALSE(read_rc_words("R1 a $ b 1", words));
-    EXPECT_EQ(rc_words("R1 a b 1 $ c").size(), 4u);
 }
 
 TEST(DspfEdges, Blocks) {
@@ -312,20 +311,12 @@ TEST(DspfClassify, PicksParasiticsInAnyOrder) {
         line.letter = kind_of(text).rc_letter();
         block.add_rc(line, words);
     }
+    classify(block, nets, ":");
     std::vector<Pin> pins;
-    BlockNodes nodes;
-    classify(block, nets, ":", pins, nodes);
+    for (const RcLine& line : block.rc) pins.push_back(line.pin);
     const std::vector<Pin> wanted = {Pin::Both, Pin::Both,  Pin::Both, Pin::Both,  Pin::First,
                                      Pin::First, Pin::None, Pin::None, Pin::Second};
     EXPECT_EQ(pins, wanted);
-    auto holds = [&](string_view name) {
-        spice::Sym node;
-        return block.find_node(name, node) && nodes.holds(node);
-    };
-    EXPECT_TRUE(holds("out:3"));
-    EXPECT_TRUE(holds("M1:d"));
-    EXPECT_FALSE(holds("vdd"));
-    EXPECT_FALSE(holds("nowhere"));
 }
 
 // The text that the parser reads, and the sums of a block.

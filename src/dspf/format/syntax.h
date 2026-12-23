@@ -84,9 +84,6 @@ bool is_ends(std::string_view word);
 // Split at Unicode white space; moves `text` after the word.
 bool next_word(std::string_view& text, std::string_view& word);
 
-// The words of an R or C line before its `$` comment
-std::vector<std::string_view> rc_words(std::string_view line);
-
 // Before the `$` comment
 struct RcWords {
     std::string_view name;

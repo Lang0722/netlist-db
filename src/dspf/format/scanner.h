@@ -12,7 +12,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-#include <vector>
 
 #include "dspf/format/block.h"
 #include "dspf/format/classify.h"
@@ -36,11 +35,9 @@ class Sink {
     virtual ~Sink() = default;
 
     virtual bool reads_text() const { return false; }
-    virtual void block(const ReadBlock& block) = 0;
+    virtual void block(const BlockBuf& block) = 0;
     // `full` with its line end. Only when `reads_text`.
     virtual void line(std::uint32_t /*line*/, std::string_view /*full*/, bool /*parser_reads*/) {}
-    // The scan stops after the last block given
-    virtual bool done() const { return false; }
 };
 
 class Scanner {
@@ -53,18 +50,10 @@ class Scanner {
     bool run(Lines& lines, std::uint32_t first = 0, std::uint32_t last = kNoLastBlock);
 
   private:
-    enum class Role : std::uint8_t {
-        Trivia,    // a comment, a record, a blank or `$` line: read as the statement before it
-        Plus,      // a `+` line: read as the statement before it
-        Statement, // a statement that the parser reads
-        Parasitic, // a parasitic R or C line: left out
-        Other,     // a line outside the blocks that is no statement and no `+` line: read
-    };
-
     bool line(const Line& line);
     void record(const Line& line, const Record& record);
     void rc_line(const Line& line, const Kind& kind);
-    void inside(const Line& line, Held held);
+    void inside(const Line& line, Role role);
     void outside(const Line& line, const Kind& kind);
     void overflow();
     bool end_block();
@@ -81,8 +70,6 @@ class Scanner {
     bool in_block_ = false;
     std::uint32_t next_ = 0; // the index of the next block
     std::uint32_t last_ = kNoLastBlock;
-    std::vector<Pin> pins_; // of the R and C lines of the last block
-    BlockNodes nodes_;
 };
 
 } // namespace spice::dspf

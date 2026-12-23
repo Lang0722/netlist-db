@@ -282,13 +282,12 @@ class BackAnnotSink : public Sink {
   public:
     BackAnnotSink(BackAnnotated& out, NamesBelow& names) : out_(out), names_(names) {}
 
-    void block(const ReadBlock& read) override {
-        const BlockBuf& buf = read.buf;
+    void block(const BlockBuf& buf) override {
         const auto index = static_cast<std::uint32_t>(out_.blocks.size());
         for (const InstPin& pin : buf.inst_pins) {
             record(index, buf.written(pin.instance), buf.written(pin.pin));
         }
-        out_.blocks.push_back(held_net(read));
+        out_.blocks.push_back(held_net(buf));
     }
 
   private:

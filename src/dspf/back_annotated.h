@@ -113,7 +113,7 @@ struct BackAnnotated {
     bool rail = false; // `.option sim_dspf_rail` is on
 
     Source source;
-    std::vector<DspfNet> blocks; // in file order (`key` and `nodes` are not set)
+    std::vector<DspfNet> blocks; // in file order
     std::vector<BlockFit> fits;  // by block
     std::vector<NameMiss> misses;
     std::vector<InstanceBelow> below;      // in the order found

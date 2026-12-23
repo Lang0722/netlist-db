@@ -28,6 +28,11 @@ void RcSums::add(RcLetter letter, bool has_value, double value) {
     (letter == RcLetter::R ? r : c).add(has_value, value);
 }
 
+void Tally::add(const RcLine& line) {
+    sums.add(line.letter, line.has_value, line.value);
+    if (def_line == kNoDefLine) def_line = line.def_line;
+}
+
 void BlockBuf::begin(std::uint32_t block, std::string_view net, bool has_cap, double cap,
                      LineStart at) {
     index = block;
@@ -64,18 +69,17 @@ void BlockBuf::add_inst_pin(std::string_view instance, std::string_view pin) {
     inst_pins.push_back({instance_at, write(pin)});
 }
 
-std::uint32_t BlockBuf::add_rc(RcLine line, const RcWords& words) {
+void BlockBuf::add_rc(RcLine line, const RcWords& words) {
     line.nodes[0] = nodes_.intern(words.nodes[0]);
     line.nodes[1] = nodes_.intern(words.nodes[1]);
+    line.held_at = static_cast<std::uint32_t>(lines.size());
     rc.push_back(line);
-    return static_cast<std::uint32_t>(rc.size() - 1);
 }
 
-void BlockBuf::hold(std::uint32_t line, std::string_view full, Held held) {
+void BlockBuf::hold(std::uint32_t line, std::string_view full, Role role) {
     const std::size_t at = text_.size();
     text_.append(full);
-    if (held.type == Held::Type::Rc) rc[held.rc].held_at = static_cast<std::uint32_t>(lines.size());
-    lines.push_back({line, held, text_at(at, text_.size())});
+    lines.push_back({line, role, text_at(at, text_.size())});
 }
 
 void BlockBuf::count_record_past_limit() {
@@ -86,18 +90,14 @@ std::string_view BlockBuf::written(TextAt at) const {
     return std::string_view(written_).substr(at.start, at.end - at.start);
 }
 
-bool BlockBuf::statement(std::size_t k, std::string_view& text) const {
-    if (k >= rc.size() || rc[k].held_at == RcLine::kNotHeld) return false;
-    const std::size_t first = rc[k].held_at;
-    std::size_t last = first;
-    for (std::size_t i = first + 1; i < lines.size(); ++i) {
-        const Held::Type type = lines[i].held.type;
-        if (type == Held::Type::Statement || type == Held::Type::Rc) break;
-        if (type == Held::Type::Plus) last = i;
+std::string_view BlockBuf::statement(const RcLine& line) const {
+    std::size_t last = line.held_at;
+    for (std::size_t i = last + 1; i < lines.size(); ++i) {
+        if (lines[i].role == Role::Statement || lines[i].role == Role::Parasitic) break;
+        if (lines[i].role == Role::Plus) last = i;
     }
-    const std::uint32_t start_at = lines[first].text.start;
-    text = std::string_view(text_).substr(start_at, lines[last].text.end - start_at);
-    return true;
+    const std::uint32_t start_at = lines[line.held_at].text.start;
+    return std::string_view(text_).substr(start_at, lines[last].text.end - start_at);
 }
 
 std::size_t BlockBuf::held_bytes() const {
@@ -127,11 +127,10 @@ void BlockBuf::drop_lines() {
     written_ = std::move(kept);
 }
 
-RcSums ReadBlock::sums() const {
-    RcSums sums = buf.tally.sums;
-    for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-        const RcLine& line = buf.rc[k];
-        if (pins[k] != Pin::None) sums.add(line.letter, line.has_value, line.value);
+RcSums BlockBuf::sums() const {
+    RcSums sums = tally.sums;
+    for (const RcLine& line : rc) {
+        if (line.pin != Pin::None) sums.add(line.letter, line.has_value, line.value);
     }
     return sums;
 }

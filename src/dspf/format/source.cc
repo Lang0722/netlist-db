@@ -8,9 +8,8 @@ namespace spice::dspf {
 
 namespace fs = std::filesystem;
 
-DspfNet held_net(const ReadBlock& block) {
-    const BlockBuf& b = block.buf;
-    const RcSums sums = block.sums();
+DspfNet held_net(const BlockBuf& b) {
+    const RcSums sums = b.sums();
     DspfNet net;
     net.name = b.name;
     net.has_total_cap = b.has_total_cap;

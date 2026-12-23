@@ -26,14 +26,13 @@ class IncludedSink : public Sink {
 
     bool reads_text() const override { return true; }
 
-    void block(const ReadBlock& block) override {
-        const BlockBuf& buf = block.buf;
+    void block(const BlockBuf& buf) override {
         IncludedBlock held;
-        held.net = held_net(block);
+        held.net = held_net(buf);
         held.def = buf.tally.def_line;
         is_node_.assign(buf.nodes(), false);
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            if (block.pins[k] == Pin::None) device(buf, buf.rc[k]);
+        for (const RcLine& line : buf.rc) {
+            if (line.pin == Pin::None) device(buf, line);
         }
         for (const NodeName& record : buf.records) {
             // a `*|P` or `*|I` name is a node of the netlist
@@ -41,15 +40,13 @@ class IncludedSink : public Sink {
                 is_node_[record.node.index] = true;
             }
         }
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            const RcLine& line = buf.rc[k];
-            const Pin pin = block.pins[k];
-            if (pin == Pin::None) continue;
+        for (const RcLine& line : buf.rc) {
+            if (line.pin == Pin::None) continue;
             if (held.def == kNoDefLine) held.def = line.def_line;
             add_prefixes_of(line.def_line, buf.word(line, 0));
             for (std::size_t n = 0; n < 2; ++n) {
                 add_prefixes_of(line.def_line, buf.node_name(line.nodes[n]));
-                if (pin_holds(pin, n) && named_outside(buf, line.nodes[n])) {
+                if (pin_holds(line.pin, n) && named_outside(buf, line.nodes[n])) {
                     is_node_[line.nodes[n].index] = true;
                 }
             }

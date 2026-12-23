@@ -195,14 +195,6 @@ bool is_ends(string_view word) {
     return equals_ignore_case(word, ".ends") || equals_ignore_case(word, ".eom");
 }
 
-std::vector<string_view> rc_words(string_view line) {
-    std::vector<string_view> words;
-    string_view rest = before_comment(line);
-    string_view word;
-    while (next_word(rest, word)) words.push_back(word);
-    return words;
-}
-
 bool read_rc_words(string_view line, RcWords& words) {
     words.rest = before_comment(line);
     return next_word(words.rest, words.name) && next_word(words.rest, words.nodes[0]) &&

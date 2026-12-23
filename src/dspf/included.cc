@@ -67,11 +67,9 @@ class LinesSink : public Sink {
 
     bool reads_text() const override { return true; }
 
-    void block(const ReadBlock& block) override {
-        const BlockBuf& buf = block.buf;
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            const RcLine& rc = buf.rc[k];
-            if (block.pins[k] == Pin::None || rc.held_at == RcLine::kNotHeld) continue;
+    void block(const BlockBuf& buf) override {
+        for (const RcLine& rc : buf.rc) {
+            if (rc.pin == Pin::None) continue;
             ParasiticLine line;
             line.at = out_.text.size();
             for (std::size_t w = 0; w < 3; ++w) {
@@ -83,7 +81,7 @@ class LinesSink : public Sink {
             line.block = buf.index;
             line.column = rc.words[0].start;
             line.letter = rc.letter;
-            line.pin = block.pins[k];
+            line.pin = rc.pin;
             out_.lines.push_back(line);
         }
     }
@@ -99,12 +97,9 @@ class StatementSink : public Sink {
 
     bool reads_text() const override { return true; }
 
-    void block(const ReadBlock& block) override {
-        const BlockBuf& buf = block.buf;
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            string_view statement;
-            if (buf.rc[k].line != line_ || !buf.statement(k, statement)) continue;
-            text_ = std::string(statement);
+    void block(const BlockBuf& buf) override {
+        for (const RcLine& rc : buf.rc) {
+            if (rc.line == line_) text_ = std::string(buf.statement(rc));
         }
     }
 
