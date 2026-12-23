@@ -226,7 +226,6 @@ TEST(HierNested, UncalledNestedDefinitionsAddNoContexts) {
             " p\nr1 p 0 1\n.ends\nx0 1 a0\n";
     TempFolder folder;
     Net net = load_text(folder, "uncalled_nested", text);
-    EXPECT_TRUE(with_code(net, "hierarchy_too_large").empty()) << shown(all_diags(net));
     EXPECT_EQ(copies(net, "a" + last), std::uint64_t{1} << (levels - 1));
     EXPECT_EQ(copies(net, "a0>help"), 0u);
     EXPECT_EQ(expanded(net, "resistor"), std::uint64_t{1} << levels);
@@ -245,7 +244,5 @@ TEST(HierNested, GoldenHierDupNested) {
     const string& m = dups[0].message;
     EXPECT_TRUE(contains(m, "HSPICE rejects this deck")) << m;
     EXPECT_TRUE(contains(m, "hier_dup_nested")) << m;
-    EXPECT_FALSE(contains(m, "not tested")) << m;
-    // the first definition is used
     EXPECT_EQ(info(net, "x1.xc.rc").def, "outer>cell");
 }

@@ -45,7 +45,7 @@ bool read_stamp(const std::string& path, Stamp& stamp, std::error_code& failed) 
 bool Stamp::of(const std::string& path, Stamp& stamp, std::string& error) {
     std::error_code failed;
     if (read_stamp(path, stamp, failed)) return true;
-    error = system_error(failed.value());
+    error = failed.message();
     return false;
 }
 
@@ -57,7 +57,7 @@ bool Stamp::check(const std::string& path, ReadError& error) const {
         return !error.changed;
     }
     error.changed = failed == std::errc::no_such_file_or_directory;
-    error.message = system_error(failed.value());
+    error.message = failed.message();
     return false;
 }
 

@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
-#include <cstring>
 #include <filesystem>
 #include <system_error>
 
@@ -67,15 +66,13 @@ std::string canonical_path(const std::string& path) {
     return (real_folder / spelled.filename()).string();
 }
 
-std::string system_error(int code) {
-    return std::string(std::strerror(code)) + " (os error " + std::to_string(code) + ")";
-}
+std::string last_error() { return std::generic_category().message(errno); }
 
 bool is_regular_file(const std::string& path, std::string& error) {
     std::error_code status_error;
     bool regular = fs::is_regular_file(path, status_error);
     if (status_error) {
-        error = system_error(status_error.value());
+        error = status_error.message();
         return false;
     }
     if (!regular) error = "not a regular file";
@@ -85,7 +82,7 @@ bool is_regular_file(const std::string& path, std::string& error) {
 bool read_file(const std::string& path, std::string& bytes, std::string& error) {
     std::FILE* file = std::fopen(path.c_str(), "rb");
     if (file == nullptr) {
-        error = system_error(errno);
+        error = last_error();
         return false;
     }
     // The size of the file is only a hint: the loop reads to its end.
@@ -103,7 +100,7 @@ bool read_file(const std::string& path, std::string& bytes, std::string& error) 
         chunk = kReadChunk;
     }
     bool failed = std::ferror(file) != 0;
-    if (failed) error = system_error(errno);
+    if (failed) error = last_error();
     std::fclose(file);
     return !failed;
 }

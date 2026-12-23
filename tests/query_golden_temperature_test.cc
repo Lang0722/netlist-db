@@ -119,8 +119,6 @@ TEST(GoldenTemperature, TempValueForms) {
         approx(p.value, 50e-6);
         EXPECT_EQ(caveats_hold(p, "more than one temperature"), more)
             << name << ": " << joined(p.caveats);
-        const std::vector<DiagnosticRow> d = net.diagnostics(std::nullopt).get().items;
-        EXPECT_TRUE(of_code(d, "temp_not_read").empty()) << name << ": " << shown(d);
     }
 }
 

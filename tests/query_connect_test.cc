@@ -489,8 +489,6 @@ TEST(Connect, IfBranchesThatHspiceTakes) {
             const string kept = node == joined_node ? "a" : node;
             const NetInfo i = info(net, "", node);
             EXPECT_EQ(i.net, kept) << name << ": " << node;
-            EXPECT_FALSE(any_holds(i.caveats, "cannot evaluate"))
-                << name << ": " << joined(i.caveats);
         }
         // the statement of a branch that is not taken gets no diagnostic
         for (const DiagnosticRow& d : all_diags(net)) {

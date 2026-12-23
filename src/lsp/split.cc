@@ -33,7 +33,7 @@ bool old_copy(const fs::path& folder, const std::string& name, std::vector<fs::p
             found.push_back(entry->path());
         }
     }
-    if (failed) error = folder.string() + ": " + system_error(failed.value());
+    if (failed) error = folder.string() + ": " + failed.message();
     return !failed;
 }
 
@@ -41,7 +41,7 @@ bool write_file(const fs::path& path, const std::string& text, std::string& erro
     std::FILE* file = std::fopen(path.string().c_str(), "wb");
     bool written = file != nullptr && std::fwrite(text.data(), 1, text.size(), file) == text.size();
     if (file != nullptr && std::fclose(file) != 0) written = false;
-    if (!written) error = path.string() + ": " + system_error(errno);
+    if (!written) error = path.string() + ": " + last_error();
     return written;
 }
 
@@ -87,7 +87,7 @@ bool split_file(const std::string& path, language::SplitSize limit, bool replace
     for (const fs::path& written : old) {
         std::error_code failed;
         if (!fs::remove(written, failed) && failed) {
-            error = written.string() + ": " + system_error(failed.value());
+            error = written.string() + ": " + failed.message();
             return false;
         }
     }

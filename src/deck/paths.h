@@ -52,8 +52,8 @@ std::string canonical_path(const std::string& path);
 // with no end, or none
 bool is_regular_file(const std::string& path, std::string& error);
 
-// `No such file or directory (os error 2)`
-std::string system_error(int code);
+// What `errno` says: `No such file or directory`
+std::string last_error();
 
 // False with the reason in `error` when the file cannot be read
 bool read_file(const std::string& path, std::string& bytes, std::string& error);

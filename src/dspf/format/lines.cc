@@ -128,7 +128,7 @@ class Lines::Chunker {
         pending_.resize(at + got);
         if (got == step_) return true;
         if (std::ferror(file_) != 0) {
-            error = system_error(errno);
+            error = last_error();
             return false;
         }
         eof_ = true;
@@ -147,7 +147,7 @@ Lines::~Lines() = default;
 bool Lines::open(const string& path, LineStart at, Ahead ahead, string& error) {
     std::FILE* file = std::fopen(path.c_str(), "rb");
     if (file == nullptr) {
-        error = system_error(errno);
+        error = last_error();
         return false;
     }
     // No more than the file holds, and one byte to see its end: the bytes a
@@ -157,7 +157,7 @@ bool Lines::open(const string& path, LineStart at, Ahead ahead, string& error) {
     const bool small = !no_size && size < kChunk;
     chunker_ = std::make_unique<Chunker>(file, small ? static_cast<std::size_t>(size) + 1 : kChunk);
     if (at.offset > 0 && !seek_to(file, at.offset)) {
-        error = system_error(errno);
+        error = last_error();
         return false;
     }
     if (ahead == Ahead::Thread) read_ahead();

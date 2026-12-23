@@ -203,7 +203,7 @@ TEST(DspfLines, MissingFile) {
     Lines lines;
     string error;
     EXPECT_FALSE(lines.open("/no/such/folder/t.dspf", LineStart{}, Ahead::No, error));
-    EXPECT_EQ(error, "No such file or directory (os error 2)");
+    EXPECT_EQ(error, "No such file or directory");
 }
 
 TEST(DspfSyntax, KindsAndRecords) {
@@ -450,7 +450,7 @@ TEST(DspfFile, StampSeesAnotherSize) {
     EXPECT_FALSE(stamp.check(path, changed));
     EXPECT_TRUE(changed.changed);
     EXPECT_FALSE(Stamp::of(path, stamp, error));
-    EXPECT_EQ(error, "No such file or directory (os error 2)");
+    EXPECT_EQ(error, "No such file or directory");
 }
 
 TEST(DspfFile, IsDspfFile) {
