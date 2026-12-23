@@ -299,7 +299,7 @@ TEST(DspfClassify, PicksParasiticsInAnyOrder) {
     NameSet nets;
     for (const char* name : {"out", "vdd", "vss", "0"}) nets.add(name);
     BlockBuf block;
-    block.begin(0, "OUT", false, 0, LineStart{});
+    block.begin(0, "OUT", false, 0, LineStart{}, kTopLevelLines);
     block.add_record(NodeRecord::I, "m1:d");
     const std::vector<string> lines = {
         "R1 out:2 OUT:3 1", "R2 out:1 out:2 1", "R3 out out:1 1",  "R4 out:3 M1:D 1",

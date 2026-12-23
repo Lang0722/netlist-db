@@ -34,12 +34,13 @@ void Tally::add(const RcLine& line) {
 }
 
 void BlockBuf::begin(std::uint32_t block, std::string_view net, bool has_cap, double cap,
-                     LineStart at) {
+                     LineStart at, DefLine def) {
     index = block;
     name.assign(net);
     has_total_cap = has_cap;
     total_cap = cap;
     start = at;
+    def_line = def;
     pins = 0;
     records.clear();
     inst_pins.clear();

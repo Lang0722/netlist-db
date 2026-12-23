@@ -108,6 +108,8 @@ class BlockBuf {
     bool has_total_cap = false;
     double total_cap = 0;
     LineStart start;        // of its `*|NET` line
+    // The definition that holds that line, valid as `RcLine::def_line` is
+    DefLine def_line = kTopLevelLines;
     std::uint32_t pins = 0; // all the `*|P` and `*|I` records, held or not
     // The net's own record first, then those that came before the limit
     std::vector<NodeName> records;
@@ -121,7 +123,7 @@ class BlockBuf {
     std::vector<HeldLine> lines;
 
     void begin(std::uint32_t index, std::string_view name, bool has_total_cap, double total_cap,
-               LineStart start);
+               LineStart start, DefLine def_line);
 
     void add_record(NodeRecord kind, std::string_view node);
     void add_inst_pin(std::string_view instance, std::string_view pin);

@@ -144,7 +144,9 @@ Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
       pool_(thread_count(options)) {
     for (const TopFile& top : tops) {
         std::string folder = folder_of(top.path);
-        if (roots_.empty() || roots_.back() != folder) roots_.push_back(folder);
+        if (std::find(roots_.begin(), roots_.end(), folder) == roots_.end()) {
+            roots_.push_back(folder);
+        }
     }
     std::error_code no_working_folder;
     std::string working_folder = std::filesystem::current_path(no_working_folder).string();

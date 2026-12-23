@@ -45,9 +45,8 @@ class Holders {
             subckts_.empty() ? std::vector<const SubcktDef*>{nullptr} : subckts_.begin()->second;
     }
 
-    // Of a block whose first parasitic line is in `at`
+    // Of a block of the definition `at`
     const std::vector<const SubcktDef*>& of(DefLine at) const {
-        if (at == kNoDefLine) return fallback_;
         if (at == kTopLevelLines) return top_.empty() ? fallback_ : top_;
         const auto found = subckts_.find(at);
         return found == subckts_.end() ? fallback_ : found->second;
@@ -136,8 +135,7 @@ std::vector<IncludedDspf> attach_included(const Netlist& netlist,
                 }
                 out[added.first->second].add_block(index);
                 std::vector<DefLine>& lines = def_lines[added.first->second - first];
-                if (block.def != kNoDefLine &&
-                    std::find(lines.begin(), lines.end(), block.def) == lines.end()) {
+                if (std::find(lines.begin(), lines.end(), block.def) == lines.end()) {
                     lines.push_back(block.def);
                 }
             }

@@ -44,6 +44,7 @@ class BlockReader {
                 }
             }
         }
+        if (held.def == kNoDefLine) held.def = buf.def_line;
         for (std::uint32_t node = 0; node < is_node_.size(); ++node) {
             if (is_node_[node]) held.node_names.emplace_back(buf.node_name(Sym{node}));
         }

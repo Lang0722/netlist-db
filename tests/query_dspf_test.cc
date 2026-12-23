@@ -1238,6 +1238,17 @@ TEST(QueryDspf, FlatLevelsOfEveryBlock) {
     EXPECT_TRUE(contains(n2.caveats[0], "names that start with `xb0/xq/`")) << joined(n2.caveats);
 }
 
+// A block with records only is of the definition that holds its `*|NET` line.
+TEST(QueryDspf, ABlockOfRecordsIsOfItsDefinition) {
+    const string dspf = "*|DSPF 1.5\n.SUBCKT s1 A B\n*|NET A 1e-13\n*|P (A I 0 0 0)\nR1 A A:1 10\n"
+                        ".ENDS\n.SUBCKT s2 C D\n*|NET C 3e-13\n*|P (C I 0 0 0)\n.ENDS\n";
+    const string main = "* t\n.include 'two.dspf'\nx1 a b s1\nx2 c d s2\n.end\n";
+    TempFolder folder;
+    Net net = load(write_deck(folder, "records_only", {{"main.sp", main}, {"two.dspf", dspf}}));
+    EXPECT_EQ(par_of(net, "x2", "c").total_cap, 3e-13);
+    EXPECT_FALSE(net.net_info("x1", "c", NetView::Logical, all_page()).ok);
+}
+
 // A block whose parasitic lines are in no definition (a `.SUBCKT` line that
 // the parser skips) goes to the fallback, the top level here, and its
 // parasitics are counted there.

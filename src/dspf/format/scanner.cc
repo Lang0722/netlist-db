@@ -34,7 +34,7 @@ const BlockBuf* Scanner::next() {
         switch (edge_) {
         case Edge::Start:
             block_.begin(next_++, record_.name, record_.has_total_cap, record_.total_cap,
-                         line_.start);
+                         line_.start, edges_.def_line());
             in_block_ = true;
             inside(Role::Trivia);
             break;

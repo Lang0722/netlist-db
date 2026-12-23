@@ -215,6 +215,7 @@ int main(int argc, char** argv) {
         out = deck == nullptr ? failed : answer(deck, line);
         out += '\n';
         std::fwrite(out.data(), 1, out.size(), stdout);
+        std::fflush(stdout); // a program can wait for it before it asks on
     }
     spice_free_deck(deck);
     return 0;

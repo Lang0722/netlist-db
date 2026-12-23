@@ -11,6 +11,7 @@ tool refuses an option that it does not know.
     python3 tests/tools_cli.py
 """
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -176,6 +177,22 @@ def errors_of_eval():
               and b"\na = 1e0\n" in result.stdout, stderr)
 
 
+def one_question():
+    """A program that waits for an answer of `spice_query` before it asks on."""
+    path = os.path.join(FOLDER.name, "tools_cli_question.sp")
+    with open(path, "w", encoding="utf-8") as out:
+        out.write("top\n.param p=3\nr1 a 0 p\n.end\n")
+    query = subprocess.Popen([tool("spice_query"), path], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE)
+    query.stdin.write(b"resolve_param\t\tp\n")
+    query.stdin.flush()
+    ready, _, _ = select.select([query.stdout], [], [], 5)
+    check("one question has its answer", bool(ready), "no answer while stdin is open")
+    query.stdin.close()
+    check("the answer", b'"value":3e0' in query.stdout.read(), "another answer")
+    query.wait()
+
+
 def closed_stdout():
     # (`spice_models deck.sp | head`: the tool ends, or the system ends it
     # at its next write, and neither is a crash)
@@ -236,7 +253,7 @@ def connect_changes_no_choice():
 def main():
     cases = [clean_deck, text_error, x_line_with_no_definition, mosfet_with_no_model, warning,
              param_without_value, far_read, hidden_mosfets, missing_endif, bad_arguments,
-             unknown_option, errors_of_eval, closed_stdout, parhier_note,
+             unknown_option, errors_of_eval, one_question, closed_stdout, parhier_note,
              connect_changes_no_choice]
     for case in cases:
         case()

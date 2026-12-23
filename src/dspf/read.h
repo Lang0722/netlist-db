@@ -28,7 +28,7 @@ struct IncludedBlock {
     // Names that can be netlist nodes: its `*|P` and `*|I` names, and nodes
     // that a line outside the blocks also names
     std::vector<std::string> node_names;
-    DefLine def = kNoDefLine; // of its first parasitic line, if any
+    DefLine def = kNoDefLine; // of its first parasitic line, else of its `*|NET` line
 };
 
 // The R and C lines in the blocks of a file that are devices

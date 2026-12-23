@@ -346,6 +346,19 @@ TEST(SubcktCall, ALineWithNoSubckt) {
     EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::NoSubcktName);
 }
 
+// Of a key that is written twice the last value counts (golden `elem_dup_kw`,
+// `mos_kw_and_positional`), also for the coupling.
+TEST(MutualInductor, TheLastCouplingCounts) {
+    Parsed p = parse("k1 l1 l2 k=0.5 K=0.9 m=2\nk2 l1 l2 0.7\nk3 l1 l2 0.7 k=0.8\n");
+    ASSERT_EQ(p.root().mutual_inductors.size(), 2u);
+    const MutualInductor& k = p.root().mutual_inductors[0];
+    EXPECT_EQ(k.coupling.as_number(), 0.9);
+    ASSERT_EQ(k.params.size(), 1u);
+    EXPECT_EQ(p.text(k.params[0].key), "m");
+    EXPECT_EQ(p.root().mutual_inductors[1].coupling.as_number(), 0.7);
+    EXPECT_EQ(p.root().diagnostics.size(), 1u); // both forms on one line
+}
+
 // A form that is not read is an error, and its keyword is no node
 TEST(ControlledSource, AFormThatIsNotRead) {
     for (const std::string line :
