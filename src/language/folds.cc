@@ -14,21 +14,6 @@ namespace spice::language {
 
 namespace {
 
-// A block of the folds: those of statements.h, and the run of an `.alter`
-enum class Run { Subckt, Lib, If, Data, Prot, Alter };
-
-bool run_of(Block block, Run& run) {
-    switch (block) {
-    case Block::Subckt: run = Run::Subckt; return true;
-    case Block::Lib: run = Run::Lib; return true;
-    case Block::If: run = Run::If; return true;
-    case Block::Data: run = Run::Data; return true;
-    case Block::Prot: run = Run::Prot; return true;
-    case Block::None: return false;
-    }
-    return false;
-}
-
 class Folder {
   public:
     void statement(const Statement& s);
@@ -38,12 +23,12 @@ class Folder {
     void add(std::uint32_t start, std::uint32_t end, FoldKind kind, std::uint32_t depth = 0) {
         if (end > start) folds_.push_back({start, end, kind, depth});
     }
-    bool is_open(Run run) const {
+    bool is_open(Block kind) const {
         return std::any_of(open_.begin(), open_.end(),
-                           [&](const auto& block) { return block.first == run; });
+                           [&](const auto& block) { return block.first == kind; });
     }
 
-    std::vector<std::pair<Run, std::uint32_t>> open_; // each with its first line
+    std::vector<std::pair<Block, std::uint32_t>> open_; // each with its first line
     std::vector<Fold> folds_;
 };
 
@@ -52,12 +37,10 @@ void Folder::statement(const Statement& s) {
     const std::string& command = s.command;
     bool branch = command == "elseif" || command == "else";
     // HSPICE refuses an `.alter` inside a subckt
-    bool alter = command == "alter" && !is_open(Run::Subckt);
+    bool alter = command == "alter" && !is_open(Block::Subckt);
 
-    Run closes{};
-    if (run_of(s.closes, closes) || branch || alter || command == "end") {
-        if (branch) closes = Run::If;
-        if (alter || command == "end") closes = Run::Alter;
+    Block closes = branch ? Block::If : alter || command == "end" ? Block::Alter : s.closes;
+    if (closes != Block::None) {
         auto innermost = std::find_if(open_.rbegin(), open_.rend(),
                                       [&](const auto& block) { return block.first == closes; });
         if (innermost != open_.rend()) {
@@ -70,12 +53,8 @@ void Folder::statement(const Statement& s) {
             open_.resize(at);
         }
     }
-    Run opens{};
-    if (run_of(s.opens, opens) || branch || alter) {
-        if (branch) opens = Run::If;
-        if (alter) opens = Run::Alter;
-        open_.push_back({opens, s.first});
-    }
+    Block opens = branch ? Block::If : alter ? Block::Alter : s.opens;
+    if (opens != Block::None) open_.push_back({opens, s.first});
 }
 
 std::vector<Fold> Folder::end(const TextStatements& text) {

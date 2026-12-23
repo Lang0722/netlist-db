@@ -19,6 +19,7 @@ enum class Block {
     If,     // `.if` ... `.endif`
     Data,   // `.data` ... `.enddata`: its rows are no statements
     Prot,   // `.prot` ... `.unprot`: the lines of `.prot freelib` are no statements
+    Alter,  // `.alter` ... the next one, or `.end`: only the folds have it
 };
 
 // Lines are counted from 0.

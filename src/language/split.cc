@@ -199,74 +199,52 @@ struct Names {
     }
 };
 
-// What a file of the copy holds, in its order: lines of the original
-// (`start` to `end`), or lines that the split writes
-struct Piece {
-    bool copied = true;
-    std::size_t start = 0;
-    std::size_t end = 0;
-    string written;
-};
-
-struct CopyFile {
-    string name;
-    std::vector<Piece> pieces;
-    SplitSize size;
-};
-
+// Fills the files of a plan: the file that includes the parts first
 class Planner {
   public:
-    Planner(const Names& names, const Lines& lines, SplitSize limit)
-        : names_(names), lines_(lines), limit_(limit) {
-        files_.push_back({names.top(), {}, {}});
+    Planner(const Names& names, string_view text, const Lines& lines, SplitSize limit,
+            SplitPlan& plan)
+        : names_(names), text_(text), lines_(lines), limit_(limit), plan_(plan) {
+        plan_.files.push_back({names.top(), {}, {}});
     }
 
-    std::vector<Piece> stand_in(const std::vector<Unit>& units);
-    void long_piece(std::size_t file, std::size_t start, SplitSize size);
-    std::vector<CopyFile>& files() { return files_; }
-    std::vector<SplitLong>& long_pieces() { return long_; }
+    void stand_in(const std::vector<Unit>& units, SplitFile& top);
 
-    void add(CopyFile& file, Piece piece) {
-        if (piece.copied) file.size = file.size + lines_.between(piece.start, piece.end);
-        file.pieces.push_back(std::move(piece));
+    // The lines of the original from `start` to `end`
+    void copy(std::size_t start, std::size_t end, SplitFile& to) const {
+        to.text.append(text_.substr(lines_.byte(start), lines_.byte(end) - lines_.byte(start)));
+        to.size = to.size + lines_.between(start, end);
     }
-    static Piece copy(std::size_t start, std::size_t end) { return {true, start, end, {}}; }
-    static Piece write(string text) { return {false, 0, 0, std::move(text)}; }
+
+    // Notes what starts at `start`, of the size `size`, in the file `file`,
+    // when it is longer than the limit.
+    void long_piece(std::size_t file, std::size_t start, SplitSize size) {
+        if (!within(size, limit_)) plan_.long_pieces.push_back({file, start + 1, size});
+    }
 
   private:
-    // A new part: its place in the files, and the line that includes it
-    std::size_t part(Piece& include);
+    // The number of a new part, which `top` includes
+    std::size_t part(SplitFile& top) {
+        std::size_t number = plan_.files.size();
+        string name = names_.part(number);
+        top.text += ".include '" + name + "'\n";
+        plan_.files.push_back({name, "* " + name + ": a part of " + names_.original + ", which " +
+                                         names_.top() + " includes with the other parts\n", {}});
+        return number;
+    }
 
     const Names& names_;
+    string_view text_;
     const Lines& lines_;
     SplitSize limit_;
-    std::vector<CopyFile> files_; // the file that includes the parts first
-    std::vector<SplitLong> long_;
+    SplitPlan& plan_;
 };
 
-std::size_t Planner::part(Piece& include) {
-    std::size_t number = files_.size();
-    string name = names_.part(number);
-    include = write(".include '" + name + "'\n");
-    CopyFile part{name, {}, {}};
-    add(part, write("* " + name + ": a part of " + names_.original + ", which " + names_.top() +
-                    " includes with the other parts\n"));
-    files_.push_back(std::move(part));
-    return number;
-}
-
-// Notes what starts at `start`, of the size `size`, in the file `file`, when
-// it is longer than the limit.
-void Planner::long_piece(std::size_t file, std::size_t start, SplitSize size) {
-    if (!within(size, limit_)) long_.push_back({file, start + 1, size});
-}
-
 // Puts `units`, which follow one another in the text, into new parts, and
-// gives what stands for them in the file that includes the parts: the
-// `.include` lines, and of a block that is split its first and its last
+// writes to `top` what stands for them in the file that includes the parts:
+// the `.include` lines, and of a block that is split its first and its last
 // statement, around what stands for its inside.
-std::vector<Piece> Planner::stand_in(const std::vector<Unit>& units) {
-    std::vector<Piece> pieces;
+void Planner::stand_in(const std::vector<Unit>& units, SplitFile& top) {
     // The part that takes the next unit, while it has room
     std::optional<std::size_t> filling;
     for (const Unit& unit : units) {
@@ -275,22 +253,17 @@ std::vector<Piece> Planner::stand_in(const std::vector<Unit>& units) {
             SplitSize first = lines_.between(unit.start, unit.inside_start);
             SplitSize last = lines_.between(unit.inside_end, unit.end);
             long_piece(0, unit.start, first + last);
-            pieces.push_back(copy(unit.start, unit.inside_start));
-            for (Piece& inside : stand_in(unit.units)) pieces.push_back(std::move(inside));
-            pieces.push_back(copy(unit.inside_end, unit.end));
+            copy(unit.start, unit.inside_start, top);
+            stand_in(unit.units, top);
+            copy(unit.inside_end, unit.end, top);
             filling.reset();
             continue;
         }
-        bool has_room = filling && within(files_[*filling].size + size, limit_);
-        if (!has_room) {
-            Piece include;
-            filling = part(include);
-            pieces.push_back(std::move(include));
-        }
+        bool has_room = filling && within(plan_.files[*filling].size + size, limit_);
+        if (!has_room) filling = part(top);
         long_piece(*filling, unit.start, size);
-        add(files_[*filling], copy(unit.start, unit.end));
+        copy(unit.start, unit.end, plan_.files[*filling]);
     }
-    return pieces;
 }
 
 } // namespace
@@ -307,37 +280,23 @@ SplitPlan split_plan(string_view path, string_view name, string_view text, Split
     }
     Names names(name);
     Scanned scanned = scan(text, lines);
-    Planner planner(names, lines, limit);
-    std::vector<Piece> pieces = planner.stand_in(scanned.units);
+    Planner planner(names, text, lines, limit, plan);
+    SplitFile middle;
+    planner.stand_in(scanned.units, middle);
     planner.long_piece(0, scanned.tail, lines.between(scanned.tail, lines.count()));
     std::size_t head = scanned.head();
-    std::size_t parts = planner.files().size() - 1;
     // (line 1 has no end when it is the whole text: the note starts a line)
     std::size_t head_end = lines.byte(head);
     bool ends_its_line = head_end == 0 || text[head_end - 1] == '\n' || text[head_end - 1] == '\r';
-    string note = string(ends_its_line ? "" : "\n") + "* " + names.top() + ": " + names.original +
-                  " in " + std::to_string(parts) +
-                  " parts that an editor takes (`netlist-lsp split`).\n"
-                  "* The parts are read in this order.\n";
-    CopyFile& top = planner.files()[0];
-    planner.add(top, Planner::copy(0, head));
-    planner.add(top, Planner::write(std::move(note)));
-    for (Piece& piece : pieces) planner.add(top, std::move(piece));
-    planner.add(top, Planner::copy(scanned.tail, lines.count()));
-
-    for (CopyFile& file : planner.files()) {
-        SplitFile written{std::move(file.name), {}, file.size};
-        for (const Piece& piece : file.pieces) {
-            if (piece.copied) {
-                std::size_t start = lines.byte(piece.start);
-                written.text.append(text.substr(start, lines.byte(piece.end) - start));
-            } else {
-                written.text.append(piece.written);
-            }
-        }
-        plan.files.push_back(std::move(written));
-    }
-    plan.long_pieces = std::move(planner.long_pieces());
+    SplitFile& top = plan.files[0];
+    planner.copy(0, head, top);
+    top.text += string(ends_its_line ? "" : "\n") + "* " + names.top() + ": " + names.original +
+                " in " + std::to_string(plan.files.size() - 1) +
+                " parts that an editor takes (`netlist-lsp split`).\n"
+                "* The parts are read in this order.\n" +
+                middle.text;
+    top.size = top.size + middle.size;
+    planner.copy(scanned.tail, lines.count(), top);
     return plan;
 }
 
