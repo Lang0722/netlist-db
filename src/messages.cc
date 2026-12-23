@@ -28,6 +28,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::UnreadBlock:
+    case DiagnosticKind::WordAlone:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
     case DiagnosticKind::BracesOutput:
@@ -54,6 +55,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::UnreadBlock: return "unread_block";
     case DiagnosticKind::ControlBlock: return "control_block";
     case DiagnosticKind::UnreadAnalysis: return "unread_analysis";
+    case DiagnosticKind::WordAlone: return "word_alone";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
     case DiagnosticKind::Semicolon: return "semicolon_comment";
@@ -219,14 +221,14 @@ Diagnostic missing_unprot() {
     return make(DiagnosticKind::MissingUnprot, "`.prot` has no `.unprot`");
 }
 
-Diagnostic unread_block(string_view command, std::size_t lines) {
-    if (command == "control") {
+Diagnostic unread_block(string_view command, std::size_t lines, bool is_ignored) {
+    if (command == "control" && !is_ignored) {
         return make(DiagnosticKind::ControlBlock,
                     join({"a `.control` block of ngspice commands (", std::to_string(lines),
-                          " lines): HSPICE has no such block. It ignores a command that it does "
-                          "not know, with a warning (golden `step_param`), and reads the lines "
-                          "after it as elements. The block is kept as text, and its lines are no "
-                          "elements here"}));
+                          " lines): HSPICE has no such block. It ignores `.control`, `.endc` and "
+                          "each line with one word, with a warning, and reads the other lines as "
+                          "elements. The block is kept as text, and its lines are no elements "
+                          "here"}));
     }
     return make(DiagnosticKind::UnreadBlock,
                 join({"`.", command, "` block of ", std::to_string(lines),
@@ -380,6 +382,12 @@ Diagnostic data_value(string_view name) {
                       "` is not a number: HSPICE rejects the deck. The rows go up to the next "
                       "command, such as `.enddata`. With the word `dataform` after the names, a "
                       "value can be a parameter or an expression"}));
+}
+
+Diagnostic word_alone(string_view word) {
+    return make(DiagnosticKind::WordAlone,
+                join({"`", word, "` is alone on its line, with no nodes and no value: HSPICE "
+                                 "ignores the line, with a warning"}));
 }
 
 Diagnostic func_no_args(string_view name) {

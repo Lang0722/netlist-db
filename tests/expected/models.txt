@@ -2609,13 +2609,13 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/control_comments/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_dc/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/control_display/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_echo/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2624,13 +2624,13 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/control_empty/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_end/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_exit/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_let/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2639,7 +2639,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/control_op/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_plot/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2648,13 +2648,13 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/control_quit/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_reset/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_run/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_save/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2695,13 +2695,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_m/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_x/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_one_node/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -3324,6 +3324,60 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_at/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_brace/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_bracket/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_comment/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_digit/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_dot/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_equals/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_hash/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_minus/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_paren/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_percent/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_plus/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_quote/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_y/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/x_caret/deck.sp

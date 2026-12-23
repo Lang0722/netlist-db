@@ -4576,20 +4576,20 @@ parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/choices/control_comments/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_dc/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/choices/control_display/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_echo/deck.sp
 errors = true
 parhier = global
@@ -4601,20 +4601,20 @@ parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/choices/control_empty/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_end/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_exit/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_let/deck.sp
 errors = true
 parhier = global
@@ -4626,10 +4626,10 @@ parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/choices/control_op/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_plot/deck.sp
 errors = true
 parhier = global
@@ -4641,20 +4641,20 @@ parhier = global
 temper = 2.5e1
 <exit code 1>
 === scripts/hspice_kit/choices/control_quit/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_reset/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_run/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_save/deck.sp
 errors = true
 parhier = global
@@ -4716,20 +4716,20 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_m/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_x/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_one_node/deck.sp
 errors = true
 parhier = global
@@ -5829,6 +5829,96 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_at/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_brace/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_bracket/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_comment/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_digit/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_dot/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_equals/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_first/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_hash/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_key/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_minus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_paren/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_percent/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_plus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_quote/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_y/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1

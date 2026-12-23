@@ -103,9 +103,26 @@ bool finish(Cursor& c, Scope& scope, RecordKind kind, std::vector<Element>& list
 
 } // namespace
 
+bool read_lone_word(Cursor& c, Span& word) {
+    Cursor at = c;
+    if (starts_with_any(c.rest(), ")\"")) {
+        at.skip(1);
+        word = span_between(c, at);
+    } else if (starts_with_any(c.rest(), "#[]") || !read_name(at, word)) {
+        return false;
+    }
+    Cursor next;
+    if (!statement_ends(at, next)) return false;
+    c = next;
+    return true;
+}
+
 bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     char letter = ascii_lower(c.peek());
     Span name;
+    if (read_lone_word(c, name)) {
+        return failure.at_word(messages::word_alone(text_at(c, name)), name);
+    }
     if (!read_name(c, name)) return failure.syntax(c);
     if (!is_ascii_letter(letter)) return failure.set(messages::syntax());
 

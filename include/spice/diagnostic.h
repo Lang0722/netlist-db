@@ -17,9 +17,11 @@ enum class DiagnosticKind {
     Unsupported,        // valid HSPICE that this parser does not read yet
     NonHspice,          // syntax of another simulator; ignored
     Encrypted,          // a `.prot freelib` block, skipped
-    UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
-    ControlBlock,       // a `.control` block of ngspice, kept as text: HSPICE has none
+    UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text, and a
+                        // `.control` block whose lines HSPICE ignores
+    ControlBlock,       // another `.control` block of ngspice, kept as text: HSPICE has none
     UnreadAnalysis,     // a `.tran`, `.dc`, `.ac`, `.op` or `.temp` line that does not read
+    WordAlone,          // a line with one word, which HSPICE ignores
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
     Semicolon,          // `;` comments, read as `$` comments: HSPICE has none

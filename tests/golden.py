@@ -86,6 +86,8 @@ KNOWN_BY_REASON = {
     "the end of the name": "name_backslash_end",
     "a `.param` item with no value is a warning, so that the deck keeps its other values (a "
     "choice of the owner)": "cdl_header pn_alone pn_between pn_eq_end pn_eq_next pn_plus_line",
+    "an element line in a `.control` block: HSPICE does not know the block and has the element; "
+    "here the block is text for ngspice, with an error": "control_elements",
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
     "Known differences)": "func_nested_global",
     # ---- to correct
@@ -106,11 +108,6 @@ KNOWN_BY_REASON = {
     "digit": "d_area_points",
     "nothing checks a P line": "probe_noxref",
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
-    "a line with one word is a warning in HSPICE, also in a `.control` block, which HSPICE "
-    "does not know": """
-        control_comments control_display control_elements control_empty control_end control_exit
-        control_op control_quit control_reset control_run element_alone element_alone_m
-        element_alone_x""",
     "HSPICE rejects `- - -` in an expression": "minus_minus",
     "the values of an X line that lead back to one another":
         "override_ring ring_chain ring_three_reader",

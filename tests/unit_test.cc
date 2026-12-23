@@ -499,6 +499,25 @@ TEST(Loader, AControlBlockIsKeptAsText) {
               "`.control` has no `.endc`: it is not read, and the rest of the file is skipped");
 }
 
+// HSPICE ignores `.control`, `.endc` and each line with one word, with a warning, and reads the
+// other lines between them (decks `control_*` of scripts/hspice_kit/choices)
+TEST(Loader, AControlBlockThatHspiceIgnores) {
+    auto severity = [](const std::string& lines) {
+        TempFolder folder;
+        const Deck deck = parse_with(folder.write("top.sp", "* t\n" + lines).string(), 1);
+        const std::vector<Diagnostic>& found = deck.files[0]->root.diagnostics;
+        EXPECT_EQ(found.size(), 1u) << lines;
+        return found.empty() ? Severity::SyntaxError : found[0].severity();
+    };
+    EXPECT_EQ(severity(".control\nrun\n.endc\n"), Severity::Warning);
+    EXPECT_EQ(severity(".control\n.endc\n"), Severity::Warning);
+    EXPECT_EQ(severity(".CONTROL\n\n* run\n  op $ x\nquit\n.EndC\nr1 a 0 1\n"), Severity::Warning);
+    EXPECT_EQ(severity(".control\nrun\nplot v(a)\n.endc\n"), Severity::Error);
+    EXPECT_EQ(severity(".control\nr2 a 0 1k\n.endc\n"), Severity::Error);
+    EXPECT_EQ(severity(".control\nrun\n+ v(a)\n.endc\n"), Severity::Error);
+    EXPECT_EQ(severity(".control\n.tran 1n 5n\n.endc\n"), Severity::Error);
+}
+
 TEST(Loader, UnreadableTopFileHasTheError) {
     TempFolder folder;
     Deck none = parse_with(folder.file("no_such_file.sp"), 4);

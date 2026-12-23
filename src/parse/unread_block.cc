@@ -1,5 +1,6 @@
 #include "parse/unread_block.h"
 
+#include "element/element.h"
 #include "scan/lines.h"
 #include "text/chars.h"
 
@@ -28,6 +29,16 @@ bool find_block_end(const Cursor& c, std::string_view command, Cursor& next) {
         skip_statement(next);
     }
     return line != kNotFound;
+}
+
+bool has_lone_words_only(const Cursor& c, const Cursor& next) {
+    Cursor at = c;
+    skip_statement(at); // the rest of the line that opens the block
+    skip_blank(at);
+    Span word;
+    while (!at.starts_with('.') && read_lone_word(at, word)) skip_blank(at);
+    skip_statement(at); // the closing line, if each line before it is one word
+    return at.offset == next.offset;
 }
 
 } // namespace spice

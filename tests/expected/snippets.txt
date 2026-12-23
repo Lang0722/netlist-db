@@ -93,7 +93,7 @@ file "19.sp"
   diag syntax_error error pos=8:163 at=8:168+0 "Syntax error"
   diag syntax_error error pos=9:202 at=9:221+0 "Syntax error"
   diag trailing_text error pos=11:260 at=11:291+0 "text after the end of the statement"
-  diag syntax_error error pos=13:305 at=13:312+0 "Syntax error"
+  diag word_alone warning pos=13:305 at=13:305+7 "`spectre` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
   diag trailing_text error pos=15:327 at=15:354+0 "text after the end of the statement"
   diag trailing_text error pos=17:374 at=17:415+0 "text after the end of the statement"
   diag syntax_error error pos=19:608 at=19:608+0 "Syntax error"
@@ -1922,15 +1922,15 @@ file "383.sp"
   subckt 3:138:"s" ports=(3:140:"d" 3:142:"g") params=[3:144:"w"=#3eb0c6f7a0b5ed8d] text=3:130+83
     elem M 5:161:"M1" nodes=(5:164:"d" 5:166:"g" 5:168:"0" 5:170:"0") extra=() model=5:172:"b" pos=<> params=[5:174:"l"=#3ea0c6f7a0b5ed8d 5:181:"w"='5:183:"w"']
     elem M 6:185:"M2" nodes=(6:188:"d" 6:190:"g" 6:192:"n" 6:194:"0") extra=() model=6:196:"b" pos=<> params=[6:198:"l"=#3ec0c6f7a0b5ed8d 6:203:"w"='6:205:"w"']
-    diag syntax_error error pos=4:149 at=4:160+0 "Syntax error"
+    diag word_alone warning pos=4:149 at=4:149+11 "`CONNECT_SUB` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
   ends
   param 8:220:"p"=#3ff0000000000000
   cond if 9:229:"p>0" pos=9:224
   elem X 11:245:"X1" nodes=(11:248:"d" 11:250:"g") subckt=11:252:"s" params=[11:254:"w"=#3ec0c6f7a0b5ed8d]
   cond endif pos=12:259
   elem M 14:278:"M3" nodes=(14:281:"d" 14:283:"g" 14:285:"0" 14:287:"0") extra=() model=14:289:"b" pos=<> params=[14:291:"l"=#3eb92a737110e454 14:298:"w"=#3eb0c6f7a0b5ed8d]
-  diag syntax_error error pos=10:234 at=10:244+0 "Syntax error"
-  diag syntax_error error pos=13:266 at=13:277+0 "Syntax error"
+  diag word_alone warning pos=10:234 at=10:234+10 "`CONNECT_IF` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+  diag word_alone warning pos=13:266 at=13:266+11 "`CONNECT_TOP` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 384.sp
 file "384.sp"
   model 1:7:"b.1" type=NMOS params=[1:16:"level"=#404b000000000000 1:25:"lmin"=#3e112e0be826d695 1:35:"lmax"=#3eb0c6f7a0b5ed8d 1:45:"wmin"=#3e112e0be826d695 1:55:"wmax"=#3f50624dd2f1a9fc]
@@ -4993,7 +4993,7 @@ file "1010.sp"
   elem M 3:41:"M2" nodes=(3:44:"d" 3:46:"g" 3:48:"s" 3:50:"b") extra=() model=3:52:"nch" pos=<> params=[3:56:"W"=#3eb0c6f7a0b5ed8d 3:61:"L"=#3e7ad7f29abcaf48]
   elem M 5:71:"M3" nodes=(5:74:"d" 5:76:"g" 5:78:"s" 5:80:"b") extra=() model=5:82:"nch" pos=<> params=[5:86:"W"=#3eb0c6f7a0b5ed8d 5:91:"L"=#3e7ad7f29abcaf48]
   diag trailing_text error pos=1:0 at=1:27+0 "text after the end of the statement"
-  diag syntax_error error pos=4:68 at=4:70+0 "Syntax error"
+  diag word_alone warning pos=4:68 at=4:68+2 "`X1` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1011.sp
 file "1011.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"off":'1:15:"off"' 1:19:"1u":#3eb0c6f7a0b5ed8d 1:22:"2u":#3ec0c6f7a0b5ed8d> params=[]
@@ -6224,7 +6224,7 @@ file "1337.sp"
   elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 1:8:"1" 1:10:":" 1:12:"2") params=[]
 === 1338.sp
 file "1338.sp"
-  diag syntax_error error pos=1:0 at=1:2+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+1 "`a` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1339.sp
 file "1339.sp"
   elem ?a 1:0:"a" nodes=(1:2:"1u" 1:5:"2u" 1:8:"j") params=[1:10:"w"=#3ed4f8b588e368f1]
@@ -6488,7 +6488,7 @@ file "1423.sp"
   elem ?a 1:0:"a>b?1:2" nodes=(1:8:"?" 1:10:"3" 1:12:":" 1:14:"4") params=[]
 === 1424.sp
 file "1424.sp"
-  diag syntax_error error pos=1:0 at=1:6+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+5 "`a>b?c` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1425.sp
 file "1425.sp"
   elem ?a 1:0:"a>b?max" nodes=(1:8:"a" 1:11:"b" 1:13:":0") params=[1:16:"c"=#3ff0000000000000]
@@ -7266,7 +7266,7 @@ file "1657.sp"
   elem ?o 1:0:"off" nodes=(1:4:"off" 1:8:"1u") params=[]
 === 1658.sp
 file "1658.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+2 "`ok` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1659.sp
 file "1659.sp"
   elem ?o 1:0:"one" nodes=(1:4:"node" 1:9:"name") params=[]
@@ -7478,15 +7478,15 @@ file "1720.sp"
 === 1721.sp
 file "1721.sp"
   elem R 6:32:"R1" nodes=(6:35:"a" 6:37:"b") words=<#3ff0000000000000> key=- params=[]
-  diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+5 "`title` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1722.sp
 file "1722.sp"
   elem R 4:18:"R1" nodes=(4:21:"a" 4:23:"b") words=<#3ff0000000000000> key=- params=[]
-  diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+5 "`title` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1723.sp
 file "1723.sp"
   elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
-  diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+5 "`title` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1724.sp
 file "1724.sp"
   elem ?t 1:0:"to" nodes=(1:3:"the" 1:7:"end" 1:11:"of" 1:14:"the" 1:18:"file") params=[]
@@ -7497,7 +7497,7 @@ file "1725.sp"
 file "1726.sp"
   option 2:12:"parhier"='2:20:"local"'
   model 3:33:"n" type=NMOS params=[3:40:"level"=#404b000000000000]
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  diag word_alone warning pos=1:0 at=1:0+3 "`top` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === 1727.sp
 file "1727.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"

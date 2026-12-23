@@ -480,6 +480,26 @@ TEST(SubcktLine, APortWrittenTwice) {
     EXPECT_EQ(p.root().subckts[0].body.resistors.size(), 1u);
 }
 
+// HSPICE ignores a line with one word, with a warning (decks `element_alone*` and
+// `word_alone_*` of scripts/hspice_kit/choices), and stops at two words (`element_one_node`).
+TEST(ElementLine, WithOneWord) {
+    for (const char* line : {"r2", "x2", "m2 $ note", "run\n+ $ note", "y1", "100", "---", "@x@",
+                             "rmod.x", ")", "\""}) {
+        const Parsed p = parse(std::string("r1 a b 1\n") + line + "\n* note\nr3 a b 1");
+        EXPECT_EQ(p.root().order.size(), 2u) << line;
+        ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;
+        const Diagnostic& d = p.root().diagnostics[0];
+        EXPECT_STREQ(kind_name(d.kind), "word_alone") << line;
+        EXPECT_TRUE(d.is_warning()) << line;
+        EXPECT_EQ(p.text(d.at), std::string(line).substr(0, d.at.len)) << line;
+    }
+    for (const char* line : {"r2 a", "r2\n+ a", "goal=1", "##", "[end]", "]", "}", "===="}) {
+        const Parsed p = parse(line);
+        ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;
+        EXPECT_FALSE(p.root().diagnostics[0].is_warning()) << line;
+    }
+}
+
 // The last word before the parameters of an X line is its subckt.
 TEST(SubcktCall, ALineWithNoSubckt) {
     Parsed p = parse("x1 k=1\nx2 a b cell k=1\n");

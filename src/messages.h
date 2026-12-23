@@ -47,8 +47,8 @@ Diagnostic alter_in_included_subckt();
 Diagnostic missing_unprot();
 // `.variation` ... `.end_variation` or `.control` ... `.endc`, kept as text:
 // `lines` lines with its closing line; with no closing line (`closing` is its
-// command), the rest of the file
-Diagnostic unread_block(std::string_view command, std::size_t lines);
+// command), the rest of the file. `is_ignored`: HSPICE reads none of its lines
+Diagnostic unread_block(std::string_view command, std::size_t lines, bool is_ignored);
 Diagnostic unread_block_no_end(std::string_view command, std::string_view closing);
 // `command`: `tran`, `dc`, `ac` or `op`
 Diagnostic unread_analysis(std::string_view command);
@@ -57,6 +57,8 @@ Diagnostic plus_after_title();
 // A fault of a value, not `None` or `TextAfter`. `output`: of a `.print` or
 // `.probe` line.
 Diagnostic value_fault(Value::Fault fault, bool output);
+
+Diagnostic word_alone(std::string_view word);
 
 // The `element` of the functions below is the article and the noun that
 // the message prints: `a MOSFET`, `a resistor`, `an inductor`.

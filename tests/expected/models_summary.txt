@@ -3406,7 +3406,7 @@ total	0
 === scripts/hspice_kit/choices/control_comments/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_dc/deck.sp
 model	MOSFETs	share
 total	0
@@ -3414,7 +3414,7 @@ total	0
 === scripts/hspice_kit/choices/control_display/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_echo/deck.sp
 model	MOSFETs	share
 total	0
@@ -3426,15 +3426,15 @@ total	0
 === scripts/hspice_kit/choices/control_empty/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_end/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_exit/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_let/deck.sp
 model	MOSFETs	share
 total	0
@@ -3446,7 +3446,7 @@ total	0
 === scripts/hspice_kit/choices/control_op/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_plot/deck.sp
 model	MOSFETs	share
 total	0
@@ -3458,15 +3458,15 @@ total	0
 === scripts/hspice_kit/choices/control_quit/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_reset/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_run/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/control_save/deck.sp
 model	MOSFETs	share
 total	0
@@ -3519,15 +3519,15 @@ total	0
 === scripts/hspice_kit/choices/element_alone/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_m/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone_x/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/element_one_node/deck.sp
 model	MOSFETs	share
 total	0
@@ -4339,6 +4339,78 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_at/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_brace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_bracket/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_comment/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_digit/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_dot/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_equals/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_hash/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_key/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/word_alone_minus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_paren/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_percent/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_plus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_quote/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/word_alone_y/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

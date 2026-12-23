@@ -595,8 +595,9 @@ bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
 // `.variation`, `.design_exploration` or `.control`: the block up to its closing
 // line is one command whose `raw` is the text of the block, with a diagnostic that
 // says it is not read (a warning, as for a `.prot freelib` block: no statement of
-// the netlist is lost; an error for `.control`, which HSPICE does not have). Its
-// lines are no element lines (`parameter a=...`, `nmos nch vth0=...`, `run`).
+// the netlist is lost; an error for `.control`, which HSPICE does not have, when
+// HSPICE reads one of its lines). Its lines are no element lines (`parameter
+// a=...`, `nmos nch vth0=...`, `run`).
 // With no closing line the block takes the rest of the file, which is an error.
 bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view command,
                                   Span cmd) {
@@ -609,7 +610,7 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     std::size_t lines = 1;
     for (char ch : trim_end(start.rest().substr(0, end.offset - start.offset))) lines += ch == '\n';
     add_diagnostic(*scope_,
-                   closed ? messages::unread_block(command, lines)
+                   closed ? messages::unread_block(command, lines, has_lone_words_only(c, end))
                           : messages::unread_block_no_end(command, closing_command(command)),
                    start.pos());
     c = end;

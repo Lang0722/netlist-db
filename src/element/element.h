@@ -14,4 +14,9 @@ namespace spice {
 // same, as a record with `has_error`.
 bool read_element_line(Cursor& c, Scope& scope, Failure& failure);
 
+// A line with one word, which HSPICE ignores with a warning (decks `element_alone*` and
+// `word_alone_*` of scripts/hspice_kit/choices): a name, or a `)` or `"`. `c` is then at the
+// next statement.
+bool read_lone_word(Cursor& c, Span& word);
+
 } // namespace spice

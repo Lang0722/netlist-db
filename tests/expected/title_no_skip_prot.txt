@@ -9924,7 +9924,7 @@ file "scripts/hspice_kit/choices/control_alter/deck.sp"
   elem R 3:70:"r1" nodes=(3:73:"a" 3:75:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:81:"op" raw=4:83:"" values=<> sweeps=<>
   command cmd=5:85:"control" raw=5:92:"\nalter r1 2k\n.endc" tokens=<>
-  diag control_block error pos=5:84 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:84 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_comments/deck.sp
 file "scripts/hspice_kit/choices/control_comments/deck.sp"
   after-end line=8 start=102 lines=0
@@ -9932,7 +9932,7 @@ file "scripts/hspice_kit/choices/control_comments/deck.sp"
   elem R 3:67:"r1" nodes=(3:70:"a" 3:72:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:78:"op" raw=4:80:"" values=<> sweeps=<>
   command cmd=5:82:"control" raw=5:89:"\n* run\n.endc" tokens=<>
-  diag control_block error pos=5:81 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:81 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_dc/deck.sp
 file "scripts/hspice_kit/choices/control_dc/deck.sp"
   after-end line=8 start=112 lines=0
@@ -9940,7 +9940,7 @@ file "scripts/hspice_kit/choices/control_dc/deck.sp"
   elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:80:"op" raw=4:82:"" values=<> sweeps=<>
   command cmd=5:84:"control" raw=5:91:"\ndc v1 0 1 0.1\n.endc" tokens=<>
-  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_display/deck.sp
 file "scripts/hspice_kit/choices/control_display/deck.sp"
   after-end line=8 start=105 lines=0
@@ -9948,7 +9948,7 @@ file "scripts/hspice_kit/choices/control_display/deck.sp"
   elem R 3:68:"r1" nodes=(3:71:"a" 3:73:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:79:"op" raw=4:81:"" values=<> sweeps=<>
   command cmd=5:83:"control" raw=5:90:"\ndisplay\n.endc" tokens=<>
-  diag control_block error pos=5:82 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:82 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_echo/deck.sp
 file "scripts/hspice_kit/choices/control_echo/deck.sp"
   after-end line=8 start=108 lines=0
@@ -9956,7 +9956,7 @@ file "scripts/hspice_kit/choices/control_echo/deck.sp"
   elem R 3:68:"r1" nodes=(3:71:"a" 3:73:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:79:"op" raw=4:81:"" values=<> sweeps=<>
   command cmd=5:83:"control" raw=5:90:"\necho hello\n.endc" tokens=<>
-  diag control_block error pos=5:82 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:82 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_elements/deck.sp
 file "scripts/hspice_kit/choices/control_elements/deck.sp"
   after-end line=8 start=108 lines=0
@@ -9964,7 +9964,7 @@ file "scripts/hspice_kit/choices/control_elements/deck.sp"
   elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:80:"op" raw=4:82:"" values=<> sweeps=<>
   command cmd=5:84:"control" raw=5:91:"\nr2 a 0 1k\n.endc" tokens=<>
-  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_empty/deck.sp
 file "scripts/hspice_kit/choices/control_empty/deck.sp"
   after-end line=7 start=93 lines=0
@@ -9972,7 +9972,7 @@ file "scripts/hspice_kit/choices/control_empty/deck.sp"
   elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:75:"op" raw=4:77:"" values=<> sweeps=<>
   command cmd=5:79:"control" raw=5:86:"\n.endc" tokens=<>
-  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (2 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:78 at=- "`.control` block of 2 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_end/deck.sp
 file "scripts/hspice_kit/choices/control_end/deck.sp"
   after-end line=8 start=93 lines=0
@@ -9980,7 +9980,7 @@ file "scripts/hspice_kit/choices/control_end/deck.sp"
   elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:71:"op" raw=4:73:"" values=<> sweeps=<>
   command cmd=5:75:"control" raw=5:82:"\nend\n.endc" tokens=<>
-  diag control_block error pos=5:74 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:74 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_exit/deck.sp
 file "scripts/hspice_kit/choices/control_exit/deck.sp"
   after-end line=8 start=96 lines=0
@@ -9988,7 +9988,7 @@ file "scripts/hspice_kit/choices/control_exit/deck.sp"
   elem R 3:62:"r1" nodes=(3:65:"a" 3:67:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:73:"op" raw=4:75:"" values=<> sweeps=<>
   command cmd=5:77:"control" raw=5:84:"\nexit\n.endc" tokens=<>
-  diag control_block error pos=5:76 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:76 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_let/deck.sp
 file "scripts/hspice_kit/choices/control_let/deck.sp"
   after-end line=8 start=101 lines=0
@@ -9996,7 +9996,7 @@ file "scripts/hspice_kit/choices/control_let/deck.sp"
   elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:75:"op" raw=4:77:"" values=<> sweeps=<>
   command cmd=5:79:"control" raw=5:86:"\nlet x=1\n.endc" tokens=<>
-  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_meas/deck.sp
 file "scripts/hspice_kit/choices/control_meas/deck.sp"
   after-end line=8 start=128 lines=0
@@ -10004,7 +10004,7 @@ file "scripts/hspice_kit/choices/control_meas/deck.sp"
   elem R 3:78:"r1" nodes=(3:81:"a" 3:83:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:89:"op" raw=4:91:"" values=<> sweeps=<>
   command cmd=5:93:"control" raw=5:100:"\nmeas tran t max v(a)\n.endc" tokens=<>
-  diag control_block error pos=5:92 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:92 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_op/deck.sp
 file "scripts/hspice_kit/choices/control_op/deck.sp"
   after-end line=8 start=90 lines=0
@@ -10012,7 +10012,7 @@ file "scripts/hspice_kit/choices/control_op/deck.sp"
   elem R 3:58:"r1" nodes=(3:61:"a" 3:63:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:69:"op" raw=4:71:"" values=<> sweeps=<>
   command cmd=5:73:"control" raw=5:80:"\nop\n.endc" tokens=<>
-  diag control_block error pos=5:72 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:72 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_plot/deck.sp
 file "scripts/hspice_kit/choices/control_plot/deck.sp"
   after-end line=8 start=106 lines=0
@@ -10020,7 +10020,7 @@ file "scripts/hspice_kit/choices/control_plot/deck.sp"
   elem R 3:67:"r1" nodes=(3:70:"a" 3:72:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:78:"op" raw=4:80:"" values=<> sweeps=<>
   command cmd=5:82:"control" raw=5:89:"\nplot v(a)\n.endc" tokens=<>
-  diag control_block error pos=5:81 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:81 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_print/deck.sp
 file "scripts/hspice_kit/choices/control_print/deck.sp"
   after-end line=8 start=109 lines=0
@@ -10028,7 +10028,7 @@ file "scripts/hspice_kit/choices/control_print/deck.sp"
   elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:80:"op" raw=4:82:"" values=<> sweeps=<>
   command cmd=5:84:"control" raw=5:91:"\nprint v(a)\n.endc" tokens=<>
-  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_quit/deck.sp
 file "scripts/hspice_kit/choices/control_quit/deck.sp"
   after-end line=8 start=96 lines=0
@@ -10036,7 +10036,7 @@ file "scripts/hspice_kit/choices/control_quit/deck.sp"
   elem R 3:62:"r1" nodes=(3:65:"a" 3:67:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:73:"op" raw=4:75:"" values=<> sweeps=<>
   command cmd=5:77:"control" raw=5:84:"\nquit\n.endc" tokens=<>
-  diag control_block error pos=5:76 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:76 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_reset/deck.sp
 file "scripts/hspice_kit/choices/control_reset/deck.sp"
   after-end line=8 start=99 lines=0
@@ -10044,7 +10044,7 @@ file "scripts/hspice_kit/choices/control_reset/deck.sp"
   elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:75:"op" raw=4:77:"" values=<> sweeps=<>
   command cmd=5:79:"control" raw=5:86:"\nreset\n.endc" tokens=<>
-  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:78 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_run/deck.sp
 file "scripts/hspice_kit/choices/control_run/deck.sp"
   after-end line=8 start=93 lines=0
@@ -10052,7 +10052,7 @@ file "scripts/hspice_kit/choices/control_run/deck.sp"
   elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:71:"op" raw=4:73:"" values=<> sweeps=<>
   command cmd=5:75:"control" raw=5:82:"\nrun\n.endc" tokens=<>
-  diag control_block error pos=5:74 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag unread_block warning pos=5:74 at=- "`.control` block of 3 lines is not read: its statements are skipped"
 === scripts/hspice_kit/choices/control_save/deck.sp
 file "scripts/hspice_kit/choices/control_save/deck.sp"
   after-end line=8 start=104 lines=0
@@ -10060,7 +10060,7 @@ file "scripts/hspice_kit/choices/control_save/deck.sp"
   elem R 3:66:"r1" nodes=(3:69:"a" 3:71:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:77:"op" raw=4:79:"" values=<> sweeps=<>
   command cmd=5:81:"control" raw=5:88:"\nsave all\n.endc" tokens=<>
-  diag control_block error pos=5:80 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:80 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_set/deck.sp
 file "scripts/hspice_kit/choices/control_set/deck.sp"
   after-end line=8 start=101 lines=0
@@ -10068,7 +10068,7 @@ file "scripts/hspice_kit/choices/control_set/deck.sp"
   elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:75:"op" raw=4:77:"" values=<> sweeps=<>
   command cmd=5:79:"control" raw=5:86:"\nset x=1\n.endc" tokens=<>
-  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:78 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_tran/deck.sp
 file "scripts/hspice_kit/choices/control_tran/deck.sp"
   after-end line=8 start=110 lines=0
@@ -10076,7 +10076,7 @@ file "scripts/hspice_kit/choices/control_tran/deck.sp"
   elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:80:"op" raw=4:82:"" values=<> sweeps=<>
   command cmd=5:84:"control" raw=5:91:"\ntran 1n 10n\n.endc" tokens=<>
-  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:83 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/control_write/deck.sp
 file "scripts/hspice_kit/choices/control_write/deck.sp"
   after-end line=8 start=115 lines=0
@@ -10084,7 +10084,7 @@ file "scripts/hspice_kit/choices/control_write/deck.sp"
   elem R 3:72:"r1" nodes=(3:75:"a" 3:77:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:83:"op" raw=4:85:"" values=<> sweeps=<>
   command cmd=5:87:"control" raw=5:94:"\nwrite out.raw\n.endc" tokens=<>
-  diag control_block error pos=5:86 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:86 at=- "a `.control` block of ngspice commands (3 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/choices/d_area_points/deck.sp
 file "scripts/hspice_kit/choices/d_area_points/deck.sp"
   after-end line=8 start=129 lines=0
@@ -10166,21 +10166,21 @@ file "scripts/hspice_kit/choices/element_alone/deck.sp"
   elem V 2:52:"v1" nodes=(2:55:"a" 2:57:"0") dc=2:59:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:61:"r1" nodes=(3:64:"a" 3:66:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:75:"op" raw=5:77:"" values=<> sweeps=<>
-  diag syntax_error error pos=4:71 at=4:73+0 "Syntax error"
+  diag word_alone warning pos=4:71 at=4:71+2 "`r2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === scripts/hspice_kit/choices/element_alone_m/deck.sp
 file "scripts/hspice_kit/choices/element_alone_m/deck.sp"
   after-end line=6 start=80 lines=0
   elem V 2:54:"v1" nodes=(2:57:"a" 2:59:"0") dc=2:61:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:77:"op" raw=5:79:"" values=<> sweeps=<>
-  diag syntax_error error pos=4:73 at=4:75+0 "Syntax error"
+  diag word_alone warning pos=4:73 at=4:73+2 "`m2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === scripts/hspice_kit/choices/element_alone_x/deck.sp
 file "scripts/hspice_kit/choices/element_alone_x/deck.sp"
   after-end line=6 start=80 lines=0
   elem V 2:54:"v1" nodes=(2:57:"a" 2:59:"0") dc=2:61:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:77:"op" raw=5:79:"" values=<> sweeps=<>
-  diag syntax_error error pos=4:73 at=4:75+0 "Syntax error"
+  diag word_alone warning pos=4:73 at=4:73+2 "`x2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === scripts/hspice_kit/choices/element_one_node/deck.sp
 file "scripts/hspice_kit/choices/element_one_node/deck.sp"
   after-end line=6 start=72 lines=0
@@ -11984,6 +11984,138 @@ file "scripts/hspice_kit/choices/variation_block/deck.sp"
   command cmd=5:92:"variation" raw=5:101:"\n.global_variation\nparameter p1=n()\n.end_global_variation\n.end_variation" tokens=<>
   analysis 10:175:"op" raw=10:177:"" values=<> sweeps=<>
   diag unread_block warning pos=5:91 at=- "`.variation` block of 5 lines is not read: its statements are skipped"
+=== scripts/hspice_kit/choices/word_alone_at/deck.sp
+file "scripts/hspice_kit/choices/word_alone_at/deck.sp"
+  after-end line=6 start=68 lines=0
+  elem V 2:41:"v1" nodes=(2:44:"a" 2:46:"0") dc=2:48:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:50:"r1" nodes=(3:53:"a" 3:55:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:65:"op" raw=5:67:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:60 at=4:60+3 "`@x@` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_body/deck.sp
+file "scripts/hspice_kit/choices/word_alone_body/deck.sp"
+  after-end line=10 start=103 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  subckt 4:69:"s" ports=(4:71:"p") params=[] text=4:61+31
+    elem R 6:76:"r3" nodes=(6:79:"p" 6:81:"0") words=<#408f400000000000> key=- params=[]
+    diag word_alone warning pos=5:73 at=5:73+2 "`r2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+  ends
+  elem X 8:92:"x1" nodes=(8:95:"a") subckt=8:97:"s" params=[]
+  analysis 9:100:"op" raw=9:102:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/word_alone_brace/deck.sp
+file "scripts/hspice_kit/choices/word_alone_brace/deck.sp"
+  after-end line=6 start=67 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:64:"op" raw=5:66:"" values=<> sweeps=<>
+  diag syntax_error error pos=4:61 at=4:61+0 "Syntax error"
+=== scripts/hspice_kit/choices/word_alone_bracket/deck.sp
+file "scripts/hspice_kit/choices/word_alone_bracket/deck.sp"
+  after-end line=6 start=77 lines=0
+  elem V 2:48:"v1" nodes=(2:51:"a" 2:53:"0") dc=2:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:57:"r1" nodes=(3:60:"a" 3:62:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:74:"op" raw=5:76:"" values=<> sweeps=<>
+  diag syntax_error error pos=4:67 at=- "Syntax error"
+=== scripts/hspice_kit/choices/word_alone_comment/deck.sp
+file "scripts/hspice_kit/choices/word_alone_comment/deck.sp"
+  after-end line=6 start=83 lines=0
+  elem V 2:50:"v1" nodes=(2:53:"a" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:59:"r1" nodes=(3:62:"a" 3:64:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:80:"op" raw=5:82:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:69 at=4:69+2 "`r2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_digit/deck.sp
+file "scripts/hspice_kit/choices/word_alone_digit/deck.sp"
+  after-end line=6 start=74 lines=0
+  elem V 2:47:"v1" nodes=(2:50:"a" 2:52:"0") dc=2:54:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:56:"r1" nodes=(3:59:"a" 3:61:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:71:"op" raw=5:73:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:66 at=4:66+3 "`100` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_dot/deck.sp
+file "scripts/hspice_kit/choices/word_alone_dot/deck.sp"
+  after-end line=6 start=75 lines=0
+  elem V 2:45:"v1" nodes=(2:48:"a" 2:50:"0") dc=2:52:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:54:"r1" nodes=(3:57:"a" 3:59:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:72:"op" raw=5:74:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:64 at=4:64+6 "`rmod.x` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_equals/deck.sp
+file "scripts/hspice_kit/choices/word_alone_equals/deck.sp"
+  after-end line=6 start=74 lines=0
+  elem V 2:46:"v1" nodes=(2:49:"a" 2:51:"0") dc=2:53:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:55:"r1" nodes=(3:58:"a" 3:60:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:71:"op" raw=5:73:"" values=<> sweeps=<>
+  diag syntax_error error pos=4:65 at=4:65+0 "Syntax error"
+=== scripts/hspice_kit/choices/word_alone_first/deck.sp
+file "scripts/hspice_kit/choices/word_alone_first/deck.sp"
+  after-end line=6 start=81 lines=0
+  elem V 3:58:"v1" nodes=(3:61:"a" 3:63:"0") dc=3:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:67:"r1" nodes=(4:70:"a" 4:72:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:78:"op" raw=5:80:"" values=<> sweeps=<>
+  diag word_alone warning pos=2:55 at=2:55+2 "`r2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_hash/deck.sp
+file "scripts/hspice_kit/choices/word_alone_hash/deck.sp"
+  after-end line=6 start=68 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:65:"op" raw=5:67:"" values=<> sweeps=<>
+  diag syntax_error error pos=4:61 at=- "Syntax error"
+=== scripts/hspice_kit/choices/word_alone_key/deck.sp
+file "scripts/hspice_kit/choices/word_alone_key/deck.sp"
+  after-end line=6 start=75 lines=0
+  elem V 2:45:"v1" nodes=(2:48:"a" 2:50:"0") dc=2:52:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:54:"r1" nodes=(3:57:"a" 3:59:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:72:"op" raw=5:74:"" values=<> sweeps=<>
+  diag syntax_error error pos=4:64 at=4:68+0 "Syntax error"
+=== scripts/hspice_kit/choices/word_alone_minus/deck.sp
+file "scripts/hspice_kit/choices/word_alone_minus/deck.sp"
+  after-end line=6 start=71 lines=0
+  elem V 2:44:"v1" nodes=(2:47:"a" 2:49:"0") dc=2:51:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:53:"r1" nodes=(3:56:"a" 3:58:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:68:"op" raw=5:70:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:63 at=4:63+3 "`---` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_paren/deck.sp
+file "scripts/hspice_kit/choices/word_alone_paren/deck.sp"
+  after-end line=6 start=67 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:64:"op" raw=5:66:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:61 at=4:61+1 "`)` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_percent/deck.sp
+file "scripts/hspice_kit/choices/word_alone_percent/deck.sp"
+  after-end line=6 start=69 lines=0
+  elem V 2:44:"v1" nodes=(2:47:"a" 2:49:"0") dc=2:51:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:53:"r1" nodes=(3:56:"a" 3:58:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:66:"op" raw=5:68:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:63 at=4:63+1 "`%` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_plus/deck.sp
+file "scripts/hspice_kit/choices/word_alone_plus/deck.sp"
+  after-end line=7 start=98 lines=0
+  elem V 2:63:"v1" nodes=(2:66:"a" 2:68:"0") dc=2:70:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:72:"r1" nodes=(3:75:"a" 3:77:"0") words=<#408f400000000000> key=- params=[]
+  analysis 6:95:"op" raw=6:97:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:82 at=4:82+2 "`r2` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_quote/deck.sp
+file "scripts/hspice_kit/choices/word_alone_quote/deck.sp"
+  after-end line=6 start=67 lines=0
+  elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=2:49:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:51:"r1" nodes=(3:54:"a" 3:56:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:64:"op" raw=5:66:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:61 at=4:61+1 "`\"` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_twice/deck.sp
+file "scripts/hspice_kit/choices/word_alone_twice/deck.sp"
+  after-end line=6 start=81 lines=0
+  elem V 2:55:"v1" nodes=(2:58:"a" 2:60:"0") dc=2:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:64:"r1" nodes=(3:67:"a" 3:69:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:78:"op" raw=5:80:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:74 at=4:74+2 "`r1` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+=== scripts/hspice_kit/choices/word_alone_y/deck.sp
+file "scripts/hspice_kit/choices/word_alone_y/deck.sp"
+  after-end line=8 start=92 lines=0
+  elem V 2:60:"v1" nodes=(2:63:"a" 2:65:"0") dc=2:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:69:"r1" nodes=(3:72:"a" 3:74:"0") words=<#408f400000000000> key=- params=[]
+  analysis 7:89:"op" raw=7:91:"" values=<> sweeps=<>
+  diag word_alone warning pos=4:79 at=4:79+2 "`y1` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+  diag word_alone warning pos=5:82 at=5:82+2 "`z1` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
+  diag word_alone warning pos=6:85 at=6:85+2 "`n1` is alone on its line, with no nodes and no value: HSPICE ignores the line, with a warning"
 === scripts/hspice_kit/choices/x_caret/deck.sp
 file "scripts/hspice_kit/choices/x_caret/deck.sp"
   after-end line=8 start=134 lines=0
@@ -13590,7 +13722,7 @@ file "scripts/hspice_kit/real_decks/rn_control/deck.sp"
   analysis 4:91:"op" raw=4:93:"" values=<> sweeps=<>
   command cmd=5:95:"control" raw=5:102:"\nrun\nprint v(a)\n.endc" tokens=<>
   elem R 9:124:"r2" nodes=(9:127:"a" 9:129:"0") words=<#409f400000000000> key=- params=[]
-  diag control_block error pos=5:94 at=- "a `.control` block of ngspice commands (4 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+  diag control_block error pos=5:94 at=- "a `.control` block of ngspice commands (4 lines): HSPICE has no such block. It ignores `.control`, `.endc` and each line with one word, with a warning, and reads the other lines as elements. The block is kept as text, and its lines are no elements here"
 === scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
 file "scripts/hspice_kit/real_decks/rn_dc_param/deck.sp"
   after-end line=7 start=129 lines=0
