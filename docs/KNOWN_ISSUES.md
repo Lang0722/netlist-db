@@ -107,7 +107,7 @@ What a rule checker or a simulator needs and does not have yet
   name (`CircuitIndex::find_node`) gives the node of the instance that HSPICE
   makes first.
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
-  with a caveat (README, "Limits"). The circuit joins them.
+  with a caveat (`docs/QUERIES.md`, "Limits"). The circuit joins them.
 - **Python has no circuit**: the module gives the JSON queries only.
 
 ## DSPF files

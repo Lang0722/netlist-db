@@ -5,7 +5,7 @@ netlist, set a few voltage sources, propagate the voltages through the
 topology, and run electrical rule checks (ERC)?
 
 The short answer is yes. The circuit holds the data that this flow needs, also
-for 300 million transistors (0.2 s and 125 MB, `docs/NOTES.md`). Nothing in the
+for 300 million transistors (0.2 s and 125 MB, `docs/SPEED.md`). Nothing in the
 repository propagates a voltage or checks a rule yet. What is missing in the
 circuit is in `docs/KNOWN_ISSUES.md`, "The circuit". This note says how to set
 the voltages, what a first prototype showed, and in which order to go on.

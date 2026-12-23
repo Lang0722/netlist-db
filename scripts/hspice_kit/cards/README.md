@@ -17,12 +17,12 @@ netlist-db 66c0e11. Its results are in `kit/results/` (commit 6e847b5), with no
 gap of the bin limits does not occur for `vth0`. The run found one difference
 (`agauss` directly in a card: HSPICE rejects the deck) and answered the one open
 question (a key set twice: the last one wins). `resolve_model` follows both
-since a2d8c96, the commit of the answers now in `kit/expected.json`. With these
-answers, `compare_cards.py` on `kit/results/` gives 35 probes that agree, 0 that
-differ and 1 that is only probed (`c_dup_key`).
+since a2d8c96. With the answers now in `kit/expected.json` (`kit/VERSION` names
+their commit), `compare_cards.py` on `kit/results/` gives 35 probes that agree,
+0 that differ and 1 that is only probed (`c_dup_key`).
 
-`golden/NOTES.md`, section "Comparison rounds with HSPICE as the reference",
-"The card kit", has one line per finding with its deck.
+`docs/HSPICE.md`, section "MOSFET lines, model cards and options", has one line
+per finding with its deck.
 
 ## Contents
 
@@ -79,13 +79,12 @@ They write `results/` (`NAME.lis`, `NAME.ms0`, `NAME.stdout`,
 `hspice_version.txt`) and pack it (`hspice_card_results.tar.gz` or `.zip`).
 By hand, for one deck: `cd decks` and `hspice -i NAME.sp -o ../results/NAME`.
 
-What the run of 2026-11-08 met (`golden/NOTES.md`, "The card kit"):
-`run_cards.ps1` did not parse in Windows PowerShell 5.1 (`$LASTEXITCODE:` in a
-text; fixed on 2026-12-23, not run since), and over `ssh` `hspice.exe` wrote
-empty files. The decks ran by hand, with one `prlctl exec`
-call per deck from inside `decks/`, as `golden/tools/run_hspice.sh` does (a loop
-inside one PowerShell call broke the quoting). `hspice -v` printed nothing
-there.
+What the run of 2026-11-08 met: `run_cards.ps1` did not parse in Windows
+PowerShell 5.1 (`$LASTEXITCODE:` in a text; fixed on 2026-12-23, not run
+since), and over `ssh` `hspice.exe` wrote empty files. The decks ran by hand,
+with one `prlctl exec` call per deck from inside `decks/`, as
+`tests/hspice/run_hspice.sh` does (a loop inside one PowerShell call broke the
+quoting). `hspice -v` printed nothing there.
 
 Before you trust a deck, check that HSPICE ran it to the end: `ctl` (the
 control) must be in its `.ms0`. If a deck stops on something that is not the

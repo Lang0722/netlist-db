@@ -261,7 +261,7 @@
        null
       ],
       "unresolved": [
-       "`dv` is not defined on this path: HSPICE rejects a deck with an expression that names a parameter not defined where the expression is evaluated (golden `pe_scope_global`: \"Undefined parameter or function definition\")"
+       "`dv` is not defined on this path: HSPICE rejects a deck with an expression that names a parameter not defined where the expression is evaluated (\"Undefined parameter or function definition\")"
       ]
      }
     },
@@ -288,7 +288,7 @@
        null
       ],
       "unresolved": [
-       "`dv` is not defined on this path: HSPICE rejects a deck with an expression that names a parameter not defined where the expression is evaluated (golden `pe_scope_global`: \"Undefined parameter or function definition\")"
+       "`dv` is not defined on this path: HSPICE rejects a deck with an expression that names a parameter not defined where the expression is evaluated (\"Undefined parameter or function definition\")"
       ]
      }
     }
@@ -741,7 +741,7 @@
        null
       ],
       "unresolved": [
-       "HSPICE rejects `agauss()` directly in an element expression or a `.model` card (golden `stat_direct`, `stat_in_mos`, card kit deck `c_stat_direct`: \"cannot be defined in expressions directly\"): it belongs in a `.param`"
+       "HSPICE rejects `agauss()` directly in an element expression or a `.model` card (\"cannot be defined in expressions directly\"): it belongs in a `.param`"
       ]
      }
     }
@@ -777,7 +777,7 @@
        0.32
       ],
       "unresolved": [
-       "the card sets `vth0` again, on line 3: HSPICE uses the last one (card kit deck `c_dup_key`, probed for `vth0`)"
+       "the card sets `vth0` again, on line 3: HSPICE uses the last one"
       ]
      }
     }

@@ -21,11 +21,9 @@ How they connect:
   into the kit. Do not move these files.
 - `hspice_kit/rounds/mk.py` and `per_sub.py` use `gen_big_netlist.py` and
   `check_model_usage.py` for the large decks of the rounds.
-- The findings of HSPICE go to `docs/HSPICE.md`, and the tests and the comments of
-  the code cite the deck names of these kits (`q_*` of `make_kit.py`, `c_*` of the card kit,
-  the round decks).
-- Runtime caveats of the query engine (`src/query/reasons.cc`) name
-  `scripts/hspice_kit` and `scripts/hspice_kit/README.md`, so those paths must stay.
+- The findings of HSPICE go to `docs/HSPICE.md`. The comments of the code cite the
+  decks of these kits by name: `q_*` of `make_kit.py`, `c_*` of the card kit, and
+  the decks of the rounds.
 
 Elsewhere: `tests/hspice/run_hspice.sh` runs one deck with HSPICE, and
 `tests/hspice.py` compares the decks of `tests/hspice/` (`docs/HSPICE.md`).

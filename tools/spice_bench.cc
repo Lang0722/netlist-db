@@ -1,7 +1,7 @@
 // spice_bench [--threads N] [--repeat N] deck.sp [more files...]
 //
 // Parses a deck and prints how long it took and what it holds (measured
-// times: docs/NOTES.md).
+// times: docs/SPEED.md).
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

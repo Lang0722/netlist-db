@@ -549,7 +549,7 @@ the end of "The stages after the parse" for the elaboration, and
   linear in the input by design. The gate
   `tests/perf/perf_gate.cc` (`build/spice_perf`, not run by `ctest`) gates
   load time, query time and peak memory.
-  [NOTES.md](NOTES.md) holds the measurements and what keeps the code
+  [SPEED.md](SPEED.md) holds the measurements and what keeps the code
   fast. Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc`
   or `src/models/`, measure; after it, measure again.
 - **A latent bug gets its own commit**, with the deck that shows HSPICE's

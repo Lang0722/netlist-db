@@ -23,18 +23,24 @@ it.
 | `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
 | `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
 | `scripts/` | generators of decks, and the comparisons with HSPICE that need more than one deck |
-| `docs/` | the architecture, what HSPICE does, the notes on speed, the known issues |
+| `docs/` | the architecture, what HSPICE does, the queries, the speed, the known issues |
 
-## Features
-+ Parses the files of a deck in parallel, with their `.inc` and `.lib` lines
-+ Keeps spans of the file text: no small allocation for each word
-+ Units and scale factors
-+ Circular includes are found and reported
-+ HSPICE expressions and parameters, evaluated through the subckt hierarchy
-+ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
-+ HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) that each MOSFET uses
-+ The circuit of a netlist as the input of a simulator: devices with their nodes, values and model cards. Each different cell is stored once: a chip of 300 million MOSFETs takes a quarter of a second and 125 MB
-+ Small questions about a large deck, answered in JSON (`spice_query`, the Python module, the MCP server)
+## What it does
+
+- **Reads a deck as designers have it**: its files with all that they include,
+  in parallel. A line that does not read is an error with its file and line, and
+  the rest of the deck stays.
+- **Computes the parameters** through the hierarchy: `.param` values and
+  functions, the values passed on an `X` line, `.option parhier`, `.if` blocks.
+- **Chooses the model** of each device, with the bins of a PDK (`nch.1`,
+  `nch.2`, ...).
+- **Makes the circuit**: the devices with their nodes, values and model cards,
+  and what the deck simulates, prints and measures. Each different cell is kept
+  once: a chip of 300 million MOSFETs takes a quarter of a second and 125 MB.
+- **Reads the parasitics** of a DSPF, included or back-annotated.
+- **Answers small questions** about a large deck, in JSON: on the command line,
+  in Python, for an LLM (MCP) and in C.
+- **Serves an editor**: a language server, and an extension for VS Code.
 
 ## Build
 
@@ -122,169 +128,56 @@ exist, a circular include, a `.lib` section that does not exist): each is a
 of a deck on standard error and exit with 1. The release workflow attaches
 `tools.zip` to a release: the tools, linked statically for Linux x86-64.
 
-## Model selection
-For a binned model library, HSPICE chooses for each MOSFET the first bin
-`name.suffix`, in netlist order, whose ranges hold its length and width
-(`LMIN <= L < LMAX`, `WMIN <= W/NF < WMAX`). The circuit has the model of
-each MOSFET, with its L and W (`.param`, subckt and instance parameters
-resolved), and `Circuit::problems` says why one has none.
+## Parameters and models
 
-These rules were measured on HSPICE P-2019.06 (`scripts/hspice_kit`).
-
-Parameters: a subckt instance has its `.subckt` defaults, its `.param`
-statements (which replace a default of the same name) and the values passed
-on its line (used over both, and computed in the new instance). A name is
-resolved from the closest level that has it with `.option parhier=local`, or
-from the level closest to the top with the default `parhier=global`, also
-over a value passed below it. A text that reads its own name reads that name
-at the level above; a value passed whose text leads back to it through other
-names is computed, as a whole, at the level above.
-
-The last `.option parhier` of the deck decides, wherever it is, also in an
-included file or a `.lib` section, but not inside a subckt. A netlist that a
-`parhier=local` testbench includes has no such line: give `spice_models` one
-more file that holds it (`spice_models netlist.sp local.sp`). It notes on
-stderr when it finds none.
-
-Models: at each level of the MOSFET's instance path, from its own up to the
-top, the model of that name, else the first bin that holds L and W; a bin that
-does not hold them hides nothing. A model or subckt defined in the subckt of
-an instance above is seen, so one line can use different models on different
-paths. A bin must set its four limits. The ranges of a bin are evaluated where
-the model is defined. `W/NF` is compared unless `WNFLAG=0` on the instance or,
-without one, `.option wnflag=0`; a `WNFLAG` in a model is ignored. A value at
-most 2e-15 (relative) below a limit counts as on it. L and W may also be the
-first two values after the model name.
-
-Known gaps (`scripts/hspice_kit/README.md`): HSPICE evaluates the ranges of a
-bin in the instance of the first MOSFET that looks at it, which matters only
-if a level below the model binds, differently, a name those ranges read (so
-for at most one MOSFET per bin, and for none if the ranges are numbers); and
-the creation-order rules of `.param` functions.
-
-A hierarchical netlist can hold far more transistors than fit in a list (a
-30 MB netlist can flatten to hundreds of millions). The circuit has each
-different cell once with the number of its copies, so the MOSFETs of each
-model are counted without a visit to each one.
-
-From the command line (`--summary` for the counts, `--subckt NAME` for one
-subckt):
-
-``` bash
-build/spice_models deck.sp
-```
-
-``` bash
-build/spice_models --summary deck.sp
-```
-
-Rows go to stdout. Errors and warnings go to stderr, with their file and line.
-The exit status is 1 when the netlist or its circuit has an error. The rows are
-then those that could be read, so a count can be too low.
+The value of a parameter and the model of a MOSFET follow HSPICE P-2019.06: the
+levels that `.option parhier` reads, the order of the definitions, and the bin
+(`nch.1`, `nch.2`, ...) that holds L and W/NF. `docs/HSPICE.md` has these rules
+in short, then each finding with the deck that shows it.
 
 ## Language server (VS Code)
 
-`netlist-lsp` (`src/lsp/`, `tools/netlist_lsp.cc`) is a language server
-of the C++ engine, and `editors/vscode/` the
-VS Code extension that starts it. It makes a raw netlist readable in the
-editor: an outline of the subckts and what they hold, folding of
-`.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements
-with `+` lines, go to definition (the subckt of an `X` line, the port that
-a node of an `X` line connects, a `.model`, a `.param`, the file of an
-`.include` or `.lib` line), find references (for a node, the places of
-its net through the cells below), the tree of a net through the cells,
-the call tree of the cells
-(what a subckt instantiates, and what instantiates it; by subckt, or
-line by line with the instance names), the name of the
-port before each node of an `X` line, marks on every place that names
-what the cursor is on, hover, and the parser's
-errors as diagnostics with the wrong word underlined. Definitions are
-found through includes, in files that are not open. Over a parameter or
-an element the hover gives its values in each instance, as the query engine
-computes them for the text in the editor, and a value written as an
-expression shows what it evaluates to after it.
+`netlist-lsp` makes a raw netlist readable in an editor: the outline of the
+subckts, folds, the definition and the references of a name through the
+includes, the tree of a net and of the calls, the port at each node of an `X`
+line, the errors of the parser, and on hover the values that the query engine
+computes in each instance.
 
-```
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j --target netlist-lsp     # build/netlist-lsp
+``` bash
+cmake --build build -j --target netlist-lsp
 ```
 
-`editors/vscode/README.md` says how to build and install the extension,
-and what the server does not do yet. Any editor that speaks the language
-server protocol can start `netlist-lsp` (standard input and output).
+`editors/vscode/` is the VS Code extension that starts it. Its README says how to
+install it, and what the server does not do yet. Any editor that speaks the
+language server protocol can start `netlist-lsp` (standard input and output).
 
-VS Code gives its extensions no file of more than 50 MB. For such a
-netlist the extension offers a copy in parts that the editor takes, which
-`netlist-lsp split big.sp` writes beside the file: `big.split.001.sp`,
-`big.split.002.sp`, ... and `big.split.sp`, which includes them in their
-order and is the same deck. The file itself is only read.
+VS Code gives its extensions no file of more than 50 MB. `netlist-lsp split
+big.sp` writes a copy in parts that the editor takes (`big.split.sp` includes
+them): it is the same deck.
 
-## LLM query tool
+## Questions about a deck
 
-A real netlist is too large for the context of an LLM. The query
-engine (`src/query/`) parses an HSPICE deck once and answers small
-questions about it, in JSON:
+A real netlist is too large to read, for a person and for the context of an
+LLM. The query engine parses a deck once and answers small questions about it,
+in JSON:
 
-- Which subcircuits the deck defines, and how many instances each one has
-  in the expanded hierarchy (`list_subckts`, `subckt_info`, `instances_of`).
-- What is inside a subcircuit: ports, defaults, `.param` lines, devices by
-  type, the subcircuits it calls (`subckt_info`), and its original text,
-  from `.subckt` to `.ends` (`subckt_text`).
-- The value of a parameter or of an element parameter, through the
-  hierarchy, with the chain of definitions that gave it (`resolve_param`,
-  `resolve_element`).
-- The devices of the expanded circuit, one by one, with their full net names,
-  their model and their values as numbers (`devices`): the input of a graph or
-  of a check. A transistor of a PDK that is not on disk is a device too.
-- What the deck simulates: its `.op`, `.dc`, `.ac` and `.tran` lines with
-  their numbers computed, the points of each sweep, and the temperatures.
-  What it prints and measures: its `.print`, `.probe` and `.meas` lines
-  (`analyses`).
-- The `.model` card that an element uses and the values of the card's
-  parameters (`resolve_model`). For a MOSFET the card is the bin that HSPICE
-  chooses from its L, W and NF, as `spice_models` chooses it. The parameters
-  are evaluated where the card is defined: a card inside a PDK wrapper
-  subckt (`nch_mac`) gets the parameters of that instance, and of the corner
-  that the `.lib` line (or `lib_override`) picks.
-- Which pins are on a net, and where the net goes through ports
-  (`net_info`, `trace_net`). The nodes that a `.connect` statement joins
-  are one net, named by the node that HSPICE keeps; `subckt_info` and
-  `summary` list the `.connect` statements, and `element_info` gives the
-  net that HSPICE uses for a pin on a node that `.connect` replaces.
-- DSPF parasitic files: included as netlist text, or given with
-  `.option sim_dspf`. Parasitic R and C are not devices. A DSPF net is one
-  logical net, with its parasitic sums. DSPF names can be paths, with the
-  file's `*|DIVIDER` between the levels and its `*|DELIMITER` before a pin
-  (`*|NET XB0/mid`, `*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G …)`). With
-  `.option sim_dspf`, a `*|NET` path below the scope gives parasitics to
-  that net of that instance (`net_info("xtop.xb0", "mid")`), a net asked
-  below the level where the file names it gets the block of the net that
-  the ports join it to (`net_info("xtop.xb0.xi0", "a")` for `*|NET IN`),
-  and the answer names the block (`dspf_net`, `dspf_scope`). The `*|I`
-  records are matched to devices and terminals; the names that do not fit
-  are reported by reason (`dspf_path_instance_missing`,
-  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). A
-  `*|I` record whose path names no element stops the expansion of its
-  block, as in HSPICE: the net gets only the total capacitance of the
-  `*|NET` line (`nets_not_expanded` in `summary`). In
-  a DSPF included as the netlist of a subckt, the paths of the hierarchy
-  it was extracted from answer too: `element_info("xtop.xb0.xi0.mn1")`
-  is the device `MXB0/XI0/MN1` of `xtop`, and `net_info("xtop.xb0", "mid")`
-  its net `XB0/mid`, each with a caveat; a path that resolves as written
-  is read as written. A DSPF is read as a stream, a `*|NET` block at a
-  time: the load keeps the totals of each block, not its parasitic lines,
-  and an answer that needs them (the physical view of a net, a parasitic
-  element by name, the text of the definition) reads them again from the
-  file.
+- what the deck defines, what a subckt holds and how many instances it has:
+  `summary`, `list_subckts`, `subckt_info`, `subckt_text`, `instances_of`;
+- the devices of the expanded circuit, with their nets, models and values:
+  `devices`, `element_info`;
+- the value of a parameter, of an element or of a model card, with the chain of
+  definitions that gave it: `resolve_param`, `resolve_element`, `resolve_model`;
+- the pins on a net, where it goes through the ports, and its DSPF parasitics:
+  `net_info`, `trace_net`;
+- what the deck simulates, prints and measures: `analyses`;
+- what is wrong in it: `diagnostics`.
 
-The queries are available in C (`include/spice/query.h`), in Python
-(`pybind/`, module `netlist_db`), as an MCP server (`mcp_server/`) and on the
-command line (`spice_query`). The Python module is C++: pip builds it with
-CMake (3.26 or later) through scikit-build-core. The
-expected behavior comes from HSPICE P-2019.06 runs: `tests/hspice/` holds the
-decks and their listings, and `docs/HSPICE.md` the rules that they show.
+The queries are the same on the command line (`spice_query`), in Python
+(`pybind/`, module `netlist_db`), in an MCP server (`mcp_server/`) and in C
+(`include/spice/query.h`). `docs/QUERIES.md` says how to read an answer, and what
+the limits are.
 
-### Install
+### Python
 
 ```sh
 python3 -m venv .venv
@@ -292,8 +185,6 @@ python3 -m venv .venv
 .venv/bin/pip install ./pybind      # compiles the engine and the module
 .venv/bin/pip install -e mcp_server
 ```
-
-### Python
 
 ```python
 import netlist_db
@@ -337,134 +228,6 @@ An LLM has little room, so the MCP server, and only it, shortens a long
 list of an answer; its tool `more` then gives the rest, to the last item
 (see `mcp_server/README.md`).
 
-### How to read the answers
-
-- An instance path is the lowercase instance names, joined by `.`
-  (`x1.xinv.m3`). `""` is the top level. HSPICE finds an `X` line's subckt
-  along the instance path, so one `X` line can call different nested
-  definitions in different instances.
-- `net_info` and `trace_net` also take an HSPICE full node name, such as
-  `x1.xm1.n1` from a listing or a waveform, as the net, with the scope
-  path `""`. When the scope has no net with that name, the name is read as
-  an instance path, a `.`, and a net of that instance. A net name can hold
-  a `.`, so each `.` is tried, the last one first: HSPICE finds `x1.n.1`
-  as the net `n.1` of `x1` (deck `node_dotted_in_subckt`).
-- Parameters follow `.option parhier`. The default is `global`: a top-level
-  `.param` wins over an `X`-line override or a subckt default. With
-  `parhier=local`, the definition nearest the element wins.
-- `caveats` says what makes an answer less certain: an `X` line with no
-  visible definition, a deck that HSPICE rejects, a value from an `.alter`
-  block (answers describe the first run), a total that is a lower bound.
-  Read them.
-- `diagnostics` lists the problems of the load. An `error` diagnostic is
-  usually a form that HSPICE rejects.
-- `analyses` gives the loops of a line from the inner one to the outer one.
-  The `changes` of a loop name what it changes. `first` and `last` have one
-  value for each of them, and `rows` has every point of a `.data` block or
-  of a `poi` list. The values that the other answers give are those of the
-  deck, which are the `.op` values: a value that a sweep changes has a
-  caveat.
-- `outputs` and `measures` of `analyses` have what HSPICE reads: the analysis
-  of a line, its variables with each parameter as a number, and the numbers of
-  a measure. The result of another measure stays a text, `m1*2`, and
-  `rise=last` is -1. A node or an element that the deck does not have is not
-  there. It is a caveat, and a warning `output_values` of `diagnostics`.
-
-### Limits
-
-- `resolve_model` gives the values written on a model card. It does not
-  compute the values that the simulator derives from them: the `l…`, `w…`
-  and `p…` terms of a binned model with Leff and Weff, the temperature, and
-  the defaults of the parameters that the card does not set. A card's
-  parameters are evaluated where the card is defined. HSPICE was measured
-  to do so for the limits of a bin (with one known gap,
-  `scripts/hspice_kit/README.md`) and for the other card parameters (the
-  kit `scripts/hspice_kit/cards`).
-- An element letter that the parser does not read (for example `J`, `T`,
-  `B`) is counted by its letter, and its nets are marked
-  `connectivity_incomplete`. So are the nets of a definition with an
-  element line whose nodes a load error hides (for example `X1 a {b} inv`).
-- An element line with an error in its values (for example `R1 a b 1k foo`)
-  is in the answers with its nodes. HSPICE rejects the deck, and each answer
-  about the line says so. A value after the error can be missing.
-- Verilog-A modules (`.hdl`) and encrypted blocks (`.prot freelib`) are not
-  read. In a deck with one of them, an `X` line that calls a name with no
-  visible subckt gets a Warning, not an Error, since the module or the block
-  can define it. An encrypted block can also define a parameter, a function or
-  a model: with one, a missing name of these is a Warning too. What is in a
-  plain `.prot` region is read: HSPICE only leaves it out of its listing.
-- HSPICE joins the nets that have one full name into one node: a
-  top-level net written `x1.n` is the net `n` of instance `x1` (decks
-  `node_dotted_collision`, `node_dotted_two_splits_a`). The circuit joins
-  them, and the queries keep them apart. `net_info` and `trace_net` give a caveat that names the
-  other net when the full name of their net has another reading.
-- The DSPF scanner reads lines: a `*|` record or a parasitic value on a `+`
-  line is not read, nor a value that is an expression (the sum of the
-  values is then `null`, with a caveat). A line, or a run of lines that
-  `\` joins, longer than 64 MiB is a read error of the file.
-  An R or C line after a `*|NET` block that touches no node of the block is
-  a device (Warning `dspf_device_in_block`).
-- A DSPF costs memory for its blocks, its `*|I` records and its devices, not
-  for its parasitic lines: the load reads the file twice as a stream and
-  keeps one entry per `*|NET` block. A block larger than 256 MiB is not
-  held: its R and C lines are counted as parasitics without the check that
-  they connect to the net, and its `*|P`, `*|I` and `*|S` records past that
-  size are counted and not read (Warning `dspf_block_too_large`, and a
-  caveat on its parasitics).
-- What needs the parasitic lines reads the blocks of the definition again
-  from the file: the physical view of a net (every block, since a coupling
-  capacitor of another block can be on its nodes), a node or a parasitic
-  element that only the parasitic lines name, the close names of a "not
-  found" answer, and the text of a definition (`subckt_text`, from the
-  nearest block). On a file of 305 MB these take 1-3 s. A parasitic element
-  found once is found again at once, and a name that named none is not
-  looked for again.
-- When the file changed since the load (its size or modification time),
-  these answers fail with the error `source_changed` instead of answering
-  from another file, and with `source_unreadable` when it cannot be read.
-  The lines of a block too large to hold give `over_limit`, as do more than
-  2^20 parasitic elements read again. The answers from what the load kept
-  (totals, logical nets, diagnostics) still come. A file that changes while
-  the load reads it is a read error: an included file is not read, and a
-  `.option sim_dspf` file gives the Warning `dspf_read_failed`.
-- A DSPF in a `.lib` section, and a compressed file, are read as plain
-  netlist text.
-- DSPF names that are paths: the tool does as HSPICE P-2019.06
-  (`docs/HSPICE.md`, "DSPF"). A `.option sim_dspf` scope is an instance first
-  (`top` also names `xtop`), else a subckt, whose every instance gets the
-  blocks. What no deck asks stays a choice: a `*|NET` path that is also a
-  net of the scope as written, the climb to a block above through ground
-  or a `.global` name, and an instance of a subckt below the scope that is
-  also used elsewhere (it has parasitics only under the scope). StarRC's
-  own naming rules were not read.
-- `.connect` follows HSPICE runs (the decks `connect_*`): a joined net keeps the first node of its
-  first statement, also when that node is ground or a `.global` name; a
-  statement that replaces ground, or that joins two ports of one subckt,
-  is an Error; a name that no element line or port of its level uses
-  joins nothing (a Warning); a statement of an `.if` branch that HSPICE
-  does not take joins nothing; `.co` to `.connect` are its short forms.
-  The tool evaluates the condition of such a branch only at the top
-  level, or when it names no parameter: else it joins the nodes with a
-  caveat. A `.connect` of an `.alter` block is not applied (answers
-  describe the first run). `docs/HSPICE.md` has the findings ("Nodes and
-  nets") and the choices that remain ("Choices not probed").
-- A conditional value without quotes follows HSPICE P-2019.06 on `.param`,
-  `.subckt`, `X`, R and `M` lines (the decks `ut_*`): `.param y=a>b?10:20` is the
-  whole expression, and a space before an operator
-  (`.param y = a > b ? 10 : 20`) is the Error `trailing_text`. `.option`,
-  `.model` and the other element lines follow the same rules by choice:
-  `docs/HSPICE.md`, "Choices not probed".
-- A `.param` item with a name and no value (`.param a`, `.param a=`, `a`
-  of `.param b=2k a= c=3k`) is skipped with the Warning `param_no_value`,
-  and the other items of its statement are read. HSPICE rejects such a
-  deck with a syntax error, and the warning says so. Reading on is the
-  owner's choice (`docs/HSPICE.md`, "Differences that stay"; the decks
-  `pn_*`).
-- The queries and the circuit have one set of checks: `diagnostics` shows
-  what the elaborator found in the hierarchy. Each deck of `tests/hspice/` that
-  HSPICE rejects has an Error, but for the known differences. HSPICE does not check a definition that no
-  instance path reaches, so what is wrong there is a Warning.
-
 ### Speed and memory
 
 The memory of a loaded deck follows its lines, not its expanded hierarchy. On an
@@ -477,7 +240,7 @@ Apple M1 Pro, with a release build:
 | a DSPF of 307 MB (600,000 nets), included | 3.1 s | 683 MB |
 
 A question takes less than 1 ms on the first deck, and the first one that needs
-the facts of the hierarchy 3 ms. `docs/NOTES.md` has all the measurements, and the
+the facts of the hierarchy 3 ms. `docs/SPEED.md` has all the measurements, and the
 gate `build/spice_perf` checks them.
 
 ## Where the code is
@@ -490,8 +253,9 @@ starts with a comment that states its one job.
 | To find | Look in |
 |---|---|
 | What HSPICE does, the decks that show it, and how to run a deck in HSPICE | `docs/HSPICE.md`, `tests/hspice/` |
-| HSPICE kits, comparison rounds, generators | `scripts/README.md` |
-| The measured speed and memory | `docs/NOTES.md` |
+| How to read an answer of the query engine, and its limits | `docs/QUERIES.md` |
+| The older comparisons with HSPICE, and the generators of large decks | `scripts/README.md` |
+| The measured speed and memory | `docs/SPEED.md` |
 | What is wrong or missing, and known | `docs/KNOWN_ISSUES.md` |
 | Voltages and rule checks on the circuit | `docs/HANDOVER.md` |
 | How the Rust engine was replaced, step by step | `docs/history/` |
@@ -513,9 +277,3 @@ module (pip fetches it), and `mcp` is the one dependency of `mcp_server`.
 With CMake alone, `cmake -B build -DSPICE_PYTHON=ON` and
 `cmake --build build --target netlist_db` build `build/netlist_db.abi3.so`
 (it needs the headers of Python, 3.10 or later).
-
-## TODO
-+ Support commands
-  + tran
-  + meas
-  + ...
