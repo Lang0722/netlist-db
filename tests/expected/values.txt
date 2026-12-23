@@ -2424,6 +2424,11 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/c_digits_after/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 errors = false
 parhier = global
@@ -2469,6 +2474,11 @@ temper = 1.25e2
 errors = false
 parhier = global
 temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/card_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
 errors = false
@@ -2650,6 +2660,11 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/choices/d_area_points/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 errors = true
 parhier = global
@@ -2671,6 +2686,11 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/dup_v/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/e_gain_digits/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -3025,6 +3045,11 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/m_key_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/m_twice/deck.sp
 errors = false
 parhier = global
@@ -3194,6 +3219,110 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/param_caret/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_name/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+two = 2e0
+rx = 8e0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_sum/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 9e0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 1.6e1
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_after/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 4e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_minus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 3e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 8e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_hash/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 2e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_points/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 1.2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_colon/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = error: unexpected `:1` at offset 2 in `2k:1`
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 4e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_hash/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = error: unexpected `#1` at offset 2 in `2k#1`
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_points/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = error: unexpected `.3` at offset 3 in `1.2.3`
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 1e0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_semicolon/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 2e3
+ry = 3e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_sum_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 5e3
+<exit code 0>
+=== scripts/hspice_kit/choices/param_underscore/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rx = 1e0
+<exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
 errors = false
 parhier = global
@@ -3264,6 +3393,16 @@ parhier = global
 temper = 1.25e2
 k = 4e-3
 <exit code 0>
+=== scripts/hspice_kit/choices/r_caret/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_caret_key/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/r_digit_card/deck.sp
 errors = false
 parhier = global
@@ -3273,6 +3412,51 @@ temper = 2.5e1
 errors = false
 parhier = global
 temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_key/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_tc/deck.sp
+errors = false
+parhier = global
+temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_colon/deck.sp
+errors = false
+parhier = global
+temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_hash/deck.sp
+errors = false
+parhier = global
+temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_dot_scale/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_double_star/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_exponent_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/r_expression_name/deck.sp
 errors = false
@@ -3388,11 +3572,31 @@ temper = 1.25e2
 rval = 2e3
 k = 4e-3
 <exit code 0>
+=== scripts/hspice_kit/choices/r_number_brace/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_name/deck.sp
 errors = false
 parhier = global
 temper = 1.25e2
 k = 4e-3
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_paren/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_paren_tc/deck.sp
+errors = false
+parhier = global
+temper = 1.25e2
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_semicolon/deck.sp
+errors = false
+parhier = global
+temper = 1.25e2
 <exit code 0>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
 errors = false
@@ -3404,12 +3608,22 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/r_parens/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/r_scale_card/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/r_scale_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/r_semicolon/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
@@ -3436,6 +3650,11 @@ errors = false
 parhier = global
 temper = 1.25e2
 rval = 2e3
+<exit code 0>
+=== scripts/hspice_kit/choices/r_two_points/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/r_unit_key/deck.sp
 errors = false
@@ -3532,6 +3751,11 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/temp_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 errors = true
 parhier = global
@@ -3553,7 +3777,32 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/v_dc_caret/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/v_digits_after/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/v_pulse_digits/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/x_caret/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/x_digits_after/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1

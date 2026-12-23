@@ -69,6 +69,9 @@ TEST(Number, Scan) {
     EXPECT_TRUE(number_is("1MEG", 1e6, 4, true));
     EXPECT_TRUE(number_is("3m", 3e-3, 2, true));     // `m` is milli
     EXPECT_TRUE(number_is("10pF", 1e-11, 4, false)); // the `F` is ignored
+    EXPECT_TRUE(number_is("4k7", 4e3, 3, false)); // digits after a scale too (`r_digits_after`)
+    EXPECT_TRUE(number_is("1_000", 1, 5, false)); // (`param_quoted_underscore`)
+    EXPECT_TRUE(number_is("1.2.3", 1.2, 3, true)); // (`param_quoted_points`: an error in quotes)
     EXPECT_TRUE(number_is("20db", 10, 4, true));
     EXPECT_TRUE(number_is("1e-3k", 1e-3, 5, true)); // a scale after an exponent is ignored
     EXPECT_TRUE(number_is(".5", 0.5, 2, true));

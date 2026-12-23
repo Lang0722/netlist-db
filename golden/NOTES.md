@@ -189,6 +189,8 @@ are grouped by topic; within a topic they keep the order in which the probes ran
 - `units`: `1e-3k` = 0.001. HSPICE ignores a scale suffix after an exponent and warns: `nonstandard number 1e-3k is interpreted as 0.001`.
 - `units2`: time units: `1min`=60, `1hr`=3600, `1day`=86400, `1yr`=31536000 (365 days). `min` is read before the `mi` (mil) prefix: `1min`=60, but `1mi`=`1mil`=25.4e-6.
 - `units2`: `db` converts decibels to a ratio, 10^(x/20): `20db`=10, `6db`=1.9953.
+- A word with no quotes that starts with a number and has no `*`, `/`, `+` or `-` after it is that number, on every line (decks of `scripts/hspice_kit/choices`, run on 2026-12-23): `2^3` is 2 (`r_caret`, `r_caret_key`, `param_caret`, `x_caret`, `v_dc_caret`), `4k7` is 4k (`r_digits_after`, `r_digits_after_tc`, `r_digits_after_key`, `param_digits_after`, `x_digits_after`, `v_digits_after`, `c_digits_after`, `v_pulse_digits`, `m_key_digits`, `e_gain_digits`, `card_digits`), `1.2.3` is 1.2 (`r_two_points`, `param_points`, `d_area_points`, `card_version_dots`), `1e3.5` is 1e3 with a warning (`r_exponent_digits`), and `2k#1`, `2k:1`, `2k;`, `1_000` and `100.k` are 2k, 2k, 2k, 1 and 100k (`r_digits_hash`, `param_hash`, `r_digits_colon`, `r_semicolon`, `r_number_semicolon`, `param_semicolon`, `temp_digits`, `param_underscore`, `r_dot_scale`).
+- With one of these operators the word is an expression, as in quotes: `2**3` is 8 (`r_double_star`), `2^3*2` is 16 (`param_caret_times`), `1+2^3` is 9 (`param_caret_sum`), and `two^3` is 8 too, because it starts with a name (`param_caret_name`). In an expression, with or without quotes, a number takes the letters, digits and `_` after it: `'4k7'` is 4k, `4k7*2` 8k, `1k+4k7` 5k, `4k7-1k` 3k, `'1_000'` 1 (`param_quoted_digits`, `param_digits_times`, `r_digits_times`, `param_sum_digits`, `param_digits_minus`, `param_quoted_underscore`), and also a `#` or a `:` and what follows (`param_quoted_hash`, `param_quoted_colon`: 2k). REJECTED: `'1.2.3'` (`param_quoted_points`), `2k{1}` (`r_number_brace`). `(2k)` is 2k (`r_parens`), and in `2k(0.004)` on an R line the 0.004 is TC1 (`r_number_paren`, `r_number_paren_tc`).
 - `units2`: `z` is zepto: `1z`=1e-21 (through a `.param`).
 - `units2`: letters after a scale prefix are ignored, with no warning: `1meter`=1e6 (`ME` = mega), `1ms`=`1mv`=`1mohm`=1e-3.
 - `units2`: a resistor of 1e-21 ohm directly across the voltage source is dropped from the `.op` listing (`Recovered resistors ... to avoid V loop`), but `# resistors` still counts it. Seen in a probe deck, so `units2` reads `1z` through a `.param`.
@@ -701,8 +703,9 @@ line, `src/models/options.cc`, `src/models/bin_rules.h` and `src/eval/`.
   with spaces is one expression. A lone `+` takes a place and gives no value (`1u + 2u`
   has no W). In `+2u` it is a sign.
 - A word that starts with a number is an expression only with `*`, `/`, `+` or `-`
-  right after the number. Otherwise HSPICE reads the number and ignores the rest
-  (`2n7002` is 2n, and `2^2` is 2).
+  after the number. Otherwise HSPICE reads the number and ignores the rest
+  (`2n7002` is 2n, and `2^2` is 2). It is so on every line ("Numbers, units and
+  operators", decks `r_caret` and the ones after it).
 - HSPICE assigns the plain numbers first and then the expressions, each in the order
   of the line, and the last one stays: `1u k w=5u` has W=k, and `1u 2u w=5u` has W=5u.
 - A comma ends the value of a key. `ic=` keeps its list, and values after it belong

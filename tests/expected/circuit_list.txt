@@ -4639,6 +4639,14 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/c_digits_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+C	c1	a 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -4713,6 +4721,14 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/card_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	-	m=1e0	 l=1e-5 w=1e-5
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	 rsh=4e3
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -4770,11 +4786,10 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
 M	m1	a a 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-model	nch#0	nmos	 level=5.4e1
-error: m1: the parameter `version` of model `nch`: unexpected `.0` at offset 3 in `4.5.0`
-errors	1
+model	nch#0	nmos	 level=5.4e1 version=4.5e0
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/cdl_header/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -4989,6 +5004,17 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/d_area_points/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+D	d1	a 0 dmod	2.5.1#0		m=1e0	
+model	2.5.1#0	-	
+error: d1: no D card `2.5.1` on the instance path of the line
+error: d1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -5037,6 +5063,15 @@ error: v2: it has the name of an earlier line of its level: HSPICE rejects the d
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/e_gain_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+E	e1	b 0 a 0	-	linear 4e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/e_path/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r2	c 0	-	1e3	m=1e0	
@@ -5618,6 +5653,14 @@ kind	path	nodes	model	values	m	parameters
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/m_key_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+M	m1	a a 0 0	nch#0	l=1e-6 w=4e-6 nf=1e0	m=1e0	 l=1e-6 w=4e-6
+model	nch#0	nmos	 level=1e0 vto=5e-1 kp=1e-4
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/m_twice/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=2e0	 m=2e0
@@ -5933,6 +5976,129 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/param_caret/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_sum/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	9e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.6e1	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_minus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	3e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_hash/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_points/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.2e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_colon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `:1` at offset 2 in `2k:1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/param_quoted_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_hash/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `#1` at offset 2 in `2k#1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/param_quoted_points/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `.3` at offset 3 in `1.2.3`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_semicolon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+R	r2	a 0	-	3e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_sum_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/param_underscore/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -6038,6 +6204,20 @@ model	rmod#0	r
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_caret/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_caret_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_digit_card/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e0	m=1e0	 tc1=1e3
@@ -6048,6 +6228,69 @@ warnings	0
 === scripts/hspice_kit/choices/r_digit_word/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_colon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_hash/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_dot_scale/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e5	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_double_star/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_exponent_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -6218,9 +6461,40 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/r_number_brace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: the value has `{` or `}`, which HSPICE rejects
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_name/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_paren/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `(3)` at offset 2 in `2k(3)`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/r_number_paren_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `(0.004)` at offset 2 in `2k(0.004)`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/r_number_semicolon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -6241,6 +6515,13 @@ error: r1: no R card `nosuch`, nor a parameter of this name, on the instance pat
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/r_parens/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/r_scale_card/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	rmod#0	-	m=1e0	 l=1e-5 w=1e-6 scale=2e0
@@ -6252,6 +6533,13 @@ warnings	0
 === scripts/hspice_kit/choices/r_scale_twice/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=0e0 tc2=0e0 scale=3e0 scale=5e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_semicolon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=2e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -6280,6 +6568,13 @@ warnings	0
 === scripts/hspice_kit/choices/r_third_number/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5 scale=3e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/r_two_points/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.2e0	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -6404,6 +6699,13 @@ R	x1.r2	x1.n 0	-	1e3	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/temp_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=4e-3
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -6433,10 +6735,45 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/v_dc_caret/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/v_digits_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/v_pulse_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=1e0 pulse(1e0 0e0 1e-9 1e-9 1e-9 5e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/x_caret/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/x_digits_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	4e3	m=1e0	
 errors	0
 warnings	0
 <exit code 0>

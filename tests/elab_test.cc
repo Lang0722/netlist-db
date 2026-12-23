@@ -599,6 +599,34 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     EXPECT_EQ(b->node(&Cell::black_boxes, "X2", 0), "a");
 }
 
+// A word with no quotes that starts with a number is that number whatever comes after it. An
+// operator `* / + -` in it makes it an expression, where a number takes only the letters, digits
+// and `_` after it (decks `r_*` and `param_*` of scripts/hspice_kit/choices).
+TEST(Elaborate, AWordThatStartsWithANumber) {
+    const struct {
+        std::string word;
+        double value;
+    } rows[] = {{"4k7", 4e3},   {"2^3", 2},      {"1.2.3", 1.2},  {"2k#1", 2e3},  {"2k:1", 2e3},
+                {"2k;", 2e3},   {"1_000", 1},    {"1k;0.004", 1e3}, {"4k7*2", 8e3}, {"4k7-1k", 3e3},
+                {"1k+4k7", 5e3}, {"2^3*2", 16},  {"1+2^3", 9},    {"2**3", 8},    {"'4k7'", 4e3},
+                {"'1_000'", 1}, {"1e3.5", 1e3}};
+    for (const auto& row : rows) {
+        SCOPED_TRACE(row.word);
+        auto b = build(".param p=" + row.word + " q=2\n"
+                       "R1 a b p m=q\nR2 a b " + row.word + " m=q\nR3 a b m=q r=" + row.word + "\n"
+                       "V1 a b dc " + row.word + " ac 1\n"
+                       ".subckt cell a b k=1 l=1\nR1 a b k m=l\n.ends\n"
+                       "X1 a b cell k=" + row.word + " l=q\n");
+        EXPECT_EQ(b->circuit.errors, 0u);
+        for (const char* name : {"R1", "R2", "R3", "X1.R1"}) {
+            const PassiveDevice& r = *b->device(&Cell::resistors, name).device;
+            EXPECT_EQ(r.value, row.value) << name;
+            EXPECT_EQ(r.m, 2) << name;
+        }
+        EXPECT_EQ(b->device(&Cell::voltage_sources, "V1").device->dc, row.value);
+    }
+}
+
 // The parser reads the nodes of a line with an error, so the device is in the
 // circuit, with the values before the error, and one error of the line.
 TEST(Elaborate, ALineWithAnError) {

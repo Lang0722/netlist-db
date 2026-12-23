@@ -53,9 +53,4 @@ bool is_name_word(std::string_view word);
 // lone `+` (`1u + 2u` has no W)
 bool gives_no_value(std::string_view word);
 
-// HSPICE reads a word that starts with a number as that number: `2n7002` is
-// 2n, `2^2` is 2, `2u.5` and `(2u)` are 2u. A number with `*`, `/`, `+` or `-`
-// right after it starts an expression (`2u*1`): no plain word.
-bool plain_word(std::string_view word, double& number);
-
 } // namespace spice

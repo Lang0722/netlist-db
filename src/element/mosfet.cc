@@ -67,13 +67,6 @@ bool read_mos_word(Cursor& c, Value& word) {
     return true;
 }
 
-void read_as_plain_word(const Cursor& c, Value& value) {
-    if (!value.is_expr() || value.quoted()) return;
-    double number = 0;
-    Span text = value.text();
-    if (plain_word(text_at(c, text), number)) value = Value::number(number, text);
-}
-
 // The values and parameters after the first parameter, each at its place
 void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params) {
     std::size_t place = positional.size();
@@ -88,7 +81,6 @@ void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyV
         // (a lone `+` is a word that takes a place: `l=1u (2u + 3u)`)
         if (!at.starts_with('+') && read_mos_key_value(at, param)) {
             after_ic = is_ic(c, param.key);
-            read_as_plain_word(c, param.value);
             params.push_back(param);
             ++place;
         } else if (!read_mos_word(at, word)) {
@@ -96,7 +88,6 @@ void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyV
         } else if (!after_ic) {
             // The places parameters took hold an empty value
             positional.resize(place, Value::expr(span_at(item_start, 0)));
-            read_as_plain_word(c, word);
             positional.push_back(word);
             ++place;
         }

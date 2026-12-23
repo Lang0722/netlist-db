@@ -9,6 +9,7 @@
 #include "element/shared.h"
 #include "scan/items.h"
 #include "scan/lines.h"
+#include "scan/number.h"
 #include "scan/values.h"
 #include "scan/words.h"
 #include "text/chars.h"
@@ -32,7 +33,7 @@ bool check_value(const Cursor& c, Value& value, Failure& failure) {
     std::size_t at = conditional_operator_at(text);
     if (at == kNotFound || value.quoted()) return true;
     double number = 0;
-    if (plain_word(text, number)) {
+    if (word_is_number(text, number)) {
         value = Value::number(number, span);
         return true;
     }

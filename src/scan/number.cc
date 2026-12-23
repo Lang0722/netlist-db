@@ -130,6 +130,13 @@ std::size_t letters_len(string_view s) {
     return n;
 }
 
+// The letters, digits and `_` at the start of `s`
+std::size_t ignored_len(string_view s) {
+    std::size_t n = 0;
+    while (n < s.size() && (is_ascii_letter(s[n]) || is_ascii_digit(s[n]) || s[n] == '_')) ++n;
+    return n;
+}
+
 } // namespace
 
 bool scan_number(string_view s, ScannedNumber& out) {
@@ -169,14 +176,17 @@ bool scan_number(string_view s, ScannedNumber& out) {
         }
     }
 
-    // A scale factor or unit, then ignored letters; after an exponent the
+    // A scale factor or unit, then what is ignored; after an exponent the
     // scale factor is ignored too
     string_view letters = s.substr(at, letters_len(s.substr(at)));
+    at += letters.size();
+    const std::size_t ignored = ignored_len(s.substr(at));
     const Scale& named = scale_at(letters);
     const Scale& scale = has_exponent ? kNoScale : named;
     bool one_scale_name = !named.name.empty() && letters.size() == named.name.size();
-    out.exact = letters.empty() || one_scale_name || equals_ignore_case(letters, "meg") ||
-                equals_ignore_case(letters, "mil");
+    out.exact = ignored == 0 &&
+                (letters.empty() || one_scale_name || equals_ignore_case(letters, "meg") ||
+                 equals_ignore_case(letters, "mil"));
 
     double value = 0;
     switch (scale.kind) {
@@ -191,7 +201,15 @@ bool scan_number(string_view s, ScannedNumber& out) {
         break;
     }
     out.value = negative ? -value : value;
-    out.len = at + letters.size();
+    out.len = at + ignored;
+    return true;
+}
+
+bool word_is_number(string_view word, double& value) {
+    ScannedNumber number;
+    if (!scan_number(word, number) || !std::isfinite(number.value)) return false;
+    if (word.find_first_of("*/+-", number.len) != string_view::npos) return false;
+    value = number.value;
     return true;
 }
 

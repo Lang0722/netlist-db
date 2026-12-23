@@ -1425,6 +1425,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/c_digits_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/c_five_numbers/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1450,6 +1453,9 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/c_unit_tc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/card_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/card_in_body/deck.sp
@@ -1559,6 +1565,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/control_write/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/choices/d_area_points/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1574,6 +1583,9 @@ m1	nch	1e-6	1e-6	1	nch
 m1	nch	1e-6	2e-6	1	nch
 <exit code 0>
 === scripts/hspice_kit/choices/dup_v/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/e_gain_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/e_path/deck.sp
@@ -1779,6 +1791,10 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/lib_two_sections/m.lib
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/m_key_digits/deck.sp
+path	model name	L	W	NF	model
+m1	nch	1e-6	4e-6	1	nch
+<exit code 0>
 === scripts/hspice_kit/choices/m_twice/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1884,6 +1900,57 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/param_alone/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/param_caret/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_name/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_sum/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_caret_times/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_minus/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_digits_times/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_hash/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_points/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_colon/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_digits/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_hash/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_points/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_semicolon/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_sum_digits/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/param_underscore/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1923,10 +1990,43 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/r_card_value_name/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/r_caret/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_caret_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/r_digit_card/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_digit_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_after_tc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_colon/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_hash/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_digits_times/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_dot_scale/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_double_star/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_exponent_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_expression_name/deck.sp
@@ -1992,7 +2092,19 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/r_name_name/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/r_number_brace/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_name/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_paren/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_paren_tc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_number_semicolon/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_number_third/deck.sp
@@ -2001,10 +2113,16 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/r_number_undefined/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/r_parens/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/r_scale_card/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_scale_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_semicolon/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_seven_numbers/deck.sp
@@ -2017,6 +2135,9 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_third_number/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/r_two_points/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_unit_key/deck.sp
@@ -2064,6 +2185,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/subckt_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/temp_digits/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2076,7 +2200,22 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/unknown_command_quote/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/v_dc_caret/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/v_digits_after/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/v_pulse_digits/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/variation_block/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/x_caret/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/x_digits_after/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_con/deck.sp

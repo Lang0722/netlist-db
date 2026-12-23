@@ -1,6 +1,7 @@
 #include "scan/values.h"
 
 #include "scan/lines.h"
+#include "scan/number.h"
 #include "scan/separators.h"
 #include "scan/words.h"
 #include "text/chars.h"
@@ -189,6 +190,13 @@ bool read_formula(Cursor& c, Span& text, Group holds) {
     return true;
 }
 
+// The word at the start of `s`: up to a space, a quote, a parenthesis, `,`,
+// `=`, `$` or an operator of a condition
+string_view word_at(string_view s) {
+    const string_view run = s.substr(0, name_run_len(s, false));
+    return run.substr(0, run.find_first_of("<>!|&?"));
+}
+
 bool read_value(Cursor& c, Value& value, Group holds) {
     Span text;
     // HSPICE also reads an expression in double quotes: `size="2"`
@@ -206,6 +214,14 @@ bool read_value(Cursor& c, Value& value, Group holds) {
         value = Value::number(number, span_between(c, after_number));
         c = after_number;
         return true;
+    }
+    if (is_number) {
+        const string_view word = word_at(c.rest());
+        if (word.size() > after_number.offset - c.offset && word_is_number(word, number)) {
+            value = Value::number(number, span_at(c, word.size()));
+            c.skip(word.size());
+            return true;
+        }
     }
     Cursor after_formula = c;
     bool is_formula = read_formula(after_formula, text, holds);

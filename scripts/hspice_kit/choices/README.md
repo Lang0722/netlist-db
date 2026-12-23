@@ -10,6 +10,7 @@ the answers show, with the deck of each, by the subject:
 |---|---|
 | `name_*`, `*_from_outside` | names: a `\`, characters, and a node by its path |
 | `r_*`, `c_*`, `l_*`, `m_zero_*`, `cond_*` | the values of element lines |
+| `r_caret`, `r_digits_*`, `param_digits_*`, `param_quoted_*`, `*_digits` | a word that starts with a number |
 | `k_*`, `f_*`, `h_*`, `e_path` | the inductors, the sources and the nodes that a line names |
 | `card_*`, `two_cards` | `.model` cards |
 | `ring_*`, `override_*`, `param_*`, `stat_*`, `key_next_line` | parameters |

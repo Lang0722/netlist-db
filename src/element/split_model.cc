@@ -26,7 +26,7 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
     ScannedNumber n;
     double value = 0;
     auto is_number = [&](std::size_t k) {
-        return scan_number(text(k), n) && (!is_mosfet || plain_word(text(k), value));
+        return scan_number(text(k), n) && (!is_mosfet || word_is_number(text(k), value));
     };
     // Whether `n` is the whole word `k`, with at most one scale factor
     auto is_exact = [&](std::size_t k) { return n.exact && n.len == text(k).size(); };

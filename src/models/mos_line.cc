@@ -4,6 +4,7 @@
 #include <string>
 
 #include "element/shared.h"
+#include "scan/number.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -114,7 +115,7 @@ bool MosLine::value_at(std::size_t position, ValueRef& out) const {
     if (position < after) {
         string_view text = word(model_ + 1 + position);
         double number = 0;
-        out = plain_word(text, number) ? ValueRef::of_number(number) : ValueRef::of_expr(text);
+        out = word_is_number(text, number) ? ValueRef::of_number(number) : ValueRef::of_expr(text);
     } else if (position - after < m_.positional.size()) {
         out = value_ref(*line_.file, m_.positional[position - after]);
     } else {

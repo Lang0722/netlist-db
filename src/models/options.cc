@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-#include "element/shared.h"
+#include "scan/number.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -59,7 +59,7 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
             // Alone, a number, or a number in quotes; else it sets nothing.
             double number = 1.0;
             if (value.is_number()) number = value.as_number();
-            if (!value.is_expr() || plain_word(option->text(value.text()), number)) {
+            if (!value.is_expr() || word_is_number(option->text(value.text()), number)) {
                 out.wnflag = number != 0.0;
             }
         }

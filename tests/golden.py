@@ -85,7 +85,10 @@ KNOWN_BY_REASON = {
     "its path from the top level (docs/KNOWN_ISSUES.md)": """
         f_source_caller_and_top f_source_of_caller f_source_two_callers f_top_source_in_body
         h_top_source_in_body k_path_from_top""",
-    "`version=4.5.0` in a card": "card_version_dots",
+    "in quotes, `#` and `:` after a number are errors here": "param_quoted_colon param_quoted_hash",
+    "a parenthesis after a number on an R line is an error here": "r_number_paren r_number_paren_tc",
+    "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
+    "digit": "d_area_points",
     "nothing checks a P line": "probe_noxref",
     "a line with one word is a warning in HSPICE, also in a `.control` block, which HSPICE "
     "does not know": """

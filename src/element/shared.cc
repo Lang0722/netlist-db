@@ -84,25 +84,6 @@ bool gives_no_value(string_view word) {
     return equals_ignore_case(word, "off") || word == "+";
 }
 
-bool plain_word(string_view word, double& number) {
-    // `(2u)`: the word in the parentheses
-    if (word.size() >= 2 && word.front() == '(' && word.back() == ')') {
-        word = trim_end(trim_start(word.substr(1, word.size() - 2)));
-    }
-    for (std::size_t k = 0; k < word.size();) {
-        Char ch = first_char(word.substr(k));
-        if (is_whitespace(ch.code) || ch.code == '(' || ch.code == ')' || ch.code == ',') {
-            return false;
-        }
-        k += ch.len;
-    }
-    ScannedNumber n;
-    if (!scan_number(word, n)) return false;
-    if (starts_with_any(word.substr(n.len), "*/+-")) return false;
-    number = n.value;
-    return true;
-}
-
 bool has_model_name_chars(string_view word) {
     while (!word.empty()) {
         Char ch = first_char(word);
