@@ -119,7 +119,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         answer.scoped.how = scopes.how;
         answer.scoped.more = scopes.more;
         answer.scoped.paths = std::move(scopes.paths);
-        answer.scoped.session = place.deck->session()->session.get();
+        answer.scoped.session = place.deck->session();
         return answer;
     }
     if (unused && !as_top_cell) {
@@ -140,7 +140,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         }
         return answer;
     }
-    if (rooted->deck == nullptr) {
+    if (rooted->session == nullptr) {
         answer.why = rooted->error;
         return answer;
     }
@@ -149,7 +149,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
     answer.scoped.how = How::Written;
     answer.scoped.paths = {""};
     answer.scoped.subckt = subckt;
-    answer.scoped.session = rooted->deck->session.get();
+    answer.scoped.session = rooted->session.get();
     answer.scoped.rooted = std::move(rooted);
     return answer;
 }

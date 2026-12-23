@@ -14,17 +14,14 @@
 #include <mutex>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "editor/document.h"
 #include "hier/facts.h"
-#include "query/c_deck.h"
 #include "query/session.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
-#include "text/line_map.h"
 
 namespace spice::language {
 
@@ -40,7 +37,7 @@ constexpr std::size_t kMaxTopCells = 4;
 // A session over the parse of a deck with a subckt as its root, with its
 // facts; null with why there is none
 struct Rooted {
-    std::unique_ptr<spice_deck> deck;
+    std::unique_ptr<query::Session> session;
     std::string error;
 };
 
@@ -62,7 +59,7 @@ class LanguageDeck {
     // The Netlist of top file `k`: 0 is the document, the others its sections
     const Netlist& netlist(std::size_t k) const;
     // Null when the document cannot be read
-    const spice_deck* session() const { return session_.get(); }
+    const query::Session* session() const { return session_.get(); }
 
     // Computes the hierarchy facts of the session.
     void evaluate() const;
@@ -84,10 +81,8 @@ class LanguageDeck {
 
     std::shared_ptr<query::Parsed> parsed_;
     std::vector<Netlist> sections_;
-    // The files that the parser read without some of their lines
-    std::unordered_map<const SourceFile*, LineMap> lines_;
     editor::Document document_;
-    std::unique_ptr<spice_deck> session_;
+    std::unique_ptr<query::Session> session_;
     mutable std::atomic<bool> evaluated_{false};
     // The oldest first
     mutable std::vector<std::pair<std::string, std::shared_ptr<const Rooted>>> rooted_;

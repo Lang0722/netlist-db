@@ -42,7 +42,7 @@ bool value_of(const Reader& reader, std::uint32_t file, const editor::ValueSite&
     const SourceFile& source = *reader.deck().deck()->files[file];
     const Span written = site.value->text();
     const std::string text = query::written(source, written);
-    const std::uint32_t line = reader.deck().session()->session->loc(&source, written.line).line;
+    const std::uint32_t line = reader.deck().session()->loc(&source, written.line).line;
     for (const query::Resolved& each : site.param ? param : last.params) {
         if (each.chain.empty()) continue;
         const query::ChainStep& from = each.chain.front();

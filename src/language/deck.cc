@@ -90,16 +90,8 @@ std::unique_ptr<LanguageDeck> LanguageDeck::load(const DeckOptions& options) {
         loaded->sections_.push_back(build_netlist(deck, k));
     }
     for (const Netlist& section : loaded->sections_) netlists.push_back(&section);
-    for (const auto& file : deck.files) {
-        for (const auto& read : loaded->parsed_->dspf_reads) {
-            if (file->section.empty() && file->path == read.first) {
-                loaded->lines_.emplace(file.get(), read.second.lines);
-            }
-        }
-    }
-    loaded->document_ = editor::read_document(deck, netlists, loaded->lines_);
-    loaded->session_ = std::make_unique<spice_deck>();
-    loaded->session_->session = query::Session::of_parse(loaded->parsed_, asked, error);
+    loaded->session_ = query::Session::of_parse(loaded->parsed_, asked, error);
+    loaded->document_ = editor::read_document(deck, netlists, loaded->session_->line_maps());
     return loaded;
 }
 
@@ -111,12 +103,12 @@ const Netlist& LanguageDeck::netlist(std::size_t k) const {
 
 void LanguageDeck::evaluate() const {
     if (session_ == nullptr) return;
-    session_->session->facts();
+    session_->facts();
     evaluated_ = true;
 }
 
 const HierFacts* LanguageDeck::facts() const {
-    return evaluated_ ? &session_->session->facts() : nullptr;
+    return evaluated_ ? &session_->facts() : nullptr;
 }
 
 Rooted LanguageDeck::rooted(std::string_view top) const {
@@ -130,18 +122,16 @@ Rooted LanguageDeck::rooted(std::string_view top) const {
         made.error = "no subckt named `" + std::string(top) + "`";
         return made;
     }
-    query::LoadOptions asked = session_->session->options();
+    query::LoadOptions asked = session_->options();
     asked.has_top = true;
     asked.top = qualified_name(*def.def);
     query::LoadError why;
-    made.deck = std::make_unique<spice_deck>();
-    made.deck->session = query::Session::of_parse(parsed_, asked, why);
-    if (made.deck->session == nullptr) {
-        made.deck = nullptr;
+    made.session = query::Session::of_parse(parsed_, asked, why);
+    if (made.session == nullptr) {
         made.error = why.message;
         return made;
     }
-    made.deck->session->facts();
+    made.session->facts();
     return made;
 }
 

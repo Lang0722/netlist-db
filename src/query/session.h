@@ -131,6 +131,9 @@ class Session {
     const HierFacts& facts() const;
     // Every diagnostic, in the order of `diagnostics.h`
     const std::vector<Diag>& diagnostics() const;
+    // Of the files that the parser read without some of their lines
+    const std::unordered_map<const SourceFile*, LineMap>& line_maps() const { return dspf_lines_; }
+
     // The X lines that bind to `def` on the paths from the root, or where an
     // unreached definition is written: the top level's, then those of each
     // definition in the order of `all_definitions`, each in netlist order

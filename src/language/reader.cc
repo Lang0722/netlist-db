@@ -173,43 +173,25 @@ std::vector<std::vector<Step>> Reader::chains(const SubcktDef& def, std::size_t 
     if (budget == 0 || std::find(open.begin(), open.end(), &def) != open.end()) return found;
     --budget;
     open.push_back(&def);
-    for (const Caller& caller : callers(def)) {
+    // (a line of a branch that is not taken binds, and makes no instance)
+    auto makes = [&](const HierFacts::Binding& binding) {
+        return binding.def == &def && binding.count > 0;
+    };
+    for (const HierFacts::XLine* x : session().bound_lines(def)) {
         if (found.size() >= max) break;
-        Step step{caller.line, &def};
-        if (caller.owner == nullptr) {
+        if (std::none_of(x->bindings.begin(), x->bindings.end(), makes)) continue;
+        Step step{x->line, &def};
+        if (x->owner == nullptr) {
             found.push_back({step});
             continue;
         }
-        for (std::vector<Step>& chain : chains(*caller.owner, max - found.size(), budget, open)) {
+        for (std::vector<Step>& chain : chains(*x->owner, max - found.size(), budget, open)) {
             chain.push_back(step);
             found.push_back(std::move(chain));
         }
     }
     open.pop_back();
     return found;
-}
-
-const std::vector<Caller>& Reader::callers(const SubcktDef& def) {
-    const HierFacts* facts = facts_;
-    if (!have_callers_ && facts != nullptr) {
-        have_callers_ = true;
-        for (const HierFacts::XLine& x : facts->x_lines) {
-            for (const HierFacts::Binding& binding : x.bindings) {
-                if (binding.def != nullptr && binding.count > 0) {
-                    callers_[binding.def].push_back(Caller{x.line, x.owner});
-                }
-            }
-        }
-        // The top level first, then in the order of `all_definitions`
-        auto rank = [&](const Caller& caller) {
-            return caller.owner == nullptr ? 0 : 1 + facts->definition_index.at(caller.owner);
-        };
-        for (auto& entry : callers_) {
-            std::stable_sort(entry.second.begin(), entry.second.end(),
-                             [&](const Caller& a, const Caller& b) { return rank(a) < rank(b); });
-        }
-    }
-    return callers_[&def];
 }
 
 Run& Reader::run(std::size_t netlist, std::size_t alter) {

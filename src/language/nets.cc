@@ -37,11 +37,10 @@ Net net_of(Reader& reader, std::uint32_t level, string_view name) {
     std::uint32_t cell = reader.cell_of(level);
     std::string key = reader.joins(cell).net_of(name);
     const GlobalNets& globals = reader.globals(level);
-    switch (net_kind(key, !ports_on(reader, cell, key).empty(), globals)) {
-    case NetKind::Ground: return Net{true, editor::kNone, "0"};
-    case NetKind::Global: return Net{true, editor::kNone, globals.net_of.at(key)};
-    case NetKind::Port:
-    case NetKind::Local: break;
+    const NetKind kind = net_kind(key, false, globals);
+    // (a port hides the global net of its name)
+    if (is_shared(kind) && ports_on(reader, cell, key).empty()) {
+        return Net{true, editor::kNone, kind == NetKind::Ground ? "0" : globals.net_of.at(key)};
     }
     return Net{false, cell, key};
 }

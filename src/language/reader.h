@@ -37,12 +37,6 @@ struct Target {
     }
 };
 
-// An X line and the definition that holds it (null: the top level)
-struct Caller {
-    const ElementLine* line = nullptr;
-    const SubcktDef* owner = nullptr;
-};
-
 class Reader {
   public:
     explicit Reader(const LanguageDeck& deck);
@@ -107,14 +101,10 @@ class Reader {
     // The `.global` nets of the netlist of `level`
     const GlobalNets& globals(std::uint32_t level);
 
-    // The X lines with a binding to `def` on some path from the root, by the
-    // definition that holds them (the top level first)
-    const std::vector<Caller>& callers(const SubcktDef& def);
-
   private:
     // The query session on the deck's own Netlist, whose readers the
     // lookups share with its answers
-    const query::Session& session() const { return *deck_.session()->session; }
+    const query::Session& session() const { return *deck_.session(); }
     void read_contexts(std::uint32_t level, Contexts& found);
     // At most `max` instance paths of `def` from the top level
     std::vector<std::vector<Step>> chains(const SubcktDef& def, std::size_t max,
@@ -134,8 +124,6 @@ class Reader {
     std::vector<std::pair<std::pair<std::size_t, std::size_t>, std::unique_ptr<Run>>> runs_;
     // By netlist, for the `.lib` sections; the session has the one of the deck
     std::vector<std::unique_ptr<Selector>> selectors_;
-    bool have_callers_ = false;
-    std::unordered_map<const SubcktDef*, std::vector<Caller>> callers_;
 };
 
 } // namespace spice::language
