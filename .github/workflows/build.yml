@@ -12,9 +12,8 @@ on:
 jobs:
   # The C++ engine: its build and its tests (the outputs of its tools on
   # every deck of the repository against the kept ones are among them, and
-  # the sessions of the language server), a short session with the language
-  # server as VS Code holds it, then the answers of the queries against the
-  # kept ones.
+  # the sessions of the language server), and a short session with the
+  # language server as VS Code holds it.
   cpp:
     name: C++ engine
     runs-on: ubuntu-latest
@@ -26,8 +25,6 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Try the language server
         run: node .github/scripts/lsp-smoke.js build/netlist-lsp
-      - name: Check the answers of the query engine
-        run: python3 tests/answers.py
   # The Python module (pip builds it with CMake) and the MCP server: their
   # tests, on the oldest CPython that the module serves
   python:

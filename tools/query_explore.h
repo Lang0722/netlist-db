@@ -1,7 +1,7 @@
 // The questions that `spice_query --explore` prints for a deck, found by
 // asking: every subckt, the elements and nets of the scopes from the top
 // down, the parameters, some pages and some names that do not exist.
-// `tests/answers.py` asks them and keeps a digest of the answers.
+// `tests/expected.py` asks them and keeps a digest of the answers.
 #pragma once
 
 #include <algorithm>

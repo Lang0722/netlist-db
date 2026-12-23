@@ -556,7 +556,7 @@ the end of "The stages after the parse" for the elaboration, and
 
 ## Tests
 
-`ctest --test-dir build` runs every row but the last two. The C++ tests (the
+`ctest --test-dir build` runs every row but the last. The C++ tests (the
 `.cc` rows) are GoogleTest tests in one program, `build/spice_tests`;
 `build/spice_tests --gtest_filter='EvalMath.*'` runs one suite. `test_kit.h`
 has what they share: a netlist from a text, a folder that goes away. The
@@ -594,12 +594,11 @@ scripts need Python 3.
 | `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts |
 | `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the analysis lines, the output lines and the measures, and the caveats of the values that a sweep changes (`query_analyses`); the list of the devices (`query_devices`); the golden cases (`query_golden_*`, by topic), against what HSPICE printed |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above |
-| `tests/expected.py` | the output of `spice_dump` (2 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository, and the parse of each text of `tests/snippets.json`, against `tests/expected/` |
+| `tests/expected.py` | the output of each tool on every deck of the repository, the answers of `spice_query` on the questions that `spice_query --explore` finds included, against `tests/expected/` |
 | `tests/layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
 | `tests/lsp_stdio.py` | the frames that `netlist-lsp` writes on standard output while the editor writes to it |
 | `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep, how many outputs there are, and the currents of the resistors. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
 | `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script |
-| `tests/answers.py` | (by hand, and in CI) the answers of `spice_query` on the questions that `spice_query --explore` finds for every deck, against the kept ones (`tests/expected/answers.txt`: a digest for each deck) |
 | `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
@@ -614,8 +613,11 @@ After a wanted change of a result:
 python3 tests/expected.py --update
 ```
 
-and read the diff of `tests/expected/` before you commit it. The kept
-outputs show every change of a result, wanted or not.
+and read the diff of `tests/expected/` before you commit it. It holds the
+outputs themselves for the decks of `tests/decks/`. `digests.txt` has one
+line for each deck, with a digest of its output at each stage: to see what
+changed for another deck, write the outputs with `--write DIR` before and
+after the change, and compare the two folders.
 
 The speed and memory gate is a release build of `tests/perf/perf_gate.cc`.
 It writes its decks once under `build/perf`:
@@ -645,9 +647,8 @@ The Python code:
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | `pytest pybind/tests mcp_server/tests`, with the module installed (see the README) |
 
 CI (`.github/workflows/build.yml`) has three jobs. Its job for
-the engine builds it (with the language server), runs `ctest`, has a short
-session with the server (`.github/scripts/lsp-smoke.js`) and runs
-`tests/answers.py`. Its job for Python installs the module and runs the
+the engine builds it (with the language server), runs `ctest`, and has a short
+session with the server (`.github/scripts/lsp-smoke.js`). Its job for Python installs the module and runs the
 tests of the module and of the MCP server. Its job for coverage builds the
 engine with `--coverage`, runs `ctest` and measures the lines of `src/` and
 `tools/` with gcovr.

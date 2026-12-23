@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Looks for decks that break the tools, among many small random decks.
 
-  mutations  lines of the decks of the repository and of the texts of
-             tests/snippets.json, put together at random, with words and
-             characters dropped, doubled, swapped or replaced:
-             `spice_dump` must end, with no crash and in time
+  mutations  lines of the decks of the repository, put together at random,
+             with words and characters dropped, doubled, swapped or
+             replaced: `spice_dump` must end, with no crash and in time
   circuit    netlists of MOSFETs with binned models, subckts with
              parameters and `.if` blocks: the MOSFETs of the circuit that
              `spice_elab` makes are the rows of `spice_models` (which reads
@@ -28,7 +27,6 @@ A deck that fails is kept in the folder given by --keep (default
 `fuzz_failures`).
 """
 import argparse
-import json
 import multiprocessing
 import os
 import random
@@ -36,19 +34,15 @@ import re
 import subprocess
 import tempfile
 
-from repo import ROOT, default_decks, run_stage, tool
+from repo import default_decks, run, tool
 
 
 def corpus_lines():
     """The lines that the mutations are made of."""
-    with open(os.path.join(ROOT, "tests", "snippets.json"), encoding="ascii") as kept:
-        texts = json.load(kept)
-    for deck in default_decks():
-        with open(os.path.join(ROOT, deck), encoding="utf-8", errors="replace") as source:
-            texts.append(source.read())
     lines = set()
-    for text in texts:
-        lines.update(text.split("\n"))
+    for folder, deck in default_decks():
+        with open(os.path.join(folder, deck), encoding="utf-8", errors="replace") as source:
+            lines.update(source.read().split("\n"))
     return sorted(line for line in lines if line.strip())
 
 
@@ -433,7 +427,7 @@ class CellDeck:
 
 def circuit_differs(path):
     """Whether the MOSFETs of the circuit of `path` are not the rows of `spice_models`."""
-    rows = run_stage("spice_models", [], path)[1:-1]
+    rows = run("spice_models", [], path)[1:-1]
     if any(":" in row.split("\t")[0] for row in rows):
         return None  # a library: `spice_models` lists each subckt
     chosen = []
@@ -441,7 +435,7 @@ def circuit_differs(path):
         fields = row.split("\t")
         if len(fields) == 6 and not fields[5].startswith("error:"):
             chosen.append("\t".join([fields[0]] + fields[2:]))
-    circuit = run_stage("spice_elab", ["--mosfets"], path)
+    circuit = run("spice_elab", ["--mosfets"], path)
     if circuit[-1] not in ("<exit code 0>", "<exit code 1>"):
         return circuit[-1]  # a crash, or a timeout
     # (`spice_elab` lists the devices of an instance, then the instances in it)
@@ -539,7 +533,7 @@ def cells_differ(path):
     """Whether the circuit of `path`, or its problems, are others with a cell for each instance."""
     outputs = []
     for options in (["--list"], ["--list", "--no-share"]):
-        lines = run_stage("spice_elab", options, path)
+        lines = run("spice_elab", options, path)
         if lines[-1] not in ("<exit code 0>", "<exit code 1>"):
             return lines[-1]  # a crash, or a timeout
         outputs.append(lines)

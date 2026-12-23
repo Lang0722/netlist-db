@@ -1,6 +1,6 @@
 # GoogleTest, copied from its release: not a part of the language statistics
 /third_party/** linguist-vendored
-# written by tests/expected.py, tests/answers.py and tools/gen_unicode_tables.py:
-# folded in a diff on GitHub
+# written by tests/expected.py and tools/gen_unicode_tables.py: folded in a
+# diff on GitHub
 /tests/expected/*.txt linguist-generated
 /src/text/unicode_tables.inc linguist-generated

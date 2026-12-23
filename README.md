@@ -508,10 +508,8 @@ starts with a comment that states its one job.
 | Voltages and rule checks on the circuit | `docs/HANDOVER.md` |
 | How the Rust engine was replaced, step by step | `docs/history/` |
 
-`ctest --test-dir build` runs the tests. Two checks run by hand:
-`tests/answers.py` compares every answer of the query engine on each deck of the
-repository with the kept digests (CI runs it too), and `tests/fuzz.py` tries
-random decks.
+`ctest --test-dir build` runs the tests. One check runs by hand:
+`tests/fuzz.py` tries random decks.
 
 ## Dependencies
 

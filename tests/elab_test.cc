@@ -1,4 +1,4 @@
-// The Circuit that `elaborate` makes of small netlists. (tests/expected/circuit*.txt
+// The Circuit that `elaborate` makes of small netlists. (tests/expected/circuit.txt
 // holds the circuits of whole decks.)
 #include <gtest/gtest.h>
 

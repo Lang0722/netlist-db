@@ -1,6 +1,6 @@
 // A DSPF that the deck includes: the text that the parser reads and its
 // line map, and the answers that read the file again. The answers on the
-// decks of the repository with a DSPF are checked by answers.py.
+// decks of the repository with a DSPF are checked by expected.py.
 #include <gtest/gtest.h>
 
 #include <cstddef>

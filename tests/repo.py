@@ -17,32 +17,30 @@ def tool(name):
 
 
 def default_decks():
-    """Every netlist file that git knows in the repository."""
+    """[(folder, deck)]: the netlist files that git knows in the repository, each as a path in a
+    folder. Of a deck NAME/deck.sp with other files, `folder` is where NAME is."""
     listed = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, check=True)
-    files = listed.stdout.decode().splitlines()
     # (src/ holds no deck, and a `.inc` file of C++ code)
-    return sorted(
-        f for f in files if f.lower().endswith(EXTENSIONS) and not f.startswith("src/"))
+    files = [file for file in listed.stdout.decode().splitlines()
+             if file.lower().endswith(EXTENSIONS) and not file.startswith("src/")]
+    decks = []
+    for file in files:
+        folder, _, name = file.rpartition("/")
+        if name == "deck.sp":
+            above, _, name = folder.rpartition("/")
+            decks.append((os.path.join(ROOT, above), f"{name}/deck.sp"))
+        elif f"{folder}/deck.sp" not in files:
+            decks.append((ROOT, file))
+    return sorted(decks, key=lambda deck: deck[1])
 
 
-def run_dump(options, deck, folder=ROOT):
-    """The lines that `spice_dump` prints for `deck`, a path in `folder`."""
-    result = subprocess.run(
-        [tool("spice_dump")] + options + [deck], cwd=folder, capture_output=True, timeout=120)
-    text = result.stdout.decode("utf-8", errors="replace")
-    if result.returncode != 0:
-        text += f"<exit code {result.returncode}>\n" + result.stderr.decode("utf-8", "replace")
-    return text.splitlines()
-
-
-def run_stage(name, options, deck):
-    """What the tool `name` of a stage after the parse prints on stdout
-    for `deck`, and its exit status."""
+def run(name, options, deck, folder=ROOT, asked=()):
+    """The lines that the tool `name` prints on stdout for `deck`, a path in `folder`, and a last
+    one with its exit status. The lines `asked` go to its stdin."""
     try:
-        result = subprocess.run(
-            [tool(name)] + options + [deck], cwd=ROOT, capture_output=True, timeout=300)
+        done = subprocess.run([tool(name), deck, *options], cwd=folder, capture_output=True,
+                              input="".join(line + "\n" for line in asked).encode(), timeout=600)
     except subprocess.TimeoutExpired:
         return ["<timeout>"]
-    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
-    lines.append(f"<exit code {result.returncode}>")
-    return lines
+    lines = done.stdout.decode("utf-8", errors="replace").splitlines()
+    return [*lines, f"<exit code {done.returncode}>"]
