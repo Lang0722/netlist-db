@@ -19,7 +19,7 @@ struct LibLine {
 
 // The name of a section, where a line defines, calls or ends it: a word not in
 // quotes, up to a space, a comma or a `$` comment. So `.lib tt` does not define
-// `tt-lv`. Not probed (golden/NOTES.md, "Choices not probed").
+// `tt-lv`. Not probed (docs/HSPICE.md, "Choices not probed").
 bool read_section_name(Cursor& c, Span& name);
 
 // Whether a line, from its text after spaces and tabs, ends a section: `.endl`
@@ -27,11 +27,11 @@ bool read_section_name(Cursor& c, Span& name);
 // not.
 bool ends_section(std::string_view text);
 
-// After the `.lib` keyword: whether the line has the form of the definition
-// of a section, `.lib <section>`. That is one word not in quotes, and then the
-// end of the statement. A line with no word is none: HSPICE rejects it
-// (golden/NOTES.md, "Includes and libraries": `ol_lib_bare`). Every reader of
-// a file knows a definition by this rule.
+// After the `.lib` keyword: whether the line has the form of the definition of
+// a section, `.lib <section>`. That is one word not in quotes, and then the end
+// of the statement. A line with no word is none: HSPICE rejects it
+// (docs/HSPICE.md, "Includes and libraries": `ol_lib_bare`). Every reader of a
+// file knows a definition by this rule.
 bool is_section_definition(const Cursor& c);
 
 // What the searches for an `.endl` line of one file learned: no line after

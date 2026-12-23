@@ -51,8 +51,8 @@ bool is_section_definition(const Cursor& c) {
     Cursor at = c;
     skip_optional_sep(at);
     Cursor next;
-    // No words: HSPICE rejects the line (`scripts/hspice_kit/odd_lines`:
-    // `ol_lib_bare`, `ol_lib_bare_endl`)
+    // No words: HSPICE rejects the line (decks `ol_lib_bare`,
+    // `ol_lib_bare_endl`)
     if (statement_ends(at, next)) return false;
     // (a word in quotes is a file: the call is missing its section)
     Span name;

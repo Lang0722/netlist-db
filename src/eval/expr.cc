@@ -104,9 +104,9 @@ class ExprParser {
     }
 
     // Skips white space, the characters `also`, the `+` of a continuation line,
-    // and a `$` comment that a line of the text ends with (golden/NOTES.md: line
-    // breaks inside the open parentheses of an unquoted expression).
-    // (quotes only come in the arguments of a call, `agauss(0,0,'2')`)
+    // and a `$` comment that a line of the text ends with (docs/HSPICE.md: line
+    // breaks inside the open parentheses of an unquoted expression). (quotes
+    // only come in the arguments of a call, `agauss(0,0,'2')`)
     void skip_space(string_view also = "'\"") {
         bool line_start = false;
         for (; pos_ < text_.size(); ++pos_) {

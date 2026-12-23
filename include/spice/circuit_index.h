@@ -15,9 +15,9 @@
 // look-up changes it, so threads can share it. The Circuit must outlive it, and must
 // stay as it is.
 //
-// The names are those that HSPICE finds, in any letter case (golden/NOTES.md,
-// "Instance, element and node names"). One name can fit two instances, since a name
-// can hold a `.`: then the instance that HSPICE makes first has it.
+// The names are those that HSPICE finds, in any letter case (docs/HSPICE.md, "Instance,
+// element and node names"). One name can fit two instances, since a name can hold a `.`: then
+// the instance that HSPICE makes first has it.
 #pragma once
 
 #include <cstddef>

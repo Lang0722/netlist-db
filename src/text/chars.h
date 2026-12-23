@@ -37,7 +37,7 @@ inline std::size_t after_spaces(std::string_view s, std::size_t at) {
 bool equals_ignore_case(std::string_view a, std::string_view b);
 
 // ---- the names of nodes and elements. HSPICE takes each `\` before a character that is no
-// letter, no digit and no blank out of them: `Q\[1\]` is `Q[1]`, and `n\b` keeps its `\` (golden
+// letter, no digit and no blank out of them: `Q\[1\]` is `Q[1]`, and `n\b` keeps its `\` (decks
 // `name_backslash*`, `name_escape*`). The name of a subckt or a model keeps every `\`.
 
 // Whether the character of `name` at `k` is such a `\`

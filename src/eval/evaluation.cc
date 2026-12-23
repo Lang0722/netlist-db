@@ -17,9 +17,9 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 
-// The first call of a statistical function in `expr` that no `.param`
-// function visible at `level` hides (golden `stat_user_func`), branches not
-// taken included; null when there is none.
+// The first call of a statistical function in `expr` that no `.param` function
+// visible at `level` hides (deck `stat_user_func`), branches not taken
+// included; null when there is none.
 const Expr* direct_statistical(const ScopeData& level, const Expr& expr) {
     if (expr.kind == Expr::Kind::Call && is_statistical(expr.name)) {
         const ScopeData* holder = nullptr;
@@ -36,12 +36,12 @@ const Expr* direct_statistical(const ScopeData& level, const Expr& expr) {
 // none), become the one the call takes (null: the built-in). False when HSPICE
 // rejects the call.
 // - A name the top level defines: under LOCAL, the top-level one once an
-//   earlier instance found none below the top level (golden
-//   `func_sticky_local`, `builtin_local`).
+//   earlier instance found none below the top level (decks `func_sticky_local`,
+//   `builtin_local`).
 // - A built-in name the top level does not define: the first instance decides
-//   for the later ones. The built-in when it found none (golden
+//   for the later ones. The built-in when it found none (deck
 //   `func_shadow_scope`); when it found one, a later one that finds none is
-//   rejected (golden `func_shadow_more`).
+//   rejected (deck `func_shadow_more`).
 bool by_creation_order(const ScopeData& level, const std::string& name, const TextUnit& unit,
                        const Function*& function, const ScopeData*& holder) {
     if (level.parent == nullptr) return true;
@@ -258,8 +258,7 @@ EvalResult Evaluation::outermost(Compute compute) {
 // ------------------------------------------------------------- parameters
 
 // The parameter that a text of `level` reads. In a value `hertz` is the frequency of the
-// simulation, also where a parameter has this name (decks `reserved_hertz*` of
-// scripts/hspice_kit/choices).
+// simulation, also where a parameter has this name (decks `reserved_hertz*`).
 Binding Evaluation::param_of(const ScopeData& level, const std::string& key) const {
     if (mode_ == Mode::Value && key == "hertz") return Binding();
     return find_param(level, key, mode_);
@@ -288,7 +287,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
         // A text that reads its own name takes the name at the level above.
         used = level.parent != nullptr ? param_of(*level.parent, key) : Binding();
         if (used.level == nullptr) {
-            // An `X`-line value: HSPICE rejects it (golden `ovr_self_global`).
+            // An `X`-line value: HSPICE rejects it (deck `ovr_self_global`).
             if (open_.back().def->second.place != 0) {
                 return fail(EvalError::Kind::OverrideSelf, key);
             }
@@ -533,7 +532,7 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
 }
 
 // The `.param` function of `holder` that `call` calls; null: a built-in one,
-// which a `.param` function of its name hides, also a statistical one (golden
+// which a `.param` function of its name hides, also a statistical one (deck
 // `stat_user_func`).
 bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Frame& frame,
                              const Function*& function, const ScopeData*& holder) {

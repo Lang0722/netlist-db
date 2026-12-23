@@ -1,6 +1,6 @@
-// `net_info`: the pins on a net of one instance, with their roles. Nets are
-// the engine's (elab/instance_nets.h); rules measured on HSPICE:
-// golden/NOTES.md, "Nodes and nets".
+// `net_info`: the pins on a net of one instance, with their roles. Nets are the
+// engine's (elab/instance_nets.h); rules measured on HSPICE: docs/HSPICE.md,
+// "Nodes and nets".
 #pragma once
 
 #include <string>
@@ -32,9 +32,9 @@ struct AskedNet {
 // Finds the net that `net_info` and a trace answer for. When the scope has no
 // net `net` and `net` holds a `.`, it is read as a full node name below the
 // scope; a net name can hold a `.` too, so each `.` is tried, the last first
-// (golden `node_dotted_in_subckt`). HSPICE joins nets with one full name
-// (golden `node_dotted_collision`, `node_dotted_two_splits_a`); the answer
-// does not, so a note names the other nets.
+// (deck `node_dotted_in_subckt`). HSPICE joins nets with one full name (decks
+// `node_dotted_collision`, `node_dotted_two_splits_a`); the answer does not, so
+// a note names the other nets.
 bool find_asked_net(NetQuestion& question, std::string_view scope_path, std::string_view net,
                     NetView view, AskedNet& asked, QueryError& error);
 

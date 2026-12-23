@@ -1,6 +1,6 @@
 // The net of a node in a definition with an included DSPF: how its `*|NET`
 // blocks and the `.connect` statements of its level make one net
-// (golden/NOTES.md, "`.connect`"; `connect_dspf`; not probed further).
+// (docs/HSPICE.md, "`.connect`"; `connect_dspf`; not probed further).
 //
 // A node of a block is on the net of its first block. With `.connect`, the
 // net grows to a fixed point: blocks of joined nodes, their nodes, their

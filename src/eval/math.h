@@ -1,5 +1,5 @@
 // HSPICE's arithmetic on numbers: the operators, truth, comparisons and
-// built-in functions, as measured on HSPICE P-2019.06 (golden/NOTES.md,
+// built-in functions, as measured on HSPICE P-2019.06 (docs/HSPICE.md,
 // "Numbers, units and operators", "Built-in and statistical functions"):
 // - Values within a relative 1e-13 are equal, for all six comparisons.
 // - A value is true from an absolute 1e-28; `!x` is true only for 0. In an
@@ -8,8 +8,8 @@
 //   argument at +-80. `log`, `log10`, `db` read `|x|` from 1e-28 on and negate
 //   the result for `x<0`. `asin`, `acos` out of range give 0; `pow(0,y)` and
 //   `pwr(0,y)` give 0. `min` and `max` take exactly two arguments.
-// - A statistical function gives its nominal value, the first argument
-//   (golden `stat_nominal`).
+// - A statistical function gives its nominal value, the first argument (deck
+//   `stat_nominal`).
 #pragma once
 
 #include <cstdint>
@@ -43,7 +43,7 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
 bool is_builtin(std::string_view name);
 
 // Whether `asin` or `acos` of `args` is out of its range, -1 to 1, so that it
-// gives 0 (HSPICE warns: deck `eng_asin_range` of scripts/hspice_kit/engines).
+// gives 0 (HSPICE warns: deck `eng_asin_range`).
 bool out_of_range(std::string_view name, const std::vector<double>& args);
 
 // The error of a call of `name` with `found` arguments, when it takes

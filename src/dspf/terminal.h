@@ -1,8 +1,8 @@
-// The terminal that a DSPF pin name names, by the default `BA_TERMINAL` rule
-// of the HSPICE User Guide (golden/NOTES.md, "Hierarchical DSPF names"): the
-// first letter of the name, in any case. A number `n` is the terminal `n`
-// (assumed). HSPICE does not check pin names (kit `dspf_hier`,
-// `hier_pin_unknown`), so this only tells how a file fits the netlist.
+// The terminal that a DSPF pin name names, by the default `BA_TERMINAL` rule of
+// the HSPICE User Guide (docs/HSPICE.md, "Hierarchical DSPF names"): the first
+// letter of the name, in any case. A number `n` is the terminal `n` (assumed).
+// HSPICE does not check pin names (deck `hier_pin_unknown`), so this only tells
+// how a file fits the netlist.
 #pragma once
 
 #include <cstddef>

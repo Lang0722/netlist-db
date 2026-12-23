@@ -98,7 +98,7 @@ bool Evaluation::reduce_call(const ScopeData& level, const Expr& call, const Fra
     const Function* function = nullptr;
     const ScopeData* holder = nullptr;
     if (!find_callee(level, call, frame, function, holder)) return false;
-    // `gmo(m1)` (kit deck `out_par_names`). Else it is an undefined function, whatever its
+    // `gmo(m1)` (deck `out_par_names`). Else it is an undefined function, whatever its
     // arguments are (`out_par_no_element`).
     if (simulated_names_ != nullptr && function == nullptr && !is_builtin(call.name)) {
         if (call.parts.size() != 1 || call.parts[0].kind != Expr::Kind::Name ||

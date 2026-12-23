@@ -1,6 +1,6 @@
 // The nodes that the lines of a level name, and the one rule for what net a
-// name is there. Rules measured on HSPICE: golden/NOTES.md, "Nodes and nets"
-// (decks of scripts/hspice_kit/net_rules and scripts/hspice_kit/connect).
+// name is there. Rules measured on HSPICE: docs/HSPICE.md, "Nodes and nets"
+// (decks `nr_*`, `connect*`).
 //
 // A name is first renamed to the node that its `.connect` net keeps
 // (netlist/connect.h). The kept name then says what the net is, by the first

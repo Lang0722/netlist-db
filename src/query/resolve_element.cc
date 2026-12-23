@@ -325,15 +325,15 @@ void Items::source() {
         if ((place && v.name == "dc") || v.in_function()) continue;
         answer_.params.push_back(value(v));
         if (place && v.name == "ac" && !has_phase) {
-            // golden `src_ac_default_phase`
+            // deck `src_ac_default_phase`
             answer_.params.push_back(
                 builtin_zero("acphase", "0 (no AC phase on the line: the default)"));
         }
     }
 }
 
-// Under GLOBAL, a definition above the new instance beats its override
-// (golden `parhier_global`, `nested_global`)
+// Under GLOBAL, a definition above the new instance beats its override (decks
+// `parhier_global`, `nested_global`)
 string shadowed(const Resolved& used, string_view name, const string& instance) {
     const ChainStep& winner = used.chain.front();
     string what;
@@ -356,7 +356,7 @@ string shadowed(const Resolved& used, string_view name, const string& instance) 
 }
 
 // An override is evaluated in the new instance (the overridden name itself
-// above it); `m` and a number in the scope of the line (golden
+// above it); `m` and a number in the scope of the line (deck
 // `ovr_scope_more_local`).
 void Items::x_line() {
     const FoundPath& found = values_.found();
@@ -414,7 +414,7 @@ const char* Items::value_name() const {
     }
 }
 
-// The `scale=` of an R, C or L line multiplies its value (golden
+// The `scale=` of an R, C or L line multiplies its value (decks
 // `src_delay_scale`, `elem_scale_cl`); its chain follows the value's.
 void Items::line_scale() {
     if (!is_rcl(line_.kind())) return;

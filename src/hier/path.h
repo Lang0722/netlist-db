@@ -1,15 +1,14 @@
-// Instance and element paths (`x1.x2.m3`), read from a root as HSPICE names
-// the instances (golden/NOTES.md, "Instance, element and node names"). An
-// instance or element name can hold a `.`, so a path can have more than one
-// reading, and two instances can get one full name: HSPICE creates the
-// instances breadth-first, level by level, in a level by the order of the
-// parents and in a parent by line order, and gives a full name to the
-// instance it creates first (golden `hier_dotted_collision_order`); the
-// others keep their names below it (`hier_dotted_collision_below`). An
-// element is in the instance with the longest full name that the path starts
-// with, or nowhere (golden `elem_dotted_name_collision`, decks
-// `path_element_dot*` of scripts/hspice_kit/choices). The circuit finds a
-// name by the same rules (elab/circuit_names.h).
+// Instance and element paths (`x1.x2.m3`), read from a root as HSPICE names the
+// instances (docs/HSPICE.md, "Instance, element and node names"). An instance
+// or element name can hold a `.`, so a path can have more than one reading, and
+// two instances can get one full name: HSPICE creates the instances
+// breadth-first, level by level, in a level by the order of the parents and in
+// a parent by line order, and gives a full name to the instance it creates
+// first (deck `hier_dotted_collision_order`); the others keep their names below
+// it (`hier_dotted_collision_below`). An element is in the instance with the
+// longest full name that the path starts with, or nowhere (decks
+// `elem_dotted_name_collision`, `path_element_dot*`). The circuit finds a name
+// by the same rules (elab/circuit_names.h).
 #pragma once
 
 #include <cstddef>
@@ -36,12 +35,11 @@ struct ParasiticLine;
 // What a path names when it names more than one element.
 enum class PathWant {
     // The element rule (the device in the instance with the longest full name
-    // on the path; golden `elem_dotted_name_collision`), else the instance
-    // rule.
+    // on the path; deck `elem_dotted_name_collision`), else the instance rule.
     Element,
     // The instance rule (the X line of the instance created first that the
-    // whole path names; golden `hier_dotted_collision_order`), else the
-    // element rule.
+    // whole path names; deck `hier_dotted_collision_order`), else the element
+    // rule.
     Instance,
 };
 
@@ -121,11 +119,11 @@ struct PathError {
         // `line`, an X line, continues the path and does not end it, and
         // makes no instance (`error`: NoSubckt, NodeCount, Recursive, TooDeep)
         NotFollowed,
-        // `line` is a device of an instance (of `def`), and HSPICE looks for
-        // the path in another one (of `owner`), which has no such element:
-        // in one with a longer name on the path (deck `path_element_dot_owner`),
-        // or in the one it created first with the same name
-        // (golden `hier_dotted_collision_hidden`: `owner_at` is `at`).
+        // `line` is a device of an instance (of `def`), and HSPICE looks for the
+        // path in another one (of `owner`), which has no such element: in one
+        // with a longer name on the path (deck `path_element_dot_owner`), or in
+        // the one it created first with the same name (deck
+        // `hier_dotted_collision_hidden`: `owner_at` is `at`).
         Hidden,
         // More than kMaxPathInstances instances have full names that start
         // the path.

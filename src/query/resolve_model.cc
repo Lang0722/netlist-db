@@ -275,8 +275,8 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
     }
     choice.card = &card;
     choice.level = found.level;
-    // For an R line HSPICE takes the card on the instance path (card kit
-    // deck `c_r_dynamic`); for other kinds this was not probed.
+    // For an R line HSPICE takes the card on the instance path (deck
+    // `c_r_dynamic`); for other kinds this was not probed.
     if (line.kind() == RecordKind::Resistor ||
         is_written_in(element.holder, element.path[found.level].def)) {
         return choice;
@@ -363,9 +363,8 @@ std::vector<Entry> card_entries(const Item<Model>& card, const std::vector<strin
     return entries;
 }
 
-// One item, evaluated at the card's level. HSPICE uses the first item of a
-// bin limit, the last of any other key (deck `mdl_dup_keys`, card kit deck
-// `c_dup_key`).
+// One item, evaluated at the card's level. HSPICE uses the first item of a bin
+// limit, the last of any other key (decks `mdl_dup_keys`, `c_dup_key`).
 Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_level,
                    const KeyValue& item) {
     const Item<Model>& card = *choice.card;

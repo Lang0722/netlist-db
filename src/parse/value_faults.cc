@@ -1,5 +1,5 @@
-// The faults that HSPICE rejects inside the text of a value. Rules measured
-// on HSPICE: golden/NOTES.md, "Comments, quotes and continuation lines".
+// The faults that HSPICE rejects inside the text of a value. Rules measured on
+// HSPICE: docs/HSPICE.md, "Comments, quotes and continuation lines".
 #include "parse/value_faults.h"
 
 #include <algorithm>
@@ -24,9 +24,9 @@ Value::Fault value_fault(string_view text, bool quoted) {
     for (bool first = true; !text.empty(); first = false) {
         string_view line = take_line(text);
         if (!first && !starts_with(trim_start(line), '+')) {
-            // A line inside quotes that is not a `+` line (golden
+            // A line inside quotes that is not a `+` line (decks
             // `quoted_cmtline`, `quoted_blank_line`), and a `*` comment line
-            // inside open parentheses (golden `paren_cmtline_call`). Else a
+            // inside open parentheses (deck `paren_cmtline_call`). Else a
             // comment or blank line is passed over.
             if (quote != '\0') return Fault::LineInQuotes;
             if (depth > 0 && starts_with(trim_start(line), '*')) return Fault::CommentInParens;

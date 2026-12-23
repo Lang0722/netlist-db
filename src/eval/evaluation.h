@@ -1,14 +1,13 @@
 // One evaluation: the value of a parameter or of an expression at a level.
 //
 // A name is read at the level that defines it (`parhier`). A text that reads
-// its own name takes it at the level above (golden `ovr_self_local`,
+// its own name takes it at the level above (decks `ovr_self_local`,
 // `body_self_ref_global`). HSPICE computes the values of an X line in the order
-// of the line, when it makes the instance (kit decks `q_cycle_*`, `ring_*`). A
-// text that leads to a loop of values that it has not computed yet is
-// evaluated, as a whole, at the level above. Here the first of a loop is
-// evaluated above when a text meets the loop, and so is each value before it on
-// the line that depends on it. So a value does not depend on where the
-// evaluation started.
+// of the line, when it makes the instance (decks `q_cycle_*`, `ring_*`). A text
+// that leads to a loop of values that it has not computed yet is evaluated, as
+// a whole, at the level above. Here the first of a loop is evaluated above when
+// a text meets the loop, and so is each value before it on the line that
+// depends on it. So a value does not depend on where the evaluation started.
 //
 // A level keeps the values and errors that it computes, but no loop: its error
 // names the loop from where the evaluation met it.

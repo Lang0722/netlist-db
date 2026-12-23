@@ -1,6 +1,6 @@
-// The DSPF files of `.option sim_dspf="[scope] file"` (golden `dspf_backannot`;
-// golden/NOTES.md, "DSPF" and "Hierarchical DSPF names", kit `dspf_hier`):
-// only their blocks are read, to give parasitics to the nets of the scope.
+// The DSPF files of `.option sim_dspf="[scope] file"` (decks `dspf_backannot`,
+// `hier_*`; docs/HSPICE.md, "DSPF" and "Hierarchical DSPF names"): only their
+// blocks are read, to give parasitics to the nets of the scope.
 //   - The file is found next to the file of the `.option` line.
 //   - The scope is an instance path first (`/` read as `.`), and one name also
 //     names the instance with an `X` in front of it (`hier_scope_x_dropped`);
@@ -121,7 +121,7 @@ struct BackAnnotated {
     std::size_t resolved = 0;              // of them, those whose element and pin fit
     std::vector<RecordMiss> record_misses; // in file order
     // The blocks with a record whose path names no element, in file order:
-    // HSPICE does not expand them (golden `hier_missing_instance`).
+    // HSPICE does not expand them (deck `hier_missing_instance`).
     std::vector<std::uint32_t> not_expanded;
     bool hierarchical = false; // a name holds the divider
 

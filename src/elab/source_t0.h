@@ -1,6 +1,6 @@
-// The DC value of a V or I line that has none: the value of its transient
-// function at t=0, which HSPICE's `.op` uses (golden/NOTES.md: `src_forms`,
-// `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`).
+// The DC value of a V or I line that has none: the value of its transient function
+// at t=0, which HSPICE's `.op` uses (docs/HSPICE.md: `src_forms`, `src_fn_nodc`,
+// `src_sin_t0`, `src_delay_scale`).
 //   PULSE, EXP, SFFM   the first argument
 //   SIN                offset + amplitude * sin(phase), the phase (sixth
 //                      argument) in degrees; a delay does not change it

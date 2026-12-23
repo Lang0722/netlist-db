@@ -25,9 +25,9 @@ Loc def_loc(const Session& session, const SubcktDef& def) {
     return session.loc(def.file, def.def->name.line);
 }
 
-// The model of a line of the definition at the end of `path` (WrittenPath),
-// as HSPICE reads the line: a word of an R, C or L line is a model only when
-// a card of its type has the name (golden `res_model`).
+// The model of a line of the definition at the end of `path` (WrittenPath), as
+// HSPICE reads the line: a word of an R, C or L line is a model only when a
+// card of its type has the name (deck `res_model`).
 string_view model_of(CardFinder& cards, const InstancePath& path, const ElementLine& line) {
     switch (line.kind()) {
     case RecordKind::Resistor:

@@ -28,17 +28,17 @@ class Value {
     // What HSPICE rejects inside the text of a value: it rejects the deck
     enum class Fault : std::uint8_t {
         None,
-        // `{` or `}`, also inside quotes (golden `param_braces`,
+        // `{` or `}`, also inside quotes (decks `param_braces`,
         // `brace_quoted_param`). Where a value reader stops at them, the
         // statement fails instead.
         Braces,
-        // `$` inside quotes: no comment there (golden `rcl_quoted_dollar`)
+        // `$` inside quotes: no comment there (deck `rcl_quoted_dollar`)
         DollarInQuotes,
         // A line inside quotes that is not a `+` line: a comment line or a
-        // blank line (golden `quoted_cmtline`, `quoted_blank_line`)
+        // blank line (decks `quoted_cmtline`, `quoted_blank_line`)
         LineInQuotes,
-        // A `*` comment line inside open parentheses, with no quotes
-        // (golden `paren_cmtline_call`)
+        // A `*` comment line inside open parentheses, with no quotes (deck
+        // `paren_cmtline_call`)
         CommentInParens,
         // The last value before text that does not read, in a line with an error
         // (Record::has_error). It can be a part of a longer one: the `a` of

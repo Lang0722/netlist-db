@@ -20,9 +20,9 @@ bool read_model(Cursor& c, Model& model, Failure& failure);
 
 // `.data name pname1 pname2 ...` with its rows, or `.data name MER|LAM` with
 // its `FILE=` items. The block goes up to the next command, which can be a
-// `.enddata`, and its lines need no `+` (decks `data_no_enddata*` of
-// scripts/hspice_kit/analyses). Fails with a syntax error where the name, the
-// first parameter name or the files lack, and at a word that is no value.
+// `.enddata`, and its lines need no `+` (decks `data_no_enddata*`). Fails with
+// a syntax error where the name, the first parameter name or the files lack,
+// and at a word that is no value.
 bool read_data(Cursor& c, Data& data, Failure& failure);
 
 // Where the line of the command after a `.data` block starts in `text`, the

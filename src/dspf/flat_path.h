@@ -1,4 +1,4 @@
-// A path through the levels that an included DSPF flattens (golden/NOTES.md,
+// A path through the levels that an included DSPF flattens (docs/HSPICE.md,
 // "Hierarchical DSPF names"; a reading of this tool, not probed in HSPICE).
 //
 // Such a DSPF names the devices and nets of the levels below by paths joined

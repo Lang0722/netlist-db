@@ -19,7 +19,7 @@
 // its nodes by number and its parameters by name.
 //
 // Names and lines are views of the deck: the Deck and the Netlist must outlive
-// the Circuit. Rules measured on HSPICE: golden/NOTES.md, "Nodes and nets".
+// the Circuit. Rules measured on HSPICE: docs/HSPICE.md, "Nodes and nets".
 #pragma once
 
 #include <cstddef>
@@ -435,7 +435,7 @@ struct Circuit {
 
     // The nodes with a voltage of an `.ic` or a `.nodeset`, by their numbers, each with the one
     // that HSPICE takes: an `.ic` before a `.nodeset`, then that of the deepest instance, then
-    // the last one (decks `ic_*` of scripts/hspice_kit/analyses)
+    // the last one (decks `ic_*`)
     std::vector<std::pair<FlatNode, const StartVoltage*>> start_voltages() const;
 };
 

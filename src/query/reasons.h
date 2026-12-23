@@ -1,6 +1,6 @@
 // Why a value has none, and the caveats on a value: the wording of the
 // answers about parameters and elements. The rules are the engine's
-// (spice/eval.h); these texts name the golden cases that measured them.
+// (spice/eval.h).
 #pragma once
 
 #include <string>

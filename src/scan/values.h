@@ -1,6 +1,6 @@
 // Values: a number, a quoted expression, or an expression without quotes; and
 // the more forms read after the `=` of `key=value`. A value ends at the first
-// character its form does not read. Rules measured on HSPICE: golden/NOTES.md,
+// character its form does not read. Rules measured on HSPICE: docs/HSPICE.md,
 // "Numbers, units and operators" and "Comments, quotes and continuation lines".
 #pragma once
 
@@ -33,7 +33,7 @@ bool read_assigned_value(Cursor& c, Value& value);
 // value of a parameter with no quotes, and its first argument is the value. A
 // Monte Carlo analysis varies the first kind: `agauss`, `gauss`, `aunif`,
 // `unif` and `limit`. An optimization varies the second: each name that starts
-// with `opt` (decks `opt_*` of scripts/hspice_kit/choices). In any letter case.
+// with `opt` (decks `opt_*`). In any letter case.
 bool is_statistical(std::string_view function);
 bool is_optimized(std::string_view function);
 

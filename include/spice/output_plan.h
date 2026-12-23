@@ -12,7 +12,7 @@
 //
 // A node and an element are a name, `x1.n`, as the line writes it. The names and the lines are
 // views of the deck: the Deck and the Netlist must outlive them. Rules measured on HSPICE:
-// golden/NOTES.md, "Outputs and measures".
+// docs/HSPICE.md, "Outputs and measures".
 #pragma once
 
 #include <string>

@@ -60,8 +60,8 @@ struct SweepPoint {
         double value = 0;
     };
     // Of the top level. They hide its `.param` statements, but not in an `.if`
-    // condition (decks `dc_param_if`, `dc_param_if_passed` of
-    // scripts/hspice_kit/analyses). Of two with one name the last one counts.
+    // condition (decks `dc_param_if`, `dc_param_if_passed`). Of two with one
+    // name the last one counts.
     std::vector<Parameter> parameters;
     std::optional<double> temperature; // the value of `temper`
 };

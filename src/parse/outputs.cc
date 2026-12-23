@@ -1,4 +1,4 @@
-// The names in the comments are decks of scripts/hspice_kit/outputs.
+// The names in the comments are decks of tests/hspice/outputs.txt.
 #include "parse/outputs.h"
 
 #include <algorithm>
@@ -164,8 +164,7 @@ bool is_function_word(string_view word) {
 }
 
 // What says nothing: the limits of a `.plot`, `(0,5)`, a number, `level=1` and `filter='x*'` for
-// a wildcard, and a quote with nothing after it (`out_says_nothing`; `quote_open_print` of
-// scripts/hspice_kit/choices)
+// a wildcard, and a quote with nothing after it (`out_says_nothing`; `quote_open_print`)
 bool skip_no_output(Cursor& c) {
     Cursor at = c;
     std::vector<Span> words;

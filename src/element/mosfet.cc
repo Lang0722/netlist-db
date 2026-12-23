@@ -5,11 +5,11 @@
 //     M1 d g s e p b t soi w=1u       more than 4 nodes (BSIM-SOI)
 //
 // Each item after the model name takes a place: `n w=2u 1u 3u` has W=1u. A
-// place a parameter takes holds an empty value in `positional`, so readers
-// that know the models can choose among the values of one name.
-// Only too few nodes are an error here: in `M1 d g s b nch pl pw` only the
-// readers that know the models can tell `nch` and `pl` are not nodes.
-// Rules measured on HSPICE: golden/NOTES.md, "Rules that the code now follows".
+// place a parameter takes holds an empty value in `positional`, so readers that
+// know the models can choose among the values of one name. Only too few nodes
+// are an error here: in `M1 d g s b nch pl pw` only the readers that know the
+// models can tell `nch` and `pl` are not nodes. Rules measured on HSPICE:
+// docs/HSPICE.md, "Rules that the code now follows".
 #include <string_view>
 #include <vector>
 

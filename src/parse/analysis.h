@@ -1,5 +1,5 @@
 // The lines that say what to run: `.op`, `.dc`, `.ac` and `.tran` with their sweeps,
-// and `.temp`. Rules measured on HSPICE: golden/NOTES.md, "Analysis lines".
+// and `.temp`. Rules measured on HSPICE: docs/HSPICE.md, "Analysis lines".
 #pragma once
 
 #include <string_view>

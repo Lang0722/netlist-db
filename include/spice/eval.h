@@ -1,8 +1,8 @@
 // The values of HSPICE expressions and parameters, read through a ParamScope
 // per level of the hierarchy, and where each value comes from (a Trace).
 // Statistical functions give their nominal value. Rules measured on HSPICE:
-// golden/NOTES.md, "Parameters and `parhier`", "`.param` functions",
-// "Numbers, units and operators" and "Built-in and statistical functions".
+// docs/HSPICE.md, "Parameters and `parhier`", "`.param` functions", "Numbers,
+// units and operators" and "Built-in and statistical functions".
 #pragma once
 
 #include <cstddef>
@@ -34,19 +34,19 @@ struct EvalError {
         // Calls of a `.param` function nested more than kMaxCallDepth deep
         // (src/eval/limits.h): a function that calls itself
         TooDeep,
-        // An `X`-line value that reads its own name, which no level above
-        // the new instance defines: HSPICE rejects it (golden
-        // `ovr_self_global`: "cannot redefine parameter to itself")
+        // An `X`-line value that reads its own name, which no level above the
+        // new instance defines: HSPICE rejects it (deck `ovr_self_global`:
+        // "cannot redefine parameter to itself")
         OverrideSelf,
         // A statistical function called directly in an element value or a
-        // `.model` card item: HSPICE rejects it (golden `stat_direct`,
-        // `stat_in_mos`, card kit `c_stat_direct`: "cannot be defined in
-        // expressions directly"). Through a `.param` it is its nominal value.
+        // `.model` card item: HSPICE rejects it (decks `stat_direct`,
+        // `stat_in_mos`, `c_stat_direct`: "cannot be defined in expressions
+        // directly"). Through a `.param` it is its nominal value.
         Statistical,
         Fault, // a value with a fault of its text (`fault`): HSPICE rejects it
         // A call of a built-in name in a text that the instances, in the order
         // HSPICE creates them, evaluate with a `.param` function of the name
-        // and then with none: HSPICE rejects it (golden `func_shadow_more`:
+        // and then with none: HSPICE rejects it (deck `func_shadow_more`:
         // "Undefined parameter or function definition")
         FunctionOrder,
     };
@@ -146,7 +146,7 @@ struct FarRead {
 
 // A definition that calls a statistical function in an expression: HSPICE
 // rejects the deck. It takes such a function only as the whole value of a
-// parameter, with no quotes (decks `stat_*` of scripts/hspice_kit/choices).
+// parameter, with no quotes (decks `stat_*`).
 struct StatisticalCall {
     Origin origin;        // the parameter, the value passed or the function
     std::string function; // `agauss`
@@ -185,13 +185,13 @@ struct Trace {
     std::vector<TraceStep> steps;
 };
 
-// The creation-order rule of `.param` functions (golden `func_sticky_local`,
+// The creation-order rule of `.param` functions (decks `func_sticky_local`,
 // `func_sticky_ovr_local`, `func_shadow_scope`, `func_shadow_more`): HSPICE
 // creates the instances breadth-first. Once an instance evaluated a text that
-// calls a function, found no `.param` function of that name below the top
-// level and took the top-level one (or the built-in), every instance created
-// after it takes that one for the text too. A function body has no such rule
-// (golden `sticky_lazy_local`, `builtin_body_global`).
+// calls a function, found no `.param` function of that name below the top level
+// and took the top-level one (or the built-in), every instance created after it
+// takes that one for the text too. A function body has no such rule (decks
+// `sticky_lazy_local`, `builtin_body_global`).
 
 // Which instances evaluate a text
 struct TextUnit {
@@ -199,10 +199,10 @@ struct TextUnit {
         // Each instance of the definition: an element value, a card item, a
         // condition, the `m` of an X line
         Body,
-        // A `.param` or `.subckt` default of `name`: each instance whose X line
-        // does not override it (golden `func_sticky_ovr_local`, `sticky_lazy_local`)
+        // A `.param` or `.subckt` default of `name`: each instance whose X line does
+        // not override it (decks `func_sticky_ovr_local`, `sticky_lazy_local`)
         Named,
-        // A value of an X line: each instance that the line makes (golden
+        // A value of an X line: each instance that the line makes (deck
         // `rcl_quoted_sticky_local`)
         Override,
     };

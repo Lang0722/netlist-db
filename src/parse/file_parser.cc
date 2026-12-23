@@ -347,8 +347,7 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "measure") return dot_measure(start, c, cmd);
     // Any other command is kept as written. HSPICE ignores one that it does not
     // know, with a warning, and stops at braces in the others, but in a `.title`
-    // (decks `func_command_braces`, `kept_fft_braces` and `title_braces` of
-    // scripts/hspice_kit/choices).
+    // (decks `func_command_braces`, `kept_fft_braces` and `title_braces`).
     if (!is_known_command(command)) {
         Diagnostic unknown = messages::unknown_command(text_of(file_.text, cmd));
         unknown.at = cmd;
@@ -542,7 +541,7 @@ bool FileParser::dot_connect(Cursor& c) {
 }
 
 // HSPICE uses all that is in a plain `.prot` region, and only leaves it out of its listing (decks
-// `prot_*` of scripts/hspice_kit/choices). The text of a `.prot freelib` block is encrypted.
+// `prot_*`). The text of a `.prot freelib` block is encrypted.
 bool FileParser::dot_protect(const Cursor& start, Cursor& c) {
     Diagnostic report;
     if (!skip_encrypted_block(c, report)) return end_statement(c);
@@ -631,8 +630,7 @@ bool FileParser::dot_measure(const Cursor& start, Cursor& c, Span cmd) {
 }
 
 bool FileParser::keep_as_written(Cursor& c, Span cmd) {
-    // HSPICE stops at such a quote, but in a `.title` (decks `quote_open_*` of
-    // scripts/hspice_kit/choices)
+    // HSPICE stops at such a quote, but in a `.title` (decks `quote_open_*`)
     Cursor quote;
     const bool is_title = equals_ignore_case(text_at(c, cmd), "title");
     if (!is_title && find_open_quote(c, quote)) return failure_.syntax(quote);

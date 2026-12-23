@@ -1,5 +1,5 @@
 // The lines that say what to print and what to measure: `.print`, `.probe`, `.plot`, `.graph`
-// and `.meas`. Rules measured on HSPICE: golden/NOTES.md, "Outputs and measures".
+// and `.meas`. Rules measured on HSPICE: docs/HSPICE.md, "Outputs and measures".
 #pragma once
 
 #include <string_view>

@@ -139,7 +139,7 @@ struct SubcktDef {
     // (also in an `.if` branch of the top level)
     const SubcktDef* parent = nullptr;
     // The earlier definitions of the name at this level, which this one
-    // replaces (HSPICE rejects the deck: golden `dup_subckt`), in netlist order
+    // replaces (HSPICE rejects the deck: `dup_subckt`), in netlist order
     std::vector<WrittenAt> replaced;
 
     std::string_view name() const { return text_of(file->text, def->name); }
@@ -168,9 +168,9 @@ struct NetlistDiagnostic {
 struct Netlist {
     // The first run: the deck up to its first `.alter` line
     Level top;
-    // The later runs: `alters[k]` holds the statements after the `.alter`
-    // line #k+1 up to the next one (HSPICE adds them to the runs before:
-    // golden `alter`)
+    // The later runs: `alters[k]` holds the statements after the `.alter` line
+    // #k+1 up to the next one (HSPICE adds them to the runs before: deck
+    // `alter`)
     std::vector<Level> alters;
     std::vector<WrittenAt> alter_lines; // the `.alter` line of each
     // Of the parser and of the build, for the statements the netlist holds,
@@ -200,7 +200,7 @@ bool is_library(const Level& top);
 // `name` as the key of a subckt: ASCII letters in lower case
 std::string subckt_key(std::string_view name);
 
-// The names of the ground, in any letter case (golden `ground_alias`)
+// The names of the ground, in any letter case (deck `ground_alias`)
 constexpr std::string_view kGroundNames[] = {"0", "gnd", "gnd!", "ground"};
 
 // One of `kGroundNames`

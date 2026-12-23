@@ -291,7 +291,7 @@ void BackAnnotatedRows::add_large_blocks() {
             "connect to the net");
 }
 
-// HSPICE does not read `MXB0/XI0/MN1` as `XB0/XI0/MN1` (kit `dspf_hier`,
+// HSPICE does not read `MXB0/XI0/MN1` as `XB0/XI0/MN1` (deck
 // `hier_device_letter`): the row says what it would name.
 string BackAnnotatedRows::letter_hint(const RecordMiss& r) {
     const string& divider = file_.source.facts.chars.divider;

@@ -1,5 +1,5 @@
 // The `.ic` and `.nodeset` lines: the voltages that they give the nodes of a cell. The rules are
-// those that the decks `ic_*` and `nodeset_*` of scripts/hspice_kit/analyses measured.
+// those that the decks `ic_*` and `nodeset_*` measured.
 #include <string>
 #include <string_view>
 #include <vector>

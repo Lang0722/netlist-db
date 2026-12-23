@@ -1,16 +1,16 @@
 // The choice of a model for one MOSFET, keeping for the next ones the models
 // of each level by name and the ranges of the bins of the top level.
 //
-// Known gaps (golden/NOTES.md, "Comparison rounds with HSPICE as the
-// reference", has the decks). HSPICE evaluates the limits of a bin in the
-// instance of the first MOSFET (breadth first) that looks at it (decks
-// `q_limits_*` of `scripts/hspice_kit`, case 7 of `scripts/parhier_probe.sp`);
-// here they are evaluated where the model is defined, so a model depends
-// only on the line and the levels above it, in any walk order. This differs
-// for at most one MOSFET per bin, and only when a level below the model
-// binds a name that the limits read. HSPICE also takes the fourth word as
-// the model when another active line uses it as one, and multiplies the
-// `nfin` limits of a used FinFET bin by `.option scalm`; this code does not.
+// Known gaps (docs/HSPICE.md, "Comparison rounds with HSPICE as the reference",
+// has the decks). HSPICE evaluates the limits of a bin in the instance of the
+// first MOSFET (breadth first) that looks at it (decks `q_limits_*`, case 7 of
+// `scripts/parhier_probe.sp`); here they are evaluated where the model is
+// defined, so a model depends only on the line and the levels above it, in any
+// walk order. This differs for at most one MOSFET per bin, and only when a
+// level below the model binds a name that the limits read. HSPICE also takes
+// the fourth word as the model when another active line uses it as one, and
+// multiplies the `nfin` limits of a used FinFET bin by `.option scalm`; this
+// code does not.
 #pragma once
 
 #include <map>

@@ -328,7 +328,7 @@ void Gather::sort_read() {
 }
 
 // The problems of the `.connect` statements of each level, with all the
-// branches of its `.if` blocks as written (decks of scripts/hspice_kit/connect)
+// branches of its `.if` blocks as written (decks `connect*`)
 void Gather::connects() {
     auto check = [&](const SubcktDef* def, const Level& level) {
         std::vector<const Item<Connect>*> statements;
@@ -343,8 +343,8 @@ void Gather::connects() {
         const ConnectJoins joins = join_nodes(statements, port_names(def), used);
         const bool reached = is_reached(def);
         for (const ConnectProblem& p : joins.problems) {
-            // HSPICE rejects a deck only for a definition that an instance
-            // path reaches (golden/NOTES.md)
+            // HSPICE rejects a deck only for a definition that an instance path
+            // reaches (docs/HSPICE.md)
             const bool rejected = p.kind == ConnectProblem::Kind::TwoPorts ||
                                   p.kind == ConnectProblem::Kind::GroundReplaced;
             if (!rejected || reached) connect_problem(p, *statements[p.statement], def);

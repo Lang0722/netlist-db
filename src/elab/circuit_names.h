@@ -1,7 +1,7 @@
-// The names in the instances of a cell: the one reader of a path (`x1.x2.n`). The elaborator
-// finds with it what a line names (`V1 Xb.vreg 0 1`, `K1 X1.L1 X2.L1 0.5`), the output plans what a
+// The names in the instances of a cell: the one reader of a path (`x1.x2.n`). The elaborator finds
+// with it what a line names (`V1 Xb.vreg 0 1`, `K1 X1.L1 X2.L1 0.5`), the output plans what a
 // `.print` or a `.meas` reads, and a CircuitIndex what has a full name. Rules measured on HSPICE
-// (golden/NOTES.md, "Instance, element and node names"):
+// (docs/HSPICE.md, "Instance, element and node names"):
 //   - A name can hold a `.`, so `x1.x2.n` can go into `x1`, into `x2` in `x1`, and into an instance
 //     that is named `x1.x2`. Of two instances with one full name, the one that HSPICE makes first
 //     has it: level by level, in a level by the order of the instances above, then by that of the

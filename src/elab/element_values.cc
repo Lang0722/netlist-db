@@ -23,7 +23,7 @@ void add_keys(const ElementLine& line, const std::vector<KeyValue>& params, Elem
     for (const KeyValue& kv : params) add(out, line.text(kv.key), *line.file, kv.value, Form::Key);
 }
 
-// The last of each name (golden `elem_dup_kw`).
+// The last of each name (deck `elem_dup_kw`).
 void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
                    ElementValues& out) {
     for (std::size_t k = 0; k < params.size(); ++k) {

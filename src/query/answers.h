@@ -390,7 +390,7 @@ struct ElementParams {
     std::string path; // the instance path, in lower case
     std::string kind; // `resistor`, `mosfet`, `instance`, ..., or a letter
     // Empty when none. For R, C and L a word is a model only when a card of
-    // that name is visible (golden `res_model`).
+    // that name is visible (deck `res_model`).
     std::string model;
     // `r`, `c` or `l`; or `dc`, the function, `ac`, `acphase` of a source;
     // then the other parameters in order, each once (the last value wins)

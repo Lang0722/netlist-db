@@ -33,7 +33,7 @@ std::string missing_card_message(RecordKind kind, std::string_view name, const L
 const Value* card_level(const Item<Model>& card);
 
 // Whether HSPICE rejects the `l` card `card` on an L line: its last `level` is
-// not 3 (golden `ind_model_nolevel`, `ind_level_twice`). (A level that is an
+// not 3 (decks `ind_model_nolevel`, `ind_level_twice`). (A level that is an
 // expression has an error of its own, on every card.)
 bool inductor_level_wrong(const Item<Model>& card);
 
@@ -41,14 +41,14 @@ bool inductor_level_wrong(const Item<Model>& card);
 // is visible from the line
 struct Callee {
     enum class Kind : std::uint8_t {
-        None,      // nothing: HSPICE rejects the deck (golden `hier_top_nested_only`)
+        None,      // nothing: HSPICE rejects the deck (`hier_top_nested_only`)
         ModelType, // a Verilog-A module: `card` has a type that HSPICE does not have
         Hdl,       // a Verilog-A module: the netlist has an `.hdl` line
     };
     Kind kind = Kind::None;
     // The card of the name, of any type, and the index of its level in the path;
     // null when none is visible. It decides: a card of a type that HSPICE has is
-    // no module, also with an `.hdl` line (golden `hier_model_callee`).
+    // no module, also with an `.hdl` line (deck `hier_model_callee`).
     const Item<Model>* card = nullptr;
     std::size_t level = 0;
 };
@@ -56,8 +56,8 @@ struct Callee {
 class CardFinder {
   public:
     // The card of the nearest level that has one named `name` (of any type),
-    // seen from the end of `path`; `level` gets the index of that level.
-    // Probed for an R line only (card kit `c_r_dynamic`).
+    // seen from the end of `path`; `level` gets the index of that level. Probed
+    // for an R line only (deck `c_r_dynamic`).
     const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
 
     // The card `name` of a line of `kind` (R, C, L, D or Q) at the end of

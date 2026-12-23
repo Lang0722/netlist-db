@@ -43,19 +43,17 @@ struct Expr {
 // Parses `text`; false with `error` when it is not valid.
 //
 // By increasing precedence: `?:`, `||`, `&&`, `== !=`, `< <= > >=`, `+ -`,
-// `* /`, the signs `- + !`, `** ^`. The power rules (left to right, `-2**2`
-// is -4, `2**-3**2` is `(2**-3)**2`) are in golden/NOTES.md, "Numbers, units
-// and operators". An operand has one sign at most: `a--b` is an operator and
-// the sign of `b`, and `--b` is an error. Quotes and the `+` of a
-// continuation line are white space (`'1+2'*'3'` is 7). A name is letters,
-// digits and `_.$`.
+// `* /`, the signs `- + !`, `** ^`. The power rules (left to right, `-2**2` is
+// -4, `2**-3**2` is `(2**-3)**2`) are in docs/HSPICE.md, "Numbers, units and
+// operators". An operand has one sign at most: `a--b` is an operator and the
+// sign of `b`, and `--b` is an error. Quotes and the `+` of a continuation line
+// are white space (`'1+2'*'3'` is 7). A name is letters, digits and `_.$`.
 //
 // `can_vary`: `text` is the value of a parameter, with no quotes. When the
 // whole of it is a call of a function whose value varies (scan/values.h), it is
 // an Expr::Kind::Varied. HSPICE reads its arguments with a rule of its own:
 // blanks and commas between them, each a number, a name or a formula with no
-// blanks, or a text in quotes (decks `stat_args_*` of
-// scripts/hspice_kit/choices).
+// blanks, or a text in quotes (decks `stat_args_*`).
 bool parse_expr(std::string_view text, Expr& out, EvalError& error, bool can_vary = false);
 
 // A text that `parse_expr` reads as `expr`, with every digit of its numbers

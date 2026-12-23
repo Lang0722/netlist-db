@@ -1,7 +1,7 @@
 // The order in which HSPICE creates the instances of a netlist, for the
 // creation-order rule of `.param` functions (spice/eval.h): breadth-first,
 // level by level, in a level by the order of the parents, and in a parent by
-// X-line order (golden `hier_dotted_collision_order`,
+// X-line order (decks `hier_dotted_collision_order`,
 // `hier_dotted_collision_xline_order`, `func_sticky_more_local`).
 #pragma once
 
@@ -21,9 +21,9 @@
 
 namespace spice {
 
-// The most X lines that one search of the instances reads. Past it, the
-// search gives EarlierCalls::Unknown and a call takes the nearest definition
-// (golden/NOTES.md, "`.param` functions").
+// The most X lines that one search of the instances reads. Past it, the search
+// gives EarlierCalls::Unknown and a call takes the nearest definition
+// (docs/HSPICE.md, "`.param` functions").
 constexpr std::size_t kMaxOrderLines = 4000000;
 
 class InstanceOrder final : public CreationOrder {
@@ -40,13 +40,13 @@ class InstanceOrder final : public CreationOrder {
                          std::string_view name) override;
     // How many times `earlier` was asked
     std::uint64_t asked() const { return asked_; }
-    // An answer of `earlier` that can change the function a call takes from
-    // the nearest one: FirstFoundNone or LaterFoundNone, with the full name
-    // of the earlier instance that found none (`x0.xl`), or Unknown. Or,
-    // with `after`, an answer None or AllFound for an instance that finds a
-    // `.param` function of a built-in name that the top level does not
-    // define, where an instance created after it, named in `first`, finds
-    // none: HSPICE rejects the deck (golden `func_shadow_more`).
+    // An answer of `earlier` that can change the function a call takes from the
+    // nearest one: FirstFoundNone or LaterFoundNone, with the full name of the
+    // earlier instance that found none (`x0.xl`), or Unknown. Or, with `after`,
+    // an answer None or AllFound for an instance that finds a `.param` function
+    // of a built-in name that the top level does not define, where an instance
+    // created after it, named in `first`, finds none: HSPICE rejects the deck
+    // (`func_shadow_more`).
     struct Decision {
         EarlierCalls earlier = EarlierCalls::None;
         std::string name; // the function

@@ -21,8 +21,8 @@ struct PathElement {
     const SubcktDef* holder = nullptr; // null: the top level
     InstancePath path;                 // the levels down to the holder
     // Of a name given twice, the later value, in the place of the later one
-    // (golden `elem_dup_kw`); the arguments of a function and the points
-    // and coefficients of a controlled source are all kept.
+    // (deck `elem_dup_kw`); the arguments of a function and the points and
+    // coefficients of a controlled source are all kept.
     ElementValues values;
     std::vector<std::string_view> nodes; // as written, in line order
     // The role of each node: `d g s b` then `e1`... (MOSFET), `c b e s`,

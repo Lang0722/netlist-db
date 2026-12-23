@@ -22,12 +22,11 @@ class LibFile {
     explicit LibFile(DecodedText text);
 
     // `section` in lower case. The section whose name, the one word after
-    // `.lib`, is `section` in any letter case. From the end of its name on
-    // the `.lib` line up to the next line that starts with `.endl`, without
-    // the blank lines right before it; of several sections of that name, the
-    // first (decks `lib_two_sections*` of scripts/hspice_kit/choices).
-    // `lines_before`: the file's lines before the `.lib` line. False when
-    // there is no such section.
+    // `.lib`, is `section` in any letter case. From the end of its name on the
+    // `.lib` line up to the next line that starts with `.endl`, without the
+    // blank lines right before it; of several sections of that name, the first
+    // (decks `lib_two_sections*`). `lines_before`: the file's lines before the
+    // `.lib` line. False when there is no such section.
     bool section(std::string_view section, std::string& body, std::uint32_t& lines_before) const;
 
     // The names of the sections that the file defines, as written, in order,

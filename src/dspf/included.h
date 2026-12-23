@@ -1,9 +1,9 @@
 // The DSPF files that a deck includes, each given to the definitions whose
-// netlist it is (golden `dspf_included`; golden/NOTES.md, "DSPF"). A block
-// belongs to the definition whose `.SUBCKT` line holds its first parasitic
-// line; a block outside any `.SUBCKT` belongs to each definition (or the top
-// level) that includes the file; a block with no parasitic line belongs to
-// the file's first `.SUBCKT`, else to the top level.
+// netlist it is (deck `dspf_included`; docs/HSPICE.md, "DSPF"). A block belongs
+// to the definition whose `.SUBCKT` line holds its first parasitic line; a
+// block outside any `.SUBCKT` belongs to each definition (or the top level)
+// that includes the file; a block with no parasitic line belongs to the file's
+// first `.SUBCKT`, else to the top level.
 #pragma once
 
 #include <algorithm>

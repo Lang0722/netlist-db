@@ -222,8 +222,7 @@ class Builder {
         return nullptr;
     }
 
-    // Only the top level has analyses (decks `tran_in_body` and `temp_in_body` of
-    // scripts/hspice_kit/analyses)
+    // Only the top level has analyses (decks `tran_in_body` and `temp_in_body`)
     void analysis(const RunLine& line, std::size_t depth, Level& level) {
         if (depth == 0) {
             level.analyses.push_back({line.file, &line.analysis()});
@@ -241,9 +240,9 @@ class Builder {
         level.commands.push_back(command);
     }
 
-    // A later definition of a name replaces the earlier one, in its place,
-    // and keeps where the earlier ones are written (HSPICE rejects the deck:
-    // golden `dup_subckt`).
+    // A later definition of a name replaces the earlier one, in its place, and
+    // keeps where the earlier ones are written (HSPICE rejects the deck:
+    // `dup_subckt`).
     void subckt(const SourceFile& file, const Subckt& def, Level& level, std::size_t depth) {
         string_view name = text_of(file.text, def.name);
         Pos name_pos{def.name.start, def.name.line};
@@ -291,10 +290,9 @@ class Builder {
                here.pos);
     }
 
-    // HSPICE rejects two cards of one name at one level (golden `inc_twice_params`),
-    // and two `.data` blocks (deck `data_twice` of scripts/hspice_kit/analyses). Not
-    // checked: those of an `.if` branch and of an `.alter` run, which it was not
-    // asked about.
+    // HSPICE rejects two cards of one name at one level (deck `inc_twice_params`),
+    // and two `.data` blocks (deck `data_twice`). Not checked: those of an `.if`
+    // branch and of an `.alter` run, which it was not asked about.
     void check_names(const Level& level) {
         check_names(level.models, DiagnosticKind::DuplicateModel);
         check_names(level.data, DiagnosticKind::DuplicateData);

@@ -8,7 +8,7 @@
 //
 // A point of a loop is computed when it is asked for, so a long sweep takes no memory.
 // The names and the lines are views of the deck: the Deck and the Netlist must outlive
-// them. Rules measured on HSPICE: golden/NOTES.md, "Analysis lines".
+// them. Rules measured on HSPICE: docs/HSPICE.md, "Analysis lines".
 #pragma once
 
 #include <cstddef>

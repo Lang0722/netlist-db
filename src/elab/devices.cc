@@ -68,8 +68,8 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
     }
     if (!values_.rcl.model_after_value) return;
     // A value before the model: HSPICE reads an R value as a third node and
-    // rejects the line (golden `res_value_model`, `res_name_model`); it does
-    // not read a C value and uses 0 (`cap_value_model`, `cap_name_model`).
+    // rejects the line (decks `res_value_model`, `res_name_model`); it does not
+    // read a C value and uses 0 (`cap_value_model`, `cap_name_model`).
     const std::string what = ticked(line.text(values_.rcl.value.text())) +
                              " is followed by the model name " + ticked(values_.model) +
                              ": HSPICE ";

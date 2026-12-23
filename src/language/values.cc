@@ -163,7 +163,7 @@ bool path_multiplier(const query::Session& session, std::string_view path, Multi
     found = Multiplier();
     FoundPath read;
     query::QueryError error;
-    // (the name of an instance can hold a `.`: golden `hier_dotted_names`)
+    // (the name of an instance can hold a `.`: deck `hier_dotted_names`)
     session.with_readers([&](query::Readers& readers) {
         return query::find_path(session, readers, path, PathWant::Instance, read, error);
     });

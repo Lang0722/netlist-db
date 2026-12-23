@@ -1,7 +1,7 @@
 // What the runs after the first one (`.alter` blocks) and the sweeps of the
-// analyses change: the answers describe the first run, at its `.op` point,
-// and say so with these caveats (golden `alter`: the changes of the `.alter`
-// blocks accumulate over the runs).
+// analyses change: the answers describe the first run, at its `.op` point, and
+// say so with these caveats (deck `alter`: the changes of the `.alter` blocks
+// accumulate over the runs).
 #pragma once
 
 #include <functional>
@@ -40,9 +40,9 @@ std::vector<std::string> temp_alter_caveats(const Session& session);
 // The analysis lines, the output lines and the measures of the later runs
 std::vector<std::string> analysis_alter_caveats(const Session& session);
 
-// The analyses of the first run that sweep the top-level parameter `name`,
-// the source of `line` at the instance path `path`, or the temperature. Not
-// `.step`, which HSPICE ignores (golden `step_param`).
+// The analyses of the first run that sweep the top-level parameter `name`, the
+// source of `line` at the instance path `path`, or the temperature. Not
+// `.step`, which HSPICE ignores (deck `step_param`).
 std::vector<std::string> swept_param_caveats(const Session& session, std::string_view name);
 std::vector<std::string> swept_source_caveats(const Session& session, const ElementLine& line,
                                               std::string_view path);

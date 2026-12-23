@@ -1,7 +1,7 @@
-// An R, C or L line as HSPICE reads it: which word is the model, the value and
-// the numbers after it. The parser cannot tell: a word is a model when a card
-// of that name is visible from the line, also `k-1`, which reads as an
-// expression too. Measured on HSPICE (golden/NOTES.md, "Elements: R, C and L"):
+// An R, C or L line as HSPICE reads it: which word is the model, the value and the
+// numbers after it. The parser cannot tell: a word is a model when a card of that
+// name is visible from the line, also `k-1`, which reads as an expression too.
+// Measured on HSPICE (docs/HSPICE.md, "Elements: R, C and L"):
 //
 //     R1 a b rmod 2k          with a card `rmod`: the model, then the value
 //     R1 a b rmod r=3k        with a card `rmod`: the model, and the value
@@ -13,13 +13,13 @@
 //     R1 a b 1k 0.1 0.2 3 2   TC1, TC2, the scale and M (`rcl_places`)
 //     L1 a b 1n lmod          an inductor has its model after its value too
 //     R1 a b rval rmod        a value, then a card: HSPICE rejects the line
-//                             (golden `res_value_model`, `res_name_model`)
+//                             (decks `res_value_model`, `res_name_model`)
 //     C1 a b cval cmod        a value, then a card: HSPICE does not read the
 //                             value and uses 0 (`cap_value_model`, `cap_name_model`)
 //
-// A word that is no card and no parameter either (`R1 a b rppoly w=1u`, in a
-// deck without its PDK) is read as a model whose card is missing. HSPICE rejects
-// such a line (golden `unquoted_space`), so this changes no line that it runs.
+// A word that is no card and no parameter either (`R1 a b rppoly w=1u`, in a deck
+// without its PDK) is read as a model whose card is missing. HSPICE rejects such a
+// line (deck `unquoted_space`), so this changes no line that it runs.
 #pragma once
 
 #include <cstddef>

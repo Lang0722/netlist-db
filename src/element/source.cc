@@ -127,7 +127,7 @@ bool is_repeat(bool after_pwl, string_view word) {
 }
 
 // The repeat of a PWL, from after its `R`, the word `key`: `R 1n` is `R=1n`,
-// and `R` alone is `R=0` (decks `pwl_repeat_*` of scripts/hspice_kit/choices)
+// and `R` alone is `R=0` (decks `pwl_repeat_*`)
 KeyValue read_repeat(Cursor& c, Span key) {
     Cursor at = c;
     Value value;

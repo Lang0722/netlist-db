@@ -25,8 +25,7 @@ std::string closing_command(std::string_view command);
 bool find_block_end(const Cursor& c, std::string_view command, Cursor& next);
 
 // Whether HSPICE ignores each line of the block from `c` to `next`, as `find_block_end` takes
-// and gives them: comments, and lines with one word (decks `control_*` of
-// scripts/hspice_kit/choices)
+// and gives them: comments, and lines with one word (decks `control_*`)
 bool has_lone_words_only(const Cursor& c, const Cursor& next);
 
 } // namespace spice

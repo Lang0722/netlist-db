@@ -1,7 +1,7 @@
 // What the output lines and the measures of a deck read. The rules are those that HSPICE
-// P-2019.06 has: the names in the comments are decks of scripts/hspice_kit/outputs. A function
-// is not checked: HSPICE has some hundred of them, by the type of the element and the level of
-// its model (`out_mos_gm`).
+// P-2019.06 has: the names in the comments are decks of tests/hspice/outputs.txt. A function is
+// not checked: HSPICE has some hundred of them, by the type of the element and the level of its
+// model (`out_mos_gm`).
 #include "elab/output_plans.h"
 
 #include <algorithm>

@@ -158,7 +158,7 @@ const Value* start_of(const Sweep& sweep) {
 // HSPICE takes a name that a sweep or a `.data` block has, and no `.param`, for
 // a parameter with the first value that they give it. Of several the last one
 // counts, but a sweep before a block, also a block that no line uses (decks
-// `point_first_*` of scripts/hspice_kit/analyses).
+// `point_first_*`).
 void define_swept(ParamScope& scope, const Level& level,
                   const std::vector<const Level*>& active) {
     auto define = [&](const SourceFile& file, Span name, ValueRef value, Span text) {

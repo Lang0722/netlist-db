@@ -63,10 +63,9 @@ Parasitics included_parasitics(const dspf::IncludedDspf& dspf, std::uint32_t blo
     return block_parasitics(dspf.file().file->path, dspf.block(block).net);
 }
 
-// A block that HSPICE does not expand gets none of its R and C, only its
-// total capacitance as one capacitor (kit `dspf_hier`:
-// `hier_missing_instance`, `hier_missing_device`, `flat_missing_device`,
-// `hier_lumpcap_ac`).
+// A block that HSPICE does not expand gets none of its R and C, only its total
+// capacitance as one capacitor (decks `hier_missing_instance`,
+// `hier_missing_device`, `flat_missing_device`, `hier_lumpcap_ac`).
 Parasitics back_annotated_parasitics(const dspf::BackAnnotated& file, std::uint32_t block) {
     const dspf::DspfNet& net = file.blocks[block];
     Parasitics p = block_parasitics(file.option.file, net);

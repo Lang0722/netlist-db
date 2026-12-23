@@ -66,10 +66,10 @@ void Elaborator::place_nodes(Frame& frame) {
     cell.all_nodes = add_counts(inside, own);
 }
 
-// HSPICE has one node for each full name: a line that names `Xb.vreg` is on
-// the node `vreg` of the instance `Xb` (golden `node_dotted_collision`), and
-// `Xb.p` with a port `p` is the node that the port joins (`port_from_outside`).
-// The nodes of the cell that have such a name become its `inner_nodes`, or that
+// HSPICE has one node for each full name: a line that names `Xb.vreg` is on the
+// node `vreg` of the instance `Xb` (deck `node_dotted_collision`), and `Xb.p`
+// with a port `p` is the node that the port joins (`port_from_outside`). The
+// nodes of the cell that have such a name become its `inner_nodes`, or that
 // other node of the cell.
 void Elaborator::take_inner_nodes(Frame& frame) {
     Cell& cell = frame.cell;

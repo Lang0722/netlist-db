@@ -1,5 +1,5 @@
 // What the analysis lines of a deck run. The rules are those that HSPICE P-2019.06 has: the
-// names in the comments are decks of scripts/hspice_kit/analyses.
+// names in the comments are decks of tests/hspice/ (analyses.txt, sweeps.txt).
 #include "elab/analysis_plans.h"
 
 #include <algorithm>

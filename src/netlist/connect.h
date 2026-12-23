@@ -1,6 +1,6 @@
-// The nodes that the `.connect` statements of one level join, and the
-// problems of the statements. Rules measured on HSPICE: golden/NOTES.md,
-// "Nodes and nets" (decks of scripts/hspice_kit/connect).
+// The nodes that the `.connect` statements of one level join, and the problems
+// of the statements. Rules measured on HSPICE: docs/HSPICE.md, "Nodes and nets"
+// (decks `connect*`).
 //   - The statements are applied in order, and the nodes they join are one
 //     net. A net keeps the first node of its first statement: two new nodes
 //     make a net named by the first (`connect_basic`), a new node joins the

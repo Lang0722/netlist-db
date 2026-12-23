@@ -28,8 +28,8 @@ bool scan_number(std::string_view s, ScannedNumber& out);
 // `word`, which has no quotes, is a number: it starts with one, and what comes
 // after it has no operator `*`, `/`, `+` or `-`. HSPICE ignores that text:
 // `2^3` is 2, `1.2.3` is 1.2 and `2k#1` is 2000, but `2**3` and `2^3*2` are
-// expressions (`r_caret`, `param_points`, `r_digits_hash`, `param_caret_times`
-// of scripts/hspice_kit/choices).
+// expressions (`r_caret`, `param_points`, `r_digits_hash`,
+// `param_caret_times`).
 bool word_is_number(std::string_view word, double& value);
 
 // `text` is one exact number and nothing else

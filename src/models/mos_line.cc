@@ -140,11 +140,10 @@ std::size_t MosLine::keys_before(std::size_t position) const {
     return std::min(keys, m_.params.size());
 }
 
-// HSPICE assigns the plain numbers of a line first, then its expressions,
-// each in line order, and the last one stays: `1u 2u w=5u` has W=5u, and
-// `1u k w=5u` has W=k (decks `kx_*`, `ky_*`, `ma_*`, `mb_*`, `mc_*` of
-// scripts/hspice_kit/rounds). So the value is the last expression of the
-// line, else its last number.
+// HSPICE assigns the plain numbers of a line first, then its expressions, each
+// in line order, and the last one stays: `1u 2u w=5u` has W=5u, and `1u k w=5u`
+// has W=k (decks `kx_*`, `ky_*`, `ma_*`, `mb_*`, `mc_*`). So the value is the
+// last expression of the line, else its last number.
 bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
     bool found = false;
     auto take = [&](const ValueRef& value) {

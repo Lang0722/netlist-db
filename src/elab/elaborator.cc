@@ -21,7 +21,7 @@ namespace {
 
 using std::string_view;
 
-// Whether HSPICE reads voltages and currents in the value (golden
+// Whether HSPICE reads voltages and currents in the value (deck
 // `rcl_output_var`)
 bool takes_expression(RecordKind kind, const ElementValue& value) {
     switch (kind) {
@@ -59,7 +59,7 @@ ElabProblem problem_at(ElabProblem::Kind kind, bool is_error, const SourceFile* 
 }
 
 // Whether HSPICE rejects a parameter that no line reads. It runs `1/0` and `time` (decks
-// `pass_div_zero_unread`, `eff_body_time` of scripts/hspice_kit/choices).
+// `pass_div_zero_unread`, `eff_body_time`).
 bool is_rejected(const EvalResult& value) {
     if (value.ok) return false;
     switch (value.error.kind) {
@@ -292,7 +292,7 @@ bool Elaborator::one_more_line(const ElementLine& line) {
     return true;
 }
 
-// HSPICE rejects a multiplier of zero or less, where an instance reads it (golden `elem_m_zero`,
+// HSPICE rejects a multiplier of zero or less, where an instance reads it (decks `elem_m_zero`,
 // `m_expr_zero`, `elem_m_zero_unused`).
 void Elaborator::check_multipliers(const Cell& cell) {
     const auto check = [&](const auto& list) {
@@ -445,8 +445,7 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     return no_card(line, name);
 }
 
-// `1`, or `(1)`: the only forms of the `level` of a card (decks `mdl_level_*` of
-// scripts/hspice_kit/choices)
+// `1`, or `(1)`: the only forms of the `level` of a card (decks `mdl_level_*`)
 static bool is_plain_number(const Item<Model>& card, const Value& value) {
     return value.is_number() || (!value.quoted() && starts_with(card.text(value.text()), '('));
 }
