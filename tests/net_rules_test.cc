@@ -154,7 +154,7 @@ TEST(NetRules, CaveatsSayWhereANameIsNotTheNetOfEveryLevel) {
     const NetInfo gnd = port.net_info("x1", "0", NetView::Logical, all_page()).answer;
     EXPECT_TRUE(gnd.is_port);
     EXPECT_FALSE(gnd.is_ground);
-    EXPECT_TRUE(any_holds(gnd.caveats, "not ground (decks `nr_port_gnd`"));
+    EXPECT_TRUE(any_holds(gnd.caveats, "the `X` line connects to the port, not ground"));
     const Net top = load(deck_path("nr_top_local_global"));
     const NetInfo local = top.net_info("", "g1", NetView::Logical, all_page()).answer;
     EXPECT_EQ(local.net, "n");

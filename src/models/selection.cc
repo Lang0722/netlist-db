@@ -9,10 +9,10 @@ namespace spice {
 std::string SelectError::message() const {
     switch (kind) {
     case Kind::NoModel:
-        if (name.find('.') != std::string::npos) {
+        if (name.find('.') != std::string::npos) { // `q_bin_direct_in`
             return "`" + name +
                    "` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of "
-                   "that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)";
+                   "that name";
         }
         return "no NMOS or PMOS card `" + name + "`, nor bins `" + name +
                ".N`, on the instance path of the MOSFET";

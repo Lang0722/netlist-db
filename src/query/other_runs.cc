@@ -14,8 +14,8 @@ namespace {
 using std::string;
 using std::string_view;
 
-const char* const kAccumulate =
-    " (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)";
+// (`alter`)
+const char* const kAccumulate = " (the changes of the `.alter` blocks accumulate over the runs)";
 
 string alter_at(const Session& session, std::size_t run, const SourceFile* file,
                 std::uint32_t line) {

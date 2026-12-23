@@ -154,21 +154,19 @@ void Gather::netlist() {
         const char* then = skipped_text(nd);
         if (then != nullptr) message += string(". ") + then;
         if (d.kind == DiagnosticKind::DuplicateSubckt || d.kind == DiagnosticKind::DuplicateModel) {
-            message += ". HSPICE rejects this deck (golden ";
-            message += d.kind == DiagnosticKind::DuplicateModel ? "`inc_twice_params`"
-                                                                : "`dup_subckt`, `hier_dup_nested`";
-            message += "). Queries use the last definition";
+            message += ". HSPICE rejects this deck. Queries use the last definition";
         }
         if (d.kind == DiagnosticKind::ParamNoValue) message += ". Only this item was skipped";
         if (d.kind == DiagnosticKind::Unknown) {
-            // HSPICE P-2019.06: `unknown command ".step" is ignored` (golden `step_param`)
+            // HSPICE P-2019.06: `unknown command ".step" is ignored` (`step_param`), and
+            // nothing for `.endl` (`ol_endl_alone`)
             const string_view name = text_of(nd.file->text, d.at);
             if (equals_ignore_case(name, "endl")) {
                 message = "`.endl` with no `.lib` section open: HSPICE P-2019.06 ignores it "
-                          "and says nothing (probe `ol_endl_alone`). It was ignored";
+                          "and says nothing. It was ignored";
             } else {
                 message = "unknown command `." + string(name) +
-                          "`: HSPICE P-2019.06 ignores it with a warning (golden `step_param`)" +
+                          "`: HSPICE P-2019.06 ignores it with a warning" +
                           (equals_ignore_case(name, "step") ? " and sweeps nothing" : "") +
                           ". It was ignored";
             }
@@ -355,13 +353,12 @@ void Gather::connects() {
     for_each_cell(check);
 }
 
-// `def`: the definition that holds the statement (null: the top level)
+// `def`: the definition that holds the statement (null: the top level). Decks: `connect_*`.
 void Gather::connect_problem(const ConnectProblem& p, const Item<Connect>& item,
                              const SubcktDef* def) {
     const string written =
         ticked(".connect " + string(item.text(item->node1)) + " " + string(item.text(item->node2)));
     const string place = def_place(def);
-    const string kit = " of `scripts/hspice_kit/connect`";
     const string line = ". Line: `" + line_at(item.file->text, item->node1.start) + "`";
     const auto row = [&](DiagLevel level, const char* code, string message) {
         add(level, code, std::move(message), item.file, item->node1.line);
@@ -370,41 +367,38 @@ void Gather::connect_problem(const ConnectProblem& p, const Item<Connect>& item,
     case ConnectProblem::Kind::SameNode:
         row(DiagLevel::Warning, "connect_same_node",
             "`.connect` of a node to itself " + place +
-                ": it joins nothing, and answers ignore it, as HSPICE does (decks "
-                "`connect_same_node`, `connect_case`" + kit + ")" + line);
+                ": it joins nothing, and answers ignore it, as HSPICE does" + line);
         break;
     case ConnectProblem::Kind::TwoPorts:
         row(DiagLevel::Error, "connect_ports",
             written + " joins two ports of subckt " + ticked(def_name(def)) +
                 ", which makes the definition repeat a port: HSPICE rejects the deck "
-                "(\"subcircuit definition has duplicate node\", deck `connect_two_ports`" + kit +
-                "). Answers still join the two ports into one net");
+                "(\"subcircuit definition has duplicate node\"). Answers still join the two "
+                "ports into one net");
         break;
     case ConnectProblem::Kind::Hierarchical:
         row(DiagLevel::Warning, "connect_hier_name",
             "`.connect` names " + ticked(p.node) + ", a name with a `.` " + place +
                 ": the HSPICE manual allows only nodes of one level (the main circuit or one "
                 "subckt), and HSPICE joins nothing for " + written + " " + place +
-                ", with no message (deck `connect_hier_name`" + kit + ")" + line);
+                ", with no message" + line);
         break;
     case ConnectProblem::Kind::Unused:
         row(DiagLevel::Warning, "connect_unused",
             written + " " + place + " names " + ticked(p.node) +
                 ", which no element line and no port of this level uses: HSPICE ignores the "
                 "statement (\"Node " + string(p.node) +
-                " defined in .connect is invalid, the .connect ignored\", decks "
-                "`connect_unused_node`, `connect2_unused_first`, `connect_global`" + kit +
-                "). Answers join nothing");
+                " defined in .connect is invalid, the .connect ignored\"). Answers join "
+                "nothing");
         break;
     case ConnectProblem::Kind::GroundReplaced:
         row(DiagLevel::Error, "connect_ground",
             written + " " + place + " joins ground to a net that keeps the name " +
                 ticked(p.node) +
                 ": HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and "
-                "rejects the deck (\"No connections on ground node\", decks "
-                "`connect_ground_second`, `connect3_ground_joins_group`" + kit +
-                "). Ground is kept only as the first node of the first statement of its net. "
-                "Answers read the net as ground");
+                "rejects the deck (\"No connections on ground node\"). Ground is kept only as "
+                "the first node of the first statement of its net. Answers read the net as "
+                "ground");
         break;
     }
 }

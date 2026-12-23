@@ -148,8 +148,7 @@ void Items::rcl(Readers& readers) {
             caveat += session.netlist().has_encrypted
                           ? " (an encrypted block, which is not read, can define it: diagnostic "
                             "`encrypted_block`)"
-                          : " (HSPICE reads a parameter and rejects the deck: golden "
-                            "`unquoted_space`)";
+                          : " (HSPICE reads a parameter and rejects the deck)"; // `unquoted_space`
         }
         answer_.caveats.push_back(std::move(caveat));
     }
@@ -197,6 +196,7 @@ void Items::rcl(Readers& readers) {
 }
 
 // What the numbers of an R, C or L line past TC1 and TC2 are, and the first one with no place
+// (`r_four_numbers`, `c_five_numbers`, `l_four_numbers`)
 string Items::more_places() const {
     const std::vector<Value>& words = line_.passive().more_words;
     const std::size_t first = element_.values.rcl.first_number;
@@ -212,12 +212,13 @@ string Items::more_places() const {
     if (numbers > places.count) {
         more += ". HSPICE does not use " + word(places.count) + ", which has no place";
     }
-    if (numbers > 2) more += " (kit `r_four_numbers`, `c_five_numbers`, `l_four_numbers`)";
     return more;
 }
 
 // How the words of an R, C or L line give its value, when a name or a
-// quoted expression is in the place of the value (elab/rcl_line.h)
+// quoted expression is in the place of the value (elab/rcl_line.h). Decks: `rcl_*`,
+// `elem_dup_kw`, `res_model`, `res_tc_positional`, `cl_tc_positional`, `ind_value_model`,
+// `ind_name_model`.
 string Items::word_reading() const {
     const RclReading& reading = element_.values.rcl;
     const Span text = reading.value.text();
@@ -237,10 +238,9 @@ string Items::word_reading() const {
     // After the value and the key: the numbers by place, and the letters probed
     string after;
     if (has_numbers) {
-        after += quoted ? ". The numbers after it are TC1 and TC2, as after a name (golden "
-                          "`rcl_tc_kw_after`; not probed after a quoted expression)"
-                        : ". The numbers after the name are TC1 and TC2 (golden "
-                          "`rcl_tc_kw_after`)";
+        after += quoted ? ". The numbers after it are TC1 and TC2, as after a name (not probed "
+                          "after a quoted expression)"
+                        : ". The numbers after the name are TC1 and TC2";
     }
     after += more;
     if (line_.kind() != RecordKind::Resistor && !quoted) {
@@ -251,40 +251,35 @@ string Items::word_reading() const {
         string model;
         if (!reading.model.empty() && reading.model.data() < file.text.data() + text.start) {
             model = ". " + ticked(reading.model) +
-                    " before it is the model, as in `R1 1 0 rmod 2k` (golden `res_model`); a "
-                    "quoted value after a model name, then the `" + letter + "=`, was not probed";
+                    " before it is the model, as in `R1 1 0 rmod 2k`; a quoted value after a "
+                    "model name, then the `" + letter + "=`, was not probed";
         } else if (!reading.model.empty()) {
             model = ". " + ticked(reading.model) +
-                    " after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`); "
-                    "with a quoted value this was not probed";
+                    " after it is the model, as in `L1 1 2 1n lmod`; with a quoted value this "
+                    "was not probed";
         }
         return "the quoted expression `'" + word +
                "'` in the place of the value is the value: HSPICE uses it and not the " + keyed +
-               " after it, on R, C and L lines (golden `rcl_quoted_sticky_local`, "
-               "`rcl_quoted_more`); a number there gives the " +
-               keyed + " value (golden `elem_dup_kw`)" + after + model;
+               " after it, on R, C and L lines; a number there gives the " + keyed + " value" +
+               after + model;
     }
     if (!is_name_word(word)) return string();
     const string first =
         ticked(word) + " names no visible `.model` card, so it is read as the value";
     if (key != nullptr) {
         return first + ": HSPICE uses it and not the " + keyed +
-               " after it (golden `rcl_kw_after_more`: `r6 6 0 rval r=5k` gives 2k; a number "
-               "before `" + letter + "=` gives the `" + letter + "=` value, golden `elem_dup_kw`)" +
-               after;
+               " after it (a number before `" + letter + "=` gives the `" + letter +
+               "=` value)" + after;
     }
     const bool model_after = !reading.model.empty() &&
                              reading.model.data() > file.text.data() + text.start;
     if (model_after) {
         return first + " and " + ticked(reading.model) +
-               " as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a "
-               "parameter name as the value, golden `ind_name_model`)";
+               " as the model, as in `L1 1 2 1n lmod`";
     }
     if (!has_numbers) return string();
     return first + " and " + ticked(written(file, words[reading.first_number].text())) +
-           " as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; "
-           "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)" +
-           more;
+           " as TC1, as in `R1 1 0 1k 0.004`" + more;
 }
 
 string Items::value_after_error() const {
@@ -321,7 +316,7 @@ void Items::source() {
         const ChainStep own = step(function, written.function_text);
         const string why =
             "a " + function + " waveform has no single value: " +
-            (has_dc ? "`.op` uses the DC value of the line (golden `src_forms`)"
+            (has_dc ? "`.op` uses the DC value of the line" // `src_forms`
                     : "with no DC value on the line, `dc` is its value at t=0");
         answer_.params.push_back(Values::failed(function, why, &own));
     }
@@ -357,8 +352,7 @@ string shadowed(const Resolved& used, string_view name, const string& instance) 
                                   used.unresolved + ")";
     return "HSPICE does not use this override: under parhier=global " + what + " `" +
            winner.name + "=" + winner.text + "` at " + at + " wins over it, so " + uses +
-           " (golden `parhier_global`, `nested_global`; resolve_param on " + ticked(instance) +
-           " gives the chain)";
+           " (resolve_param on " + ticked(instance) + " gives the chain)";
 }
 
 // An override is evaluated in the new instance (the overridden name itself
@@ -437,10 +431,10 @@ void Items::line_scale() {
     if (scale->value == 1.0) return;
     const double as_written = value->value;
     value->value = as_written * scale->value;
+    // `src_delay_scale`, `elem_scale_cl`
     value->caveats.push_back("the line's `scale=" + plain_text(scale->value) +
                              "` multiplies the value as written (" + short_number(as_written) +
-                             "): HSPICE's effective value is " + short_number(value->value) +
-                             " (golden `src_delay_scale`, `elem_scale_cl`)");
+                             "): HSPICE's effective value is " + short_number(value->value));
     const std::vector<ChainStep> of_scale = scale->chain;
     value->chain.insert(value->chain.end(), of_scale.begin(), of_scale.end());
 }
@@ -471,7 +465,7 @@ void Items::tc_caveats() {
     const double tnom = session.top().tnom;
     const std::optional<double> warmer = coefficient(dtemp);
     const bool at_tnom = warmer && temperature.ok && temperature.value + *warmer == tnom;
-    if (temperature.ok && !at_tnom) {
+    if (temperature.ok && !at_tnom) { // `res_tc_positional`, `cl_tc_positional`, `tc_tnom_dtemp`
         string shown;
         if (dtemp != nullptr) {
             shown = warmer ? " + DTEMP " + plain_text(*warmer) : " + DTEMP (not resolved)";
@@ -487,9 +481,7 @@ void Items::tc_caveats() {
                           plain_text(temperature.value) + shown + " (TNOM " + plain_text(tnom) +
                           "): HSPICE's `.op` uses " + value_name() +
                           "*(1 + TC1*dT + TC2*dT^2)" + adjusted +
-                          " at that temperature; this value is the one at TNOM (golden "
-                          "`res_tc_positional`, `cl_tc_positional`, `rcl_param_tc`; TNOM from "
-                          "`.option tnom`, `dtemp=` and `scale=`: golden `tc_tnom_dtemp`)");
+                          " at that temperature; this value is the one at TNOM");
         append(caveats, temp_alter_caveats(session));
         append(caveats, option_alter_caveats(session, "tnom"));
     }

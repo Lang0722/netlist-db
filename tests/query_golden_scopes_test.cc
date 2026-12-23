@@ -155,7 +155,7 @@ TEST(GoldenScopes, OverrideScope) {
     net = golden("ovr_self_global");
     for (const Resolved& r : {param_of(net, "x1.r1", "r"), param_of(net, "x1", "w")}) {
         const string why = unresolved(r);
-        EXPECT_TRUE(contains(why, "ovr_self_global")) << why;
+        EXPECT_TRUE(contains(why, "cannot redefine parameter to itself")) << why;
     }
     net = golden("ovr_scope_more_local");
     EXPECT_EQ(value(net, "x2", "m"), 2.0) << "m in the line's scope";

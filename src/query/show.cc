@@ -16,7 +16,7 @@ std::string def_name(const SubcktDef* def) {
 
 std::string duplicate_subckt(const SubcktDef& def) {
     return "HSPICE rejects this deck: subckt " + ticked(qualified_name(def)) +
-           " is defined more than once (golden `dup_subckt`). Queries use the last definition";
+           " is defined more than once. Queries use the last definition";
 }
 
 std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {

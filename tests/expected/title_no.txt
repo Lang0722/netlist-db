@@ -57,7 +57,7 @@ file "golden/cases/brace_fn_unquoted/deck.sp"
   elem V 4:98:"V1" nodes=(4:101:"1" 4:103:"0") dc=- ac=- phase=- func=4:105:"PWL"{4:109:"0 {a} 1n 1"} params=[]
   elem R 5:121:"r1" nodes=(5:124:"1" 5:126:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:132:"op" raw=6:134:"" values=<> sweeps=<>
-  diag braces error pos=4:98 at=4:111+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:98 at=4:111+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_meas/deck.sp
 file "golden/cases/brace_meas/deck.sp"
   after-end line=7 start=107 lines=0
@@ -65,7 +65,7 @@ file "golden/cases/brace_meas/deck.sp"
   elem V 3:51:"v1" nodes=(3:54:"a" 3:56:"0") dc=3:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:60:"r1" nodes=(4:63:"a" 4:65:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:71:"tran" raw=5:76:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
-  diag braces error pos=6:82 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=6:82 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_print/deck.sp
 file "golden/cases/brace_print/deck.sp"
   after-end line=7 start=98 lines=0
@@ -74,7 +74,7 @@ file "golden/cases/brace_print/deck.sp"
   elem R 4:62:"r1" nodes=(4:65:"a" 4:67:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:73:"tran" raw=5:78:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 6:85:"print" raw=6:91:"v({a})" analysis=- variables=<>
-  diag braces_output warning pos=6:84 at=6:91+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck (golden `brace_print`, `brace_probe`)"
+  diag braces_output warning pos=6:84 at=6:91+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck"
 === golden/cases/brace_probe/deck.sp
 file "golden/cases/brace_probe/deck.sp"
   after-end line=7 start=98 lines=0
@@ -83,7 +83,7 @@ file "golden/cases/brace_probe/deck.sp"
   elem R 4:62:"r1" nodes=(4:65:"a" 4:67:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:73:"tran" raw=5:78:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 6:85:"probe" raw=6:91:"v({a})" analysis=- variables=<>
-  diag braces_output warning pos=6:84 at=6:91+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck (golden `brace_print`, `brace_probe`)"
+  diag braces_output warning pos=6:84 at=6:91+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck"
 === golden/cases/brace_probe_quoted/deck.sp
 file "golden/cases/brace_probe_quoted/deck.sp"
   after-end line=7 start=121 lines=0
@@ -92,7 +92,7 @@ file "golden/cases/brace_probe_quoted/deck.sp"
   elem R 4:83:"r1" nodes=(4:86:"a" 4:88:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:94:"tran" raw=5:99:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   output 6:106:"probe" raw=6:112:"v('{a}')" analysis=- variables=<>
-  diag braces_output warning pos=6:105 at=6:112+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck (golden `brace_print`, `brace_probe`)"
+  diag braces_output warning pos=6:105 at=6:112+0 "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output (a syntax error, or a node such as `[a]` that it does not find), with a warning, and runs the deck"
 === golden/cases/brace_quoted_elem/deck.sp
 file "golden/cases/brace_quoted_elem/deck.sp"
   after-end line=6 start=99 lines=0
@@ -100,7 +100,7 @@ file "golden/cases/brace_quoted_elem/deck.sp"
   elem V 3:73:"v1" nodes=(3:76:"1" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"R1" nodes=(4:85:"1" 4:87:"0") words=<'4:90:"{a}"'> key=- params=[]
   analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
-  diag braces error pos=4:82 at=4:89+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:82 at=4:89+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_quoted_fn/deck.sp
 file "golden/cases/brace_quoted_fn/deck.sp"
   after-end line=7 start=134 lines=0
@@ -109,7 +109,7 @@ file "golden/cases/brace_quoted_fn/deck.sp"
   elem V 4:95:"V1" nodes=(4:98:"1" 4:100:"0") dc=- ac=- phase=- func=4:102:"PWL"{4:106:"0 '{a}' 1n 1"} params=[]
   elem R 5:120:"r1" nodes=(5:123:"1" 5:125:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:131:"op" raw=6:133:"" values=<> sweeps=<>
-  diag braces error pos=4:95 at=4:108+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:95 at=4:108+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_quoted_param/deck.sp
 file "golden/cases/brace_quoted_param/deck.sp"
   after-end line=6 start=103 lines=0
@@ -118,7 +118,7 @@ file "golden/cases/brace_quoted_param/deck.sp"
   elem V 3:81:"v1" nodes=(3:84:"1" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:90:"R1" nodes=(4:93:"1" 4:95:"0") words=<'4:97:"p"'> key=- params=[]
   analysis 5:100:"op" raw=5:102:"" values=<> sweeps=<>
-  diag braces error pos=2:60 at=2:73+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=2:60 at=2:73+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_quoted_temp/deck.sp
 file "golden/cases/brace_quoted_temp/deck.sp"
   after-end line=7 start=105 lines=0
@@ -127,7 +127,7 @@ file "golden/cases/brace_quoted_temp/deck.sp"
   elem V 4:82:"v1" nodes=(4:85:"1" 4:87:"0") dc=4:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:91:"R1" nodes=(5:94:"1" 5:96:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:102:"op" raw=6:104:"" values=<> sweeps=<>
-  diag braces error pos=3:70 at=3:76+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:70 at=3:76+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/brace_temp/deck.sp
 file "golden/cases/brace_temp/deck.sp"
   after-end line=7 start=97 lines=0
@@ -136,7 +136,7 @@ file "golden/cases/brace_temp/deck.sp"
   elem V 4:74:"v1" nodes=(4:77:"1" 4:79:"0") dc=4:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:83:"R1" nodes=(5:86:"1" 5:88:"0") words=<#408f400000000000> key=- params=[]
   analysis 6:94:"op" raw=6:96:"" values=<> sweeps=<>
-  diag braces error pos=3:64 at=3:70+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:64 at=3:70+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/builtin_body_global/deck.sp
 file "golden/cases/builtin_body_global/deck.sp"
   after-end line=45 start=1082 lines=0
@@ -355,7 +355,7 @@ file "golden/cases/dollar_elem_line/deck.sp"
   elem R 4:84:"r1" nodes=(4:87:"1" 4:89:"0") words=<'4:92:"rval*3 $ c"'> key=- params=[]
   elem R 5:104:"r2" nodes=(5:107:"1" 5:109:"0") words=<#40a7700000000000> key=- params=[]
   analysis 6:115:"op" raw=6:117:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=4:84 at=4:91+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=4:84 at=4:91+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === golden/cases/dollar_func_body/deck.sp
 file "golden/cases/dollar_func_body/deck.sp"
   after-end line=7 start=130 lines=0
@@ -364,7 +364,7 @@ file "golden/cases/dollar_func_body/deck.sp"
   elem R 4:99:"r1" nodes=(4:102:"1" 4:104:"0") words=<'4:107:"f(1)*1k"'> key=- params=[]
   elem R 5:116:"r2" nodes=(5:119:"1" 5:121:"0") words=<#40a7700000000000> key=- params=[]
   analysis 6:127:"op" raw=6:129:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=2:68 at=2:80+9 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=2:68 at=2:80+9 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === golden/cases/dollar_override/deck.sp
 file "golden/cases/dollar_override/deck.sp"
   after-end line=10 start=154 lines=0
@@ -376,7 +376,7 @@ file "golden/cases/dollar_override/deck.sp"
   elem X 7:115:"x1" nodes=(7:118:"1" 7:120:"0") subckt=7:122:"cell" params=[7:127:"w"='7:130:"rval $ c"']
   elem R 8:140:"r2" nodes=(8:143:"1" 8:145:"0") words=<#40a7700000000000> key=- params=[]
   analysis 9:151:"op" raw=9:153:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=7:115 at=7:129+10 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=7:115 at=7:129+10 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === golden/cases/dollar_quote_comment/deck.sp
 file "golden/cases/dollar_quote_comment/deck.sp"
   after-end line=33 start=690 lines=0
@@ -1377,7 +1377,7 @@ file "golden/cases/func_zero_args/deck.sp"
   elem V 3:82:"v1" nodes=(3:85:"1" 3:87:"0") dc=3:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:91:"r1" nodes=(4:94:"1" 4:96:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:102:"op" raw=5:104:"" values=<> sweeps=<>
-  diag func_no_args error pos=2:66 at=2:73+2 "the `.param` function `f0` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` and rejects the deck (golden `func_zero_args`). Write a `.param` with no `()`"
+  diag func_no_args error pos=2:66 at=2:73+2 "the `.param` function `f0` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` and rejects the deck. Write a `.param` with no `()`"
 === golden/cases/funcs/deck.sp
 file "golden/cases/funcs/deck.sp"
   after-end line=24 start=509 lines=0
@@ -3194,8 +3194,8 @@ file "golden/cases/param_braces/deck.sp"
   elem V 3:83:"v1" nodes=(3:86:"1" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:92:"R1" nodes=(4:95:"1" 4:97:"0") words=<'4:99:"{c}"'> key=- params=[]
   analysis 5:104:"op" raw=5:106:"" values=<> sweeps=<>
-  diag braces error pos=2:64 at=2:77+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
-  diag braces error pos=4:92 at=4:99+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=2:64 at=2:77+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:92 at=4:99+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/param_braces_param/deck.sp
 file "golden/cases/param_braces_param/deck.sp"
   after-end line=6 start=92 lines=0
@@ -3204,7 +3204,7 @@ file "golden/cases/param_braces_param/deck.sp"
   elem V 3:70:"v1" nodes=(3:73:"1" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:79:"R1" nodes=(4:82:"1" 4:84:"0") words=<'4:86:"c"'> key=- params=[]
   analysis 5:89:"op" raw=5:91:"" values=<> sweeps=<>
-  diag braces error pos=2:51 at=2:64+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=2:51 at=2:64+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === golden/cases/param_output_var/deck.sp
 file "golden/cases/param_output_var/deck.sp"
   after-end line=6 start=128 lines=0
@@ -3304,7 +3304,7 @@ file "golden/cases/paren_cmtline_call/deck.sp"
   elem V 5:149:"v1" nodes=(5:152:"1" 5:154:"0") dc=5:156:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 6:158:"rp" nodes=(6:161:"1" 6:163:"0") words=<'6:165:"p"'> key=- params=[]
   analysis 7:168:"op" raw=7:170:"" values=<> sweeps=<>
-  diag paren_comment_line error pos=2:109 at=2:118+30 "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 reads it as a part of the expression, and it rejects the deck (golden `paren_cmtline_call`). The value has no number"
+  diag paren_comment_line error pos=2:109 at=2:118+30 "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 reads it as a part of the expression, and it rejects the deck. The value has no number"
 === golden/cases/paren_cmtline_pwl/deck.sp
 file "golden/cases/paren_cmtline_pwl/deck.sp"
   after-end line=8 start=139 lines=0
@@ -3584,7 +3584,7 @@ file "golden/cases/quoted_blank_line/deck.sp"
   elem R 4:104:"r7" nodes=(4:107:"1" 4:109:"0") words=<'4:112:"a\n\n+ *5"'> key=- params=[]
   elem R 7:121:"rc" nodes=(7:124:"1" 7:126:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:132:"op" raw=8:134:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=4:104 at=4:111+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=4:104 at=4:111+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_blank_param/deck.sp
 file "golden/cases/quoted_blank_param/deck.sp"
   after-end line=10 start=152 lines=0
@@ -3594,7 +3594,7 @@ file "golden/cases/quoted_blank_param/deck.sp"
   elem R 7:129:"r1" nodes=(7:132:"1" 7:134:"0") words=<'7:136:"q"'> key=- params=[]
   elem R 8:138:"rc" nodes=(8:141:"1" 8:143:"0") words=<#408f400000000000> key=- params=[]
   analysis 9:149:"op" raw=9:151:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=3:101 at=3:110+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=3:101 at=3:110+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_cmtline/deck.sp
 file "golden/cases/quoted_cmtline/deck.sp"
   after-end line=9 start=150 lines=0
@@ -3603,7 +3603,7 @@ file "golden/cases/quoted_cmtline/deck.sp"
   elem R 4:103:"r7" nodes=(4:106:"1" 4:108:"0") words=<'4:111:"a\n* a comment line\n+ *5"'> key=- params=[]
   elem R 7:136:"rc" nodes=(7:139:"1" 7:141:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:147:"op" raw=8:149:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=4:103 at=4:110+25 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=4:103 at=4:110+25 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_dollarline_elem/deck.sp
 file "golden/cases/quoted_dollarline_elem/deck.sp"
   after-end line=9 start=167 lines=0
@@ -3612,7 +3612,7 @@ file "golden/cases/quoted_dollarline_elem/deck.sp"
   elem R 4:113:"r1" nodes=(4:116:"1" 4:118:"0") words=<'4:121:"a\n$ a dollar comment line\n+ *5"'> key=- params=[]
   elem R 7:153:"rc" nodes=(7:156:"1" 7:158:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:164:"op" raw=8:166:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=4:113 at=4:120+32 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=4:113 at=4:120+32 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_dollarline_param/deck.sp
 file "golden/cases/quoted_dollarline_param/deck.sp"
   after-end line=10 start=184 lines=0
@@ -3622,7 +3622,7 @@ file "golden/cases/quoted_dollarline_param/deck.sp"
   elem R 7:161:"r1" nodes=(7:164:"1" 7:166:"0") words=<'7:168:"q"'> key=- params=[]
   elem R 8:170:"rc" nodes=(8:173:"1" 8:175:"0") words=<#408f400000000000> key=- params=[]
   analysis 9:181:"op" raw=9:183:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=3:110 at=3:119+32 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=3:110 at=3:119+32 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_plus_empty_elem/deck.sp
 file "golden/cases/quoted_plus_empty_elem/deck.sp"
   after-end line=9 start=150 lines=0
@@ -3683,7 +3683,7 @@ file "golden/cases/quoted_spaces_elem/deck.sp"
   elem R 4:126:"r1" nodes=(4:129:"1" 4:131:"0") words=<'4:134:"a\n   \t\n+ *5"'> key=- params=[]
   elem R 7:147:"rc" nodes=(7:150:"1" 7:152:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:158:"op" raw=8:160:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=4:126 at=4:133+13 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=4:126 at=4:133+13 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/quoted_spaces_param/deck.sp
 file "golden/cases/quoted_spaces_param/deck.sp"
   after-end line=10 start=178 lines=0
@@ -3693,7 +3693,7 @@ file "golden/cases/quoted_spaces_param/deck.sp"
   elem R 7:155:"r1" nodes=(7:158:"1" 7:160:"0") words=<'7:162:"q"'> key=- params=[]
   elem R 8:164:"rc" nodes=(8:167:"1" 8:169:"0") words=<#408f400000000000> key=- params=[]
   analysis 9:175:"op" raw=9:177:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=3:123 at=3:132+13 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=3:123 at=3:132+13 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === golden/cases/rcl_kw_after_more/deck.sp
 file "golden/cases/rcl_kw_after_more/deck.sp"
   after-end line=14 start=274 lines=0
@@ -3756,7 +3756,7 @@ file "golden/cases/rcl_quoted_dollar/deck.sp"
   elem R 4:106:"r1" nodes=(4:109:"1" 4:111:"0") words=<'4:114:"rval $ c\n+ *2"'> key=- params=[]
   elem R 6:129:"r2" nodes=(6:132:"1" 6:134:"0") words=<#40a7700000000000> key=- params=[]
   analysis 7:140:"op" raw=7:142:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=4:106 at=4:113+15 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=4:106 at=4:113+15 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === golden/cases/rcl_quoted_dollar_line/deck.sp
 file "golden/cases/rcl_quoted_dollar_line/deck.sp"
   after-end line=9 start=184 lines=0
@@ -3767,8 +3767,8 @@ file "golden/cases/rcl_quoted_dollar_line/deck.sp"
   elem R 6:161:"r2" nodes=(6:164:"1" 6:166:"0") words=<'6:168:"q"'> key=- params=[]
   elem R 7:170:"r3" nodes=(7:173:"1" 7:175:"0") words=<#40a7700000000000> key=- params=[]
   analysis 8:181:"op" raw=8:183:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=3:110 at=3:119+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
-  diag quoted_dollar error pos=5:141 at=5:148+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=3:110 at=3:119+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
+  diag quoted_dollar error pos=5:141 at=5:148+12 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === golden/cases/rcl_quoted_more/deck.sp
 file "golden/cases/rcl_quoted_more/deck.sp"
   after-end line=23 start=519 lines=0
@@ -6179,7 +6179,7 @@ file "scripts/hspice_kit/analyses/ic_braces/deck.sp"
   analysis 8:100:"tran" raw=8:105:"1n 2n" values=<#3e112e0be826d695 #3e212e0be826d695> sweeps=<>
   analysis 9:112:"op" raw=9:114:"" values=<> sweeps=<>
   output 10:116:"print" raw=10:122:"tran v(n)" analysis=10:122:"tran" variables=<10:127:"v"(10:129:"n")>
-  diag braces error pos=7:86 at=7:95+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=7:86 at=7:95+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/analyses/ic_branch/deck.sp
 file "scripts/hspice_kit/analyses/ic_branch/deck.sp"
   after-end line=15 start=186 lines=0
@@ -9923,7 +9923,7 @@ file "scripts/hspice_kit/choices/comment_in_override/deck.sp"
   elem V 5:91:"v1" nodes=(5:94:"a" 5:96:"0") dc=5:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 6:100:"x1" nodes=(6:103:"a") subckt=6:105:"s" params=[6:107:"w"='6:110:"2\n* c\n+ *2"']
   analysis 9:123:"op" raw=9:125:"" values=<> sweeps=<>
-  diag quoted_comment_line error pos=6:100 at=6:109+12 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
+  diag quoted_comment_line error pos=6:100 at=6:109+12 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck. The value has no number"
 === scripts/hspice_kit/choices/cond_c/deck.sp
 file "scripts/hspice_kit/choices/cond_c/deck.sp"
   after-end line=7 start=116 lines=0
@@ -10182,7 +10182,7 @@ file "scripts/hspice_kit/choices/dollar_default/deck.sp"
   elem V 5:99:"v1" nodes=(5:102:"a" 5:104:"0") dc=5:106:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 6:108:"x1" nodes=(6:111:"a") subckt=6:113:"s" params=[]
   analysis 7:116:"op" raw=7:118:"" values=<> sweeps=<>
-  diag quoted_dollar error pos=2:57 at=2:71+7 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=2:57 at=2:71+7 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === scripts/hspice_kit/choices/dollar_pwl/deck.sp
 file "scripts/hspice_kit/choices/dollar_pwl/deck.sp"
   after-end line=6 start=107 lines=0
@@ -10190,7 +10190,7 @@ file "scripts/hspice_kit/choices/dollar_pwl/deck.sp"
   elem R 3:68:"r1" nodes=(3:71:"a" 3:73:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:79:"tran" raw=4:84:"1n 3n" values=<#3e112e0be826d695 #3e29c511dc3a41df> sweeps=<>
   output 5:91:"print" raw=5:97:"tran v(a)" analysis=5:97:"tran" variables=<5:102:"v"(5:104:"a")>
-  diag quoted_dollar error pos=2:39 at=2:52+9 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
+  diag quoted_dollar error pos=2:39 at=2:52+9 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck. The value has no number"
 === scripts/hspice_kit/choices/dup_c/deck.sp
 file "scripts/hspice_kit/choices/dup_c/deck.sp"
   after-end line=7 start=78 lines=0
@@ -11058,7 +11058,7 @@ file "scripts/hspice_kit/choices/kept_fft_braces/deck.sp"
   elem R 3:76:"r1" nodes=(3:79:"a" 3:81:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:87:"tran" raw=4:92:"10n 2u" values=<#3e45798ee2308c3a #3ec0c6f7a0b5ed8d> sweeps=<>
   command cmd=5:100:"fft" raw=5:104:"{v(a)}"
-  diag braces error pos=5:99 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=5:99 at=- "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/choices/key_next_line/deck.sp
 file "scripts/hspice_kit/choices/key_next_line/deck.sp"
   after-end line=12 start=160 lines=0
@@ -12434,7 +12434,7 @@ file "scripts/hspice_kit/choices/pulse_braces/deck.sp"
   elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:91:"tran" raw=5:96:"1n 5n" values=<#3e112e0be826d695 #3e35798ee2308c3a> sweeps=<>
   output 6:103:"print" raw=6:109:"tran v(a)" analysis=6:109:"tran" variables=<6:114:"v"(6:116:"a")>
-  diag braces error pos=3:44 at=3:59+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:44 at=3:59+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/choices/pulse_dollar/deck.sp
 file "scripts/hspice_kit/choices/pulse_dollar/deck.sp"
   after-end line=7 start=129 lines=0
@@ -12931,7 +12931,7 @@ file "scripts/hspice_kit/choices/r_number_brace/deck.sp"
   elem V 2:50:"v1" nodes=(2:53:"a" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 3:59:"r1" nodes=(3:62:"a" 3:64:"0") words=<'3:66:"2k{1}"'> key=- params=[]
   analysis 4:73:"op" raw=4:75:"" values=<> sweeps=<>
-  diag braces error pos=3:59 at=3:66+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:59 at=3:66+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/choices/r_number_name/deck.sp
 file "scripts/hspice_kit/choices/r_number_name/deck.sp"
   after-end line=7 start=109 lines=0
@@ -14293,7 +14293,7 @@ file "scripts/hspice_kit/choices/tran_braces/deck.sp"
   elem V 3:51:"v1" nodes=(3:54:"a" 3:56:"0") dc=3:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:60:"r1" nodes=(4:63:"a" 4:65:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:71:"tran" raw=5:76:"{t} 3n" values=<'5:76:"{t}"' #3e29c511dc3a41df> sweeps=<>
-  diag braces error pos=5:70 at=5:76+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=5:70 at=5:76+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/choices/two_cards/deck.sp
 file "scripts/hspice_kit/choices/two_cards/deck.sp"
   after-end line=7 start=145 lines=0
@@ -16283,7 +16283,7 @@ file "scripts/hspice_kit/outputs/out_braces_par/deck.sp"
   elem R 4:66:"r2" nodes=(4:69:"b" 4:71:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:77:"tran" raw=5:82:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   output 6:90:"print" raw=6:96:"tran v(a) par('{v(b)*2}')" analysis=6:96:"tran" variables=<6:101:"v"(6:103:"a") 6:106:"par"'6:111:"{v(b)*2}"'>
-  diag braces error pos=6:89 at=6:110+10 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=6:89 at=6:110+10 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/outputs/out_braces_plot/deck.sp
 file "scripts/hspice_kit/outputs/out_braces_plot/deck.sp"
   after-end line=8 start=137 lines=0
@@ -16292,7 +16292,7 @@ file "scripts/hspice_kit/outputs/out_braces_plot/deck.sp"
   elem R 4:74:"r2" nodes=(4:77:"b" 4:79:"0") words=<#408f400000000000> key=- params=[]
   analysis 5:85:"tran" raw=5:90:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   output 7:121:"print" raw=7:127:"tran v(a)" analysis=7:127:"tran" variables=<7:132:"v"(7:134:"a")>
-  diag braces error pos=6:97 at=6:113+0 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=6:97 at=6:113+0 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck. Write the expression in quotes without braces, `'...'`. The value has no number"
 === scripts/hspice_kit/outputs/out_csv/deck.sp
 file "scripts/hspice_kit/outputs/out_csv/deck.sp"
   after-end line=7 start=134 lines=0
@@ -16669,7 +16669,7 @@ file "scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp"
   elem R 4:101:"rb" nodes=(4:104:"1" 4:106:"0") words=<'4:108:"b"'> key=- params=[]
   elem R 5:119:"rc" nodes=(5:122:"1" 5:124:"0") words=<#40a7700000000000> key=- params=[]
   analysis 6:130:"op" raw=6:132:"" values=<> sweeps=<>
-  diag semicolon_comment error pos=4:101 at=4:110+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and `pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`"
+  diag semicolon_comment error pos=4:101 at=4:110+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;`: it needs a `$`"
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
 file "scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc"
   param 1:7:"b"=#409f400000000000
@@ -16717,7 +16717,7 @@ file "scripts/hspice_kit/path_forms/pf_semicolon/deck.sp"
   elem R 4:111:"rb" nodes=(4:114:"1" 4:116:"0") words=<'4:118:"b"'> key=- params=[]
   elem R 6:154:"rc" nodes=(6:157:"1" 6:159:"0") words=<#40a7700000000000> key=- params=[]
   analysis 7:165:"op" raw=7:167:"" values=<> sweeps=<>
-  diag semicolon_comment error pos=4:111 at=4:120+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and `pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`"
+  diag semicolon_comment error pos=4:111 at=4:120+1 "`;` comments, as ngspice and PSpice have them, were read as comments (the first one is on this line). HSPICE P-2019.06 reads the words after a `;` as more values, and rejects a line that starts with `;`: it needs a `$`"
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 file "scripts/hspice_kit/path_forms/pf_tilde/deck.sp"
   after-end line=7 start=142 lines=0

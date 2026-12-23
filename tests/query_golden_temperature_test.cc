@@ -30,7 +30,7 @@ std::optional<double> adjusted_value(const string& caveat) {
     const string head = "TC1/TC2 are set";
     if (!starts_with(caveat, head)) return std::nullopt;
     const string rest = caveat.substr(head.size());
-    EXPECT_TRUE(contains(rest, "TNOM 50") && contains(rest, "`tc_tnom_dtemp`")) << rest;
+    EXPECT_TRUE(contains(rest, "TNOM 50")) << rest;
     const string mark = "dT^2) = ";
     const std::size_t at = rest.find(mark);
     if (at == string::npos) return std::nullopt;

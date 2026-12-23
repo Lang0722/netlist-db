@@ -137,6 +137,7 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     }
 }
 
+// `res_value_model`, `res_name_model`, `cap_value_model`, `cap_name_model`
 string unread_value(const PathElement& element) {
     const ElementValues& values = element.values;
     if (!values.rcl.model_after_value) return string();
@@ -145,13 +146,10 @@ string unread_value(const PathElement& element) {
     const string first =
         word + " is followed by the model name " + ticked(values.model) + ": HSPICE ";
     if (line.kind() == RecordKind::Resistor) {
-        return first + "reads " + word +
-               " as a third node and rejects the deck (golden `res_value_model`, "
-               "`res_name_model`)";
+        return first + "reads " + word + " as a third node and rejects the deck";
     }
     return first + "does not read " + word +
-           " as the value; it uses a capacitance of 0 and warns (golden `cap_value_model`, "
-           "`cap_name_model`)";
+           " as the value; it uses a capacitance of 0 and warns";
 }
 
 string value_of_card(Readers& readers, const Session& session, const PathElement& element) {

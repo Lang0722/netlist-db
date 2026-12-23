@@ -525,7 +525,8 @@ was measured:
   record of the comparison rounds (`scripts/README.md` maps the folder).
 - A comment that names a golden case or a deck (``golden `ovr_self_local` ``,
   ``deck `c_dup_key` ``) marks a rule that was measured. Keep the rule and
-  the citation when you move the code.
+  the citation when you move the code. A message to the user says what HSPICE
+  does, and names no deck.
 
 Rules that were not measured say so where they are written: the list at
 the end of "The stages after the parse" for the elaboration, and
@@ -540,8 +541,8 @@ the end of "The stages after the parse" for the elaboration, and
   (`Netlist::diagnostics`). The spelling of a name in an answer is that of
   its first appearance in the deck. The same deck gives the same `Deck`,
   with any number of threads.
-- **Cost is behavior.** The parser, the count of MOSFETs by model and the
-  query loader are linear in the input by design. The gate
+- **Cost is behavior.** The parser, the elaboration and the query loader are
+  linear in the input by design. The gate
   `tests/perf/perf_gate.cc` (`build/spice_perf`, not run by `ctest`) gates
   load time, query time and peak memory.
   [NOTES.md](NOTES.md) holds the measurements and what keeps the code

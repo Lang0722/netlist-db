@@ -154,8 +154,7 @@ TEST(Connect, JoinedNodesAreOneNet) {
               std::vector<string>{
                   "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates "
                   "them as one node (HSPICE keeps the first node of the first `.connect` "
-                  "statement of the net, measured: decks of `scripts/hspice_kit/connect`), so "
-                  "the pins of all of them are listed"});
+                  "statement of the net), so the pins of all of them are listed"});
     const NetInfo b = info(net, "", "b");
     EXPECT_EQ(pins(b), pins(a));
     EXPECT_EQ(b.net, "a");
@@ -164,8 +163,7 @@ TEST(Connect, JoinedNodesAreOneNet) {
     EXPECT_EQ(b_caveats[0],
               "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes "
               "as one node, `a` (HSPICE keeps the first node of the first `.connect` statement "
-              "of the net, measured: decks of `scripts/hspice_kit/connect`). This answer is for "
-              "that net");
+              "of the net). This answer is for that net");
     // a net that no statement joins has no such caveat
     const NetInfo c = info(net, "", "c");
     EXPECT_TRUE(connect_caveats(c.caveats).empty()) << joined(c.caveats);
@@ -227,9 +225,7 @@ TEST(Connect, GroundAndGlobalKeepTheirNames) {
         const std::vector<string> c = connect_caveats(n.caveats);
         ASSERT_GE(c.size(), 2u) << joined(c);
         EXPECT_TRUE(starts_with(c[0], "`n` is joined to ground by `.connect`")) << joined(c);
-        EXPECT_TRUE(contains(
-            c[1], "A name of ground makes the joined net ground (deck `connect_ground_first`)"))
-            << joined(c);
+        EXPECT_TRUE(contains(c[1], "A name of ground makes the joined net ground")) << joined(c);
         EXPECT_EQ(contains(c[1], "HSPICE replaces ground"), rejected) << joined(c);
         const std::vector<DiagnosticRow> errors = with_code(net, "connect_ground");
         ASSERT_EQ(errors.size(), rejected ? 1u : 0u) << name;
@@ -238,10 +234,9 @@ TEST(Connect, GroundAndGlobalKeepTheirNames) {
             EXPECT_EQ(errors[0].message,
                       "`.connect n gnd` at the top level joins ground to a net that keeps the "
                       "name `n`: HSPICE replaces ground by that node (\"Node 0 is replaced by "
-                      "node n\") and rejects the deck (\"No connections on ground node\", decks "
-                      "`connect_ground_second`, `connect3_ground_joins_group` of "
-                      "`scripts/hspice_kit/connect`). Ground is kept only as the first node of "
-                      "the first statement of its net. Answers read the net as ground");
+                      "node n\") and rejects the deck (\"No connections on ground node\"). Ground "
+                      "is kept only as the first node of the first statement of its net. Answers "
+                      "read the net as ground");
             EXPECT_TRUE(contains(net.summary().expanded_note,
                                  "HSPICE rejects the deck for other errors, which do not change "
                                  "the counts (diagnostics `connect_ground` 1)"))
@@ -397,9 +392,7 @@ TEST(Connect, NamesThatNothingUses) {
     EXPECT_EQ(unused[0].message,
               "`.connect a zz` at the top level names `zz`, which no element line and no port of "
               "this level uses: HSPICE ignores the statement (\"Node zz defined in .connect is "
-              "invalid, the .connect ignored\", decks `connect_unused_node`, "
-              "`connect2_unused_first`, `connect_global` of `scripts/hspice_kit/connect`). "
-              "Answers join nothing");
+              "invalid, the .connect ignored\"). Answers join nothing");
     EXPECT_EQ(named_nodes(unused), (std::vector<string>{"zz", "yy", "p", "zz"}));
     // nothing joined but `a` and the node of the `X` line
     EXPECT_EQ(pins(info(net, "", "a")), (Pairs{{"r1", "1"}, {"x1", "p"}}));
@@ -519,9 +512,8 @@ TEST(Connect, ThePinsOfAnElementNameTheJoinedNet) {
     EXPECT_EQ(no_dirs(e.caveats.back()),
               "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the "
               "nodes it keeps: 1 on `b` is on `a` (HSPICE keeps the first node of the first "
-              "`.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`). "
-              "`net` is the node as written; `joined_net` is the node that HSPICE keeps, and "
-              "`net_info` gives one net for either name");
+              "`.connect` statement of the net). `net` is the node as written; `joined_net` is "
+              "the node that HSPICE keeps, and `net_info` gives one net for either name");
     const Json written = json(e);
     EXPECT_EQ(string_of(written["pins"][0]["joined_net"]), "a");
     EXPECT_FALSE(written["pins"][1].has("joined_net"));
@@ -543,8 +535,7 @@ TEST(Connect, DspfAndConnectMeet) {
               y_pins.end());
     EXPECT_NE(std::find(y.caveats.begin(), y.caveats.end(),
                         "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads "
-                        "the DSPF nets first and then joins the `.connect` nodes (deck "
-                        "`connect_dspf`)"),
+                        "the DSPF nets first and then joins the `.connect` nodes"),
               y.caveats.end())
         << joined(y.caveats);
     const NetInfo yy = info(net, "xi", "yy");

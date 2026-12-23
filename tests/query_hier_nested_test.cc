@@ -243,6 +243,5 @@ TEST(HierNested, GoldenHierDupNested) {
     EXPECT_EQ(lines_of(dups), std::vector<std::uint32_t>{6});
     const string& m = dups[0].message;
     EXPECT_TRUE(contains(m, "HSPICE rejects this deck")) << m;
-    EXPECT_TRUE(contains(m, "hier_dup_nested")) << m;
     EXPECT_EQ(info(net, "x1.xc.rc").def, "outer>cell");
 }

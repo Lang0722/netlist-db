@@ -329,7 +329,7 @@ TEST(Cards, CaveatsOfACard) {
     ASSERT_EQ(vth0.size(), 2u);
     EXPECT_FALSE(vth0[0].has_value);
     string why = vth0[0].unresolved;
-    EXPECT_TRUE(contains(why, "HSPICE uses the last one") && contains(why, "c_dup_key")) << why;
+    EXPECT_TRUE(contains(why, "HSPICE uses the last one")) << why;
     EXPECT_TRUE(contains(why, "the card sets `vth0` again, on line 3")) << why;
     EXPECT_TRUE(close(vth0[1].value, 0.4));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "the card sets `vth0` 2 times (lines 3, 3)"));
@@ -340,7 +340,6 @@ TEST(Cards, CaveatsOfACard) {
     EXPECT_FALSE(u0.has_value);
     why = u0.unresolved;
     EXPECT_TRUE(contains(why, "cannot be defined in expressions directly")) << why;
-    EXPECT_TRUE(contains(why, "c_stat_direct")) << why;
     EXPECT_TRUE(any_holds(m.caveats, "`.option scalm` is 2"));
     EXPECT_TRUE(any_holds(m.caveats, "defines the card `n` again"));
     // an `.if` block in the definition of the card: the card of the branch
@@ -368,7 +367,7 @@ TEST(Cards, CaveatsOfTheScopeRule) {
     const Resolved lmin = named(m.params.items, "lmin");
     EXPECT_TRUE(close(lmin.value, 0.1e-6));
     EXPECT_TRUE(any_holds(lmin.caveats, "`lo` is also defined below the card, in `x1`"));
-    EXPECT_TRUE(any_holds(lmin.caveats, "known gap"));
+    EXPECT_TRUE(any_holds(lmin.caveats, "so for that MOSFET this limit can differ"));
     EXPECT_FALSE(any_holds(lmin.caveats, "not probed")) << joined(lmin.caveats);
     EXPECT_TRUE(named(m.params.items, "vth0").caveats.empty());
     // the card of an R line along the instance path (card kit

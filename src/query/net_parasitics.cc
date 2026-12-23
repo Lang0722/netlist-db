@@ -83,11 +83,11 @@ Parasitics back_annotated_parasitics(const dspf::BackAnnotated& file, std::uint3
             "`dspf_device_missing`). The net gets none of the R and C of the block, only the "
             "total capacitance of its `*|NET` line as one capacitor"};
     }
-    if (!file.rail) {
+    if (!file.rail) { // `dspf_backannot`
         p.caveats.push_back(
             "the numbers are those of the file: in a DC-only deck HSPICE skips each net as a "
-            "power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set "
-            "(golden `dspf_backannot`); other analyses were not probed");
+            "power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set; "
+            "other analyses were not probed");
     }
     return p;
 }

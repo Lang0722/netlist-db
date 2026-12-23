@@ -81,21 +81,19 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
         const string name = ascii_lower(full.substr(0, e.at)) + element;
         const string holder = shown_to(full, e.at - 1) + " (a " + ticked(def_name(e.def)) + ")";
         const string owner = " (a " + ticked(def_name(e.owner)) + ")";
-        if (e.owner_at != e.at) {
+        if (e.owner_at != e.at) { // `path_element_dot_owner`
             return bad_argument(error, ticked(name) + " is the device " + ticked(element) +
                                            " of " + holder + ", and HSPICE does not find it: " +
                                            shown_to(full, e.owner_at - 1) + " is an instance" +
                                            owner + " with no element " +
-                                           ticked(ascii_lower(full.substr(e.owner_at))) +
-                                           " (deck `path_element_dot_owner`)");
+                                           ticked(ascii_lower(full.substr(e.owner_at))));
         }
+        // `hier_dotted_collision_hidden`
         return bad_argument(error, ticked(name) + " is in a later instance with the full name " +
                                        holder +
                                        ": HSPICE gives that name to the instance it creates "
                                        "first" +
-                                       owner +
-                                       ", which has no such element (golden "
-                                       "`hier_dotted_collision_hidden`)");
+                                       owner + ", which has no such element");
     }
     case Kind::TooManyReadings:
         return bad_argument(error, "the path `" + full +
@@ -240,16 +238,15 @@ std::vector<string> reading_caveats(const FoundPath& found, string_view asked) {
                           ticked(found.path.substr(0, first.name_length)) +
                           " (instance names with a `.`)" + more +
                           ": HSPICE gives a full name to the instance it creates first, "
-                          "breadth-first, and lists the others as circuit `.` (golden "
-                          "`hier_dotted_collision_order`); this answer follows it");
+                          "breadth-first, and lists the others as circuit `.`; this answer "
+                          "follows it");
     }
-    if (found.named > 1) {
+    if (found.named > 1) { // `elem_dotted_name_collision`, `hier_dotted_collision_order`
         const char* rule =
             found.pick == PathPick::ElementRule
                 ? "HSPICE takes the element of the instance with the longest full name on the "
-                  "path (golden `elem_dotted_name_collision`)"
-                : "an instance path names the instance created first (golden "
-                  "`hier_dotted_collision_order`)";
+                  "path"
+                : "an instance path names the instance created first";
         caveats.push_back(ticked(found.path) + " names " + std::to_string(found.named) +
                           " elements (names with a `.`): " + rule + "; this answer follows it");
     }

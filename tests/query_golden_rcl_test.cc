@@ -102,7 +102,7 @@ TEST(GoldenRcl, GoldenRclTc) {
             }
         }
     }
-    // the caveat of a name in the value place names the probe
+    // the caveat of a name in the value place
     for (const auto& [name, element, key] : std::vector<std::tuple<string, string, string>>{
              {"rcl_name_first_cl", "c1", "c"},
              {"rcl_name_first_cl", "c2", "c"},
@@ -112,7 +112,7 @@ TEST(GoldenRcl, GoldenRclTc) {
              {"ind_name_model", "l3", "l"},
          }) {
         const Resolved v = param_of(golden(name), element, key);
-        EXPECT_TRUE(caveats_hold(v, "golden `" + name + "`") || caveats_hold(v, "`" + name + "`)"))
+        EXPECT_TRUE(caveats_hold(v, "so it is read as the value"))
             << name << " " << element << ": " << joined(v.caveats);
     }
     // the value at TNOM, and the `.op` value (adjusted to 125) in the
@@ -309,7 +309,8 @@ TEST(GoldenRcl, RclQuotedValue) {
         const Resolved p = param_of(net, path, key);
         EXPECT_TRUE(p.has_value) << path;
         approx(p.value, want);
-        EXPECT_TRUE(caveats_hold(p, "rcl_quoted_more")) << path << ": " << joined(p.caveats);
+        EXPECT_TRUE(caveats_hold(p, "in the place of the value is the value"))
+            << path << ": " << joined(p.caveats);
     }
     EXPECT_EQ(value(net, "r15", "tc1"), 0.004);
     // a quoted C or L value that goes on on a `+` line (golden

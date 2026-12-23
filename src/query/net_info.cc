@@ -114,16 +114,18 @@ bool connections(const Session& session, const InstanceView& view, const FoundNe
     return true;
 }
 
+// (`ground_alias`, `global_net`, `nr_port_gnd`, `nr_sub_ground_port`, `nr_top_two_globals`,
+// `nr_top_ground_global`)
 std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
                                 string_view asked, const string& shown, NetView in_view) {
     std::vector<string> caveats;
     if (found.is_ground) {
-        caveats.push_back("ground (`0`, `gnd`, `gnd!`, `ground`) is one net at every level "
-                          "(golden `ground_alias`): these are its pins in this scope only");
+        caveats.push_back("ground (`0`, `gnd`, `gnd!`, `ground`) is one net at every level: "
+                          "these are its pins in this scope only");
     } else if (found.is_global) {
         caveats.push_back(ticked(shown) +
-                          " is a `.global` net: the same net at every level (golden "
-                          "`global_net`); these are its pins in this scope only");
+                          " is a `.global` net: the same net at every level; these are its pins "
+                          "in this scope only");
     }
     if (found.only_parasitic) {
         caveats.push_back("only parasitic R and C of a DSPF touch " + ticked(shown) +
@@ -140,14 +142,12 @@ std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
         caveats.push_back("a name of ground is on a port of " +
                           ticked(def_name(view.instance().def)) +
                           ": in this instance `0`, `gnd`, `gnd!` and `ground` are the net that "
-                          "the `X` line connects to the port, not ground (decks `nr_port_gnd`, "
-                          "`nr_sub_ground_port` of `scripts/hspice_kit/net_rules`)");
+                          "the `X` line connects to the port, not ground");
     }
     if (found.net.dspf == nullptr && node_key(found.net.name) != found.key) {
         caveats.push_back("a `.connect` of the top level joins the `.global` name " +
                           ticked(found.net.name) + " to " + ticked(shown) +
-                          ", at every level (decks `nr_top_two_globals`, `nr_top_ground_global` "
-                          "of `scripts/hspice_kit/net_rules`)");
+                          ", at every level");
     }
     const dspf::LogicalNet& net = found.net;
     if (net.dspf != nullptr && in_view == NetView::Logical && found.key != found.asked_key) {
@@ -171,7 +171,7 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
                   ". HSPICE evaluates them as one node (" + kConnectRule +
                   "), so the pins of all of them are listed";
     if (found.is_ground) {
-        text += ". A name of ground makes the joined net ground (deck `connect_ground_first`)";
+        text += ". A name of ground makes the joined net ground"; // `connect_ground_first`
         if (joined.ground_replaced) {
             text += ", but ground is not the first node of the first statement of this net, so "
                     "HSPICE replaces ground and rejects the deck (diagnostic `connect_ground`)";
@@ -246,8 +246,7 @@ std::vector<string> connect_caveats(const Session& session, const InstanceView& 
         if (with_dspf) {
             caveats.push_back(ticked(def_name(view.instance().def)) +
                               " has a DSPF and `.connect` joins nodes of this net: the answer "
-                              "reads the DSPF nets first and then joins the `.connect` nodes "
-                              "(deck `connect_dspf`)");
+                              "reads the DSPF nets first and then joins the `.connect` nodes");
         }
     }
     string blocks = joined_blocks_caveat(found.net);
@@ -307,16 +306,16 @@ std::vector<string> full_name_collisions(NetQuestion& question, const AskedNet& 
     const string& scope = net_asked.chain.end().name;
     const string local = name_key(net_asked.local);
     const string full = scope.empty() ? local : scope + "." + local;
+    // `node_dotted_collision`, `node_dotted_two_splits_a`
     auto read_as = [&](string_view instance, string_view net) {
         if (net.empty() || (instance == scope && net == local)) return;
         if (!has_net(question, instance, net)) return;
         const string at = instance.empty() ? "at the top level" : "of instance " + ticked(instance);
         caveats.push_back(ticked(full) + " is also the full name of net " + ticked(net) + " " +
                           at +
-                          ": HSPICE joins the nets that have one full name into one node "
-                          "(golden `node_dotted_collision`, `node_dotted_two_splits_a`), so "
-                          "its pins are on this net too. This answer lists the pins of one of "
-                          "them: net_info(\"" +
+                          ": HSPICE joins the nets that have one full name into one node, so its "
+                          "pins are on this net too. This answer lists the pins of one of them: "
+                          "net_info(\"" +
                           string(instance) + "\", \"" + string(net) + "\") lists the others");
     };
     if (full.find('.') == string::npos) return caveats;

@@ -138,9 +138,9 @@ Resolved Values::at_t0(std::size_t level, const ElementLine& line, const ChainSt
     out.chain.push_back(step);
     out.chain.back().has_value = read.result.ok;
     out.chain.back().value = read.result.ok ? read.result.value : 0.0;
+    // `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`
     out.caveats.push_back("the line has no DC value: HSPICE's `.op` uses the value of its " +
-                          step.name + " at t=0 (golden `src_fn_nodc`, `src_sin_t0`, "
-                                      "`src_delay_scale`)");
+                          step.name + " at t=0");
     answer(read, out);
     return out;
 }
@@ -270,11 +270,10 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
     case Origin::Kind::Default:
     case Origin::Kind::Override:
     case Origin::Kind::Sweep:
-        if (origin.kind == Origin::Kind::Sweep) {
+        if (origin.kind == Origin::Kind::Sweep) { // `point_first_dc`, `point_first_data`
             caveats.push_back("no `.param` defines " + ticked(name) + ": HSPICE gives it the " +
                               "first value of the sweep or of the `.data` block at " +
-                              loc_text(session_, origin.file, origin.key.line) +
-                              " (decks `point_first_dc`, `point_first_data`)");
+                              loc_text(session_, origin.file, origin.key.line));
         }
         // A `.param` of a later run is at the top level: under GLOBAL it wins
         // over every definition below it. A sweep is the same (`dc_local_param`,

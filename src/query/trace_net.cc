@@ -255,13 +255,13 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
             continue;
         }
         const std::size_t below = child(from, x, *def);
-        if (dotted_ && !same_instance(instances_[below])) {
+        if (dotted_ && !same_instance(instances_[below])) { // `hier_dotted_collision`
             renamed_.add(ticked(path) +
                          " is the full name of another instance, which HSPICE creates first: "
                          "HSPICE lists the instance of this step (" +
                          ticked(name) + " in " + ticked(def_name(above.def)) +
-                         ") as circuit `.` (golden `hier_dotted_collision`), so a query with this "
-                         "path answers for the other instance");
+                         ") as circuit `.`, so a query with this path answers for the other "
+                         "instance");
         }
         Next found;
         found.instance = below;

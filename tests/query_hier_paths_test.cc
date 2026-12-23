@@ -269,7 +269,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
                     ".ends\nx0 1 0 wrap\nx0.xa 1 0 mid\n");
     const Reply<ElementInfo> hidden = net.element_info("x0.xa.xb.rc");
     ASSERT_TRUE(hidden.failed_with(QueryError::Kind::BadArgument)) << hidden.error.message;
-    EXPECT_TRUE(contains(hidden.error.message, "hier_dotted_collision_hidden"))
+    EXPECT_TRUE(contains(hidden.error.message, "in a later instance with the full name"))
         << hidden.error.message;
     EXPECT_EQ(info(net, "x0.xa.xb.rd").def, "cellb");
 }
@@ -301,7 +301,7 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
         // the caveat names the rule and the other element
         bool named_rule = false;
         for (const string& c : e.caveats)
-            named_rule |= contains(c, "longest") && contains(c, "elem_dotted_name_collision");
+            named_rule |= contains(c, "longest full name");
         EXPECT_TRUE(named_rule) << name << ": " << joined(e.caveats);
         const ElementParams r = net.resolve_element("x0.ra.rb").get();
         ASSERT_TRUE(has_named(r.params, "r")) << name;
@@ -358,7 +358,7 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
     const Reply<ElementInfo> rz = net.element_info("x0.xa.xb.rz");
     ASSERT_TRUE(rz.failed_with(QueryError::Kind::BadArgument)) << rz.error.message;
     const string& msg = rz.error.message;
-    EXPECT_TRUE(contains(msg, "hier_dotted_collision_hidden")) << msg;
+    EXPECT_TRUE(contains(msg, "in a later instance with the full name")) << msg;
     EXPECT_TRUE(contains(msg, "cella") && contains(msg, "cellb")) << msg;
     const ElementInfo rc = info(net, "x0.xa.xb.rc");
     EXPECT_EQ(rc.def, "cellb");

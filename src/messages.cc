@@ -190,12 +190,12 @@ Diagnostic lone_cr() {
                 "file with only CR line ends is one title line");
 }
 
+// `pf_semicolon`, `pf2_semicolon_tail`
 Diagnostic semicolon() {
     return make(DiagnosticKind::Semicolon,
                 "`;` comments, as ngspice and PSpice have them, were read as comments (the first "
                 "one is on this line). HSPICE P-2019.06 reads the words after a `;` as more "
-                "values, and rejects a line that starts with `;` (decks `pf2_semicolon_tail` and "
-                "`pf_semicolon` of `scripts/hspice_kit/path_forms`): it needs a `$`");
+                "values, and rejects a line that starts with `;`: it needs a `$`");
 }
 
 Diagnostic stray_ends(string_view keyword) {
@@ -303,6 +303,8 @@ Diagnostic plus_after_title() {
                 "a `+` line right after the title line: HSPICE rejects the deck");
 }
 
+// `brace_print`, `brace_probe`, `param_braces`, `brace_quoted_param`, `rcl_quoted_dollar`,
+// `paren_cmtline_call`, `quoted_cmtline`, `quoted_blank_line`
 Diagnostic value_fault(Value::Fault fault, bool output) {
     switch (fault) {
     case Value::Fault::Braces:
@@ -310,28 +312,25 @@ Diagnostic value_fault(Value::Fault fault, bool output) {
             return make(DiagnosticKind::BracesOutput,
                         "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this "
                         "output (a syntax error, or a node such as `[a]` that it does not find), "
-                        "with a warning, and runs the deck (golden `brace_print`, `brace_probe`)");
+                        "with a warning, and runs the deck");
         }
         return make(DiagnosticKind::Braces,
                     "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as "
-                    "`[` and `]`, also inside quotes, and rejects the deck (golden "
-                    "`param_braces`, `brace_quoted_param`). Write the expression in quotes "
-                    "without braces, `'...'`. The value has no number");
+                    "`[` and `]`, also inside quotes, and rejects the deck. Write the expression "
+                    "in quotes without braces, `'...'`. The value has no number");
     case Value::Fault::DollarInQuotes:
         return make(DiagnosticKind::DollarInQuotes,
                     "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a "
-                    "comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The "
-                    "value has no number");
+                    "comment there, and it rejects the deck. The value has no number");
     case Value::Fault::CommentInParens:
         return make(DiagnosticKind::CommentInParens,
                     "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 "
-                    "reads it as a part of the expression, and it rejects the deck (golden "
-                    "`paren_cmtline_call`). The value has no number");
+                    "reads it as a part of the expression, and it rejects the deck. The value "
+                    "has no number");
     default:
         return make(DiagnosticKind::LineInQuotes,
                     "a line inside quotes that is not a `+` line (a comment line or a blank "
-                    "line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, "
-                    "`quoted_blank_line`). The value has no number");
+                    "line): HSPICE P-2019.06 rejects the deck. The value has no number");
     }
 }
 
@@ -432,12 +431,12 @@ Diagnostic reserved_name(string_view name) {
                       "deck"}));
 }
 
+// `func_zero_args`
 Diagnostic func_no_args(string_view name) {
     return make(DiagnosticKind::FuncNoArgs,
                 join({"the `.param` function `", name,
                       "` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` "
-                      "and rejects the deck (golden `func_zero_args`). Write a `.param` with no "
-                      "`()`"}));
+                      "and rejects the deck. Write a `.param` with no `()`"}));
 }
 
 Diagnostic pwl_odd_values(std::size_t count, string_view last) {

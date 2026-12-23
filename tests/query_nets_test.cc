@@ -200,7 +200,7 @@ TEST(QueryNets, GlobalAndGround) {
     const NetInfo inside = info(net, "x1", "vdd");
     EXPECT_TRUE(inside.is_global && !inside.is_port);
     EXPECT_EQ(pins(inside), (Pairs{{"rl", "1"}}));
-    EXPECT_TRUE(any_holds(inside.caveats, "global_net"));
+    EXPECT_TRUE(any_holds(inside.caveats, "the same net at every level"));
     EXPECT_EQ(pins(info(net, "", "vdd")), (Pairs{{"vsup", "1"}}));
     const NetInfo vss = info(net, "x1", "vss");
     EXPECT_FALSE(vss.is_global);

@@ -181,8 +181,7 @@ bool connected_net(const InstanceView& view, const std::string& net, ConnectedNe
 
 // The caveats of the `.connect` statements on a net
 constexpr const char* kConnectRule =
-    "HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks "
-    "of `scripts/hspice_kit/connect`";
+    "HSPICE keeps the first node of the first `.connect` statement of the net";
 constexpr std::size_t kMaxListed = 20;
 std::string statement_places(const Session& session,
                              const std::vector<const Item<Connect>*>& statements);

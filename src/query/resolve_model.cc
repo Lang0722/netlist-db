@@ -25,13 +25,11 @@ using std::string_view;
 
 // ----------------------------------------------------------- the wording
 
-// On each answer with a card
+// On each answer with a card (the limits of a bin: `q_limits_mac_*`, `q_limits_nested_*`)
 const char* const kScopeRule =
-    "the parameters of a card are evaluated where the card is defined: a top-level card with "
-    "the top-level parameters, a card inside a subckt with the parameters of that subckt's "
-    "instance on this path (HSPICE does so: decks `q_limits_mac_*` and `q_limits_nested_*` of "
-    "`scripts/hspice_kit` for the limits of a bin, and the card kit `scripts/hspice_kit/cards` "
-    "for the other parameters)";
+    "the parameters of a card are evaluated where the card is defined, as HSPICE does: a "
+    "top-level card with the top-level parameters, a card inside a subckt with the parameters of "
+    "that subckt's instance on this path";
 
 const char* const kAsWritten =
     "these are the values written on the card: the simulator derives the values that a device "
@@ -52,6 +50,7 @@ string not_set(string_view name) {
            ": the simulator uses the model's default for it, which this tool does not know";
 }
 
+// `mdl_dup_keys` (the limits), `c_dup_key` (`vth0`), `ind_level_twice` (the `level` of an L card)
 string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
     string shown;
     for (std::uint32_t line : lines) {
@@ -59,16 +58,15 @@ string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
         shown += std::to_string(line);
     }
     const char* rule = is_limit(ascii_lower(name))
-                           ? "HSPICE uses the first one for a limit of a bin (deck `mdl_dup_keys`)"
-                           : "HSPICE uses the last one (card kit deck `c_dup_key`, probed for "
-                             "`vth0`; golden `ind_level_twice` for the `level` of an `L` card)";
+                           ? "HSPICE uses the first one for a limit of a bin"
+                           : "HSPICE uses the last one";
     return "the card sets " + ticked(name) + " " + std::to_string(lines.size()) +
            " times (lines " + shown + "): " + rule;
 }
 
 string set_again(string_view name, std::uint32_t line) {
     return "the card sets " + ticked(name) + " again, on line " + std::to_string(line) +
-           ": HSPICE uses the last one (card kit deck `c_dup_key`, probed for `vth0`)";
+           ": HSPICE uses the last one";
 }
 
 // Why the element at `path` has no model to answer about
@@ -81,7 +79,7 @@ string no_model(string_view path, const ElementLine& line) {
         return shown + " has no model: a word after the nodes of a " +
                kind_name(line.kind(), line.name()) +
                " line is a model only when a `.model` card of that name and of the type of the "
-               "line is on its instance path (golden `res_model`), and this line has none";
+               "line is on its instance path, and this line has none";
     case RecordKind::SubcktCall:
         return shown + " is a subckt instance: an `X` line has no model card (resolve_element "
                        "gives its parameters)";
@@ -202,9 +200,8 @@ void gap_caveat(const Values& values, const PathElement& element, string_view mo
     caveats.push_back("the limits of the bins read " + ticked(names[0].name) + more +
                       ", which a level below the bins also defines (" + ticked(names[0].scope) +
                       " on this path): " + kKnownGap +
-                      ", so for that MOSFET its choice can differ (known gap, "
-                      "`scripts/hspice_kit/README.md`); this choice uses the limits where the "
-                      "bins are defined, as the model selector does");
+                      ", so for that MOSFET its choice can differ; this choice uses the limits "
+                      "where the bins are defined");
 }
 
 Choice choose_bin(Readers& readers, const Values& values, const PathElement& element,
@@ -289,9 +286,9 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
                               element.holder);
     std::size_t level = 0;
     if (const Item<Model>* seen = readers.cards.find(written.levels(), model, level)) {
-        choice.caveats.push_back(
+        choice.caveats.push_back( // `q_model_dynamic`
             "the card is looked up along the instance path, as HSPICE looks up the card of a "
-            "MOSFET (deck `q_model_dynamic` of `scripts/hspice_kit`); for a " + kind +
+            "MOSFET; for a " + kind +
             " this was not probed, and the card " + ticked(model) +
             " that the definition of the line sees is the one at " +
             loc_text(session, seen->file, (*seen)->name.line));
@@ -401,8 +398,8 @@ Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_l
             out.caveats.push_back(ticked(found.name) + " is also defined below the card, in " +
                                   ticked(found.scope) + " on this path: " + kKnownGap +
                                   ", not where the bin is defined, so for that MOSFET this "
-                                  "limit can differ (known gap, `scripts/hspice_kit/README.md`); "
-                                  "this value is the one where the card is defined");
+                                  "limit can differ; this value is the one where the card is "
+                                  "defined");
         }
     }
     if (&item != last && !limit) {

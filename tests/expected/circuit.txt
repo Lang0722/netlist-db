@@ -39981,7 +39981,7 @@ error: tests/decks/bins.sp:34: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W
 error: tests/decks/bins.sp:35: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
 error: tests/decks/bins.sp:38: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
 error: tests/decks/bins.sp:39: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
-error: tests/decks/bins.sp:41: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+error: tests/decks/bins.sp:41: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name
 error: tests/decks/bins.sp:46: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 errors	9
 warnings	0
