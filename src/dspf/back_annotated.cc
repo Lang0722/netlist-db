@@ -334,15 +334,17 @@ BlockFit fit_block(BackAnnotated& out, NamesBelow& names, string_view name) {
         return fit;
     }
     out.hierarchical = true;
+    std::uint32_t id = 0;
     NameMiss miss;
-    if (!names.instance(name.substr(0, cut), fit.instance, miss)) {
+    if (!names.instance(name.substr(0, cut), id, miss)) {
         fit.kind = BlockFit::Kind::InstanceMissing;
         fit.miss = static_cast<std::uint32_t>(out.misses.size());
         out.misses.push_back(std::move(miss));
         return fit;
     }
+    fit.instance = id - 1; // (id 0 is the scope: `BackAnnotated::below` is without it)
     fit.net_at = static_cast<std::uint32_t>(cut + divider.size());
-    const bool has = names.has_net(fit.instance, name.substr(fit.net_at));
+    const bool has = names.has_net(id, name.substr(fit.net_at));
     fit.kind = has ? BlockFit::Kind::Below : BlockFit::Kind::NetMissing;
     return fit;
 }
@@ -361,10 +363,6 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
     }
     Source& source = out.source;
     source.path = out.path;
-    if (!Stamp::of(out.path, source.stamp, out.error.message)) {
-        out.status = BackAnnotated::Status::ReadFailed;
-        return;
-    }
     source.facts = std::move(heads.facts);
     NamesBelow names(netlist, top, root, out.target, source.facts.chars.divider);
     out.fits.reserve(heads.names.size());
@@ -386,12 +384,6 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
         return;
     }
     for (std::uint32_t id = 1; id < names.size(); ++id) out.below.push_back(names.level(id));
-    // ids from 1 are the instances below: `below` is from 0
-    for (BlockFit& fit : out.fits) {
-        if (fit.kind == BlockFit::Kind::Below || fit.kind == BlockFit::Kind::NetMissing) {
-            --fit.instance;
-        }
-    }
     for (std::uint32_t k = 0; k < out.blocks.size(); ++k) {
         const BlockFit& fit = out.fits[k];
         const string& name = out.blocks[k].name;
@@ -453,9 +445,8 @@ std::vector<BackAnnotated> read_back_annotated(const Netlist& netlist, const Top
         dspf.path = join_path(folder_of(option.in->path), option.file);
         dspf.option = std::move(option);
         dspf.rail = rail;
-        Stamp stamp;
         string ignored;
-        if (!Stamp::of(dspf.path, stamp, ignored) || !can_open(dspf.path)) {
+        if (!Stamp::of(dspf.path, dspf.source.stamp, ignored) || !can_open(dspf.path)) {
             dspf.status = BackAnnotated::Status::FileMissing;
         } else if (!find_target(netlist, top, root, dspf.option.scope, dspf.target)) {
             dspf.status = BackAnnotated::Status::ScopeUnknown;

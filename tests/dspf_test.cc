@@ -104,12 +104,11 @@ TEST(DspfLines, CutAfterWholeLines) {
     // a lone CR ends a line; a CR at the end can be that of a CR LF
     EXPECT_TRUE(cut_at("a\rb\rc", 4));
     EXPECT_TRUE(cut_at("a\rb\r", 2));
-    // the trimming of the join of the parser: the white space of Unicode
-    // (a no-break space) and a byte order mark; a byte that is not UTF-8
-    // is no white space
+    // the join of the parser trims the white space of Unicode (a no-break
+    // space) and a byte order mark: any byte that is no ASCII may be of one
     EXPECT_TRUE(cut_at("a\nb \\\xc2\xa0\nc", 2));
     EXPECT_TRUE(cut_at("a\nb \\\xef\xbb\xbf\nc", 2));
-    EXPECT_TRUE(cut_at("a\nb \\\xff\nc", 7));
+    EXPECT_TRUE(cut_at("a\nb \\\xff\nc", 2));
     std::vector<std::uint32_t> starts;
     line_starts("a\r\nb\rc\nd", starts);
     EXPECT_EQ(starts, (std::vector<std::uint32_t>{0, 3, 5, 7}));

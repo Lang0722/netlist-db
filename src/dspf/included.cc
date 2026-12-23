@@ -164,8 +164,8 @@ std::vector<string_view> IncludedDspf::nodes_of(std::size_t k) const {
     std::vector<string_view> nodes = {block.net.name};
     for (const std::string& node : block.node_names) {
         if (!of_ground && is_ground_name(node)) continue;
-        const auto same = [&](string_view other) { return equals_ignore_case(other, node); };
-        if (std::none_of(nodes.begin(), nodes.end(), same)) nodes.push_back(node);
+        // (the names of a block differ from each other)
+        if (!equals_ignore_case(node, block.net.name)) nodes.push_back(node);
     }
     return nodes;
 }

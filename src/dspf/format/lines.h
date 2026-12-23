@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -70,14 +71,13 @@ class Lines {
         DecodeNotes notes;                 // by line of the chunk (from 1)
     };
     class Chunker;
-    class Reader;
 
     bool next_chunk();
     bool read_chunk(Chunk& chunk);
+    void read_ahead();
 
-    std::unique_ptr<Chunker> chunker_; // Ahead::No
-    std::unique_ptr<Reader> reader_;   // Ahead::Thread
-    Chunk chunk_;                      // the current chunk
+    std::unique_ptr<Chunker> chunker_;
+    Chunk chunk_; // the current chunk
     std::size_t pos_ = 0;              // the next line in `chunk_`
     std::uint32_t line_ = 1;           // the number of the next line
     // Of the first line of `chunk_`
@@ -86,6 +86,10 @@ class Lines {
     DecodeNotes notes_;
     bool done_ = false; // at the end, or the read failed
     std::string error_;
+    // With `Ahead::Thread`: the read of the next chunk, on a thread
+    Chunk ahead_chunk_;
+    std::string ahead_error_;
+    std::future<bool> ahead_; // the last member: its end waits for the thread
 };
 
 // After the last line end (a LF, or a CR that no LF follows) of a line that

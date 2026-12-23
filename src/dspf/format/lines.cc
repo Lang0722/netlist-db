@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdint>
-#include <condition_variable>
 #include <cstdio>
-#include <mutex>
-#include <thread>
+#include <filesystem>
+#include <future>
+#include <system_error>
 #include <utility>
 
 #include "deck/paths.h"
@@ -23,49 +23,13 @@ using std::string_view;
 // The bytes read at a time
 constexpr std::size_t kChunk = std::size_t{4} << 20;
 
-// When `s` is one character of well-formed UTF-8
-bool one_char(string_view s, char32_t& c) {
-    auto byte = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
-    auto tail = [&](std::size_t k) { return (byte(k) & 0xC0) == 0x80; };
-    const unsigned char lead = byte(0);
-    if (lead < 0x80 && s.size() == 1) {
-        c = lead;
-        return true;
-    }
-    if ((lead & 0xE0) == 0xC0 && s.size() == 2 && tail(1)) {
-        c = (char32_t{lead} & 0x1F) << 6 | (byte(1) & 0x3F);
-        return c >= 0x80;
-    }
-    if ((lead & 0xF0) == 0xE0 && s.size() == 3 && tail(1) && tail(2)) {
-        c = (char32_t{lead} & 0x0F) << 12 | (char32_t{byte(1)} & 0x3F) << 6 | (byte(2) & 0x3F);
-        return c >= 0x800 && (c < 0xD800 || c > 0xDFFF);
-    }
-    if ((lead & 0xF8) == 0xF0 && s.size() == 4 && tail(1) && tail(2) && tail(3)) {
-        c = (char32_t{lead} & 0x07) << 18 | (char32_t{byte(1)} & 0x3F) << 12 |
-            (char32_t{byte(2)} & 0x3F) << 6 | (byte(3) & 0x3F);
-        return c >= 0x10000 && c <= 0x10FFFF;
-    }
-    return false;
-}
-
-// Whether the line ends with a `\` that may join the next, trimming Unicode
-// white space as the parser's join does. It does not check for a comment
-// line, so it may say yes wrongly, which only cuts the chunk earlier.
+// Whether the line ends with a `\` that may join the next one. White space
+// can follow it, also of Unicode: every byte that is no printing ASCII is
+// skipped. So it may say yes wrongly (also for a comment line), which only
+// cuts the chunk earlier.
 bool joins_next(string_view line) {
-    std::size_t end = line.size();
-    while (end > 0) {
-        // the last character: from the last byte of the last 4 that
-        // starts one
-        std::size_t from = end - 1;
-        const std::size_t first = end >= 4 ? end - 4 : 0;
-        while (from > first && (static_cast<unsigned char>(line[from]) & 0xC0) == 0x80) --from;
-        char32_t c = 0;
-        if (!one_char(line.substr(from, end - from), c)) return false;
-        if (c == U'\\') return true;
-        if (!is_whitespace(c) && c != 0xFEFF) return false;
-        end = from;
-    }
-    return false;
+    while (!line.empty() && !(line.back() > ' ' && line.back() < '\x7f')) line.remove_suffix(1);
+    return !line.empty() && line.back() == '\\';
 }
 
 // `offset` can be past 2 GiB
@@ -118,7 +82,8 @@ void line_starts(string_view bytes, std::vector<std::uint32_t>& starts) {
 // Reads a file in chunks of whole lines.
 class Lines::Chunker {
   public:
-    explicit Chunker(std::FILE* file) : file_(file), left_(bytes_left(file)) {}
+    // `step`: the bytes of one read
+    Chunker(std::FILE* file, std::size_t step) : file_(file), step_(step) {}
     ~Chunker() { std::fclose(file_); }
     Chunker(const Chunker&) = delete;
     Chunker& operator=(const Chunker&) = delete;
@@ -157,18 +122,11 @@ class Lines::Chunker {
 
   private:
     bool fill(string& error) {
-        // No more than the file holds, and one byte to see its end: the bytes
-        // a read is given are cleared first.
-        const std::size_t want = std::min(kChunk, left_ + 1);
         const std::size_t at = pending_.size();
-        pending_.resize(at + want);
-        const std::size_t got = std::fread(&pending_[at], 1, want, file_);
+        pending_.resize(at + step_);
+        const std::size_t got = std::fread(&pending_[at], 1, step_, file_);
         pending_.resize(at + got);
-        if (got == want) {
-            // More than the file held when it was opened: it grew
-            left_ = got > left_ ? kUnknownLeft : left_ - got;
-            return true;
-        }
+        if (got == step_) return true;
         if (std::ferror(file_) != 0) {
             error = system_error(errno);
             return false;
@@ -177,90 +135,10 @@ class Lines::Chunker {
         return true;
     }
 
-    static constexpr std::size_t kUnknownLeft = SIZE_MAX - 1;
-
-    // The bytes from the place of `file` to its end; kUnknownLeft when that is
-    // not known (not a regular file)
-    static std::size_t bytes_left(std::FILE* file) {
-        const long at = std::ftell(file);
-        if (at < 0 || std::fseek(file, 0, SEEK_END) != 0) return kUnknownLeft;
-        const long end = std::ftell(file);
-        if (std::fseek(file, at, SEEK_SET) != 0 || end < at) return kUnknownLeft;
-        return static_cast<std::size_t>(end - at);
-    }
-
     std::FILE* file_;
-    std::size_t left_; // what the file holds after the bytes read, as far as known
-    string pending_;   // the bytes read after the last chunk
+    const std::size_t step_;
+    string pending_; // the bytes read after the last chunk
     bool eof_ = false;
-};
-
-// Reads chunks ahead on a thread: one waits here while the next is read.
-class Lines::Reader {
-  public:
-    explicit Reader(std::unique_ptr<Chunker> chunker)
-        : chunker_(std::move(chunker)), thread_([this] { run(); }) {}
-
-    ~Reader() {
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            closing_ = true;
-        }
-        changed_.notify_all();
-        thread_.join();
-    }
-
-    // As `Chunker::next`
-    bool next(Chunk& chunk, string& error) {
-        std::unique_lock<std::mutex> lock(mutex_);
-        changed_.wait(lock, [this] { return state_ != State::Empty; });
-        if (state_ == State::Ended) {
-            error = error_;
-            return false;
-        }
-        std::swap(chunk, ready_);
-        state_ = State::Empty;
-        lock.unlock();
-        changed_.notify_all();
-        return true;
-    }
-
-  private:
-    enum class State : std::uint8_t {
-        Empty, // the thread reads the next chunk
-        Full,  // `ready_` holds a chunk
-        Ended, // the end of the file, or (`error_`) a read that failed
-    };
-
-    void run() {
-        for (;;) {
-            Chunk chunk;
-            string error;
-            const bool got = chunker_->next(chunk, error);
-            std::unique_lock<std::mutex> lock(mutex_);
-            changed_.wait(lock, [this] { return state_ == State::Empty || closing_; });
-            if (closing_) return;
-            if (got) {
-                ready_ = std::move(chunk);
-                state_ = State::Full;
-            } else {
-                error_ = std::move(error);
-                state_ = State::Ended;
-            }
-            lock.unlock();
-            changed_.notify_all();
-            if (!got) return;
-        }
-    }
-
-    std::unique_ptr<Chunker> chunker_;
-    std::mutex mutex_;
-    std::condition_variable changed_;
-    State state_ = State::Empty;
-    Chunk ready_;
-    string error_;
-    bool closing_ = false;
-    std::thread thread_; // the last member: it starts once the others are made
 };
 
 Lines::Lines() = default;
@@ -272,16 +150,17 @@ bool Lines::open(const string& path, LineStart at, Ahead ahead, string& error) {
         error = system_error(errno);
         return false;
     }
-    auto chunker = std::make_unique<Chunker>(file);
+    // No more than the file holds, and one byte to see its end: the bytes a
+    // read is given are cleared first
+    std::error_code no_size;
+    const std::uint64_t size = std::filesystem::file_size(path, no_size);
+    const bool small = !no_size && size < kChunk;
+    chunker_ = std::make_unique<Chunker>(file, small ? static_cast<std::size_t>(size) + 1 : kChunk);
     if (at.offset > 0 && !seek_to(file, at.offset)) {
         error = system_error(errno);
         return false;
     }
-    if (ahead == Ahead::Thread) {
-        reader_ = std::make_unique<Reader>(std::move(chunker));
-    } else {
-        chunker_ = std::move(chunker);
-    }
+    if (ahead == Ahead::Thread) read_ahead();
     line_ = at.line;
     chunk_offset_ = at.offset;
     chunk_line_ = at.line;
@@ -341,8 +220,18 @@ bool Lines::next_chunk() {
     return true;
 }
 
+void Lines::read_ahead() {
+    ahead_ = std::async(std::launch::async,
+                        [this] { return chunker_->next(ahead_chunk_, ahead_error_); });
+}
+
 bool Lines::read_chunk(Chunk& chunk) {
-    return reader_ ? reader_->next(chunk, error_) : chunker_->next(chunk, error_);
+    if (!ahead_.valid()) return chunker_->next(chunk, error_);
+    const bool got = ahead_.get();
+    chunk = std::move(ahead_chunk_);
+    error_ = ahead_error_;
+    if (got) read_ahead();
+    return got;
 }
 
 } // namespace spice::dspf
