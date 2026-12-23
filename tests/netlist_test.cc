@@ -153,6 +153,23 @@ TEST(Netlist, AlterInAFileReadIntoASubcktBody) {
     EXPECT_TRUE(n.has_errors);
 }
 
+// Each top file is read for itself: a run and an open block end with it.
+TEST(Netlist, TopFilesDoNotReachIntoEachOther) {
+    TempFolder folder;
+    const std::string design =
+        folder.write("design.sp", "* t\nr1 a 0 1\n.alter\nr2 a 0 2\n").string();
+    const std::string open = folder.write("open.sp", "* t\n.if (0)\nr3 a 0 3\n").string();
+    const std::string supplies = folder.write("supplies.sp", "* t\nv1 a 0 1\n").string();
+    const Deck deck = parse_deck({design, open, supplies});
+    const Netlist n = build_netlist(deck);
+    EXPECT_EQ(element_names(n.top), (Names{"r1", "v1"}));
+    ASSERT_EQ(n.alters.size(), 1u);
+    EXPECT_EQ(element_names(n.alters[0]), Names{"r2"});
+    ASSERT_EQ(n.diagnostics.size(), 1u);
+    EXPECT_EQ(n.diagnostics[0].diagnostic.kind, DiagnosticKind::MissingEndif);
+    EXPECT_EQ(n.diagnostics[0].file->path, open);
+}
+
 TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
     auto b = build(".connect a b\n"
                    ".if (1)\n.connect c d\n.else\n.connect e f\n.endif\n"

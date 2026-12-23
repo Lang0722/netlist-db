@@ -43,24 +43,21 @@ class Builder {
     Builder(const Deck& deck, Netlist& netlist)
         : deck_(deck), netlist_(netlist), room_(total_text(deck) * 16 + (std::size_t{1} << 30)) {}
 
-    // The top files `tops` (indexes in Deck::files), in order
+    // The top files `tops` (indexes in Deck::files), in order. The `.alter`
+    // runs and the open blocks of each one end with it.
     void run(const std::vector<std::uint32_t>& tops) {
-        Target to;
-        to.level = &netlist_.top;
-        const SourceFile* last = nullptr;
         for (std::uint32_t top : tops) {
             const SourceFile& file = *deck_.files[top];
+            Target to;
+            to.level = &netlist_.top;
+            to.level->files.push_back(&file);
             reading_.push_back(top);
-            to.current().files.push_back(&file);
             scope(file, file.root, to, 0);
             reading_.pop_back();
-            last = &file;
-        }
-        if (last != nullptr) {
-            // The error is at the `.end` line.
+            // The error of an open block is at the `.end` line.
             Pos end;
-            if (last->has_after_end) end = Pos{last->after_end.start, last->after_end.line};
-            close_all(to, end, *last);
+            if (file.has_after_end) end = Pos{file.after_end.start, file.after_end.line};
+            close_all(to, end, file);
         }
         // The levels move no more.
         link_parents(netlist_.top, nullptr);

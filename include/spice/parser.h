@@ -64,7 +64,10 @@ struct ParseOptions {
 };
 
 // A top file of a parse: a whole file, or one `.lib` section of a library read
-// for itself (no title line)
+// for itself (no title line). HSPICE has one. Of several, each is read for
+// itself, and the netlist has the statements of all of them in this order: a
+// deck of supplies can stand beside a design. The `.alter` runs and the `.if`
+// blocks of a top file end with it.
 struct TopFile {
     std::string path;
     std::string section; // empty: the whole file
