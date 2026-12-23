@@ -57,7 +57,7 @@ void spice_supplied_error(spice_supplied* supplied, spice_str message);
  * from several load threads at once (`SupplyText` of spice/parser.h). */
 typedef bool (*spice_supply)(void* context, spice_str path, spice_supplied* supplied);
 
-/* What a load reads (`LoadOptions` in src/query/load.h) */
+/* What a load reads (`LoadOptions` in src/query/session.h) */
 typedef struct spice_load_options {
     spice_str path; /* the top file of the deck */
     /* The definition to use as the root of the instance paths, for a deck

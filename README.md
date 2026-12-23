@@ -156,7 +156,7 @@ gives them one by one without keeping them, and `model_usage` counts how
 many use each model (and how many have no model, with an example path)
 without visiting each one: a subckt instance is read once for the
 parameters its contents read, and its counts are used again for every
-instance that sees the same values (`src/models/usage.cc`). A generated
+instance that sees the same values (`src/elab/usage.cc`). A generated
 deck of 300 million MOSFETs (`scripts/gen_big_netlist.py`) is counted in
 0.1 s after a parse of 0.3 s.
 
@@ -316,7 +316,7 @@ card["params"]["items"][0]["value"]            # vth0, with this instance's L an
 A query that fails gives a `dict` with the key `error`, so use
 `answer.get("value")` when a name can be missing.
 
-The crate and the Python module give whole answers. The lists that can
+The engine and the Python module give whole answers. The lists that can
 have very many items (the subcircuits, the element lines of a subcircuit,
 the instances, the pins on a net, the diagnostics) come in pages, and a
 page holds as many items as its `limit` asks for. Every other list of an
@@ -368,10 +368,11 @@ list of an answer; its tool `more` then gives the rest, to the last item
   to do so for the limits of a bin (with one known gap,
   `scripts/hspice_kit/README.md`) and for the other card parameters (the
   kit `scripts/hspice_kit/cards`).
-- An element letter that the parser does not read (for example `E`, `G`,
+- An element letter that the parser does not read (for example `J`, `T`,
   `B`) is counted by its letter, and its nets are marked
   `connectivity_incomplete`. So are the nets of a definition with an
-  element line that a load error skipped (for example `G1 … POLY(2) …`).
+  element line that a load error skipped (for example `C1 a b 1p cmod`,
+  where HSPICE wants the model name first).
 - Verilog-A modules (`.hdl`) and encrypted regions (`.prot`) are not read.
   In a deck with a `.prot` region, the load checks of undefined names are
   off, and a name that only the region defines has no value. An `X` line
@@ -379,8 +380,8 @@ list of an answer; its tool `more` then gives the rest, to the last item
   Error, because the region can define it (golden `prot_subckt`).
 - HSPICE joins the nets that have one full name into one node: a
   top-level net written `x1.n` is the net `n` of instance `x1` (golden
-  `node_dotted_collision`, `node_dotted_two_splits_a`). The tool keeps
-  them apart. `net_info` and `trace_net` give a caveat that names the
+  `node_dotted_collision`, `node_dotted_two_splits_a`). The circuit joins
+  them, and the queries keep them apart. `net_info` and `trace_net` give a caveat that names the
   other net when the full name of their net has another reading.
 - The DSPF scanner reads lines: a `*|` record or a parasitic value on a `+`
   line is not read, nor a value that is an expression (the sum of the
@@ -388,30 +389,31 @@ list of an answer; its tool `more` then gives the rest, to the last item
   `\` joins, longer than 64 MiB is a read error of the file.
   An R or C line after a `*|NET` block that touches no node of the block is
   a device (Warning `dspf_device_in_block`).
-- A DSPF costs memory for its blocks, its `*|I` records and its devices,
-  not for its parasitic lines: the load reads the file twice as a stream
-  and keeps one entry per `*|NET` block. A block larger than 256 MiB is
-  not held: its R and C lines are counted as parasitics without the check
-  that they connect to the net, and its `*|P`, `*|I` and `*|S` records
-  past that size are counted and not read (Warning
-  `dspf_block_too_large`, and a caveat on its parasitics). What needs the parasitic lines reads the file
-  again, a read of the blocks of the definition: the physical view of a
-  net (every block, since a coupling capacitor of another block can be on
-  its nodes), a node or a parasitic element that only the parasitic lines
-  name, the close names of a "not found" answer, and the text of a
-  definition (`subckt_text`, from the nearest block). On a file of 305 MB
-  these take 1-3 s; a parasitic element found once is found again at
-  once, and a name that named none is not looked for again. When the
-  file changed since the load (its size or modification time) these
-  answers fail with `SourceChanged` (`source_changed` in Python) instead
-  of answering from another file, when it cannot be read with
-  `SourceUnreadable` (`source_unreadable`); the lines of a block too large
-  to hold give `OverLimit` (`over_limit`), as do more than 2^20 parasitic
-  elements read again. The answers from what the load kept (totals,
-  logical nets, diagnostics) still come. A file that changes while the
-  load reads it is a read error (an included file is not read; a
-  `.option sim_dspf` file gives Warning `dspf_read_failed`). A DSPF in a `.lib` section, and a compressed file, are read
-  as plain netlist text.
+- A DSPF costs memory for its blocks, its `*|I` records and its devices, not
+  for its parasitic lines: the load reads the file twice as a stream and
+  keeps one entry per `*|NET` block. A block larger than 256 MiB is not
+  held: its R and C lines are counted as parasitics without the check that
+  they connect to the net, and its `*|P`, `*|I` and `*|S` records past that
+  size are counted and not read (Warning `dspf_block_too_large`, and a
+  caveat on its parasitics).
+- What needs the parasitic lines reads the blocks of the definition again
+  from the file: the physical view of a net (every block, since a coupling
+  capacitor of another block can be on its nodes), a node or a parasitic
+  element that only the parasitic lines name, the close names of a "not
+  found" answer, and the text of a definition (`subckt_text`, from the
+  nearest block). On a file of 305 MB these take 1-3 s. A parasitic element
+  found once is found again at once, and a name that named none is not
+  looked for again.
+- When the file changed since the load (its size or modification time),
+  these answers fail with the error `source_changed` instead of answering
+  from another file, and with `source_unreadable` when it cannot be read.
+  The lines of a block too large to hold give `over_limit`, as do more than
+  2^20 parasitic elements read again. The answers from what the load kept
+  (totals, logical nets, diagnostics) still come. A file that changes while
+  the load reads it is a read error: an included file is not read, and a
+  `.option sim_dspf` file gives the Warning `dspf_read_failed`.
+- A DSPF in a `.lib` section, and a compressed file, are read as plain
+  netlist text.
 - DSPF names that are paths: HSPICE P-2019.06 ran the decks of
   `scripts/hspice_kit/dspf_hier/` (`golden/NOTES.md`, Findings, DSPF), and
   the tool follows them. A `.option sim_dspf` scope is an instance first
@@ -454,110 +456,39 @@ list of an answer; its tool `more` then gives the rest, to the last item
 
 ### Speed and memory
 
-The gate `tests/perf/perf_gate.cc` (a release build makes `build/spice_perf`;
-run it with `timeout 300 build/spice_perf`; `ctest` does not run it) loads
-a deck of 1,000 subckts with 102 devices each, called 10 times each (10,000
-instances, 1.02M expanded devices, 114,000 lines). The decks come from
-`tests/perf/gen_big.py` and are written once under `build/perf`. Each peak
-memory is that of a child process that loads one deck. On an Apple M1 Pro
-(release build):
+The memory of a loaded deck follows its lines, not its expanded hierarchy. On an
+Apple M1 Pro, with a release build:
 
-| Measure | Result | Gate |
+| Deck | Load | Memory |
 |---|---|---|
-| Load | 0.08 s | < 1 s |
-| `list_subckts` (by copies) | 0.2 ms | < 10 ms |
-| `resolve_element("x5_3.m7")` | 0.5–0.6 ms | < 10 ms |
-| `net_info("x5_3", "n4")` | 0.25 ms | < 10 ms |
-| Peak memory, base deck | 84 MB | |
-| Peak memory, one more level (10x the instances, about 10% more lines) | 97–99 MB (1.16–1.18x) | < 1.3x |
-| Peak memory, two more levels (1.11M instances) vs the same lines with the groups unused (10,000 instances) | 110 MB vs 112 MB (0.99x) | < 1.1x |
+| 114,000 lines, 1.02 million devices when expanded | 0.04 s | 57 MB |
+| one million resistors, flat | 0.15 s | 332 MB |
+| a DSPF of 307 MB (600,000 nets), included | 3.1 s | 683 MB |
 
-The memory follows the input lines, not the expanded hierarchy: with the
-same lines, 1.11M expanded instances need the same memory as 10,000. A
-flat deck of 1M resistors loads in 0.5 s with 405 MB. A generated 33 MB
-DSPF (100,000 nets, 400,000 parasitic R, 400,000 parasitic C, 100,000
-MOSFETs) loads in 0.84 s. The same text with no `*|DSPF` line loads in
-0.53 s.
-
-The same gate has a DSPF part: two files of `tests/perf/gen_dspf.py`
-with the same 50,000 nets and devices, with 8 and with 80 parasitic
-elements per net (25 and 170 MB), included and back-annotated, each in a
-child process. On this VM (a Linux container with 4 cores, not the M1
-above) the peak memory is 96 to 105 MB and 110 MB included, 73 to 78 MB
-and 84 to 86 MB back-annotated: 5 to 14 MB more for 145 MB more text (the
-gate allows a quarter of the extra text; the loader that held the whole
-file took 5 to 10 times it). StarRC-style files with
-200,000 or 600,000 nets, a MOSFET per net, on this VM (release build; the
-numbers before are those of the loader that held the whole file):
-
-| File | Included: peak / after load / time | Back-annotated: peak / after load / time |
-|---|---|---|
-| 99 MB, 8 parasitics per net, before | 1,018 / 577 MB / 3.8-4.5 s | 516 / 233 MB / 1.3-1.6 s |
-| 99 MB, 8 parasitics per net | 294 / 231 MB / 1.7-1.9 s | 210 / 170 MB / 1.2-1.5 s |
-| 305 MB, 8 parasitics per net, before | 3,083 / 1,719 MB / 13-15 s | 1,555 / 712 MB / 4.3-6.0 s |
-| 305 MB, 8 parasitics per net | 835 / 638 MB / 6.2 s | 591 / 465 MB / 4.1-4.7 s |
-| 677 MB, 80 parasitics per net (200,000 nets) | 286 / 224 MB / 8.3 s | 211 / 165 MB / 6.4-6.8 s |
-
-The memory follows the nets and devices: the 677 MB file with ten times
-the parasitic lines of the 99 MB one takes the same memory.
-
-The physical view of a large net reads its block again: the gate
-`PerfGate.PhysicalView` asks it of a net of 200,000 parasitic elements
-(a 32 MB file of `gen_dspf.py`, 300,003 pins) and allows 3 s. On this VM
-it takes 0.6 s with a peak of 170 MB (it took 20 s when the lookup of each
-statement searched the block from its start).
+A question takes less than 1 ms on the first deck, and the first one that needs
+the facts of the hierarchy 3 ms. `docs/NOTES.md` has all the measurements, and the
+gate `build/spice_perf` checks them.
 
 ## Where the code is
 
-`docs/ARCHITECTURE.md` explains how the parts fit together: the flow from a
-file to an answer, the folders of the engine, the rules a change must keep,
-and how to add a statement, an element or a query. `docs/NOTES.md` holds
-the measured speed and memory. Each file starts with a comment that states
-its one job; this table says where to start looking.
+`docs/ARCHITECTURE.md` is the map: the way from a file to an answer, what each
+folder of `src/` holds, the rules that a change must keep, how to add a
+statement, an element or a query, and what each test checks. Each source file
+starts with a comment that states its one job.
 
 | To find | Look in |
 |---|---|
-| **The engine (`src/`, with its public headers in `include/spice/`)** | |
-| The text of a file: bytes, lines, `+` lines, comments | `src/text/` |
-| Words of a line: separators, names, numbers, values | `src/scan/` |
-| The parse of one file: the statement loop, `.model`, `.data`, `.subckt`, blocks | `src/parse/`, `src/command_names.cc` |
-| Element lines, one file per family (R/C/L, M, Q/D, V/I, E/F/G/H, X, K) | `src/element/` |
-| The files of a deck: includes, `.lib` sections, the parallel load, their order | `src/deck/` |
-| One netlist of a deck: levels, `.if` blocks, `.alter` runs | `src/netlist/` |
-| Parameters and expressions: the rules as measured, scopes, the evaluation | `src/eval/` |
-| The walk of the instance hierarchy, which the selector and the elaboration share | `src/hier/` |
-| The model selector: one MOSFET, bins, options, the list, the counts (`--summary`) | `src/models/`, `src/models/usage.cc` |
-| The circuit | `src/elab/` |
-| What the language server reads: outline, folding, names, diagnostics | `src/editor/` |
-| The query engine: the load, the model, instance paths, parameters, nets, DSPF files, each query | `src/query/` |
-| The text of every message | `src/messages.cc` |
-| The command-line tools | `tools/` |
-| The C header of the query engine | `include/spice/query.h`, `src/query/c_api.cc` |
-| **Around the code** | |
-| The Python module and the MCP server | `pybind/`, `mcp_server/` |
-| The language server and the VS Code extension | `src/lsp/`, `tools/netlist_lsp.cc`, `editors/vscode/` |
-| HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
-| HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
-| How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
-| Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
-| Voltage propagation and rule checks on the circuit: what works, what is missing | `docs/HANDOVER.md` |
-| How the Rust engine was replaced, step by step | `docs/history/RETIRING_THE_RUST_ENGINE.md` |
+| The HSPICE findings, the golden cases, and how to run a deck in HSPICE | `golden/NOTES.md`, `golden/cases/` |
+| HSPICE kits, comparison rounds, generators | `scripts/README.md` |
+| The measured speed and memory | `docs/NOTES.md` |
+| What is wrong or missing, and known | `docs/KNOWN_ISSUES.md` |
+| Voltages and rule checks on the circuit | `docs/HANDOVER.md` |
+| How the Rust engine was replaced, step by step | `docs/history/` |
 
-Tests: `tests/*_test.cc` are the unit tests of the engine (GoogleTest,
-vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expected.py` compares what the tools
-print for every deck of the repository with the kept outputs of
-`tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
-runs of `golden/cases/`, and `tests/tools_cli.py` checks the command lines
-of the tools; `ctest` runs these too. The tests of the queries on
-decks are `tests/query_*_test.cc` (`query_hier_*` and `query_golden_*` are
-split by topic; `tests/query_kit.h` holds the helpers). `tests/answers.py`
-compares every answer of the query engine, on the questions that
-`spice_query --explore` finds for each deck, with the kept digests, and
-`tests/fuzz.py` tries random decks; these two run by hand (CI runs the
-first). `tests/perf/` holds the speed and memory gate (see "Speed and
-memory"). The sessions of the language server are tests of
-`tests/lsp_*_test.cc`: each one runs the server in the test, on the
-messages of an editor.
+`ctest --test-dir build` runs the tests. Two checks run by hand:
+`tests/answers.py` compares every answer of the query engine on each deck of the
+repository with the kept digests (CI runs it too), and `tests/fuzz.py` tries
+random decks.
 
 ## Dependencies
 

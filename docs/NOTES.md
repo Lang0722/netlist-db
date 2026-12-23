@@ -1,85 +1,60 @@
-# Notes on speed and on the differences from the Rust engine
+# Speed and memory
 
-What `ARCHITECTURE.md` leaves out: the measurements of the C++ engine,
-and what it does differently from the Rust engine it replaced. The Rust
-engine was deleted in step 5 of `history/RETIRING_THE_RUST_ENGINE.md`; the last
-commit with it is `0283812`. Its numbers and its behavior are kept here
-as a record: they can be measured again only from that commit.
+What was measured, how to measure it again, and what makes it fast. All the
+numbers of this file are from 2026-12-23, on an Apple M1 Pro (8 cores, 16 GB),
+with a release build. Each is the middle one of three runs or more. The memory is
+the highest of the process.
 
-## Performance
+The gate `tests/perf/perf_gate.cc` checks the numbers that must not get worse:
+`timeout 300 build/spice_perf` (a release build; `ctest` does not run it).
 
-The goal was the speed of the Rust engine. Measured on the deck of
-`scripts/gen_big_netlist.py` (30 MB, 200,000 lines, 10 files with its
-includes and `.lib` sections), 4 cores, g++ 13 `-O3` and rustc 1.97
-`--release`.
+## The parse, the circuit and the models
 
-The parse, 40 parses each, the two tools run in turn:
-
-| Parser | Median | Best | Peak memory (one parse) |
-| --- | --- | --- | --- |
-| Rust (`bench_parse`) | 0.19 s | 0.15 s | 101 MB |
-| C++ (`spice_bench`) | 0.14 s | 0.12 s | 86 MB |
-| C++, `--threads 1` | 0.18 s | 0.13 s | 86 MB |
-
-Both tools timed the parse alone, and both gave the same dump of this
-deck. The machine was shared, so read the numbers as "the same speed or a
-little faster", not as an exact ratio. To measure the C++ side again:
+The deck is a generated chip of 300 million MOSFETs: 31 MB of text in 10 files,
+with its includes and `.lib` sections.
 
 ```bash
 python3 scripts/gen_big_netlist.py /tmp/big
 build/spice_bench --repeat 10 /tmp/big/chip.sp
+build/spice_elab --subckt CLUSTER /tmp/big/chip.sp
 ```
 
-`bench_parse`, `model_select` and `dump_eval` in these tables were the
-tools of the Rust engine (its `examples/`).
-
-The stages after the parse, one run each:
-
-| Work | Rust | C++ |
+| Work | Time | Peak memory |
 | --- | --- | --- |
-| The model of each MOSFET of that deck: 300 million rows (`model_select`, `spice_models`) | 166 s | 159 s |
-| The same for one block of it, 429,000 MOSFETs (`--subckt CORE_LIT`) | 0.23 s | 0.23 s |
-| 300,000 parameters, each an expression of the ones before (`dump_eval`, `spice_eval`) | 6.6 s | 3.7 s |
+| The parse (`spice_bench`) | 0.065 s | 101 MB (10 parses) |
+| The parse on one thread (`--threads 1`) | 0.075 s | 100 MB |
+| The parse and the count of the MOSFETs by model (`spice_models --summary`) | 0.15 s | 94 MB |
+| The parse and the circuit (`spice_elab`) | 0.24 s | 118 MB |
 
-The rows and the values were the same on both sides.
+The circuit keeps each different cell once, so the time and the memory follow
+the cells, not the devices:
 
-The elaboration (`spice_elab --subckt NAME` on the same deck, on another
-machine; the Rust engine had no elaboration). The circuit keeps each
-different cell once, so the time and the memory follow the cells, not the
-devices. Most of the peak is the parse (30 MB of text):
+| Block | Devices | Nodes | Instances | Cells | Time after the parse |
+| --- | --- | --- | --- | --- | --- |
+| `CORE_LIT` | 429,174 | 184,829 | 68,655 | 391 | 0.03 s |
+| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 502 | 0.08 s |
+| `CLUSTER` | 27,657,278 | 11,659,428 | 4,529,085 | 583 | 0.12 s |
+| the chip | 300,000,216 | 121,709,351 | 52,659,951 | 674 | 0.17 s |
 
-| Block | Devices | Nodes | Instances | Cells | Time | Peak memory |
-| --- | --- | --- | --- | --- | --- | --- |
-| `CORE_LIT` | 429,174 | 184,829 | 68,655 | 391 | 0.03 s | 104 MB |
-| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 502 | 0.08 s | 113 MB |
-| `CLUSTER` | 27,657,278 | 11,659,428 | 4,529,085 | 583 | 0.12 s | 120 MB |
-| the chip | 300,000,216 | 121,709,351 | 52,659,951 | 674 | 0.16 s | 125 MB |
+What visits every device takes time for each one, and no memory: 8.5 s for the
+300 million MOSFETs with the numbers of their nodes
+(`Circuit::for_each_instance`), and 0.6 s for each million of rows of
+`spice_models`, which writes the path, the size and the model of each MOSFET.
 
-To go through the 300 million MOSFETs with the numbers of their nodes
-(`Circuit::for_each_instance`) takes 8.7 s and no memory. Until 2026-12-23
-the circuit was a list of the flat devices: `CLUSTER` stopped at the limit
-of 20 million devices after 22 s, with 8.2 GB.
+Decks where little repeats, one million MOSFETs each:
 
-The two forms on decks where little repeats (one million MOSFETs, times
-without the parse):
+| Deck | The parse | The circuit | Peak memory |
+| --- | --- | --- | --- |
+| one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.1 s | 1.2 s | 1.64 GB |
+| 1,000,000 instances of a subckt with one MOSFET, each with other values | 0.5 s | 2.8 s | 1.80 GB |
 
-| Deck | Flat lists | Cells |
-| --- | --- | --- |
-| one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.04 s, 1.89 GB | 1.11 s, 1.58 GB |
-| 1,000,000 instances of a subckt with one MOSFET, each with other values | 2.3 s, 1.11 GB | 2.7 s, 1.72 GB |
+The second one is the worst case: each instance is a cell of its own. (Until
+2026-12-23 the circuit was a list of the flat devices. It took 1.04 s and 2.3 s
+for these two, and `CLUSTER` stopped at the limit of 20 million devices after 22 s,
+with 8.2 GB.)
 
-The second one is the worst case: each instance is a cell of its own.
-
-`spice_models --summary` does not walk every MOSFET: it counts a subckt
-once for each set of values that its count can depend on
-(`model_usage`, `src/models/usage.cc`; the argument that this gives the
-tally of the list is at the top of `src/hier/cells.cc`). On the same deck, 300
-million MOSFETs, on one machine:
-
-| Work | Rust | C++ |
-| --- | --- | --- |
-| The count alone | 0.08 s | 0.10 s |
-| The whole command (`model_select --summary`, `spice_models --summary`) | 0.39–0.50 s | 0.35–0.43 s |
+A deck of 300,000 parameters, each an expression of the one before, takes 0.66 s
+(`spice_eval`).
 
 What makes it fast, and must stay so:
 
@@ -100,75 +75,37 @@ What makes it fast, and must stay so:
 Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
 `src/models/`, measure; after it, measure again.
 
-## What the C++ engine does differently from the Rust engine
+## The load of a query session
 
-The Rust engine is the one that the C++ engine replaced (deleted in
-step 5; the last commit with it is `0283812`). Until then the two were
-compared on every deck of the repository and on the fuzz decks. These
-are the differences that were known and accepted.
+The gate has a deck of 1,000 subckts with 102 devices each, called 10 times each:
+10,000 instances, 1.02 million devices when expanded, 114,000 lines
+(`tests/perf/gen_big.py`).
 
-### The parser
+| Measure | Result | Gate |
+| --- | --- | --- |
+| Load | 0.04 s | < 1 s |
+| `list_subckts`, by copies (the first question: it computes the facts of the hierarchy) | 3.1 ms | < 10 ms |
+| `element_info` / `resolve_element` / `net_info`, first time | 0.5 / 0.06 / 0.2 ms | < 10 ms |
+| any of them again | < 0.1 ms | < 10 ms |
+| Peak memory | 57 MB | |
+| Peak memory with one more level: 10 times the instances, 10% more lines | 67 MB (1.17 times) | < 1.3 times |
+| Peak memory of 1.11 million instances, against the same lines not used | 76 MB, against 75 MB | < 1.1 times |
 
-The two parsers gave the same dump, with these differences:
+The memory follows the lines, not the expanded hierarchy. A flat deck of one
+million resistors loads in 0.15 s with 332 MB.
 
-1. **A file that cannot be read, or a `.lib` section that is not found,
-   included more than once.** C++ reports the error on every include line
-   of it. Rust reported it on one of them and gave the others an empty
-   file; which one depended on the timing of its threads.
-2. **One file reached under several spellings of its path**
-   (`sub/../a.sp` and `a.sp`). C++ names the file by the first include
-   line in the order of the deck. Rust named it by the line that a thread
-   read first, which could change from run to run.
-3. **The order of `.option search` folders.** C++ takes them in the order
-   of the text. Rust took the options of a level before those inside
-   its `.subckt` bodies.
-4. **Letter case.** C++ folds ASCII letters only when it compares the
-   names of commands and of `.lib` sections; Rust folded Unicode letters
-   too.
-5. **The `at` of a `Syntax` diagnostic** (the place where the reading
-   stopped) could differ. The place of the statement was the same.
+**DSPF files.** `tests/perf/gen_dspf.py` writes files as StarRC does, with one
+MOSFET for each net. An included file is read in the load, and a file of
+`.option sim_dspf` at the first question that needs it. The load and the question
+`summary`:
 
-`src/text/unicode_tables.inc` holds the Unicode classes that Rust's
-`char` methods used (white space: White_Space; letters: Alphabetic;
-digits: the general categories Nd, Nl and No), so that the C++ readers
-class a character as the Rust parser did. It is made by
-`tools/gen_unicode_tables.py` from the files of the Unicode Character
-Database (how to run it is at its top); from Unicode 17.0.0 it gives the
-tables that Rust 1.97 gave.
+| File | Included | Back-annotated |
+| --- | --- | --- |
+| 100 MB: 200,000 nets, 8 parasitics each | 0.9 s, 214 MB | 0.85 s, 197 MB |
+| 307 MB: 600,000 nets, 8 parasitics each | 3.1 s, 683 MB | 2.9 s, 566 MB |
+| 677 MB: 200,000 nets, 80 parasitics each | 5.4 s, 213 MB | 4.0 s, 196 MB |
 
-### Parameters and models
-
-`spice_eval` and `spice_models` printed the same lines on stdout as the
-Rust tools `dump_eval` and `model_select`, and ended with the same
-status. The differences:
-
-1. **How deep an evaluation goes before it starts again from the far
-   name.** Rust measured the stack it had used; C++ counts steps
-   (`kMaxEvalNesting`, `src/eval/limits.h`), so that the same deck gives
-   the same result on every machine. The values were the same; only a
-   deck with a loop through hundreds of parameters took a different
-   time.
-2. **`asinh`, `acosh`, `atanh`** use the C++ library and Rust had its own
-   formulas: the last bit of a result could differ. The fuzz decks left
-   them out.
-3. **Subckt names** are compared in ASCII lower case; Rust folded Unicode
-   letters too.
-4. **Messages on stderr.** The tools report the problems of a netlist on
-   stderr. C++ prints one line a problem; Rust printed a quote of the
-   source line. `tests/tools_cli.py` checks the C++ messages.
-
-The parser, the parameters and the model selection are not checked
-against HSPICE itself: the C++ code follows the Rust code that it
-replaced, and that code followed what was measured on HSPICE
-(`scripts/hspice_kit`). The kept outputs (`tests/expected/`) hold the
-result of that comparison.
-
-### The elaboration
-
-The Rust engine made no circuit, so there is nothing to compare
-with on that side. The query engine (`src/query/`) answers questions
-about one element at a time, with rules measured on HSPICE, and
-`golden/cases` holds what HSPICE printed for 260 small decks.
-`tests/golden.py` compares the circuit with those listings, and lists the
-decks where the circuit is known to differ, each with its reason (`KNOWN`
-in the script).
+The memory follows the nets and the devices: ten times the parasitic lines take
+no more of it. The gate checks this on two files of 50,000 nets. It also asks the
+physical view of a net of 200,000 parasitics, which reads its block again: 0.2 s,
+and the gate allows 3 s.

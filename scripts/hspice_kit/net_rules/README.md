@@ -34,6 +34,5 @@ language server each give the net of the listing.
 | `nr_top_chain_globals` | `.connect n g1`, then `.connect g1 g2` | joined at the top level only: `g1` and `g2` in the subckts are two other nets |
 | `nr_port_twice` | `.subckt dup p p q` | stops: `subcircuit definition has duplicate node p` |
 
-netlist-db gives the net of HSPICE for all the decks that HSPICE ran. It
-gives no diagnostic for `nr_port_twice` yet: the first of the two nodes is
-the port (`docs/HANDOVER.md`, "Open: the circuit").
+netlist-db gives the net of HSPICE for all the decks that HSPICE ran, and the
+error `duplicate_port` for `nr_port_twice`.

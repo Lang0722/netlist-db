@@ -18,10 +18,6 @@ purpose. Each is parsed as a file of its own, with no title line.
 
 After `--update`, read the diff of tests/expected/ before you commit it:
 it shows every change of the results.
-
-The kept outputs were the same as those of the Rust parser, evaluator and
-model selector when these were removed, but for the differences that
-docs/NOTES.md lists.
 """
 import difflib
 import json
