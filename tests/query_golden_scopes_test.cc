@@ -91,6 +91,38 @@ TEST(GoldenScopes, ResolveParamScopes) {
     EXPECT_EQ(r.chain.back().kind, StepKind::SubcktDefault);
 }
 
+// Why a question has no answer: no scope has the name (with the names that
+// are close), or the path names no scope or no element.
+TEST(GoldenScopes, WhyThereIsNoAnswer) {
+    TempFolder folder;
+    Net net = load_text(folder, "no_answer",
+                        "* t\n.param a=1 width=4u\n.subckt cell p n a=2\n.param ten='a*10'\n"
+                        "r1 p n ten\n.ends\nx1 in out cell a=3\nx3 in out nocell a=1\n"
+                        "r9 in out 1k\n");
+    using Kind = QueryError::Kind;
+    for (const auto& [scope, name, kind, message] :
+         std::vector<std::tuple<string, string, Kind, string>>{
+             {"x1", "widt", Kind::NotFound, "no parameter named `widt`; did you mean width?"},
+             {"x1", "zzz", Kind::NotFound, "no parameter named `zzz`"},
+             // a parameter in the body of the cell is not one of the top level
+             {"", "ten", Kind::NotFound, "no parameter named `ten`"},
+             {"r9", "a", Kind::BadArgument, "`r9` is a resistor, not a subckt instance"},
+             {"x1.r1", "a", Kind::BadArgument, "`x1.r1` is a resistor"},
+             {"x3", "a", Kind::BadArgument,
+              "calls subckt `nocell`, which has no visible definition"},
+             {"x7", "a", Kind::NotFound, "no element named `x7`"},
+         }) {
+        const QueryError e = net.resolve_param(scope, name).err();
+        EXPECT_EQ(e.kind, kind) << scope << " " << name;
+        EXPECT_TRUE(contains(e.message, message)) << e.message;
+    }
+    EXPECT_TRUE(net.resolve_param("x1", "zzz").err().suggestions.empty());
+    const QueryError root = net.resolve_element("").err();
+    EXPECT_EQ(root.kind, Kind::BadArgument);
+    EXPECT_EQ(root.message, "the path is empty: it names the root, not an element");
+    EXPECT_EQ(net.resolve_element("x1.nope").err().message, "no element named `x1.nope`");
+}
+
 // The text of an `X`-line override is evaluated in the scope of the instance
 // that the line makes (golden `ovr_scope_local`, `ovr_scope_child_global`,
 // `ovr_scope_more_local`); the overridden name itself comes from the scope
@@ -108,6 +140,8 @@ TEST(GoldenScopes, OverrideScope) {
                                                                {StepKind::SubcktDefault, "x1"}}));
     // the `X` line itself: its overrides in the new instance's scope
     const ElementParams ep = net.resolve_element("x2").get();
+    EXPECT_EQ(ep.kind, "instance");
+    EXPECT_EQ(names_of(ep.params), (std::vector<string>{"w", "l"}));
     EXPECT_EQ(value_of(param(ep, "l")), 15.0);
     EXPECT_EQ(value_of(param(ep, "w")), 5.0);
     net = golden("ovr_scope_child_global");

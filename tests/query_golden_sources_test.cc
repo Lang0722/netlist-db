@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <vector>
 
 #include "query_golden.h"
 
@@ -17,7 +18,8 @@ TEST(GoldenSources, SourceDcRules) {
                         "v1 1 0 PWL(0 'v0' 1n 1)\nv2 2 0 PWL(-1n 0 1n 1)\nv3 3 0 SIN(0.5 1 1meg 0 "
                         "0 30)\n"
                         "v4 4 0 AM(1 0.5 1k 1meg 1n)\nv5 5 0 AC 1\nv6 6 0 PULSE('v0*2' 1 0 1n)\n"
-                        "v7 7 0 DC 0.25 SIN(0 1 1meg)\n.end\n");
+                        "v7 7 0 DC 0.25 SIN(0 1 1meg)\n"
+                        "v8 8 0 dc 1 ac 2 90 pulse(0.5 1 0 1n 1n 5n 10n)\n.end\n");
     auto dc = [&](const string& path) { return param_of(net, path, "dc"); };
     Resolved r = dc("v1");
     EXPECT_EQ(value_of(r), 0.7);
@@ -38,7 +40,11 @@ TEST(GoldenSources, SourceDcRules) {
     EXPECT_EQ(value_of(r), 0.25);
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
     // the function itself has no single value
-    EXPECT_FALSE(param_of(net, "v7", "sin").has_value);
+    const ElementParams v8 = net.resolve_element("v8").get();
+    EXPECT_EQ(names_of(v8.params), (std::vector<string>{"dc", "pulse", "ac", "acphase"}));
+    EXPECT_EQ(value_of(param(v8, "ac")), 2.0);
+    EXPECT_EQ(value_of(param(v8, "acphase")), 90.0);
+    EXPECT_TRUE(contains(unresolved(param(v8, "pulse")), "a pulse waveform has no single value"));
 }
 
 // A source function other than PULSE, EXP, SFFM, SIN, PWL and AM has no `dc`

@@ -1,5 +1,4 @@
-// Connectivity on decks of the repository and written for a test:
-// `net_info` and `trace_net`. (nets_test.cc has the rules on small decks.)
+// Connectivity: `net_info` and `trace_net` on golden decks and on small ones.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -81,8 +80,34 @@ TEST(QueryNets, NetInfoInverter) {
     ASSERT_FALSE(mid.connections.items.empty());
     EXPECT_EQ(mid.connections.items[0].callee, "inv");
     // the top level
-    EXPECT_EQ(pins(info(net, "", "n2")), (Pairs{{"xb1", "y"}, {"xb2", "a"}}));
+    const NetInfo n2 = info(net, "", "n2");
+    EXPECT_EQ(n2.def, "(top level)");
+    EXPECT_EQ(pins(n2), (Pairs{{"xb1", "y"}, {"xb2", "a"}}));
+    ASSERT_FALSE(n2.connections.items.empty());
+    EXPECT_EQ(n2.connections.items[0].kind, "instance");
     EXPECT_EQ(pins(info(net, "", "n1")), (Pairs{{"xb1", "a"}, {"rin", "1"}}));
+}
+
+// The physical view has the node of each pin as its line writes it, also when
+// the deck has no DSPF.
+TEST(QueryNets, PhysicalViewOfALogicalNet) {
+    TempFolder folder;
+    Net net = load_text(folder, "physical", "* t\nr1 out 0 1k\nc1 in GND 1p\n");
+    const NetInfo physical = net.net_info("", "0", NetView::Physical, all_page()).get();
+    EXPECT_EQ(pins(physical), (Pairs{{"r1", "2"}, {"c1", "2"}}));
+    ASSERT_EQ(physical.connections.items.size(), 2u);
+    EXPECT_EQ(physical.connections.items[0].node, "0");
+    EXPECT_EQ(physical.connections.items[1].node, "GND");
+    for (const Conn& pin : info(net, "", "0").connections.items) EXPECT_EQ(pin.node, "");
+}
+
+// A line of a branch that is not taken has no pins.
+TEST(QueryNets, PinsOfTheBranchTaken) {
+    TempFolder folder;
+    Net net = load_text(folder, "branch",
+                        "* t\n.param fast=1\n.if (fast)\nr1 in out 1\n.else\nr2 in out 1\n.endif\n"
+                        "v1 in 0 1\n");
+    EXPECT_EQ(pins(info(net, "", "in")), (Pairs{{"r1", "1"}, {"v1", "1"}}));
 }
 
 TEST(QueryNets, TraceDownThroughPorts) {
@@ -101,6 +126,14 @@ TEST(QueryNets, TraceDownThroughPorts) {
     EXPECT_FALSE(t.truncated);
     // the depth bounds the trace
     EXPECT_EQ(net.trace_net("", "n1", TraceDir::Down, 1, all_page()).get().hops.total, 1u);
+    EXPECT_EQ(net.trace_net("", "n1", TraceDir::Down, 0, all_page()).get().hops.total, 0u);
+    // a page of the steps
+    const Paged<Hop> second =
+        net.trace_net("", "n1", TraceDir::Down, 5, page_after(1, "1")).get().hops;
+    ASSERT_EQ(second.items.size(), 1u);
+    EXPECT_EQ(second.items[0].to_scope, "xb1.x1");
+    EXPECT_EQ(second.total, 2u);
+    EXPECT_FALSE(second.has_next);
     // a supply goes into every instance, one level per step
     const NetTrace vdd = net.trace_net("", "vdd", TraceDir::Down, 2, all_page()).get();
     EXPECT_EQ(to_scopes(vdd),
@@ -133,7 +166,8 @@ TEST(QueryNets, TraceUpFromPort) {
         hops.emplace_back(h.from_scope, h.from_net, h.to_scope, h.to_net);
     }
     EXPECT_EQ(hops, (std::vector<Row>{{"xb1.x1", "in", "xb1", "a"}, {"xb1", "a", "", "n1"}}));
-    // a net that is not a port does not go up
+    // nothing is above the top level, and a net that is not a port does not go up
+    EXPECT_EQ(net.trace_net("", "n1", TraceDir::Up, 5, all_page()).get().hops.total, 0u);
     EXPECT_EQ(net.trace_net("xb1", "mid", TraceDir::Up, 5, all_page()).get().hops.total, 0u);
     // both ways: up to `n2` at the top, then down into `xb2`, never back
     const NetTrace both = net.trace_net("xb1.x2", "out", TraceDir::Both, 3, all_page()).get();
@@ -151,6 +185,7 @@ TEST(QueryNets, GlobalAndGround) {
     for (const char* name : {"0", "gnd", "GND", "gnd!", "ground"}) {
         const NetInfo g = info(net, "", name);
         EXPECT_TRUE(g.is_ground) << name;
+        EXPECT_EQ(g.net, name); // as it was asked for
         EXPECT_EQ(g.total, 6u) << name;
         EXPECT_TRUE(any_holds(g.caveats, "every level")) << name;
     }
@@ -177,6 +212,24 @@ TEST(QueryNets, GlobalAndGround) {
     const NetTrace up = net.trace_net("x1", "a", TraceDir::Up, 1, all_page()).get();
     ASSERT_FALSE(up.hops.items.empty());
     EXPECT_EQ(up.hops.items[0].to_net, "n1");
+}
+
+// A trace up that comes to ground or to a `.global` net ends there.
+TEST(QueryNets, TraceUpEndsAtANetOfEveryLevel) {
+    TempFolder folder;
+    Net net = load_text(folder, "up_to_global",
+                        "* t\n.global vdd\n.subckt load p\nr1 p 0 1\n.ends\n"
+                        "x1 vdd load\nx2 0 load\n");
+    for (const auto& [scope, to, why] : std::vector<std::tuple<string, string, string>>{
+             {"x1", "vdd", "is a `.global` net: one net at every"},
+             {"x2", "0", "is ground: one net at every level"}}) {
+        const NetTrace up = net.trace_net(scope, "p", TraceDir::Up, 5, all_page()).get();
+        ASSERT_EQ(up.hops.items.size(), 1u) << scope;
+        EXPECT_EQ(up.hops.items[0].to_net, to);
+        EXPECT_TRUE(any_holds(up.caveats, why)) << joined(up.caveats);
+    }
+    // a `.global` net is a net of a scope that has no pin on it
+    EXPECT_EQ(info(net, "x2", "vdd").total, 0u);
 }
 
 // E, F, G and H lines are read, so their pins are known; a line of a type
@@ -221,6 +274,8 @@ TEST(QueryNets, NetInfoPagesHighFanout) {
         net.net_info("", "hub", NetView::Logical, page_after(50, p1.connections.next_cursor)).get();
     ASSERT_FALSE(p2.connections.items.empty());
     EXPECT_EQ(p2.connections.items[0].element, "r49");
+    EXPECT_TRUE(net.net_info("", "hub", NetView::Logical, page_after(50, "x"))
+                    .failed_with(QueryError::Kind::BadArgument));
     // a page of 0 gives the counts only
     const NetInfo none = net.net_info("", "hub", NetView::Logical, page_of_size(0)).get();
     EXPECT_TRUE(none.connections.items.empty());
@@ -368,6 +423,9 @@ TEST(QueryNets, PortThatIsGlobal) {
     const NetTrace up = net.trace_net("x1", "vdd", TraceDir::Up, 1, all_page()).get();
     ASSERT_FALSE(up.hops.items.empty());
     EXPECT_EQ(up.hops.items[0].to_net, "n3");
+    const NetTrace down = net.trace_net("", "n3", TraceDir::Down, 1, all_page()).get();
+    ASSERT_FALSE(down.hops.items.empty());
+    EXPECT_EQ(down.hops.items[0].to_net, "vdd");
 }
 
 TEST(QueryNets, FullNodeNames) {

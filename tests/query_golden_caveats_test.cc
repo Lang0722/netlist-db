@@ -245,10 +245,13 @@ TEST(GoldenCaveats, EveryCaveatIsGiven) {
 // `elem_m_zero`), so the value has a caveat.
 TEST(GoldenCaveats, MExpressionNotPositive) {
     TempFolder folder;
-    Net net = load_text(folder, "mexpr", "* t\n.param mz=0\nv1 1 0 1\nr1 1 0 1k m=mz\n.end\n");
+    Net net = load_text(folder, "mexpr",
+                        "* t\n.param mz=0\nv1 1 0 1\nr1 1 0 1k m=mz\nr2 1 0 1k m=0\n.end\n");
     const Resolved m = param_of(net, "r1", "m");
     EXPECT_EQ(value_of(m), 0.0);
     EXPECT_TRUE(caveats_hold(m, "HSPICE rejects")) << joined(m.caveats);
+    const ElementParams r2 = net.resolve_element("r2").get();
+    EXPECT_TRUE(caveats_hold(r2.caveats, "`r2` has `m=0`")) << joined(r2.caveats);
 }
 
 // `m` <= 0 from an expression on an `X` line of the path: HSPICE rejects the

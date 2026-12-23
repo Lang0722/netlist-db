@@ -234,8 +234,15 @@ TEST(Cards, OtherElements) {
     EXPECT_EQ(w.card.name, "rw");
     EXPECT_TRUE(close(value(w, "rsh"), 100.0));
     // elements with no card
-    for (const char* path : {"r2", "v1", "x1", "x1.r3", ""}) {
-        EXPECT_TRUE(net.resolve_model(path, {}).failed_with(QueryError::Kind::BadArgument)) << path;
+    for (const auto& [path, why] : std::vector<std::pair<string, string>>{
+             {"r2", "`r2` has no model: a word after the nodes"},
+             {"x1.r3", "`x1.r3` has no model"},
+             {"v1", "`v1` is a vsource: it has no model card"},
+             {"x1", "`x1` is a subckt instance"},
+             {"", "the path is empty: it names the root, not an element"}}) {
+        const QueryError e = net.resolve_model(path, {}).err();
+        EXPECT_EQ(e.kind, QueryError::Kind::BadArgument) << path;
+        EXPECT_TRUE(contains(e.message, why)) << e.message;
     }
     EXPECT_TRUE(net.resolve_model("nosuch", {}).failed_with(QueryError::Kind::NotFound));
 }
@@ -288,7 +295,7 @@ TEST(Cards, NoCard) {
                         ".model dio d\n"
                         "M1 d g 0 0 none l=1u w=1u\nM2 d g 0 0 b l=1u w=4u nf=2\n"
                         "M3 d g 0 0 h l=1u w=1u\nM4 d g 0 0 dio l=1u w=1u\nM5 d g 0 0 b l=1u "
-                        "w=1u m=0\n"
+                        "w=1u m=0\nM6 d g 0 0 b l=0 w=1u\nM7 d g 0 0 b l=20 w=1u\n"
                         "V1 d 0 1\n.end\n");
     auto why = [&](const string& path) {
         const ModelParams m = all(net, path);
@@ -303,6 +310,9 @@ TEST(Cards, NoCard) {
     // a diode card does not serve an M line
     EXPECT_TRUE(starts_with(why("m4"), "no NMOS or PMOS card `dio`"));
     EXPECT_EQ(why("m5"), "M=0: HSPICE stops at this size");
+    EXPECT_EQ(why("m6"), "L=0: HSPICE stops at this size");
+    EXPECT_FALSE(all(net, "m6").selection.has_size);
+    EXPECT_EQ(why("m7"), "none of the 2 bins `b.N` holds L=20, W=1e-6");
 }
 
 TEST(Cards, CaveatsOfACard) {
@@ -320,6 +330,7 @@ TEST(Cards, CaveatsOfACard) {
     EXPECT_FALSE(vth0[0].has_value);
     string why = vth0[0].unresolved;
     EXPECT_TRUE(contains(why, "HSPICE uses the last one") && contains(why, "c_dup_key")) << why;
+    EXPECT_TRUE(contains(why, "the card sets `vth0` again, on line 3")) << why;
     EXPECT_TRUE(close(vth0[1].value, 0.4));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "the card sets `vth0` 2 times (lines 3, 3)"));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "HSPICE uses the last one"));
