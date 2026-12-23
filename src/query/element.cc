@@ -90,19 +90,19 @@ string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
     return "n" + std::to_string(pin + 1);
 }
 
-string no_instance(const string& shown, string_view subckt, const SelectError& why) {
+string no_instance(const string& shown, string_view subckt, const CallError& why) {
     const string calls = shown + " calls subckt " + ticked(subckt);
     const string none = ", and the line makes no instance";
     switch (why.kind) {
-    case SelectError::Kind::NodeCount:
-        return shown + " has " + counted(why.count, "node", "nodes") + ", but subckt " +
+    case CallError::Kind::NodeCount:
+        return shown + " has " + counted(why.nodes, "node", "nodes") + ", but subckt " +
                ticked(subckt) + " has " + counted(why.ports, "port", "ports") +
                ": HSPICE rejects the deck (diagnostic `port_count_mismatch`)" + none;
-    case SelectError::Kind::Recursive:
+    case CallError::Kind::Recursive:
         return calls + " inside an instance of it: HSPICE rejects the deck (diagnostic "
                        "`subckt_cycle`)" +
                none;
-    case SelectError::Kind::TooDeep:
+    case CallError::Kind::TooDeep:
         return calls + " below " + std::to_string(kMaxHierarchyDepth) +
                " levels of instances (diagnostic `hierarchy_too_deep`)" + none;
     default: break;
@@ -113,7 +113,7 @@ string no_instance(const string& shown, string_view subckt, const SelectError& w
 }
 
 string no_instance(const string& shown, const ElementLine& line, const SubcktDef* bound,
-                   const SelectError& why) {
+                   const CallError& why) {
     return no_instance(
         shown, bound != nullptr ? def_name(bound) : string(line.text(line.subckt_call().subckt)),
         why);

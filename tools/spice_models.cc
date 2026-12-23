@@ -1,25 +1,27 @@
 // spice_models [--summary] [--subckt NAME] deck.sp [more files...]
 //
-// Prints the model that HSPICE uses for each MOSFET: its instance path, the
-// model name on its line, L, W, NF and the model chosen (or why none was).
+// Prints the model that HSPICE uses for each MOSFET of the circuit: its path,
+// the model name on its line, L, W, NF and the model chosen.
 //
 //   --summary      how many MOSFETs use each model, instead
 //   --subckt NAME  the MOSFETs of one instance of NAME with its defaults
 //
 // A library (no element lines at the top level) is shown subckt by subckt.
-// Rows go to stdout, diagnostics and notes to stderr. Exit status: 1 when the
-// netlist has an error, a MOSFET has no model or a line hides MOSFETs; 2 for
-// a wrong command line.
+// Rows go to stdout. What is wrong with the deck goes to stderr, with the
+// reason of each MOSFET without a model. Exit status: 1 when the netlist or
+// the circuit has an error; 2 for a wrong command line.
+#include <algorithm>
 #include <chrono>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
+#include "spice/circuit.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "text/chars.h"
@@ -28,7 +30,11 @@
 
 namespace {
 
+using spice::Circuit;
+using spice::Count;
 using std::string_view;
+
+constexpr const char* kNoModel = "error: no model";
 
 [[noreturn]] void exit_with_usage() {
     std::fputs("usage: spice_models [--summary] [--subckt NAME] deck.sp [more files...]\n",
@@ -37,75 +43,82 @@ using std::string_view;
 }
 
 struct Totals {
-    std::uint64_t mosfets = 0;
-    std::uint64_t chosen = 0;  // with a model
-    std::uint64_t hiding = 0;  // the X lines and `.if` blocks that hide MOSFETs
+    Count mosfets = 0;
+    Count without_model = 0;
+    std::size_t errors = 0;
 };
 
-std::string percent(std::uint64_t n, std::uint64_t total) {
-    char text[64];
-    double share = 100.0 * static_cast<double>(n) / static_cast<double>(total == 0 ? 1 : total);
-    std::snprintf(text, sizeof text, "%.3f%%", share);
-    return text;
+// The name on the line: for a bin `nch.3` it is `nch`.
+string_view name_on_line(const spice::ModelCard& model) {
+    return model.card == nullptr ? model.name : model.name.substr(0, model.name.find('.'));
 }
 
-// The MOSFETs of `netlist`, or of its subckt `subckt`: listed, or counted.
-void report(const spice::Netlist& netlist, string_view subckt, bool summary, Totals& totals) {
-    std::string prefix = subckt.empty() ? "" : std::string(subckt) + ":";
-    std::vector<spice::FarRead> far_reads;
-    bool found = true;
-    if (summary) {
-        spice::ModelUsage usage;
-        found = spice::model_usage(netlist, subckt, usage);
-        for (const auto& use : usage.models) {
-            print(prefix + std::string(use.model->text((*use.model)->name)) + "\t" +
-                  std::to_string(use.mosfets) + "\t" + percent(use.mosfets, usage.mosfets) + "\n");
-            totals.chosen += use.mosfets;
+void list(const Circuit& circuit, const std::string& prefix) {
+    circuit.for_each_instance([&](const spice::Instance& x) {
+        for (const spice::MosfetDevice& d : x.cell->mosfets) {
+            const spice::ModelCard& model = circuit.models[d.model];
+            std::string row = prefix + x.full_name(d.name()) + "\t";
+            row.append(name_on_line(model)).append("\t");
+            row += spice::short_text(d.l) + "\t" + spice::short_text(d.w) + "\t" +
+                   spice::plain_text(d.nf) + "\t";
+            row.append(model.card == nullptr ? kNoModel : model.name).append("\n");
+            print(row);
         }
-        for (const auto& failure : usage.errors) {
-            // An X line or an `.if` block is not a share of the MOSFETs.
-            bool is_mosfet = failure.error.is_mosfet();
-            print(prefix + "error: " + failure.error.message() + "\t" +
-                  std::to_string(failure.count) + "\t" +
-                  (is_mosfet ? percent(failure.count, usage.mosfets) : "-") + "\te.g. " +
-                  failure.path + "\n");
-            if (!is_mosfet) totals.hiding += failure.count;
+    });
+}
+
+// The MOSFETs of each model by its name; kNoModel for those without one
+std::map<string_view, Count> count_by_model(const Circuit& circuit) {
+    std::map<string_view, Count> counts;
+    for (const spice::Cell& cell : circuit.cells) {
+        for (const spice::MosfetDevice& d : cell.mosfets) {
+            const spice::ModelCard& model = circuit.models[d.model];
+            Count& count = counts[model.card == nullptr ? kNoModel : model.name];
+            count = spice::add_counts(count, cell.copies);
         }
-        if (found) print(prefix + "total\t" + std::to_string(usage.mosfets) + "\n");
-        totals.mosfets += usage.mosfets;
-        far_reads = std::move(usage.far_reads);
-    } else {
-        std::string line;
-        auto row = [&](const spice::MosfetRow& m) {
-            line.assign(prefix).append(m.path).append("\t").append(m.model_name).append("\t");
-            if (m.ok) {
-                const spice::Selection& s = m.selection;
-                line.append(spice::short_text(s.l)).append("\t");
-                line.append(spice::short_text(s.w)).append("\t");
-                line.append(spice::plain_text(s.nf)).append("\t").append(s.model_name());
-            } else {
-                line.append("\t\t\terror: ").append(m.error.message());
-            }
-            line.append("\n");
-            print(line);
-            // A row for a line that hides MOSFETs is not a MOSFET.
-            if (!m.ok && !m.error.is_mosfet()) {
-                totals.hiding += 1;
-            } else {
-                totals.mosfets += 1;
-                totals.chosen += m.ok ? 1 : 0;
-            }
-        };
-        found = spice::for_each_mosfet_model(netlist, subckt, row, &far_reads);
     }
-    if (!found) {
-        std::fprintf(stderr, "no subckt `%.*s` at the top level\n", static_cast<int>(subckt.size()),
-                     subckt.data());
+    return counts;
+}
+
+void print_counts(const std::map<string_view, Count>& by_name, Count total,
+                  const std::string& prefix) {
+    std::vector<std::pair<string_view, Count>> rows(by_name.begin(), by_name.end());
+    std::stable_sort(rows.begin(), rows.end(),
+                     [](const auto& a, const auto& b) { return a.second > b.second; });
+    for (const auto& [name, count] : rows) {
+        char share[32];
+        std::snprintf(share, sizeof share, "%.3f%%",
+                      100.0 * static_cast<double>(count) / static_cast<double>(total));
+        print(prefix + std::string(name) + "\t" + std::to_string(count) + "\t" + share + "\n");
+    }
+    print(prefix + "total\t" + std::to_string(total) + "\n");
+}
+
+// The MOSFETs of the circuit, or of one instance of `subckt`
+void report(const spice::Netlist& netlist, string_view subckt, bool summary, Totals& totals) {
+    spice::ElabOptions options;
+    options.subckt = subckt;
+    Circuit circuit;
+    if (!spice::elaborate(netlist, options, circuit)) {
+        std::fprintf(stderr, "no subckt `%s` at the top level\n", std::string(subckt).c_str());
         std::exit(1);
     }
-    for (const spice::FarRead& far : far_reads) {
-        std::fprintf(stderr, "warning: %s%s\n", prefix.c_str(), far.message().c_str());
+    const std::string prefix = subckt.empty() ? "" : std::string(subckt) + ":";
+    const std::map<string_view, Count> by_name = count_by_model(circuit);
+    const Count total = circuit.count(&spice::Cell::mosfets);
+    if (summary) {
+        print_counts(by_name, total, prefix);
+    } else {
+        list(circuit, prefix);
     }
+    const auto none = by_name.find(kNoModel);
+    if (none != by_name.end()) totals.without_model += none->second;
+    totals.mosfets = spice::add_counts(totals.mosfets, total);
+    totals.errors += circuit.errors;
+    for (const spice::ElabProblem& problem : circuit.problems) {
+        std::fprintf(stderr, "%s\n", problem_text(problem).c_str());
+    }
+    print_far_reads(circuit);
 }
 
 // Notes on stderr the `parhier` rule, when the top-level `.option` lines do
@@ -167,17 +180,9 @@ int main(int argc, char** argv) {
         }
     }
     flush();
-    if (totals.hiding > 0) {
-        std::fprintf(stderr,
-                     "error: %llu X line(s) or `.if` block(s) have no definition or cannot be "
-                     "followed, so the count can be too low\n",
-                     static_cast<unsigned long long>(totals.hiding));
-    }
     std::fprintf(stderr,
-                 "%llu MOSFET(s), a model chosen for %llu; parsed in %.2f s, "
-                 "models chosen in %.2f s\n",
-                 static_cast<unsigned long long>(totals.mosfets),
-                 static_cast<unsigned long long>(totals.chosen), parsed_in, seconds_since(start));
-    bool failed = netlist.has_errors || totals.hiding > 0 || totals.chosen != totals.mosfets;
-    return failed ? 1 : 0;
+                 "%s MOSFET(s), %s without a model; parsed in %.2f s, models chosen in %.2f s\n",
+                 std::to_string(totals.mosfets).c_str(),
+                 std::to_string(totals.without_model).c_str(), parsed_in, seconds_since(start));
+    return netlist.has_errors || totals.errors > 0 ? 1 : 0;
 }

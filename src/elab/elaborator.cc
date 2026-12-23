@@ -208,7 +208,7 @@ std::vector<ElabProblem> param_problems(const PathLevel& level) {
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
-    : CellWalk(netlist, /*values=*/true, options.share_cells, options.point), netlist_(netlist),
+    : CellWalk(netlist, options.share_cells, options.point), netlist_(netlist),
       circuit_(circuit), max_lines_(options.max_lines), problems_(netlist),
       cell_names_(circuit) {
     circuit_ = Circuit();
@@ -734,16 +734,12 @@ void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* fil
     problems_.add_once(problem_at(kind, is_error, file, at, std::move(message)), is_reached_);
 }
 
-void Elaborator::problem(const ElementLine* line, SelectError error) {
-    if (line != nullptr) {
-        black_box(*line, error);
-    } else {
-        const Pos at = error.block->pos;
-        statement_problem(Kind::Condition, true, error.block->file,
-                          Span(at.start, at.start, at.line),
-                          "the `.if` condition " + quoted(error.name) + " cannot be computed (" +
-                              error.error.message() + "): the lines of its block are left out");
-    }
+void Elaborator::failed_condition(const ConditionError& failed) {
+    const Pos at = failed.block->pos;
+    statement_problem(Kind::Condition, true, failed.block->file, Span(at.start, at.start, at.line),
+                      "the `.if` condition " + quoted(failed.condition) +
+                          " cannot be computed (" + failed.error.message() +
+                          "): the lines of its block are left out");
 }
 
 // ------------------------------------------------- values and parameters

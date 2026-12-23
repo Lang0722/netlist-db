@@ -243,13 +243,13 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
         const string name = name_key(x.name());
         const string path = above.name.empty() ? name : above.name + "." + name;
         const SubcktDef* def = binding(above.path, x);
-        SelectError why;
+        CallError why;
         if (!can_follow(x, def, above.path, why)) {
             const string note = no_instance(ticked(path), x, def, why) + ": the trace stops there";
             switch (why.kind) {
-            case SelectError::Kind::NodeCount: mismatch_.add(note); break;
-            case SelectError::Kind::Recursive:
-            case SelectError::Kind::TooDeep: cycle_.add(note); break;
+            case CallError::Kind::NodeCount: mismatch_.add(note); break;
+            case CallError::Kind::Recursive:
+            case CallError::Kind::TooDeep: cycle_.add(note); break;
             default: unbound_.add(note); break;
             }
             continue;

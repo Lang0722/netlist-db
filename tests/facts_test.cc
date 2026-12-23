@@ -34,16 +34,15 @@ struct Made {
     HierFacts facts;
 };
 
-// The problem of an X line without an instance, or of a condition
-const char* name_of(SelectError::Kind kind) {
+// The problem of an X line without an instance
+const char* name_of(CallError::Kind kind) {
     switch (kind) {
-    case SelectError::Kind::NoSubckt: return "unresolved_subckt";
-    case SelectError::Kind::NodeCount: return "port_count_mismatch";
-    case SelectError::Kind::Recursive: return "subckt_cycle";
-    case SelectError::Kind::TooDeep: return "hierarchy_too_deep";
-    case SelectError::Kind::Condition: return "if_condition";
-    default: return "?";
+    case CallError::Kind::NoSubckt: return "unresolved_subckt";
+    case CallError::Kind::NodeCount: return "port_count_mismatch";
+    case CallError::Kind::Recursive: return "subckt_cycle";
+    case CallError::Kind::TooDeep: return "hierarchy_too_deep";
     }
+    return "?";
 }
 
 // The copies of each definition, by qualified name
@@ -96,9 +95,10 @@ class Tally : public HierarchyWalk {
         counts["bind " + qualified(path().back().def) + "." + std::string(line.name()) + ">" +
                qualified(def)] += 1;
     }
-    void problem(const ElementLine*, SelectError error) override {
-        counts[std::string("problem ") + name_of(error.kind)] += 1;
+    void not_followed(const ElementLine&, const CallError& why) override {
+        counts[std::string("problem ") + name_of(why.kind)] += 1;
     }
+    void failed_condition(const ConditionError&) override { counts["problem if_condition"] += 1; }
 };
 
 std::map<std::string, Count> tally_of(const Made& made) {

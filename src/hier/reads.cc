@@ -5,12 +5,10 @@
 
 #include "eval/expr.h"
 #include "eval/scope_data.h"
-#include "models/bin_rules.h"
-#include "models/mos_line.h"
+#include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "parse/value_faults.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -77,8 +75,7 @@ bool ReadFinder::NameList::add(const Names* names) {
     return true;
 }
 
-ReadFinder::ReadFinder(const Level& top, ParHier parhier, bool values)
-    : parhier_(parhier), values_(values) {
+ReadFinder::ReadFinder(const Level& top, ParHier parhier) : parhier_(parhier) {
     // What the definitions define, not the top level or a branch of it, which
     // every instance path sees
     for_each_branch(top, [&](const Level& branch) {
@@ -199,11 +196,9 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, NameLi
                                : element_reads(line, all);
         if (!known) return false;
     }
-    if (values_) {
-        for (const auto* voltages : {&level.initial_conditions, &level.nodesets}) {
-            for (const Item<NodeVoltage>& voltage : *voltages) {
-                if (!all.add(names(value_ref(*voltage.file, voltage->value)))) return false;
-            }
+    for (const auto* voltages : {&level.initial_conditions, &level.nodesets}) {
+        for (const Item<NodeVoltage>& voltage : *voltages) {
+            if (!all.add(names(value_ref(*voltage.file, voltage->value)))) return false;
         }
     }
     for (const IfBlock& block : level.blocks) {
@@ -255,14 +250,8 @@ bool ReadFinder::element_reads(const ElementLine& line, NameList& all) {
         const Mosfet& mosfet = line.mosfet();
         for (Span word : mosfet.extra_nodes) add_word(word);
         add_word(mosfet.model);
-        if (!values_) {
-            for (const Value& place : mosfet.positional) add_value(place);
-            for (const KeyValue& kv : mosfet.params) {
-                if (size_key(line.text(kv.key)) != SizeKey::Other) add_value(kv.value);
-            }
-        }
     }
-    if (values_) for_each_value(*line.scope, line.record, add_value);
+    for_each_value(*line.scope, line.record, add_value);
     return known;
 }
 
@@ -296,7 +285,6 @@ const ReadFinder::Names* ReadFinder::card_names(const Level& level) {
     for_each_branch(level, [&](const Level& branch) {
         for (const Item<Model>& card : branch.models) {
             for (const KeyValue& kv : card->params) {
-                if (!values_ && !is_limit(card.text(kv.key))) continue;
                 all_known = all_known && all.add(names(value_ref(*card.file, kv.value)));
             }
         }

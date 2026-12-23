@@ -1,12 +1,11 @@
-// The query engine reads each MOSFET as the model selector
-// (`for_each_mosfet_model`) does: same model, L, W and card, or no card for an
-// error of the same kind.
+// The queries read each MOSFET as the circuit has it: the same model, L, W and
+// card, or no card.
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cctype>
-#include <memory>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,7 +14,7 @@
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/session.h"
-#include "spice/models.h"
+#include "spice/circuit.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "test_kit.h"
@@ -26,8 +25,6 @@ using namespace spice::query;
 using std::string;
 using std::string_view;
 using test_kit::close;
-using test_kit::contains;
-using test_kit::starts_with;
 
 // A deck, by name. `* t` comes before its text, and `V1 d 0 1` and `.end`
 // after it.
@@ -464,21 +461,19 @@ const Included kIncluded[] = {
     {"model_after_alter", "x.sp", ".model x nmos level=54\n"},
 };
 
-// What the selector chose for one MOSFET: its model, L and W, or the kind
-// of its error
+// One MOSFET of the circuit
 struct Row {
     string path; // in lower case, as the queries name it
-    bool ok = false;
+    bool has_card = false;
     string model; // in lower case
     double l = 0;
     double w = 0;
-    string_view kind; // when not `ok` (see `kind_of`)
 };
 
-// A deck as both read it
+// A deck in a session, with the MOSFETs of its circuit
 struct Loaded {
     std::unique_ptr<spice::query::Session> session;
-    std::vector<Row> rows;        // the MOSFETs, from the selector
+    std::vector<Row> rows;
 };
 
 string lower(string_view text) {
@@ -488,70 +483,27 @@ string lower(string_view text) {
     return out;
 }
 
-// The kind of an error of the selector, as `kind_of_reason` names it
-string_view kind_of(const spice::SelectError& error) {
-    switch (error.kind) {
-    case spice::SelectError::Kind::NoModel: return "no model";
-    case spice::SelectError::Kind::NoBin: return "no bin";
-    case spice::SelectError::Kind::MissingLimits: return "missing limits";
-    case spice::SelectError::Kind::Eval: return "no value";
-    case spice::SelectError::Kind::BadSize: return "bad size";
-    default: return "other";
-    }
-}
-
-// The kind of the reason `why` that `resolve_model` gives for no card
-string_view kind_of_reason(string_view why) {
-    if (starts_with(why, "no NMOS or PMOS card") || contains(why, "cannot name a bin")) {
-        return "no model";
-    }
-    if (starts_with(why, "none of the")) return "no bin";
-    if (contains(why, "must set LMIN, LMAX")) return "missing limits";
-    if (contains(why, "HSPICE stops at this size")) return "bad size";
-    if (contains(why, " of model `") || contains(why, ": ")) return "no value";
-    return "other";
-}
-
-// The MOSFETs of the deck `path`, as the selector chose their models
-std::vector<Row> selector_rows(const string& path) {
-    const spice::Deck deck = spice::parse_deck({path});
-    const spice::Netlist netlist = spice::build_netlist(deck);
-    std::vector<Row> rows;
-    const bool found = spice::for_each_mosfet_model(netlist, "", [&](const spice::MosfetRow& m) {
-        // (an error that stands for no MOSFET is no row)
-        if (!m.ok && !m.error.is_mosfet()) return;
-        Row row;
-        row.path = lower(m.path);
-        row.ok = m.ok;
-        if (m.ok) {
-            row.model = lower(m.selection.model_name());
-            row.l = m.selection.l;
-            row.w = m.selection.w;
-        } else {
-            row.kind = kind_of(m.error);
-        }
-        rows.push_back(row);
-    });
-    EXPECT_TRUE(found);
-    return rows;
-}
-
-// Writes `deck` and the files that it includes, and reads it with the
-// query engine and with the selector
+// Writes `deck` and the files that it includes, and loads it
 Loaded load_deck(const TestDeck& deck) {
     TempFolder folder;
-    const string path =
+    spice::query::LoadOptions options;
+    options.path =
         folder.write("main.sp", string("* t\n") + deck.text + "V1 d 0 1\n.end\n").string();
     for (const Included& file : kIncluded) {
         if (string_view(file.deck) == deck.name) folder.write(file.file, file.text);
     }
     Loaded loaded;
-    spice::query::LoadOptions options;
-    options.path = path;
     spice::query::LoadError error;
     loaded.session = spice::query::Session::load(options, error);
     EXPECT_NE(loaded.session, nullptr);
-    loaded.rows = selector_rows(path);
+    const spice::Circuit& circuit = loaded.session->circuit();
+    circuit.for_each_instance([&](const spice::Instance& x) {
+        for (const spice::MosfetDevice& d : x.cell->mosfets) {
+            const spice::ModelCard& model = circuit.models[d.model];
+            loaded.rows.push_back({lower(x.full_name(d.name())), model.card != nullptr,
+                                   lower(model.name), d.l, d.w});
+        }
+    });
     EXPECT_FALSE(loaded.rows.empty());
     return loaded;
 }
@@ -565,8 +517,8 @@ bool has_value(const ElementParams& element, string_view name, double expected) 
     return false;
 }
 
-// True when `resolve_model` gives the outcome `row` of the selector for
-// its MOSFET: the card and the size, or no card for a reason of that kind
+// True when `resolve_model` gives the card and the size of `row`, or no card
+// when it has none
 bool same_card(const spice::query::Session& session, const Row& row) {
     ModelParams answer;
     QueryError error;
@@ -574,7 +526,7 @@ bool same_card(const spice::query::Session& session, const Row& row) {
         !answer.has_selection) {
         return false;
     }
-    if (!row.ok) return !answer.has_card && kind_of_reason(answer.unresolved) == row.kind;
+    if (!row.has_card) return !answer.has_card && !answer.unresolved.empty();
     const BinChoice& choice = answer.selection;
     return answer.has_card && lower(answer.card.name) == row.model && choice.has_size &&
            close(choice.l, row.l) && close(choice.w, row.w);
@@ -582,7 +534,7 @@ bool same_card(const spice::query::Session& session, const Row& row) {
 
 // Two overrides that read each other (`a='b*2' b='a*3'`): the value of
 // the second one read depends on the order of the reads, which HSPICE does
-// not show (not probed). The selector reads `l` first; an answer reads each
+// not show (not probed). The circuit reads `l` first; an answer reads each
 // value from its own start.
 bool order_dependent(string_view deck) {
     return deck == "passed_cross" || deck == "passed_cross_swapped";
@@ -590,15 +542,15 @@ bool order_dependent(string_view deck) {
 
 } // namespace
 
-// The model, L and W of a MOSFET line are those of the selector.
-TEST(QueryAndSelector, LineIsReadAsTheSelectorReadsIt) {
+// The model, L and W that the queries give for a MOSFET are those of the circuit.
+TEST(QueryAndCircuit, TheMosfetsAreTheSame) {
     for (const TestDeck& deck : kDecks) {
         SCOPED_TRACE(deck.name);
         if (order_dependent(deck.name)) continue;
         const Loaded loaded = load_deck(deck);
         for (const Row& row : loaded.rows) {
             SCOPED_TRACE(row.path);
-            EXPECT_TRUE(row.ok);
+            EXPECT_TRUE(row.has_card);
             ElementInfo info;
             ElementParams element;
             QueryError error;
@@ -611,7 +563,7 @@ TEST(QueryAndSelector, LineIsReadAsTheSelectorReadsIt) {
     }
 }
 
-TEST(QueryAndSelector, CardIsTheCardOfTheSelector) {
+TEST(QueryAndCircuit, TheCardsAreTheSame) {
     std::size_t chosen = 0;
     std::size_t failed = 0;
     const auto check = [&](const TestDeck& deck) {
@@ -620,7 +572,7 @@ TEST(QueryAndSelector, CardIsTheCardOfTheSelector) {
         for (const Row& row : loaded.rows) {
             SCOPED_TRACE(row.path);
             EXPECT_TRUE(same_card(*loaded.session, row));
-            ++(row.ok ? chosen : failed);
+            ++(row.has_card ? chosen : failed);
         }
     };
     for (const TestDeck& deck : kDecks) check(deck);

@@ -40,10 +40,7 @@ struct Reads {
 
 class ReadFinder {
   public:
-    // `values`: with what all the values of the element lines and of the
-    // model cards read; else only what the choice of a model for a MOSFET
-    // reads: its size and the limits of the bins.
-    ReadFinder(const Level& top, ParHier parhier, bool values);
+    ReadFinder(const Level& top, ParHier parhier);
 
     // For an instance of `def` under the end of `path`. Null when not known:
     // its contents call a `.param f(x)` function that a subckt defines, an
@@ -92,7 +89,6 @@ class ReadFinder {
     const Names* card_names(const Level& level);
 
     const ParHier parhier_;
-    const bool values_;
     // The `.param f(x)` functions that a subckt defines. (The body of one that
     // only the top level defines reads the top level, the same everywhere.)
     std::unordered_set<std::string> functions_;

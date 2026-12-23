@@ -66,9 +66,9 @@ void add_value(Digest& key, const EvalResult& value) {
 
 } // namespace
 
-CellWalk::CellWalk(const Netlist& netlist, bool values, bool share, const SweepPoint& point)
+CellWalk::CellWalk(const Netlist& netlist, bool share, const SweepPoint& point)
     : HierarchyWalk(netlist, point), share_(share), reentrant_(netlist),
-      reads_(netlist.top, top().scope.parhier(), values), models_(false) {}
+      reads_(netlist.top, top().scope.parhier()), models_(false) {}
 
 CellWalk::~CellWalk() = default;
 

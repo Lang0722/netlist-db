@@ -1,33 +1,12 @@
 // The messages of the model selector.
 #include <string>
 
-#include "spice/models.h"
+#include "models/selection.h"
 #include "text/number_text.h"
 
 namespace spice {
 
-bool SelectError::is_mosfet() const {
-    switch (kind) {
-    case Kind::NoSubckt:
-    case Kind::NodeCount:
-    case Kind::Recursive:
-    case Kind::TooDeep:
-    case Kind::Condition:
-        return false;
-    case Kind::NoModel:
-    case Kind::NoBin:
-    case Kind::MissingLimits:
-    case Kind::Eval:
-    case Kind::TooManyNodes:
-    case Kind::DigitFifthWord:
-    case Kind::BadSize:
-        return true;
-    }
-    return true;
-}
-
 std::string SelectError::message() const {
-    const char* not_counted = ": the MOSFETs below it are not counted";
     switch (kind) {
     case Kind::NoModel:
         if (name.find('.') != std::string::npos) {
@@ -58,20 +37,6 @@ std::string SelectError::message() const {
                "`: HSPICE wants the model name there, and a model name starts with a letter";
     case Kind::BadSize:
         return name + "=" + short_number(value) + ": HSPICE stops at this size";
-    case Kind::NoSubckt:
-        return "X line with no definition of subckt `" + name + "`" + not_counted;
-    case Kind::NodeCount:
-        return "X line with " + std::to_string(count) + " nodes, and subckt `" + name + "` has " +
-               std::to_string(ports) + not_counted;
-    case Kind::Recursive:
-        return "X line inside the definition of subckt `" + name + "`, which it calls" +
-               not_counted;
-    case Kind::TooDeep:
-        return "X line of subckt `" + name + "` below " + std::to_string(kMaxHierarchyDepth) +
-               " levels" + not_counted;
-    case Kind::Condition:
-        return "the `.if` condition `" + name + "` cannot be computed (" + error.message() +
-               "): the block is not counted";
     }
     return {};
 }

@@ -7,7 +7,6 @@
 
 #include "elab/card_finder.h"
 #include "hier/cells.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "test_kit.h"
@@ -22,7 +21,7 @@ namespace {
 class TextReader : public CellWalk {
   public:
     explicit TextReader(const Netlist& netlist, bool share = true)
-        : CellWalk(netlist, true, share) {
+        : CellWalk(netlist, share) {
         run(nullptr);
     }
 
@@ -57,8 +56,11 @@ class TextReader : public CellWalk {
         }
         reading_.back().text += std::string(line.name()) + "=" + std::to_string(value) + " ";
     }
-    void problem(const ElementLine*, SelectError error) override {
-        reading_.back().text += error.message() + " ";
+    void not_followed(const ElementLine& line, const CallError&) override {
+        reading_.back().text += std::string(line.name()) + "=none ";
+    }
+    void failed_condition(const ConditionError& failed) override {
+        reading_.back().text += failed.error.message() + " ";
     }
     void leave() override {
         Digest content;

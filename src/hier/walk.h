@@ -12,7 +12,6 @@
 #include "hier/order.h"
 #include "models/selector.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 
 namespace spice {
@@ -58,9 +57,10 @@ class HierarchyWalk {
     // An X line and the definition it binds to (null when none is visible),
     // before the walk follows it or reports its problem.
     virtual void subckt_line(const ElementLine& line, const SubcktDef* def);
-    // An X line that the walk cannot follow, or an `.if` condition that cannot
-    // be computed (`line` null).
-    virtual void problem(const ElementLine* line, SelectError error) = 0;
+    // An X line that the walk cannot follow
+    virtual void not_followed(const ElementLine& line, const CallError& why);
+    // An `.if` condition of the level that cannot be computed
+    virtual void failed_condition(const ConditionError& failed);
 
     // From the top level down to the one being read. The top level is first
     // also when the walk starts at a subckt, then its text parents.
@@ -81,7 +81,6 @@ class HierarchyWalk {
     void level(const ActiveBranches& active);
     void read_line(const ElementLine& line);
     const SubcktDef* followed(const ElementLine& line);
-    void condition_problem(const ConditionError& failed);
 
     const Netlist& netlist_;
     TopLevel top_;

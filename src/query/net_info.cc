@@ -34,7 +34,7 @@ Conn device_conn(const InstanceView& view, LinePin pin, NetView in_view, PinNote
     if (line.kind() == RecordKind::SubcktCall) {
         conn.callee = string(line.text(line.subckt_call().subckt));
         bound = binding(view.instance().path, line);
-        SelectError why;
+        CallError why;
         if (!fits_ports(line, bound, why)) {
             (bound == nullptr ? notes.unbound : notes.mismatch)
                 .add(no_instance(ticked(line.name()), line, bound, why) +

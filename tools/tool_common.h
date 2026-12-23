@@ -1,5 +1,5 @@
-// What the tools share: the text for stdout, the diagnostics of a netlist
-// on stderr, and a clock.
+// What the tools share: the text for stdout, the diagnostics of a netlist and
+// the problems of a circuit, and a clock.
 #pragma once
 
 #include <chrono>
@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "spice/circuit.h"
 #include "spice/netlist.h"
 
 // The text for stdout, until `flush`: one write for many short lines.
@@ -51,6 +52,25 @@ inline void print_diagnostics(const spice::Netlist& netlist) {
     }
     if (netlist.has_errors) {
         std::fprintf(stderr, "(the netlist has errors: see the messages above)\n");
+    }
+}
+
+// `error: deck.sp:12: X1.M1: L: ...`
+inline std::string problem_text(const spice::ElabProblem& p) {
+    std::string text = p.is_error ? "error: " : "warning: ";
+    text += p.file->path + ":" + std::to_string(p.at.line) + ": ";
+    if (!p.path.empty()) text += p.path + ": ";
+    if (!p.value.empty()) text += p.value + ": ";
+    text += p.message;
+    if (p.lines > 1) text += " (" + std::to_string(p.lines) + " lines)";
+    if (p.count > p.lines) text += " (" + std::to_string(p.count) + " times)";
+    return text;
+}
+
+// On stderr
+inline void print_far_reads(const spice::Circuit& circuit) {
+    for (const spice::FarRead& far : circuit.far_reads) {
+        std::fprintf(stderr, "warning: %s\n", far.message().c_str());
     }
 }
 

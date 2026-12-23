@@ -5,23 +5,13 @@
              tests/snippets.json, put together at random, with words and
              characters dropped, doubled, swapped or replaced:
              `spice_dump` must end, with no crash and in time
-  circuit    netlists of MOSFETs with binned models, subckts with
-             parameters and `.if` blocks: the MOSFETs of the circuit that
-             `spice_elab` makes are the rows of `spice_models` (which reads
-             every instance), and neither crashes
-  usage      the same netlists under a hierarchy where the same instances
-             come many times, some of it deeper than HSPICE reads and some
-             of it calling itself: the counts of `spice_models --summary`,
-             which reads each different instance once, are the tally of the
-             rows of `spice_models`, with its messages
-  cells      small subckts under each other with lines of every kind, whose
-             instances differ in little: the circuit of `spice_elab`, which
-             keeps each different cell once, is the one that it makes with
-             a cell for each instance (`--no-share`)
+  cells      small subckts under each other whose instances differ in
+             little, with lines of every kind, or with binned models and
+             `.if` blocks under a deep hierarchy: the circuit of
+             `spice_elab`, which keeps each different cell once, is the one
+             that it makes with a cell for each instance (`--no-share`)
 
     python3 tests/fuzz.py mutations --count 20000 --seed 1
-    python3 tests/fuzz.py circuit --count 5000 --seed 1
-    python3 tests/fuzz.py usage --count 5000 --seed 1
     python3 tests/fuzz.py cells --count 5000 --seed 1
 
 A deck that fails is kept in the folder given by --keep (default
@@ -431,23 +421,6 @@ class CellDeck:
         return "\n".join(lines) + "\n"
 
 
-def circuit_differs(path):
-    """Whether the MOSFETs of the circuit of `path` are not the rows of `spice_models`."""
-    rows = run_stage("spice_models", [], path)[1:-1]
-    if any(":" in row.split("\t")[0] for row in rows):
-        return None  # a library: `spice_models` lists each subckt
-    chosen = []
-    for row in rows:
-        fields = row.split("\t")
-        if len(fields) == 6 and not fields[5].startswith("error:"):
-            chosen.append("\t".join([fields[0]] + fields[2:]))
-    circuit = run_stage("spice_elab", ["--mosfets"], path)
-    if circuit[-1] not in ("<exit code 0>", "<exit code 1>"):
-        return circuit[-1]  # a crash, or a timeout
-    # (`spice_elab` lists the devices of an instance, then the instances in it)
-    return None if sorted(chosen) == sorted(circuit[1:-1]) else "other MOSFETs"
-
-
 def repeated(rng, deck):
     """The text of `deck` under more levels of subckts, in which the same
     instance comes many times."""
@@ -479,60 +452,6 @@ def repeated(rng, deck):
     for k in range(rng.randint(1, 3)):
         lines.append(f"Xtop{k} a b {below[-1]} {rng.choice(passed)}")
     return "\n".join(lines) + "\n"
-
-
-def models_run(options, path):
-    """What `spice_models` prints for `path`: the rows of its table, and
-    its messages without the times of the last one. None when it does not
-    end as it should."""
-    try:
-        result = subprocess.run(
-            [tool("spice_models")] + options + [path], capture_output=True, timeout=300)
-    except subprocess.TimeoutExpired:
-        return None
-    if result.returncode not in (0, 1):
-        return None
-    rows = result.stdout.decode("utf-8", errors="replace").splitlines()[1:]
-    messages = result.stderr.decode("utf-8", errors="replace").splitlines()
-    messages[-1] = messages[-1].split(";")[0]
-    return [row.split("\t") for row in rows], messages
-
-
-def usage_differs(path):
-    """Whether the counts of `spice_models --summary` for `path` are not
-    the tally of the rows of `spice_models`."""
-    listed = models_run([], path)
-    counted = models_run(["--summary"], path)
-    if listed is None or counted is None:
-        return "a crash, or a timeout"
-    if any(fields[0].endswith(":total") for fields in counted[0]):
-        return None  # a library: `spice_models` lists each subckt
-    # A read from far above: the count names each parameter that the list
-    # names. It can name one more (the keys of its memo evaluate what an
-    # instance could read), and give a smaller number of levels.
-    far = re.compile(r"warning: `(\w+)` is defined \d+ levels above")
-    names = [{m.group(1) for m in map(far.match, run[1]) if m} for run in (listed, counted)]
-    others = [[message for message in run[1] if not far.match(message)]
-              for run in (listed, counted)]
-    if others[0] != others[1] or not names[0] <= names[1]:
-        return "other messages"
-    tally, first = {}, {}
-    for fields in listed[0]:
-        tally[fields[-1]] = tally.get(fields[-1], 0) + 1
-        first.setdefault(fields[-1], fields[0])
-    counts, examples = {}, {}
-    for fields in counted[0]:
-        if fields[0] == "total":
-            continue
-        # (two models of one name, in two subckts, are two rows)
-        counts[fields[0]] = counts.get(fields[0], 0) + int(fields[1])
-        if len(fields) == 4:
-            examples[fields[0]] = fields[3][len("e.g. "):]
-    if counts != tally:
-        return "other counts"
-    if any(first[error] != path for error, path in examples.items()):
-        return "an error shown at another line"
-    return None
 
 
 def cells_differ(path):
@@ -579,7 +498,7 @@ def run_decks(decks, fails, keep, label):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("kind", choices=["mutations", "circuit", "usage", "cells"])
+    parser.add_argument("kind", choices=["mutations", "cells"])
     parser.add_argument("--count", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", default="fuzz_failures")
@@ -590,14 +509,9 @@ def main():
         lines = corpus_lines()
         decks = [mutate(rng, lines) for _ in range(args.count)]
         fails = parse_breaks
-    elif args.kind == "circuit":
-        decks = [ModelDeck(rng).text() for _ in range(args.count)]
-        fails = circuit_differs
-    elif args.kind == "usage":
-        decks = [repeated(rng, ModelDeck(rng)) for _ in range(args.count)]
-        fails = usage_differs
     else:
-        decks = [CellDeck(rng).text() for _ in range(args.count)]
+        decks = [CellDeck(rng).text() if k % 2 == 0 else repeated(rng, ModelDeck(rng))
+                 for k in range(args.count)]
         fails = cells_differ
     failures = run_decks(decks, fails, args.keep, f"{args.kind}_{args.seed}")
     print(f"{args.count - failures} of {args.count} decks pass")

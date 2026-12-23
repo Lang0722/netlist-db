@@ -10,8 +10,8 @@
 
 #include "models/bin_rules.h"
 #include "models/options.h"
+#include "models/selection.h"
 #include "spice/eval.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 
 namespace spice {

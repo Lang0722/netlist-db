@@ -47,11 +47,6 @@ HSPICE and netlist-db differ, by the reason.
 - **The cards of the bins that no line uses are not checked.** HSPICE rejects a
   `level` that is no plain number in each bin `n.N` of a name `n` that a line
   uses. The circuit has the cards in use only.
-- **`spice_models --summary` can name one more read from far above than the
-  list does**, and can give a smaller number of levels for a read that both
-  name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an
-  instance could read. The names that the list gives are always among them
-  (`tests/fuzz.py usage` checks this).
 
 ## The circuit
 

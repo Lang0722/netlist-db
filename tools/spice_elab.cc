@@ -1,5 +1,5 @@
-// spice_elab [--list | --nodes | --node NAME | --mosfets] [--subckt NAME]
-//            [--temp T] [--at K:P[,P]] [--no-share] deck.sp [more files...]
+// spice_elab [--list | --nodes | --node NAME] [--subckt NAME] [--temp T]
+//            [--at K:P[,P]] [--no-share] deck.sp [more files...]
 //
 // Expands the hierarchy of a netlist and prints the circuit: its counts of
 // cells, instances, nodes and devices, then its problems.
@@ -13,7 +13,6 @@
 //   --nodes        every node instead: its number and full name
 //   --node NAME    the node with this full name instead, then each pin on it: the
 //                  path of the device and the number of the pin, from 1
-//   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
 //   --temp T       at the temperature T, in degrees Celsius
 //   --at K:P,P     at one point of a sweep: the point P of each loop of the
@@ -47,7 +46,7 @@ using spice::Instance;
 using std::string_view;
 
 [[noreturn]] void exit_with_usage() {
-    std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --node NAME | --mosfets] "
+    std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --node NAME] "
                          "[--subckt NAME] [--temp T] [--at K:P[,P]] [--no-share] deck.sp "
                          "[more files...]\n");
     std::exit(2);
@@ -267,18 +266,6 @@ bool list_pins(const Circuit& circuit, const std::string& name) {
     return true;
 }
 
-void list_mosfets(const Circuit& circuit) {
-    print("path\tL\tW\tNF\tmodel\n");
-    circuit.for_each_instance([&](const Instance& x) {
-        for (const spice::MosfetDevice& d : x.cell->mosfets) {
-            if (circuit.models[d.model].card == nullptr) continue;
-            print(x.full_name(d.name()) + "\t" + number(d.l) + "\t" + number(d.w) + "\t" +
-                  spice::plain_text(d.nf) + "\t" + std::string(circuit.models[d.model].name) +
-                  "\n");
-        }
-    });
-}
-
 void summary(const Circuit& circuit) {
     using spice::Cell;
     auto count = [](const char* what, spice::Count n) {
@@ -307,16 +294,7 @@ void summary(const Circuit& circuit) {
 }
 
 void problems(const Circuit& circuit) {
-    for (const spice::ElabProblem& p : circuit.problems) {
-        std::string line = p.is_error ? "error: " : "warning: ";
-        line += p.file->path + ":" + std::to_string(p.at.line) + ": ";
-        if (!p.path.empty()) line += p.path + ": ";
-        if (!p.value.empty()) line += p.value + ": ";
-        line += p.message;
-        if (p.lines > 1) line += " (" + std::to_string(p.lines) + " lines)";
-        if (p.count > p.lines) line += " (" + std::to_string(p.count) + " times)";
-        print(line + "\n");
-    }
+    for (const spice::ElabProblem& p : circuit.problems) print(problem_text(p) + "\n");
     print("errors\t" + std::to_string(circuit.errors) + "\n");
     print("warnings\t" + std::to_string(circuit.warnings) + "\n");
 }
@@ -368,7 +346,7 @@ bool go_to(const At& at, const spice::Netlist& netlist, spice::ElabOptions& opti
 } // namespace
 
 int main(int argc, char** argv) {
-    enum class Show { Summary, List, Nodes, Node, Mosfets };
+    enum class Show { Summary, List, Nodes, Node };
     Show show = Show::Summary;
     std::string node;
     std::string subckt;
@@ -385,8 +363,6 @@ int main(int argc, char** argv) {
             if (++k >= argc) exit_with_usage();
             show = Show::Node;
             node = argv[k];
-        } else if (arg == "--mosfets") {
-            show = Show::Mosfets;
         } else if (arg == "--no-share") {
             options.share_cells = false;
         } else if (arg == "--subckt") {
@@ -432,13 +408,10 @@ int main(int argc, char** argv) {
     case Show::List: list_devices(circuit); break;
     case Show::Nodes: list_nodes(circuit); break;
     case Show::Node: found = list_pins(circuit, node); break;
-    case Show::Mosfets: list_mosfets(circuit); break;
     }
     if (show == Show::Summary || show == Show::List) problems(circuit);
     flush();
-    for (const spice::FarRead& far : circuit.far_reads) {
-        std::fprintf(stderr, "warning: %s\n", far.message().c_str());
-    }
+    print_far_reads(circuit);
     std::fprintf(stderr, "%s device(s), %s node(s), %s instance(s) of %zu cell(s); "
                          "parsed in %.2f s, elaborated in %.2f s\n",
                  std::to_string(circuit.device_count()).c_str(),

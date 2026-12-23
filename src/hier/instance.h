@@ -3,18 +3,37 @@
 // instance. The walk (walk.h) and the paths (path.h) share these rules.
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <deque>
+#include <string>
 #include <string_view>
 #include <vector>
 
 #include "models/selector.h"
 #include "spice/eval.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
 namespace spice {
+
+// How deep a hierarchy of subckt instances is followed
+constexpr std::size_t kMaxHierarchyDepth = 256;
+
+// Why an X line makes no instance
+struct CallError {
+    enum class Kind : std::uint8_t {
+        NoSubckt,  // no definition of its subckt is visible
+        NodeCount, // it has not as many nodes as the subckt has ports
+        Recursive, // it is in an instance of the subckt that it calls
+        TooDeep,   // it is below kMaxHierarchyDepth levels
+    };
+    Kind kind = Kind::NoSubckt;
+    std::string name; // of the subckt
+    std::size_t nodes = 0; // NodeCount: of the line
+    std::size_t ports = 0; // NodeCount: of the subckt
+};
 
 // The definition that an X line at the end of `path` calls by `name`: the
 // nearest one up the path; a definition in an active branch is nearer than
@@ -23,13 +42,13 @@ const SubcktDef* find_subckt(const InstancePath& path, std::string_view name);
 
 // False with the error of an X line that makes no instance on any path: no
 // definition (`def` null), or another node count.
-bool fits_ports(const ElementLine& line, const SubcktDef* def, SelectError& error);
+bool fits_ports(const ElementLine& line, const SubcktDef* def, CallError& error);
 
 // False with the error of an X line at the end of `path` that a walk cannot
 // follow: no definition (`def` null), another node count, a definition that
 // is open on the path, or too deep.
 bool can_follow(const ElementLine& line, const SubcktDef* def, const InstancePath& path,
-                SelectError& error);
+                CallError& error);
 
 // Whether the key of a value on an element or X line is its multiplier, `m`.
 // That of an X line multiplies the instance: the subckt does not see it.

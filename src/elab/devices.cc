@@ -235,12 +235,12 @@ void Elaborator::other(const ElementLine& line) {
                 "` is kept as written: it joins no node");
 }
 
-// An X line that the walk cannot follow
-void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
+// An X line that the walk cannot follow is a black box.
+void Elaborator::not_followed(const ElementLine& line, const CallError& why) {
     BlackBox& device = frames_.back().cell.black_boxes.emplace_back();
     start(device, line);
     for (const ElementValue& value : values_.values) add_param_or_word(device, value);
-    if (why.kind == SelectError::Kind::NoSubckt) {
+    if (why.kind == CallError::Kind::NoSubckt) {
         device.model = undefined_callee(line);
         return;
     }
@@ -248,11 +248,11 @@ void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
     device.model = no_card(line, line.text(line.subckt_call().subckt));
     const std::string subckt = "subckt `" + qualified_name(*device.def) + "`";
     const char* no_instance = ", which HSPICE rejects: the line makes no instance";
-    if (why.kind == SelectError::Kind::NodeCount) {
+    if (why.kind == CallError::Kind::NodeCount) {
         error(Kind::PortCount, line,
-              "it has " + counted(why.count, "node") + ", but " + subckt + " has " +
+              "it has " + counted(why.nodes, "node") + ", but " + subckt + " has " +
                   counted(why.ports, "port") + no_instance);
-    } else if (why.kind == SelectError::Kind::Recursive) {
+    } else if (why.kind == CallError::Kind::Recursive) {
         error(Kind::Cycle, line,
               "it calls " + subckt + ", inside an instance of it" + no_instance);
     } else {

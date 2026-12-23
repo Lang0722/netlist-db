@@ -12,7 +12,6 @@
 #include "netlist/level_nets.h"
 #include "query/diagnostics.h"
 #include "query/written.h"
-#include "spice/models.h"
 
 namespace spice::query {
 

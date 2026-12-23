@@ -40,7 +40,6 @@ class BindingWalk : public HierarchyWalk {
         seen.push_back(std::string(line.name()) + ">" + qualified(def));
     }
     void element(const ElementLine&) override {}
-    void problem(const ElementLine*, SelectError) override {}
 };
 
 const char* kNested = ".subckt cell a b\n"
@@ -206,24 +205,24 @@ TEST(Paths, Errors) {
 
     EXPECT_FALSE(finder.find(nullptr, "xnone.r1", PathWant::Element, found, error));
     EXPECT_EQ(error.kind, PathError::Kind::NotFollowed);
-    EXPECT_EQ(error.error.kind, SelectError::Kind::NoSubckt);
+    EXPECT_EQ(error.error.kind, CallError::Kind::NoSubckt);
 
     EXPECT_FALSE(finder.find(nullptr, "xports.r1", PathWant::Element, found, error));
-    EXPECT_EQ(error.error.kind, SelectError::Kind::NodeCount);
+    EXPECT_EQ(error.error.kind, CallError::Kind::NodeCount);
 
     EXPECT_FALSE(finder.find(nullptr, "x1.xloop.r1", PathWant::Element, found, error));
     EXPECT_EQ(error.kind, PathError::Kind::NotFollowed);
-    EXPECT_EQ(error.error.kind, SelectError::Kind::Recursive);
+    EXPECT_EQ(error.error.kind, CallError::Kind::Recursive);
     EXPECT_EQ(error.line->name(), "xloop");
 
     // An X line at the end that makes no instance
     ASSERT_TRUE(finder.find(nullptr, "x1.xloop", PathWant::Instance, found, error));
     EXPECT_FALSE(found.makes_instance);
-    EXPECT_EQ(found.not_followed.kind, SelectError::Kind::Recursive);
+    EXPECT_EQ(found.not_followed.kind, CallError::Kind::Recursive);
     EXPECT_EQ(qualified(found.binds_to), "cell");
     ASSERT_TRUE(finder.find(nullptr, "xnone", PathWant::Instance, found, error));
     EXPECT_EQ(found.binds_to, nullptr);
-    EXPECT_EQ(found.not_followed.kind, SelectError::Kind::NoSubckt);
+    EXPECT_EQ(found.not_followed.kind, CallError::Kind::NoSubckt);
 }
 
 // HSPICE creates the instances breadth-first and gives a full name to the

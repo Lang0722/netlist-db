@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "messages.h"
+#include "netlist/level_walk.h"
 #include "parse/body.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
@@ -452,6 +453,12 @@ Netlist build_netlist(const Deck& deck, std::size_t top) {
     Netlist netlist;
     Builder(deck, netlist).run({deck.top_files[top]});
     return netlist;
+}
+
+bool is_library(const Level& top) {
+    bool library = true;
+    for_each_branch(top, [&](const Level& level) { library = library && level.elements.empty(); });
+    return library;
 }
 
 std::string subckt_key(std::string_view name) {

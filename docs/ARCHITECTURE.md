@@ -89,25 +89,22 @@ One parser reads a deck, and every stage below it uses the tree:
 #include "spice/circuit.h"
 #include "spice/circuit_index.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/parser.h"
 
 spice::Deck deck = spice::parse_deck({"top.sp"});           // 1. the parse tree
 spice::Netlist netlist = spice::build_netlist(deck);        // 2. one netlist, includes followed
 spice::TopLevel top = spice::top_level(netlist);            // 3. the parameters of the top level
 spice::EvalResult w = top.scope.get("w");                   //    w.ok, w.value or w.error
-spice::for_each_mosfet_model(netlist, "", [](const spice::MosfetRow& row) {
-    ...                                                     // 4. row.path, row.selection
-});
-spice::Circuit circuit;                                     // 5. the circuit: each different
+spice::Circuit circuit;                                     // 4. the circuit: each different
 spice::elaborate(netlist, spice::ElabOptions(), circuit);   //    cell once, model cards
-circuit.for_each_instance([&](const spice::Instance& x) {   // 6. its devices, one by one
+circuit.for_each_instance([&](const spice::Instance& x) {   // 5. its devices, one by one
     for (const spice::MosfetDevice& m : x.cell->mosfets) {
         x.full_name(m.name());                              //    `X1.X2.M1`
         circuit.node(x, m.nodes[spice::kGate]);             //    the number of its gate node
+        circuit.models[m.model];                            //    the model that HSPICE chooses
     }
 });
-spice::CircuitIndex index(circuit);                         // 7. names, and what is on a node
+spice::CircuitIndex index(circuit);                         // 6. names, and what is on a node
 spice::FlatNode out = 0;
 if (index.find_node("x1.x2.out", out)) {
     index.for_each_pin(out, [&](const spice::Instance& x, const spice::Device& d, std::size_t pin) {
@@ -118,9 +115,8 @@ if (index.find_node("x1.x2.out", out)) {
 
 Nothing fails as a whole. A statement that does not read, or a file that
 cannot be opened, becomes a `Diagnostic`; a parameter that cannot be
-computed gives an `EvalError`; a MOSFET without a model gives a
-`SelectError`; an X line that cannot be followed gives an `ElabProblem`.
-Everything else is still there.
+computed gives an `EvalError`; a MOSFET without a model or an X line that
+cannot be followed gives an `ElabProblem`. Everything else is still there.
 
 What is **not** there, by decision: the device equations (currents,
 charges, derivatives) and the matrix. The circuit is their input.
@@ -137,7 +133,7 @@ it in this table (`tests/layers.py` checks this).
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
+| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |
@@ -146,7 +142,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) and its limits (`limits.h`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
-| `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
+| `src/models/` | Model selection (`selection`): the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
 | `src/hier/` | The hierarchy: the walk down it, one instance after the other (`walk`); how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths, with the names that hold a `.` (`path`); the order in which HSPICE creates the instances, for the creation-order rule of `.param` functions (`order`); and the walk that reads each different instance once (`cells`), with what the contents of a subckt read (`reads`), the subckts that a path can re-enter (`reentrant`) and the numbers of the lists of definitions that a level sees (`lists`) |
 | `src/elab/` | The readers of the walks. The circuit: its cells, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), its problems, each once (`problem_list`), the flat circuit that the cells stand for (`circuit`), the one reader of a path in the instances of a cell (`circuit_names`), and the look-ups by a full name and by a node (`circuit_index`). What the analysis lines run: their loops, points and times (`analysis_plans`). What the output lines and the measures read of the results, by the names that HSPICE finds (`output_plans`). The list of the MOSFETs with their models (`rows`) and their count (`usage`). The copies, bindings and devices of the hierarchy, read from the circuit (`facts`). What the lines of an instance say, once for every reader: the values of each kind of line (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET (`card_finder`), the value of a source function at t=0 (`source_t0`), the nets of an instance by name (`instance_nets`) |
 | `src/dspf/format/` | The DSPF format and its reader: a file read as a stream, a `*\|NET` block at a time, so memory follows one block and not the file. `lines` (the lines of a file in chunks of whole lines, decoded as the parser decodes a file, the next chunk read on a thread), `syntax` (the kind of a line, the `*\|` records, the words and the value of an R or C line), `edges` (where a block starts and ends: the one rule of both passes), `facts` (the first pass: the block names, the ports of the first `.SUBCKT`, the header characters; and the detection of a DSPF), `block` (a block while it is read: its node names are interned in the block), `classify` (which R and C lines of a block are parasitics: a union-find over the nodes of its resistors), `scanner` (the second pass: each block held until it ends, classified, given to the caller and dropped; a block over 256 MiB is counted, not held), `source` (what the load holds of a block and of a file to read it again) |
@@ -306,11 +302,10 @@ definitions, at most 4,000,000 X lines (past it the call takes the nearest
 definition). The cell walk always reads an instance in which the rule was
 asked.
 
-**Model selection** (`models.h`, `src/models/`). `for_each_mosfet_model`
-is the small reader: it calls back with each MOSFET, its path, its size,
-and the model or the bin that holds the size. `selector` answers "which
-model for this line at this place" and follows the rules measured on
-HSPICE; the elaboration asks it the same question.
+**Model selection** (`src/models/`). `selector` answers "which model for
+this line at this place": the model of the name, or the bin that holds the
+size. It follows the rules measured on HSPICE. The elaboration asks it for
+each MOSFET, and an answer about one path asks it the same question.
 
 **The cell walk** (`src/hier/cells.h`). A chip repeats a few hundred
 different cells millions of times. A cell is a definition with one set of
@@ -335,10 +330,7 @@ a known cell. It must never hold too little. The comment at the top of
 digest has 128 bits (`src/text/digest.h`), so that two different contents
 get one number is far less likely than a fault of the machine. `copies`
 gives how many instances each cell stands for, in one pass from the root
-down. The readers are the elaborator, below, and the count of MOSFETs by
-model (`model_usage` in `models.h`, `src/elab/usage.cc`;
-`spice_models --summary`), which `tests/usage_test.cc` and
-`tests/fuzz.py usage` compare with the tally of `for_each_mosfet_model`.
+down. The reader is the elaborator, below.
 
 **Paths and roots** (`src/hier/path.h`, `src/hier/roots.h`). A walk or a
 path starts at the top level or at any definition, a nested one inside
@@ -593,14 +585,13 @@ scripts need Python 3.
 | `language_values_test.cc` | the hover and the hints: the number format, the statement shown, the values of each instance, the multiplier of a path, a subckt read as the top cell, a parasitic line of a DSPF, the value and port hints |
 | `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts |
 | `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the analysis lines, the output lines and the measures, and the caveats of the values that a sweep changes (`query_analyses`); the list of the devices (`query_devices`); the golden cases (`query_golden_*`, by topic), against what HSPICE printed |
-| `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above |
 | `tests/expected.py` | the output of `spice_dump` (2 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository, and the parse of each text of `tests/snippets.json`, against `tests/expected/` |
 | `tests/layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
 | `tests/lsp_stdio.py` | the frames that `netlist-lsp` writes on standard output while the editor writes to it |
 | `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep, how many outputs there are, and the currents of the resistors. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
 | `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script |
 | `tests/answers.py` | (by hand, and in CI) the answers of `spice_query` on the questions that `spice_query --explore` finds for every deck, against the kept ones (`tests/expected/answers.txt`: a digest for each deck) |
-| `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |
+| `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
 hierarchy, `parhier`, `.if` blocks, the forms of a MOSFET line, options,

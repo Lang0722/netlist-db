@@ -57,7 +57,7 @@ language server `build/netlist-lsp` and the tests.
 #include <cstdio>
 #include <string>
 
-#include "spice/models.h"
+#include "spice/circuit.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 
@@ -66,17 +66,22 @@ int main(int argc, char** argv) {
     spice::Deck deck = spice::parse_deck({argv[1]});
     spice::Netlist netlist = spice::build_netlist(deck);
 
-    // every MOSFET of the hierarchy, with the model that HSPICE would choose
-    spice::for_each_mosfet_model(netlist, "", [](const spice::MosfetRow& row) {
-        if (row.ok) {
-            std::string model(row.selection.model_name());
-            std::printf("%s L=%g W=%g -> %s\n", row.path.c_str(), row.selection.l,
-                        row.selection.w, model.c_str());
-        } else {
-            std::printf("%s: %s\n", row.path.c_str(), row.error.message().c_str());
+    // its circuit: each different cell once, with nodes, values and model cards
+    spice::Circuit circuit;
+    spice::elaborate(netlist, spice::ElabOptions(), circuit);
+
+    // every MOSFET of the flat circuit, with the model that HSPICE would choose
+    circuit.for_each_instance([&](const spice::Instance& x) {
+        for (const spice::MosfetDevice& m : x.cell->mosfets) {
+            const std::string model(circuit.models[m.model].name);
+            std::printf("%s L=%g W=%g -> %s\n", x.full_name(m.name()).c_str(), m.l, m.w,
+                        model.c_str());
         }
     });
-    return argc > 1 && !netlist.has_errors ? 0 : 1;
+    for (const spice::ElabProblem& problem : circuit.problems) {
+        std::fprintf(stderr, "%s: %s\n", problem.path.c_str(), problem.message.c_str());
+    }
+    return circuit.errors == 0 ? 0 : 1;
 }
 ```
 
@@ -85,10 +90,9 @@ g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
 ```
 
 The public headers are in `include/spice/`: `parser.h` (a deck),
-`netlist.h` (one netlist of it), `eval.h` (parameters), `models.h` (model
-selection), `circuit.h` (the circuit), `circuit_index.h` (a node or a
-device by its name, and what is on a node), and `query.h`, the C header of
-the query engine.
+`netlist.h` (one netlist of it), `eval.h` (parameters), `circuit.h` (the
+circuit), `circuit_index.h` (a node or a device by its name, and what is on a
+node), and `query.h`, the C header of the query engine.
 
 ## The tools
 
@@ -97,7 +101,7 @@ the query engine.
 | `spice_dump deck.sp` | what the parser read, statement by statement |
 | `spice_eval deck.sp` | the value of each top-level parameter |
 | `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
-| `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list`, `--nodes` or `--mosfets` for the flat contents, `--node x1.n` for the pins on a node, `--at 0:2` for the circuit at a point of a sweep |
+| `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list` or `--nodes` for the flat contents, `--node x1.n` for the pins on a node, `--at 0:2` for the circuit at a point of a sweep |
 | `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of the query engine; `--explore` lists questions that cover a deck) |
 | `spice_bench deck.sp` | the time and the memory of the parse |
 
@@ -111,12 +115,9 @@ of a deck on standard error and exit with 1. The release workflow attaches
 ## Model selection
 For a binned model library, HSPICE chooses for each MOSFET the first bin
 `name.suffix`, in netlist order, whose ranges hold its length and width
-(`LMIN <= L < LMAX`, `WMIN <= W/NF < WMAX`). `for_each_mosfet_model`
-(`include/spice/models.h`, used in the example above) gives every MOSFET of
-the circuit with its instance path, its L and W (with `.param`, subckt and
-instance parameters resolved) and the model chosen for it, or why none
-could be. Its second argument names one subckt (e.g. a library cell) to
-read on its own.
+(`LMIN <= L < LMAX`, `WMIN <= W/NF < WMAX`). The circuit has the model of
+each MOSFET, with its L and W (`.param`, subckt and instance parameters
+resolved), and `Circuit::problems` says why one has none.
 
 These rules were measured on HSPICE P-2019.06 (`scripts/hspice_kit`).
 
@@ -152,27 +153,9 @@ for at most one MOSFET per bin, and for none if the ranges are numbers); and
 the creation-order rules of `.param` functions.
 
 A hierarchical netlist can hold far more transistors than fit in a list (a
-30 MB netlist can flatten to hundreds of millions). `for_each_mosfet_model`
-gives them one by one without keeping them, and `model_usage` counts how
-many use each model (and how many have no model, with an example path)
-without visiting each one: a subckt instance is read once for the
-parameters its contents read, and its counts are used again for every
-instance that sees the same values (`src/elab/usage.cc`). A generated
-deck of 300 million MOSFETs (`scripts/gen_big_netlist.py`) is counted in
-0.1 s after a parse of 0.3 s.
-
-``` cpp
-spice::ModelUsage usage;
-spice::model_usage(netlist, "", usage);
-for (const spice::ModelUsage::Use& use : usage.models) {
-    std::string name(use.model->text((*use.model)->name));
-    std::printf("%s %llu\n", name.c_str(), static_cast<unsigned long long>(use.mosfets));
-}
-for (const spice::ModelUsage::Failure& failure : usage.errors) {
-    std::printf("%s: %llu, e.g. %s\n", failure.error.message().c_str(),
-                static_cast<unsigned long long>(failure.count), failure.path.c_str());
-}
-```
+30 MB netlist can flatten to hundreds of millions). The circuit has each
+different cell once with the number of its copies, so the MOSFETs of each
+model are counted without a visit to each one.
 
 From the command line (`--summary` for the counts, `--subckt NAME` for one
 subckt):
@@ -186,8 +169,8 @@ build/spice_models --summary deck.sp
 ```
 
 Rows go to stdout. Errors and warnings go to stderr, with their file and line.
-The exit status is 1 when the netlist has an error or a MOSFET has no model. The
-rows are then those that could be read, so a count can be too low.
+The exit status is 1 when the netlist or its circuit has an error. The rows are
+then those that could be read, so a count can be too low.
 
 ## Language server (VS Code)
 

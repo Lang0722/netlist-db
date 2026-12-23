@@ -35,7 +35,8 @@ class Elaborator : public CellWalk {
     void subckt_line(const ElementLine& line, const SubcktDef* def) override;
     void passed(const ElementLine& line, const ParamScope& child) override;
     void called(const ElementLine& line, CellId id) override;
-    void problem(const ElementLine* line, SelectError error) override;
+    void not_followed(const ElementLine& line, const CallError& why) override;
+    void failed_condition(const ConditionError& failed) override;
     void leave() override;
 
   private:
@@ -124,7 +125,6 @@ class Elaborator : public CellWalk {
     void controlled_source(const ElementLine& line);
     void mutual_inductor(const ElementLine& line);
     void other(const ElementLine& line);
-    void black_box(const ElementLine& line, const SelectError& error);
     ModelId undefined_callee(const ElementLine& line);
     // What the F, H and K lines name, when the level ends: a line can name a
     // source that comes later.

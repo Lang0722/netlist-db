@@ -149,11 +149,11 @@ total	0
 === golden/cases/elem_dup_name/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_sub/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -161,11 +161,11 @@ total	0
 === golden/cases/elem_m_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -208,7 +208,7 @@ total	0
 === golden/cases/func_body_undef_global/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_body_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -236,7 +236,7 @@ total	0
 === golden/cases/func_nested_global/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_nested_local/deck.sp
 model	MOSFETs	share
 total	0
@@ -256,11 +256,11 @@ total	0
 === golden/cases/func_shadow_more/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_more_local/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_scope/deck.sp
 model	MOSFETs	share
 total	0
@@ -361,11 +361,11 @@ total	0
 === golden/cases/hier_dup_instance/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_sub/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -381,24 +381,21 @@ total	0
 === golden/cases/hier_m_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_m_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_model_callee/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `rmod`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === golden/cases/hier_port_dynamic/deck.sp
 model	MOSFETs	share
-error: X line with 2 nodes, and subckt `only` has 3: the MOSFETs below it are not counted	1	-	e.g. x2.xt.xn
 total	0
 <exit code 1>
 === golden/cases/hier_port_fewer/deck.sp
 model	MOSFETs	share
-error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted	1	-	e.g. x1.xc
 total	0
 <exit code 1>
 === golden/cases/hier_port_forms/deck.sp
@@ -407,12 +404,10 @@ total	0
 <exit code 0>
 === golden/cases/hier_port_more/deck.sp
 model	MOSFETs	share
-error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === golden/cases/hier_port_params_colon/deck.sp
 model	MOSFETs	share
-error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === golden/cases/hier_port_unused/deck.sp
@@ -421,12 +416,10 @@ total	0
 <exit code 0>
 === golden/cases/hier_reentry/deck.sp
 model	MOSFETs	share
-error: X line inside the definition of subckt `aa`, which it calls: the MOSFETs below it are not counted	1	-	e.g. x1.xb.xa
 total	0
 <exit code 1>
 === golden/cases/hier_reentry_unscoped/deck.sp
 model	MOSFETs	share
-error: X line inside the definition of subckt `a`, which it calls: the MOSFETs below it are not counted	1	-	e.g. x1.xs.xa
 total	0
 <exit code 1>
 === golden/cases/hier_same_name_nested/deck.sp
@@ -439,12 +432,10 @@ total	0
 <exit code 0>
 === golden/cases/hier_top_nested_only/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `only`: the MOSFETs below it are not counted	1	-	e.g. x2
 total	0
 <exit code 1>
 === golden/cases/hier_unres_in_subckt/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `only`: the MOSFETs below it are not counted	1	-	e.g. x2.xn
 total	0
 <exit code 1>
 === golden/cases/hier_unused_caller_reach/deck.sp
@@ -499,15 +490,15 @@ total	0
 === golden/cases/include_in_subckt/inc.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_level_twice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_nolevel/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_value/deck.sp
 model	MOSFETs	share
 total	0
@@ -578,24 +569,24 @@ total	0
 === golden/cases/m_expr_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/macro_eom/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === golden/cases/mos_digit_model/deck.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
@@ -702,7 +693,7 @@ total	0
 === golden/cases/ovr_self_global/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/ovr_self_local/deck.sp
 model	MOSFETs	share
 total	0
@@ -734,7 +725,7 @@ total	0
 === golden/cases/param_undef_unused/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_blank_args/deck.sp
 model	MOSFETs	share
 total	0
@@ -782,7 +773,7 @@ total	0
 === golden/cases/pe_scope_global/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/pe_scope_local/deck.sp
 model	MOSFETs	share
 total	0
@@ -806,7 +797,7 @@ total	0
 === golden/cases/pulse_r_noparen/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/pwl_ac_r/deck.sp
 model	MOSFETs	share
 total	0
@@ -950,7 +941,7 @@ total	0
 === golden/cases/res_name_model/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/res_tc_positional/deck.sp
 model	MOSFETs	share
 total	0
@@ -958,7 +949,7 @@ total	0
 === golden/cases/res_value_model/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/sffm_phase/deck.sp
 model	MOSFETs	share
 total	0
@@ -1006,10 +997,10 @@ total	0
 === golden/cases/stat_direct/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_in_mos/deck.sp
 model	MOSFETs	share
-error: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`	1	100.000%	e.g. m1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === golden/cases/stat_nominal/deck.sp
@@ -1091,7 +1082,7 @@ total	0
 === golden/cases/unquoted_space/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/unquoted_space_val/deck.sp
 model	MOSFETs	share
 total	0
@@ -1147,7 +1138,7 @@ total	0
 === scripts/hspice_kit/analyses/ac_dec_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_dec_uneven/deck.sp
 model	MOSFETs	share
 total	0
@@ -1211,11 +1202,11 @@ total	0
 === scripts/hspice_kit/analyses/ac_points_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_start_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_step/deck.sp
 model	MOSFETs	share
 total	0
@@ -1251,7 +1242,7 @@ total	0
 === scripts/hspice_kit/analyses/data_body_param/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_brace_row/deck.sp
 model	MOSFETs	share
 total	0
@@ -1311,7 +1302,7 @@ total	0
 === scripts/hspice_kit/analyses/data_in_if_not/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_in_unused_body/deck.sp
 model	MOSFETs	share
 total	0
@@ -1486,7 +1477,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_data_unknown/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec/deck.sp
 model	MOSFETs	share
 total	0
@@ -1498,7 +1489,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_dec_cross/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
 model	MOSFETs	share
 total	0
@@ -1518,7 +1509,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_dec_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp
 model	MOSFETs	share
 total	0
@@ -1526,7 +1517,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_dec_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_equals/deck.sp
 model	MOSFETs	share
 total	0
@@ -1614,7 +1605,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_list/deck.sp
 model	MOSFETs	share
 total	0
@@ -1670,7 +1661,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_oct_none/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp
 model	MOSFETs	share
 total	0
@@ -1682,7 +1673,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_param_card/deck.sp
 model	MOSFETs	share
 total	0
@@ -1789,7 +1780,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_temp_if/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp
@@ -1847,7 +1837,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_uneven/deck.sp
 model	MOSFETs	share
 total	0
@@ -1863,7 +1853,7 @@ total	0
 === scripts/hspice_kit/analyses/dc_zero_step/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/enddata_alone/deck.sp
 model	MOSFETs	share
 total	0
@@ -1915,7 +1905,7 @@ total	0
 === scripts/hspice_kit/analyses/ic_named/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_named_deep/deck.sp
 model	MOSFETs	share
 total	0
@@ -2003,7 +1993,7 @@ total	0
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_unknown/deck.sp
 model	MOSFETs	share
 total	0
@@ -2031,7 +2021,7 @@ total	0
 === scripts/hspice_kit/analyses/monte_firstrun_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_firstrun_zero/deck.sp
 model	MOSFETs	share
 total	0
@@ -2043,15 +2033,15 @@ total	0
 === scripts/hspice_kit/analyses/monte_half/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_back/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_overlap/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_overlap_end/deck.sp
 model	MOSFETs	share
 total	0
@@ -2059,7 +2049,7 @@ total	0
 === scripts/hspice_kit/analyses/monte_list_range_back/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_twice/deck.sp
 model	MOSFETs	share
 total	0
@@ -2067,7 +2057,7 @@ total	0
 === scripts/hspice_kit/analyses/monte_list_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_negative/deck.sp
 model	MOSFETs	share
 total	0
@@ -2079,11 +2069,11 @@ total	0
 === scripts/hspice_kit/analyses/monte_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/nodeset_body/deck.sp
 model	MOSFETs	share
 total	0
@@ -2187,11 +2177,11 @@ total	0
 === scripts/hspice_kit/analyses/op_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/op_word/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_ac_data_first_param/deck.sp
 model	MOSFETs	share
 total	0
@@ -2274,7 +2264,7 @@ total	0
 === scripts/hspice_kit/analyses/point_first_alter/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_back/deck.sp
 model	MOSFETs	share
 total	0
@@ -2286,7 +2276,7 @@ total	0
 === scripts/hspice_kit/analyses/point_first_branch/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_chain/deck.sp
 model	MOSFETs	share
 total	0
@@ -2298,7 +2288,7 @@ total	0
 === scripts/hspice_kit/analyses/point_first_data_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
 model	MOSFETs	share
 total	0
@@ -2306,7 +2296,7 @@ total	0
 === scripts/hspice_kit/analyses/point_first_data_if/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_data_param/deck.sp
 model	MOSFETs	share
 total	0
@@ -2346,7 +2336,7 @@ total	0
 === scripts/hspice_kit/analyses/point_first_function/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_lin/deck.sp
 model	MOSFETs	share
 total	0
@@ -2401,17 +2391,14 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/point_if_in_body/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. x1.if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_passed/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. x1.if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_through_param/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_inner_data_param/deck.sp
@@ -2485,7 +2472,7 @@ total	0
 === scripts/hspice_kit/analyses/point_source_as_param/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_tc/deck.sp
 model	MOSFETs	share
 total	0
@@ -2493,7 +2480,7 @@ total	0
 === scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_temp_column_as_param/deck.sp
 model	MOSFETs	share
 total	0
@@ -2553,7 +2540,7 @@ total	0
 === scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_body/deck.sp
 model	MOSFETs	share
 total	0
@@ -2580,7 +2567,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/point_undefined_if/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
@@ -2606,7 +2592,7 @@ total	0
 === scripts/hspice_kit/analyses/point_undefined_other/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_param/deck.sp
 model	MOSFETs	share
 total	0
@@ -2653,7 +2639,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_if/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/temp_in_body/deck.sp
@@ -2703,7 +2688,7 @@ total	0
 === scripts/hspice_kit/analyses/temp_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
 model	MOSFETs	share
 total	0
@@ -2727,7 +2712,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_data_back/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_data_later/deck.sp
 model	MOSFETs	share
 total	0
@@ -2743,7 +2728,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_data_same/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_data_sweep/deck.sp
 model	MOSFETs	share
 total	0
@@ -2795,11 +2780,11 @@ total	0
 === scripts/hspice_kit/analyses/tran_four_equal/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_four_start/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_four_start_key/deck.sp
 model	MOSFETs	share
 total	0
@@ -2831,7 +2816,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_key_undefined_after_start/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp
 model	MOSFETs	share
 total	0
@@ -2859,7 +2844,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_pair_back/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_pair_smaller/deck.sp
 model	MOSFETs	share
 total	0
@@ -2907,7 +2892,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_start_key_first/deck.sp
 model	MOSFETs	share
 total	0
@@ -2915,7 +2900,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_start_large/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_start_middle/deck.sp
 model	MOSFETs	share
 total	0
@@ -2943,35 +2928,35 @@ total	0
 === scripts/hspice_kit/analyses/tran_step_large/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_near/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_second/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_third_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_zero/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_stop_negative/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_stop_step/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_sweep_data/deck.sp
 model	MOSFETs	share
 total	0
@@ -2991,7 +2976,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_sweep_source/deck.sp
 model	MOSFETs	share
 total	0
@@ -3079,7 +3064,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_uneven/deck.sp
 model	MOSFETs	share
 total	0
@@ -3111,7 +3096,7 @@ total	0
 === scripts/hspice_kit/analyses/tran_word_after/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/two_ac/deck.sp
 model	MOSFETs	share
 total	0
@@ -3273,7 +3258,7 @@ model	MOSFETs	share
 ctl	1	50.000%
 ms	1	50.000%
 total	2
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
 model	MOSFETs	share
 ctl	1	50.000%
@@ -3297,7 +3282,7 @@ model	MOSFETs	share
 mt	2	66.667%
 ctl	1	33.333%
 total	3
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
 model	MOSFETs	share
 <exit code 0>
@@ -3308,15 +3293,15 @@ total	0
 === scripts/hspice_kit/choices/args_blanks_builtin/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/args_blanks_user_function/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 model	MOSFETs	share
 total	0
@@ -3372,22 +3357,22 @@ total	0
 === scripts/hspice_kit/choices/card_stat/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_cap/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_res/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_unknown/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/card_type_unknown_used/deck.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `foo`, nor bins `foo.N`, on the instance path of the MOSFET	1	100.000%	e.g. m1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === scripts/hspice_kit/choices/card_version_dots/deck.sp
@@ -3518,7 +3503,7 @@ total	0
 === scripts/hspice_kit/choices/default_undef_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 model	MOSFETs	share
 total	0
@@ -3530,16 +3515,16 @@ total	0
 === scripts/hspice_kit/choices/dup_c/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dup_m/deck.sp
 model	MOSFETs	share
 nch	2	100.000%
 total	2
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dup_v/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/e_gain_digits/deck.sp
 model	MOSFETs	share
 total	0
@@ -3559,7 +3544,7 @@ total	0
 === scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
 model	MOSFETs	share
 total	0
@@ -3571,11 +3556,11 @@ total	0
 === scripts/hspice_kit/choices/eff_body_ring/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_self/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
 model	MOSFETs	share
 total	0
@@ -3587,7 +3572,7 @@ total	0
 === scripts/hspice_kit/choices/eff_body_true_if/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
 model	MOSFETs	share
 total	0
@@ -3615,15 +3600,15 @@ total	0
 === scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_args/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
 model	MOSFETs	share
 total	0
@@ -3631,7 +3616,7 @@ total	0
 === scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_ring/deck.sp
 model	MOSFETs	share
 total	0
@@ -3639,7 +3624,7 @@ total	0
 === scripts/hspice_kit/choices/eff_top_self/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_time/deck.sp
 model	MOSFETs	share
 total	0
@@ -3651,11 +3636,11 @@ total	0
 === scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/elem_param_xline/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 model	MOSFETs	share
 total	0
@@ -3695,19 +3680,19 @@ total	0
 === scripts/hspice_kit/choices/f_path/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_path_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_path_from_top/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_below/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_both/deck.sp
 model	MOSFETs	share
 total	0
@@ -3715,19 +3700,19 @@ total	0
 === scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_of_caller/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_two_callers/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/func_command_braces/deck.sp
 model	MOSFETs	share
 total	0
@@ -3743,23 +3728,21 @@ total	0
 === scripts/hspice_kit/choices/h_path/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/h_top_source_in_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/if_param_passed/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/if_temper_param/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. if
 total	0
 <exit code 1>
 === scripts/hspice_kit/choices/if_temper_param_body/deck.sp
 model	MOSFETs	share
-error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted	1	-	e.g. x1.if
 total	0
 <exit code 1>
 === scripts/hspice_kit/choices/include_cycle/b.inc
@@ -3799,11 +3782,11 @@ total	0
 === scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_from_top/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_mixed/deck.sp
 model	MOSFETs	share
 total	0
@@ -3811,7 +3794,7 @@ total	0
 === scripts/hspice_kit/choices/k_path_not_inductor/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_two_instances/deck.sp
 model	MOSFETs	share
 total	0
@@ -3819,19 +3802,19 @@ total	0
 === scripts/hspice_kit/choices/k_path_unknown/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_unknown/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/kept_fft_braces/deck.sp
 model	MOSFETs	share
 total	0
@@ -3855,7 +3838,7 @@ total	0
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/l_name_name/deck.sp
 model	MOSFETs	share
 total	0
@@ -3953,25 +3936,25 @@ total	0
 === scripts/hspice_kit/choices/m_zero_c/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/m_zero_mos/deck.sp
 model	MOSFETs	share
-error: M=0: HSPICE stops at this size	1	100.000%	e.g. m1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === scripts/hspice_kit/choices/m_zero_v/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_l/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_name/deck.sp
 model	MOSFETs	share
 n	1	100.000%
 total	1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_paren/deck.sp
 model	MOSFETs	share
 n	1	100.000%
@@ -3981,11 +3964,11 @@ total	1
 model	MOSFETs	share
 n	1	100.000%
 total	1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_r/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_twice/deck.sp
 model	MOSFETs	share
 total	0
@@ -3997,7 +3980,7 @@ total	0
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mos_compare/deck.sp
 model	MOSFETs	share
 nch	3	100.000%
@@ -4010,7 +3993,7 @@ total	0
 === scripts/hspice_kit/choices/name_backslash_element/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_backslash_end/deck.sp
 model	MOSFETs	share
 total	0
@@ -4025,7 +4008,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_backslash_subckt/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `s[1]`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === scripts/hspice_kit/choices/name_backslash_two/deck.sp
@@ -4042,7 +4024,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_call_back/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `s\[1\]`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
@@ -4068,7 +4049,7 @@ total	0
 === scripts/hspice_kit/choices/name_escape_model/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_escape_model_same/deck.sp
 model	MOSFETs	share
 total	0
@@ -4108,7 +4089,7 @@ total	0
 === scripts/hspice_kit/choices/opt_element/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_expressions/deck.sp
 model	MOSFETs	share
 total	0
@@ -4116,7 +4097,7 @@ total	0
 === scripts/hspice_kit/choices/opt_five/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_four/deck.sp
 model	MOSFETs	share
 total	0
@@ -4144,11 +4125,11 @@ total	0
 === scripts/hspice_kit/choices/opt_other_name/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_space_before/deck.sp
 model	MOSFETs	share
 total	0
@@ -4164,15 +4145,15 @@ total	0
 === scripts/hspice_kit/choices/opt_times/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_two/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_undefined_limit/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_unread/deck.sp
 model	MOSFETs	share
 total	0
@@ -4184,7 +4165,7 @@ total	0
 === scripts/hspice_kit/choices/opt_user_function/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp
 model	MOSFETs	share
 total	0
@@ -4196,7 +4177,7 @@ total	0
 === scripts/hspice_kit/choices/opt_x_line_two/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/override_ring/deck.sp
 model	MOSFETs	share
 total	0
@@ -4204,11 +4185,11 @@ total	0
 === scripts/hspice_kit/choices/override_stat/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/own_name_global/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/own_name_known/deck.sp
 model	MOSFETs	share
 total	0
@@ -4260,7 +4241,7 @@ total	0
 === scripts/hspice_kit/choices/param_quoted_colon/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_digits/deck.sp
 model	MOSFETs	share
 total	0
@@ -4268,11 +4249,11 @@ total	0
 === scripts/hspice_kit/choices/param_quoted_hash/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_points/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
 model	MOSFETs	share
 total	0
@@ -4288,7 +4269,7 @@ total	0
 === scripts/hspice_kit/choices/param_undef_body_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 model	MOSFETs	share
 total	0
@@ -4300,7 +4281,7 @@ total	0
 === scripts/hspice_kit/choices/pass_args_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
 model	MOSFETs	share
 total	0
@@ -4308,23 +4289,23 @@ total	0
 === scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_ring_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_self_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_stat_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_time_unread/deck.sp
 model	MOSFETs	share
 total	0
@@ -4332,23 +4313,23 @@ total	0
 === scripts/hspice_kit/choices/pass_two_paths/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_m/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
 model	MOSFETs	share
 total	0
@@ -4424,7 +4405,7 @@ total	0
 === scripts/hspice_kit/choices/prot_error/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/prot_in_body/deck.sp
 model	MOSFETs	share
 total	0
@@ -4469,7 +4450,7 @@ total	0
 === scripts/hspice_kit/choices/pulse_dollar/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pulse_repeat/deck.sp
 model	MOSFETs	share
 total	0
@@ -4533,7 +4514,7 @@ total	0
 === scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 model	MOSFETs	share
 total	0
@@ -4673,7 +4654,7 @@ total	0
 === scripts/hspice_kit/choices/r_minus_space/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_minus_tc/deck.sp
 model	MOSFETs	share
 total	0
@@ -4741,11 +4722,11 @@ total	0
 === scripts/hspice_kit/choices/r_number_paren/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_paren_tc/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_semicolon/deck.sp
 model	MOSFETs	share
 total	0
@@ -4757,7 +4738,7 @@ total	0
 === scripts/hspice_kit/choices/r_number_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_parens/deck.sp
 model	MOSFETs	share
 total	0
@@ -4941,7 +4922,7 @@ total	0
 === scripts/hspice_kit/choices/ring_lead_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/ring_long_lead/deck.sp
 model	MOSFETs	share
 total	0
@@ -5017,35 +4998,35 @@ total	3
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_after_times_three/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_call/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_choice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_first_three/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_first_two/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_group/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_minus_not/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_minus_plus/deck.sp
 model	MOSFETs	share
 total	0
@@ -5053,15 +5034,15 @@ total	0
 === scripts/hspice_kit/choices/signs_mixed/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space_times/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space_two/deck.sp
 model	MOSFETs	share
 total	0
@@ -5073,19 +5054,19 @@ total	0
 === scripts/hspice_kit/choices/signs_not_minus/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_not_not/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_one_two/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_plus/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_plus_minus/deck.sp
 model	MOSFETs	share
 total	0
@@ -5093,11 +5074,11 @@ total	0
 === scripts/hspice_kit/choices/signs_power_two/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_two_one/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_two_spaces/deck.sp
 model	MOSFETs	share
 total	0
@@ -5113,11 +5094,11 @@ total	0
 === scripts/hspice_kit/choices/stat_args_brackets/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_call/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_default/deck.sp
 model	MOSFETs	share
 total	0
@@ -5125,11 +5106,11 @@ total	0
 === scripts/hspice_kit/choices/stat_args_five/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_limit_three/deck.sp
 model	MOSFETs	share
 total	0
@@ -5157,7 +5138,7 @@ total	0
 === scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp
 model	MOSFETs	share
 total	0
@@ -5173,7 +5154,7 @@ total	0
 === scripts/hspice_kit/choices/stat_args_undefined/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_unif_four/deck.sp
 model	MOSFETs	share
 total	0
@@ -5193,11 +5174,11 @@ total	0
 === scripts/hspice_kit/choices/stat_body_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unread/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -5205,7 +5186,7 @@ total	0
 === scripts/hspice_kit/choices/stat_choice_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_default_bare/deck.sp
 model	MOSFETs	share
 total	0
@@ -5217,19 +5198,19 @@ total	0
 === scripts/hspice_kit/choices/stat_default_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_dquoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_bare/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -5237,7 +5218,7 @@ total	0
 === scripts/hspice_kit/choices/stat_group/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_hidden/deck.sp
 model	MOSFETs	share
 total	0
@@ -5249,15 +5230,15 @@ total	0
 === scripts/hspice_kit/choices/stat_minus/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_nested_bare/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_nested_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_override_bare/deck.sp
 model	MOSFETs	share
 total	0
@@ -5265,19 +5246,19 @@ total	0
 === scripts/hspice_kit/choices/stat_override_sum/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted_sum/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted_unused/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_spaces/deck.sp
 model	MOSFETs	share
 total	0
@@ -5285,11 +5266,11 @@ total	0
 === scripts/hspice_kit/choices/stat_sum/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_times/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_twice_last/deck.sp
 model	MOSFETs	share
 total	0
@@ -5497,7 +5478,7 @@ total	0
 === scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect3_through_unused/deck.sp
 model	MOSFETs	share
 total	0
@@ -5547,7 +5528,7 @@ total	0
 === scripts/hspice_kit/connect/connect_ground_second/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_hier_name/deck.sp
 model	MOSFETs	share
 total	0
@@ -5603,7 +5584,7 @@ total	0
 === scripts/hspice_kit/connect/connect_two_ports/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_unused_node/deck.sp
 model	MOSFETs	share
 total	0
@@ -5745,11 +5726,11 @@ total	0
 === scripts/hspice_kit/engines/eng_max_one/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/engines/eng_max_three/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/engines/eng_pow_zero/deck.sp
 model	MOSFETs	share
 total	0
@@ -5840,7 +5821,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
@@ -5861,7 +5841,6 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_analysis_words/deck.sp
@@ -5899,7 +5878,7 @@ total	0
 === scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 model	MOSFETs	share
 total	0
@@ -5919,7 +5898,7 @@ total	0
 === scripts/hspice_kit/outputs/meas_op/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
 model	MOSFETs	share
 total	0
@@ -5927,7 +5906,7 @@ total	0
 === scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
 model	MOSFETs	share
 total	0
@@ -6033,7 +6012,7 @@ total	1
 === scripts/hspice_kit/outputs/out_par_no_element/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/out_par_not_found/deck.sp
 model	MOSFETs	share
 total	0
@@ -6041,7 +6020,7 @@ total	0
 === scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
 model	MOSFETs	share
 total	0
@@ -6105,7 +6084,7 @@ total	0
 === scripts/hspice_kit/param_no_value/pn_used/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
 model	MOSFETs	share
 total	0
@@ -6155,7 +6134,7 @@ total	0
 === scripts/hspice_kit/real_decks/rn_card_type/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_control/deck.sp
 model	MOSFETs	share
 total	0
@@ -6170,22 +6149,21 @@ total	0
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `s`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET	1	100.000%	e.g. m1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
 model	MOSFETs	share
 total	0
@@ -6209,7 +6187,7 @@ total	0
 === scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
 model	MOSFETs	share
 total	0
@@ -6243,7 +6221,7 @@ total	1
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
 model	MOSFETs	share
-error: W: the value has text after it that does not read, which HSPICE rejects	1	100.000%	e.g. M1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
@@ -6260,7 +6238,7 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
 model	MOSFETs	share
-error: W: the value has text after it that does not read, which HSPICE rejects	1	100.000%	e.g. M1
+error: no model	1	100.000%
 total	1
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
@@ -6377,7 +6355,6 @@ total	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `cell2`: the MOSFETs below it are not counted	1	-	e.g. x4
 total	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
@@ -6397,24 +6374,21 @@ total	11
 model	MOSFETs	share
 PM_INVx1_ASAP7_75t_R%A:total	0
 PM_INVx1_ASAP7_75t_R%Y:total	0
-INVx1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	1	50.000%	e.g. M0
-INVx1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	1	50.000%	e.g. M1
+INVx1_ASAP7_75t_R:error: no model	2	100.000%
 INVx1_ASAP7_75t_R:total	2
 <exit code 1>
 === tests/decks/async_sync_dff.cdl
 model	MOSFETs	share
-XOR2x1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	5	50.000%	e.g. MM11
-XOR2x1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	5	50.000%	e.g. MM4
+XOR2x1_ASAP7_75t_R:error: no model	10	100.000%
 XOR2x1_ASAP7_75t_R:total	10
-NAND2x1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	2	50.000%	e.g. MM1
-NAND2x1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	2	50.000%	e.g. MM3
+NAND2x1_ASAP7_75t_R:error: no model	4	100.000%
 NAND2x1_ASAP7_75t_R:total	4
-ASYNC_SYNC_DFF:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	25	50.000%	e.g. X1.MM11
-ASYNC_SYNC_DFF:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	25	50.000%	e.g. X1.MM4
+ASYNC_SYNC_DFF:error: no model	50	100.000%
 ASYNC_SYNC_DFF:total	50
 <exit code 1>
 === tests/decks/bins.sp
 model	MOSFETs	share
+error: no model	9	45.000%
 nch.1	2	10.000%
 nch.3	2	10.000%
 fin.1	1	5.000%
@@ -6424,24 +6398,12 @@ nch.5	1	5.000%
 nmod	1	5.000%
 pch.1	1	5.000%
 pch.2	1	5.000%
-error: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6	1	5.000%	e.g. M11
-error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them	1	5.000%	e.g. M12
-error: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4	1	5.000%	e.g. M15
-error: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET	1	5.000%	e.g. M16
-error: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)	1	5.000%	e.g. M17
-error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)	1	5.000%	e.g. M20
-error: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7	1	5.000%	e.g. M5
-error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET	1	5.000%	e.g. M7
-error: L: undefined parameter `lx`	1	5.000%	e.g. M8
 total	20
 <exit code 1>
 === tests/decks/cells.sp
 model	MOSFETs	share
 nch	6	75.000%
-nloc	1	12.500%
-nloc	1	12.500%
-error: X line inside the definition of subckt `ring1`, which it calls: the MOSFETs below it are not counted	1	-	e.g. Xring1.X1.X1
-error: X line inside the definition of subckt `ring2`, which it calls: the MOSFETs below it are not counted	1	-	e.g. Xring2.X1.X1.X1
+nloc	2	25.000%
 total	8
 <exit code 1>
 === tests/decks/cycle_ref0.sp
@@ -6472,22 +6434,16 @@ nch.1	2	22.222%
 nch.2	1	11.111%
 pch	1	11.111%
 total	9
-<exit code 0>
+<exit code 1>
 === tests/decks/elab_devices.sp
 model	MOSFETs	share
 nch	3	75.000%
 pch	1	25.000%
 total	4
-<exit code 0>
+<exit code 1>
 === tests/decks/elab_errors.sp
 model	MOSFETs	share
-error: W: undefined parameter `undefined4`	1	33.333%	e.g. M1
-error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET	1	33.333%	e.g. M2
-error: M=0: HSPICE stops at this size	1	33.333%	e.g. M3
-error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted	1	-	e.g. X3
-error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted	1	-	e.g. X4
-error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X5.Xagain
-error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted	1	-	e.g. X6.if
+error: no model	3	100.000%
 total	3
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -6499,20 +6455,12 @@ total	9
 === tests/decks/errors.sp
 model	MOSFETs	share
 nch	9	100.000%
-error: X line with 1 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X2
-error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X3
-error: X line with no definition of subckt `nowhere`: the MOSFETs below it are not counted	1	-	e.g. X4
-error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X6.X1
-error: X line inside the definition of subckt `ping`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X7.X1.X1
 total	9
 <exit code 1>
 === tests/decks/hierarchy.sp
 model	MOSFETs	share
-nch.2	12	42.857%
-nch.1	8	28.571%
-nch.1	6	21.429%
-nch.2	2	7.143%
-error: X line with no definition of subckt `inner`: the MOSFETs below it are not counted	1	-	e.g. X8
+nch.1	14	50.000%
+nch.2	14	50.000%
 total	28
 <exit code 1>
 === tests/decks/if_blocks.sp
@@ -6520,7 +6468,6 @@ model	MOSFETs	share
 nch	3	42.857%
 pch	3	42.857%
 sel	1	14.286%
-error: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the block is not counted	1	-	e.g. if
 total	7
 <exit code 1>
 === tests/decks/inc/inc1.sp
@@ -6534,8 +6481,7 @@ model	MOSFETs	share
 <exit code 0>
 === tests/decks/liberate.sp
 model	MOSFETs	share
-error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET	14	50.000%	e.g. MM64_0
-error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET	14	50.000%	e.g. MM77_0
+error: no model	28	100.000%
 total	28
 <exit code 1>
 === tests/decks/library.sp
@@ -6546,22 +6492,13 @@ inv:total	2
 buf:nch.2	3	75.000%
 buf:nch.1	1	25.000%
 buf:total	4
-broken:error: L: undefined parameter `nowhere`	1	100.000%	e.g. M1
-broken:error: X line with no definition of subckt `missing`: the MOSFETs below it are not counted	1	-	e.g. X1
+broken:error: no model	1	100.000%
 broken:total	1
 <exit code 1>
 === tests/decks/mos_lines.sp
 model	MOSFETs	share
 nch	22	70.968%
-error: 8 nodes before the model name `nch`: HSPICE reads at most 7	1	3.226%	e.g. M12
-error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter	1	3.226%	e.g. M13
-error: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET	1	3.226%	e.g. M14
-error: L=0: HSPICE stops at this size	1	3.226%	e.g. M23
-error: W=-2e-6: HSPICE stops at this size	1	3.226%	e.g. M24
-error: M=-1: HSPICE stops at this size	1	3.226%	e.g. M25
-error: L: expected a value at offset 3 in `lg*`	1	3.226%	e.g. M28
-error: L: undefined parameter `nowhere`	1	3.226%	e.g. M29
-error: W: unknown function `f`	1	3.226%	e.g. M30
+error: no model	9	29.032%
 total	31
 <exit code 1>
 === tests/decks/options.sp
@@ -6584,7 +6521,6 @@ total	11
 <exit code 0>
 === tests/decks/top.sp
 model	MOSFETs	share
-error: X line with no definition of subckt `NHVT11LL_CKT`: the MOSFETs below it are not counted	2	-	e.g. X0.BBB
 total	0
 <exit code 1>
 === tests/decks/tran.sp

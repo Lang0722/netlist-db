@@ -7,13 +7,14 @@
 
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "hier/order.h"
 #include "spice/circuit.h"
-#include "spice/models.h"
 #include "test_kit.h"
 
 using namespace spice;
@@ -272,15 +273,12 @@ TEST(CreationOrder, TheModelCountFollowsTheRule) {
                    ".subckt cf d g s\n.param f(x)='x*3'\nxa d g s leafm\nxm d g s mid\n.ends\n"
                    ".subckt wl d g s\nxl d g s leafm\n.ends\n"
                    "x1 d g 0 cf\nx2 d g 0 wl\n");
-    ModelUsage usage;
-    ASSERT_TRUE(model_usage(b->netlist, "", usage));
-    EXPECT_EQ(usage.mosfets, 3u);
-    std::uint64_t first = 0, second = 0;
-    for (const ModelUsage::Use& use : usage.models) {
-        std::string name(use.model->text((*use.model)->name));
-        if (name == "nch.1") first = use.mosfets;
-        if (name == "nch.2") second = use.mosfets;
+    std::map<std::string_view, Count> mosfets;
+    for (const Cell& cell : b->circuit.cells) {
+        for (const MosfetDevice& d : cell.mosfets) {
+            mosfets[b->circuit.models[d.model].name] += cell.copies;
+        }
     }
-    EXPECT_EQ(first, 2u);  // x1.xm.xl (2u), x2.xl (2u)
-    EXPECT_EQ(second, 1u); // x1.xa (3u)
+    EXPECT_EQ(mosfets["nch.1"], 2u); // x1.xm.xl (2u), x2.xl (2u)
+    EXPECT_EQ(mosfets["nch.2"], 1u); // x1.xa (3u)
 }

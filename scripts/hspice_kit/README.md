@@ -44,8 +44,7 @@ What netlist-db does now:
 - parses HSPICE decks robustly (checked on 3,315 public decks), with `.lib`
   corner sections loaded fast (one read per library file);
 - chooses each MOSFET's model the way HSPICE's model selector does, by the
-  rules that this kit measured (`include/spice/models.h` and `src/models/`
-  state them);
+  rules that this kit measured (`src/models/` states them);
 - query modes (`tools/spice_models.cc`): one line per MOSFET (streamed, any
   size), `--summary` (how many MOSFETs use each model, without flattening:
   a 30 MB deck holding 300 million MOSFETs takes less than 1 second),

@@ -808,7 +808,6 @@ struct TraceAt : HierarchyWalk {
     TraceAt(const Netlist& netlist, std::string_view element, std::string_view text)
         : HierarchyWalk(netlist), element_(element), text_(text) {}
 
-    void problem(const ElementLine*, SelectError) override {}
     void element(const ElementLine& line) override {
         if (line.name() != element_) return;
         value = scope().eval_text(text_, Origin::Kind::Element, &trace);

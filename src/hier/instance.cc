@@ -21,35 +21,35 @@ const SubcktDef* find_subckt(const InstancePath& path, std::string_view name) {
     return nullptr;
 }
 
-bool fits_ports(const ElementLine& line, const SubcktDef* def, SelectError& error) {
+bool fits_ports(const ElementLine& line, const SubcktDef* def, CallError& error) {
     const SubcktCall& x = line.subckt_call();
     if (def == nullptr) {
-        error.kind = SelectError::Kind::NoSubckt;
+        error.kind = CallError::Kind::NoSubckt;
         error.name.assign(line.text(x.subckt));
         return false;
     }
     if (x.nodes.size() == def->def->ports.size()) return true;
-    error.kind = SelectError::Kind::NodeCount;
+    error.kind = CallError::Kind::NodeCount;
     error.name.assign(def->name());
     error.ports = def->def->ports.size();
-    error.count = x.nodes.size();
+    error.nodes = x.nodes.size();
     return false;
 }
 
 bool can_follow(const ElementLine& line, const SubcktDef* def, const InstancePath& path,
-                SelectError& error) {
+                CallError& error) {
     if (!fits_ports(line, def, error)) return false;
-    auto fail = [&](SelectError::Kind kind) {
+    auto fail = [&](CallError::Kind kind) {
         error.kind = kind;
         error.name.assign(def->name());
         return false;
     };
     std::size_t instances = 0;
     for (const PathLevel& level : path) {
-        if (level.def == def) return fail(SelectError::Kind::Recursive);
+        if (level.def == def) return fail(CallError::Kind::Recursive);
         if (level.def != nullptr) ++instances;
     }
-    return instances < kMaxHierarchyDepth || fail(SelectError::Kind::TooDeep);
+    return instances < kMaxHierarchyDepth || fail(CallError::Kind::TooDeep);
 }
 
 // The `m` of the line multiplies the instance: the subckt does not see it.

@@ -10,8 +10,9 @@
 
 #include "elab/element_values.h"
 #include "elab/source_t0.h"
+#include "hier/walk.h"
+#include "models/selection.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
@@ -82,22 +83,6 @@ std::unique_ptr<Read> read(const std::string& text) {
     PathLevel level{&r->top->scope, &r->netlist.top, &r->top->active.branches};
     r->selector->enter(level);
     r->path.assign(1, level);
-    return r;
-}
-
-// The MOSFETs of a netlist, with their models. (They point into the deck.)
-struct Rows {
-    Deck deck;
-    Netlist netlist;
-    std::vector<MosfetRow> rows;
-};
-
-std::unique_ptr<Rows> rows(const std::string& text) {
-    TempFolder folder;
-    auto r = std::make_unique<Rows>();
-    r->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
-    r->netlist = build_netlist(r->deck);
-    for_each_mosfet_model(r->netlist, "", [&](const MosfetRow& row) { r->rows.push_back(row); });
     return r;
 }
 
@@ -398,16 +383,25 @@ TEST(Selection, TheBinsPassedAndTheRangesCompared) {
 }
 
 TEST(Selection, BinsOfALevelBelowArePassed) {
-    auto built = rows(".model nch.1 nmos lmin=1u lmax=10u wmin=0.1u wmax=10u\n"
-                      ".subckt cell d\n"
-                      ".model nch.1 nmos lmin=0.1u lmax=0.2u wmin=0.1u wmax=10u\n"
-                      ".model nch.2 nmos lmin=0.2u lmax=0.3u wmin=0.1u wmax=10u\n"
-                      "M1 d d 0 0 nch l=2u w=1u\n"
-                      ".ends\n"
-                      "X1 a cell\n");
-    const std::vector<MosfetRow>& all = built->rows;
-    ASSERT_EQ(all.size(), 1u);
-    ASSERT_TRUE(all[0].ok);
-    EXPECT_EQ(all[0].selection.level, 0u);
-    EXPECT_EQ(all[0].selection.bins_passed, 2u);
+    auto r = read(".model nch.1 nmos lmin=1u lmax=10u wmin=0.1u wmax=10u\n"
+                  ".subckt cell d\n"
+                  ".model nch.1 nmos lmin=0.1u lmax=0.2u wmin=0.1u wmax=10u\n"
+                  ".model nch.2 nmos lmin=0.2u lmax=0.3u wmin=0.1u wmax=10u\n"
+                  "M1 d d 0 0 nch l=2u w=1u\n"
+                  ".ends\n"
+                  "X1 a cell\n");
+    // The choice for the MOSFET that a walk reads
+    struct Choice : HierarchyWalk {
+        using HierarchyWalk::HierarchyWalk;
+        void element(const ElementLine& line) override {
+            SelectError error;
+            EXPECT_TRUE(selector().select(selector().read(line, path()), path(), chosen, error));
+        }
+        Selection chosen;
+    };
+    Choice walk(r->netlist);
+    walk.run(nullptr);
+    ASSERT_NE(walk.chosen.model, nullptr);
+    EXPECT_EQ(walk.chosen.level, 0u);
+    EXPECT_EQ(walk.chosen.bins_passed, 2u);
 }

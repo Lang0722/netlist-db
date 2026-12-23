@@ -23,7 +23,6 @@
 #include "hier/instance.h"
 #include "models/selector.h"
 #include "spice/levels.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "text/name_table.h"
 
@@ -100,7 +99,7 @@ struct FoundPath {
     // else `not_followed` says why it makes none.
     const SubcktDef* binds_to = nullptr;
     bool makes_instance = false;
-    SelectError not_followed;
+    CallError not_followed;
 
     PathPick pick = PathPick::Root;
     // The elements that the whole path names, in every instance whose full
@@ -143,7 +142,7 @@ struct PathError {
     // The definition of the instance where the path stops (null: the top level).
     const SubcktDef* def = nullptr;
     const ElementLine* line = nullptr;
-    SelectError error;                   // NotFollowed
+    CallError error;                     // NotFollowed
     const SubcktDef* owner = nullptr;    // Hidden
     std::size_t owner_at = 0;            // Hidden: where the path goes on in that instance
     // NoSuchName: the level there, with its active branches

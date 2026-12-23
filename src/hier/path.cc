@@ -185,7 +185,7 @@ bool PathSearch::expand(PathError& error) {
             if (!is_x) continue;
             const InstancePath path = path_of(k);
             const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
-            SelectError not_followed;
+            CallError not_followed;
             if (!can_follow(*c.line, def, path, not_followed)) continue;
             if (insts_.size() >= kMaxPathInstances) {
                 error = PathError{};

@@ -6,9 +6,8 @@ usage: check_model_usage.py EXPECTED.tsv SUMMARY.txt
 
 EXPECTED.tsv: `total N`, then `model N` or `error family L=..n W=..n N` lines.
 SUMMARY.txt: the output of `spice_models --summary` (`model N share`,
-`error: ... N share e.g. path`, `total N`). Exits with 1 if they differ.
+`error: no model N share`, `total N`). Exits with 1 if they differ.
 """
-import re
 import sys
 
 
@@ -21,7 +20,7 @@ def main():
             total_expected = int(f[1])
         elif f[0] == "error":
             # error, family, L=..n, W=..n, count
-            expected[("error", f[1], int(f[2][2:-1]), int(f[3][2:-1]))] = int(f[4])
+            expected["error: no model"] = expected.get("error: no model", 0) + int(f[4])
         else:
             expected[f[0]] = int(f[1])
     for line in open(sys.argv[2]):
@@ -33,14 +32,6 @@ def main():
             f[0] = f[0].split(":", 1)[1]
         if f[0] == "total":
             total_got = int(f[1])
-        elif f[0].startswith("error: "):
-            m = re.match(r"error: none of the \d+ bins `(.+)\.N` holds L=(\S+), W=(\S+)$", f[0])
-            key = (
-                ("error", m.group(1), round(float(m.group(2)) * 1e9), round(float(m.group(3)) * 1e9))
-                if m
-                else ("other", f[0])
-            )
-            got[key] = got.get(key, 0) + int(f[1])
         else:
             got[f[0]] = got.get(f[0], 0) + int(f[1])
     differ = 0

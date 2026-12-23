@@ -72,7 +72,7 @@ def x_line_with_no_definition():
     for mode, options in MODES:
         status, _, stderr = run(f"x{mode}", options, deck)
         check(f"an X line with no definition{mode}",
-              status == 1 and "no definition" in stderr, stderr)
+              status == 1 and "no visible definition of subckt `nope`" in stderr, stderr)
 
 
 def mosfet_with_no_model():
@@ -110,28 +110,27 @@ def far_read():
     check("a far read is shown once", status == 0 and stderr.count("warning: ") == 1, stderr)
 
 
-def hidden_mosfets():
-    # (an X line that cannot be followed and an `.if` condition that
-    # cannot be computed hide MOSFETs: a note says that the count can be
-    # too low, and both modes count the same MOSFETs)
+def lines_left_out():
+    # (an X line that makes no instance and an `.if` condition that cannot
+    # be computed leave MOSFETs out: the reason is shown, and both modes
+    # count the others)
     leaf = ".subckt s0 d g\nM1 d g 0 0 n l=1u w=1u\n.ends\n"
     deep = leaf + "".join(f".subckt s{k} d g\nx d g s{k - 1}\n.ends\n" for k in range(1, 300))
     decks = [
-        ("nodes", f"{leaf}X1 a b c s0\n", 1),
-        ("recursive", ".subckt r d\nM1 d d 0 0 n l=1u w=1u\nX1 d r\n.ends\nX1 a r\n", 2),
-        ("deep", f"{deep}X1 a b s299\n", 1),
-        ("cond", ".subckt c d\n.if (nosuch)\nM1 d d 0 0 n l=1u w=1u\n.endif\n.ends\nX1 a c\n", 1),
+        ("nodes", f"{leaf}X1 a b c s0\n", 1, "makes no instance"),
+        ("recursive", ".subckt r d\nM1 d d 0 0 n l=1u w=1u\nX1 d r\n.ends\nX1 a r\n", 2,
+         "makes no instance"),
+        ("deep", f"{deep}X1 a b s299\n", 1, "makes no instance"),
+        ("cond", ".subckt c d\n.if (nosuch)\nM1 d d 0 0 n l=1u w=1u\n.endif\n.ends\nX1 a c\n", 1,
+         "cannot be computed"),
     ]
-    for name, body, mosfets in decks:
+    for name, body, mosfets, reason in decks:
         deck = f"{MODEL}M9 d g s b n l=1u w=1u\n{body}.end\n"
         for mode, options in MODES:
-            status, stdout, stderr = run(f"hidden_{name}{mode}", options, deck)
-            case = f"hidden MOSFETs: {name}{mode}"
-            check(case, status == 1 and "cannot be followed" in stderr, stderr)
-            check(case, f"{mosfets} MOSFET(s), a model chosen for {mosfets};" in stderr, stderr)
-            if options:
-                # (a line that hides MOSFETs is not a share of them)
-                check(case, "\t-\te.g. " in stdout, stdout)
+            status, _, stderr = run(f"left_out_{name}{mode}", options, deck)
+            case = f"lines left out: {name}{mode}"
+            check(case, status == 1 and reason in stderr, stderr)
+            check(case, f"{mosfets} MOSFET(s), 0 without a model;" in stderr, stderr)
 
 
 def missing_endif():
@@ -243,7 +242,7 @@ def parhier_note():
 
 
 def connect_changes_no_choice():
-    # (the model selector reads no nodes)
+    # (the choice of a model reads no nodes)
     body = (".model b.1 nmos level=54 lmin=1e-8 lmax=1e-6 wmin=1e-8 wmax=1e-3\n"
             ".model b.2 nmos level=54 lmin=1e-6 lmax=1e-3 wmin=1e-8 wmax=1e-3\n"
             ".subckt s d g w=1u\nCONNECT_SUB\nM1 d g 0 0 b l=0.5u w=w\nM2 d g n 0 b l=2u w=w\n"
@@ -266,7 +265,7 @@ def connect_changes_no_choice():
 
 def main():
     cases = [clean_deck, text_error, x_line_with_no_definition, mosfet_with_no_model, warning,
-             param_without_value, far_read, hidden_mosfets, missing_endif, bad_arguments,
+             param_without_value, far_read, lines_left_out, missing_endif, bad_arguments,
              unknown_option, errors_of_eval, pins_of_a_node, one_question, closed_stdout,
              parhier_note, connect_changes_no_choice]
     for case in cases:

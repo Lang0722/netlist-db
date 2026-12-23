@@ -21,6 +21,8 @@ HierarchyWalk::~HierarchyWalk() = default;
 void HierarchyWalk::enter() {}
 void HierarchyWalk::leave() {}
 void HierarchyWalk::subckt_line(const ElementLine&, const SubcktDef*) {}
+void HierarchyWalk::not_followed(const ElementLine&, const CallError&) {}
+void HierarchyWalk::failed_condition(const ConditionError&) {}
 
 const SubcktDef* HierarchyWalk::top_subckt(string_view name) const {
     return find_subckt({PathLevel{&top_.scope, &netlist_.top, &top_.active.branches}}, name);
@@ -80,7 +82,7 @@ void HierarchyWalk::read(const ElementLine* line, const SubcktDef& def, const Le
 // for each level of the hierarchy, so what is seldom needed is in functions of
 // its own (tests/stack_test.cc).
 void HierarchyWalk::level(const ActiveBranches& active) {
-    for (const ConditionError& error : active.errors) condition_problem(error);
+    for (const ConditionError& error : active.errors) failed_condition(error);
     for (const ElementLine* line : elements_of(path_.back())) read_line(*line);
 }
 
@@ -94,24 +96,15 @@ void HierarchyWalk::read_line(const ElementLine& line) {
 }
 
 // The definition that the walk follows the X line `line` into. Null when it
-// cannot, which `problem` is told, or when the walk stopped.
+// cannot, which `not_followed` is told, or when the walk stopped.
 const SubcktDef* HierarchyWalk::followed(const ElementLine& line) {
     const SubcktDef* def = find_subckt(path_, line.text(line.subckt_call().subckt));
     subckt_line(line, def);
     if (stopped_) return nullptr;
-    SelectError error;
-    if (can_follow(line, def, path_, error)) return def;
-    problem(&line, std::move(error));
+    CallError why;
+    if (can_follow(line, def, path_, why)) return def;
+    not_followed(line, why);
     return nullptr;
-}
-
-void HierarchyWalk::condition_problem(const ConditionError& failed) {
-    SelectError error;
-    error.kind = SelectError::Kind::Condition;
-    error.name.assign(failed.condition);
-    error.error = failed.error;
-    error.block = failed.block;
-    problem(nullptr, std::move(error));
 }
 
 } // namespace spice

@@ -23,10 +23,10 @@
 #include <memory>
 #include <string>
 
+#include "hier/instance.h"
 #include "language/deck.h"
 #include "query/session.h"
 #include "spice/circuit.h"
-#include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"

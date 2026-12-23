@@ -112,19 +112,19 @@ path	model name	L	W	NF	model
 <exit code 1>
 === golden/cases/elem_dup_name/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_sub/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_dup_name_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/elem_m_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/elem_m_zero_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -157,7 +157,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/func_body_undef_global/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/func_body_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -178,7 +178,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/func_nested_global/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/func_nested_local/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -193,10 +193,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/func_shadow_more/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_more_local/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_scope/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -288,10 +288,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_dup_instance/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_sub/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_dup_instance_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -303,43 +303,36 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_m_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_m_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/hier_model_callee/deck.sp
 path	model name	L	W	NF	model
-x1	rmod				error: X line with no definition of subckt `rmod`: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_port_dynamic/deck.sp
 path	model name	L	W	NF	model
-x2.xt.xn	only				error: X line with 2 nodes, and subckt `only` has 3: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_port_fewer/deck.sp
 path	model name	L	W	NF	model
-x1.xc	cell				error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_port_forms/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_port_more/deck.sp
 path	model name	L	W	NF	model
-x1	cell				error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_port_params_colon/deck.sp
 path	model name	L	W	NF	model
-x1	cell				error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_port_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_reentry/deck.sp
 path	model name	L	W	NF	model
-x1.xb.xa	aa				error: X line inside the definition of subckt `aa`, which it calls: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_reentry_unscoped/deck.sp
 path	model name	L	W	NF	model
-x1.xs.xa	a				error: X line inside the definition of subckt `a`, which it calls: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_same_name_nested/deck.sp
 path	model name	L	W	NF	model
@@ -349,11 +342,9 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/hier_top_nested_only/deck.sp
 path	model name	L	W	NF	model
-x2	only				error: X line with no definition of subckt `only`: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_unres_in_subckt/deck.sp
 path	model name	L	W	NF	model
-x2.xn	only				error: X line with no definition of subckt `only`: the MOSFETs below it are not counted
 <exit code 1>
 === golden/cases/hier_unused_caller_reach/deck.sp
 path	model name	L	W	NF	model
@@ -396,13 +387,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/include_in_subckt/inc.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_level_twice/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_nolevel/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/ind_model_value/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -459,21 +450,21 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/m_expr_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/macro_eom/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/mos_digit_model/deck.sp
 path	model name	L	W	NF	model
-M1	5vnmos				error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+M1	5vnmos	1e-6	1e-6	1	error: no model
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
 path	model name	L	W	NF	model
-M1	33nmos				error: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET
+M1	33nmos	1e-6	1e-6	1	error: no model
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
 path	model name	L	W	NF	model
-M1	5vnmos				error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+M1	5vnmos	1e-6	1e-6	1	error: no model
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
 path	model name	L	W	NF	model
@@ -560,7 +551,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/ovr_self_global/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/ovr_self_local/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -584,7 +575,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/param_undef_unused/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_blank_args/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -620,7 +611,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/pe_scope_global/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/pe_scope_local/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -638,7 +629,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/pulse_r_noparen/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/pwl_ac_r/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -746,13 +737,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/res_name_model/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/res_tc_positional/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/res_value_model/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/sffm_phase/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -788,10 +779,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/stat_direct/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_in_mos/deck.sp
 path	model name	L	W	NF	model
-m1	nch				error: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+m1	nch	0e0	0e0	1	error: no model
 <exit code 1>
 === golden/cases/stat_nominal/deck.sp
 path	model name	L	W	NF	model
@@ -852,7 +843,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/unquoted_space/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/unquoted_space_val/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -894,7 +885,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_dec_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_dec_uneven/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -942,10 +933,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ac_points_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_start_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ac_step/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -972,7 +963,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/data_body_param/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_brace_row/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1017,7 +1008,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/data_in_if_not/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_in_unused_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1149,7 +1140,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_data_unknown/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1158,7 +1149,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_cross/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec_exact/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1173,13 +1164,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_dec_uneven/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_dec_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_equals/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1245,7 +1236,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_lin_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_list/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1287,7 +1278,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_oct_none/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_oct_uneven/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1296,7 +1287,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_param_card/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1377,7 +1368,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/dc_temp_if/deck.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_temp_keyword/deck.sp
 path	model name	L	W	NF	model
@@ -1420,7 +1410,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_uneven/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1432,7 +1422,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_zero_step/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/enddata_alone/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1471,7 +1461,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/ic_named/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_named_deep/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1537,7 +1527,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/ic_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/ic_unknown/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1558,7 +1548,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_firstrun_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_firstrun_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1567,25 +1557,25 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_half/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_back/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_overlap/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_overlap_end/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_list_range_back/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_list_twice/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_list_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_negative/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1594,10 +1584,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/monte_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/monte_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/nodeset_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1675,10 +1665,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/op_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/op_word/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_ac_data_first_param/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1741,7 +1731,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_alter/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_back/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1750,7 +1740,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_branch/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_chain/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1759,13 +1749,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_data_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_data_if/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_data_param/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1795,7 +1785,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_function/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_first_lin/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1837,15 +1827,12 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_if_in_body/deck.sp
 path	model name	L	W	NF	model
-x1.if					error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_passed/deck.sp
 path	model name	L	W	NF	model
-x1.if					error: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/point_if_through_param/deck.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/point_inner_data_param/deck.sp
 path	model name	L	W	NF	model
@@ -1900,13 +1887,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_source_as_param/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_tc/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_temp_column_as_param/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1951,7 +1938,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -1972,7 +1959,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_undefined_if/deck.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
 path	model name	L	W	NF	model
@@ -1991,7 +1977,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/point_undefined_other/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/point_undefined_param/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2027,7 +2013,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_if/deck.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/analyses/temp_in_body/deck.sp
 path	model name	L	W	NF	model
@@ -2064,7 +2049,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/temp_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/temp_with_dc_temp/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2082,7 +2067,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_data_back/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_data_later/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2094,7 +2079,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_data_same/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_data_sweep/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2133,10 +2118,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_four_equal/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_four_start/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_four_start_key/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2160,7 +2145,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/tran_key_undefined_after_start/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2181,7 +2166,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_pair_back/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_pair_smaller/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2217,13 +2202,13 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_start_key_first/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/tran_start_large/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_start_middle/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2244,28 +2229,28 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_step_large/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_near/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_second/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_third_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_step_zero/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_stop_negative/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_stop_step/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_sweep_data/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2280,7 +2265,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_sweep_source/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2346,7 +2331,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/tran_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/tran_uneven/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2370,7 +2355,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/tran_word_after/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/two_ac/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2427,22 +2412,22 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M0	nm	5e-7	1e-6	1	nm
 X2.M0	nm	2e-6	1e-6	1	nm
 X3.M0	nm	1e-6	1e-6	1	nm
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_corner_ff.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M0	nch	5e-8	1e-6	1	nch.1
 X2.M0	nch	5e-7	2e-6	2	nch.2
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_corner_tt.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M0	nch	5e-8	1e-6	1	nch.1
 X2.M0	nch	5e-7	2e-6	2	nch.2
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_diode.sp
 path	model name	L	W	NF	model
@@ -2454,42 +2439,42 @@ mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_dynamic_local.sp
 path	model name	L	W	NF	model
-X1.X1.M1	md	1e-6	1e-6	1	md
 mctl	ctl	1e-6	1e-6	1	ctl
+X1.X1.M1	md	1e-6	1e-6	1	md
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_func_global.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mf	1e-6	1e-6	1	mf
 X2.M1	mf	1e-6	1e-6	1	mf
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_global.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mn	1e-6	1e-6	1	mn
 X2.M1	mn	1e-6	1e-6	1	mn
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_global_top.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mn	1e-6	1e-6	1	mn
 X2.M1	mn	1e-6	1e-6	1	mn
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_local.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mn	1e-6	1e-6	1	mn
 X2.M1	mn	1e-6	1e-6	1	mn
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_nested_global.sp
 path	model name	L	W	NF	model
-X1.X1.M1	mo	1e-6	1e-6	1	mo
 mctl	ctl	1e-6	1e-6	1	ctl
+X1.X1.M1	mo	1e-6	1e-6	1	mo
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_nested_local.sp
 path	model name	L	W	NF	model
-X1.X1.M1	mo	1e-6	1e-6	1	mo
 mctl	ctl	1e-6	1e-6	1	ctl
+X1.X1.M1	mo	1e-6	1e-6	1	mo
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_r_dynamic.sp
 path	model name	L	W	NF	model
@@ -2504,7 +2489,7 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 M1	ms	1e-6	1e-6	1	ms
 mctl	ctl	1e-6	1e-6	1	ctl
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
 path	model name	L	W	NF	model
 M1	ms	1e-6	1e-6	1	ms
@@ -2517,16 +2502,16 @@ mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mt	1e-6	1e-6	1	mt
 X2.M1	mt	1e-6	1e-6	1	mt
-mctl	ctl	1e-6	1e-6	1	ctl
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp
 path	model name	L	W	NF	model
+mctl	ctl	1e-6	1e-6	1	ctl
 X1.M1	mt	1e-6	1e-6	1	mt
 X2.M1	mt	1e-6	1e-6	1	mt
-mctl	ctl	1e-6	1e-6	1	ctl
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2535,13 +2520,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/args_blanks_builtin/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/args_blanks_user_function/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2583,19 +2568,19 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/card_stat/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_cap/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_res/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/card_type_unknown/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/card_type_unknown_used/deck.sp
 path	model name	L	W	NF	model
-m1	foo				error: no NMOS or PMOS card `foo`, nor bins `foo.N`, on the instance path of the MOSFET
+m1	foo	1e-6	1e-6	1	error: no model
 <exit code 1>
 === scripts/hspice_kit/choices/card_version_dots/deck.sp
 path	model name	L	W	NF	model
@@ -2693,7 +2678,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/default_undef_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2702,15 +2687,15 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/dup_c/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dup_m/deck.sp
 path	model name	L	W	NF	model
 m1	nch	1e-6	1e-6	1	nch
 m1	nch	1e-6	2e-6	1	nch
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/dup_v/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/e_gain_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2725,7 +2710,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2734,10 +2719,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_body_ring/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_self/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2746,7 +2731,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_body_true_if/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2767,25 +2752,25 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_args/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_ring/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/eff_top_self/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/eff_top_time/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2794,10 +2779,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/elem_param_xline/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2827,31 +2812,31 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/f_path/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_path_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_path_from_top/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_below/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_both/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_of_caller/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_source_two_callers/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/func_command_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2863,20 +2848,18 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/h_path/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/h_top_source_in_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/if_param_passed/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/if_temper_param/deck.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/choices/if_temper_param_body/deck.sp
 path	model name	L	W	NF	model
-x1.if					error: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the block is not counted
 <exit code 1>
 === scripts/hspice_kit/choices/include_cycle/b.inc
 path	model name	L	W	NF	model
@@ -2907,31 +2890,31 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_from_top/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_mixed/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/k_path_not_inductor/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_two_instances/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/k_path_unknown/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/k_unknown/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/kept_fft_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -2949,7 +2932,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/l_model_numbers/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/l_name_name/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3031,21 +3014,21 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/m_zero_c/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/m_zero_mos/deck.sp
 path	model name	L	W	NF	model
-m1	nch				error: M=0: HSPICE stops at this size
+m1	nch	0e0	0e0	1	error: no model
 <exit code 1>
 === scripts/hspice_kit/choices/m_zero_v/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_l/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_name/deck.sp
 path	model name	L	W	NF	model
 m1	n	1e-6	2e-6	1	n
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_paren/deck.sp
 path	model name	L	W	NF	model
 m1	n	1e-6	2e-6	1	n
@@ -3053,10 +3036,10 @@ m1	n	1e-6	2e-6	1	n
 === scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
 path	model name	L	W	NF	model
 m1	n	1e-6	2e-6	1	n
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_r/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mdl_level_twice/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3065,7 +3048,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mos_compare/deck.sp
 path	model name	L	W	NF	model
 m1	nch	1e-6	2e0	1	nch
@@ -3077,7 +3060,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_backslash_element/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_backslash_end/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3089,7 +3072,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_backslash_subckt/deck.sp
 path	model name	L	W	NF	model
-x1	s[1]				error: X line with no definition of subckt `s[1]`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/choices/name_backslash_two/deck.sp
 path	model name	L	W	NF	model
@@ -3102,7 +3084,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_call_back/deck.sp
 path	model name	L	W	NF	model
-x1	s\[1\]				error: X line with no definition of subckt `s\[1\]`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/choices/name_escape_comma/deck.sp
 path	model name	L	W	NF	model
@@ -3121,7 +3102,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/name_escape_model/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/name_escape_model_same/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3151,13 +3132,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_element/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_expressions/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_five/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_four/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3178,10 +3159,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_other_name/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_space_before/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3193,13 +3174,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_times/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_two/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_undefined_limit/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_unread/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3208,7 +3189,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_user_function/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3217,16 +3198,16 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/opt_x_line_two/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/override_ring/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/override_stat/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/own_name_global/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/own_name_known/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3265,16 +3246,16 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/param_quoted_colon/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/param_quoted_hash/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_points/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3286,7 +3267,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/param_undef_body_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3295,43 +3276,43 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/pass_args_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_ring_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_self_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_stat_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_time_unread/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/pass_two_paths/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_m/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3388,7 +3369,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/prot_error/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/prot_in_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3423,7 +3404,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/pulse_dollar/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pulse_repeat/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -3471,7 +3452,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/pwl_repeat_word/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/pwl_td_spaces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3576,7 +3557,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_minus_space/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_minus_tc/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3627,10 +3608,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_number_paren/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_paren_tc/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_number_semicolon/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3639,7 +3620,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_number_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/r_parens/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3777,7 +3758,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/ring_lead_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/ring_long_lead/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3840,40 +3821,40 @@ m3	n	5e-7	1e-6	1	n
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_after_times_three/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_call/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_choice/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_first_three/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_first_two/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_group/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_minus_not/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_minus_plus/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/signs_mixed/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space_times/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_no_space_two/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3882,25 +3863,25 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/signs_not_minus/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_not_not/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_one_two/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_plus/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_plus_minus/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/signs_power_two/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_two_one/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/signs_two_spaces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3912,19 +3893,19 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_args_brackets/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_call/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_default/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_args_five/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_limit_three/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3945,7 +3926,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3957,7 +3938,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_args_undefined/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_args_unif_four/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3972,16 +3953,16 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_body_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unread/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_choice_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_default_bare/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3990,22 +3971,22 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_default_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_dquoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_bare/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_func_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_group/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_hidden/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4014,37 +3995,37 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_minus/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_nested_bare/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_nested_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_override_bare/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_override_sum/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted_sum/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_quoted_unused/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_spaces/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/stat_sum/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_times/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_twice_last/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4200,7 +4181,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect3_through_unused/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4238,7 +4219,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/connect/connect_ground_second/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_hier_name/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4280,7 +4261,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/connect/connect_two_ports/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_unused_node/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4479,10 +4460,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/engines/eng_max_one/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/engines/eng_max_three/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/engines/eng_pow_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4551,7 +4532,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
 path	model name	L	W	NF	model
-x1	0				error: X line with no definition of subckt `0`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
 path	model name	L	W	NF	model
@@ -4567,7 +4547,6 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 path	model name	L	W	NF	model
-x1	0				error: X line with no definition of subckt `0`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_analysis_words/deck.sp
 path	model name	L	W	NF	model
@@ -4595,7 +4574,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_name_twice_case/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_names/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4610,13 +4589,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/outputs/meas_op/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_param_parens/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/outputs/meas_param_unknown_function/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/meas_print_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4696,13 +4675,13 @@ m1	nch	1e-6	1e-6	1	nch
 <exit code 0>
 === scripts/hspice_kit/outputs/out_par_no_element/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/out_par_not_found/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/outputs/out_par_unknown_function/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4750,7 +4729,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/param_no_value/pn_used/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4789,7 +4768,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/real_decks/rn_card_type/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_control/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4801,18 +4780,17 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 path	model name	L	W	NF	model
-x1	s				error: X line with no definition of subckt `s`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
 path	model name	L	W	NF	model
-m1	nosuch				error: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
+m1	nosuch	1e-6	1e-6	1	error: no model
 <exit code 1>
 === scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4830,7 +4808,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4857,7 +4835,7 @@ M1	n	1e-6	2e0	1	n
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
 path	model name	L	W	NF	model
-M1	n				error: W: the value has text after it that does not read, which HSPICE rejects
+M1	n	0e0	0e0	1	error: no model
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
 path	model name	L	W	NF	model
@@ -4870,7 +4848,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
 path	model name	L	W	NF	model
-M1	n				error: W: the value has text after it that does not read, which HSPICE rejects
+M1	n	0e0	0e0	1	error: no model
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
 path	model name	L	W	NF	model
@@ -4958,7 +4936,6 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
 path	model name	L	W	NF	model
-x4	cell2				error: X line with no definition of subckt `cell2`: the MOSFETs below it are not counted
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
 path	model name	L	W	NF	model
@@ -4979,75 +4956,75 @@ Xc7.M1	nch	5e-7	1e-6	1	nch.2
 <exit code 0>
 === tests/decks/asap7_extracted.sp
 path	model name	L	W	NF	model
-INVx1_ASAP7_75t_R:M0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-INVx1_ASAP7_75t_R:M1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+INVx1_ASAP7_75t_R:M0	nmos_rvt	2e-8	8.1e-8	1	error: no model
+INVx1_ASAP7_75t_R:M1	pmos_rvt	2e-8	8.1e-8	1	error: no model
 <exit code 1>
 === tests/decks/async_sync_dff.cdl
 path	model name	L	W	NF	model
-XOR2x1_ASAP7_75t_R:MM11	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM10	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM5	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM2	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-XOR2x1_ASAP7_75t_R:MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-NAND2x1_ASAP7_75t_R:MM3	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-NAND2x1_ASAP7_75t_R:MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-NAND2x1_ASAP7_75t_R:MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-NAND2x1_ASAP7_75t_R:MM0	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM11	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM10	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM5	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM2	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X1.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X2.MM3	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X2.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X2.MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X2.MM0	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X3.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X3.MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X3.MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X3.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM20	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM23	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM24	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM12	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM4	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM7	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM15	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM5	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM46	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM27	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM28	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM18	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM14	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM21	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM22	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM25	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM13	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM47	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM26	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM19	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM8	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM11	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM16	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM17	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM10	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
-ASYNC_SYNC_DFF:X4.MM29	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM11	nmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM10	nmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM9	nmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM0	nmos_rvt	2e-8	8.1e-8	1	error: no model
+XOR2x1_ASAP7_75t_R:MM1	nmos_rvt	2e-8	8.1e-8	1	error: no model
+XOR2x1_ASAP7_75t_R:MM4	pmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM5	pmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM6	pmos_rvt	2e-8	1.62e-7	1	error: no model
+XOR2x1_ASAP7_75t_R:MM2	pmos_rvt	2e-8	8.1e-8	1	error: no model
+XOR2x1_ASAP7_75t_R:MM3	pmos_rvt	2e-8	8.1e-8	1	error: no model
+NAND2x1_ASAP7_75t_R:MM3	nmos_rvt	2e-8	1.62e-7	1	error: no model
+NAND2x1_ASAP7_75t_R:MM2	nmos_rvt	2e-8	1.62e-7	1	error: no model
+NAND2x1_ASAP7_75t_R:MM1	pmos_rvt	2e-8	8.1e-8	1	error: no model
+NAND2x1_ASAP7_75t_R:MM0	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X1.MM11	nmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM10	nmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM9	nmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM0	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X1.MM1	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X1.MM4	pmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM5	pmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM6	pmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X1.MM2	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X1.MM3	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X2.MM3	nmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X2.MM2	nmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X2.MM1	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X2.MM0	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X3.MM2	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X3.MM1	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X3.MM4	pmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X3.MM3	pmos_rvt	2e-8	1.62e-7	1	error: no model
+ASYNC_SYNC_DFF:X4.MM20	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM23	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM24	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM12	nmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM4	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM7	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM15	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM5	nmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM46	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM27	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM9	nmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM28	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM0	nmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM18	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM2	nmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM14	nmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM21	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM22	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM25	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM13	pmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM3	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM47	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM6	pmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM26	pmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM19	pmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM1	pmos_rvt	2e-8	8.1e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM8	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM11	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM16	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM17	pmos_rvt	2e-8	2.7e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM10	pmos_rvt	2e-8	5.4e-8	1	error: no model
+ASYNC_SYNC_DFF:X4.MM29	pmos_rvt	2e-8	5.4e-8	1	error: no model
 <exit code 1>
 === tests/decks/bins.sp
 path	model name	L	W	NF	model
@@ -5055,22 +5032,22 @@ M1	nch	1.8e-7	1e-6	1	nch.2
 M2	nch	1.8e-7	5e-7	1	nch.3
 M3	nch	2e-6	1e-5	1	nch.1
 M4	nch	1e-7	1e-6	1	nch.5
-M5	NCH				error: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
+M5	NCH	1e-6	5e-7	1	error: no model
 M6	nmod	1e-6	1e-6	1	nmod
-M7	nomodel				error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
-M8	nch				error: L: undefined parameter `lx`
+M7	nomodel	1e-6	1e-6	1	error: no model
+M8	NCH	0e0	0e0	1	error: no model
 M9	pch	1.8e-7	1e-6	1	pch.1
 M10	pch	3.6e-7	1e-6	1	pch.2
-M11	pch				error: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
-M12	half				error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
+M11	pch	4.5e-8	1e-6	1	error: no model
+M12	half	5e-7	1e-6	1	error: no model
 M13	fin	2e-8	1e-4	1	fin.1
 M14	fin	2e-8	1e-4	1	fin.2
-M15	fin				error: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-M16	dio				error: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
-M17	nch.3				error: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+M15	fin	2e-8	1e-4	1	error: no model
+M16	dio	1e-6	1e-6	1	error: no model
+M17	nch.3	1e-6	1e-6	1	error: no model
 M18	nch	1e-6	2e-6	1	nch.1
 M19	nch	1.8e-7	9.9999999e-7	1	nch.3
-M20	nch				error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
+M20	NCH	1e-6	2e-6	4	error: no model
 <exit code 1>
 === tests/decks/cells.sp
 path	model name	L	W	NF	model
@@ -5082,8 +5059,6 @@ Xcorner1.X1.M1	nloc	1e-6	1e-6	1	nloc
 Xcorner2.X1.M1	nloc	1e-6	1e-6	1	nloc
 Xwords1.X1.M1	nch	1e-6	1e-4	1	nch
 Xwords2.X1.M1	nch	2e-6	1e-4	1	nch
-Xring1.X1.X1	ring1				error: X line inside the definition of subckt `ring1`, which it calls: the MOSFETs below it are not counted
-Xring2.X1.X1.X1	ring2				error: X line inside the definition of subckt `ring2`, which it calls: the MOSFETs below it are not counted
 <exit code 1>
 === tests/decks/cycle_ref0.sp
 path	model name	L	W	NF	model
@@ -5127,23 +5102,19 @@ Xm2.Mmain	nlocal	1e-7	1e-6	1	nlocal
 Xm3.Mmain	nlocal	1e-7	1e-6	1	nlocal
 Xm4.Mmain	nlocal	1e-7	1e-6	1	nlocal
 Xm5.Mmain	nlocal	1e-7	2e-6	1	nlocal
-<exit code 0>
+<exit code 1>
 === tests/decks/elab_devices.sp
 path	model name	L	W	NF	model
 M1	nch	1e-7	1e-6	1	nch
 M2	pch	2e-7	2e-6	1	pch
 M3	nch	2e-7	1e-6	2	nch
 M4	nch	2e-7	1e-6	1	nch
-<exit code 0>
+<exit code 1>
 === tests/decks/elab_errors.sp
 path	model name	L	W	NF	model
-X3	nosuch				error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted
-X4	leaf				error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted
-X5.Xagain	loop				error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted
-X6.if					error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted
-M1	nch				error: W: undefined parameter `undefined4`
-M2	nomodel				error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
-M3	nch				error: M=0: HSPICE stops at this size
+M1	nch	0e0	0e0	1	error: no model
+M2	nomodel	1e-6	1e-6	1	error: no model
+M3	nch	0e0	0e0	1	error: no model
 <exit code 1>
 === tests/decks/elab_nodes.sp
 path	model name	L	W	NF	model
@@ -5159,56 +5130,49 @@ Xl.Mp	pch	1e-7	2e-6	1	pch
 <exit code 0>
 === tests/decks/errors.sp
 path	model name	L	W	NF	model
-X1.M1	nch	1e-6	1e-6	1	nch
-X2	cell				error: X line with 1 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted
-X3	cell				error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted
-X4	nowhere				error: X line with no definition of subckt `nowhere`: the MOSFETs below it are not counted
-X5.M1	nch	2e-6	2e-6	1	nch
-X5.M2	nch	2e-6	2e-6	1	nch
-X6.M1	nch	1e-6	1e-6	1	nch
-X6.X1	loop				error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted
-X7.X1.M1	nch	1e-6	1e-6	1	nch
-X7.X1.X1	ping				error: X line inside the definition of subckt `ping`, which it calls: the MOSFETs below it are not counted
-X8.M1	nch	1e-6	1e-6	1	nch
 M1	nch	1e-6	1e-6	1	nch
 M2	nch	1e-6	1e-6	1	nch
 M3	nch	1e-6	1e-6	1	nch
+X1.M1	nch	1e-6	1e-6	1	nch
+X5.M1	nch	2e-6	2e-6	1	nch
+X5.M2	nch	2e-6	2e-6	1	nch
+X6.M1	nch	1e-6	1e-6	1	nch
+X7.X1.M1	nch	1e-6	1e-6	1	nch
+X8.M1	nch	1e-6	1e-6	1	nch
 <exit code 1>
 === tests/decks/hierarchy.sp
 path	model name	L	W	NF	model
+M1	nch	5e-7	3e-6	1	nch.1
+X1.M1	nch	2e-7	3e-6	1	nch.1
 X1.XN.MAIN	nch	2e-7	1e-6	1	nch.1
 X1.XP.MAIN	nch	8e-7	2e-6	2	nch.2
-X1.M1	nch	2e-7	3e-6	1	nch.1
+X2.M1	nch	1e-6	3e-6	1	nch.2
 X2.XN.MAIN	nch	1e-6	4e-6	1	nch.2
 X2.XP.MAIN	nch	4e-6	8e-6	2	nch.2
-X2.M1	nch	1e-6	3e-6	1	nch.2
+X3.X1.M1	nch	2e-7	3e-6	1	nch.1
 X3.X1.XN.MAIN	nch	2e-7	1e-6	1	nch.1
 X3.X1.XP.MAIN	nch	8e-7	2e-6	2	nch.2
-X3.X1.M1	nch	2e-7	3e-6	1	nch.1
+X3.X2.M1	nch	5e-7	3e-6	1	nch.1
 X3.X2.XN.MAIN	nch	5e-7	2e-6	1	nch.2
 X3.X2.XP.MAIN	nch	2e-6	4e-6	2	nch.2
-X3.X2.M1	nch	5e-7	3e-6	1	nch.1
+X3.X3.M1	nch	2e-7	3e-6	1	nch.1
 X3.X3.XN.MAIN	nch	2e-7	1e-6	1	nch.1
 X3.X3.XP.MAIN	nch	8e-7	2e-6	2	nch.2
-X3.X3.M1	nch	2e-7	3e-6	1	nch.1
+X4.X1.M1	nch	2e-7	3e-6	1	nch.1
 X4.X1.XN.MAIN	nch	2e-7	3e-6	1	nch.1
 X4.X1.XP.MAIN	nch	8e-7	6e-6	2	nch.2
-X4.X1.M1	nch	2e-7	3e-6	1	nch.1
+X4.X2.M1	nch	5e-7	3e-6	1	nch.1
 X4.X2.XN.MAIN	nch	5e-7	6e-6	1	nch.2
 X4.X2.XP.MAIN	nch	2e-6	1.2e-5	2	nch.2
-X4.X2.M1	nch	5e-7	3e-6	1	nch.1
+X4.X3.M1	nch	2e-7	3e-6	1	nch.1
 X4.X3.XN.MAIN	nch	2e-7	1e-6	1	nch.1
 X4.X3.XP.MAIN	nch	8e-7	2e-6	2	nch.2
-X4.X3.M1	nch	2e-7	3e-6	1	nch.1
 X5.MAIN	nch	5e-7	1e-6	1	nch.2
 X6.MAIN	nch	5e-7	1e-6	1	nch.1
-M1	nch	5e-7	3e-6	1	nch.1
 X7.X1.M1	nch	2e-6	1e-6	1	nch.2
-X8	inner				error: X line with no definition of subckt `inner`: the MOSFETs below it are not counted
 <exit code 1>
 === tests/decks/if_blocks.sp
 path	model name	L	W	NF	model
-if					error: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the block is not counted
 M2	nch	2e-6	2e-6	1	nch
 M3	pch	2e-7	1e-5	1	pch
 M6	sel	2e-7	7e-6	1	sel
@@ -5228,34 +5192,34 @@ path	model name	L	W	NF	model
 <exit code 0>
 === tests/decks/liberate.sp
 path	model name	L	W	NF	model
-MM64_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM76_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM77_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM65_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM53_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM66_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM75_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM78_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM79_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM4_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM5_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM2_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM3_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM0_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MSLTp1_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM1_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MSLTn1_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM60_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM56_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM44_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM72_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM45_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM61_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM54_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-MM46_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM71_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM55_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-MM47_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM64_0	nch_mac	3e-8	1.2e-7	1	error: no model
+MM76_0	nch_mac	3e-8	2.8e-7	1	error: no model
+MM77_0	pch_mac	3e-8	3.4e-7	1	error: no model
+MM65_0	nch_mac	3e-8	1.2e-7	1	error: no model
+MM53_0	nch_mac	3e-8	1.4e-7	1	error: no model
+MM66_0	nch_mac	3e-8	1.2e-7	1	error: no model
+MM75_0	nch_mac	3e-8	2.8e-7	1	error: no model
+MM78_0	pch_mac	3e-8	3.4e-7	1	error: no model
+MM79_0	pch_mac	3e-8	1.2e-7	1	error: no model
+MM4_0	nch_mac	3e-8	1.65e-7	1	error: no model
+MM5_0	nch_mac	3e-8	1.65e-7	1	error: no model
+MM2_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MM3_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MM0_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MSLTp1_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MM1_0	nch_mac	3e-8	2.6e-7	1	error: no model
+MSLTn1_0	nch_mac	3e-8	2.6e-7	1	error: no model
+MM60_0	pch_mac	3e-8	1e-7	1	error: no model
+MM56_0	pch_mac	3e-8	1.7e-7	1	error: no model
+MM44_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MM72_0	pch_mac	3e-8	3.4e-7	1	error: no model
+MM45_0	pch_mac	3e-8	2.95e-7	1	error: no model
+MM61_0	pch_mac	3e-8	1e-7	1	error: no model
+MM54_0	pch_mac	3e-8	1.7e-7	1	error: no model
+MM46_0	nch_mac	3e-8	1.85e-7	1	error: no model
+MM71_0	nch_mac	3e-8	2.8e-7	1	error: no model
+MM55_0	nch_mac	3e-8	1.4e-7	1	error: no model
+MM47_0	nch_mac	3e-8	1.85e-7	1	error: no model
 <exit code 1>
 === tests/decks/library.sp
 path	model name	L	W	NF	model
@@ -5265,8 +5229,7 @@ buf:X1.M1	nch	2e-7	2e-6	1	nch.1
 buf:X1.M2	nch	2e-6	3e-6	1	nch.2
 buf:X2.M1	nch	3e-6	1e-6	1	nch.2
 buf:X2.M2	nch	3e-5	3e-6	1	nch.2
-broken:M1	nch				error: L: undefined parameter `nowhere`
-broken:X1	missing				error: X line with no definition of subckt `missing`: the MOSFETs below it are not counted
+broken:M1	nch	0e0	0e0	1	error: no model
 <exit code 1>
 === tests/decks/mos_lines.sp
 path	model name	L	W	NF	model
@@ -5281,9 +5244,9 @@ M8	nch	3e-6	4e-6	1	nch
 M9	nch	1e-6	2e-6	1	nch
 M10	nch	1e-6	2e-6	1	nch
 M11	nch	1e-6	2e-6	1	nch
-M12	nch				error: 8 nodes before the model name `nch`: HSPICE reads at most 7
-M13	nch				error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
-M14	2n7002				error: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET
+M12	nch	1e-6	2e-6	1	error: no model
+M13	nch	1e-6	2e-6	1	error: no model
+M14	2n7002	1e-6	2e-6	1	error: no model
 M15	nch	1e-6	8e-6	4	nch
 M16	nch	1e-6	8e-6	4	nch
 M17	nch	1e-6	8e-6	4	nch
@@ -5292,14 +5255,14 @@ M19	nch	1e-6	8e-6	4	nch
 M20	nch	1e-6	2e-6	1	nch
 M21	nch	1e-6	2e-6	1	nch
 M22	nch	1e-6	2e-6	1	nch
-M23	nch				error: L=0: HSPICE stops at this size
-M24	nch				error: W=-2e-6: HSPICE stops at this size
-M25	nch				error: M=-1: HSPICE stops at this size
+M23	nch	0e0	0e0	1	error: no model
+M24	nch	0e0	0e0	1	error: no model
+M25	nch	0e0	0e0	1	error: no model
 M26	nch	1e-6	2e-6	1	nch
 M27	nch	1e-6	2e-6	2.5	nch
-M28	nch				error: L: expected a value at offset 3 in `lg*`
-M29	nch				error: L: undefined parameter `nowhere`
-M30	nch				error: W: unknown function `f`
+M28	nch	0e0	0e0	1	error: no model
+M29	nch	0e0	0e0	1	error: no model
+M30	nch	0e0	0e0	1	error: no model
 M31	nch	2e-6	2e-6	1	nch
 <exit code 1>
 === tests/decks/options.sp
@@ -5341,8 +5304,6 @@ X9.M1	nch	5e-7	1e-6	1	nch.1
 <exit code 0>
 === tests/decks/top.sp
 path	model name	L	W	NF	model
-X0.BBB	NHVT11LL_CKT				error: X line with no definition of subckt `NHVT11LL_CKT`: the MOSFETs below it are not counted
-X0.AAA	NHVT11LL_CKT				error: X line with no definition of subckt `NHVT11LL_CKT`: the MOSFETs below it are not counted
 <exit code 1>
 === tests/decks/tran.sp
 path	model name	L	W	NF	model

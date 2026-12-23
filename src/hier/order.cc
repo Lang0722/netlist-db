@@ -148,7 +148,7 @@ void InstanceOrder::run(Search& search) {
                 return;
             }
             const SubcktDef* def = find_subckt(here.path, line->text(line->subckt_call().subckt));
-            SelectError error;
+            CallError error;
             if (!can_follow(*line, def, here.path, error) || search.hidden.count(def) != 0) {
                 continue;
             }

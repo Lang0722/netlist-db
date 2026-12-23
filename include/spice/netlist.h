@@ -194,6 +194,9 @@ Netlist build_netlist(const Deck& deck);
 // editor reads for itself)
 Netlist build_netlist(const Deck& deck, std::size_t top);
 
+// Whether `top` is that of a library: it holds subckts, and no element line
+bool is_library(const Level& top);
+
 // `name` as the key of a subckt: ASCII letters in lower case
 std::string subckt_key(std::string_view name);
 

@@ -38,12 +38,10 @@ namespace spice {
 // parameters, of its model card and of the `.if` conditions above it.
 class CellWalk : public HierarchyWalk {
   public:
-    // `netlist` must outlive the walk. `values`: what the reader keeps depends
-    // on all the values of the lines and of the model cards; else only on the
-    // choice of a model for each MOSFET. Without `share` each instance is read
+    // `netlist` must outlive the walk. Without `share` each instance is read
     // and is a cell of its own, to check the sharing against.
-    CellWalk(const Netlist& netlist, bool values, bool share = true,
-             const SweepPoint& point = SweepPoint());
+    explicit CellWalk(const Netlist& netlist, bool share = true,
+                      const SweepPoint& point = SweepPoint());
     ~CellWalk() override;
 
     // The walk can run again from another root: the cells stay valid.
