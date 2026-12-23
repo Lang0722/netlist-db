@@ -102,6 +102,14 @@ bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin)
     return true;
 }
 
+bool ParamScope::own(std::string_view name, EvalResult& value, Origin& origin) const {
+    const Params::value_type* def = data_->param(ascii_lower(name), Mode::Value);
+    if (def == nullptr) return false;
+    value = Evaluation(Mode::Value, nullptr).get(Binding{data_.get(), def});
+    origin = def->second.origin;
+    return true;
+}
+
 // ----------------------------------------------------------------- values
 
 EvalResult ParamScope::get(std::string_view name, Trace* trace) const {

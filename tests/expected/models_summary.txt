@@ -3305,6 +3305,10 @@ model	MOSFETs	share
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 model	MOSFETs	share
 total	0
@@ -3499,6 +3503,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/choices/default_undef_replaced/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/default_undef_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 model	MOSFETs	share
 total	0
@@ -3525,6 +3537,106 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/e_path/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_div_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_false_if/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_ring/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_self/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_time/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_true_if/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_unused_cell/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_card_undef_top/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_default_then_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_stat_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_undef_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_args/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_ring/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_self/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_time/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -4019,6 +4131,66 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_args_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_ring_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_self_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_stat_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_time_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_two_paths/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_m/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_word_string/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

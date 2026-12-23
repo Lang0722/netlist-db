@@ -4,7 +4,6 @@
 #include <utility>
 
 #include "elab/analysis_plans.h"
-#include "elab/value_checks.h"
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
@@ -153,6 +152,52 @@ ElabProblem problem_at(ElabProblem::Kind kind, bool is_error, const SourceFile* 
     return problem;
 }
 
+// Whether HSPICE rejects a parameter that no line reads. It runs `1/0` and `time` (decks
+// `pass_div_zero_unread`, `eff_body_time` of scripts/hspice_kit/choices).
+bool is_rejected(const EvalResult& value) {
+    if (value.ok) return false;
+    switch (value.error.kind) {
+    case EvalError::Kind::NotFinite:
+    case EvalError::Kind::NotStatic:
+    case EvalError::Kind::TooManyCalls:
+    case EvalError::Kind::TooDeep: return false;
+    default: return true;
+    }
+}
+
+// HSPICE evaluates each parameter that is in effect at a level, read or not: of each name the last
+// statement, unless the X line passes a value (decks `eff_*`, `default_*`). The problems of those
+// that the statements of `level` define
+std::vector<ElabProblem> param_problems(const PathLevel& level) {
+    std::vector<ElabProblem> problems;
+    EvalResult value;
+    Origin in_effect;
+    const auto check = [&](const SourceFile* file, const KeyValue& kv) {
+        if (kv.value.is_number()) return;
+        const string_view key = text_of(file->text, kv.key);
+        if (!level.scope->own(key, value, in_effect) || in_effect.file != file ||
+            in_effect.key.start != kv.key.start || !is_rejected(value)) {
+            return;
+        }
+        // (HSPICE runs a ring of parameters at the top level: `eff_top_ring`)
+        const EvalError& error = value.error;
+        if (level.def == nullptr && error.kind == EvalError::Kind::Recursive &&
+            error.detail != error.name + " -> " + error.name) {
+            return;
+        }
+        problems.push_back(problem_at(kind_of(error), true, file, kv.key, error.message()));
+        problems.back().value = key;
+    };
+    if (level.def != nullptr) {
+        for (const KeyValue& kv : level.def->def->params) check(level.def->file, kv);
+    }
+    for (const Item<KeyValue>* param :
+         in_order(*level.level, *level.branches, &Level::params, &BlockPlace::params)) {
+        check(param->file, **param);
+    }
+    return problems;
+}
+
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
@@ -163,21 +208,10 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     EvalResult temper = top().scope.get("temper");
     if (temper.ok) circuit_.temperature = temper.value;
     circuit_.nominal_temperature = top().tnom;
-    top_params();
+    // Whatever the root: HSPICE evaluates the parameters of the top level.
+    const PathLevel level{&top().scope, &netlist.top, &top().active.branches};
+    for (ElabProblem& problem : param_problems(level)) problems_.add_once(std::move(problem));
     read_named_voltages();
-}
-
-// HSPICE evaluates each top-level parameter, read or not (golden `param_undef_unused`). First of
-// all, so that the `.param` line comes before the lines that read it.
-void Elaborator::top_params() {
-    for (const UndefinedTopParam& found : undefined_top_params(netlist_, top())) {
-        const Item<KeyValue>& param = *found.param;
-        const string_view key = param.text(param->key);
-        ElabProblem problem = problem_at(Kind::UndefinedParam, true, param.file, param->key,
-                                         top().scope.get(key).error.message());
-        problem.value = key;
-        problems_.add_once(std::move(problem));
-    }
 }
 
 // ------------------------------------------------------------------- cells
@@ -189,6 +223,11 @@ void Elaborator::enter() {
     frame.cell.def = path().back().def;
     cards_.resize(path().size());
     if (is_root) add_shared_nodes();
+    if (frame.cell.def != nullptr) {
+        for (ElabProblem& problem : param_problems(path().back())) {
+            level_problem(std::move(problem));
+        }
+    }
     connect();
     if (is_root) {
         for (string_view port : port_names(frame.cell.def)) (void)node(port);
@@ -209,6 +248,19 @@ void Elaborator::enter() {
 
 void Elaborator::subckt_line(const ElementLine& line, const SubcktDef*) {
     (void)one_more_line(line);
+}
+
+// HSPICE evaluates each value that the line passes, read or not (decks `pass_*`).
+void Elaborator::passed(const ElementLine& line, const ParamScope& child) {
+    EvalResult value;
+    Origin origin;
+    for (const KeyValue& kv : line.subckt_call().params) {
+        const string_view key = line.text(kv.key);
+        if (kv.value.is_number() || is_multiplier(key)) continue;
+        if (child.own(key, value, origin) && is_rejected(value)) {
+            value_error(line, key, value.error);
+        }
+    }
 }
 
 void Elaborator::called(const ElementLine& line, CellId id) {
@@ -612,7 +664,11 @@ void Elaborator::value_error(const ElementLine& line, string_view value, const E
 
 void Elaborator::statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                                    std::string message) {
-    ElabProblem problem = problem_at(kind, is_error, file, at, std::move(message));
+    level_problem(problem_at(kind, is_error, file, at, std::move(message)));
+}
+
+// Of a statement of the level being read: `problem` gets its level and its path.
+void Elaborator::level_problem(ElabProblem problem) {
     problem.def = path().back().def;
     problem.path = prefix();
     if (!problem.path.empty()) problem.path.pop_back(); // the `.` at its end

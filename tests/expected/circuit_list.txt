@@ -137,8 +137,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/brace_quoted_param/deck.sp:2: p: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/brace_quoted_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_temp/deck.sp
@@ -354,8 +355,9 @@ R	x1.rc	1 0	-	-	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/dollar_override/deck.sp:7: x1: w: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/dollar_override/deck.sp:4: x1.rc: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
@@ -2601,7 +2603,7 @@ R	x1.r1	1 0	-	-	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-error: golden/cases/ovr_self_global/deck.sp:3: x1.r1: r: the `X`-line value of `w` reads `w`, which no level above the new instance defines
+error: golden/cases/ovr_self_global/deck.sp:5: x1: w: the `X`-line value of `w` reads `w`, which no level above the new instance defines (2 lines)
 errors	1
 warnings	0
 <exit code 1>
@@ -2634,8 +2636,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/param_braces/deck.sp:2: c: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/param_braces/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
@@ -2645,8 +2648,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/param_braces_param/deck.sp:2: c: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/param_braces_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/param_output_var/deck.sp
@@ -2737,8 +2741,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/paren_cmtline_call/deck.sp:2: p: the value has a `*` comment line inside parentheses, which HSPICE rejects
 error: golden/cases/paren_cmtline_call/deck.sp:6: rp: r: the value has a `*` comment line inside parentheses, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
@@ -2821,7 +2826,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
 error: golden/cases/pe_scope_global/deck.sp:3: a: undefined parameter `b` (2 lines)
-error: golden/cases/pe_scope_global/deck.sp:14: x2.xl.r3: r: undefined parameter `c`
+error: golden/cases/pe_scope_global/deck.sp:10: x2: ee: undefined parameter `c` (2 lines)
 errors	2
 warnings	0
 <exit code 1>
@@ -3043,8 +3048,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/quoted_blank_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_blank_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
@@ -3079,8 +3085,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/quoted_dollarline_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_dollarline_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/quoted_plus_empty_elem/deck.sp
@@ -3163,8 +3170,9 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/quoted_spaces_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_spaces_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
@@ -3249,9 +3257,10 @@ V	v1	1 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: golden/cases/rcl_quoted_dollar_line/deck.sp:3: q: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/rcl_quoted_dollar_line/deck.sp:5: r1: r: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/rcl_quoted_dollar_line/deck.sp:6: r2: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	2
+errors	3
 warnings	0
 <exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
@@ -10417,6 +10426,17 @@ analysis	tran	1e-7..5e-7
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	5e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/body_undef_global_wins/deck.sp:4: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -10650,8 +10670,9 @@ R	x1.r1	a 0	-	-	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/choices/comment_in_override/deck.sp:6: x1: w: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: scripts/hspice_kit/choices/comment_in_override/deck.sp:3: x1.r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_c/deck.sp
@@ -10939,6 +10960,27 @@ error: scripts/hspice_kit/choices/d_area_points/deck.sp:6: d1: the parser found 
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/default_undef_replaced/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	3e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/default_undef_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/default_undef_unread/deck.sp:2: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -10946,8 +10988,9 @@ R	x1.r1	a 0	-	-	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/choices/dollar_default/deck.sp:2: x1: w: the value has a `$` inside quotes, which HSPICE rejects
 error: scripts/hspice_kit/choices/dollar_default/deck.sp:3: x1.r1: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/dollar_pwl/deck.sp
@@ -11021,6 +11064,279 @@ V	v1	a 0	-	dc=1e0	m=1e0
 E	e1	c 0 x1.n 0	-	linear 2e0	m=1e0	
 R	x1.r1	a x1.n	-	1e3	m=1e0	
 R	x1.r2	x1.n 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_div_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_false_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_body_func_undef/deck.sp:3: x1: z: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_ring/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_body_ring/deck.sp:3: x1: z: parameter `z` depends on itself
+error: scripts/hspice_kit/choices/eff_body_ring/deck.sp:3: x1: y: parameter `y` depends on itself
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_self/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_body_self/deck.sp:3: x1: z: parameter `z` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_time/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_true_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_body_true_if/deck.sp:4: x1: z: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_unused_cell/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_card_undef_top/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_default_then_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_stat_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_undef_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp:3: x1: `.ic v(a)`: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp:4: z: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_args/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_top_args/deck.sp:4: z: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_top_func_undef/deck.sp:4: z: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_ring/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_self/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/eff_top_self/deck.sp:4: z: parameter `z` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_time/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
@@ -12373,8 +12689,9 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/choices/param_quoted_colon/deck.sp:3: rx: unexpected `:1` at offset 2 in `2k:1`
 error: scripts/hspice_kit/choices/param_quoted_colon/deck.sp:4: r1: r: unexpected `:1` at offset 2 in `2k:1`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_digits/deck.sp
@@ -12394,8 +12711,9 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/choices/param_quoted_hash/deck.sp:3: rx: unexpected `#1` at offset 2 in `2k#1`
 error: scripts/hspice_kit/choices/param_quoted_hash/deck.sp:4: r1: r: unexpected `#1` at offset 2 in `2k#1`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_points/deck.sp
@@ -12405,8 +12723,9 @@ V	v1	a 0	-	dc=1e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/choices/param_quoted_points/deck.sp:3: rx: unexpected `.3` at offset 3 in `1.2.3`
 error: scripts/hspice_kit/choices/param_quoted_points/deck.sp:4: r1: r: unexpected `.3` at offset 3 in `1.2.3`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
@@ -12448,9 +12767,10 @@ R	x1.r1	a 0	-	1e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-errors	0
+error: scripts/hspice_kit/choices/param_undef_body_unread/deck.sp:3: x1: z: undefined parameter `nowhere`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e0	m=1e0	
@@ -12465,6 +12785,168 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.r1	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_args_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_args_unread/deck.sp:6: x1: w: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp:6: x1: w: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_ring_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_ring_unread/deck.sp:7: x1: w: parameter `w` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_self_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_self_unread/deck.sp:6: x1: w: the `X`-line value of `w` reads `w`, which no level above the new instance defines
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_stat_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_stat_unread/deck.sp:6: the parameter `w` = `2*agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_syntax_unread/deck.sp:6: x1: w: expected a value at offset 2 in `2*`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_time_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_two_paths/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.x1.r1	1 0	-	1e3	m=1e0	
+R	x2.x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_two_paths/deck.sp:6: x2.x1: w: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	5e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp:7: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_m/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_undef_m/deck.sp:6: x1: m: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp:6: x1: q: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/pass_undef_unread/deck.sp:6: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r3	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_word_string/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	1e3	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
@@ -14070,7 +14552,7 @@ R	x1.rp	a 0	-	6e4	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-error: scripts/hspice_kit/choices/ring_lead_undefined/deck.sp:7: x1.ru: r: undefined parameter `w`
+error: scripts/hspice_kit/choices/ring_lead_undefined/deck.sp:13: x1: u: undefined parameter `w` (2 lines)
 errors	1
 warnings	0
 <exit code 1>
@@ -14459,9 +14941,10 @@ R	x1.r1	a 0	-	1e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-errors	0
+error: scripts/hspice_kit/choices/stat_body_unread/deck.sp:3: the parameter `z` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unused/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r0	a 0	-	1e3	m=1e0	
@@ -16125,8 +16608,9 @@ V	v0	n0 0	-	dc=0e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/engines/eng_max_one/deck.sp:3: p0: `max` takes 2 argument(s), but 1 were given
 error: scripts/hspice_kit/engines/eng_max_one/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 1 were given
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_max_three/deck.sp
@@ -16138,9 +16622,11 @@ V	v1	n1 0	-	dc=0e0	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:3: p0: `max` takes 2 argument(s), but 3 were given
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:6: p1: `min` takes 2 argument(s), but 3 were given
 error: scripts/hspice_kit/engines/eng_max_three/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 3 were given
 error: scripts/hspice_kit/engines/eng_max_three/deck.sp:7: v1: dc: `min` takes 2 argument(s), but 3 were given
-errors	2
+errors	4
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_pow_zero/deck.sp
@@ -17755,7 +18241,7 @@ model	nch#3	-
 model	nomodel#4	-	
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/elab_errors.sp:5: X2.R1: r: undefined parameter `unknown_param`
+error: tests/decks/elab_errors.sp:21: X2: r: undefined parameter `unknown_param` (2 lines)
 error: tests/decks/elab_errors.sp:22: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
 error: tests/decks/elab_errors.sp:23: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
 error: tests/decks/elab_errors.sp:8: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
@@ -18130,9 +18616,15 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 temperature	8.5e1	1.25e2
 nominal temperature	2.7e1
+error: tests/decks/values.sp:17: u3: `area` takes 2 argument(s), but 1 were given
+error: tests/decks/values.sp:17: u4: unknown function `nofunc`
+error: tests/decks/values.sp:23: again: parameter `again` depends on itself
 error: tests/decks/values.sp:25: e3: undefined parameter `nowhere`
+error: tests/decks/values.sp:25: e4: expected a value at offset 2 in `2*`
+error: tests/decks/values.sp:25: e5: `(` without `)` at offset 2 in `(1`
+error: tests/decks/values.sp:25: e6: unexpected `2` at offset 2 in `1 2`
 error: tests/decks/values.sp:28: t2: undefined parameter `tnom`
 error: tests/decks/values.sp:14: the parameter `f11` = `agauss(1u,0.1u,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
-errors	3
+errors	9
 warnings	0
 <exit code 1>

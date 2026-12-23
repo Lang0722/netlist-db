@@ -21,7 +21,8 @@
 //    number of the list of models that `x` sees, and the values of these names
 //    as passed on `x` or seen from `x`. A condition compares exactly, so a
 //    parameter can have another value there: where a condition reads, the key
-//    holds that value too.
+//    holds that value too. It holds the names of the values passed that replace
+//    a text of `D`, as a reader can evaluate each parameter in effect.
 //  - Where these names are not known, the key holds the context of `x` and all
 //    the values passed. An instance that can change anything below it
 //    (`has_own_context`) gets a new context, any other keeps the one above: two
@@ -163,7 +164,11 @@ Digest::Value CellWalk::key_of(const ElementLine& line, const SubcktDef& def,
     };
     for (const KeyValue& kv : line.subckt_call().params) {
         const std::string name = ascii_lower(line.text(kv.key));
-        if (is_multiplier(name) || (reads != nullptr && reads->all.count(name) == 0)) continue;
+        if (is_multiplier(name)) continue;
+        if (reads != nullptr && reads->all.count(name) == 0) {
+            if (reads->texts.count(name) != 0) key.add(name);
+            continue;
+        }
         key.add(name);
         add_value(key, child.get(name));
         if (in_conditions) add_binding(child, name, true);

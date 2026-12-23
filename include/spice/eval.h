@@ -295,6 +295,10 @@ class ParamScope {
     // line passes, the declaration of its level when it has one. False when
     // no level defines it.
     bool origin_of(std::string_view name, bool function, Origin& origin) const;
+    // The definition of `name` at this level, also where a read of `name` finds that of another
+    // level (`parhier`): its value, and where it is written. A value passed hides a statement.
+    // False when this level has none.
+    bool own(std::string_view name, EvalResult& value, Origin& origin) const;
 
     // --- values
 

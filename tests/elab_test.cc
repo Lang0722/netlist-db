@@ -881,6 +881,97 @@ TEST(Elaborate, TheKindsOfTheProblems) {
     EXPECT_EQ(b->circuit.problems[0].path, "X2.R1");
 }
 
+// HSPICE evaluates each parameter that is in effect in an instance, read or not: the values that
+// the X line passes, and the last statement of each other name. It rejects an undefined name, not
+// a value that is no number (decks `pass_*`, `eff_*` and `default_*` of
+// scripts/hspice_kit/choices).
+TEST(Elaborate, TheParametersInEffect) {
+    // One problem each: its kind, its line and the value
+    const auto found = [](const std::string& deck) {
+        std::string out;
+        const std::unique_ptr<Built> b = build(deck);
+        for (const ElabProblem& p : b->circuit.problems) {
+            out += (out.empty() ? "" : ", ") + std::string(kind_name(p.kind)) + " " +
+                   std::to_string(p.at.line) + (p.value.empty() ? "" : " ") + p.value;
+        }
+        return out;
+    };
+    using Rows = std::vector<std::pair<std::string, std::string>>;
+    for (const auto& [values, problem] : Rows{
+             {"w='nope*2'", "undefined_param 5 w"},
+             {"q='nope*2'", "undefined_param 5 q"},
+             {"w=nope", "undefined_param 5 w"},
+             {"w='nofunc(2)'", "undefined_function 5 w"},
+             {"w='max(1)'", "value_error 5 w"},
+             {"w='w*2'", "override_self 5 w"},
+             {"w='l' l='w'", "value_error 5 w"},
+             {"w='2*agauss(1,0.1,3)'", "statistical_in_param 5"},
+             {"w='1/0'", ""},
+             {"w='time*2'", ""},
+             {"w=str('nope')", ""},
+             {"m='nope*2'", "undefined_param 5 m"},
+         }) {
+        EXPECT_EQ(found(".subckt s p w=2 l=3\nR1 p 0 1\n.ends\nX1 a s " + values + "\n"), problem)
+            << values;
+    }
+    // In the body, in place of BODY
+    for (const auto& [body, problem] : Rows{
+             {".param z='nope*2'", "undefined_param 3 z"},
+             {".param z='nofunc(2)'", "undefined_function 3 z"},
+             {".param z='z*2'", "value_error 3 z"},
+             {".param z='y' y='z'", "value_error 3 z, value_error 3 y"},
+             {".param z='agauss(1,0.1,3)'", "statistical_in_param 3"},
+             {".param z='1/0'", ""},
+             {".param z='time*2'", ""},
+             {".param z='nope*2'\n.param z=1", ""},
+             {".param z=1\n.param z='nope*2'", "undefined_param 4 z"},
+             {".if (0)\n.param z='nope*2'\n.endif", ""},
+             {".if (1)\n.param z='nope*2'\n.endif", "undefined_param 4 z"},
+             {".if (1)\n.param z='nope*2'\n.endif\n.param z=1", ""},
+             {".param f(x)='nope*x'", ""},
+             {".param g(x)='agauss(x,0.1,3)'", ""},
+         }) {
+        const std::string cell = ".subckt s p\n" + body + "\nR1 p 0 1\n.ends\n";
+        EXPECT_EQ(found(cell + "X1 a s\n"), problem) << body;
+        EXPECT_EQ(found(cell + "R1 a 0 1\n"), "") << body;
+        // The value that the X line passes replaces the statements of `z`.
+        EXPECT_EQ(found(cell + "X1 a s z=3\n"), "") << body;
+        // The top level has the same rule, but for a ring, which HSPICE runs.
+        if (body.find("y=") == std::string::npos) {
+            std::string at_top = problem;
+            if (!problem.empty()) --at_top[problem.find_first_of("0123456789")];
+            EXPECT_EQ(found(body + "\nR1 a 0 1\n"), at_top) << body;
+        }
+    }
+    EXPECT_EQ(found(".param z='y' y='z'\nR1 a 0 1\n"), "");
+    // A default
+    const std::string cell = ".subckt s p w='nope*2'\nR1 p 0 1\n.ends\n";
+    EXPECT_EQ(found(cell + "X1 a s\n"), "undefined_param 2 w");
+    EXPECT_EQ(found(cell + "X1 a s w=3\n"), "");
+    EXPECT_EQ(found(".subckt s p w='nope*2'\n.param w=3\nR1 p 0 1\n.ends\nX1 a s\n"), "");
+    // A name that only a later run defines
+    EXPECT_EQ(found(".param z='k*2'\nR1 a 0 1\n.alter\n.param k=3\n"), "undefined_param 2 z");
+    // Also where the top level has the name, which wins
+    EXPECT_EQ(found(".param w=5\n" + cell + "X1 a s\n"), "undefined_param 3 w");
+    EXPECT_EQ(found(".param w=5\n.subckt s p w=2\nR1 p 0 w\n.ends\nX1 a s w='nope*2'\n"),
+              "undefined_param 6 w");
+}
+
+// The first instance does not have the problem: the walk must not take the next one for it.
+TEST(Elaborate, AParameterInEffectInSomeInstances) {
+    auto b = build(".subckt s p w='nope*2'\nR1 p 0 1\n.ends\n"
+                   "X1 a s w=3\nX2 a s\nX3 a s w=4\nX4 a s\n");
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_EQ(b->circuit.problems[0].path, "X2");
+    EXPECT_EQ(b->circuit.problems[0].count, 2u);
+    b = build(".subckt s p w=2\nR1 p 0 1\n.ends\n"
+              ".subckt mid p\nx1 p s w='k*2'\n.ends\n"
+              "X1 a mid k=3\nX2 a mid\n");
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_EQ(b->circuit.problems[0].path, "X2.x1");
+    EXPECT_EQ(b->circuit.problems[0].count, 1u);
+}
+
 // HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
 // `m_expr_zero`) and a name that two lines of a level have (`elem_dup_name`,
 // `hier_dup_instance`), but only where an instance reads them

@@ -152,6 +152,10 @@ EvalResult Evaluation::get(const ScopeData& level, std::string_view name) {
     return outermost([&](double& out) { return read(level, key, name, out); });
 }
 
+EvalResult Evaluation::get(const Binding& definition) {
+    return outermost([&](double& out) { return follow(definition, out); });
+}
+
 // An element value or a card item cannot call a statistical function itself.
 EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origin::Kind kind) {
     EvalError error;

@@ -30,6 +30,9 @@ struct Reads {
     std::unordered_set<std::string> all;
     // Read from above the level of the instance, in a fixed order.
     std::vector<std::string> outside;
+    // The parameters of the subckt whose value is a text: a value passed replaces it, so that it
+    // is not evaluated.
+    std::unordered_set<std::string> texts;
     // A condition compares exactly, so a parameter can have another value
     // there than in an expression.
     bool in_conditions = false;

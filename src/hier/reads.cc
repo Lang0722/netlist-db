@@ -161,6 +161,9 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     auto reads = std::make_unique<Reads>();
     reads->in_conditions = all.in_conditions;
     reads->outside = all.order;
+    for (const Definition& definition : definitions) {
+        if (!definition.value.is_number) reads->texts.insert(definition.key);
+    }
     if (parhier_ == ParHier::Local) {
         // A definition of this level hides those above, but not one of a
         // branch, which can be inactive, and not from a text that reads its

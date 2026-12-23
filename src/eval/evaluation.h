@@ -54,6 +54,7 @@ class Evaluation {
                                     Origin::Kind kind, Trace* trace);
 
     EvalResult get(const ScopeData& level, std::string_view name);
+    EvalResult get(const Binding& definition);
     // A finite number. `kind`: what the text is (Origin::Kind::Element, ...).
     EvalResult text(const ScopeData& level, std::string_view expr, Origin::Kind kind);
     // ParamScope::eval_for_simulator of a text (reduce.cc)

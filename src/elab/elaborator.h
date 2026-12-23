@@ -32,6 +32,7 @@ class Elaborator : public CellWalk {
     void enter() override;
     void element(const ElementLine& line) override;
     void subckt_line(const ElementLine& line, const SubcktDef* def) override;
+    void passed(const ElementLine& line, const ParamScope& child) override;
     void called(const ElementLine& line, CellId id) override;
     void problem(const ElementLine* line, SelectError error) override;
     void leave() override;
@@ -61,7 +62,6 @@ class Elaborator : public CellWalk {
         FlatNode place = 0;
     };
 
-    void top_params();
     bool one_more_line(const ElementLine& line);
 
     // Nodes
@@ -97,6 +97,7 @@ class Elaborator : public CellWalk {
                      std::string message);
     void statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                            std::string message);
+    void level_problem(ElabProblem problem);
     void missing_card(const ElementLine& line, std::string message);
     // Of the whole circuit: it counts once
     void circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,

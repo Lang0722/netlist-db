@@ -113,9 +113,8 @@ KNOWN_BY_REASON = {
     "digit": "d_area_points",
     "a P line is kept as written, with a warning (docs/KNOWN_ISSUES.md)": "probe_noxref",
     "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
-    "HSPICE evaluates each parameter and function in effect; here those of a body, and all "
-    "functions, are evaluated only when a line reads them (docs/KNOWN_ISSUES.md)":
-        "param_undef_body_unread stat_body_unread stat_func_unused",
+    "a statistical function in a top-level function that no text calls "
+    "(docs/KNOWN_ISSUES.md)": "stat_func_unused",
 }
 KNOWN = {deck for decks in KNOWN_BY_REASON.values() for deck in decks.split()}
 

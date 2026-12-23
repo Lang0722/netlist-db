@@ -297,8 +297,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/brace_quoted_param/deck.sp:2: p: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/brace_quoted_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_temp/deck.sp
@@ -626,8 +627,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/dollar_override/deck.sp:7: x1: w: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/dollar_override/deck.sp:4: x1.rc: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
@@ -4019,7 +4021,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/ovr_self_global/deck.sp:3: x1.r1: r: the `X`-line value of `w` reads `w`, which no level above the new instance defines
+error: golden/cases/ovr_self_global/deck.sp:5: x1: w: the `X`-line value of `w` reads `w`, which no level above the new instance defines (2 lines)
 errors	1
 warnings	0
 <exit code 1>
@@ -4089,8 +4091,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/param_braces/deck.sp:2: c: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/param_braces/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
@@ -4113,8 +4116,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/param_braces_param/deck.sp:2: c: the value has `{` or `}`, which HSPICE rejects
 error: golden/cases/param_braces_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/param_output_var/deck.sp
@@ -4299,8 +4303,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/paren_cmtline_call/deck.sp:2: p: the value has a `*` comment line inside parentheses, which HSPICE rejects
 error: golden/cases/paren_cmtline_call/deck.sp:6: rp: r: the value has a `*` comment line inside parentheses, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
@@ -4485,7 +4490,7 @@ analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: golden/cases/pe_scope_global/deck.sp:3: a: undefined parameter `b` (2 lines)
-error: golden/cases/pe_scope_global/deck.sp:14: x2.xl.r3: r: undefined parameter `c`
+error: golden/cases/pe_scope_global/deck.sp:10: x2: ee: undefined parameter `c` (2 lines)
 errors	2
 warnings	0
 <exit code 1>
@@ -4948,8 +4953,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/quoted_blank_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_blank_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
@@ -5020,8 +5026,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/quoted_dollarline_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_dollarline_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/quoted_plus_empty_elem/deck.sp
@@ -5183,8 +5190,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/quoted_spaces_param/deck.sp:3: q: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: golden/cases/quoted_spaces_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
@@ -5323,9 +5331,10 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: golden/cases/rcl_quoted_dollar_line/deck.sp:3: q: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/rcl_quoted_dollar_line/deck.sp:5: r1: r: the value has a `$` inside quotes, which HSPICE rejects
 error: golden/cases/rcl_quoted_dollar_line/deck.sp:6: r2: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	2
+errors	3
 warnings	0
 <exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
@@ -18952,6 +18961,30 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/body_undef_global_wins/deck.sp:4: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 cells	1
 instances	1
@@ -19436,8 +19469,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/comment_in_override/deck.sp:6: x1: w: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 error: scripts/hspice_kit/choices/comment_in_override/deck.sp:3: x1.r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_c/deck.sp
@@ -20067,6 +20101,53 @@ error: scripts/hspice_kit/choices/d_area_points/deck.sp:6: d1: the parser found 
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/default_undef_replaced/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/default_undef_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/default_undef_unread/deck.sp:2: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 cells	2
 instances	2
@@ -20087,8 +20168,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/dollar_default/deck.sp:2: x1: w: the value has a `$` inside quotes, which HSPICE rejects
 error: scripts/hspice_kit/choices/dollar_default/deck.sp:3: x1.r1: r: the value has a `$` inside quotes, which HSPICE rejects
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/dollar_pwl/deck.sp
@@ -20223,6 +20305,591 @@ mosfets	0
 bjts	0
 diodes	0
 controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_div_zero/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_false_if/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_body_func_undef/deck.sp:3: x1: z: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_passed/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_ring/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_body_ring/deck.sp:3: x1: z: parameter `z` depends on itself
+error: scripts/hspice_kit/choices/eff_body_ring/deck.sp:3: x1: y: parameter `y` depends on itself
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_self/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_body_self/deck.sp:3: x1: z: parameter `z` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_time/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_true_if/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_body_true_if/deck.sp:4: x1: z: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_unused_cell/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_card_undef_top/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_default_then_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_stat_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_undef_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp:3: x1: `.ic v(a)`: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp:4: z: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_args/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_top_args/deck.sp:4: z: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_top_func_undef/deck.sp:4: z: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_ring/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_self/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/eff_top_self/deck.sp:4: z: parameter `z` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/eff_top_time/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
@@ -22929,8 +23596,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/param_quoted_colon/deck.sp:3: rx: unexpected `:1` at offset 2 in `2k:1`
 error: scripts/hspice_kit/choices/param_quoted_colon/deck.sp:4: r1: r: unexpected `:1` at offset 2 in `2k:1`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_digits/deck.sp
@@ -22976,8 +23644,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/param_quoted_hash/deck.sp:3: rx: unexpected `#1` at offset 2 in `2k#1`
 error: scripts/hspice_kit/choices/param_quoted_hash/deck.sp:4: r1: r: unexpected `#1` at offset 2 in `2k#1`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_points/deck.sp
@@ -23000,8 +23669,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/param_quoted_points/deck.sp:3: rx: unexpected `.3` at offset 3 in `1.2.3`
 error: scripts/hspice_kit/choices/param_quoted_points/deck.sp:4: r1: r: unexpected `.3` at offset 3 in `1.2.3`
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/param_quoted_underscore/deck.sp
@@ -23093,9 +23763,10 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: scripts/hspice_kit/choices/param_undef_body_unread/deck.sp:3: x1: z: undefined parameter `nowhere`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/param_underscore/deck.sp
 cells	1
 instances	1
@@ -23120,6 +23791,362 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_args_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_args_unread/deck.sp:6: x1: w: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp:6: x1: w: unknown function `nofunc`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_ring_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_ring_unread/deck.sp:7: x1: w: parameter `w` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_self_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_self_unread/deck.sp:6: x1: w: the `X`-line value of `w` reads `w`, which no level above the new instance defines
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_stat_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_stat_unread/deck.sp:6: the parameter `w` = `2*agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_syntax_unread/deck.sp:6: x1: w: expected a value at offset 2 in `2*`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_time_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_two_paths/deck.sp
+cells	4
+instances	5
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_two_paths/deck.sp:6: x2.x1: w: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp:7: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_m/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_undef_m/deck.sp:6: x1: m: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp:6: x1: q: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unread/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/pass_undef_unread/deck.sp:6: x1: w: undefined parameter `nope`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_word_string/deck.sp
 cells	2
 instances	2
 nodes	2
@@ -26515,7 +27542,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/ring_lead_undefined/deck.sp:7: x1.ru: r: undefined parameter `w`
+error: scripts/hspice_kit/choices/ring_lead_undefined/deck.sp:13: x1: u: undefined parameter `w` (2 lines)
 errors	1
 warnings	0
 <exit code 1>
@@ -27293,9 +28320,10 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: scripts/hspice_kit/choices/stat_body_unread/deck.sp:3: the parameter `z` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/stat_body_unused/deck.sp
 cells	1
 instances	1
@@ -30288,8 +31316,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/engines/eng_max_one/deck.sp:3: p0: `max` takes 2 argument(s), but 1 were given
 error: scripts/hspice_kit/engines/eng_max_one/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 1 were given
-errors	1
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_max_three/deck.sp
@@ -30312,9 +31341,11 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:3: p0: `max` takes 2 argument(s), but 3 were given
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:6: p1: `min` takes 2 argument(s), but 3 were given
 error: scripts/hspice_kit/engines/eng_max_three/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 3 were given
 error: scripts/hspice_kit/engines/eng_max_three/deck.sp:7: v1: dc: `min` takes 2 argument(s), but 3 were given
-errors	2
+errors	4
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_pow_zero/deck.sp
@@ -33049,7 +34080,7 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/elab_errors.sp:5: X2.R1: r: undefined parameter `unknown_param`
+error: tests/decks/elab_errors.sp:21: X2: r: undefined parameter `unknown_param` (2 lines)
 error: tests/decks/elab_errors.sp:22: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
 error: tests/decks/elab_errors.sp:23: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
 error: tests/decks/elab_errors.sp:8: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
@@ -33478,9 +34509,15 @@ models	0
 analyses	0
 temperature	8.5e1	1.25e2
 nominal temperature	2.7e1
+error: tests/decks/values.sp:17: u3: `area` takes 2 argument(s), but 1 were given
+error: tests/decks/values.sp:17: u4: unknown function `nofunc`
+error: tests/decks/values.sp:23: again: parameter `again` depends on itself
 error: tests/decks/values.sp:25: e3: undefined parameter `nowhere`
+error: tests/decks/values.sp:25: e4: expected a value at offset 2 in `2*`
+error: tests/decks/values.sp:25: e5: `(` without `)` at offset 2 in `(1`
+error: tests/decks/values.sp:25: e6: unexpected `2` at offset 2 in `1 2`
 error: tests/decks/values.sp:28: t2: undefined parameter `tnom`
 error: tests/decks/values.sp:14: the parameter `f11` = `agauss(1u,0.1u,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
-errors	3
+errors	9
 warnings	0
 <exit code 1>

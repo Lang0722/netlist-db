@@ -4449,6 +4449,12 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+w = 5e0
+<exit code 0>
 === scripts/hspice_kit/choices/c_digit_word/deck.sp
 errors = false
 parhier = global
@@ -4695,6 +4701,16 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/choices/default_undef_replaced/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/default_undef_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
 errors = true
 parhier = global
@@ -4729,6 +4745,140 @@ temper = 2.5e1
 errors = false
 parhier = global
 temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_div_zero/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_false_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_func_undef/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_if_then_plain/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_passed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_ring/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_self/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_stat_unused_cell/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_time/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_true_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_twice_first_bad/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_body_unused_cell/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_card_undef_top/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_default_then_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_stat_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_func_undef_name/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_ic_undef_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_alter_defines/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = error: undefined parameter `k`
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_args/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = error: `max` takes 2 argument(s), but 1 were given
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_div_zero/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = 1e28
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_func_undef/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = error: unknown function `nofunc`
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_ring/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = error: parameter `z` depends on itself
+y = error: parameter `y` depends on itself
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_self/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = error: parameter `z` depends on itself
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_time/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+z = 1e0
 <exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 errors = false
@@ -5390,6 +5540,82 @@ temper = 2.5e1
 rx = 1e0
 <exit code 0>
 === scripts/hspice_kit/choices/paren_plus_override/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_args_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_div_zero_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_func_undef_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_ring_unread/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_self_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_stat_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_syntax_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_time_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_two_paths/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_global_wins/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+w = 5e0
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_m/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unknown_name/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unread/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_undef_unused_cell/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/pass_word_string/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1
