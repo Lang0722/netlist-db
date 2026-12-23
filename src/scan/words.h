@@ -16,10 +16,10 @@ bool read_key(Cursor& c, Span& key);
 // (`.SUB` gives `subckt`: text/command_names.h)
 bool read_command(Cursor& c, std::string& command);
 
-// Letters, digits and `/_.+-*^:@%#[]<>!|~`, not starting with `*` (a comment:
-// `cload out gnd 1000f *output loading`). A `$` is in a name (`M$1`, `q$a`)
-// but starts a comment at the start of a word and after a word that starts
-// with a digit (`1u$ note`).
+// Letters, digits and `/_.+-*^:@%#[]<>!|~&?;\`, not starting with `;` or `*`
+// (a comment: `cload out gnd 1000f *output loading`). A `$` is in a name
+// (`M$1`, `q$a`, `\$93`) but starts a comment at the start of a word and after
+// a word that starts with a digit (`1u$ note`).
 bool read_name(Cursor& c, Span& name);
 
 // `1m`, `1meg`, `10pF`, `20db`. A number too large for a double (`1e999`) is

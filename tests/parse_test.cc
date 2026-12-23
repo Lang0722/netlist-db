@@ -398,6 +398,56 @@ std::string resistors_and_faults(const std::string& text) {
 
 } // namespace
 
+// ------------------------------------------------------------------- names
+
+// The nodes of `X1 <nodes> sub`, joined by a space, and the number of faults
+std::string nodes_and_faults(const std::string& nodes) {
+    Parsed p = parse("X1 " + nodes + " sub\n");
+    std::string found;
+    for (const SubcktCall& call : p.root().subckt_calls) {
+        for (Span node : call.nodes) found.append(p.text(node)).append(" ");
+    }
+    return found + std::to_string(p.root().diagnostics.size());
+}
+
+// The characters that HSPICE allows in the name of a node (table 3 of IBIS-ISS
+// 1.0, which Synopsys wrote as a part of HSPICE, and the backslash of names
+// that come from Verilog)
+TEST(ParsedName, HasEachCharacterThatHspiceAllows) {
+    for (const char c : std::string("~!@#%^&_<>?/|\\")) {
+        const std::string first = c + std::string("ab");
+        EXPECT_EQ(nodes_and_faults(first + " c"), first + " c 0");
+        EXPECT_EQ(nodes_and_faults(std::string(1, c) + " c"), std::string(1, c) + " c 0");
+    }
+    for (const char c : std::string("~!@#$%^&*-_+<>?/[]|\\:;")) {
+        const std::string inside = std::string("a") + c + "b";
+        EXPECT_EQ(nodes_and_faults(inside + " c"), inside + " c 0");
+    }
+}
+
+// Names that a tool wrote from Verilog or from a layout: a `$` after a `\` is
+// a character, not the start of a comment
+TEST(ParsedName, WithABackslash) {
+    for (const std::string name :
+         {R"(\$93)", R"(\$1__t1)", R"(\AES_Comp/Krg_94)", R"(u.gen\[6\].b.out)", R"(a\)"}) {
+        EXPECT_EQ(nodes_and_faults("in " + name + " out"), "in " + name + " out 0");
+        Parsed p = parse("C1 " + name + " 0 7f\n");
+        ASSERT_EQ(p.root().capacitors.size(), 1u) << name;
+        EXPECT_EQ(p.text(p.root().capacitors[0].n1), name);
+    }
+    Parsed p = parse(R"(R_1\$1 a \$2 1k $ note)"
+                     "\n");
+    ASSERT_EQ(p.root().resistors.size(), 1u);
+    EXPECT_EQ(p.text(p.root().resistors[0].name), R"(R_1\$1)");
+    EXPECT_TRUE(p.root().diagnostics.empty());
+}
+
+// A word that starts with `;` is no name
+TEST(ParsedName, DoesNotStartWithASemicolon) {
+    EXPECT_EQ(nodes_and_faults("a ;b"), "1");
+    EXPECT_EQ(parse("C1 a b 1p ; note\n").root().diagnostics.size(), 1u);
+}
+
 // A block whose first line fails (here: no name) is skipped whole, so its
 // lines do not join the level around it
 TEST(FailedBlock, IsSkippedWhole) {

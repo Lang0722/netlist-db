@@ -31,7 +31,7 @@ bool read_command(Cursor& c, std::string& command) {
 
 bool read_name(Cursor& c, Span& name) {
     string_view s = c.rest();
-    if (starts_with_any(s, "*$")) return false;
+    if (starts_with_any(s, "*$;")) return false;
     // A `$` is a character of a name, but not of one that starts with a
     // digit: there it starts a comment (`1u$ note`).
     bool with_dollar = s.empty() || !is_ascii_digit(s.front());

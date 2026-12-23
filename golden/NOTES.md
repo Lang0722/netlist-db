@@ -1217,6 +1217,7 @@ under GLOBAL with a top-level definition of the name
 - A `$` in a word that starts with a letter, in the parentheses of a source function (`pulse(a$b 1 0)`): a part of the word, as in an expression without quotes. Not probed inside a source function.
 - A `.lib` line inside a section: the loader blanks it only when it is a definition by the parser's rule, so a call that goes on on a `+` line (`.lib 'n.lib'` / `+ inner`) is followed. A call of a section still finds a `.lib` line with more words after the name (`.lib tt extra`). Neither was probed.
 - A `key=value` in the parentheses of a PWL with spaces around its `=` (`td = 1n`): the same as `td=1n`. Not probed.
+- The characters `\`, `&`, `?` and `;` in the names of nodes, elements and subckts (`C1 \$93 0 7f`, `X1 u.gen\[6\].b out sub`; probe decks `rn_backslash` and `rn_others` of `scripts/hspice_kit/real_decks`). Table 3 of IBIS-ISS 1.0, which Synopsys wrote as a part of HSPICE, allows `&` and `?` anywhere in the name of a node, and `;` and `\\` after its first character, and HSPICE reads `k?j:1` as one name (`ut2_m_names_paren`). The loader takes all four as characters of a name, a `\` also at its start: tools write names of Verilog and of layouts so. A `$` after a `\` belongs to the name and starts no comment. A word that starts with `;` is no name (`C1 a b 1p ; note` is an error).
 
 ### Hierarchical DSPF names
 

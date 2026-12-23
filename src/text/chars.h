@@ -99,20 +99,21 @@ inline std::string_view trim_spaces_start(std::string_view s) {
 std::size_t key_char_len(std::string_view s);
 // An expression without quotes: a letter, a digit, or one of `/_.+-*^:`
 std::size_t formula_char_len(std::string_view s);
-// A letter, a digit, or one of `_.$`
+// A letter, a digit, or one of `_.$\`: of the word before a `$`
 std::size_t word_char_len(std::string_view s);
 
 std::size_t key_run_len(std::string_view s);
 std::size_t formula_run_len(std::string_view s);
-// A name: a letter, a digit, one of `/_.+-*^:@%#[]<>!|~`, and `$` when
-// `with_dollar`
+// A name: a letter, a digit, one of `/_.+-*^:@%#[]<>!|~&?;\`, and `$` when
+// `with_dollar` (table 3 of IBIS-ISS 1.0, the part of HSPICE that Synopsys
+// published; the `\` of `\$93` and `u\[6\].b`, names that tools write)
 std::size_t name_run_len(std::string_view s, bool with_dollar);
 
 // -------------------------------------------------------------- comments
 
 // Whether a `$` at `end` of `s`, outside quotes, is in a name: the word before
-// it starts with a letter. After a number, a `$` starts a comment (`l=1u$
-// w=9u`). `named` is 0, or the offset after an earlier `$` that is in a name:
+// it starts with a letter or a `\` (`\$93`). After a number, a `$` starts a
+// comment (`l=1u$ w=9u`). `named` is 0, or the offset after an earlier `$` that is in a name:
 // the search for the start of the word stops there, so that many `$` in a
 // word take linear time.
 bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end);

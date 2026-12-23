@@ -39,10 +39,10 @@ constexpr AsciiSet ascii_set(std::string_view others) {
 }
 
 constexpr AsciiSet kKeySet = ascii_set("_");
-constexpr AsciiSet kNameSet = ascii_set("/_.+-*^:@%#[]<>!|~");
-constexpr AsciiSet kNameDollarSet = ascii_set("/_.+-*^:@%#[]<>!|~$");
+constexpr AsciiSet kNameSet = ascii_set("/_.+-*^:@%#[]<>!|~&?;\\");
+constexpr AsciiSet kNameDollarSet = ascii_set("/_.+-*^:@%#[]<>!|~&?;\\$");
 constexpr AsciiSet kFormulaSet = ascii_set("/_.+-*^:");
-constexpr AsciiSet kWordSet = ascii_set("_.$");
+constexpr AsciiSet kWordSet = ascii_set("_.$\\");
 
 bool is_ascii(char c) { return static_cast<unsigned char>(c) < 0x80; }
 
@@ -172,7 +172,7 @@ std::size_t name_run_len(std::string_view s, bool with_dollar) {
 
 bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {
     const std::string_view text = s.substr(named, end - named);
-    // The word: the letters, digits, `_`, `.` and `$` at the end of `text`
+    // The word: the letters, digits, `_`, `.`, `$` and `\` at the end of `text`
     std::size_t word_start = text.size();
     while (word_start > 0) {
         Char c = last_char(text.substr(0, word_start));
@@ -180,7 +180,8 @@ bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {
         word_start -= c.len;
     }
     const std::string_view word = text.substr(word_start);
-    return (named > 0 && word.size() == text.size()) || starts_with_letter_or_underscore(word);
+    return (named > 0 && word.size() == text.size()) || starts_with(word, '\\') ||
+           starts_with_letter_or_underscore(word);
 }
 
 std::size_t dollar_comment(std::string_view line, bool& in_quote) {
