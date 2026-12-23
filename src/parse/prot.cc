@@ -2,12 +2,12 @@
 
 #include <string>
 
-#include "command_names.h"
 #include "messages.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
 #include "scan/words.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice {
 

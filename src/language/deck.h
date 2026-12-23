@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "editor/document.h"
-#include "hier/facts.h"
+#include "elab/facts.h"
 #include "query/session.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"

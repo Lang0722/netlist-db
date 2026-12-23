@@ -1,4 +1,4 @@
-// The facts of the hierarchy (hier/facts.h): copies, bindings, devices,
+// The facts of the hierarchy (elab/facts.h): copies, bindings, devices,
 // problems, the values that HSPICE rejects (elab/value_checks.h), and the
 // definitions that the root does not reach.
 #include <gtest/gtest.h>
@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "elab/facts.h"
 #include "elab/value_checks.h"
-#include "hier/facts.h"
 #include "hier/roots.h"
 #include "hier/walk.h"
 #include "spice/levels.h"

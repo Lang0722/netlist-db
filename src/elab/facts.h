@@ -1,4 +1,4 @@
-// The facts of the hierarchy of a netlist, from the cell walk (cells.h): the
+// The facts of the hierarchy of a netlist, from the cell walk (hier/cells.h): the
 // copies of each definition, the definitions that each X line binds to,
 // the devices, the problems of the walk and the values that HSPICE rejects.
 // Definitions that no instance path from the root reaches are walked too,

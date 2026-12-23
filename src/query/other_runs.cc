@@ -3,11 +3,11 @@
 
 #include <cmath>
 
-#include "command_names.h"
 #include "eval/expr.h"
 #include "query/show.h"
 #include "query/written.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice::query {
 

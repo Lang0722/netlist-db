@@ -92,14 +92,15 @@ target_compile_options(spice_perf PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(spice_perf PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
                                               SPICE_PERF_DIR="${CMAKE_CURRENT_BINARY_DIR}/perf")
 
-# The tests that run the tools of this build, each a script of tests/.
-# expected: the outputs of the tools on the decks of the repository against
-# tests/expected/. golden: the circuits of the decks of golden/cases against
-# what HSPICE printed. tools_cli: what the tools tell their user. lsp_stdio:
-# the frames that the language server writes while the editor writes to it.
+# The tests that are scripts of tests/. All but layers run the tools of this
+# build. expected: the outputs of the tools on the decks of the repository
+# against tests/expected/. golden: the circuits of the decks of golden/cases
+# against what HSPICE printed. tools_cli: what the tools tell their user.
+# lsp_stdio: the frames that the language server writes while the editor writes
+# to it. layers: a file of src/ includes only what is above it.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  foreach(test expected golden tools_cli lsp_stdio)
+  foreach(test expected golden tools_cli lsp_stdio layers)
     add_test(NAME ${test}
              COMMAND ${CMAKE_COMMAND} -E env SPICE_BUILD=$<TARGET_FILE_DIR:spice_dump>
                      ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py)

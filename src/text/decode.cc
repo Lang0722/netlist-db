@@ -2,8 +2,8 @@
 
 #include <cstring>
 
-#include "command_names.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice {
 

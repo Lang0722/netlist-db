@@ -1,7 +1,7 @@
 // What the lookups of a deck read and keep between them: the levels of the
 // tables as Netlist levels, the contexts of each level, the element line at a
-// place, and the model cards that a context sees. One answer at a time
-// (LanguageDeck::lock).
+// place, and the model cards that a context sees. One answer at a time: only
+// the loop of the server asks (lsp/session.h).
 #pragma once
 
 #include <cstddef>

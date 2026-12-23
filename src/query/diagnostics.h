@@ -7,7 +7,7 @@
 //     statements, the M lines with too many nodes;
 //   - about the lines on instance paths: multipliers, names given twice, X
 //     lines without an instance, the other problems of the walk
-//     (hier/facts.h), values that HSPICE rejects;
+//     (elab/facts.h), values that HSPICE rejects;
 //   - the DSPF files: the included ones, then those of `.option sim_dspf`.
 // On a path from the root, what HSPICE rejects is an error; in a definition
 // that no path reaches, a warning.

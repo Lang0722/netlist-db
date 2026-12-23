@@ -3,7 +3,7 @@
 // the root is a subckt, the definitions that no X line calls, then the others,
 // in the order of `all_definitions`. The facts of a cell count for each of its
 // instances.
-#include "hier/facts.h"
+#include "elab/facts.h"
 
 #include <algorithm>
 #include <map>

@@ -3,10 +3,10 @@
 #include <cmath>
 #include <cstdint>
 
-#include "command_names.h"
 #include "scan/lines.h"
 #include "scan/number.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice {
 

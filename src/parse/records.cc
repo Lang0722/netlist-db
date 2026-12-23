@@ -2,13 +2,13 @@
 
 #include <string_view>
 
-#include "command_names.h"
 #include "scan/items.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
 #include "scan/values.h"
 #include "scan/words.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice {
 

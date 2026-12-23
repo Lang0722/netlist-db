@@ -1,5 +1,5 @@
 // The answer `summary`: an overview of the deck, its hierarchy from the root
-// (hier/facts.h), its diagnostics and its DSPF files.
+// (elab/facts.h), its diagnostics and its DSPF files.
 #pragma once
 
 #include "query/answers.h"

@@ -9,12 +9,12 @@
 #include <string_view>
 #include <vector>
 
-#include "command_names.h"
 #include "editor/document.h"
 #include "editor/places.h"
 #include "language/deck.h"
 #include "spice/text.h"
 #include "temp_folder.h"
+#include "text/command_names.h"
 
 using std::string;
 using std::string_view;

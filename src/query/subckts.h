@@ -1,6 +1,6 @@
 // The answers about definitions: the list with their counts, one in detail
 // (as written: every `.if` branch), and its text. The counts are the
-// hierarchy facts (hier/facts.h): copies from the root, `X` lines bound on the
+// hierarchy facts (elab/facts.h): copies from the root, `X` lines bound on the
 // paths from the root, or where an unreached definition is written.
 #pragma once
 

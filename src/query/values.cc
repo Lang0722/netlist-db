@@ -4,7 +4,6 @@
 
 #include <algorithm>
 
-#include "command_names.h"
 #include "elab/source_t0.h"
 #include "query/multiplier.h"
 #include "query/other_runs.h"
@@ -14,6 +13,7 @@
 #include "query/subckts.h"
 #include "query/written.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 #include "text/number_text.h"
 
 namespace spice::query {

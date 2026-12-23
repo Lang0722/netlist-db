@@ -6,7 +6,6 @@
 #include <unordered_map>
 #include <utility>
 
-#include "command_names.h"
 #include "dspf/format/scanner.h"
 #include "dspf/terminal.h"
 #include "elab/value_checks.h"
@@ -22,6 +21,7 @@
 #include "query/show.h"
 #include "query/written.h"
 #include "text/chars.h"
+#include "text/command_names.h"
 
 namespace spice::query {
 
