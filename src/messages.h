@@ -80,6 +80,8 @@ Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
 // `.param name()=...` (golden `func_zero_args`)
 Diagnostic func_no_args(std::string_view name);
+// Of the `.data` block `name`
+Diagnostic data_value(std::string_view name);
 Diagnostic data_rows(std::string_view name, std::size_t values, std::size_t params);
 // `last`: the last time point, as written (golden `pwl_r_param_last`)
 Diagnostic pwl_odd_values(std::size_t count, std::string_view last);

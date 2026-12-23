@@ -19,16 +19,15 @@ namespace spice {
 bool read_model(Cursor& c, Model& model, Failure& failure);
 
 // `.data name pname1 pname2 ...` with its rows, or `.data name MER|LAM` with
-// its `FILE=` items, up to `.enddata`. Rows can be `+` lines or, in a block
-// that ends with `.enddata`, plain lines. Fails with a syntax error where the
-// name, the first parameter name or the files lack.
+// its `FILE=` items. The block goes up to the next command, which can be a
+// `.enddata`, and its lines need no `+` (decks `data_no_enddata*` of
+// scripts/hspice_kit/analyses). Fails with a syntax error where the name, the
+// first parameter name or the files lack, and at a word that is no value.
 bool read_data(Cursor& c, Data& data, Failure& failure);
 
-// Where the `.enddata` line of a `.data` block starts in `text`, the rest of
-// the `.data` line and the lines after it. kNotFound when a line that starts
-// a block (`.data`, `.subckt`) or ends the level (`.ends`, `.end`) comes
-// first. Spaces, tabs and `+` can be before the `.`.
-std::size_t enddata_line(std::string_view text);
+// Where the line of the command after a `.data` block starts in `text`, the
+// rest of the `.data` line and the lines after it; its size without one
+std::size_t data_end(std::string_view text);
 
 // Appends the `V(node)=value`, `node=value` or `node value` of an `.ic` or
 // `.nodeset` line, each with the `subckt=` name of the line

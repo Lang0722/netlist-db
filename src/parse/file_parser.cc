@@ -245,10 +245,10 @@ Cursor FileParser::recover(const Cursor& start) {
     read_command(next, command);
     if (command == "subckt" || command == "macro") return blocks_->skip(start, bodies_);
     if (command == "data") {
-        std::size_t enddata = enddata_line(next.rest());
-        if (enddata != kNotFound) next.skip_lines(enddata);
+        next.skip_lines(data_end(next.rest()));
+    } else {
+        skip_statement(next);
     }
-    skip_statement(next);
     return next;
 }
 
@@ -315,6 +315,10 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "subckt" || command == "macro") return dot_subckt(start, c, command);
     if (command == "ends" || command == "eom") return dot_ends(start, c, command);
     if (command == "data") return dot_data(c);
+    if (command == "enddata") { // (it says nothing: the rows end at any command)
+        skip_statement(c);
+        return true;
+    }
     if (command == "option") return dot_option(c);
     if (command == "param") return dot_param(c);
     if (command == "global") return dot_global(c);

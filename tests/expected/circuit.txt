@@ -7211,6 +7211,30 @@ error: `.dc data=d1`: undefined parameter `p`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/data_brace_row/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_column_same/deck.sp
 cells	1
 instances	1
@@ -7258,6 +7282,29 @@ warning: `.dc data=d1`: `zz` is no parameter of the top level, and a column is n
 errors	0
 warnings	1
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_comma/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/data_dataform/deck.sp
 cells	1
 instances	1
@@ -7304,6 +7351,54 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_element_line/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_end_same_line/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_expression/deck.sp
 cells	1
 instances	1
@@ -7321,10 +7416,11 @@ mutual inductors	0
 other devices	0
 black boxes	0
 models	0
-analyses	1
+analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_if_both/deck.sp
@@ -7489,6 +7585,145 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_names_lines/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_names_none/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 cells	1
 instances	1
@@ -7558,7 +7793,55 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
-=== scripts/hspice_kit/analyses/data_row_param/deck.sp
+=== scripts/hspice_kit/analyses/data_paren/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_plus_enddata/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_point_number/deck.sp
 cells	1
 instances	1
 nodes	2
@@ -7580,6 +7863,30 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_row_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_row_undefined/deck.sp
 cells	1
@@ -7598,10 +7905,11 @@ mutual inductors	0
 other devices	0
 black boxes	0
 models	0
-analyses	1
+analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_same_file_twice/data.inc
@@ -7678,6 +7986,52 @@ cells	1
 instances	1
 nodes	2
 resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_space_enddata/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_star_in_row/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -7908,6 +8262,29 @@ cells	2
 instances	3
 nodes	2
 resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_unknown_last/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -10384,6 +10761,52 @@ error: `.dc v1 0 1 0`: the step is 0
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/enddata_alone/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/enddata_text/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ic_body/deck.sp
 cells	3
 instances	3
@@ -13481,10 +13904,11 @@ mutual inductors	0
 other devices	0
 black boxes	0
 models	0
-analyses	2
+analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: `.dc data=d1 sweep k 1 2 1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_inner_param_start/deck.sp

@@ -374,6 +374,14 @@ Diagnostic data_rows(string_view name, std::size_t values, std::size_t params) {
                 join({"the `.data` block `", name, "` has ", found, ": HSPICE rejects the deck"}));
 }
 
+Diagnostic data_value(string_view name) {
+    return make(DiagnosticKind::Syntax,
+                join({"a word in the rows of the `.data` block `", name,
+                      "` is not a number: HSPICE rejects the deck. The rows go up to the next "
+                      "command, such as `.enddata`. With the word `dataform` after the names, a "
+                      "value can be a parameter or an expression"}));
+}
+
 Diagnostic func_no_args(string_view name) {
     return make(DiagnosticKind::FuncNoArgs,
                 join({"the `.param` function `", name,

@@ -1252,11 +1252,19 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_brace_row/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_column_same/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/data_column_unknown/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_comma/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1268,6 +1276,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_element_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_end_same_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_expression/deck.sp
 model	MOSFETs	share
 total	0
@@ -1300,6 +1316,30 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_names_lines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_names_none/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 model	MOSFETs	share
 total	0
@@ -1309,6 +1349,18 @@ model	MOSFETs	share
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_other_case/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_paren/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_plus_enddata/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_point_number/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1332,6 +1384,14 @@ model	MOSFETs	share
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_space_enddata/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_star_in_row/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 1>
@@ -1372,6 +1432,10 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/analyses/data_two_calls/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_unknown_last/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -1797,6 +1861,14 @@ model	MOSFETs	share
 total	0
 <exit code 1>
 === scripts/hspice_kit/analyses/dc_zero_step/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/enddata_alone/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/enddata_text/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

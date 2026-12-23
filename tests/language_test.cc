@@ -187,8 +187,8 @@ TEST(Folds, TheLinesAreThoseOfTheParser) {
     EXPECT_EQ(lines(".data d a\n1\n+ 2\n* x\n* y\n.enddata\n"), (Folds{{0, 4, kBlock, 0}}));
     EXPECT_EQ(lines(".prot freelib\n.subckt\n.ends\nr1\n+ 2\n.unprot\n"),
               (Folds{{0, 4, kBlock, 0}}));
-    // a `.data` with no `.enddata` is one statement
-    EXPECT_EQ(lines(".data d a\n+ 1\nr1 a b 1\n"), (Folds{{0, 1, kStatement, 0}}));
+    // a `.data` with no `.enddata` is one statement, up to the next command
+    EXPECT_EQ(lines(".data d a\n1\n2\n.op\nr1 a b 1\n"), (Folds{{0, 2, kStatement, 0}}));
     // the first `.endl` ends a section, which holds no other
     EXPECT_EQ(lines(".lib a\n.lib b\nr1 a b 1\n.endl\n.endl\n"), (Folds{{0, 2, kBlock, 0}}));
 }

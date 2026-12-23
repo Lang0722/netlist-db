@@ -599,11 +599,11 @@ TEST(FailedBlock, IsSkippedWhole) {
     }
 }
 
-// The `.enddata` of a `.data` block comes before any other block, and before
-// the end of the block around it
+// A `.data` block ends before any other block, and before the end of the block around it. (The
+// fault of this one is in the body.)
 TEST(FailedBlock, OfDataEndsInItsLevel) {
     EXPECT_EQ(resistors_and_faults(".subckt s a\n.data\n.ends\nR1 a b 1\n.enddata\nR2 a b 2\n"),
-              "R1 R2 1");
+              "R1 R2 0");
     Parsed p = parse(".data d a\n.subckt s a\n.ends\n.enddata\n");
     EXPECT_EQ(p.root().subckts.size(), 1u);
 }
@@ -616,12 +616,40 @@ TEST(FailedBlock, SectionWithTextAfterItsEndl) {
     EXPECT_EQ(resistors_and_faults(section + ".subckt\nR1 a b 1\n.ends\nR2 a b 2\n"), "R2 2");
 }
 
-// Only `.data` and its short forms start a block: `.daa` is another word
-TEST(DataBlock, AnUnknownCommandInIt) {
-    for (const std::string line : {".daa foo", ".dab foo"}) {
-        Parsed p = parse(".data d a\n1\n" + line + "\n.enddata\n");
-        ASSERT_EQ(p.root().data.size(), 1u) << line;
-        EXPECT_EQ(p.root().data[0].numbers.size(), 1u) << line;
+// The rows go up to the next command. `.enddata` is one, and does nothing more (decks
+// `data_no_enddata*`, `data_unknown_command`, `enddata_*` of scripts/hspice_kit/analyses).
+TEST(DataBlock, EndsAtTheNextCommand) {
+    for (const std::string end :
+         {".enddata", "  .endd d x", ".option post", ".daa foo", ".end", ""}) {
+        SCOPED_TRACE(end);
+        Parsed p = parse(".data d1 k,q $ names\n1,2\n* c\n\n+ .5\n  3 4 5 * c\n" + end + "\n");
+        ASSERT_EQ(p.root().data.size(), 1u);
+        const Data& data = p.root().data[0];
+        ASSERT_EQ(data.params.size(), 2u);
+        EXPECT_EQ(p.text(data.params[1]), "q");
+        EXPECT_EQ(data.numbers, (std::vector<double>{1, 2, 0.5, 3, 4, 5}));
+        // (`.daa` is no short form of `.data`)
+        EXPECT_EQ(p.root().diagnostics.size(), end == ".daa foo" ? 1u : 0u);
+    }
+    EXPECT_TRUE(parse(".enddata\n.enddata x\n").root().diagnostics.empty());
+}
+
+// HSPICE stops at a word between the numbers, also of an element line after rows with no
+// `.enddata` (decks `data_row_param`, `data_expression`, `data_element_line`,
+// `data_no_enddata_element`). The lines of the block are no statements, so there is one error.
+TEST(DataBlock, AValueThatIsNoNumber) {
+    for (const std::string row : {"p", "'2*k'", "2 p", "2 'a b' 3", "+ .enddata", "r2 a b 2"}) {
+        SCOPED_TRACE(row);
+        Parsed p = parse(".data d1 k\n1\n" + row + "\n3\n.option post\nr1 a b 1k\n");
+        EXPECT_EQ(p.root().data.size(), 0u);
+        EXPECT_EQ(p.root().resistors.size(), 1u);
+        ASSERT_EQ(p.root().diagnostics.size(), 1u);
+        const Diagnostic& d = p.root().diagnostics[0];
+        EXPECT_EQ(d.severity(), Severity::SyntaxError);
+        EXPECT_NE(d.message.find("`d1`"), std::string::npos) << d.message;
+        EXPECT_NE(d.message.find("`dataform`"), std::string::npos) << d.message;
+        EXPECT_EQ(d.at.start, p.file().text.find(row) + row.find_first_not_of("+2 "));
+        EXPECT_EQ(d.at.line, 4u);
     }
 }
 

@@ -14,8 +14,6 @@ file "4.sp"
   connect 2:10:"in" 2:13:"IN2"
 === 5.sp
 file "5.sp"
-  command cmd=2:2:"ENDDATA" raw=2:9:"" tokens=<>
-  diag unknown_command warning pos=2:9 at=2:2+7 "Unknown command `ENDDATA`, kept as-is"
 === 6.sp
 file "6.sp"
   diag stray_ends error pos=2:1 at=- "`.ends` without an open `.subckt` or `.macro`"
@@ -151,8 +149,6 @@ file "26.sp"
   elem M 2:2:"M1" nodes=(2:5:"d" 2:7:"g" 2:9:"0" 2:11:"0") extra=() model=2:13:"n" pos=<> params=[2:15:"l"=#3eb0c6f7a0b5ed8d 2:20:"w"=#3ec0c6f7a0b5ed8d]
 === 27.sp
 file "27.sp"
-  command cmd=1:3:"enddat" raw=1:10:"x" tokens=<val('1:10:"x"')>
-  diag unknown_command warning pos=1:9 at=1:3+6 "Unknown command `enddat`, kept as-is"
 === 28.sp
 file "28.sp"
   elem R 3:9:"R2" nodes=(3:12:"a" 3:14:"b") words=<#3ff0000000000000> key=- params=[]
@@ -444,7 +440,6 @@ file "64.sp"
 === 65.sp
 file "65.sp"
   after-end line=4 start=19 lines=3
-  elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") words=<#3ff0000000000000> key=- params=[]
   diag syntax_error error pos=2:4 at=2:9+0 "Syntax error"
 === 66.sp
 file "66.sp"
@@ -918,8 +913,6 @@ file "160.sp"
   after-end line=1 start=0 lines=0
 === 161.sp
 file "161.sp"
-  command cmd=1:1:"ENDDATA" raw=1:8:"" tokens=<>
-  diag unknown_command warning pos=1:8 at=1:1+7 "Unknown command `ENDDATA`, kept as-is"
 === 162.sp
 file "162.sp"
   command cmd=1:1:"ENDL" raw=1:6:"TT" tokens=<val('1:6:"TT"')>
@@ -1088,9 +1081,7 @@ file "194.sp"
 === 195.sp
 file "195.sp"
   command cmd=1:1:"daa" raw=1:4:"" tokens=<>
-  command cmd=2:6:"enddata" raw=2:13:"" tokens=<>
   diag unknown_command warning pos=1:4 at=1:1+3 "Unknown command `daa`, kept as-is"
-  diag unknown_command warning pos=2:13 at=2:6+7 "Unknown command `enddata`, kept as-is"
 === 196.sp
 file "196.sp"
   diag syntax_error error pos=1:0 at=1:4+0 "Syntax error"
@@ -1099,38 +1090,31 @@ file "197.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
 === 198.sp
 file "198.sp"
-  diag trailing_text error pos=1:0 at=3:18+0 "text after the end of the statement"
-  diag syntax_error error pos=4:21 at=4:21+0 "Syntax error"
+  diag syntax_error error pos=1:0 at=3:18+0 "a word in the rows of the `.data` block `d` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 199.sp
 file "199.sp"
-  diag trailing_text error pos=1:0 at=3:18+0 "text after the end of the statement"
-  diag syntax_error error pos=4:21 at=4:21+0 "Syntax error"
+  diag syntax_error error pos=1:0 at=3:18+0 "a word in the rows of the `.data` block `d` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 200.sp
 file "200.sp"
   elem R 6:39:"R10" nodes=(6:43:"a" 6:45:"b") words=<#4024000000000000> key=- params=[]
-  diag trailing_text error pos=1:0 at=3:18+0 "text after the end of the statement"
+  diag syntax_error error pos=1:0 at=3:18+0 "a word in the rows of the `.data` block `d` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 201.sp
 file "201.sp"
   data 1:6:"vectorload" num params=(2:17:"load") values=<#3c52725dd1d243ac #3c6bab8cbabb6581>
   data 6:51:"truth" num params=(6:57:"bit0" 6:62:"bit1") values=<#0000000000000000 #0000000000000000 #3ff0000000000000 #0000000000000000>
-  data 11:116:"open" num params=(11:121:"p") values=<#3ff0000000000000>
-  elem R 13:127:"R1" nodes=(13:130:"a" 13:132:"b") words=<#408f400000000000> key=- params=[]
+  diag syntax_error error pos=11:110 at=13:127+0 "a word in the rows of the `.data` block `open` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 202.sp
 file "202.sp"
   command cmd=1:1:"datas" raw=1:6:"" tokens=<>
   command cmd=2:8:"enddata_x" raw=2:17:"" tokens=<>
   command cmd=3:19:"endd1" raw=3:24:"" tokens=<>
-  command cmd=4:26:"enddata" raw=4:33:"" tokens=<>
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `datas`, kept as-is"
   diag unknown_command warning pos=2:17 at=2:8+9 "Unknown command `enddata_x`, kept as-is"
   diag unknown_command warning pos=3:24 at=3:19+5 "Unknown command `endd1`, kept as-is"
-  diag unknown_command warning pos=4:33 at=4:26+7 "Unknown command `enddata`, kept as-is"
 === 203.sp
 file "203.sp"
   command cmd=1:1:"data²" raw=1:7:"" tokens=<>
-  command cmd=2:9:"enddata" raw=2:16:"" tokens=<>
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `data²`, kept as-is"
-  diag unknown_command warning pos=2:16 at=2:9+7 "Unknown command `enddata`, kept as-is"
 === 204.sp
 file "204.sp"
   cond else pos=1:0
@@ -1163,20 +1147,12 @@ file "213.sp"
   after-end line=1 start=0 lines=0
 === 214.sp
 file "214.sp"
-  command cmd=1:1:"endd" raw=1:5:"" tokens=<>
-  diag unknown_command warning pos=1:5 at=1:1+4 "Unknown command `endd`, kept as-is"
 === 215.sp
 file "215.sp"
-  command cmd=1:1:"endda" raw=1:6:"" tokens=<>
-  diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `endda`, kept as-is"
 === 216.sp
 file "216.sp"
-  command cmd=1:1:"enddata" raw=1:8:"" tokens=<>
-  diag unknown_command warning pos=1:8 at=1:1+7 "Unknown command `enddata`, kept as-is"
 === 217.sp
 file "217.sp"
-  command cmd=1:1:"enddata" raw=1:8:"$ comment" tokens=<>
-  diag unknown_command warning pos=1:8 at=1:1+7 "Unknown command `enddata`, kept as-is"
 === 218.sp
 file "218.sp"
   cond endif pos=1:0
@@ -3832,12 +3808,10 @@ file "738.sp"
 === 739.sp
 file "739.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+47
-    diag trailing_text error pos=2:16 at=4:34+0 "text after the end of the statement"
+    diag syntax_error error pos=2:16 at=4:34+0 "a word in the rows of the `.data` block `d` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
   ends
   elem R 6:47:"R9" nodes=(6:50:"a" 6:52:"b") words=<#4022000000000000> key=- params=[]
-  command cmd=7:57:"enddata" raw=7:64:"" tokens=<>
   elem R 8:65:"R10" nodes=(8:69:"a" 8:71:"b") words=<#4024000000000000> key=- params=[]
-  diag unknown_command warning pos=7:64 at=7:57+7 "Unknown command `enddata`, kept as-is"
 === 740.sp
 file "740.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+25
@@ -4413,9 +4387,7 @@ file "841.sp"
   diag syntax_error error pos=2:4 at=2:11+0 "Syntax error"
 === 842.sp
 file "842.sp"
-  command cmd=2:5:"enddata" raw=2:12:"" tokens=<>
   diag syntax_error error pos=1:0 at=- "Syntax error"
-  diag unknown_command warning pos=2:12 at=2:5+7 "Unknown command `enddata`, kept as-is"
   diag syntax_error error pos=3:13 at=3:20+0 "Syntax error"
 === 843.sp
 file "843.sp"
@@ -5172,7 +5144,7 @@ file "1050.sp"
 file "1051.sp"
   elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   elem R 6:39:"R9" nodes=(6:42:"a" 6:44:"b") words=<#4022000000000000> key=- params=[]
-  diag trailing_text error pos=2:9 at=4:27+0 "text after the end of the statement"
+  diag syntax_error error pos=2:9 at=4:27+0 "a word in the rows of the `.data` block `d` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 1052.sp
 file "1052.sp"
   elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]

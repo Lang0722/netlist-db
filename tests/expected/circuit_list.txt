@@ -4320,6 +4320,16 @@ error: `.dc data=d1`: undefined parameter `p`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/data_brace_row/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_column_same/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -4343,6 +4353,17 @@ warning: `.dc data=d1`: `zz` is no parameter of the top level, and a column is n
 errors	0
 warnings	1
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_comma/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k, parameter q	2	1e0,2e0 3e0,4e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/data_dataform/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -4365,15 +4386,34 @@ loop	data	parameter k	2	1e0 2e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_element_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_end_same_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/data_expression/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
-analysis	dc
-loop	data	parameter k, parameter n	0	
-errors	0
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_if_both/deck.sp
@@ -4453,6 +4493,69 @@ loop	data	parameter k	2	1e0 2e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/data_names_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k, parameter q	2	1e0,2e0 3e0,4e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_names_none/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -4485,15 +4588,45 @@ loop	data	parameter k	2	1e0 2e0
 errors	0
 warnings	0
 <exit code 0>
-=== scripts/hspice_kit/analyses/data_row_param/deck.sp
+=== scripts/hspice_kit/analyses/data_paren/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_plus_enddata/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_point_number/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
-loop	data	parameter k	1	1e0
+loop	data	parameter k	2	5e-1 2.5e0
 errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_row_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_row_undefined/deck.sp
@@ -4502,9 +4635,8 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
-analysis	dc
-loop	data	parameter k	1	1e0
-errors	0
+error: `.dc data=d1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_same_file_twice/data.inc
@@ -4544,6 +4676,28 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter q	1	1e0,2e0
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/data_space_enddata/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_star_in_row/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k, parameter q	1	1e0,3e0
 errors	0
 warnings	0
 <exit code 1>
@@ -4660,6 +4814,17 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.r9	a 0	-	1e3	m=1e0	
 R	x2.r9	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/data_unknown_last/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
@@ -5850,6 +6015,27 @@ error: `.dc v1 0 1 0`: the step is 0
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/enddata_alone/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/enddata_text/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/ic_body/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r3	b 0	-	1e3	m=1e0	
@@ -7589,11 +7775,9 @@ R	r1	a 0	-	1e3	m=1e0
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
-analysis	dc
-loop	data	parameter q	0	
-loop	step	parameter k	2	1e0 2e0
 analysis	op
-errors	0
+error: `.dc data=d1 sweep k 1 2 1`: no `.data` block has the name `d1`
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/analyses/point_inner_param_start/deck.sp

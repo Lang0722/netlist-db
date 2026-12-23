@@ -1,5 +1,6 @@
 #include "parse/records.h"
 
+#include <algorithm>
 #include <string_view>
 
 #include "scan/items.h"
@@ -41,90 +42,57 @@ ModelType model_type_of(string_view word) {
 
 // ------------------------------------------------------------------- data
 
-// A separator of a `.data` block
-using DataSep = bool (*)(Cursor&);
+// Whether `line` starts with a command: a number can start with a `.` too
+bool starts_command(string_view line) {
+    return line.size() > 1 && line[0] == '.' && is_ascii_letter(line[1]);
+}
 
-// Between the items of a `.data` block that ends with `.enddata`: white
-// space, comments and line breaks. Its rows do not need a `+` at their
-// start (HSPICE reads them up to `.enddata`).
-bool read_enddata_sep(Cursor& c) {
-    string_view s = c.rest();
+// Between the items of a `.data` block: white space, commas, comments and line breaks, with or
+// without a `+`. False at the end of the block, which is the next command.
+bool read_data_sep(Cursor& c) {
+    const string_view s = c.rest();
     std::size_t at = 0;
     bool line_start = false;
-    while (at < s.size()) {
-        char ch = s[at];
-        if (is_space(ch)) {
-            ++at;
-        } else if (ch == '\n') {
-            ++at;
+    for (; at < s.size(); ++at) {
+        const char ch = s[at];
+        if (ch == '\n') {
             line_start = true;
         } else if (ch == '+' && line_start) {
-            ++at;
             line_start = false;
         } else if (ch == '*' || ch == '$') {
-            at += line_len(s.substr(at));
-        } else {
+            at += line_len(s.substr(at)) - 1;
+        } else if (!is_space(ch) && ch != ',') {
             break;
         }
     }
-    if (at == 0) return false;
+    if (at == 0 || at == s.size() || (line_start && starts_command(s.substr(at)))) return false;
     c.skip_lines(at);
     return true;
 }
 
-} // namespace
-
-std::size_t enddata_line(string_view text) {
-    std::size_t start = 0;
-    while (start < text.size()) {
-        string_view rest = text.substr(start);
-        string_view line = rest.substr(0, line_len(rest));
-        std::size_t line_start = start;
-        start += line.size() + 1;
-        std::size_t at = line.find_first_not_of(" \t+");
-        if (at == kNotFound || line[at] != '.') continue;
-        const string_view word = line.substr(at + 1);
-        const std::string command = command_of(word.substr(0, key_run_len(word)));
-        if (command == "enddata") return line_start;
-        if (is_one_of(command, {"data", "subckt", "macro", "ends", "eom", "end"})) return kNotFound;
-    }
-    return kNotFound;
-}
-
-namespace {
-
-// `.enddata`, or one of its short forms
-bool read_enddata(Cursor& c) {
-    Cursor at = c;
-    std::string command;
-    if (!read_command(at, command) || command != "enddata") return false;
-    c = at;
-    return true;
-}
-
 // A separator and a name
-bool read_sep_name(Cursor& c, DataSep sep, Span& name) {
+bool read_sep_name(Cursor& c, Span& name) {
     Cursor at = c;
-    if (!sep(at) || !read_name(at, name)) return false;
+    if (!read_data_sep(at) || !read_name(at, name)) return false;
     c = at;
     return true;
 }
 
 // `FILE='path'` or `OUT='path'` (`key`), after a separator
-bool read_data_path(Cursor& c, DataSep sep, string_view key, Span& path) {
+bool read_data_path(Cursor& c, string_view key, Span& path) {
     Cursor at = c;
     Span name;
-    if (!read_sep_name(at, sep, name) || !equals_ignore_case(text_at(c, name), key)) return false;
+    if (!read_sep_name(at, name) || !equals_ignore_case(text_at(c, name), key)) return false;
     if (!read_equal(at, [&](Cursor& value) { return read_path(value, path); })) return false;
     c = at;
     return true;
 }
 
 // `pname=column`, after a separator: not `FILE=` or `OUT=`
-bool read_data_column(Cursor& c, DataSep sep, std::pair<Span, std::size_t>& column) {
+bool read_data_column(Cursor& c, std::pair<Span, std::size_t>& column) {
     Cursor at = c;
     Span name;
-    if (!read_sep_name(at, sep, name)) return false;
+    if (!read_sep_name(at, name)) return false;
     string_view text = text_at(c, name);
     if (equals_ignore_case(text, "file") || equals_ignore_case(text, "out")) return false;
     std::size_t number = 0;
@@ -135,57 +103,41 @@ bool read_data_column(Cursor& c, DataSep sep, std::pair<Span, std::size_t>& colu
 }
 
 // The `FILE=` items of a `.data MER` or `.data LAM` block, each with its
-// column numbers, and its `OUT=` item, up to `.enddata`
-bool read_data_files(Cursor& c, DataSep sep, Data& data) {
+// column numbers, and its `OUT=` item
+bool read_data_files(Cursor& c, Data& data) {
     Cursor at = c;
     for (;;) {
         Cursor item = at;
         DataFile file;
-        if (!read_data_path(item, sep, "file", file.file)) break;
+        if (!read_data_path(item, "file", file.file)) break;
         std::pair<Span, std::size_t> column;
-        while (read_data_column(item, sep, column)) file.columns.push_back(column);
+        while (read_data_column(item, column)) file.columns.push_back(column);
         if (file.columns.empty()) break;
         data.files.push_back(std::move(file));
         at = item;
     }
     if (data.files.empty()) return false;
     Span out;
-    if (read_data_path(at, sep, "out", out)) data.out = out;
-    if (!sep(at) || !read_enddata(at)) return false;
+    if (read_data_path(at, "out", out)) data.out = out;
     c = at;
     return true;
 }
 
 // The rows of a `.data` block written in the netlist, at `c` after its
 // first parameter name: the other parameter names, up to the first number
-// (or `DATAFORM`, after which the values are expressions), then the
-// values, up to `.enddata`. Never fails.
-void read_inline_data(Cursor& c, DataSep sep, Data& data) {
-    Cursor end = c;
+// (or `DATAFORM`, after which the values are expressions), then the values
+void read_inline_data(Cursor& c, Data& data) {
     bool dataform = false;
-    for (;;) {
-        Cursor at = end;
-        if (!sep(at)) break;
-        double number = 0;
+    for (Cursor at = c; !dataform && read_data_sep(at); c = at) {
         Cursor number_end = at;
-        if (at.starts_with('.') || read_number(number_end, number)) break;
+        double number = 0;
         Span name;
-        if (!read_name(at, name)) break;
-        end = at;
-        if (equals_ignore_case(text_at(c, name), "dataform")) {
-            dataform = true;
-            break;
-        }
-        data.params.push_back(name);
+        if (read_number(number_end, number) || !read_name(at, name)) break;
+        dataform = equals_ignore_case(text_at(c, name), "dataform");
+        if (!dataform) data.params.push_back(name);
     }
     data.kind = dataform ? Data::Kind::Expressions : Data::Kind::Numbers;
-    for (;;) {
-        Cursor at = end;
-        if (!sep(at)) break;
-        if (read_enddata(at)) {
-            end = at;
-            break;
-        }
+    for (Cursor at = c; read_data_sep(at); c = at) {
         if (dataform) {
             Value value;
             if (!read_value(at, value)) break;
@@ -195,9 +147,7 @@ void read_inline_data(Cursor& c, DataSep sep, Data& data) {
             if (!read_number(at, number)) break;
             data.numbers.push_back(number);
         }
-        end = at;
     }
-    c = end;
 }
 
 // ----------------------------------------------------------- .ic, .nodeset
@@ -260,27 +210,31 @@ bool read_model(Cursor& c, Model& model, Failure& failure) {
     return true;
 }
 
+std::size_t data_end(string_view text) {
+    return std::min(first_later_line(text, starts_command), text.size());
+}
+
 bool read_data(Cursor& c, Data& data, Failure& failure) {
-    DataSep sep = enddata_line(c.rest()) != kNotFound ? read_enddata_sep : read_item_sep;
     Cursor at = c;
     Data d;
     // (the name is on the `.data` line)
     if (!read_item_sep(at) || !read_key(at, d.name)) return failure.syntax(c);
     const Cursor after_name = at;
     Span first;
-    if (!read_sep_name(at, sep, first)) return failure.syntax(after_name);
-    string_view first_text = text_at(c, first);
-    // a command, not a parameter
-    if (starts_with(first_text, '.')) return failure.syntax(after_name);
-
-    bool merge = equals_ignore_case(first_text, "mer");
-    if (merge || equals_ignore_case(first_text, "lam")) {
+    if (!read_sep_name(at, first)) return failure.syntax(after_name);
+    const string_view kind = text_at(c, first);
+    const bool merge = equals_ignore_case(kind, "mer");
+    if (merge || equals_ignore_case(kind, "lam")) {
         d.kind = merge ? Data::Kind::Merge : Data::Kind::Laminate;
         const Cursor after_kind = at;
-        if (!read_data_files(at, sep, d)) return failure.syntax(after_kind);
+        if (!read_data_files(at, d)) return failure.syntax(after_kind);
     } else {
         d.params.push_back(first);
-        read_inline_data(at, sep, d);
+        read_inline_data(at, d);
+    }
+    if (Cursor word = at; read_data_sep(word)) {
+        if (d.kind != Data::Kind::Numbers) return failure.syntax(word);
+        return failure.at_place(messages::data_value(text_at(c, d.name)), word);
     }
     data = std::move(d);
     c = at;

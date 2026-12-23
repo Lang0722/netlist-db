@@ -35,8 +35,8 @@ class Reader {
 
   private:
     void statement(Cursor& c);
-    // The rows of a `.data` block up to its `.enddata` line, at `rows`
-    void data_rows(Cursor& c, std::size_t rows);
+    // The `.enddata` line at `c`, after the rows of its block
+    void data_close(Cursor& c);
     // The written line of the last byte before `end`, a line start
     std::uint32_t line_before(std::size_t end) const;
     // The start of line `line` (from 0), or the end of the text
@@ -78,8 +78,8 @@ void Reader::statement(Cursor& c) {
     read_command(after, s.command);
     const std::string& command = s.command;
 
-    std::size_t rows = kNotFound;     // a `.data` block: where its `.enddata` line starts
-    bool encrypted = false;           // `.prot freelib`: `after` is before its `.unprot` line
+    Cursor rows_end = after; // a `.data` block: at the line of the next command
+    bool encrypted = false;  // `.prot freelib`: `after` is before its `.unprot` line
     if (command == "subckt" || command == "macro") {
         s.opens = Block::Subckt;
     } else if (command == "ends" || command == "eom") {
@@ -96,8 +96,11 @@ void Reader::statement(Cursor& c) {
     } else if (command == "endif") {
         s.closes = Block::If;
     } else if (command == "data") {
-        rows = enddata_line(after.rest());
-        if (rows != kNotFound) s.opens = Block::Data;
+        rows_end.skip_lines(data_end(after.rest()));
+        Cursor next = rows_end;
+        skip_spaces(next);
+        std::string next_command;
+        if (read_command(next, next_command) && next_command == "enddata") s.opens = Block::Data;
     } else if (command == "protect") {
         s.opens = Block::Prot;
         Diagnostic ignored;
@@ -113,7 +116,8 @@ void Reader::statement(Cursor& c) {
         if (encrypted) {
             c = at_line(after.line);
         } else {
-            data_rows(c, after.offset + rows);
+            c = rows_end;
+            data_close(c);
         }
         return;
     }
@@ -122,6 +126,8 @@ void Reader::statement(Cursor& c) {
         // A `.variation` block is one statement of the parser, up to its
         // `.end_variation` line or the end of the text
         find_block_end(after, command, end);
+    } else if (command == "data") {
+        end = rows_end;
     } else {
         skip_statement(end);
     }
@@ -131,10 +137,8 @@ void Reader::statement(Cursor& c) {
     out_.statements.push_back(std::move(s));
 }
 
-void Reader::data_rows(Cursor& c, std::size_t rows) {
+void Reader::data_close(Cursor& c) {
     Statement close;
-    c = at_line(c.line - 1);
-    c.skip_lines(rows - c.offset);
     close.lead = close.first = c.line - 1;
     close.command = "enddata";
     close.closes = Block::Data;

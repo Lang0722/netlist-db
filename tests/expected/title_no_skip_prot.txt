@@ -4733,6 +4733,15 @@ file "scripts/hspice_kit/analyses/data_body_param/deck.sp"
   elem X 13:192:"x1" nodes=(13:195:"a") subckt=13:197:"s" params=[]
   analysis 14:200:"dc" raw=14:203:"data=d1" values=<> sweeps=<data 14:208:"d1" values=<>>
   command cmd=15:212:"print" raw=15:218:"dc i(r1)" tokens=<val('15:218:"dc"') I(15:223:"r1")>
+=== scripts/hspice_kit/analyses/data_brace_row/deck.sp
+file "scripts/hspice_kit/analyses/data_brace_row/deck.sp"
+  after-end line=11 start=126 lines=0
+  param 2:43:"k"=#3ff0000000000000
+  elem V 3:47:"v1" nodes=(3:50:"a" 3:52:"0") dc=3:54:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:56:"r1" nodes=(4:59:"a" 4:61:"0") words=<'4:64:"k*1k"'> key=- params=[]
+  analysis 9:99:"dc" raw=9:102:"data=d1" values=<> sweeps=<data 9:107:"d1" values=<>>
+  command cmd=10:111:"print" raw=10:117:"dc i(r1)" tokens=<val('10:117:"dc"') I(10:122:"r1")>
+  diag syntax_error error pos=5:70 at=7:83+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/data_column_same/deck.sp
 file "scripts/hspice_kit/analyses/data_column_same/deck.sp"
   after-end line=11 start=127 lines=0
@@ -4751,6 +4760,16 @@ file "scripts/hspice_kit/analyses/data_column_unknown/deck.sp"
   data 5:94:"d1" num params=(5:97:"k" 5:99:"zz") values=<#3ff0000000000000 #4014000000000000 #4000000000000000 #4018000000000000>
   analysis 9:120:"dc" raw=9:123:"data=d1" values=<> sweeps=<data 9:128:"d1" values=<>>
   command cmd=10:132:"print" raw=10:138:"dc i(r1)" tokens=<val('10:138:"dc"') I(10:143:"r1")>
+=== scripts/hspice_kit/analyses/data_comma/deck.sp
+file "scripts/hspice_kit/analyses/data_comma/deck.sp"
+  after-end line=11 start=139 lines=0
+  param 2:47:"k"=#3ff0000000000000
+  param 2:51:"q"=#3ff0000000000000
+  elem V 3:55:"v1" nodes=(3:58:"a" 3:60:"0") dc=3:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:64:"r1" nodes=(4:67:"a" 4:69:"0") words=<'4:72:"k*q*1k"'> key=- params=[]
+  data 5:86:"d1" num params=(5:89:"k" 5:91:"q") values=<#3ff0000000000000 #4000000000000000 #4008000000000000 #4010000000000000>
+  analysis 9:112:"dc" raw=9:115:"data=d1" values=<> sweeps=<data 9:120:"d1" values=<>>
+  command cmd=10:124:"print" raw=10:130:"dc i(r1)" tokens=<val('10:130:"dc"') I(10:135:"r1")>
 === scripts/hspice_kit/analyses/data_dataform/deck.sp
 file "scripts/hspice_kit/analyses/data_dataform/deck.sp"
   after-end line=12 start=165 lines=0
@@ -4771,6 +4790,24 @@ file "scripts/hspice_kit/analyses/data_dataform_param/deck.sp"
   data 6:110:"d1" expr params=(6:113:"k") values=<#3ff0000000000000 '8:126:"p"'>
   analysis 10:138:"dc" raw=10:141:"data=d1" values=<> sweeps=<data 10:146:"d1" values=<>>
   command cmd=11:150:"print" raw=11:156:"dc i(r1)" tokens=<val('11:156:"dc"') I(11:161:"r1")>
+=== scripts/hspice_kit/analyses/data_element_line/deck.sp
+file "scripts/hspice_kit/analyses/data_element_line/deck.sp"
+  after-end line=12 start=150 lines=0
+  param 2:61:"k"=#3ff0000000000000
+  elem V 3:65:"v1" nodes=(3:68:"a" 3:70:"0") dc=3:72:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:74:"r1" nodes=(4:77:"a" 4:79:"0") words=<'4:82:"k*1k"'> key=- params=[]
+  analysis 10:123:"dc" raw=10:126:"data=d1" values=<> sweeps=<data 10:131:"d1" values=<>>
+  command cmd=11:135:"print" raw=11:141:"dc i(r1)" tokens=<val('11:141:"dc"') I(11:146:"r1")>
+  diag syntax_error error pos=5:88 at=7:101+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
+=== scripts/hspice_kit/analyses/data_end_same_line/deck.sp
+file "scripts/hspice_kit/analyses/data_end_same_line/deck.sp"
+  after-end line=10 start=150 lines=0
+  param 2:71:"k"=#3ff0000000000000
+  elem V 3:75:"v1" nodes=(3:78:"a" 3:80:"0") dc=3:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:84:"r1" nodes=(4:87:"a" 4:89:"0") words=<'4:92:"k*1k"'> key=- params=[]
+  analysis 8:123:"dc" raw=8:126:"data=d1" values=<> sweeps=<data 8:131:"d1" values=<>>
+  command cmd=9:135:"print" raw=9:141:"dc i(r1)" tokens=<val('9:141:"dc"') I(9:146:"r1")>
+  diag syntax_error error pos=5:98 at=7:113+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/data_expression/deck.sp
 file "scripts/hspice_kit/analyses/data_expression/deck.sp"
   after-end line=12 start=171 lines=0
@@ -4778,13 +4815,9 @@ file "scripts/hspice_kit/analyses/data_expression/deck.sp"
   param 3:88:"k"=#3ff0000000000000
   elem V 4:92:"v1" nodes=(4:95:"a" 4:97:"0") dc=4:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:101:"r1" nodes=(5:104:"a" 5:106:"0") words=<'5:109:"k*1k"'> key=- params=[]
-  data 6:121:"d1" num params=(6:124:"k" 7:126:"n") values=<>
-  command cmd=9:135:"enddata" raw=9:142:"" tokens=<>
   analysis 10:144:"dc" raw=10:147:"data=d1" values=<> sweeps=<data 10:152:"d1" values=<>>
   command cmd=11:156:"print" raw=11:162:"dc i(r1)" tokens=<val('11:162:"dc"') I(11:167:"r1")>
-  diag data_rows error pos=6:115 at=6:121+2 "the `.data` block `d1` has no rows: HSPICE rejects the deck"
-  diag syntax_error error pos=8:128 at=8:128+0 "Syntax error"
-  diag unknown_command warning pos=9:142 at=9:135+7 "Unknown command `enddata`, kept as-is"
+  diag syntax_error error pos=6:115 at=8:128+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/data_if_both/deck.sp
 file "scripts/hspice_kit/analyses/data_if_both/deck.sp"
   after-end line=18 start=193 lines=0
@@ -4869,6 +4902,62 @@ file "scripts/hspice_kit/analyses/data_in_unused_body/deck.sp"
   ends
   analysis 12:169:"dc" raw=12:172:"data=d1" values=<> sweeps=<data 12:177:"d1" values=<>>
   command cmd=13:181:"print" raw=13:187:"dc i(r1)" tokens=<val('13:187:"dc"') I(13:192:"r1")>
+=== scripts/hspice_kit/analyses/data_names_lines/deck.sp
+file "scripts/hspice_kit/analyses/data_names_lines/deck.sp"
+  after-end line=13 start=150 lines=0
+  param 2:59:"k"=#3ff0000000000000
+  param 2:63:"q"=#3ff0000000000000
+  elem V 3:67:"v1" nodes=(3:70:"a" 3:72:"0") dc=3:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:76:"r1" nodes=(4:79:"a" 4:81:"0") words=<'4:84:"k*q*1k"'> key=- params=[]
+  data 5:98:"d1" num params=(6:101:"k" 7:103:"q") values=<#3ff0000000000000 #4000000000000000 #4008000000000000 #4010000000000000>
+  analysis 11:123:"dc" raw=11:126:"data=d1" values=<> sweeps=<data 11:131:"d1" values=<>>
+  command cmd=12:135:"print" raw=12:141:"dc i(r1)" tokens=<val('12:141:"dc"') I(12:146:"r1")>
+=== scripts/hspice_kit/analyses/data_names_none/deck.sp
+file "scripts/hspice_kit/analyses/data_names_none/deck.sp"
+  after-end line=8 start=112 lines=0
+  param 2:63:"k"=#3ff0000000000000
+  elem V 3:67:"v1" nodes=(3:70:"a" 3:72:"0") dc=3:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:76:"r1" nodes=(4:79:"a" 4:81:"0") words=<'4:84:"k*1k"'> key=- params=[]
+  analysis 7:109:"op" raw=7:111:"" values=<> sweeps=<>
+  diag syntax_error error pos=5:90 at=5:98+0 "Syntax error"
+=== scripts/hspice_kit/analyses/data_no_enddata/deck.sp
+file "scripts/hspice_kit/analyses/data_no_enddata/deck.sp"
+  after-end line=10 start=150 lines=0
+  param 2:80:"k"=#3ff0000000000000
+  elem V 3:84:"v1" nodes=(3:87:"a" 3:89:"0") dc=3:91:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:93:"r1" nodes=(4:96:"a" 4:98:"0") words=<'4:101:"k*1k"'> key=- params=[]
+  data 5:113:"d1" num params=(5:116:"k") values=<#3ff0000000000000 #4000000000000000>
+  analysis 8:123:"dc" raw=8:126:"data=d1" values=<> sweeps=<data 8:131:"d1" values=<>>
+  command cmd=9:135:"print" raw=9:141:"dc i(r1)" tokens=<val('9:141:"dc"') I(9:146:"r1")>
+=== scripts/hspice_kit/analyses/data_no_enddata_body/deck.sp
+file "scripts/hspice_kit/analyses/data_no_enddata_body/deck.sp"
+  after-end line=13 start=163 lines=0
+  param 2:68:"k"=#3ff0000000000000
+  subckt 3:80:"s" ports=(3:82:"p") params=[] text=3:72+47
+    elem R 4:84:"r1" nodes=(4:87:"p" 4:89:"0") words=<'4:92:"k*1k"'> key=- params=[]
+    data 5:104:"d1" num params=(5:107:"k") values=<#3ff0000000000000 #4000000000000000>
+  ends
+  elem V 9:119:"v1" nodes=(9:122:"a" 9:124:"0") dc=9:126:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 10:128:"x1" nodes=(10:131:"a") subckt=10:133:"s" params=[]
+  analysis 11:136:"dc" raw=11:139:"data=d1" values=<> sweeps=<data 11:144:"d1" values=<>>
+  command cmd=12:148:"print" raw=12:154:"dc i(v1)" tokens=<val('12:154:"dc"') I(12:159:"v1")>
+=== scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp
+file "scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp"
+  after-end line=10 start=155 lines=0
+  param 2:85:"k"=#3ff0000000000000
+  elem V 3:89:"v1" nodes=(3:92:"a" 3:94:"0") dc=3:96:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 8:128:"dc" raw=8:131:"data=d1" values=<> sweeps=<data 8:136:"d1" values=<>>
+  command cmd=9:140:"print" raw=9:146:"dc i(r1)" tokens=<val('9:146:"dc"') I(9:151:"r1")>
+  diag syntax_error error pos=4:98 at=7:113+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
+=== scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp
+file "scripts/hspice_kit/analyses/data_no_enddata_end/deck.sp"
+  after-end line=10 start=144 lines=0
+  param 2:74:"k"=#3ff0000000000000
+  elem V 3:78:"v1" nodes=(3:81:"a" 3:83:"0") dc=3:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:87:"r1" nodes=(4:90:"a" 4:92:"0") words=<'4:95:"k*1k"'> key=- params=[]
+  analysis 5:102:"dc" raw=5:105:"data=d1" values=<> sweeps=<data 5:110:"d1" values=<>>
+  command cmd=6:114:"print" raw=6:120:"dc i(r1)" tokens=<val('6:120:"dc"') I(6:125:"r1")>
+  data 7:135:"d1" num params=(7:138:"k") values=<#3ff0000000000000 #4000000000000000>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 file "scripts/hspice_kit/analyses/data_no_rows/deck.sp"
   after-end line=9 start=127 lines=0
@@ -4897,6 +4986,34 @@ file "scripts/hspice_kit/analyses/data_other_case/deck.sp"
   data 5:88:"d1" num params=(5:91:"k") values=<#3ff0000000000000 #4000000000000000>
   analysis 9:107:"dc" raw=9:110:"data=D1" values=<> sweeps=<data 9:115:"D1" values=<>>
   command cmd=10:119:"print" raw=10:125:"dc i(r1)" tokens=<val('10:125:"dc"') I(10:130:"r1")>
+=== scripts/hspice_kit/analyses/data_paren/deck.sp
+file "scripts/hspice_kit/analyses/data_paren/deck.sp"
+  after-end line=11 start=146 lines=0
+  param 2:51:"k"=#3ff0000000000000
+  param 2:55:"q"=#3ff0000000000000
+  elem V 3:59:"v1" nodes=(3:62:"a" 3:64:"0") dc=3:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:68:"r1" nodes=(4:71:"a" 4:73:"0") words=<'4:76:"k*q*1k"'> key=- params=[]
+  analysis 9:119:"dc" raw=9:122:"data=d1" values=<> sweeps=<data 9:127:"d1" values=<>>
+  command cmd=10:131:"print" raw=10:137:"dc i(r1)" tokens=<val('10:137:"dc"') I(10:142:"r1")>
+  diag syntax_error error pos=5:84 at=6:97+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
+=== scripts/hspice_kit/analyses/data_plus_enddata/deck.sp
+file "scripts/hspice_kit/analyses/data_plus_enddata/deck.sp"
+  after-end line=11 start=141 lines=0
+  param 2:56:"k"=#3ff0000000000000
+  elem V 3:60:"v1" nodes=(3:63:"a" 3:65:"0") dc=3:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:69:"r1" nodes=(4:72:"a" 4:74:"0") words=<'4:77:"k*1k"'> key=- params=[]
+  analysis 9:114:"dc" raw=9:117:"data=d1" values=<> sweeps=<data 9:122:"d1" values=<>>
+  command cmd=10:126:"print" raw=10:132:"dc i(r1)" tokens=<val('10:132:"dc"') I(10:137:"r1")>
+  diag syntax_error error pos=5:83 at=8:104+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
+=== scripts/hspice_kit/analyses/data_point_number/deck.sp
+file "scripts/hspice_kit/analyses/data_point_number/deck.sp"
+  after-end line=11 start=151 lines=0
+  param 2:67:"k"=#3ff0000000000000
+  elem V 3:71:"v1" nodes=(3:74:"a" 3:76:"0") dc=3:78:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:80:"r1" nodes=(4:83:"a" 4:85:"0") words=<'4:88:"k*1k"'> key=- params=[]
+  data 5:100:"d1" num params=(5:103:"k") values=<#3fe0000000000000 #4004000000000000>
+  analysis 9:124:"dc" raw=9:127:"data=d1" values=<> sweeps=<data 9:132:"d1" values=<>>
+  command cmd=10:136:"print" raw=10:142:"dc i(r1)" tokens=<val('10:142:"dc"') I(10:147:"r1")>
 === scripts/hspice_kit/analyses/data_row_param/deck.sp
 file "scripts/hspice_kit/analyses/data_row_param/deck.sp"
   after-end line=12 start=146 lines=0
@@ -4904,24 +5021,18 @@ file "scripts/hspice_kit/analyses/data_row_param/deck.sp"
   elem V 3:60:"v1" nodes=(3:63:"a" 3:65:"0") dc=3:67:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:69:"r1" nodes=(4:72:"a" 4:74:"0") words=<'4:77:"k*1k"'> key=- params=[]
   param 5:90:"p"=#4000000000000000
-  data 6:100:"d1" num params=(6:103:"k") values=<#3ff0000000000000>
-  command cmd=9:110:"enddata" raw=9:117:"" tokens=<>
   analysis 10:119:"dc" raw=10:122:"data=d1" values=<> sweeps=<data 10:127:"d1" values=<>>
   command cmd=11:131:"print" raw=11:137:"dc i(r1)" tokens=<val('11:137:"dc"') I(11:142:"r1")>
-  diag syntax_error error pos=8:107 at=8:108+0 "Syntax error"
-  diag unknown_command warning pos=9:117 at=9:110+7 "Unknown command `enddata`, kept as-is"
+  diag syntax_error error pos=6:94 at=8:107+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/data_row_undefined/deck.sp
 file "scripts/hspice_kit/analyses/data_row_undefined/deck.sp"
   after-end line=11 start=165 lines=0
   param 2:81:"k"=#3ff0000000000000
   elem V 3:85:"v1" nodes=(3:88:"a" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:94:"r1" nodes=(4:97:"a" 4:99:"0") words=<'4:102:"k*1k"'> key=- params=[]
-  data 5:114:"d1" num params=(5:117:"k") values=<#3ff0000000000000>
-  command cmd=8:129:"enddata" raw=8:136:"" tokens=<>
   analysis 9:138:"dc" raw=9:141:"data=d1" values=<> sweeps=<data 9:146:"d1" values=<>>
   command cmd=10:150:"print" raw=10:156:"dc i(r1)" tokens=<val('10:156:"dc"') I(10:161:"r1")>
-  diag syntax_error error pos=7:121 at=7:127+0 "Syntax error"
-  diag unknown_command warning pos=8:136 at=8:129+7 "Unknown command `enddata`, kept as-is"
+  diag syntax_error error pos=5:108 at=7:121+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/data_same_file_twice/data.inc
 file "scripts/hspice_kit/analyses/data_same_file_twice/data.inc"
   data 2:16:"d1" num params=(2:19:"k") values=<#3ff0000000000000 #4000000000000000>
@@ -4958,6 +5069,26 @@ file "scripts/hspice_kit/analyses/data_short_row/deck.sp"
   analysis 11:135:"dc" raw=11:138:"data=d1" values=<> sweeps=<data 11:143:"d1" values=<>>
   command cmd=12:147:"print" raw=12:153:"dc i(r1) i(r2)" tokens=<val('12:153:"dc"') I(12:158:"r1") I(12:164:"r2")>
   diag data_rows error pos=7:106 at=7:112+2 "the `.data` block `d1` has 3 values for 2 parameters: HSPICE rejects the deck"
+=== scripts/hspice_kit/analyses/data_space_enddata/deck.sp
+file "scripts/hspice_kit/analyses/data_space_enddata/deck.sp"
+  after-end line=13 start=191 lines=0
+  param 2:95:"k"=#3ff0000000000000
+  elem V 3:99:"v1" nodes=(3:102:"a" 3:104:"0") dc=3:106:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:108:"r1" nodes=(4:111:"a" 4:113:"0") words=<'4:116:"k*1k"'> key=- params=[]
+  data 5:128:"d1" num params=(5:131:"k") values=<#3ff0000000000000 #4000000000000000>
+  analysis 11:164:"dc" raw=11:167:"data=d1" values=<> sweeps=<data 11:172:"d1" values=<>>
+  command cmd=12:176:"print" raw=12:182:"dc i(r1)" tokens=<val('12:182:"dc"') I(12:187:"r1")>
+=== scripts/hspice_kit/analyses/data_star_in_row/deck.sp
+file "scripts/hspice_kit/analyses/data_star_in_row/deck.sp"
+  after-end line=11 start=149 lines=0
+  param 2:56:"k"=#3ff0000000000000
+  param 2:60:"q"=#3ff0000000000000
+  elem V 3:64:"v1" nodes=(3:67:"a" 3:69:"0") dc=3:71:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:73:"r1" nodes=(4:76:"a" 4:78:"0") words=<'4:81:"k*q*1k"'> key=- params=[]
+  data 5:95:"d1" num params=(5:98:"k" 5:100:"q") values=<#3ff0000000000000 #4008000000000000 #4010000000000000>
+  analysis 9:122:"dc" raw=9:125:"data=d1" values=<> sweeps=<data 9:130:"d1" values=<>>
+  command cmd=10:134:"print" raw=10:140:"dc i(r1)" tokens=<val('10:140:"dc"') I(10:145:"r1")>
+  diag data_rows error pos=5:89 at=5:95+2 "the `.data` block `d1` has 3 values for 2 parameters: HSPICE rejects the deck"
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 file "scripts/hspice_kit/analyses/data_temp/deck.sp"
   after-end line=12 start=156 lines=0
@@ -5084,6 +5215,17 @@ file "scripts/hspice_kit/analyses/data_two_calls/deck.sp"
   elem X 13:157:"x2" nodes=(13:160:"a") subckt=13:162:"s" params=[]
   analysis 14:165:"dc" raw=14:168:"data=d1" values=<> sweeps=<data 14:173:"d1" values=<>>
   command cmd=15:177:"print" raw=15:183:"dc i(r1)" tokens=<val('15:183:"dc"') I(15:188:"r1")>
+=== scripts/hspice_kit/analyses/data_unknown_last/deck.sp
+file "scripts/hspice_kit/analyses/data_unknown_last/deck.sp"
+  after-end line=12 start=172 lines=0
+  param 2:84:"k"=#3ff0000000000000
+  elem V 3:88:"v1" nodes=(3:91:"a" 3:93:"0") dc=3:95:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:97:"r1" nodes=(4:100:"a" 4:102:"0") words=<'4:105:"k*1k"'> key=- params=[]
+  data 5:117:"d1" num params=(5:120:"k") values=<#3ff0000000000000 #4000000000000000>
+  command cmd=8:127:"daa" raw=8:131:"foo" tokens=<val('8:131:"foo"')>
+  analysis 10:145:"dc" raw=10:148:"data=d1" values=<> sweeps=<data 10:153:"d1" values=<>>
+  command cmd=11:157:"print" raw=11:163:"dc i(r1)" tokens=<val('11:163:"dc"') I(11:168:"r1")>
+  diag unknown_command warning pos=8:130 at=8:127+3 "Unknown command `daa`, kept as-is"
 === scripts/hspice_kit/analyses/dc_ac_tran_order/deck.sp
 file "scripts/hspice_kit/analyses/dc_ac_tran_order/deck.sp"
   after-end line=12 start=204 lines=0
@@ -5956,6 +6098,22 @@ file "scripts/hspice_kit/analyses/dc_zero_step/deck.sp"
   elem R 3:37:"r1" nodes=(3:40:"a" 3:42:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:48:"dc" raw=4:51:"v1 0 1 0" values=<> sweeps=<step 4:51:"v1" values=<#0000000000000000 #3ff0000000000000 #0000000000000000>>
   command cmd=5:61:"print" raw=5:67:"dc v(a)" tokens=<val('5:67:"dc"') V(5:72:"a")>
+=== scripts/hspice_kit/analyses/enddata_alone/deck.sp
+file "scripts/hspice_kit/analyses/enddata_alone/deck.sp"
+  after-end line=7 start=92 lines=0
+  param 2:52:"k"=#3ff0000000000000
+  elem V 3:56:"v1" nodes=(3:59:"a" 3:61:"0") dc=3:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:65:"r1" nodes=(4:68:"a" 4:70:"0") words=<'4:73:"k*1k"'> key=- params=[]
+  analysis 6:89:"op" raw=6:91:"" values=<> sweeps=<>
+=== scripts/hspice_kit/analyses/enddata_text/deck.sp
+file "scripts/hspice_kit/analyses/enddata_text/deck.sp"
+  after-end line=11 start=129 lines=0
+  param 2:45:"k"=#3ff0000000000000
+  elem V 3:49:"v1" nodes=(3:52:"a" 3:54:"0") dc=3:56:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:58:"r1" nodes=(4:61:"a" 4:63:"0") words=<'4:66:"k*1k"'> key=- params=[]
+  data 5:78:"d1" num params=(5:81:"k") values=<#3ff0000000000000 #4000000000000000>
+  analysis 9:102:"dc" raw=9:105:"data=d1" values=<> sweeps=<data 9:110:"d1" values=<>>
+  command cmd=10:114:"print" raw=10:120:"dc i(r1)" tokens=<val('10:120:"dc"') I(10:125:"r1")>
 === scripts/hspice_kit/analyses/ic_body/deck.sp
 file "scripts/hspice_kit/analyses/ic_body/deck.sp"
   after-end line=17 start=271 lines=0
@@ -7100,13 +7258,8 @@ file "scripts/hspice_kit/analyses/point_first_data_param/deck.sp"
   param 2:65:"p"=#4008000000000000
   elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"0") dc=3:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:78:"r1" nodes=(4:81:"a" 4:83:"0") words=<'4:86:"k*1k+1k"'> key=- params=[]
-  data 5:101:"d1" num params=(5:104:"k") values=<>
-  command cmd=8:115:"enddata" raw=8:122:"" tokens=<>
   analysis 9:124:"op" raw=9:126:"" values=<> sweeps=<>
-  diag data_rows error pos=5:95 at=5:101+2 "the `.data` block `d1` has no rows: HSPICE rejects the deck"
-  diag syntax_error error pos=6:106 at=6:106+0 "Syntax error"
-  diag syntax_error error pos=7:112 at=- "Syntax error"
-  diag unknown_command warning pos=8:122 at=8:115+7 "Unknown command `enddata`, kept as-is"
+  diag syntax_error error pos=5:95 at=6:106+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/point_first_dc/deck.sp
 file "scripts/hspice_kit/analyses/point_first_dc/deck.sp"
   after-end line=7 start=97 lines=0
@@ -7355,15 +7508,10 @@ file "scripts/hspice_kit/analyses/point_inner_data_param/deck.sp"
   param 2:102:"q"=#3ff0000000000000
   elem V 3:106:"v1" nodes=(3:109:"a" 3:111:"0") dc=3:113:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:115:"r1" nodes=(4:118:"a" 4:120:"0") words=<'4:123:"q*1k"'> key=- params=[]
-  data 5:135:"d1" num params=(5:138:"q") values=<>
-  command cmd=8:151:"enddata" raw=8:158:"" tokens=<>
   analysis 9:160:"dc" raw=9:163:"data=d1 sweep k 1 2 1" values=<> sweeps=<data 9:168:"d1" values=<> step 9:177:"k" values=<#3ff0000000000000 #4000000000000000 #3ff0000000000000>>
   analysis 10:186:"op" raw=10:188:"" values=<> sweeps=<>
   command cmd=11:190:"print" raw=11:196:"dc i(r1)" tokens=<val('11:196:"dc"') I(11:201:"r1")>
-  diag data_rows error pos=5:129 at=5:135+2 "the `.data` block `d1` has no rows: HSPICE rejects the deck"
-  diag syntax_error error pos=6:140 at=6:140+0 "Syntax error"
-  diag syntax_error error pos=7:144 at=7:144+0 "Syntax error"
-  diag unknown_command warning pos=8:158 at=8:151+7 "Unknown command `enddata`, kept as-is"
+  diag syntax_error error pos=5:129 at=6:140+0 "a word in the rows of the `.data` block `d1` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === scripts/hspice_kit/analyses/point_inner_param_start/deck.sp
 file "scripts/hspice_kit/analyses/point_inner_param_start/deck.sp"
   after-end line=8 start=206 lines=0
