@@ -44,16 +44,6 @@ struct IncludeRequest {
     std::uint32_t line = 0; // the index of the line in Loader::includes_
 };
 
-// The text to parse for a file or a `.lib` section, with what decoding found
-struct SourceText {
-    std::string text;
-    std::uint32_t first_line = 1; // the line of the file where `text` starts
-    bool joined = false;          // a supplied text: its `\` lines are joined
-    TextJoins joins;              // where its joined lines are written, once joined
-    std::uint32_t lone_cr = 0;    // the first line that a lone CR ends, or 0
-    std::uint32_t non_utf8 = 0;   // the first line with bytes that are not UTF-8, or 0
-};
-
 // A library file, read once for all the sections loaded from it
 struct Library {
     std::once_flag read_once;
@@ -61,10 +51,11 @@ struct Library {
     std::string error;
 };
 
-// A file is known by its path and its section
-std::string identity(const std::string& path, const std::string& section) {
-    if (section.empty()) return path;
-    return path + '\0' + section; // no path holds a NUL
+// One name for a file, however its path is spelled (`sub/../main.sp`, a link
+// to its folder)
+std::string file_key(const std::string& path) {
+    std::string canonical = canonical_path(path);
+    return canonical.empty() ? path : canonical;
 }
 
 unsigned thread_count(const ParseOptions& options) {
@@ -95,10 +86,8 @@ class Loader {
     std::uint32_t claim(const std::string& path, const std::string& section, bool& is_new);
     // A file that cannot be read goes to `failed_` with the reason
     void read_and_parse(std::uint32_t index, bool top);
-    bool read_text(const SourceFile& file, bool top, SourceText& source, ReadFailure& failure);
-    bool read_whole_text(const SourceFile& file, bool top, SourceText& source,
-                         std::string& error);
-    bool read_section_text(const SourceFile& file, SourceText& source, ReadFailure& failure);
+    bool read_whole_text(SourceFile& file, bool top, std::string& error);
+    bool read_section_text(SourceFile& file, ReadFailure& failure);
     const LibFile* library(const std::string& path, std::string& error);
 
     // --- `.lib` overrides and `.option search`
@@ -120,7 +109,7 @@ class Loader {
 
     std::mutex mutex_; // guards every member below
     std::vector<std::unique_ptr<SourceFile>> files_;
-    std::unordered_map<std::string, std::uint32_t> file_by_identity_;
+    std::unordered_map<std::string, std::uint32_t> file_by_key_; // with its section
     std::unordered_map<std::uint32_t, ReadFailure> failed_;
     std::vector<std::uint32_t> top_files_;
     std::vector<LoadedInclude> includes_; // by Include::request
@@ -228,31 +217,17 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
 // --------------------------------------------------------------- one file
 
 std::uint32_t Loader::claim(const std::string& path, const std::string& section, bool& is_new) {
-    // Paths spelled in other ways (`sub/../main.sp`, a link to its folder)
-    // reach one file with one parse
-    std::string name = identity(path, section);
-    std::string canonical = canonical_path(path);
-    std::string canonical_name = canonical.empty() ? "" : identity(canonical, section);
-
+    std::string key = file_key(path) + '\0' + section; // no path holds a NUL
     std::lock_guard<std::mutex> lock(mutex_);
-    auto known = file_by_identity_.find(name);
-    if (known == file_by_identity_.end() && !canonical_name.empty()) {
-        known = file_by_identity_.find(canonical_name);
+    const auto index = static_cast<std::uint32_t>(files_.size());
+    const auto claimed = file_by_key_.emplace(std::move(key), index);
+    is_new = claimed.second;
+    if (is_new) {
+        files_.push_back(std::make_unique<SourceFile>());
+        files_.back()->path = path;
+        files_.back()->section = section;
     }
-    if (known != file_by_identity_.end()) {
-        std::uint32_t index = known->second;
-        file_by_identity_[name] = index;
-        is_new = false;
-        return index;
-    }
-    std::uint32_t index = static_cast<std::uint32_t>(files_.size());
-    files_.push_back(std::make_unique<SourceFile>());
-    files_.back()->path = path;
-    files_.back()->section = section;
-    file_by_identity_[name] = index;
-    if (!canonical_name.empty()) file_by_identity_[canonical_name] = index;
-    is_new = true;
-    return index;
+    return claimed.first->second;
 }
 
 void Loader::read_and_parse(std::uint32_t index, bool top) {
@@ -262,24 +237,17 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
         file = files_[index].get();
     }
     // From here on only this task uses `*file`, until the deck is loaded
-    SourceText source;
     ReadFailure failure;
-    if (!read_text(*file, top, source, failure)) {
+    const bool read = file->section.empty() ? read_whole_text(*file, top, failure.reason)
+                                            : read_section_text(*file, failure);
+    if (!read) {
         std::lock_guard<std::mutex> lock(mutex_);
         failed_.emplace(index, std::move(failure));
         return;
     }
-    if (source.non_utf8 != 0) {
-        file->root.diagnostics.push_back(messages::encoding(source.non_utf8));
-    }
-    if (source.lone_cr != 0) file->root.diagnostics.push_back(messages::lone_cr(source.lone_cr));
-    file->non_utf8_line = source.non_utf8;
-    file->lone_cr_line = source.lone_cr;
-    file->text = source.joined ? std::move(source.text)
-                               : join_continued_lines(std::move(source.text), source.joins);
-    file->joins = std::move(source.joins);
-
-    file->first_line = source.first_line;
+    std::vector<Diagnostic>& diagnostics = file->root.diagnostics;
+    if (file->non_utf8_line != 0) diagnostics.push_back(messages::encoding(file->non_utf8_line));
+    if (file->lone_cr_line != 0) diagnostics.push_back(messages::lone_cr(file->lone_cr_line));
 
     FileParseOptions parse;
     parse.top = top;
@@ -287,81 +255,67 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     bool has_title_line = top && file->section.empty();
     parse.title_line = has_title_line ? options_.title_line : TitleLine::No;
     parse.skip_prot = options_.skip_prot;
-    parse.first_line = source.first_line;
+    parse.first_line = file->first_line;
     FileIncludes includes(*this, folder_of(file->path));
     parse_file(*file, parse, includes);
 }
 
-bool Loader::read_text(const SourceFile& file, bool top, SourceText& source,
-                       ReadFailure& failure) {
-    if (!file.section.empty()) return read_section_text(file, source, failure);
-    return read_whole_text(file, top, source, failure.reason);
-}
-
 // The text supplied by ParseOptions::supply, else the bytes of the file
-bool Loader::read_whole_text(const SourceFile& file, bool top, SourceText& source,
-                             std::string& error) {
+bool Loader::read_whole_text(SourceFile& file, bool top, std::string& error) {
     // A top file is read as it is; an include line must name a regular file
     if (!top && !is_regular_file(file.path, error)) return false;
-    DecodedText decoded;
-    SuppliedText supplied;
-    if (options_.supply && options_.supply(file.path, supplied)) {
-        if (!supplied.error.empty()) {
-            error = std::move(supplied.error);
-            return false;
-        }
-        decoded = std::move(supplied.text);
-        source.joined = true;
-        source.joins = std::move(decoded.joins);
+    SuppliedText source;
+    if (options_.supply && options_.supply(file.path, source)) {
+        error = std::move(source.error);
+        if (!error.empty()) return false;
     } else {
         std::string bytes;
         if (!read_file(file.path, bytes, error)) return false;
-        decoded = decode_bytes(std::move(bytes));
+        source.text = decode_text(std::move(bytes));
     }
-    source.text = std::move(decoded.text);
-    source.lone_cr = decoded.lone_cr.empty() ? 0 : decoded.lone_cr.front();
-    source.non_utf8 = decoded.first_non_utf8;
+    file.text = std::move(source.text.text);
+    file.joins = std::move(source.text.joins);
+    if (!source.text.lone_cr.empty()) file.lone_cr_line = source.text.lone_cr.front();
+    file.non_utf8_line = source.text.first_non_utf8;
     return true;
 }
 
 // Lines are counted in the file, and only what is inside the section is
 // reported
-bool Loader::read_section_text(const SourceFile& file, SourceText& source,
-                               ReadFailure& failure) {
+bool Loader::read_section_text(SourceFile& file, ReadFailure& failure) {
     const LibFile* lib = library(file.path, failure.reason);
     if (lib == nullptr) return false;
+    std::string text;
     std::uint32_t lines_before = 0;
-    if (!lib->section(file.section, source.text, lines_before)) {
+    if (!lib->section(file.section, text, lines_before)) {
         failure.no_section = true;
         return false;
     }
-    source.first_line = lines_before + 1;
-    std::uint32_t last_line = source.first_line + count_lines(source.text);
+    file.first_line = lines_before + 1;
+    const std::uint32_t last_line = file.first_line + count_lines(text);
 
     const std::vector<std::uint32_t>& lone_cr = lib->text().lone_cr;
-    auto first_inside = std::lower_bound(lone_cr.begin(), lone_cr.end(), source.first_line);
+    auto first_inside = std::lower_bound(lone_cr.begin(), lone_cr.end(), file.first_line);
     if (first_inside != lone_cr.end() && *first_inside <= last_line) {
-        source.lone_cr = *first_inside;
+        file.lone_cr_line = *first_inside;
     }
-    blank_section_lines(source.text);
+    blank_section_lines(text);
     if (lib->text().first_non_utf8 != 0) {
-        std::size_t at = find_raw_byte(source.text);
+        std::size_t at = find_raw_byte(text);
         if (at != std::string::npos) {
-            source.non_utf8 =
-                source.first_line + count_lines(string_view(source.text).substr(0, at));
+            file.non_utf8_line = file.first_line + count_lines(string_view(text).substr(0, at));
         }
     }
+    file.text = join_continued_lines(std::move(text), file.joins);
     return true;
 }
 
 const LibFile* Loader::library(const std::string& path, std::string& error) {
-    // One library, however its path is spelled
-    std::string name = canonical_path(path);
-    if (name.empty()) name = path;
+    std::string key = file_key(path);
     Library* library = nullptr;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        std::unique_ptr<Library>& entry = libraries_[name];
+        std::unique_ptr<Library>& entry = libraries_[key];
         if (!entry) entry = std::make_unique<Library>();
         library = entry.get();
     }
@@ -399,36 +353,20 @@ std::string Loader::overridden_section(const std::string& file_name, std::string
 // Reads the includes not found, from the folders of `.option search`. A file
 // found there can set more folders and wait for some itself, so this goes
 // round until none waits. A file no folder has is read as written, which
-// gives its error.
+// gives its error. No task runs between two rounds, so there is no lock.
 void Loader::search_includes() {
-    for (;;) {
+    while (!waiting_.empty()) {
         std::vector<IncludeRequest> waiting;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            waiting.swap(waiting_);
-        }
-        if (waiting.empty()) return;
-
-        std::vector<std::string> folders = search_folders();
+        waiting.swap(waiting_);
+        const std::vector<std::string> folders = search_folders();
         std::vector<IncludeRequest> found;
-        std::vector<IncludeRequest> not_found;
         for (IncludeRequest& request : waiting) {
-            if (find_in_search_folders(folders, request.file_name, request.where)) {
-                found.push_back(std::move(request));
-            } else {
-                not_found.push_back(std::move(request));
-            }
+            bool here = find_in_search_folders(folders, request.file_name, request.where);
+            (here ? found : waiting_).push_back(std::move(request));
         }
-        if (found.empty()) {
-            for (IncludeRequest& request : not_found) start_include(std::move(request));
-        } else {
-            // The files found now can set more folders: the others wait
-            {
-                std::lock_guard<std::mutex> lock(mutex_);
-                for (IncludeRequest& request : not_found) waiting_.push_back(std::move(request));
-            }
-            for (IncludeRequest& request : found) start_include(std::move(request));
-        }
+        // The files found now can set more folders: the others wait
+        if (found.empty()) found.swap(waiting_);
+        for (IncludeRequest& request : found) start_include(std::move(request));
         pool_.wait();
     }
 }
