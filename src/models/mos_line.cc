@@ -27,26 +27,15 @@ bool is_empty_place(const ValueRef& value) {
 
 constexpr std::size_t kNoPlace = static_cast<std::size_t>(-1);
 
-std::uint32_t key_bit(SizeKey key) { return 1u << static_cast<unsigned>(key); }
-
 const char* size_name(SizeKey key) {
     static const char* const kNames[] = {"L", "W", "NF", "WNFLAG", "NFIN", "WSHEET", "M", ""};
     return kNames[static_cast<std::size_t>(key)];
 }
 
-SelectError eval_error(std::string what, EvalError error) {
+SelectError size_error(SelectError::Kind kind, std::string what) {
     SelectError out;
-    out.kind = SelectError::Kind::Eval;
+    out.kind = kind;
     out.name = std::move(what);
-    out.error = std::move(error);
-    return out;
-}
-
-SelectError bad_size(const BadSize& bad) {
-    SelectError out;
-    out.kind = SelectError::Kind::BadSize;
-    out.name = bad.what;
-    out.value = bad.value;
     return out;
 }
 
@@ -77,10 +66,7 @@ MosLine::MosLine(const ElementLine& line,
     words_.insert(words_.end(), m_.extra_nodes.begin(), m_.extra_nodes.end());
     words_.push_back(m_.model);
     keys_.reserve(m_.params.size());
-    for (const KeyValue& kv : m_.params) {
-        keys_.push_back(size_key(line.text(kv.key)));
-        keys_set_ |= key_bit(keys_.back());
-    }
+    for (const KeyValue& kv : m_.params) keys_.push_back(size_key(line.text(kv.key)));
 
     model_ = words_.size() - 1;
     std::size_t first = has_fourth ? 1 : 0;
@@ -159,8 +145,6 @@ std::size_t MosLine::keys_before(std::size_t position) const {
 // scripts/hspice_kit/rounds). So the value is the last expression of the
 // line, else its last number.
 bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
-    // No parameter of the key: the place alone.
-    if ((keys_set_ & key_bit(key)) == 0) return position != kNoPlace && value_at(position, out);
     bool found = false;
     auto take = [&](const ValueRef& value) {
         // A number does not replace an expression.
@@ -184,47 +168,50 @@ bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
 
 bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& out,
                    SelectError& error) const {
-    // `found`: the line gives `key`.
-    auto value = [&](SizeKey key, std::size_t position, bool& found, double& v) {
+    // `v` stays when the line does not give `key`.
+    auto value = [&](SizeKey key, std::size_t position, double& v) {
         ValueRef ref;
-        found = param(key, position, ref);
-        if (!found) return true;
+        if (!param(key, position, ref)) return true;
         EvalResult result = scope.eval(ref, Origin::Kind::Element);
         if (!result.ok) {
-            error = eval_error(size_name(key), std::move(result.error));
+            error = size_error(SelectError::Kind::Eval, size_name(key));
+            error.error = std::move(result.error);
             return false;
         }
         v = result.value;
         return true;
     };
-    bool found = false;
-    double v = 0;
+    // A size that HSPICE stops at
+    auto stops_at = [&](const char* what, double v) {
+        error = size_error(SelectError::Kind::BadSize, what);
+        error.value = v;
+        return false;
+    };
     Size size;
-    if (!value(SizeKey::L, options.wl ? 1 : 0, found, v)) return false;
-    size.l = (found ? v : options.defl) * options.scale;
-    if (!value(SizeKey::W, options.wl ? 0 : 1, found, v)) return false;
-    size.w = (found ? v : options.defw) * options.scale;
-    if (!value(SizeKey::Nf, kNoPlace, found, v)) return false;
-    size.nf = found ? v : 1.0;
-    if (!value(SizeKey::Wnflag, kNoPlace, found, v)) return false;
-    size.has_wnflag = found;
-    size.wnflag = found && v != 0.0;
-    if (!value(SizeKey::Nfin, kNoPlace, found, v)) return false;
-    size.nfin = found ? v : 1.0;
-    if (!value(SizeKey::Wsheet, kNoPlace, found, v)) return false;
-    size.wsheet = (found ? v : 0.0) * options.scale;
+    size.l = options.defl;
+    size.w = options.defw;
+    double per_finger = options.wnflag ? 1.0 : 0.0;
+    double m = 1.0;
+    if (!value(SizeKey::L, options.wl ? 1 : 0, size.l) ||
+        !value(SizeKey::W, options.wl ? 0 : 1, size.w) ||
+        !value(SizeKey::Nf, kNoPlace, size.nf) ||
+        !value(SizeKey::Wnflag, kNoPlace, per_finger) ||
+        !value(SizeKey::Nfin, kNoPlace, size.nfin) ||
+        !value(SizeKey::Wsheet, kNoPlace, size.wsheet)) {
+        return false;
+    }
+    size.l *= options.scale;
+    size.w *= options.scale;
+    size.wsheet *= options.scale;
+    size.bin_w = per_finger != 0.0 && size.nf > 0.0 ? size.w / size.nf : size.w;
 
-    // The sizes that HSPICE stops at, then M.
-    BadSize bad;
-    if (size.is_bad(bad)) {
-        error = bad_size(bad);
-        return false;
-    }
-    if (!value(SizeKey::M, kNoPlace, found, v)) return false;
-    if (found && is_bad_multiplier(v, bad)) {
-        error = bad_size(bad);
-        return false;
-    }
+    // L not positive, W or NF negative, then M not positive (decks `m_l_neg`,
+    // `m_l_zero`, `m_w_neg`, `m_nf_neg`, `m_m_zero`)
+    if (size.l <= 0.0) return stops_at("L", size.l);
+    if (size.w < 0.0) return stops_at("W", size.w);
+    if (size.nf < 0.0) return stops_at("NF", size.nf);
+    if (!value(SizeKey::M, kNoPlace, m)) return false;
+    if (!(m > 0.0)) return stops_at("M", m);
     out = size;
     return true;
 }

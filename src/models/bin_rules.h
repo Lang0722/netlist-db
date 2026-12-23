@@ -38,36 +38,10 @@ inline bool within(double x, double min, double max) {
     return x >= min - std::fabs(min) * kEdgeTolerance && x < max - std::fabs(max) * kEdgeTolerance;
 }
 
-// What a bin limits besides the length.
-struct Across {
-    bool width = false; // `wmin`, `wmax`
-    bool fins = false;  // at level 72: `nfinmin`, `nfinmax`
-    bool sheet = false; // at level 72: `wsheetmin`, `wsheetmax`
-};
-
-// `sets(key)`: whether the card sets a limit (lower case). False when the
-// card lacks the limits of its level: LMIN, LMAX and WMIN, WMAX; at level 72
-// (`finfet`) LMIN, LMAX and NFINMIN, NFINMAX or WSHEETMIN, WSHEETMAX. A bin
-// of level 72 reads no WMIN and WMAX (decks `k_lw`, `h_six_w_out`).
-template <class Sets>
-bool across_of(Sets sets, bool finfet, Across& out) {
-    if (!sets("lmin") || !sets("lmax")) return false;
-    out.width = !finfet && sets("wmin") && sets("wmax");
-    out.fins = finfet && sets("nfinmin") && sets("nfinmax");
-    out.sheet = finfet && sets("wsheetmin") && sets("wsheetmax");
-    return out.width || out.fins || out.sheet;
-}
-
 struct Range {
     bool set = false;
     double min = 0;
     double max = 0;
-};
-
-// A size that HSPICE stops at.
-struct BadSize {
-    const char* what = ""; // `L`, `W`, `NF` or `M`
-    double value = 0;
 };
 
 // The size of a MOSFET, as its bin is chosen.
@@ -75,40 +49,12 @@ struct Size {
     double l = 0; // L and W, times `.option scale`
     double w = 0;
     double nf = 1;
-    bool has_wnflag = false;
-    bool wnflag = false; // `WNFLAG` on the instance line
+    // The width that the bins compare: W/NF for one finger (`WNFLAG` on the
+    // line, else `.option wnflag`), else W
+    double bin_w = 0;
     double nfin = 1;   // the fin count, for a bin of level 72
     double wsheet = 0; // the sheet width, for a bin of level 72
-
-    // The bins compare the width of one finger: the line's `WNFLAG`, else
-    // `.option wnflag` (`option`).
-    bool per_finger(bool option) const { return has_wnflag ? wnflag : option; }
-
-    // W/NF when `per_finger` and NF is above 0; else W.
-    double bin_width(bool option) const { return per_finger(option) && nf > 0.0 ? w / nf : w; }
-
-    // The first size that HSPICE stops at: L not positive, W or NF negative
-    // (decks `m_l_neg`, `m_l_zero`, `m_w_neg`, `m_nf_neg`).
-    bool is_bad(BadSize& bad) const {
-        if (l <= 0.0) {
-            bad = {"L", l};
-        } else if (w < 0.0) {
-            bad = {"W", w};
-        } else if (nf < 0.0) {
-            bad = {"NF", nf};
-        } else {
-            return false;
-        }
-        return true;
-    }
 };
-
-// HSPICE stops at a multiplier that is not positive (deck `m_m_zero`).
-inline bool is_bad_multiplier(double m, BadSize& bad) {
-    if (m > 0.0) return false;
-    bad = {"M", m};
-    return true;
-}
 
 // The ranges of a bin.
 struct Limits {
@@ -120,9 +66,9 @@ struct Limits {
 
     // All the ranges count; the fin count and the sheet width must be
     // above 0.
-    bool hold(const Size& size, bool per_finger) const {
+    bool hold(const Size& size) const {
         if (!within(size.l, lmin, lmax)) return false;
-        if (width.set && !within(size.bin_width(per_finger), width.min, width.max)) return false;
+        if (width.set && !within(size.bin_w, width.min, width.max)) return false;
         if (fins.set && !(size.nfin > 0.0 && within(size.nfin, fins.min, fins.max))) return false;
         if (sheet.set && !(size.wsheet > 0.0 && within(size.wsheet, sheet.min, sheet.max))) {
             return false;

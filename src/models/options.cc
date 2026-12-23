@@ -1,9 +1,8 @@
 #include "models/options.h"
 
-#include <cstdlib>
-#include <string>
 #include <string_view>
 
+#include "element/shared.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -12,41 +11,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-// `1`, `0.5`, `1e-3`: no sign, no unit, no space.
-bool is_plain_decimal(string_view text) {
-    std::size_t at = 0;
-    auto skip_digits = [&] {
-        std::size_t from = at;
-        while (at < text.size() && is_ascii_digit(text[at])) ++at;
-        return at - from;
-    };
-    std::size_t digits = skip_digits();
-    if (at < text.size() && text[at] == '.') {
-        ++at;
-        digits += skip_digits();
-    }
-    if (digits == 0) return false;
-    if (at < text.size() && (text[at] == 'e' || text[at] == 'E')) {
-        ++at;
-        if (at < text.size() && (text[at] == '+' || text[at] == '-')) ++at;
-        if (skip_digits() == 0) return false;
-    }
-    return at == text.size();
-}
-
-// A plain decimal number with or without a sign; `inf`, `infinity` and
-// `nan` count too.
-bool plain_number(string_view text, double& out) {
-    string_view unsigned_text = starts_with_any(text, "+-") ? text.substr(1) : text;
-    bool word = false;
-    for (string_view known : {"inf", "infinity", "nan"}) {
-        word = word || equals_ignore_case(unsigned_text, known);
-    }
-    if (!word && !is_plain_decimal(unsigned_text)) return false;
-    out = std::strtod(std::string(text).c_str(), nullptr);
-    return true;
-}
 
 bool is_named(const Item<Option>& option, string_view name) {
     return equals_ignore_case(option.text(option->name), name);
@@ -59,7 +23,11 @@ bool option_wl(const Level& top) {
     for (std::size_t at = 0; at < levels.size(); ++at) {
         const Level& level = *levels[at];
         for (auto option = level.options.rbegin(); option != level.options.rend(); ++option) {
-            if (is_named(*option, "wl")) return wl_item((*option)->value);
+            const Value& value = (*option)->value;
+            // Only `wl` and `wl=1` set the option.
+            if (is_named(*option, "wl")) {
+                return !value.is_set() || (value.is_number() && value.as_number() == 1.0);
+            }
         }
         for (const SubcktDef& def : level.subckts) levels.push_back(&def.body);
         for (const IfBlock& block : level.blocks) {
@@ -70,24 +38,6 @@ bool option_wl(const Level& top) {
 }
 
 } // namespace
-
-bool wnflag_item(const Value& value, string_view text, bool& flag) {
-    double number = 0;
-    if (!value.is_set()) {
-        flag = true;
-    } else if (value.is_number()) {
-        flag = value.as_number() != 0.0;
-    } else if (plain_number(text, number)) {
-        flag = number != 0.0;
-    } else {
-        return false;
-    }
-    return true;
-}
-
-bool wl_item(const Value& value) {
-    return !value.is_set() || (value.is_number() && value.as_number() == 1.0);
-}
 
 ModelOptions model_options(const Level& top, const std::vector<const Level*>& active) {
     ModelOptions out;
@@ -105,9 +55,14 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
                 *number.value = value.as_number();
             }
         }
-        bool flag = false;
-        string_view text = value.is_expr() ? option->text(value.text()) : string_view();
-        if (is_named(*option, "wnflag") && wnflag_item(value, text, flag)) out.wnflag = flag;
+        if (is_named(*option, "wnflag")) {
+            // Alone, a number, or a number in quotes; else it sets nothing.
+            double number = 1.0;
+            if (value.is_number()) number = value.as_number();
+            if (!value.is_expr() || plain_word(option->text(value.text()), number)) {
+                out.wnflag = number != 0.0;
+            }
+        }
     }
     ModelOptions defaults;
     if (!(out.scale > 0.0)) out.scale = defaults.scale;

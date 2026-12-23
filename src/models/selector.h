@@ -44,7 +44,7 @@ struct BinRange {
 // A bin `name.N` of a binned model.
 struct Bin {
     const Item<Model>* model = nullptr;
-    bool complete = false; // it sets the limits of its level (`bin_across`)
+    bool complete = false; // it sets the limits of its level (`bin_ranges`)
     // A bin of the top level keeps its ranges once computed: the top-level
     // parameters are the same for every MOSFET.
     bool known = false;

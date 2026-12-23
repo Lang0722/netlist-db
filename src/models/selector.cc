@@ -20,12 +20,21 @@ const KeyValue* model_param(const Item<Model>& model, string_view key) {
     return nullptr;
 }
 
-// The level is the first `level` of the card, as a plain number.
-bool bin_across(const Item<Model>& model, Across& out) {
-    auto sets = [&](string_view key) { return model_param(model, key) != nullptr; };
+// The ranges that the card of a bin sets, with no values. False when it lacks
+// the limits of its level: LMIN, LMAX and WMIN, WMAX; at level 72 LMIN, LMAX
+// and NFINMIN, NFINMAX or WSHEETMIN, WSHEETMAX. A bin of level 72 reads no
+// WMIN and WMAX (decks `k_lw`, `h_six_w_out`). The level is the first `level`
+// of the card, as a plain number.
+bool bin_ranges(const Item<Model>& model, Limits& out) {
+    auto sets = [&](string_view min, string_view max) {
+        return model_param(model, min) != nullptr && model_param(model, max) != nullptr;
+    };
     const KeyValue* level = model_param(model, "level");
     bool finfet = level != nullptr && level->value.is_number() && level->value.as_number() == 72.0;
-    return across_of(sets, finfet, out);
+    out.width.set = !finfet && sets("wmin", "wmax");
+    out.fins.set = finfet && sets("nfinmin", "nfinmax");
+    out.sheet.set = finfet && sets("wsheetmin", "wsheetmax");
+    return sets("lmin", "lmax") && (out.width.set || out.fins.set || out.sheet.set);
 }
 
 SelectError missing_limits(const Item<Model>& model) {
@@ -35,14 +44,11 @@ SelectError missing_limits(const Item<Model>& model) {
     return error;
 }
 
-// The lengths are times `scalm`. The keys are in upper case for the error.
+// The ranges of a complete bin. The lengths are times `scalm`. The keys are in
+// upper case for the error.
 bool compute_limits(const Item<Model>& model, const ParamScope& scope, double scalm, Limits& out,
                     SelectError& error) {
-    Across across;
-    if (!bin_across(model, across)) {
-        error = missing_limits(model);
-        return false;
-    }
+    bin_ranges(model, out);
     auto limit = [&](const char* key, double factor, double& value) {
         const KeyValue* kv = model_param(model, key);
         EvalResult result = scope.eval(value_ref(*model.file, kv->value));
@@ -57,14 +63,13 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
         value = result.value * factor;
         return true;
     };
-    auto range = [&](bool set, const char* min, const char* max, double factor, Range& r) {
-        r.set = set;
-        return !set || (limit(min, factor, r.min) && limit(max, factor, r.max));
+    auto range = [&](const char* min, const char* max, double factor, Range& r) {
+        return !r.set || (limit(min, factor, r.min) && limit(max, factor, r.max));
     };
     return limit("LMIN", scalm, out.lmin) && limit("LMAX", scalm, out.lmax) &&
-           range(across.width, "WMIN", "WMAX", scalm, out.width) &&
-           range(across.fins, "NFINMIN", "NFINMAX", 1.0, out.fins) &&
-           range(across.sheet, "WSHEETMIN", "WSHEETMAX", scalm, out.sheet);
+           range("WMIN", "WMAX", scalm, out.width) &&
+           range("NFINMIN", "NFINMAX", 1.0, out.fins) &&
+           range("WSHEETMIN", "WSHEETMAX", scalm, out.sheet);
 }
 
 std::vector<const Item<Model>*> models_of(const Level& level) {
@@ -91,8 +96,7 @@ ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
         std::string base(base_name);
         Bin bin;
         bin.model = model;
-        Across across;
-        bin.complete = bin_across(*model, across);
+        bin.complete = bin_ranges(*model, bin.limits);
         bins[base].push_back(std::move(bin));
     }
 }
@@ -171,7 +175,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         for (Bin& bin : bins) {
             Limits limits;
             if (!bin_limits(bin, *path[k].scope, k == 0, limits, error)) return false;
-            if (limits.hold(size, options_.wnflag)) {
+            if (limits.hold(size)) {
                 out.model = bin.model;
                 out.level = k;
                 out.binned = true;
@@ -189,7 +193,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         error.kind = SelectError::Kind::NoBin;
         error.l = size.l;
         error.w = size.w;
-        error.bin_w = size.bin_width(options_.wnflag);
+        error.bin_w = size.bin_w;
         error.count = seen;
     }
     return false;
@@ -226,7 +230,7 @@ std::vector<BinRange> Selector::ranges(const MosLine& mos, const InstancePath& p
     auto add = [&](std::string_view name, double value, const Range& range) {
         if (range.set) out.push_back(BinRange{name, value, range.min, range.max});
     };
-    add("w", size.bin_width(options_.wnflag), limits.width);
+    add("w", size.bin_w, limits.width);
     add("nfin", size.nfin, limits.fins);
     add("wsheet", size.wsheet, limits.sheet);
     return out;

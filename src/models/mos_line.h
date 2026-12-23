@@ -71,7 +71,6 @@ class MosLine {
     const Mosfet& m_;
     std::vector<Span> words_;
     std::vector<SizeKey> keys_; // of each `key=value` parameter of the line
-    std::uint32_t keys_set_ = 0; // a bit for each SizeKey in `keys_`
     std::size_t model_ = 0;     // the index of the model name in `words_`
 };
 
