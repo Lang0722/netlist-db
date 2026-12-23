@@ -166,24 +166,36 @@ const HierFacts& Session::facts() const {
     return facts_;
 }
 
-const std::vector<const HierFacts::XLine*>& Session::bound_lines(const SubcktDef& def) const {
-    std::call_once(bound_once_, [&] {
-        const HierFacts& hier = facts();
-        auto add = [&](const Level& level) {
-            for (const ElementLine* line : written_elements(level)) {
-                const HierFacts::XLine* x = hier.x_line(line);
-                if (x == nullptr) continue;
-                for (const HierFacts::Binding& binding : x->bindings) {
-                    if (binding.def != nullptr) bound_[binding.def].push_back(x);
-                }
+void Session::bind_lines() const {
+    const HierFacts& hier = facts();
+    auto add = [&](const Level& level) {
+        for (const ElementLine* line : written_elements(level)) {
+            const HierFacts::XLine* x = hier.x_line(line);
+            if (x == nullptr) continue;
+            for (const HierFacts::Binding& binding : x->bindings) {
+                XLines& lines = binding.def != nullptr
+                                    ? bound_[binding.def]
+                                    : unbound_[subckt_key(line->text(line->subckt_call().subckt))];
+                lines.push_back(x);
             }
-        };
-        add(netlist().top);
-        for (const SubcktDef* parent : all_definitions(netlist())) add(parent->body);
-    });
-    static const std::vector<const HierFacts::XLine*> none;
-    auto found = bound_.find(&def);
+        }
+    };
+    add(netlist().top);
+    for (const SubcktDef* parent : all_definitions(netlist())) add(parent->body);
+}
+
+const std::vector<const HierFacts::XLine*>& Session::bound_lines(const SubcktDef& def) const {
+    std::call_once(bound_once_, [&] { bind_lines(); });
+    static const XLines none;
+    const auto found = bound_.find(&def);
     return found == bound_.end() ? none : found->second;
+}
+
+const std::vector<const HierFacts::XLine*>& Session::unbound_lines(std::string_view name) const {
+    std::call_once(bound_once_, [&] { bind_lines(); });
+    static const XLines none;
+    const auto found = unbound_.find(subckt_key(trim(name)));
+    return found == unbound_.end() ? none : found->second;
 }
 
 const std::vector<Diag>& Session::diagnostics() const {

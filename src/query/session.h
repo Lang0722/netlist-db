@@ -136,6 +136,9 @@ class Session {
     // unreached definition is written: the top level's, then those of each
     // definition in the order of `all_definitions`, each in netlist order
     const std::vector<const HierFacts::XLine*>& bound_lines(const SubcktDef& def) const;
+    // The X lines that call `name` and have no definition to bind to on some
+    // path (or where an unreached definition is written), in the same order
+    const std::vector<const HierFacts::XLine*>& unbound_lines(std::string_view name) const;
 
     // `use(files)` with the DSPF files, which read on first use: one thread
     // at a time.
@@ -186,7 +189,10 @@ class Session {
     mutable std::once_flag diagnostics_once_;
     mutable std::vector<Diag> diagnostics_;
     mutable std::once_flag bound_once_;
-    mutable std::unordered_map<const SubcktDef*, std::vector<const HierFacts::XLine*>> bound_;
+    using XLines = std::vector<const HierFacts::XLine*>;
+    void bind_lines() const; // makes the two
+    mutable std::unordered_map<const SubcktDef*, XLines> bound_;
+    mutable std::unordered_map<std::string, XLines> unbound_; // by `subckt_key`
 };
 
 } // namespace spice::query

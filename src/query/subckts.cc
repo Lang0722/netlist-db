@@ -226,9 +226,15 @@ std::vector<string> below_scope_caveats(const Session& session, const SubcktDef&
 bool find_subckt(const Session& session, string_view name, const SubcktDef*& def,
                  QueryError& error) {
     FoundDefinition found = find_definition(session.netlist(), name);
-    if (!subckt_found(found, name, error)) return false;
     def = found.def;
-    return true;
+    if (subckt_found(found, name, error)) return true;
+    const std::size_t n = session.unbound_lines(name).size();
+    if (n != 0 && found.result == FoundDefinition::Result::NotFound) {
+        error.message = "no visible definition of subckt " + ticked(trim(name)) + ": " +
+                        counted(n, "`X` line calls", "`X` lines call") + " it (`instances_of` " +
+                        plural(n, "gives it", "gives them") + ")";
+    }
+    return false;
 }
 
 // The `.include` lines and `.lib` calls written in the text of a definition

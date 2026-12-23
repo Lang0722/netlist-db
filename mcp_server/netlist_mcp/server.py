@@ -350,7 +350,7 @@ def summary(handle: str) -> str:
 def diagnostics(
     handle: str, level: Optional[str] = None, limit: int = 50, cursor: Optional[str] = None
 ) -> str:
-    """Load and hierarchy diagnostics (`level`: `error`, `warning` or `info`; all when omitted), paged. An `error` diagnostic is usually a deck that HSPICE rejects."""
+    """Load and hierarchy diagnostics (`level`: `error`, `warning` or `info`; all when omitted), paged. An `error` diagnostic is usually a deck that HSPICE rejects. A subckt that is missing is one diagnostic, with the number of its `X` lines: `instances_of` gives them."""
     return _call(handle, "diagnostics", _opt(level), _page_limit(limit), _opt(cursor))
 
 
@@ -382,7 +382,7 @@ def subckt_text(handle: str, name: str, limit: int = 200, cursor: Optional[str] 
 
 @mcp.tool()
 def instances_of(handle: str, name: str, limit: int = 50, cursor: Optional[str] = None) -> str:
-    """The `X` lines that call subckt `name`, with the definition that holds each and its copies, paged."""
+    """The `X` lines that call subckt `name`, with the definition that holds each and its copies, paged. Also for a name that the deck does not define (diagnostic `unresolved_subckt`)."""
     return _call(handle, "instances_of", name, _page_limit(limit), _opt(cursor))
 
 

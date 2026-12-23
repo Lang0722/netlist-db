@@ -2,6 +2,8 @@
 // hierarchy facts and the DSPF files.
 #include "query/diagnostics.h"
 
+#include <algorithm>
+#include <map>
 #include <set>
 #include <utility>
 
@@ -72,6 +74,18 @@ class Gather {
     std::vector<Diag> take() { return std::move(diags_); }
 
   private:
+    // The X lines that call one name with no visible definition: those on
+    // instance paths, or all of them when no instance path reaches one
+    struct Unresolved {
+        std::size_t lines = 0;
+        bool reached = false;
+        const HierFacts::XLine* first = nullptr; // in reading order
+        DocOrder::Key key;                       // of `first`
+        Callee callee;                           // what `first` can call
+        Count count = 0; // with one line: the instances that read it with no definition
+    };
+    void add_unresolved(const Unresolved& row);
+
     void add(DiagLevel level, const char* code, string message, const SourceFile* file = nullptr,
              std::uint32_t line = 0);
     void add_at(DiagLevel level, const char* code, string message, Loc loc);
@@ -533,57 +547,82 @@ void Gather::multipliers() {
     for_each_cell(check);
 }
 
+// The X lines with no definition to bind to. One row for each name that they
+// call: a deck without its cell library has thousands of such lines.
 void Gather::unresolved() {
-    const HierFacts& facts = session_.facts();
+    std::vector<Unresolved> rows;
+    std::map<std::pair<Callee::Kind, string>, std::size_t> known; // by the name in lower case
     CardFinder cards;
-    for (const HierFacts::XLine& x : facts.x_lines) {
+    for (const HierFacts::XLine& x : session_.facts().x_lines) {
         for (const HierFacts::Binding& binding : x.bindings) {
             if (binding.def != nullptr) continue;
             const ElementLine& line = *x.line;
-            const string head = ticked(line.name()) + " " + def_place(x.owner) + " calls ";
-            const string callee = ticked(line.text(line.subckt_call().subckt));
-            const Callee found = callee_of(session_, cards, x);
-            const SourceFile* file = line.file;
-            const std::uint32_t at = line.name_span().line;
-            // Short: a deck loaded without its cell library has one per line
-            if (found.kind == Callee::Kind::ModelType) {
-                const string type = ascii_lower(found.card->text((*found.card)->type_text));
-                add(DiagLevel::Warning, "unresolved_subckt",
-                    head + callee + ": no subckt; can be Verilog-A (`.model` type `" + type + "`)",
-                    file, at);
-                continue;
+            const Callee callee = callee_of(session_, cards, x);
+            string name = subckt_key(line.text(line.subckt_call().subckt));
+            const auto [at, is_new] = known.emplace(std::pair(callee.kind, std::move(name)),
+                                                    rows.size());
+            if (is_new) rows.emplace_back();
+            Unresolved& row = rows[at->second];
+            const bool reached = binding.count > 0;
+            const DocOrder::Key key = order_.key(line.file, line.name_span().line);
+            if (row.reached && !reached) continue;
+            // Beside a line on an instance path, the others do not count
+            if (reached && !row.reached) row = Unresolved{};
+            if (row.lines == 0 || key < row.key) {
+                row.first = &x;
+                row.key = key;
+                row.callee = callee;
             }
-            if (found.kind == Callee::Kind::Hdl) {
-                add(DiagLevel::Warning, "unresolved_subckt",
-                    head + callee + ": no subckt; can be Verilog-A (`.hdl` line)", file, at);
-                continue;
-            }
-            string message = head + "subckt " + callee + ", which has no visible definition";
-            // On some of the instance paths of its definition only (golden
-            // `hier_unres_in_subckt`)
-            const HierFacts::Definition* owner =
-                x.owner == nullptr ? nullptr : facts.definition(x.owner);
-            if (binding.count > 0 && owner != nullptr && owner->copies_known &&
-                binding.count < owner->copies) {
-                message += " on " + to_string(binding.count) + " of the " +
-                           to_string(owner->copies) + " instance paths of " +
-                           ticked(qualified_name(*x.owner));
-            }
-            DiagLevel level = DiagLevel::Error;
-            if (found.kind == Callee::Kind::Protected) {
-                level = DiagLevel::Warning;
-                message += ": a `.prot` region, which is not parsed, can define it (golden "
-                           "`prot_subckt`: HSPICE runs the deck)";
-            } else if (binding.count > 0) {
-                message += ": HSPICE rejects the deck";
-            } else {
-                level = DiagLevel::Warning;
-                message += " where it is written. No instance path from the root reaches the "
-                           "line, so HSPICE does not check it";
-            }
-            add(level, "unresolved_subckt", std::move(message), file, at);
+            ++row.lines;
+            row.reached = reached;
+            row.count = binding.count;
         }
     }
+    std::stable_sort(rows.begin(), rows.end(),
+                     [](const Unresolved& a, const Unresolved& b) { return a.key < b.key; });
+    for (const Unresolved& row : rows) add_unresolved(row);
+}
+
+void Gather::add_unresolved(const Unresolved& row) {
+    const HierFacts::XLine& x = *row.first;
+    const ElementLine& line = *x.line;
+    const bool one = row.lines == 1;
+    const string first = ticked(line.name()) + " " + def_place(x.owner);
+    const string callee = ticked(line.text(line.subckt_call().subckt));
+    DiagLevel level = DiagLevel::Warning;
+    string message = one ? first + " calls " : to_string(row.lines) + " `X` lines call ";
+    if (row.callee.kind == Callee::Kind::ModelType) {
+        const Item<Model>& card = *row.callee.card;
+        message += callee + ": no subckt; can be Verilog-A (`.model` type `" +
+                   ascii_lower(card.text(card->type_text)) + "`)";
+    } else if (row.callee.kind == Callee::Kind::Hdl) {
+        message += callee + ": no subckt; can be Verilog-A (`.hdl` line)";
+    } else {
+        message += "subckt " + callee + ", which has no visible definition";
+        // On some of the instance paths of its definition only (golden
+        // `hier_unres_in_subckt`)
+        const HierFacts::Definition* owner =
+            x.owner == nullptr ? nullptr : session_.facts().definition(x.owner);
+        if (one && row.reached && owner != nullptr && owner->copies_known &&
+            row.count < owner->copies) {
+            message += " on " + to_string(row.count) + " of the " + to_string(owner->copies) +
+                       " instance paths of " + ticked(qualified_name(*x.owner));
+        }
+        if (row.callee.kind == Callee::Kind::Protected) {
+            message += ": a `.prot` region, which is not parsed, can define it (golden "
+                       "`prot_subckt`: HSPICE runs the deck)";
+        } else if (row.reached) {
+            level = DiagLevel::Error;
+            message += ": HSPICE rejects the deck";
+        } else {
+            message += string(" where ") + (one ? "it is" : "they are") +
+                       " written. No instance path from the root reaches the " +
+                       (one ? "line" : "lines") + ", so HSPICE does not check " +
+                       (one ? "it" : "them");
+        }
+    }
+    if (!one) message += ". The first is " + first;
+    add(level, "unresolved_subckt", std::move(message), line.file, line.name_span().line);
 }
 
 // Whether the netlist has all of the statement, though HSPICE rejects it

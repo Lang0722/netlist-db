@@ -103,8 +103,8 @@ TEST(HierPaths, PathWithDottedInstanceName) {
     EXPECT_EQ(info(net, "X0.AAA").path, "x0.aaa");
     // from an included file
     EXPECT_EQ(info(net, "x0.bbb").loc.line, 1u);
-    // no definition of NHVT11LL_CKT: one diagnostic per X line
-    EXPECT_EQ(with_code(net, "unresolved_subckt").size(), 3u);
+    // no definition of NHVT11LL_CKT, which 3 lines call
+    EXPECT_EQ(with_code(net, "unresolved_subckt").size(), 1u);
 }
 
 TEST(HierPaths, PathFirstCreatedMatch) {

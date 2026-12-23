@@ -67,7 +67,61 @@ TEST(HierUnresolved, GoldenHierUnresInSubckt) {
     EXPECT_EQ(t.children[0].binds_to, std::vector<string>{"outer>only"});
 }
 
-TEST(HierUnresolved, UnresolvedCalleeOneDiagnosticPerXLine) {
+// A deck without its cell library: one diagnostic for each missing name, at its
+// first line on an instance path, with the number of such lines. `instances_of`
+// gives the lines.
+TEST(HierUnresolved, OneDiagnosticForEachMissingSubckt) {
+    TempFolder folder;
+    Net net = load_text(folder, "no_library",
+                        "* t\n"
+                        ".subckt unused a\n"
+                        "xu a NAND\n"
+                        "xv a nor\n"
+                        "xw a nor\n"
+                        ".ends\n"
+                        ".subckt blk a\n"
+                        "x1 a nand m=2\n"
+                        "x2 a Nand w=1u\n"
+                        ".ends\n"
+                        "xb 1 blk\n"
+                        "xc 2 blk\n"
+                        "x3 3 nand\n"
+                        "x4 3 inv\n");
+    const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_subckt");
+    using Row = std::pair<string, std::uint32_t>;
+    EXPECT_EQ(levels_and_lines(rows),
+              (std::vector<Row>{{"warning", 4}, {"error", 8}, {"error", 14}}))
+        << shown(rows);
+    ASSERT_EQ(rows.size(), 3u);
+    EXPECT_EQ(rows[0].message,
+              "2 `X` lines call subckt `nor`, which has no visible definition where they are "
+              "written. No instance path from the root reaches the lines, so HSPICE does not "
+              "check them. The first is `xv` in subckt `unused`");
+    EXPECT_EQ(rows[1].message,
+              "3 `X` lines call subckt `nand`, which has no visible definition: HSPICE rejects "
+              "the deck. The first is `x1` in subckt `blk`");
+    EXPECT_EQ(rows[2].message,
+              "`x4` at the top level calls subckt `inv`, which has no visible definition: HSPICE "
+              "rejects the deck");
+
+    const Paged<InstanceRef> lines = net.instances_of("NAND", all_page()).get();
+    std::vector<std::pair<string, std::uint64_t>> found;
+    for (const InstanceRef& ref : lines.items) found.emplace_back(ref.instance, ref.copies);
+    EXPECT_EQ(found, (std::vector<std::pair<string, std::uint64_t>>{
+                         {"x3", 1}, {"xu", 0}, {"x1", 2}, {"x2", 2}}));
+    for (const InstanceRef& ref : lines.items) {
+        EXPECT_TRUE(any_holds(ref.caveats, "no visible definition")) << ref.instance;
+    }
+    EXPECT_EQ(lines.items[2].m, "2");
+    EXPECT_EQ(net.instances_of("nosuch", all_page()).err().kind, QueryError::Kind::NotFound);
+    // The other questions about the name say who calls it
+    const QueryError error = net.subckt_info("nand", all_page()).err();
+    EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
+    EXPECT_EQ(error.message, "no visible definition of subckt `nand`: 4 `X` lines call it "
+                             "(`instances_of` gives them)");
+}
+
+TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
     // `t` calls `only`, which exists only nested in `outer`: it resolves
     // under x1 (an `outer`), not under x2 and x3
     TempFolder folder;
@@ -138,8 +192,6 @@ TEST(HierUnresolved, VerilogACalleeIsAWarning) {
         ASSERT_EQ(u.size(), 1u) << name << ": " << shown(u);
         EXPECT_EQ(u[0].level, "warning") << name;
         EXPECT_TRUE(contains(u[0].message, "Verilog-A")) << u[0].message;
-        // short: a deck loaded without its cell library has one per line
-        EXPECT_LE(u[0].message.size(), 100u) << u[0].message;
         const Summary s = net.summary();
         EXPECT_EQ(s.errors, 0u) << name << ": " << shown(all_diags(net));
         EXPECT_TRUE(contains(s.expanded_note, "Verilog-A") && contains(s.expanded_note, "neither"))

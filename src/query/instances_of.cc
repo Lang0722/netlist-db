@@ -20,7 +20,8 @@ namespace {
 using std::string;
 using std::string_view;
 
-InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, const SubcktDef& def,
+// `def`: null for a line with no definition to bind to
+InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, const SubcktDef* def,
                          bool duplicate) {
     const SubcktDef* parent = x.owner;
     const ElementLine& line = *x.line;
@@ -44,7 +45,12 @@ InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, cons
     ref.has_copies = session.root_kind() != RootKind::None &&
                      (parent == nullptr || copies_of(session, *parent).has_count);
     for (const HierFacts::Binding& binding : x.bindings) {
-        if (binding.def == &def) ref.copies = binding.count;
+        if (binding.def == def) ref.copies = binding.count;
+    }
+    if (def == nullptr) {
+        ref.caveats.push_back(ticked(line.text(line.subckt_call().subckt)) +
+                              " has no visible definition (diagnostic `unresolved_subckt`): the "
+                              "line makes no instance");
     }
     if (duplicate) {
         ref.caveats.push_back(ticked(line.name()) + " names more than one line of " +
@@ -59,8 +65,8 @@ InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, cons
                               "an instance path (diagnostic `m_not_positive`). The copies still "
                               "count its instances");
     }
-    if (!def.replaced.empty()) ref.caveats.push_back(duplicate_subckt(def));
-    if (parent != nullptr && parent != &def && !parent->replaced.empty()) {
+    if (def != nullptr && !def->replaced.empty()) ref.caveats.push_back(duplicate_subckt(*def));
+    if (parent != nullptr && parent != def && !parent->replaced.empty()) {
         ref.caveats.push_back(duplicate_subckt(*parent));
     }
     if (parent == nullptr) {
@@ -73,10 +79,14 @@ InstanceRef instance_ref(const Session& session, const HierFacts::XLine& x, cons
 
 bool instances_of(const Session& session, string_view name, const Page& page,
                   Paged<InstanceRef>& answer, QueryError& error) {
-    FoundDefinition found = find_definition(session.netlist(), name);
-    if (!subckt_found(found, name, error)) return false;
-    const SubcktDef& def = *found.def;
-    const std::vector<const HierFacts::XLine*>& lines = session.bound_lines(def);
+    const FoundDefinition found = find_definition(session.netlist(), name);
+    const SubcktDef* def = found.def;
+    // A name that no definition has can be one that X lines call
+    const bool only_called = found.result == FoundDefinition::Result::NotFound &&
+                             !session.unbound_lines(name).empty();
+    if (!only_called && !subckt_found(found, name, error)) return false;
+    const std::vector<const HierFacts::XLine*>& lines =
+        only_called ? session.unbound_lines(name) : session.bound_lines(*def);
     PageRange range;
     if (!page_range(lines.size(), page, range, error)) return false;
     answer = paged<InstanceRef>(range, page);
