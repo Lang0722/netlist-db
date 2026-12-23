@@ -80,6 +80,7 @@ Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
 // `.param name()=...` (golden `func_zero_args`)
 Diagnostic func_no_args(std::string_view name);
+Diagnostic data_rows(std::string_view name, std::size_t values, std::size_t params);
 // `last`: the last time point, as written (golden `pwl_r_param_last`)
 Diagnostic pwl_odd_values(std::size_t count, std::string_view last);
 // `repeat`: the repeat time in seconds; `last`: the last time point, as
@@ -97,7 +98,7 @@ Diagnostic stray_cond(std::string_view keyword);
 Diagnostic after_else(std::string_view keyword);
 Diagnostic missing_endif();
 Diagnostic duplicate_port(std::string_view port, std::string_view subckt);
-// DuplicateSubckt or DuplicateModel: `line` of `file` has the first definition
+// DuplicateSubckt, DuplicateModel or DuplicateData: `line` of `file` has the first definition
 // of `name`. `file` is empty for the file of this one, and `line` is 0 when it
 // is the same definition, of a file that is read twice.
 Diagnostic duplicate_definition(DiagnosticKind kind, std::string_view name, std::uint32_t line,

@@ -6672,7 +6672,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
 cells	1
 instances	1
@@ -6694,7 +6694,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 cells	1
 instances	1
@@ -6760,7 +6760,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 cells	1
 instances	1

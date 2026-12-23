@@ -228,6 +228,17 @@ TEST(Netlist, ASecondModelOfANameIsAnError) {
     EXPECT_EQ(b->netlist.top.models.size(), 3u);
 }
 
+// Deck `data_twice` of scripts/hspice_kit/analyses
+TEST(Netlist, ASecondDataBlockOfANameIsAnError) {
+    auto b = build(".data d a\n1\n.enddata\n.data e a\n1\n.enddata\n.data D a\n2\n.enddata\n");
+    ASSERT_EQ(b->netlist.diagnostics.size(), 1u);
+    const Diagnostic& d = b->netlist.diagnostics[0].diagnostic;
+    EXPECT_STREQ(kind_name(d.kind), "duplicate_data");
+    EXPECT_FALSE(d.is_warning());
+    EXPECT_EQ(d.message, "Duplicate definition of `.data` block `D`: the first is at line 2");
+    EXPECT_EQ(d.pos.line, 8u);
+}
+
 // HSPICE reads a file again at each `.include` of it (golden `inc_twice`,
 // `inc_twice_params`).
 TEST(Netlist, TheDefinitionsOfAFileThatIsReadTwice) {

@@ -21,6 +21,18 @@ void function_checks(string_view text, const ParamFunction& function, Pos pos,
     out.push_back(std::move(d));
 }
 
+// HSPICE P-2019.06 rejects a row with a value too few, and a block with no rows
+// (decks `data_short_row` and `data_no_rows` of scripts/hspice_kit/analyses).
+void data_checks(string_view text, const Data& data, Pos pos, std::vector<Diagnostic>& out) {
+    if (!data.files.empty()) return; // the rows are in files
+    const std::size_t values = data.numbers.size() + data.expressions.size();
+    if (values > 0 && values % data.params.size() == 0) return;
+    Diagnostic d = messages::data_rows(text_of(text, data.name), values, data.params.size());
+    d.at = data.name;
+    d.pos = pos;
+    out.push_back(std::move(d));
+}
+
 // HSPICE warns on an odd number of PWL values (golden `pwl_r_param_last`),
 // and drops a repeat time `R` (the last one counts) that is not before the
 // last time point (golden `pwl_repeat_key_only`, `pwl_repeat_key_mid`);

@@ -4935,6 +4935,7 @@ file "scripts/hspice_kit/analyses/data_expression/deck.sp"
   command cmd=9:135:"enddata" raw=9:142:"" tokens=<>
   analysis 10:144:"dc" raw=10:147:"data=d1" values=<> sweeps=<data 10:152:"d1" values=<>>
   command cmd=11:156:"print" raw=11:162:"dc i(r1)" tokens=<val('11:162:"dc"') I(11:167:"r1")>
+  diag data_rows error pos=6:115 at=6:121+2 "the `.data` block `d1` has no rows: HSPICE rejects the deck"
   diag syntax_error error pos=8:128 at=8:128+0 "Syntax error"
   diag unknown_command warning pos=9:142 at=9:135+7 "Unknown command `enddata`, kept as-is"
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
@@ -4947,6 +4948,7 @@ file "scripts/hspice_kit/analyses/data_no_rows/deck.sp"
   data 5:85:"d1" num params=(5:88:"k") values=<>
   analysis 7:100:"dc" raw=7:103:"data=d1" values=<> sweeps=<data 7:108:"d1" values=<>>
   command cmd=8:112:"print" raw=8:118:"dc i(r1)" tokens=<val('8:118:"dc"') I(8:123:"r1")>
+  diag data_rows error pos=5:79 at=5:85+2 "the `.data` block `d1` has no rows: HSPICE rejects the deck"
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
 file "scripts/hspice_kit/analyses/data_short_row/deck.sp"
   title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4959,6 +4961,7 @@ file "scripts/hspice_kit/analyses/data_short_row/deck.sp"
   data 7:112:"d1" num params=(7:115:"k" 7:117:"q") values=<#3ff0000000000000 #4000000000000000 #4008000000000000>
   analysis 11:135:"dc" raw=11:138:"data=d1" values=<> sweeps=<data 11:143:"d1" values=<>>
   command cmd=12:147:"print" raw=12:153:"dc i(r1) i(r2)" tokens=<val('12:153:"dc"') I(12:158:"r1") I(12:164:"r2")>
+  diag data_rows error pos=7:106 at=7:112+2 "the `.data` block `d1` has 3 values for 2 parameters: HSPICE rejects the deck"
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 file "scripts/hspice_kit/analyses/data_temp/deck.sp"
   title-line skipped=true line=1:0+39 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

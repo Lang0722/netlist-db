@@ -93,6 +93,24 @@ TEST(MissingModels, WithAMissingFile) {
         << s.expanded_note;
 }
 
+// An analysis line or a `.data` block with an error defines no card and no parameter: what is
+// missing is missing
+TEST(MissingModels, WithABadAnalysisLine) {
+    TempFolder folder;
+    Net net = load_text(folder, "bad_tran",
+                        "* t\n"
+                        "R1 1 0 rppoly w=1u l=10u\n"
+                        "R2 1 0 'nosuch*2'\n"
+                        "V1 1 0 1\n"
+                        ".tran 1n\n"
+                        ".subckt s a\n.op\nR1 a 0 1\n.ends\n"
+                        ".data d a b\n1\n.enddata\n.data d a\n1\n.enddata\n");
+    EXPECT_EQ(with_code(net, "undefined_param").size(), 1u);
+    const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_TRUE(contains(rows[0].message, "HSPICE rejects the deck")) << rows[0].message;
+}
+
 // A card inside a subckt is visible on the instance paths through it only
 TEST(MissingModels, ACardOnSomeOfThePaths) {
     TempFolder folder;

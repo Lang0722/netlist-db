@@ -394,6 +394,25 @@ TEST(KeptForms, AFunctionWithNoArguments) {
     EXPECT_EQ(d.pos.line, 2u);
 }
 
+// Decks `data_short_row` and `data_no_rows` of scripts/hspice_kit/analyses. Rows can be on
+// any lines (`dc_data_two`).
+TEST(KeptForms, TheRowsOfADataBlock) {
+    Parsed p = parse(".data d1 a b\n1 2 3\n4\n.enddata\n.data d2 a b\n1 2\n3\n.enddata\n"
+                     ".data d3 a\n.enddata\n.data d4 a dataform\n'2*k'\n.enddata\n"
+                     ".data d5 mer file='f' a=1\n.enddata\n");
+    EXPECT_EQ(p.root().data.size(), 5u);
+    const std::vector<Diagnostic>& diagnostics = p.root().diagnostics;
+    ASSERT_EQ(diagnostics.size(), 2u);
+    for (const Diagnostic& d : diagnostics) {
+        EXPECT_STREQ(kind_name(d.kind), "data_rows");
+        EXPECT_FALSE(d.is_warning());
+    }
+    EXPECT_EQ(p.text(diagnostics[0].at), "d2");
+    EXPECT_NE(diagnostics[0].message.find("3 values for 2 parameters"), std::string::npos);
+    EXPECT_EQ(p.text(diagnostics[1].at), "d3");
+    EXPECT_NE(diagnostics[1].message.find("no rows"), std::string::npos);
+}
+
 TEST(KeptForms, PwlValues) {
     // golden `pwl_r_param_last`: the parameter `r` is a value, the fourth
     Parsed p = parse(".param r=2\n"

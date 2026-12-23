@@ -942,10 +942,10 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -954,7 +954,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/analyses/data_twice/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

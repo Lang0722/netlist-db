@@ -1211,11 +1211,11 @@ total	0
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 model	MOSFETs	share
 total	0
@@ -1227,7 +1227,7 @@ total	0
 === scripts/hspice_kit/analyses/data_twice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 model	MOSFETs	share
 total	0

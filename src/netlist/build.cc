@@ -80,7 +80,7 @@ class Builder {
             if (file.has_after_end) end = Pos{file.after_end.start, file.after_end.line};
             close_all(to, end, file);
         }
-        check_models(netlist_.top);
+        check_names(netlist_.top);
         // The levels move no more.
         link_parents(netlist_.top, nullptr);
         for (Level& run : netlist_.alters) link_parents(run, nullptr);
@@ -250,7 +250,7 @@ class Builder {
         body.level = &subckt.body;
         scope(file, def.body, body, depth + 1);
         close_all(body, name_pos, file);
-        check_models(subckt.body);
+        check_names(subckt.body);
     }
 
     // The definition of `name` at `here` comes after the one at `first`.
@@ -264,18 +264,24 @@ class Builder {
                here.pos);
     }
 
-    // HSPICE rejects two cards of one name at one level (golden
-    // `inc_twice_params`). Not checked: the cards of an `.if` branch and of an
-    // `.alter` run, which it was not asked about.
-    void check_models(const Level& level) {
-        if (level.models.size() < 2) return;
+    // HSPICE rejects two cards of one name at one level (golden `inc_twice_params`),
+    // and two `.data` blocks (deck `data_twice` of scripts/hspice_kit/analyses). Not
+    // checked: those of an `.if` branch and of an `.alter` run, which it was not
+    // asked about.
+    void check_names(const Level& level) {
+        check_names(level.models, DiagnosticKind::DuplicateModel);
+        check_names(level.data, DiagnosticKind::DuplicateData);
+    }
+    template <class T>
+    void check_names(const std::vector<Item<T>>& items, DiagnosticKind kind) {
+        if (items.size() < 2) return;
         std::unordered_map<std::string, WrittenAt> first;
-        first.reserve(level.models.size());
-        for (const Item<Model>& model : level.models) {
-            const string_view name = model.text(model->name);
-            const WrittenAt here{model.file, Pos{model->name.start, model->name.line}};
+        first.reserve(items.size());
+        for (const Item<T>& item : items) {
+            const string_view name = item.text(item->name);
+            const WrittenAt here{item.file, Pos{item->name.start, item->name.line}};
             const auto [known, is_first] = first.try_emplace(ascii_lower(name), here);
-            if (!is_first) duplicate(DiagnosticKind::DuplicateModel, name, known->second, here);
+            if (!is_first) duplicate(kind, name, known->second, here);
         }
     }
 

@@ -48,6 +48,7 @@ enum class DiagnosticKind {
     DuplicatePort,      // a port written twice on a `.subckt` line: kept
     ParamNoValue,       // `.param a` or `.param a=`: skipped
     FuncNoArgs,         // `.param f()=...`: kept, and HSPICE rejects it
+    DataRows,           // a `.data` block with no row, or a row not complete: kept
     PwlOddValues,       // a PWL with an odd number of values: kept, HSPICE warns
     PwlRepeatDropped,   // a PWL repeat time not before its last time point
     // From the netlist build (netlist.h), not the parser
@@ -58,6 +59,7 @@ enum class DiagnosticKind {
     MissingEndif,       // an `.if` block with no `.endif`
     DuplicateSubckt,    // a second definition of a subckt: it replaces the first
     DuplicateModel,     // a second `.model` card of a name: it is the one used
+    DuplicateData,      // a second `.data` block of a name: the first is the one used
     IncludeLimit,       // includes that nest or expand too much: skipped
     CircularInclude,    // a file that includes itself, also through others
 };

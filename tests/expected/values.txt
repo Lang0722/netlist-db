@@ -1664,18 +1664,18 @@ n = 3e0
 k = 1e0
 <exit code 1>
 === scripts/hspice_kit/analyses/data_no_rows/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 k = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_short_row/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 q = 1e0
 k = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/data_temp/deck.sp
 errors = false
 parhier = global
@@ -1687,11 +1687,11 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/analyses/data_twice/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 k = 1e0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/analyses/dc_back/deck.sp
 errors = false
 parhier = global

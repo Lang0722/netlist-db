@@ -18,9 +18,11 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::DollarInQuotes:
     case DiagnosticKind::Braces:
     case DiagnosticKind::FuncNoArgs:
+    case DiagnosticKind::DataRows:
     case DiagnosticKind::DuplicatePort:
     case DiagnosticKind::DuplicateSubckt:
     case DiagnosticKind::DuplicateModel:
+    case DiagnosticKind::DuplicateData:
         return Severity::Error;
     case DiagnosticKind::Unknown:
     case DiagnosticKind::NonHspice:
@@ -78,6 +80,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::ConnectNodes: return "connect_form";
     case DiagnosticKind::ParamNoValue: return "param_no_value";
     case DiagnosticKind::FuncNoArgs: return "func_no_args";
+    case DiagnosticKind::DataRows: return "data_rows";
     case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
     case DiagnosticKind::PwlRepeatDropped: return "pwl_repeat_dropped";
     case DiagnosticKind::AnalysisInSubckt: return "analysis_in_subckt";
@@ -88,6 +91,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::DuplicatePort: return "duplicate_port";
     case DiagnosticKind::DuplicateSubckt: return "duplicate_subckt";
     case DiagnosticKind::DuplicateModel: return "duplicate_model";
+    case DiagnosticKind::DuplicateData: return "duplicate_data";
     case DiagnosticKind::IncludeLimit: return "include_limit";
     case DiagnosticKind::CircularInclude: return "include_cycle";
     }
@@ -362,6 +366,14 @@ Diagnostic param_no_value(string_view name) {
                                         "rejects the deck (a syntax error)"}));
 }
 
+Diagnostic data_rows(string_view name, std::size_t values, std::size_t params) {
+    const std::string found = values == 0 ? "no rows"
+                                          : join({std::to_string(values), " values for ",
+                                                  std::to_string(params), " parameters"});
+    return make(DiagnosticKind::DataRows,
+                join({"the `.data` block `", name, "` has ", found, ": HSPICE rejects the deck"}));
+}
+
 Diagnostic func_no_args(string_view name) {
     return make(DiagnosticKind::FuncNoArgs,
                 join({"the `.param` function `", name,
@@ -412,9 +424,10 @@ Diagnostic duplicate_port(string_view port, string_view subckt) {
 
 Diagnostic duplicate_definition(DiagnosticKind kind, string_view name, std::uint32_t line,
                                 string_view file) {
-    std::string message = join({"Duplicate definition of ",
-                                kind == DiagnosticKind::DuplicateModel ? "model" : "subckt", " `",
-                                name, "`: "});
+    const string_view what = kind == DiagnosticKind::DuplicateModel  ? "model"
+                             : kind == DiagnosticKind::DuplicateData ? "`.data` block"
+                                                                     : "subckt";
+    std::string message = join({"Duplicate definition of ", what, " `", name, "`: "});
     if (line == 0) {
         message += "its file is read twice";
     } else {

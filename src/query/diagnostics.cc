@@ -653,17 +653,27 @@ void Gather::unresolved() {
     }
 }
 
-// Whether the netlist has all of the statement, though HSPICE rejects it
-bool is_kept(DiagnosticKind kind) {
-    return kind == DiagnosticKind::FuncNoArgs || kind == DiagnosticKind::DuplicatePort ||
-           kind == DiagnosticKind::DuplicateSubckt || kind == DiagnosticKind::DuplicateModel;
+// Whether an error can hide the definition of a name: of a statement with one of these the
+// netlist has all, or the statement defines none
+bool can_hide_a_name(DiagnosticKind kind) {
+    switch (kind) {
+    case DiagnosticKind::FuncNoArgs:
+    case DiagnosticKind::DataRows:
+    case DiagnosticKind::DuplicatePort:
+    case DiagnosticKind::DuplicateSubckt:
+    case DiagnosticKind::DuplicateModel:
+    case DiagnosticKind::DuplicateData:
+    case DiagnosticKind::UnreadAnalysis:
+    case DiagnosticKind::AnalysisInSubckt: return false;
+    default: return true;
+    }
 }
 
 // Whether a definition can be missing: a statement skipped, a file not read
 // or a `.prot` region, which is not parsed
 bool names_may_be_missing(const Session& session) {
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
-        if (!nd.diagnostic.is_warning() && !is_kept(nd.diagnostic.kind)) return true;
+        if (!nd.diagnostic.is_warning() && can_hide_a_name(nd.diagnostic.kind)) return true;
     }
     return session.netlist().has_protected;
 }

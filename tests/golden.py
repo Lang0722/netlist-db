@@ -72,12 +72,12 @@ KNOWN_BY_REASON = {
     "Known differences)": "func_nested_global",
     # ---- to correct
     "`.ic v(a,b)=1` does not read; HSPICE gives a warning and holds `a` at 0": "ic_two_nodes",
-    "the numbers of an analysis and the rows of a `.data` block are not checked": """
-        ac_points_zero ac_start_zero data_no_rows data_short_row data_twice dc_data_unknown
-        dc_dec_zero dc_lin_zero dc_oct_none dc_one_point_zero dc_undefined dc_zero_step monte_zero
-        op_word rn_tran_key tran_four_equal tran_four_start tran_pair_back tran_runlvl
-        tran_runlvl_one tran_start_is_stop tran_start_large tran_step_large tran_step_zero
-        tran_stop_negative tran_stop_step tran_sweep_no_word tran_undefined tran_word_after""",
+    "the numbers of an analysis are not checked": """
+        ac_points_zero ac_start_zero dc_data_unknown dc_dec_zero dc_lin_zero dc_oct_none
+        dc_one_point_zero dc_undefined dc_zero_step monte_zero op_word rn_tran_key tran_four_equal
+        tran_four_start tran_pair_back tran_runlvl tran_runlvl_one tran_start_is_stop
+        tran_start_large tran_step_large tran_step_zero tran_stop_negative tran_stop_step
+        tran_sweep_no_word tran_undefined tran_word_after""",
     "a card name with `&` or `!`: these are operators of a condition too, and the parser rejects a "
     "condition with no quotes before the cards are known": "r_model_amp r_model_bang",
     "an F or an H line in a body can name a V source of a caller, and a K line an inductor by "
