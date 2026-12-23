@@ -44,14 +44,14 @@ struct ElementValues {
     //   M           by place `l`, `w` (`w`, `l` with `.option wl`), `ad`, `as`,
     //               `pd`, `ps`, `nrd`, `nrs`; the keys
     //   D           `area`, `pj`; the keys
-    //   Q           `area`; the keys
+    //   Q, J        `area`; the keys
     //   X           the keys: the values passed and `m`
     //   E, F, G, H  the `gain` (linear), each `coefficient` (poly) or each
     //               `point`, x then y (pwl); the keys
     //   K           `k`; the keys
     //   other       the keys
     std::vector<ElementValue> values;
-    // R, C, L, M, D, Q: the model name; empty when the line has none
+    // R, C, L, M, D, Q, J: the model name; empty when the line has none
     std::string_view model;
     // R, C, L: its words as HSPICE reads them. No `r` (`c`) in `values` with
     // `rcl.model_after_value`.
@@ -77,7 +77,7 @@ void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 // What `.option scale` multiplies the value `name` of a line by: the `scale` for a length, its
 // square for an area, 1 for the others. `card` is the model card of the line, or null. HSPICE
 // scales the sizes of an M line, of an R or C line with a card, and of a D line with a card of
-// level 3 (decks `scale_*`).
+// level 3 (decks `scale_*`), and the L and W of a J line (decks `jfet_scale*`).
 double scale_factor(double scale, RecordKind kind, const Item<Model>* card, std::string_view name);
 
 } // namespace spice

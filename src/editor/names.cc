@@ -299,6 +299,7 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
     case RecordKind::CurrentSource: source(scope.current_sources[at], file, level); break;
     case RecordKind::Mosfet: mosfet(scope.mosfets[at], file, level); break;
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode: model_element(line.model_element(), file, level); break;
     case RecordKind::SubcktCall: call(scope.subckt_calls[at], file, level); break;
     case RecordKind::ControlledSource: controlled(scope.controlled_sources[at], file, level); break;

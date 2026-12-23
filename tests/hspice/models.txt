@@ -5558,6 +5558,188 @@ Vg g 0 1
   cgd      1.160876775e-15  1.168756643e-15
   # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
 
+=== card_of_caller
+--- deck.sp
+* card_of_caller: the cards of the subckt that calls, and of the top level, for C, L, D, Q and J lines
+.option list node
+.model cm c cap=1p
+.model dm d is=1e-14
+.model qm npn
+.model jm njf
+.subckt leaf a
+c1 a 0 cm
+d1 a 0 dm
+q1 a a 0 qm
+j1 a a 0 jm
+r1 a 0 1k
+.ends
+.subckt host a
+.model cm c cap=2p
+.model dm d is=2e-14
+.model qm npn
+.model jm njf
+x1 a leaf
+.ends
+v1 a 0 0.1
+x1 a leaf
+x2 a host
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             leaf               1.00
+        2 x2.                             host               1.00
+        3 x2.x1.                          leaf               1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        1:r1       3:r1
+ node1               0:a        0:a
+ node2               0:0        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** capacitors
+ element name        1:c1       3:c1
+ node1               0:a        0:a
+ node2               0:0        0:0
+ model               0:cm       2:cm
+ cap eff             1.0000p    2.0000p
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ w                   0.         0.
+ l                   0.         0.
+ temp               25.0000    25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                  100.0000m    0.         0.      dc
+ **** diodes
+ name                1:d1       3:d1
+ node +              0:a        0:a
+ node -              0:0        0:0
+ model               0:dm       2:dm
+ res eff             0.         0.
+ cdsat eff          10.0000f   20.0000f
+ capd eff            0.         0.
+ poly cap
+ metal cap
+ ic
+ **** bipolar junction transistors
+ element name        1:q1      3:q1
+ collector           0:a       0:a
+ base                0:a       0:a
+ emitter             0:0       0:0
+ bulk                0:0       0:0
+ model               0:qm      2:qm
+ area                1.0000    1.0000
+ **** jfets
+ element name        1:j1      3:j1
+ drain               0:a       0:a
+ gate                0:a       0:a
+ source              0:0       0:0
+ bulk                0:0       0:0
+ model               0:jm      2:jm
+ area                1.0000    1.0000
+ rdeff               0.        0.
+ rseff               0.        0.
+ rgeff               0.        0.
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x1       leaf        0:a
+         0:x2       host        0:a
+         2:x1       leaf        0:a
+ ****** element node table
+ 0                x1.r1            x2.x1.r1         x1.c1            x2.x1.c1
+                  v1               x1.d1:-          x2.x1.d1:-       x1.q1:e
+                  x1.q1:s          x2.x1.q1:e       x2.x1.q1:s       x1.j1:s
+                  x1.j1:b          x2.x1.j1:s       x2.x1.j1:b
+ a                x1.r1            x2.x1.r1         x1.c1            x2.x1.c1
+                  v1               x1.d1:+          x2.x1.d1:+       x1.q1:c
+                  x1.q1:b          x2.x1.q1:c       x2.x1.q1:b       x1.j1:d
+                  x1.j1:g          x2.x1.j1:d       x2.x1.j1:g
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       = 100.0000m
+ **** voltage sources
+ element  0:v1
+  volts    100.0000m
+  current -282.0144u
+ **** resistors
+ subckt   x1         x2.x1
+ element  1:r1       3:r1
+  r value    1.0000k    1.0000k
+  v drop   100.0000m  100.0000m
+  current  100.0000u  100.0000u
+ **** diodes
+ subckt     x1         x2.x1
+ element  1:d1       3:d1
+ model    0:dm       2:dm
+  id       480.2281f  960.4562f
+  vd       100.0000m  100.0000m
+  req       52.4079g   26.2040g
+  cap        0.         0.
+ **** bipolar junction transistors
+ subckt     x1         x2.x1
+ element  1:q1       3:q1
+ model    0:qm       2:qm
+ region    FwdActive  FwdActive
+  ib        48.0228a   48.0228a
+  ic         4.8023f    4.8023f
+  vbe      100.0000m  100.0000m
+  vce      100.0000m  100.0000m
+  vbc        0.         0.
+  vs      -100.0000m -100.0000m
+  betad    100.0000   100.0000
+  gm       186.9185f  186.9185f
+  rpi      5.240e+14  5.240e+14
+  rx         0.         0.
+  ro       2.569e+14  2.569e+14
+  cpi        0.         0.
+  cmu        0.         0.
+  cbx        0.         0.
+  ccs        0.         0.
+  betaac    97.9601    97.9601
+  ft        29.1295    29.1295
+ **** jfets
+ subckt     x1
+ element  1:j1
+ model    0:jm
+  ids       41.0072u
+  igs      480.2281f
+  igd        0.
+  vgs      100.0000m
+  vds      100.0000m
+  gm        20.0000u
+  gmbs       0.
+  gds      400.0619u
+  cgs        0.
+  cgd        0.
+ **** jfets
+ subckt     x2.x1
+ element  3:j1
+ model    2:jm
+  ids       41.0072u
+  igs      480.2281f
+  igd        0.
+  vgs      100.0000m
+  vds      100.0000m
+  gm        20.0000u
+  gmbs       0.
+  gds      400.0619u
+  cgs        0.
+  cgd        0.
+  # nodes = 2 # elements = 11 # resistors = 2 # capacitors = 2 # volt_srcs = 1 # diodes = 2 # bjts = 2 # jfets = 2
+
 === card_r_dynamic
 --- deck.sp
 * card_r_dynamic: an R card: the one on the instance path (mid's), or the one that the line's definition sees (the top level)?

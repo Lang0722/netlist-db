@@ -190,6 +190,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         source_values(line, out);
         break;
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode:
         model_element_values(line, out);
         break;
@@ -209,7 +210,9 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 }
 
 double scale_factor(double scale, RecordKind kind, const Item<Model>* card, string_view name) {
-    if (scale == 1 || !has_scaled_sizes(kind, card)) return 1;
+    if (scale == 1) return 1;
+    if (kind == RecordKind::Jfet) return is_one_of(name, {"l", "w"}) ? scale : 1;
+    if (!has_scaled_sizes(kind, card)) return 1;
     if (is_length(name)) return scale;
     return is_one_of(name, {"ad", "as", "area"}) ? scale * scale : 1;
 }

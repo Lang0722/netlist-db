@@ -428,7 +428,7 @@ file "tests/decks/elab_cards.sp"
 === tests/decks/elab_devices.sp
 file "tests/decks/elab_devices.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
-  after-end line=65 start=1471 lines=0
+  after-end line=66 start=1465 lines=0
   param 2:61:"rbase"=#408f400000000000
   param 2:70:"gain"=#4000000000000000
   param 2:77:"lmin"=#3e7ad7f29abcaf48
@@ -479,7 +479,8 @@ file "tests/decks/elab_devices.sp"
   elem K 59:1384:"K2" inductors=(59:1387:"L2" 59:1390:"L4") coupling='59:1396:"gain/4"' params=[]
   elem K 60:1404:"K3" inductors=(60:1407:"L1" 60:1410:"Lnone") coupling=#3fe0000000000000 params=[]
   elem L 61:1420:"L4" nodes=(61:1423:"f" 61:1425:"0") words=<#3e312e0be826d695> key=- params=[]
-  elem ?j 64:1457:"J1" nodes=(64:1460:"d" 64:1462:"g" 64:1464:"s" 64:1466:"jmod") params=[]
+  elem J 64:1435:"J1" nodes=(64:1438:"d" 64:1440:"g" 64:1442:"s") model=64:1444:"jmod" pos=<> params=[]
+  model 65:1456:"jmod" type=NJF params=[]
 <exit code 0>
 === tests/decks/elab_errors.sp
 file "tests/decks/elab_errors.sp"

@@ -91,9 +91,9 @@ const char* const kTwoBlocks =
     "C2 B:2 0 1f\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n";
 
 // The terminal that `pin` names of an element with `pins` nodes; -1: none
-int terminal(RecordKind kind, std::size_t pins, string_view pin, char letter = '?') {
+int terminal(RecordKind kind, std::size_t pins, string_view pin) {
     std::size_t found = 0;
-    return terminal_of(kind, letter, pins, pin, found) ? static_cast<int>(found) : -1;
+    return terminal_of(kind, pins, pin, found) ? static_cast<int>(found) : -1;
 }
 
 } // namespace
@@ -476,10 +476,9 @@ TEST(DspfNames, DefaultTerminals) {
     EXPECT_EQ(terminal(RecordKind::Capacitor, 2, "3"), -1);
     EXPECT_EQ(terminal(RecordKind::Capacitor, 2, "0"), -1);
     EXPECT_EQ(terminal(RecordKind::Inductor, 2, "A"), -1);
-    EXPECT_EQ(terminal(RecordKind::OtherElement, 3, "g", 'j'), 1);
-    EXPECT_EQ(terminal(RecordKind::OtherElement, 3, "g", 'e'), -1);
-    EXPECT_EQ(terminal_names(RecordKind::Mosfet, 'm'), "D, G, S, B");
-    EXPECT_EQ(terminal_names(RecordKind::Resistor, 'r'), "A or P, M or B or C or N, S");
-    EXPECT_EQ(terminal_names(RecordKind::Inductor, 'l'),
+    EXPECT_EQ(terminal(RecordKind::Jfet, 3, "g"), 1);
+    EXPECT_EQ(terminal_names(RecordKind::Mosfet), "D, G, S, B");
+    EXPECT_EQ(terminal_names(RecordKind::Resistor), "A or P, M or B or C or N, S");
+    EXPECT_EQ(terminal_names(RecordKind::Inductor),
               "no default names (only terminal numbers)");
 }

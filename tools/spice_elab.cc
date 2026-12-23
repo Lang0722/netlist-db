@@ -85,6 +85,7 @@ class Lister {
             row("M", d, "l=" + number(d.l) + " w=" + number(d.w) + " nf=" + number(d.nf));
         }
         for (const spice::Device& d : cell.bjts) row("Q", d, "");
+        for (const spice::Device& d : cell.jfets) row("J", d, "");
         for (const spice::Device& d : cell.diodes) row("D", d, "");
         for (const spice::ControlledSourceDevice& d : cell.controlled_sources) controlled(d);
         for (const spice::MutualInductorDevice& d : cell.mutual_inductors) {
@@ -269,7 +270,7 @@ bool list_pins(const Circuit& circuit, const std::string& name) {
 void summary(const Circuit& circuit) {
     using spice::Cell;
     auto count = [](const char* what, spice::Count n) {
-        print(std::string(what) + "\t" + std::to_string(n) + "\n");
+        if (n > 0) print(std::string(what) + "\t" + std::to_string(n) + "\n");
     };
     count("cells", circuit.cells.size());
     count("instances", circuit.instance_count());
@@ -281,6 +282,7 @@ void summary(const Circuit& circuit) {
     count("current sources", circuit.count(&Cell::current_sources));
     count("mosfets", circuit.count(&Cell::mosfets));
     count("bjts", circuit.count(&Cell::bjts));
+    count("jfets", circuit.count(&Cell::jfets));
     count("diodes", circuit.count(&Cell::diodes));
     count("controlled sources", circuit.count(&Cell::controlled_sources));
     count("mutual inductors", circuit.count(&Cell::mutual_inductors));

@@ -173,9 +173,10 @@ struct Mosfet {
     std::vector<KeyValue> params;
 };
 
-// A D or Q line, an element that a model describes:
+// A D, Q or J line, an element that a model describes:
 //     Dxxx n+ n- model [area [pj]] [key=value...]
 //     Qxxx nc nb ne [ns] model [area] [key=value...]
+//     Jxxx nd ng ns [nb] model [area] [key=value...]
 struct ModelElement {
     Span name;
     std::vector<Span> nodes; // with too many, the line has an error
@@ -429,7 +430,7 @@ struct Subckt;
 
 // The kind of a record, and so the list of the Scope that holds it
 enum class RecordKind : std::uint8_t {
-    Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt,
+    Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt, Jfet,
     Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
     InitialCondition, Nodeset, Analysis, Output, Measure, Command, EncryptedBlock, IgnoredEnd,
@@ -455,6 +456,7 @@ struct Scope {
     std::vector<Source> current_sources;
     std::vector<Mosfet> mosfets;
     std::vector<ModelElement> bjts;
+    std::vector<ModelElement> jfets;
     std::vector<ModelElement> diodes;
     std::vector<SubcktCall> subckt_calls;
     std::vector<ControlledSource> controlled_sources;

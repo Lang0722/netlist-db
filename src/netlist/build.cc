@@ -501,8 +501,11 @@ const Source& ElementLine::source() const {
 }
 
 const ModelElement& ElementLine::model_element() const {
-    if (record.kind == RecordKind::Diode) return scope->diodes[record.index];
-    return scope->bjts[record.index];
+    switch (record.kind) {
+    case RecordKind::Jfet: return scope->jfets[record.index];
+    case RecordKind::Diode: return scope->diodes[record.index];
+    default: return scope->bjts[record.index];
+    }
 }
 
 Span ElementLine::name_span() const {
@@ -514,6 +517,7 @@ Span ElementLine::name_span() const {
     case RecordKind::CurrentSource: return source().name;
     case RecordKind::Mosfet: return mosfet().name;
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode: return model_element().name;
     case RecordKind::SubcktCall: return subckt_call().name;
     case RecordKind::ControlledSource: return controlled_source().name;

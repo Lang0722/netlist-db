@@ -21,8 +21,7 @@ HSPICE and netlist-db differ, by the reason.
   lines have an error of this kind.
 - **The tree does not tell the model name of every line.** An R, C or L line
   has its words as written (`Passive::word`, `more_words`): only the cards that
-  it can use tell which one is the model (`src/elab/rcl_line.cc`). In
-  `J1 d g s jmod` the model name is among the nodes of the `OtherElement`. Read
+  it can use tell which one is the model (`src/elab/rcl_line.cc`). Read
   the circuit, not the tree, where the model matters.
 - **A span longer than 4 GiB is cut** (`Span::len` has 32 bits: the text of a
   `.subckt` body over 4 GiB), and line numbers wrap after 2^32 lines. Read in
@@ -53,7 +52,7 @@ HSPICE and netlist-db differ, by the reason.
 What a rule checker or a simulator needs and does not have yet
 (`docs/HANDOVER.md` says which come first).
 
-- **A line of another letter (J, T, U, W, S, B, O, P) joins no node**, with a
+- **A line of another letter (T, U, W, S, B, P) joins no node**, with a
   warning (`Elaborator::other`): the parser does not know which of its words
   are nodes. The words are in `OtherElement::nodes`.
 - **Rare forms of the element lines that HSPICE has.** The numbers are the decks

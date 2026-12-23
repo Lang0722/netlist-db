@@ -60,6 +60,7 @@ K2 L2 L4 k='gain/4'
 K3 L1 Lnone 0.5
 L4 f 0 4n
 
-* a letter with no reader
+* J
 J1 d g s jmod
+.model jmod njf
 .end

@@ -122,7 +122,7 @@ struct Device {
     const Param* param(std::string_view name) const;
 };
 
-// The places of the nodes of a MOSFET and of a BJT. The nodes of the other
+// The places of the nodes of a MOSFET (a JFET too) and of a BJT. The nodes of the other
 // devices are `n+ n-`, for E and G lines then those that control it, by pairs.
 constexpr std::size_t kDrain = 0, kGate = 1, kSource = 2, kBulk = 3;
 constexpr std::size_t kCollector = 0, kBase = 1, kEmitter = 2, kSubstrate = 3;
@@ -248,10 +248,11 @@ struct Cell {
     std::vector<SourceDevice> current_sources;
     std::vector<MosfetDevice> mosfets;
     std::vector<Device> bjts;
+    std::vector<Device> jfets;
     std::vector<Device> diodes;
     std::vector<ControlledSourceDevice> controlled_sources;
     std::vector<MutualInductorDevice> mutual_inductors;
-    // Lines of another letter (J, T, W, ...): no node, since it is not known
+    // Lines of another letter (T, W, ...): no node, since it is not known
     // which words are nodes. Each is a problem of the circuit.
     std::vector<Device> other_devices;
     // X lines whose instance cannot be made, each a problem of the circuit: most
@@ -279,7 +280,7 @@ template <class C, class F>
 void for_each_list(C& cell, F f) {
     f(cell.resistors), f(cell.capacitors), f(cell.inductors);
     f(cell.voltage_sources), f(cell.current_sources);
-    f(cell.mosfets), f(cell.bjts), f(cell.diodes);
+    f(cell.mosfets), f(cell.bjts), f(cell.jfets), f(cell.diodes);
     f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.other_devices);
     f(cell.black_boxes);
 }
@@ -342,7 +343,7 @@ struct ElabProblem {
         Analysis,
         Output, // an output line or a measure
 
-        NotInCircuit, // what the circuit does not have yet: the nodes of a J line
+        NotInCircuit, // what the circuit does not have yet: the nodes of a T line
         TooLarge,     // the circuit has more lines than ElabOptions::max_lines
     };
     Kind kind = Kind::BadValue;

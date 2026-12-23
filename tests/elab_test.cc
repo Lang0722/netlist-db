@@ -905,7 +905,8 @@ TEST(Elaborate, TheKindsOfTheProblems) {
              {"R1 a 0 1\n.connect a a\n", "connect 3"},
              {"R1 a 0 1\n.ic v(z)=1\n", "start_voltage 3"},
              {".tran 0 1n\n", "analysis_values 2"},
-             {"J1 a b c jm\n", "not_in_circuit 2"},
+             {"V1 a 0 0 pwl pwlfile='f'\n", "not_in_circuit 2"},
+             {"J1 a b c jm\n", "unresolved_model 2"},
          }) {
         const std::unique_ptr<Built> b = build(row.text);
         std::string found;

@@ -2,6 +2,7 @@
 //
 // Parses a deck and prints how long it took and what it holds (measured
 // times: docs/SPEED.md).
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -30,12 +31,10 @@ struct Counts {
 };
 
 void count(const Scope& scope, Counts& counts) {
-    counts.elements += scope.resistors.size() + scope.capacitors.size() +
-                       scope.inductors.size() + scope.voltage_sources.size() +
-                       scope.current_sources.size() + scope.mosfets.size() + scope.bjts.size() +
-                       scope.diodes.size() + scope.subckt_calls.size() +
-                       scope.controlled_sources.size() + scope.mutual_inductors.size() +
-                       scope.other_elements.size();
+    counts.elements += static_cast<std::size_t>(
+        std::count_if(scope.order.begin(), scope.order.end(), [](const Record& record) {
+            return record.kind <= RecordKind::OtherElement; // (the elements are the first kinds)
+        }));
     counts.subckts += scope.subckts.size();
     counts.diagnostics += scope.diagnostics.size();
     counts.statements += scope.order.size();

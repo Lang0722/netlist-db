@@ -65,6 +65,7 @@ string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
     static constexpr const char* kTwoPins[] = {"1", "2"};
     switch (line.kind()) {
     case RecordKind::Mosfet:
+    case RecordKind::Jfet:
         if (pin < 4) return kMosfet[pin];
         return "e" + std::to_string(pin - 3);
     case RecordKind::Bjt:

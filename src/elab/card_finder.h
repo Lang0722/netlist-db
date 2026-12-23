@@ -13,7 +13,7 @@
 
 namespace spice {
 
-// The card that an R, C, L, D or Q line uses, or why it has none.
+// The card that an R, C, L, D, Q or J line uses, or why it has none.
 struct LineCard {
     enum class Status : std::uint8_t {
         Found,
@@ -26,7 +26,7 @@ struct LineCard {
     std::size_t level = 0; // the index of that level in the path
 };
 
-// Why `found` gives an R, C, L, D or Q line no card, for a message; `name` as the line writes it
+// Why `found` gives an R, C, L, D, Q or J line no card, for a message; `name` as the line writes it
 std::string missing_card_message(RecordKind kind, std::string_view name, const LineCard& found);
 
 // The value of the last `level` of `card`, or null
@@ -56,13 +56,14 @@ struct Callee {
 class CardFinder {
   public:
     // The card of the nearest level that has one named `name` (of any type),
-    // seen from the end of `path`; `level` gets the index of that level. Probed
-    // for an R line only (deck `card_r_dynamic`).
+    // seen from the end of `path`, so also a card of the subckt that calls the one
+    // of the line (decks `card_r_dynamic`, `card_of_caller`). `level` gets the index
+    // of that level.
     const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
 
-    // The card `name` of a line of `kind` (R, C, L, D or Q) at the end of
+    // The card `name` of a line of `kind` (R, C, L, D, Q or J) at the end of
     // `path`: the nearest card of the name, of the type of the line (`r`,
-    // `c`, `l`, `d`; `npn` or `pnp` for Q).
+    // `c`, `l`, `d`; `npn` or `pnp` for Q; `njf` or `pjf` for J).
     LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
 
     // What the X line `line` of `netlist` at the end of `path` calls. No

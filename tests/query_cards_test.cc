@@ -267,8 +267,7 @@ TEST(Cards, CardAlongTheInstancePath) {
     EXPECT_FALSE(any_holds(at_top.caveats, "looked up along the instance path"));
 }
 
-// The caveat is for a card of a caller. A card in a branch of the
-// definition of the line is not one.
+// Deck `card_of_caller`, and a card in a branch of the definition of the line
 TEST(Cards, CardOfACallerAndOfABranch) {
     TempFolder folder;
     Net net = load_text(folder, "branch_card",
@@ -279,10 +278,8 @@ TEST(Cards, CardOfACallerAndOfABranch) {
                         "X1 a 0 mid\nX2 a 0 own\nV1 a 0 1\n.end\n");
     const ModelParams caller = all(net, "x1.x1.d1");
     EXPECT_TRUE(close(value(caller, "is"), 2.0));
-    EXPECT_TRUE(any_holds(caller.caveats, "looked up along the instance path"));
-    const ModelParams branch = all(net, "x2.d1");
-    EXPECT_TRUE(close(value(branch, "is"), 3.0));
-    EXPECT_FALSE(any_holds(branch.caveats, "looked up along the instance path"));
+    EXPECT_EQ(caller.card.scope, "x1");
+    EXPECT_TRUE(close(value(all(net, "x2.d1"), "is"), 3.0));
 }
 
 TEST(Cards, NoCard) {
@@ -381,13 +378,6 @@ TEST(Cards, CaveatsOfTheScopeRule) {
     EXPECT_EQ(m.card.scope, "x1");
     EXPECT_TRUE(close(value(m, "rsh"), 300.0));
     EXPECT_FALSE(any_holds(m.caveats, "not probed")) << joined(m.caveats);
-    // a diode keeps it: not probed for a diode
-    net = load_text(folder, "d_dynamic",
-                    "* t\n.model dm d is=1e-14\n.subckt leaf a b\nD1 a b dm\n.ends leaf\n"
-                    ".subckt mid a b\n.model dm d is=4e-14\nX1 a b leaf\n.ends mid\nX1 a 0 "
-                    "mid\nVa a 0 1\n.end\n");
-    m = all(net, "x1.x1.d1");
-    EXPECT_TRUE(any_holds(m.caveats, "for a diode this was not probed")) << joined(m.caveats);
 }
 
 TEST(Cards, LimitTwiceAndStatThroughParam) {

@@ -13,6 +13,7 @@ bool line_uses(RecordKind kind, ModelType type) {
     case RecordKind::Inductor: return type == ModelType::L;
     case RecordKind::Diode: return type == ModelType::D;
     case RecordKind::Bjt: return type == ModelType::Npn || type == ModelType::Pnp;
+    case RecordKind::Jfet: return type == ModelType::Njf || type == ModelType::Pjf;
     default: return false;
     }
 }
@@ -87,6 +88,7 @@ std::string missing_card_message(RecordKind kind, std::string_view name, const L
     bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
     switch (kind) {
     case RecordKind::Bjt: types = "NPN or PNP"; break;
+    case RecordKind::Jfet: types = "NJF or PJF"; break;
     case RecordKind::Diode: types = "D"; break;
     case RecordKind::Resistor: types = "R", or_parameter = true; break;
     case RecordKind::Capacitor: types = "C", or_parameter = true; break;

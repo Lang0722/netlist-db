@@ -263,8 +263,7 @@ bool pin_fits(const ElementLine& line, const InstancePath& path, string_view pin
         std::vector<string_view> nodes;
         line_nodes(line, nodes);
         std::size_t terminal = 0;
-        return terminal_of(line.kind(), ascii_lower(line.name().front()), nodes.size(), pin,
-                           terminal);
+        return terminal_of(line.kind(), nodes.size(), pin, terminal);
     }
     binds_to = find_subckt(path, line.text(line.subckt_call().subckt));
     if (binds_to == nullptr) return false;

@@ -336,9 +336,9 @@ TEST(DspfEngine, BackAnnotatedScopes) {
 
 TEST(DspfEngine, DefaultTerminals) {
     std::size_t terminal = 0;
-    EXPECT_TRUE(terminal_of(RecordKind::Mosfet, 'm', 4, "drain", terminal));
+    EXPECT_TRUE(terminal_of(RecordKind::Mosfet, 4, "drain", terminal));
     EXPECT_EQ(terminal, 0u);
-    EXPECT_FALSE(terminal_of(RecordKind::Mosfet, 'm', 4, "Q", terminal));
-    EXPECT_TRUE(terminal_of(RecordKind::OtherElement, 'j', 3, "g", terminal));
-    EXPECT_EQ(terminal_names(RecordKind::Bjt, 'q'), "C, B, E, S");
+    EXPECT_FALSE(terminal_of(RecordKind::Mosfet, 4, "Q", terminal));
+    EXPECT_TRUE(terminal_of(RecordKind::Jfet, 3, "g", terminal));
+    EXPECT_EQ(terminal_names(RecordKind::Bjt), "C, B, E, S");
 }

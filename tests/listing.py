@@ -164,6 +164,22 @@ def couplings(run):
             for line, a, b, *_ in rows}
 
 
+def element_nodes(run):
+    """{element: its nodes} of the table that `.option node` prints: a row for each node, with the
+    terminals on it (`x1.m1:d`) in columns, the first at 18."""
+    found = {}
+    table = re.search(r"^ \*{6} element node table\n(.*?)(?=^ \*{4}|\Z)", run, re.M | re.S)
+    node = None
+    for line in table[1].splitlines() if table else []:
+        row = re.match(r" (\S*) +(?<=^.{18})(\S.*)", line)
+        if not row:
+            continue
+        node = row[1] or node
+        for word in row[2].split():
+            found.setdefault(word.partition(":")[0], set()).add(node)
+    return found
+
+
 _ANALYSES = {"dc transfer curves": "dc", "ac analysis": "ac", "transient analysis": "tran"}
 
 

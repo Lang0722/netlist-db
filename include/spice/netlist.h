@@ -43,7 +43,7 @@ struct ElementLine {
     // VoltageSource or CurrentSource
     const Source& source() const;
     const Mosfet& mosfet() const { return scope->mosfets[record.index]; }
-    // Bjt or Diode
+    // Bjt, Jfet or Diode
     const ModelElement& model_element() const;
     const SubcktCall& subckt_call() const { return scope->subckt_calls[record.index]; }
     const ControlledSource& controlled_source() const {

@@ -452,7 +452,7 @@ of each definition, the bindings of each X line, the devices by kind.
 one is short: find the nodes, compute the values that `element_values`
 reads, find the model, add the device. `element_values` is the one reader
 of the values of a line (each with its name and where it is written), and
-`CardFinder::line_card` the one choice of the card of an R, C, L, D or Q
+`CardFinder::line_card` the one choice of the card of an R, C, L, D, Q or J
 line; the answers about an element use them too.
 
 What is **not** there, by decision: nothing computes a current, a charge
@@ -465,7 +465,7 @@ data, ready for that code. Also not done yet:
 - an output line or a measure in the body of a subckt is a warning. HSPICE reads
   it in each instance (`out_in_a_body`);
 - nothing checks which values an element has for an output (`gm(m1)`);
-- an element of another letter (J, T, W, ...) is kept in `other_devices`
+- an element of another letter (T, W, ...) is kept in `other_devices`
   with a warning: the parser does not know which of its words are nodes;
 - where no two instances are alike, nothing is shared: some 700 bytes for
   each instance with one MOSFET. `elaborate` stops with an error after

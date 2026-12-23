@@ -81,9 +81,8 @@ string pin_text(const RecordMiss& r) {
     if (line.kind() != RecordKind::SubcktCall) {
         std::vector<string_view> nodes;
         line_nodes(line, nodes);
-        const char letter = ascii_lower(line.name().front());
         return "a " + kind_name(line.kind(), line.name()) + " with " + to_string(nodes.size()) +
-               " pins; default terminal names " + dspf::terminal_names(line.kind(), letter);
+               " pins; default terminal names " + dspf::terminal_names(line.kind());
     }
     if (r.binds_to == nullptr) {
         return "it calls subckt " + ticked(line.text(line.subckt_call().subckt)) +

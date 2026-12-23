@@ -2,22 +2,6 @@
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -33,22 +17,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -64,22 +32,8 @@ warnings	0
 cells	1
 instances	1
 nodes	5
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	20
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	16
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/bins.sp:28: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
@@ -150,21 +104,13 @@ cells	43
 instances	44
 nodes	16
 resistors	12
-capacitors	0
 inductors	4
 voltage sources	8
-current sources	0
 mosfets	8
-bjts	0
-diodes	0
 controlled sources	4
 mutual inductors	2
-other devices	0
 black boxes	2
 models	5
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/cells.sp:118: Xring1.X1.X1: it calls subckt `ring1`, inside an instance of it, which HSPICE rejects: the line makes no instance
@@ -229,22 +175,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -260,22 +190,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -291,22 +205,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -324,20 +222,10 @@ instances	2
 nodes	20
 resistors	13
 capacitors	5
-inductors	0
 voltage sources	2
-current sources	0
 mosfets	8
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
 analyses	1
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -385,21 +273,10 @@ cells	4
 instances	8
 nodes	7
 resistors	1
-capacitors	0
-inductors	0
 voltage sources	2
-current sources	0
 mosfets	8
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
 analyses	1
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -431,20 +308,10 @@ instances	10
 nodes	6
 resistors	1
 capacitors	1
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	9
 bjts	1
 diodes	7
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	13
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/elab_cards.sp:45: D3: no D card `nomodel` on the instance path of the line
@@ -509,22 +376,17 @@ voltage sources	4
 current sources	2
 mosfets	4
 bjts	2
+jfets	1
 diodes	2
 controlled sources	9
 mutual inductors	3
-other devices	1
-black boxes	0
-models	7
-analyses	0
-outputs	0
-measures	0
+models	8
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: tests/decks/elab_devices.sp:64: J1: an element of the letter `j` is kept as written: it joins no node
 error: tests/decks/elab_devices.sp:55: H2: no voltage source `Vnone` at its level
 error: tests/decks/elab_devices.sp:60: K3: no inductor `Lnone` at its level
 errors	2
-warnings	1
+warnings	0
 <exit code 1>
 kind	path	nodes	model	values	m	parameters
 R	R1	a b	-	2e3	m=1e0	
@@ -551,6 +413,7 @@ M	M3	d g s	nch#2	l=2e-7 w=1e-6 nf=2e0	m=3e0	 l=2e-7 w=1e-6 nf=2e0 m=3e0
 M	M4	d g s b	nch#2	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6 ad=5e-12 as=6e-12 sa=1e-7
 Q	Q1	c b e	npn1#4		m=1e0	
 Q	Q2	c b e s	pnp1#5		m=2e0	 area=2e0 m=2e0
+J	J1	d g s	jmod#7		m=1e0	
 D	D1	a 0	dio#6		m=1e0	
 D	D2	a 0	dio#6		m=5e0	 area=3e0 pj=4e-6 m=5e0
 E	E1	e1 0 a b	-	linear 4e0	m=1e0	
@@ -565,7 +428,6 @@ H	H2	h2 0	-	linear by=- 5e0	m=1e0
 K	K1		-	L1 L2 k=9e-1	m=1e0	
 K	K2		-	L2 L4 k=5e-1	m=1e0	
 K	K3		-	L1 - k=5e-1	m=1e0	
-j	J1		-		m=1e0	
 model	rpoly#0	r	 rsh=1e1 tc1=1e-3
 model	cmim#1	c	 cox=1e-3
 model	nch#2	nmos	 level=5.4e1 vth0=4e-1
@@ -573,13 +435,13 @@ model	pch#3	pmos	 level=5.4e1 vth0=-4.2e-1
 model	npn1#4	npn	 bf=1e2
 model	pnp1#5	pnp	 bf=5e1
 model	dio#6	d	 is=1e-14 n=1.05e0
+model	jmod#7	njf	
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: tests/decks/elab_devices.sp:64: J1: an element of the letter `j` is kept as written: it joins no node
 error: tests/decks/elab_devices.sp:55: H2: no voltage source `Vnone` at its level
 error: tests/decks/elab_devices.sp:60: K3: no inductor `Lnone` at its level
 errors	2
-warnings	1
+warnings	0
 <exit code 1>
 === tests/decks/elab_errors.sp
 cells	5
@@ -587,20 +449,13 @@ instances	6
 nodes	3
 resistors	7
 capacitors	1
-inductors	0
 voltage sources	1
-current sources	0
 mosfets	3
-bjts	0
-diodes	0
 controlled sources	2
 mutual inductors	1
 other devices	1
 black boxes	3
 models	5
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/elab_errors.sp:21: X2: r: undefined parameter `unknown_param` (2 lines)
@@ -676,20 +531,9 @@ instances	12
 nodes	15
 resistors	11
 capacitors	4
-inductors	0
 voltage sources	2
-current sources	0
 mosfets	9
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -733,22 +577,9 @@ warnings	0
 cells	6
 instances	7
 nodes	7
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	9
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
 black boxes	5
 models	5
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/errors.sp:28: X2: it has 1 node, but subckt `cell` has 2 ports, which HSPICE rejects: the line makes no instance
@@ -795,22 +626,9 @@ warnings	0
 cells	22
 instances	31
 nodes	7
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	28
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
 black boxes	1
 models	7
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/hierarchy.sp:44: X8: no visible definition of subckt `inner`: the lines that call it make no instance
@@ -864,22 +682,8 @@ warnings	0
 cells	4
 instances	5
 nodes	6
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	7
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	3
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/if_blocks.sp:42: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
@@ -907,22 +711,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -938,22 +726,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -969,22 +741,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1000,18 +756,9 @@ warnings	0
 cells	1
 instances	1
 nodes	22
-resistors	0
 capacitors	1
-inductors	0
 voltage sources	6
-current sources	0
 mosfets	28
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
 analyses	1
 outputs	1
@@ -1121,22 +868,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1152,22 +883,8 @@ warnings	0
 cells	1
 instances	1
 nodes	10
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	31
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	3
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/mos_lines.sp:20: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
@@ -1236,21 +953,8 @@ cells	1
 instances	1
 nodes	2
 resistors	1
-capacitors	0
-inductors	0
 voltage sources	1
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
 analyses	1
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1269,22 +973,8 @@ warnings	0
 cells	2
 instances	2
 nodes	6
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	6
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1308,22 +998,8 @@ warnings	0
 cells	5
 instances	14
 nodes	3
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	11
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1352,22 +1028,8 @@ warnings	0
 cells	12
 instances	14
 nodes	3
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
 mosfets	11
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
 models	2
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1396,22 +1058,8 @@ warnings	0
 cells	1
 instances	1
 nodes	5
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
 black boxes	2
 models	1
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/inc/inc1.sp:1: X0.BBB: no visible definition of subckt `NHVT11LL_CKT`: the lines that call it make no instance; a file or a statement that could not be read can define it (2 lines)
@@ -1432,21 +1080,8 @@ warnings	0
 cells	1
 instances	1
 nodes	7
-resistors	0
 capacitors	1
-inductors	0
 voltage sources	6
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
 measures	2
 temperature	2.5e1
 nominal temperature	2.5e1
@@ -1475,22 +1110,6 @@ warnings	1
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1506,22 +1125,6 @@ warnings	0
 cells	1
 instances	1
 nodes	1
-resistors	0
-capacitors	0
-inductors	0
-voltage sources	0
-current sources	0
-mosfets	0
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-black boxes	0
-models	0
-analyses	0
-outputs	0
-measures	0
 temperature	8.5e1	1.25e2
 nominal temperature	2.7e1
 error: tests/decks/values.sp:17: u3: `area` takes 2 argument(s), but 1 were given

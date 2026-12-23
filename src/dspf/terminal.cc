@@ -15,17 +15,17 @@ using std::string_view;
 using Letters = std::array<string_view, 4>;
 
 // Null when the type has no rule
-const Letters* letters_of(RecordKind kind, char letter) {
+const Letters* letters_of(RecordKind kind) {
     static const Letters mos = {"d", "g", "s", "b"};
     static const Letters bjt = {"c", "b", "e", "s"};
     static const Letters two = {"ap", "mbcn", "s", ""};
     switch (kind) {
-    case RecordKind::Mosfet: return &mos;
+    case RecordKind::Mosfet:
+    case RecordKind::Jfet: return &mos;
     case RecordKind::Bjt: return &bjt;
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Diode: return &two;
-    case RecordKind::OtherElement: return letter == 'j' ? &mos : nullptr;
     default: return nullptr;
     }
 }
@@ -43,14 +43,13 @@ bool terminal_number(string_view pin, std::size_t& number) {
     return true;
 }
 
-bool terminal_of(RecordKind kind, char letter, std::size_t pins, string_view pin,
-                 std::size_t& terminal) {
+bool terminal_of(RecordKind kind, std::size_t pins, string_view pin, std::size_t& terminal) {
     std::size_t number = 0;
     if (terminal_number(pin, number) && number >= 1) {
         terminal = number - 1;
         return terminal < pins;
     }
-    const Letters* letters = letters_of(kind, letter);
+    const Letters* letters = letters_of(kind);
     if (letters == nullptr || pin.empty()) return false;
     const char first = ascii_lower(pin[0]);
     for (terminal = 0; terminal < letters->size(); ++terminal) {
@@ -59,8 +58,8 @@ bool terminal_of(RecordKind kind, char letter, std::size_t pins, string_view pin
     return false;
 }
 
-std::string terminal_names(RecordKind kind, char letter) {
-    const Letters* letters = letters_of(kind, letter);
+std::string terminal_names(RecordKind kind) {
+    const Letters* letters = letters_of(kind);
     if (letters == nullptr) return "no default names (only terminal numbers)";
     std::string names;
     for (const string_view terminal : *letters) {

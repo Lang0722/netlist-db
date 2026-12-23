@@ -11,8 +11,8 @@ say something (tests/listing.py). tests/hspice/run_hspice.sh makes the listing o
 
 For a deck that HSPICE rejects, the netlist or the circuit must have an error, and for one that
 it runs, neither may have one. The circuit must have what HSPICE prints: the values of the
-resistors and the sources, the counts of the nodes, the instances and the devices, the
-temperatures, the inductors of a K line, and the voltage of an `.ic` in the operating point.
+resistors and the sources, the nodes of each element, the counts of the nodes, the instances and
+the devices, the temperatures, the inductors of a K line, and the voltage of an `.ic` in the operating point.
 The tables of `.print` must have the points of the analyses, a column for each output, and the
 currents of the resistors at each point. Where HSPICE stops at a point of a sweep, the circuit
 of that point must have an error. The query engine must agree with the circuit on the errors,
@@ -255,6 +255,10 @@ class Circuit:
                               [values.get("ac", 0.0), values.get("acphase", 0.0)]))
         return found
 
+    def element_nodes(self):
+        """{element: its nodes}"""
+        return {plain(row[1]): set(plain(row[2]).split()) for row in self.rows if len(row[0]) == 1}
+
     def analyses(self):
         """[(its row, its loops)]. A loop is the kind of its line and its points, and a point is
         [(what it changes, the value)]."""
@@ -408,6 +412,10 @@ def circuit_differences(run, circuit):
         ours = [ac for path, _, ac in sources if listing.is_name(name, path)]
         check(f"the ac of {name}", printed, ours,
               any(all(map(is_near, ac, printed)) for ac in ours))
+    nodes = circuit.element_nodes()
+    for name, printed in listing.element_nodes(run).items():
+        check(f"the nodes of {name}", sorted(printed), sorted(nodes.get(name, ())),
+              printed == nodes.get(name))
     printed, ours = listing.counts(run), circuit.counts()
     for what in [*KINDS.values(), *(printed.keys() & {"nodes", "instances"})]:
         check(what, printed[what], ours[what], printed[what] == ours[what])

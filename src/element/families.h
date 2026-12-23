@@ -23,6 +23,7 @@ bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure);
 
 // model_element.cc
 bool read_bjt(Cursor& c, ModelElement& q, Failure& failure);
+bool read_jfet(Cursor& c, ModelElement& j, Failure& failure);
 bool read_diode(Cursor& c, ModelElement& d, Failure& failure);
 
 // subckt_call.cc

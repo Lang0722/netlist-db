@@ -109,6 +109,7 @@ bool named_of(const Scope& scope, Record record, Named& named) {
     case RecordKind::Inductor: return passive(scope.inductors[at]);
     case RecordKind::Mosfet: return device(scope.mosfets[at].name, scope.mosfets[at].model);
     case RecordKind::Bjt: return device(scope.bjts[at].name, scope.bjts[at].model);
+    case RecordKind::Jfet: return device(scope.jfets[at].name, scope.jfets[at].model);
     case RecordKind::Diode: return device(scope.diodes[at].name, scope.diodes[at].model);
     case RecordKind::VoltageSource: return device(scope.voltage_sources[at].name);
     case RecordKind::CurrentSource: return device(scope.current_sources[at].name);

@@ -148,6 +148,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     case 'i': return read(RecordKind::CurrentSource, scope.current_sources, read_current_source);
     case 'm': return read(RecordKind::Mosfet, scope.mosfets, read_mosfet);
     case 'q': return read(RecordKind::Bjt, scope.bjts, read_bjt);
+    case 'j': return read(RecordKind::Jfet, scope.jfets, read_jfet);
     case 'd': return read(RecordKind::Diode, scope.diodes, read_diode);
     case 'x': return read(RecordKind::SubcktCall, scope.subckt_calls, read_subckt_call);
     case 'k':

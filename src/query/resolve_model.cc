@@ -248,13 +248,6 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     return choice;
 }
 
-// Whether the lines of `holder` see the level of `def` as written (null: the
-// top level)
-bool is_written_in(const SubcktDef* holder, const SubcktDef* def) {
-    while (holder != nullptr && holder != def) holder = holder->parent;
-    return holder == def;
-}
-
 Choice choose_card(Readers& readers, const Session& session, const PathElement& element) {
     Choice choice;
     const ElementLine& line = *element.line;
@@ -277,24 +270,6 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
     }
     choice.card = &card;
     choice.level = found.level;
-    // For an R line HSPICE takes the card on the instance path (deck
-    // `card_r_dynamic`); for other kinds this was not probed.
-    if (line.kind() == RecordKind::Resistor ||
-        is_written_in(element.holder, element.path[found.level].def)) {
-        return choice;
-    }
-    // The card of a caller
-    const WrittenPath written(session.netlist().top, session.top().active.branches,
-                              element.holder);
-    std::size_t level = 0;
-    if (const Item<Model>* seen = readers.cards.find(written.levels(), model, level)) {
-        choice.caveats.push_back( // deck `bin_of_caller`
-            "the card is looked up along the instance path, as HSPICE looks up the card of a "
-            "MOSFET; for a " + kind +
-            " this was not probed, and the card " + ticked(model) +
-            " that the definition of the line sees is the one at " +
-            loc_text(session, seen->file, (*seen)->name.line));
-    }
     return choice;
 }
 
@@ -443,6 +418,7 @@ bool has_model(const ElementLine& line, const ElementValues& values) {
     case RecordKind::Inductor:
     case RecordKind::Mosfet:
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode: return !values.model.empty();
     default: return false;
     }

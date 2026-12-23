@@ -1,4 +1,4 @@
-// Element lines: R, C, L, V, I, M, Q, D, X, E, F, G, H and K, and the
+// Element lines: R, C, L, V, I, M, Q, J, D, X, E, F, G, H and K, and the
 // lines of other letters.
 #pragma once
 

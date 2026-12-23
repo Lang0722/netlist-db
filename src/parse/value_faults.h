@@ -58,6 +58,10 @@ void for_each_value(S& scope, Record record, F f) {
         values(scope.bjts[i].positional);
         key_values(scope.bjts[i].params);
         return;
+    case RecordKind::Jfet:
+        values(scope.jfets[i].positional);
+        key_values(scope.jfets[i].params);
+        return;
     case RecordKind::Diode:
         values(scope.diodes[i].positional);
         key_values(scope.diodes[i].params);

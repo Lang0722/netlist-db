@@ -86,6 +86,7 @@ void model_targets(Reader& reader, Context& context, const Asked& asked, const E
     case RecordKind::Inductor:
     case RecordKind::Diode:
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
         if (line_card(reader, context, line, name, card)) found.push_back(card);
         return;
     default: return;

@@ -20,6 +20,7 @@ struct Names {
     std::string_view text;
 };
 constexpr Names kBjtNames = {1, "area"};
+constexpr Names kJfetNames = {1, "area"};
 constexpr Names kDiodeNames = {2, "area pj"};
 
 Diagnostic io(std::string_view path, std::string_view reason);

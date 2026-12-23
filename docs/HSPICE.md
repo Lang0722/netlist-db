@@ -40,7 +40,7 @@ because of it.
   - [Instance, element and node names](#instance-element-and-node-names)
   - [Nodes and nets](#nodes-and-nets)
   - [Elements: R, C and L](#elements-r-c-and-l)
-  - [Elements: MOSFET, diode and BJT](#elements-mosfet-diode-and-bjt)
+  - [Elements: MOSFET, diode, BJT and JFET](#elements-mosfet-diode-bjt-and-jfet)
   - [MOSFET lines, model cards and options](#mosfet-lines-model-cards-and-options)
   - [Sources](#sources)
   - [Includes and libraries](#includes-and-libraries)
@@ -349,7 +349,7 @@ Most lines name the decks that show them. REJECTED means that HSPICE stops at th
 - A multiplier of 0 stops the deck on R, C, `M` and I lines (`m_zero_c`, `m_zero_mos`, `m_zero_v`), and of `m=0 m=2` the last one counts (`m_twice`). Two C, `M` or V lines with one name stop the deck (`dup_c`, `dup_m`, `dup_v`). A conditional value with no quotes that starts with a name stops the deck on C, L, V and I lines too (`cond_c`, `cond_c_key`, `cond_l`, `cond_v`, `cond_i`).
 - The inductors of a K line: those of its level, also after it (`k_before_inductors`), and those of an instance by the path from its level, `k1 x1.l1 x2.l1 0.5` (`k_path`, `k_path_mixed`; `k_path_deep`: `x5.x1.l1`; `k_path_body`, `k_path_two_instances`: in a body). In a body, a path from the top level is found too (`k_path_from_top`), but not the name of an inductor of the top level alone (`k_top_inductor_in_body`: `reference 0:l1 not found`). `k1 l1 l1 0.5` runs (`k_one_inductor_twice`). REJECTED: a name that no inductor of the level has (`k_unknown`), and a path to a resistor (`k_path_not_inductor`). With a path that ends at no inductor, HSPICE ends with an empty listing (`k_path_unknown`, `k_path_unknown_mixed`, `k_path_element_dot_owner`).
 
-### Elements: MOSFET, diode and BJT
+### Elements: MOSFET, diode, BJT and JFET
 
 - `mos_positional`: the two numbers after the model name are L, then W: `M1 d g s b nch 2u 1u` gives L=2u, W=1u, the same as `l=2u w=1u`. `.option list` prints them (`l drawn`, `w drawn` in the element summary). The `.op` listing does not print L or W, but its `beta` (kp*W/L = 50u) agrees.
 - `mos_positional_all`: 8 numbers after the model name are `l w ad as pd ps nrd nrs`, in that order (each equals the keyword form). `.option list` shows them: `cdsat`/`cssat` = AD/AS when `js=1`, PD/PS when `jsw=1`, and `rd eff`/`rs eff` = NRD/NRS when `rsh=1`.
@@ -361,6 +361,8 @@ Most lines name the decks that show them. REJECTED means that HSPICE stops at th
 - `bjt_area`: the bare number after the BJT model name is AREA. `Q1 c b e qmod 2` gives ic 136.0873u, 2 times `Q2 c2 b e qmod` (68.0436u) and the same as `area=2`. HSPICE reads the 4th node token `qmod` as the model (model row `qmod`), not as a substrate node.
 - `card_type_unknown`: HSPICE says nothing about a card of a type that it does not know, and has no such card: a line that names it stops the deck (`card_type_unknown_used`, `card_type_res`, `card_type_cap`: `res` and `cap` are no types). Two cards with one name stop the deck (`two_cards`). `version=4.5.0` in a card runs with no message (`card_version_dots`), and `is='agauss(...)'` stops the deck, as in an element value (`card_stat`).
 - `rn_no_card_m`, `rn_no_card_d`, `rn_no_card_q`, `rn_card_type`: REJECTED. An `M`, D or Q line whose model has no card stops the deck, and so does a D line whose card is of another type (`nmos`). `rn_quoted_area`: an expression in quotes after the model of a D line is its area.
+- A J line is `J1 d g s [b] model [area] [OFF]` and keys. Two nodes, five nodes, or two numbers after the model stop the deck (`jfet_two_nodes`, `jfet_five_nodes`, `jfet_two_numbers`). Its card is of the type `njf` or `pjf` (`jfet_nmos_card`), and no card stops the deck (`jfet_no_card`). A MESFET is a J line with an `njf` card of level 3. `.option scale` multiplies the L and the W of the line, not the `area` (`jfet_scale`, `jfet_scale_length`).
+- A C, D, Q or J line in a body can use a card of the subckt that calls it, as an R line does (`card_of_caller`).
 
 ### MOSFET lines, model cards and options
 
@@ -852,7 +854,7 @@ the form leaves this list.
   - Probed for the limits of a bin (decks `bin_limits_of_instance`, `bin_limits_outer_card`, `card_top_card_notop`) and for the other parameters (decks `card_*`: `vth0`, `rsh`, `is`).
   - The limits have the known gap that the first MOSFET that looks at a bin evaluates them in its own instance.
   - A limit item gives a caveat for each name that the element's level sees otherwise. Other items give none: HSPICE uses the value where the card is defined (`card_top_card_local`, `card_nested_*`), and stops when only a level below defines the name (`card_top_card_notop`).
-  - The card of a MOSFET is the one that the model selector chooses (`tests/selector_test.cc` checks the choice on decks with bins, `.option scale`/`scalm`/`defl`/`defw`/`wnflag`, level 72, cards inside subckts and errors); the card of an R, C, L line, a diode or a BJT is the nearest card of its name on the instance path, as for a MOSFET (probed for an R line, `card_r_dynamic`, with no caveat; for the other elements not probed, and the answer gives a caveat when the line's definition sees another card).
+  - The card of a MOSFET is the one that the model selector chooses (`tests/selector_test.cc` checks the choice on decks with bins, `.option scale`/`scalm`/`defl`/`defw`/`wnflag`, level 72, cards inside subckts and errors); the card of another element is the nearest card of its name on the instance path (`card_r_dynamic`, `card_of_caller`).
   - A key that a card sets twice gives both items, each with a caveat. A bin limit uses the first item (deck `bin_limit_twice`), and both items keep their values. For any other key HSPICE uses the last item (`card_dup_key`, probed for `vth0`; an `L` card's `level`, `ind_level_twice`), so each earlier item has no value.
   - A statistical function directly in a card has no value, because HSPICE rejects it (`card_stat_direct`). Through a `.param` it gives its nominal value (`card_stat_param`).
   - `tests/query_cards_test.cc` pins these choices, and `tests/query_values_cards_test.cc` has the values of HSPICE.

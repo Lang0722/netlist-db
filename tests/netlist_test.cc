@@ -129,7 +129,7 @@ TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
         {"X1 a b inv w='w", "a b"},
         {"E1 o 0 opamp p n", "o 0"},
         {"G1 o 0 p n 'gm", "o 0 p n"},
-        {"J1 d g s jf w='w", "d g s jf"},
+        {"J1 d g s jf w='w", "d g s"},
     };
     for (const Row& row : rows) {
         auto b = build(row.line + "\nR9 c 0 1k\n");

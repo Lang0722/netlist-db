@@ -28,6 +28,7 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
         add(line.mosfet().nb);
         break;
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode:
         for (Span node : line.model_element().nodes) add(node);
         break;

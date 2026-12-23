@@ -1737,6 +1737,207 @@ r1 2 0 1k
   current    0.
   # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
 
+=== jfet_five_nodes
+--- deck.sp
+* jfet_five_nodes: five nodes on a J line
+.option list node
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+j1 d g 0 b b nj
+.op
+.end
+--- hspice
+  **error** (deck.sp:8)  Model name is missing            token number=   6
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+
+=== jfet_nmos_card
+--- deck.sp
+* jfet_nmos_card: an NMOS card on a J line
+.option list node
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+.model n nmos
+j1 d g 0 n
+.op
+.end
+--- hspice
+  **error** (deck.sp:9) definition of model n not found. Please specify a defined model name.
+               ***** job aborted
+
+=== jfet_no_card
+--- deck.sp
+* jfet_no_card: a J line whose model has no card
+.option list node
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+j1 d g 0 nope
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) reference nope not found      it was referenced in element  j1
+      the channel width=    0.00     and length=    0.00
+          ***** job aborted
+  # nodes = 4 # elements = 4 # volt_srcs = 3 # jfets = 1
+
+=== jfet_scale
+--- deck.sp
+* jfet_scale: `.option scale` and the W, L and area of J lines
+.option list node
+.option scale=1u
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+j1 d g 0 nj w=2 l=1
+j2 d g 0 nj 2
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                    0.         0.         0.      dc
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    0.         0.         0.      dc
+ **** jfets
+ element name        0:j1      0:j2
+ drain               0:d       0:d
+ gate                0:g       0:g
+ source              0:0       0:0
+ bulk                0:0       0:0
+ model               0:nj      0:nj
+ area                2.0000    2.0000
+ rdeff               0.        0.
+ rseff               0.        0.
+ rgeff               0.        0.
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:8)vb                      0:b                defined in subckt 0                     0:0                defined in subckt 0
+ 0                vb               vd               vg               j1:s
+                  j1:b             j2:s             j2:b
+ b                vb
+ d                vd               j1:d             j2:d
+ g                vg               j1:g             j2:g
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:d       =   1.0000  0:g       =   0.
+ **** voltage sources
+ element  0:vb       0:vd       0:vg
+  volts      0.         1.0000     0.
+  current    0.       -12.0000m    2.0400p
+ **** jfets
+ element  0:j1       0:j2
+ model    0:nj       0:nj
+  ids        6.0000m    6.0000m
+  igs        0.         0.
+  igd      -20.0000f  -20.0000f
+  vgs        0.         0.
+  vds        1.0000     1.0000
+  gm         4.0000m    4.0000m
+  gmbs       0.         0.
+  gds        3.9980m    3.9980m
+  cgs        0.         0.
+  cgd        0.         0.
+  # nodes = 4 # elements = 6 # resistors = 1 # volt_srcs = 3 # jfets = 2
+
+=== jfet_scale_length
+--- deck.sp
+* jfet_scale_length: `.option scale` and the L of a J line, with `ldel` on the card
+.option list node
+.option scale=1u
+.model nj njf vto=-2 beta=1m ldel=0.25
+vd d 0 1
+vg g 0 0
+j1 d g 0 nj w=2 l=1
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    0.         0.         0.      dc
+ **** jfets
+ element name        0:j1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:0
+ model               0:nj
+ area                8.0000u
+ rdeff               0.
+ rseff               0.
+ rgeff               0.
+ ****** element node table
+ 0                vd               vg               j1:s             j1:b
+ d                vd               j1:d
+ g                vg               j1:g
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   0.
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     0.
+  current  -24.0019n    1.0000p
+ **** jfets
+ element  0:j1
+ model    0:nj
+  ids       23.9999n
+  igs        0.
+  igd     -8.000e-20
+  vgs        0.
+  vds        1.0000
+  gm        15.9999n
+  gmbs       0.
+  gds       15.9919n
+  cgs        0.
+  cgd        0.
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # jfets = 1
+
+=== jfet_two_nodes
+--- deck.sp
+* jfet_two_nodes: two nodes on a J line
+.option list node
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+j1 d g nj
+.op
+.end
+--- hspice
+  **error** (deck.sp:8) syntax error at or before ".op"
+               ***** job aborted
+
+=== jfet_two_numbers
+--- deck.sp
+* jfet_two_numbers: two numbers after the model name of a J line
+.option list node
+.model nj njf vto=-2 beta=1m
+.model pj pjf vto=-2 beta=1m
+vd d 0 1
+vg g 0 0
+vb b 0 0
+j1 d g 0 nj 2u 1u
+.op
+.end
+--- hspice
+  **error** (deck.sp:8)  Extra numerical data on above line            token number=   8
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 1 # jfets = 1
+
 === k_before_inductors
 --- deck.sp
 * k_before_inductors: a K line above the inductors that it names

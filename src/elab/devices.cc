@@ -35,6 +35,7 @@ void Elaborator::element(const ElementLine& line) {
     case RecordKind::CurrentSource: source(line, cell.current_sources); break;
     case RecordKind::Mosfet: mosfet(line); break;
     case RecordKind::Bjt: model_element(line, cell.bjts); break;
+    case RecordKind::Jfet: model_element(line, cell.jfets); break;
     case RecordKind::Diode: model_element(line, cell.diodes); break;
     case RecordKind::ControlledSource: controlled_source(line); break;
     case RecordKind::MutualInductor: mutual_inductor(line); break;

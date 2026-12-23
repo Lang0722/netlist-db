@@ -360,6 +360,7 @@ class Dump {
             case RecordKind::CurrentSource: line(depth, source("I", s.current_sources[k])); break;
             case RecordKind::Mosfet: line(depth, mosfet(s.mosfets[k])); break;
             case RecordKind::Bjt: line(depth, model_element("Q", s.bjts[k])); break;
+            case RecordKind::Jfet: line(depth, model_element("J", s.jfets[k])); break;
             case RecordKind::Diode: line(depth, model_element("D", s.diodes[k])); break;
             case RecordKind::SubcktCall: line(depth, subckt_call(s.subckt_calls[k])); break;
             case RecordKind::ControlledSource:

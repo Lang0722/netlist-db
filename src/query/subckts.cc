@@ -35,6 +35,7 @@ string_view model_of(CardFinder& cards, const InstancePath& path, const ElementL
     case RecordKind::Inductor: return read_rcl_line(line, path, cards).model;
     case RecordKind::Mosfet: return line.text(line.mosfet().model);
     case RecordKind::Bjt:
+    case RecordKind::Jfet:
     case RecordKind::Diode: return line.text(line.model_element().model);
     default: return {};
     }

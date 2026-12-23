@@ -186,7 +186,8 @@ TEST(QueryDevices, Caveats) {
         return joined(load_text(folder, name, text).devices("", "", Page()).get().caveats);
     };
     EXPECT_EQ(caveats("good", "* t\nR1 a 0 1\n.end\n"), "");
-    EXPECT_EQ(caveats("errors", "* t\nR1 a 0 'nope'\nR2 a 0 1 m='nope'\nJ1 a b c jm\n.end\n"),
+    EXPECT_EQ(caveats("errors", "* t\nR1 a 0 'nope'\nR2 a 0 1 m='nope'\n"
+                                "V1 a 0 0 pwl pwlfile='f'\n.end\n"),
               "the circuit has 1 error and 1 warning (query `diagnostics`): a value that cannot be "
               "computed is not in `params`");
     EXPECT_EQ(caveats("alter", "* t\nR1 a 0 1\n.alter\nR1 a 0 2\n.alter\nR1 a 0 3\n.end\n"),
