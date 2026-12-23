@@ -72,7 +72,9 @@ class Evaluation {
     };
 
     // Parameter values do not change during one evaluation, so one call
-    // gives one result.
+    // gives one result. (The instances of a subckt share its functions, but
+    // an evaluation reads the levels of one instance path, and a subckt is on
+    // a path once.)
     struct Call {
         const Function* function;
         std::vector<std::uint64_t> args; // the bits of the values

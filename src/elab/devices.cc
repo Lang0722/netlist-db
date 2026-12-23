@@ -105,16 +105,15 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
     if (!device.has_dc && !device.function.empty()) dc_at_t0(device);
 }
 
-// (an argument that cannot be computed has its error already)
 void Elaborator::dc_at_t0(SourceDevice& device) {
     const SourceT0 at_t0 = source_value_at_t0(*device.line, [&](ValueRef value) {
         return scope().eval(value, Origin::Kind::Element);
     });
     device.dc = at_t0.value;
-    if (at_t0.status == SourceT0::Status::Unknown) {
-        warning(*device.line, "the value of `" + std::string(device.function) +
-                                  "` at time 0 is not known, so its DC value is 0 here");
-    }
+    if (at_t0.status == SourceT0::Status::Value) return;
+    if (at_t0.status == SourceT0::Status::Failed) return; // (the argument has its error)
+    warning(*device.line, "the value of `" + std::string(device.function) +
+                              "` at time 0 is not known, so its DC value is 0 here");
 }
 
 void Elaborator::mosfet(const ElementLine& line) {

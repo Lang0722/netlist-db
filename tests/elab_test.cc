@@ -789,7 +789,9 @@ TEST(Elaborate, TheFunctionOfASource) {
                    "V3 c 0 pwl(0 0 1n vdd R) td=-0.5n\n"
                    "I1 d 0 sin 0.2 1 1meg 0 0 90\n"
                    "V4 e 0 3\n"
-                   "V5 f 0 pulse(0 nowhere)\n");
+                   "V5 f 0 pulse(0 nowhere)\n"
+                   "V6 g 0 sin()\n"
+                   "V7 h 0 pwl()\n");
     const Cell& top = b->root();
     using Numbers = std::vector<double>;
     const SourceDevice& v1 = top.voltage_sources.at(0);
@@ -815,6 +817,10 @@ TEST(Elaborate, TheFunctionOfASource) {
     EXPECT_TRUE(b->has_problem("V5", "undefined parameter"));
     EXPECT_EQ(top.voltage_sources.at(4).function_values.size(), 2u);
     EXPECT_EQ(b->circuit.errors, 1u);
+    // (HSPICE was not asked about a function without the arguments it needs)
+    EXPECT_TRUE(b->has_problem("V6", "the value of `sin` at time 0 is not known"));
+    EXPECT_TRUE(b->has_problem("V7", "the value of `pwl` at time 0 is not known"));
+    EXPECT_EQ(b->circuit.warnings, 2u);
 }
 
 // A value that reads voltages, currents or the time is an expression with the

@@ -1,12 +1,13 @@
-// The diagnostics of a load, as the engine finds them, in this order:
-//   - the title line of the top file (info);
-//   - the diagnostics of the parse and of the netlist build, in netlist
-//     order (netlist.h), each with the line of its statement;
-//   - the notes of the files: `.prot` regions not parsed, `.end` in an
-//     included file, lines after `.end` in the top file;
-//   - `lib_overrides` that matched no `.lib` call;
-//   - the hierarchy (hier/facts.h): X lines with no visible definition, then
-//     the problems of the walk, those on the paths from the root first;
+// The diagnostics of a load, in this order:
+//   - about what the load reads, in reading order, each with the line of its
+//     statement: the title line, the problems of the parse and of the netlist
+//     build, the notes of the files (`.prot` regions, lines after `.end`),
+//     `lib_overrides` that matched no `.lib` call, values with a fault, the
+//     commands, the `.alter` blocks, models of one name, the `.connect`
+//     statements, the M lines with too many nodes;
+//   - about the lines on instance paths: multipliers, names given twice, X
+//     lines without an instance, the other problems of the walk
+//     (hier/facts.h), values that HSPICE rejects;
 //   - the DSPF files: the included ones, then those of `.option sim_dspf`.
 // On a path from the root, what HSPICE rejects is an error; in a definition
 // that no path reaches, a warning.

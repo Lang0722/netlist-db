@@ -947,13 +947,13 @@ void Gather::included_dspf() {
     });
 }
 
-// Why a name of a DSPF stops below its scope
 // The instance a name was looked for in: `buf` at `xb0`, or the scope
 string miss_place(const dspf::NameMiss& miss) {
     const string def = ticked(def_name(miss.def));
     return miss.at.empty() ? def : def + " at " + ticked(miss.at);
 }
 
+// Why a name of a DSPF stops below its scope
 string miss_text(string_view name, const dspf::NameMiss& miss) {
     const string part = ticked(name.substr(miss.start, miss.end - miss.start));
     switch (miss.why) {
