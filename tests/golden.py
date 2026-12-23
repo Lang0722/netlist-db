@@ -54,10 +54,6 @@ KINDS = {
 # longer differs fails the check until it is off this list.
 KNOWN_BY_REASON = {
     # ---- HSPICE and netlist-db count or name another way
-    "two instances have the same full name (an X line named `xa.xb`): HSPICE gives the name to "
-    "the one it creates first, and the circuit holds both": """
-        hier_dotted_collision_order hier_dotted_collision_order_rev hier_dotted_collision_shift
-        hier_dotted_collision_xline_order""",
     "the listing does not count the instance of a subckt that is in a `.prot` region":
         "prot_kinds prot_subckt",
     "HSPICE merges two instances between the same nodes: its values are those of both":
@@ -308,8 +304,8 @@ def planned_tables(circuit_at, rows):
 
 
 def currents_in(rows, kind, changes):
-    """{resistor: its current in an analysis} for each one between nodes that a V source holds,
-    at a point where the loops change `changes`"""
+    """{path: the current in an analysis of each resistor with it} for those between nodes that a
+    V source holds, at a point where the loops change `changes`"""
     changes = dict(changes)
     if changes.get("run", 1) != 1:  # (the values of a Monte Carlo run are random)
         return {}
@@ -325,12 +321,14 @@ def currents_in(rows, kind, changes):
                 volts[plus] = float(size)
         elif "dc" in values and (kind == "dc" or len(values) == 1):
             volts[plus] = changes.get("source " + row[1], float(values["dc"]))
-    values = resistors_in(rows)
+    at = temperatures_in(rows)
     currents = {}
     for row in rows:
-        ends = row[2].split() if row[0] == "R" else [""]
-        if all(end in volts for end in ends) and values[plain(row[1])]:
-            currents[plain(row[1])] = (volts[ends[0]] - volts[ends[1]]) / values[plain(row[1])]
+        ends = row[2].split() if row[0] == "R" and row[4] != "-" else [""]
+        value = resistance(row, *at) if all(end in volts for end in ends) else None
+        if value:
+            current = (volts[ends[0]] - volts[ends[1]]) / value
+            currents.setdefault(plain(row[1]), []).append(current)
     return currents
 
 
@@ -357,10 +355,10 @@ def table_differences(kind, printed, planned):
     for (_, points, printed_currents), (shown, _, currents) in pairs:
         for name, column in printed_currents.items():
             for point, value, ours in zip(points, column, currents):
-                if name in ours and not is_near(value, ours[name]):
+                if name in ours and not any(is_near(value, current) for current in ours[name]):
                     found.append(f"i({name}) of the .{kind} at {point}" +
                                  (f" and {shown}" if shown is not None else "") +
-                                 f": HSPICE {value}, here {ours[name]:.5g}")
+                                 f": HSPICE {value}, here {ours[name]}")
     return found
 
 
@@ -376,10 +374,16 @@ def temperatures_in(rows):
 
 
 def resistors_in(rows):
-    """{resistor path: value / m, or None for one that only its model card gives}"""
+    """{path: the value / m of each resistor with it, or None for one that only its model card
+    gives}. Two instances can have one name (an X line named `xa.xb`): HSPICE gives it to the
+    one that it creates first."""
     at = temperatures_in(rows)
-    return {plain(row[1]): resistance(row, *at) if row[4] != "-" else None
-            for row in rows if row[0] == "R"}
+    found = {}
+    for row in rows:
+        if row[0] == "R":
+            value = resistance(row, *at) if row[4] != "-" else None
+            found.setdefault(plain(row[1]), []).append(value)
+    return found
 
 
 def circuit(rows, counts):
@@ -443,11 +447,11 @@ def differences(folder):
         path, value = resistor["path"].lower(), resistor["value"]
         if path in skipped or value is None:
             continue
-        ours = resistors.get(path)
         if path not in resistors:
             found.append(f"{path}: HSPICE {value}, no such resistor here")
-        elif ours is not None and abs(ours - value) > 2e-4 * abs(value):  # (five digits)
-            found.append(f"{path}: HSPICE {value}, here {ours}")
+        elif not any(ours is None or abs(ours - value) <= 2e-4 * abs(value)  # (five digits)
+                     for ours in resistors[path]):
+            found.append(f"{path}: HSPICE {value}, here {resistors[path]}")
     for what, count in printed.items():
         if count is not None and totals[what] != count:
             found.append(f"{what}: HSPICE {count}, here {totals[what]}")

@@ -14,7 +14,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "hier/instance.h"
@@ -22,6 +21,7 @@
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
+#include "text/name_table.h"
 
 namespace spice {
 
@@ -176,19 +176,14 @@ class PathFinder {
                       FoundPath& found, PathError& error);
 
   private:
-    // The lines of a level without `.if` blocks: (hash of the name in lower
-    // case, index), sorted, and the length of the longest name.
-    struct NameIndex {
-        std::vector<std::pair<std::uint64_t, std::uint32_t>> names;
-        std::size_t longest = 0;
-    };
     friend class PathSearch;
 
-    const NameIndex& names_of(const Level& level);
+    // The lines of a level without `.if` blocks
+    const NameTable& names_of(const Level& level);
 
     const Netlist& netlist_;
     const TopLevel& top_;
-    std::unordered_map<const Level*, NameIndex> names_;
+    std::unordered_map<const Level*, NameTable> names_;
 };
 
 } // namespace spice

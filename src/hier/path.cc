@@ -3,6 +3,7 @@
 #include "hier/path.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "models/instance_nodes.h"
 #include "text/chars.h"
@@ -161,29 +162,12 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
         }
         return found;
     }
-    const PathFinder::NameIndex& index = finder_.names_of(level);
-    const auto& names = index.names;
-    std::vector<std::pair<std::uint32_t, size_t>> hits; // (index, length)
-    // The names that start `rest` and end at a `.` or at its end, no longer
-    // than the longest name of the level; the hash goes on from the last one.
-    std::uint64_t hash = kNameHashStart;
-    size_t hashed = 0;
-    for (size_t end = rest.find('.');; end = rest.find('.', end + 1)) {
-        string_view name = rest.substr(0, end);
-        if (name.size() > index.longest) break;
-        hash = name_hash(name.substr(hashed), hash);
-        hashed = name.size();
-        auto at = std::lower_bound(names.begin(), names.end(), std::make_pair(hash, 0u));
-        for (; at != names.end() && at->first == hash; ++at) {
-            if (same_name(level.elements[at->second].name(), name)) {
-                hits.emplace_back(at->second, name.size());
-                break;
-            }
-        }
-        if (end == string_view::npos) break;
-    }
-    std::sort(hits.begin(), hits.end());
-    for (const auto& hit : hits) found.push_back(Candidate{&level.elements[hit.first], hit.second});
+    finder_.names_of(level).for_each_start(
+        rest, line_names(level.elements), [&](std::uint32_t place, size_t after) {
+            found.push_back(Candidate{&level.elements[place], after - 1});
+        });
+    std::sort(found.begin(), found.end(),
+              [](const Candidate& a, const Candidate& b) { return a.line < b.line; });
     return found;
 }
 
@@ -351,18 +335,10 @@ bool PathSearch::no_element(PathError& error) {
 PathFinder::PathFinder(const Netlist& netlist, const TopLevel& top)
     : netlist_(netlist), top_(top) {}
 
-const PathFinder::NameIndex& PathFinder::names_of(const Level& level) {
-    auto known = names_.find(&level);
-    if (known != names_.end()) return known->second;
-    NameIndex& index = names_[&level];
-    index.names.reserve(level.elements.size());
-    for (std::uint32_t k = 0; k < level.elements.size(); ++k) {
-        const string_view name = level.elements[k].name();
-        index.names.emplace_back(name_hash(name), k);
-        index.longest = std::max(index.longest, name.size());
-    }
-    std::sort(index.names.begin(), index.names.end());
-    return index;
+const NameTable& PathFinder::names_of(const Level& level) {
+    NameTable& names = names_[&level];
+    if (!names.is_made()) names = NameTable(level.elements.size(), line_names(level.elements));
+    return names;
 }
 
 bool PathFinder::find(const SubcktDef* root, string_view path, PathWant want, FoundPath& found,

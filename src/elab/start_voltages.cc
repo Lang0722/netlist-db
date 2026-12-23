@@ -93,7 +93,7 @@ void Elaborator::start_voltage(StartVoltage given) {
         given.node = known->second;
     } else if (kind == NetKind::Global) {
         given.node = node(name);
-    } else if (find_inner_node(frame.cell, call_names(frame), name, by_path)) {
+    } else if (find_inner_node(frame, name, by_path)) {
         given.node = by_path.node != kNoId ? by_path.node : node(name);
     } else if (kind != NetKind::Ground) {
         add_problem(false, command(given), of(given) + "no line of its level uses the node");

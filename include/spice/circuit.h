@@ -216,10 +216,13 @@ struct Cell {
     const SubcktDef* def = nullptr; // null: the top level of the netlist
     // None where the elaboration starts: the ports of a subckt are own nodes there
     std::uint32_t ports = 0;
+    // The names of its ports when a `.connect` of its body joins nodes: a port then has the name
+    // that its net keeps. Else empty, and the names are those of the `.subckt` line.
+    std::vector<std::string_view> port_names;
     std::vector<std::string_view> nodes; // the names of its own nodes, as first written
     // The nodes in its instances that its lines name: `V1 Xb.vreg 0 1` is on
     // the node `vreg` of `Xb`. (A port of `Xb` is the node that it joins.)
-    // Counted as Call::first_node.
+    // Counted as Call::first_node, in this order.
     std::vector<FlatNode> inner_nodes;
     std::vector<Call> calls; // in line order
 

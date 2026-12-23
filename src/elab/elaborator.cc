@@ -92,6 +92,7 @@ void add(Digest& digest, const MutualInductorDevice& device) {
 
 Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
     Digest digest;
+    for (string_view name : cell.port_names) digest.add(name);
     digest.add(cell.nodes.size());
     for (string_view name : cell.nodes) digest.add(name);
     for (const Call& call : cell.calls) {
@@ -129,36 +130,11 @@ bool takes_expression(RecordKind kind, const ElementValue& value) {
     }
 }
 
-// The place of each device of `list` by its `name_key`; of a name given twice,
-// the last one
-template <class T>
-std::unordered_map<std::string, std::uint32_t> places(const std::vector<T>& list) {
-    std::unordered_map<std::string, std::uint32_t> places;
-    for (std::size_t k = 0; k < list.size(); ++k) {
-        places[name_key(list[k].name())] = static_cast<std::uint32_t>(k);
-    }
-    return places;
-}
-
-// Whether `find(call, name)` is true for a reading of `path` as an instance of `cell` and a
-// name in it. The name of the instance ends at any `.` of the path, since it can hold one.
-// `calls`: the `places` of the calls.
-template <class F>
-bool in_an_instance(const Cell& cell, const std::unordered_map<std::string, std::uint32_t>& calls,
-                    string_view path, F find) {
-    for (std::size_t dot = 0; (dot = path.find('.', dot)) != string_view::npos; ++dot) {
-        const auto place = calls.find(name_key(path.substr(0, dot)));
-        if (place == calls.end()) continue;
-        if (find(cell.calls[place->second], path.substr(dot + 1))) return true;
-    }
-    return false;
-}
-
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
     : CellWalk(netlist, /*values=*/true, options.share_cells, options.point), netlist_(netlist),
-      circuit_(circuit), max_lines_(options.max_lines) {
+      circuit_(circuit), max_lines_(options.max_lines), cell_names_(circuit) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
@@ -186,8 +162,11 @@ void Elaborator::enter() {
     frame.cell.ports = static_cast<std::uint32_t>(ports.size());
     frame.nodes.reserve(2 * ports.size());
     for (std::size_t k = 0; k < ports.size(); ++k) {
+        const string_view name =
+            frame.joins.node_of(text_of(frame.cell.def->file->text, ports[k]));
+        if (!frame.joins.joined.empty()) frame.cell.port_names.push_back(name);
         // Of two ports on one net, the first is its node.
-        node_key(frame.joins.node_of(text_of(frame.cell.def->file->text, ports[k])), key_);
+        node_key(name, key_);
         frame.nodes.emplace(key_, static_cast<NodeId>(circuit_.shared_nodes.size() + k));
     }
 }
@@ -351,7 +330,6 @@ void Elaborator::take_inner_nodes(Frame& frame) {
     Cell& cell = frame.cell;
     const auto has_dot = [](string_view name) { return name.find('.') != string_view::npos; };
     if (cell.calls.empty() || std::none_of(cell.nodes.begin(), cell.nodes.end(), has_dot)) return;
-    const CellNames& names = call_names(frame);
     const std::size_t first = circuit_.shared_nodes.size() + cell.ports;
     const auto number_of = [&](std::size_t place) { return static_cast<NodeId>(first + place); };
     // What each own node is: itself, another node of the cell, or one in an instance
@@ -359,7 +337,7 @@ void Elaborator::take_inner_nodes(Frame& frame) {
     bool has_path = false;
     for (std::size_t k = 0; k < is.size(); ++k) {
         is[k].node = number_of(k);
-        if (find_inner_node(cell, names, cell.nodes[k], is[k])) has_path = true;
+        if (has_dot(cell.nodes[k]) && find_inner_node(frame, cell.nodes[k], is[k])) has_path = true;
     }
     if (!has_path) return;
 
@@ -378,18 +356,19 @@ void Elaborator::take_inner_nodes(Frame& frame) {
 
     std::vector<NodeId> number(is.size());
     std::vector<string_view> own;
+    std::vector<FlatNode>& inner = cell.inner_nodes;
     for (std::size_t k = 0; k < is.size(); ++k) {
+        if (is[k].node == kNoId) inner.push_back(is[k].place);
         if (is[k].node != number_of(k)) continue;
         number[k] = number_of(own.size());
         own.push_back(cell.nodes[k]);
     }
-    std::unordered_map<FlatNode, NodeId> inner; // (two names can be one node)
+    std::sort(inner.begin(), inner.end());
+    inner.erase(std::unique(inner.begin(), inner.end()), inner.end()); // (two names of one node)
     for (std::size_t k = 0; k < is.size(); ++k) {
         if (is[k].node != kNoId) continue;
-        const auto [known, is_new] = inner.try_emplace(
-            is[k].place, number_of(own.size() + cell.inner_nodes.size()));
-        if (is_new) cell.inner_nodes.push_back(is[k].place);
-        number[k] = known->second;
+        const auto place = std::lower_bound(inner.begin(), inner.end(), is[k].place);
+        number[k] = number_of(own.size() + static_cast<std::size_t>(place - inner.begin()));
     }
     for (std::size_t k = 0; k < is.size(); ++k) {
         if (is[k].node == kNoId || is[k].node == number_of(k)) continue;
@@ -428,68 +407,32 @@ Elaborator::PathNode Elaborator::seen_from_above(const Call& call, PathNode foun
 
 // ------------------------------------------------------- names in instances
 
-const Elaborator::CellNames& Elaborator::call_names(Frame& frame) {
-    if (frame.names.calls.empty()) frame.names.calls = places(frame.cell.calls);
-    return frame.names;
+const NameTable& Elaborator::calls_of(Frame& frame) {
+    const std::vector<Call>& calls = frame.cell.calls;
+    if (!frame.calls.is_made()) frame.calls = NameTable(calls.size(), line_names(calls));
+    return frame.calls;
 }
 
-const Elaborator::CellNames& Elaborator::names_in(CellId id) {
-    const auto [known, is_new] = names_in_.try_emplace(id);
-    CellNames& names = known->second;
-    if (is_new) {
-        const Cell& cell = circuit_.cells[id];
-        NodeId number = static_cast<NodeId>(circuit_.shared_nodes.size());
-        for (Span port : cell.def->def->ports) {
-            names.nodes.emplace(node_key(text_of(cell.def->file->text, port)), number++);
-        }
-        for (string_view node : cell.nodes) names.nodes.emplace(node_key(node), number++);
-        names.calls = places(cell.calls);
-        names.inductors = places(cell.inductors);
-    }
-    return names;
-}
-
-// The node with the full name `name` in an instance of the cell `id`; false
-// without one. (A `.global` name written so is none: `global_from_outside`.)
-bool Elaborator::find_node(CellId id, string_view name, PathNode& found) {
-    const CellNames& names = names_in(id);
-    // From outside, a port `gnd` has the name `0` only (deck `port_gnd_from_outside`)
-    const std::string key = node_key(name);
-    const auto own = key == "0" && name != "0" ? names.nodes.end() : names.nodes.find(key);
-    if (own == names.nodes.end()) {
-        return find_inner_node(circuit_.cells[id], names, name, found);
-    }
-    found.node = own->second;
+// The node `path` of an instance in the cell of `frame`
+bool Elaborator::find_inner_node(Frame& frame, string_view path, PathNode& found) {
+    Way way;
+    NodeId node = kGround;
+    if (!cell_names_.find_node(frame.cell, calls_of(frame), path, way, node)) return false;
+    found = PathNode{node, 0};
+    for (std::size_t k = way.size(); k-- > 0;) found = seen_from_above(*way[k], found);
     return true;
 }
 
-// The same for a node of an instance in `cell`
-bool Elaborator::find_inner_node(const Cell& cell, const CellNames& names, string_view path,
-                                 PathNode& found) {
-    return in_an_instance(cell, names.calls, path, [&](const Call& call, string_view name) {
-        PathNode in_call;
-        if (!find_node(call.cell, name, in_call)) return false;
-        found = seen_from_above(call, in_call);
-        return true;
-    });
-}
-
-// The inductor `name` of `cell`, or of an instance in it (`x1.l1`)
-bool Elaborator::find_inductor(const Cell& cell, const CellNames& names, string_view name,
-                               FlatInductor& found) {
-    const auto own = names.inductors.find(name_key(name));
-    if (own != names.inductors.end()) {
-        found = own->second;
-        return true;
-    }
-    return in_an_instance(cell, names.calls, name, [&](const Call& call, string_view in_call) {
-        FlatInductor place = 0;
-        if (!find_inductor(circuit_.cells[call.cell], names_in(call.cell), in_call, place)) {
-            return false;
-        }
-        found = add_counts(call.first_inductor, place);
-        return true;
-    });
+// The inductor `path` of an instance in the cell of `frame`
+bool Elaborator::find_inner_inductor(Frame& frame, string_view path, FlatInductor& found) {
+    Way way;
+    const Device* device = cell_names_.find_device(frame.cell, calls_of(frame), path, way);
+    if (device == nullptr || device->line->kind() != RecordKind::Inductor) return false;
+    const std::vector<PassiveDevice>& inductors = circuit_.cells[way.back()->cell].inductors;
+    found = static_cast<FlatInductor>(static_cast<const PassiveDevice*>(device) -
+                                      inductors.data());
+    for (const Call* call : way) found = add_counts(found, call->first_inductor);
+    return true;
 }
 
 // The joins of the `.connect` statements of the level just entered, with their
@@ -539,13 +482,14 @@ void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Conne
 // The V sources that the F and H lines name: of the level, also one that comes later
 void Elaborator::bind_sources(Cell& cell) {
     if (cell.controlled_sources.empty()) return;
-    const auto sources = places(cell.voltage_sources);
+    const auto names = line_names(cell.voltage_sources);
+    const NameTable sources(cell.voltage_sources.size(), names);
     for (ControlledSourceDevice& device : cell.controlled_sources) {
         for (Span written : device.line->controlled_source().ctrl_sources) {
             const string_view name = device.line->text(written);
-            const auto found = sources.find(name_key(name));
-            device.sources.push_back(found != sources.end() ? found->second : kNoId);
-            if (found == sources.end()) {
+            const std::uint32_t place = sources.find(name, names);
+            device.sources.push_back(place != NameTable::kNone ? place : kNoId);
+            if (place == NameTable::kNone) {
                 error(*device.line, "no voltage source " + quoted(name) + " at its level");
             }
         }
@@ -562,13 +506,17 @@ void Elaborator::bind_inductors(Frame& frame) {
             add_counts(cell.all_inductors, circuit_.cells[call.cell].all_inductors);
     }
     if (cell.mutual_inductors.empty()) return;
-    frame.names.inductors = places(cell.inductors);
+    const auto names = line_names(cell.inductors);
+    const NameTable inductors(cell.inductors.size(), names);
     for (MutualInductorDevice& device : cell.mutual_inductors) {
         const MutualInductor& written = device.line->mutual_inductor();
         for (auto [name, inductor] : {std::pair(written.l1, &device.l1),
                                       std::pair(written.l2, &device.l2)}) {
             const string_view text = device.line->text(name);
-            if (!find_inductor(cell, call_names(frame), text, *inductor)) {
+            const std::uint32_t place = inductors.find(text, names);
+            if (place != NameTable::kNone) {
+                *inductor = place;
+            } else if (!find_inner_inductor(frame, text, *inductor)) {
                 error(*device.line, "no inductor " + quoted(text) + " at its level");
             }
         }

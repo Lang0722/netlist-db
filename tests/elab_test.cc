@@ -296,6 +296,15 @@ TEST(Elaborate, APortByItsPath) {
     EXPECT_EQ(b->nodes(), (Names{"0", "a", "m", "X1.gnd", "X2.0"}));
     EXPECT_EQ(b->r_node("R2", 1), "m");
 
+    // A node has the name that a `.connect` of the body keeps, a port too, and the other name is
+    // a node of its own (`path_connect_port`, `path_connect_body`). A `\` is no part of the path
+    // (`path_escape_dot`).
+    b = build(".subckt s p\nR1 n 0 1\nR2 p j 1\nR3 k 0 1\n.connect n p\n.connect j k\n.ends\n"
+              "X1 a s\nR1 X1.n X1.p 1\nR2 X1\\.j X1.k 1\n");
+    EXPECT_EQ(both("R1"), "a X1.p");
+    EXPECT_EQ(both("R2"), "X1.j X1.k");
+    EXPECT_EQ(both("X1.R2"), "a X1.j");
+
     // The port of a port, in any order of the lines
     b = build(".subckt s p q\nR1 p q 1\n.ends\n"
               "R1 X3.p 0 1\nX3 X2.q 0 s\nX2 X1.q X1.p s\nX1 a b s\n");
@@ -545,6 +554,21 @@ TEST(Elaborate, AnInductorInAnInstance) {
     EXPECT_EQ(c.errors, 2u);
     EXPECT_TRUE(b->has_problem("K3", "no inductor `Xb.L7`"));
     EXPECT_TRUE(b->has_problem("K3", "no inductor `Xz.L1`"));
+}
+
+// It is in the instance with the longest name on its path, or nowhere: `X1.L.1` is the inductor
+// `L.1` of `X1`, but not with an instance `X1.L` (decks `k_path_element_dot*`).
+TEST(Elaborate, AnInductorThatHoldsADot) {
+    const std::string text = ".subckt s a\nL.1 a 0 1n\n.ends\n.subckt t a\nL9 a 0 9n\n.ends\n"
+                             "X1 a s\nL2 a 0 1n\nK1 x1.l.1 L2 0.5\n";
+    auto b = build(text);
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[0].l1), "X1.L.1");
+    b = build(text + "X1.L a t\n");
+    EXPECT_TRUE(b->has_problem("K1", "no inductor `x1.l.1`"));
+    b = build(text + "X1.L a s\nK2 x1.l.l.1 L2 0.5\n");
+    EXPECT_TRUE(b->has_problem("K1", "no inductor `x1.l.1`"));
+    EXPECT_EQ(b->circuit.inductor_name(b->root().mutual_inductors[1].l1), "X1.L.L.1");
 }
 
 TEST(Elaborate, StartAtASubckt) {

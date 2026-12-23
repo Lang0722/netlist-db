@@ -11442,6 +11442,36 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/k_path_element_dot/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	c a	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+L	l2	b 0	-	1e-6	m=1e0	
+V	v1	c 0	-	dc=1e0	m=1e0	
+K	k1		-	x1.l.1 l2 k=5e-1	m=1e0	
+L	x1.l.1	a 0	-	1e-6	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	c a	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+L	l2	b 0	-	1e-6	m=1e0	
+V	v1	c 0	-	dc=1e0	m=1e0	
+K	k1		-	- l2 k=5e-1	m=1e0	
+L	x1.l.1	a 0	-	1e-6	m=1e0	
+L	x1.l.l9	a 0	-	1e-6	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: k1: no inductor `x1.l.1` at its level
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/k_path_from_top/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -12452,6 +12482,146 @@ R	x1.r1	a 0	-	2e3	m=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_connect_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r3	x1.k 0	-	1e3	m=1e0	
+R	r4	x1.k 0	-	1e3	m=1e0	
+R	r5	x1.n 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=4e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_connect_port/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r3	a 0	-	1e3	m=1e0	
+R	r4	a 0	-	1e3	m=1e0	
+R	r5	x1.p 0	-	1e3	m=1e0	
+R	r6	x1.p 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x1.r.1	a x1.n.2	-	1e3	m=1e0	
+R	x1.r2	x1.n.2 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_later/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1.2e1	m=1e0	
+R	x0.xa.xb.rc	a 0	-	3e3	m=1e0	
+R	x0.xa.xb.rc	a 0	-	2e3	m=1e0	
+R	x0.xa.xb.r.b	a 0	-	4e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	1.2e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_longest/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x0.ra.rb.rc	a 0	-	1e3	m=1e0	
+R	x0.ra.rb.rc	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_owner/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x1.r.1	a 0	-	1e3	m=1e0	
+R	x1.r.r9	a 0	-	4e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_owner_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x0.ra.rc	a 0	-	2e3	m=1e0	
+R	x0.ra.rb	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x0.ra.rb.rc	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_element_dot_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x0.ra.rb.rc	a 0	-	1e3	m=1e0	
+R	x0.ra.rc	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_escape_dot/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	x1.n 0	-	1e3	m=1e0	
+R	r3	x1.n 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=4e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r4	x1.n 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/path_node_two_levels/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=2e0	m=1e0	
+R	x0.r1	a x0.b.c.d	-	1e3	m=1e0	
+R	x0.r2	x0.b.c.d 0	-	1e3	m=1e0	
+R	x0.b.rc	a x0.b.n	-	1e3	m=1e0	
+R	x0.b.c.rc	a x0.b.c.n	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	1	2e0
 errors	0
 warnings	0
 <exit code 0>

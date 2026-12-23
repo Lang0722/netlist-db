@@ -13,10 +13,12 @@
 #include <vector>
 
 #include "elab/card_finder.h"
+#include "elab/circuit_names.h"
 #include "elab/element_values.h"
 #include "hier/cells.h"
 #include "models/instance_nodes.h"
 #include "spice/circuit.h"
+#include "text/name_table.h"
 
 namespace spice {
 
@@ -35,13 +37,6 @@ class Elaborator : public CellWalk {
     void leave() override;
 
   private:
-    // The ports and the own nodes of a cell by `node_key`, and the places in its lists by the
-    // `name_key`
-    struct CellNames {
-        std::unordered_map<std::string, NodeId> nodes;
-        std::unordered_map<std::string, std::uint32_t> calls;
-        std::unordered_map<std::string, std::uint32_t> inductors;
-    };
     // A level that the walk is reading
     struct Frame {
         Cell cell;
@@ -50,8 +45,8 @@ class Elaborator : public CellWalk {
         std::unordered_map<std::string, NodeId> nodes;
         // What its `.connect` statements join
         ConnectJoins joins;
-        // The calls and the inductors, for the names in instances: made at the end of the level
-        CellNames names;
+        // Of the calls, for the names in instances: made at the end of the level
+        NameTable calls;
         std::vector<ElabProblem> problems;
     };
     // The voltages of the lines of the top level that name a subckt (`subckt=`)
@@ -76,13 +71,9 @@ class Elaborator : public CellWalk {
     PathNode seen_from_above(const Call& call, PathNode found) const;
 
     // Names in an instance: `x1.x2.n`
-    const CellNames& call_names(Frame& frame);
-    const CellNames& names_in(CellId id);
-    bool find_node(CellId id, std::string_view name, PathNode& found);
-    bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view path,
-                         PathNode& found);
-    bool find_inductor(const Cell& cell, const CellNames& names, std::string_view name,
-                       FlatInductor& found);
+    const NameTable& calls_of(Frame& frame);
+    bool find_inner_node(Frame& frame, std::string_view path, PathNode& found);
+    bool find_inner_inductor(Frame& frame, std::string_view path, FlatInductor& found);
 
     // The `.ic` and `.nodeset` lines (start_voltages.cc)
     void read_named_voltages();
@@ -142,7 +133,7 @@ class Elaborator : public CellWalk {
 
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
-    std::unordered_map<CellId, CellNames> names_in_; // of the cells that a path went into
+    CircuitNames cell_names_;
     CardFinder finder_;
     // For each level of `path()`, the ModelCard of each card computed there
     std::vector<std::unordered_map<const Item<Model>*, ModelId>> cards_;

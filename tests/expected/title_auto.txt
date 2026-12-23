@@ -11480,6 +11480,38 @@ file "scripts/hspice_kit/choices/k_path_deep/deck.sp"
   elem L 13:173:"l2" nodes=(13:176:"c" 13:178:"0") words=<#3e312e0be826d695> key=- params=[]
   elem K 14:183:"k1" inductors=(14:186:"x5.x1.l1" 14:195:"l2") coupling=#3fe0000000000000 params=[]
   analysis 15:203:"op" raw=15:205:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_element_dot/deck.sp
+file "scripts/hspice_kit/choices/k_path_element_dot/deck.sp"
+  title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=176 lines=0
+  subckt 2:88:"s" ports=(2:90:"a") params=[] text=2:80+29
+    elem L 3:92:"l.1" nodes=(3:96:"a" 3:98:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  ends
+  elem V 5:109:"v1" nodes=(5:112:"c" 5:114:"0") dc=5:116:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:118:"r1" nodes=(6:121:"c" 6:123:"a") words=<#408f400000000000> key=- params=[]
+  elem X 7:128:"x1" nodes=(7:131:"a") subckt=7:133:"s" params=[]
+  elem L 8:135:"l2" nodes=(8:138:"b" 8:140:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  elem R 9:145:"r2" nodes=(9:148:"b" 9:150:"0") words=<#408f400000000000> key=- params=[]
+  elem K 10:155:"k1" inductors=(10:158:"x1.l.1" 10:165:"l2") coupling=#3fe0000000000000 params=[]
+  analysis 11:173:"op" raw=11:175:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp
+file "scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp"
+  title-line skipped=true line=1:0+89 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=16 start=223 lines=0
+  subckt 2:98:"s" ports=(2:100:"a") params=[] text=2:90+29
+    elem L 3:102:"l.1" nodes=(3:106:"a" 3:108:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  ends
+  subckt 5:127:"t" ports=(5:129:"a") params=[] text=5:119+28
+    elem L 6:131:"l9" nodes=(6:134:"a" 6:136:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  ends
+  elem V 8:147:"v1" nodes=(8:150:"c" 8:152:"0") dc=8:154:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 9:156:"r1" nodes=(9:159:"c" 9:161:"a") words=<#408f400000000000> key=- params=[]
+  elem X 10:166:"x1" nodes=(10:169:"a") subckt=10:171:"s" params=[]
+  elem X 11:173:"x1.l" nodes=(11:178:"a") subckt=11:180:"t" params=[]
+  elem L 12:182:"l2" nodes=(12:185:"b" 12:187:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  elem R 13:192:"r2" nodes=(13:195:"b" 13:197:"0") words=<#408f400000000000> key=- params=[]
+  elem K 14:202:"k1" inductors=(14:205:"x1.l.1" 14:212:"l2") coupling=#3fe0000000000000 params=[]
+  analysis 15:220:"op" raw=15:222:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/k_path_from_top/deck.sp
 file "scripts/hspice_kit/choices/k_path_from_top/deck.sp"
   title-line skipped=true line=1:0+91 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -12331,6 +12363,172 @@ file "scripts/hspice_kit/choices/paren_plus_override/deck.sp"
   elem V 5:101:"v1" nodes=(5:104:"a" 5:106:"0") dc=5:108:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 6:110:"x1" nodes=(6:113:"a") subckt=6:115:"s" params=[6:117:"w"='6:119:"max(1,\n+ 2)"']
   analysis 8:132:"op" raw=8:134:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/path_connect_body/deck.sp
+file "scripts/hspice_kit/choices/path_connect_body/deck.sp"
+  title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=193 lines=0
+  subckt 2:91:"s" ports=(2:93:"a") params=[] text=2:83+51
+    elem R 3:95:"r1" nodes=(3:98:"a" 3:100:"n") words=<#408f400000000000> key=- params=[]
+    elem R 4:105:"r2" nodes=(4:108:"k" 4:110:"0") words=<#408f400000000000> key=- params=[]
+    connect 5:124:"n" 5:126:"k"
+  ends
+  elem V 7:134:"v1" nodes=(7:137:"a" 7:139:"0") dc=7:141:"4":#4010000000000000 ac=- phase=- func=- params=[]
+  elem X 8:143:"x1" nodes=(8:146:"a") subckt=8:148:"s" params=[]
+  elem R 9:150:"r3" nodes=(9:153:"x1.k" 9:158:"0") words=<#408f400000000000> key=- params=[]
+  elem R 10:163:"r4" nodes=(10:166:"x1.k" 10:171:"0") words=<#408f400000000000> key=- params=[]
+  elem R 11:176:"r5" nodes=(11:179:"x1.n" 11:184:"0") words=<#408f400000000000> key=- params=[]
+  analysis 12:190:"op" raw=12:192:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/path_connect_port/deck.sp
+file "scripts/hspice_kit/choices/path_connect_port/deck.sp"
+  title-line skipped=true line=1:0+80 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=204 lines=0
+  subckt 2:89:"s" ports=(2:91:"p") params=[] text=2:81+51
+    elem R 3:93:"r1" nodes=(3:96:"n" 3:98:"0") words=<#408f400000000000> key=- params=[]
+    elem R 4:103:"r2" nodes=(4:106:"p" 4:108:"0") words=<#408f400000000000> key=- params=[]
+    connect 5:122:"n" 5:124:"p"
+  ends
+  elem V 7:132:"v1" nodes=(7:135:"a" 7:137:"0") dc=7:139:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 8:141:"x1" nodes=(8:144:"a") subckt=8:146:"s" params=[]
+  elem R 9:148:"r3" nodes=(9:151:"x1.n" 9:156:"0") words=<#408f400000000000> key=- params=[]
+  elem R 10:161:"r4" nodes=(10:164:"x1.n" 10:169:"0") words=<#408f400000000000> key=- params=[]
+  elem R 11:174:"r5" nodes=(11:177:"x1.p" 11:182:"0") words=<#408f400000000000> key=- params=[]
+  elem R 12:187:"r6" nodes=(12:190:"x1.p" 12:195:"0") words=<#408f400000000000> key=- params=[]
+  analysis 13:201:"op" raw=13:203:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/path_element_dot/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot/deck.sp"
+  title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=185 lines=0
+  subckt 2:82:"s" ports=(2:84:"a") params=[] text=2:74+43
+    elem R 3:86:"r.1" nodes=(3:90:"a" 3:92:"n.2") words=<#408f400000000000> key=- params=[]
+    elem R 4:99:"r2" nodes=(4:102:"n.2" 4:106:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 6:117:"v1" nodes=(6:120:"a" 6:122:"0") dc=6:124:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 7:126:"x1" nodes=(7:129:"a") subckt=7:131:"s" params=[]
+  analysis 8:134:"dc" raw=8:137:"v1 2 2 1" values=<> sweeps=<step 8:137:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=9:147:"print" raw=9:153:"dc i(x1.r.1) v(x1.n.2) i(x1.r2)" tokens=<val('9:153:"dc"') I(9:158:"x1.r.1") V(9:168:"x1.n.2") I(9:178:"x1.r2")>
+=== scripts/hspice_kit/choices/path_element_dot_later/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_later/deck.sp"
+  title-line skipped=true line=1:0+102 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=20 start=332 lines=0
+  subckt 2:111:"cella" ports=(2:117:"a") params=[] text=2:103+43
+    elem R 3:119:"rc" nodes=(3:122:"a" 3:124:"0") words=<#409f400000000000> key=- params=[]
+    elem R 4:129:"r.b" nodes=(4:133:"a" 4:135:"0") words=<#40af400000000000> key=- params=[]
+  ends
+  subckt 6:154:"cellb" ports=(6:160:"a") params=[] text=6:146+32
+    elem R 7:162:"rc" nodes=(7:165:"a" 7:167:"0") words=<#40a7700000000000> key=- params=[]
+  ends
+  subckt 9:186:"mid" ports=(9:190:"a") params=[] text=9:178+31
+    elem X 10:192:"xb" nodes=(10:195:"a") subckt=10:197:"cella" params=[]
+  ends
+  subckt 12:217:"wrap" ports=(12:222:"a") params=[] text=12:209+35
+    elem X 13:224:"xa.xb" nodes=(13:230:"a") subckt=13:232:"cellb" params=[]
+  ends
+  elem V 15:244:"v1" nodes=(15:247:"a" 15:249:"0") dc=15:251:"12":#4028000000000000 ac=- phase=- func=- params=[]
+  elem X 16:254:"x0" nodes=(16:257:"a") subckt=16:259:"wrap" params=[]
+  elem X 17:264:"x0.xa" nodes=(17:270:"a") subckt=17:272:"mid" params=[]
+  analysis 18:277:"dc" raw=18:280:"v1 12 12 1" values=<> sweeps=<step 18:280:"v1" values=<#4028000000000000 #4028000000000000 #3ff0000000000000>>
+  command cmd=19:292:"print" raw=19:298:"dc i(x0.xa.xb.r.b) i(x0.xa.xb.rc)" tokens=<val('19:298:"dc"') I(19:303:"x0.xa.xb.r.b") I(19:319:"x0.xa.xb.rc")>
+=== scripts/hspice_kit/choices/path_element_dot_longest/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_longest/deck.sp"
+  title-line skipped=true line=1:0+100 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=248 lines=0
+  subckt 2:109:"cell" ports=(2:114:"a") params=[] text=2:101+34
+    elem R 3:116:"rb.rc" nodes=(3:122:"a" 3:124:"0") words=<#409f400000000000> key=- params=[]
+  ends
+  subckt 5:143:"wrap" ports=(5:148:"a") params=[] text=5:135+37
+    elem R 6:150:"ra.rb.rc" nodes=(6:159:"a" 6:161:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 8:172:"v1" nodes=(8:175:"a" 8:177:"0") dc=8:179:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 9:181:"x0" nodes=(9:184:"a") subckt=9:186:"wrap" params=[]
+  elem X 10:191:"x0.ra" nodes=(10:197:"a") subckt=10:199:"cell" params=[]
+  analysis 11:205:"dc" raw=11:208:"v1 2 2 1" values=<> sweeps=<step 11:208:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=12:218:"print" raw=12:224:"dc i(x0.ra.rb.rc) i(v1)" tokens=<val('12:224:"dc"') I(12:229:"x0.ra.rb.rc") I(12:244:"v1")>
+=== scripts/hspice_kit/choices/path_element_dot_owner/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_owner/deck.sp"
+  title-line skipped=true line=1:0+84 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=211 lines=0
+  subckt 2:93:"s" ports=(2:95:"a") params=[] text=2:85+29
+    elem R 3:97:"r.1" nodes=(3:101:"a" 3:103:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 5:122:"t" ports=(5:124:"a") params=[] text=5:114+28
+    elem R 6:126:"r9" nodes=(6:129:"a" 6:131:"0") words=<#40af400000000000> key=- params=[]
+  ends
+  elem V 8:142:"v1" nodes=(8:145:"a" 8:147:"0") dc=8:149:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 9:151:"x1" nodes=(9:154:"a") subckt=9:156:"s" params=[]
+  elem X 10:158:"x1.r" nodes=(10:163:"a") subckt=10:165:"t" params=[]
+  analysis 11:168:"dc" raw=11:171:"v1 2 2 1" values=<> sweeps=<step 11:171:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=12:181:"print" raw=12:187:"dc i(x1.r.1) i(x1.r.r9)" tokens=<val('12:187:"dc"') I(12:192:"x1.r.1") I(12:202:"x1.r.r9")>
+=== scripts/hspice_kit/choices/path_element_dot_owner_rev/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_owner_rev/deck.sp"
+  title-line skipped=true line=1:0+109 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=254 lines=0
+  subckt 2:118:"cell" ports=(2:123:"a") params=[] text=2:110+31
+    elem R 3:125:"rc" nodes=(3:128:"a" 3:130:"0") words=<#409f400000000000> key=- params=[]
+  ends
+  subckt 5:149:"wrap" ports=(5:154:"a") params=[] text=5:141+34
+    elem R 6:156:"ra.rb" nodes=(6:162:"a" 6:164:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 8:175:"v1" nodes=(8:178:"a" 8:180:"0") dc=8:182:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 9:184:"x0.ra" nodes=(9:190:"a") subckt=9:192:"cell" params=[]
+  elem X 10:197:"x0" nodes=(10:200:"a") subckt=10:202:"wrap" params=[]
+  analysis 11:208:"dc" raw=11:211:"v1 2 2 1" values=<> sweeps=<step 11:211:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=12:221:"print" raw=12:227:"dc i(x0.ra.rb) i(x0.ra.rc)" tokens=<val('12:227:"dc"') I(12:232:"x0.ra.rb") I(12:244:"x0.ra.rc")>
+=== scripts/hspice_kit/choices/path_element_dot_three/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_three/deck.sp"
+  title-line skipped=true line=1:0+106 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=201 lines=0
+  subckt 2:115:"wrap" ports=(2:120:"a") params=[] text=2:107+37
+    elem R 3:122:"ra.rb.rc" nodes=(3:131:"a" 3:133:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 5:144:"v1" nodes=(5:147:"a" 5:149:"0") dc=5:151:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 6:153:"x0" nodes=(6:156:"a") subckt=6:158:"wrap" params=[]
+  analysis 7:164:"dc" raw=7:167:"v1 2 2 1" values=<> sweeps=<step 7:167:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=8:177:"print" raw=8:183:"dc i(x0.ra.rb.rc)" tokens=<val('8:183:"dc"') I(8:188:"x0.ra.rb.rc")>
+=== scripts/hspice_kit/choices/path_element_dot_two/deck.sp
+file "scripts/hspice_kit/choices/path_element_dot_two/deck.sp"
+  title-line skipped=true line=1:0+109 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=260 lines=0
+  subckt 2:118:"cell" ports=(2:123:"a") params=[] text=2:110+31
+    elem R 3:125:"rc" nodes=(3:128:"a" 3:130:"0") words=<#409f400000000000> key=- params=[]
+  ends
+  subckt 5:149:"wrap" ports=(5:154:"a") params=[] text=5:141+37
+    elem R 6:156:"ra.rb.rc" nodes=(6:165:"a" 6:167:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 8:178:"v1" nodes=(8:181:"a" 8:183:"0") dc=8:185:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 9:187:"x0" nodes=(9:190:"a") subckt=9:192:"wrap" params=[]
+  elem X 10:197:"x0.ra" nodes=(10:203:"a") subckt=10:205:"cell" params=[]
+  analysis 11:211:"dc" raw=11:214:"v1 2 2 1" values=<> sweeps=<step 11:214:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=12:224:"print" raw=12:230:"dc i(x0.ra.rb.rc) i(x0.ra.rc)" tokens=<val('12:230:"dc"') I(12:235:"x0.ra.rb.rc") I(12:250:"x0.ra.rc")>
+=== scripts/hspice_kit/choices/path_escape_dot/deck.sp
+file "scripts/hspice_kit/choices/path_escape_dot/deck.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=137 lines=0
+  subckt 2:59:"s" ports=(2:61:"a") params=[] text=2:51+38
+    elem R 3:63:"r1" nodes=(3:66:"a" 3:68:"n") words=<#408f400000000000> key=- params=[]
+    elem R 4:73:"r4" nodes=(4:76:"n" 4:78:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 6:89:"v1" nodes=(6:92:"a" 6:94:"0") dc=6:96:"4":#4010000000000000 ac=- phase=- func=- params=[]
+  elem X 7:98:"x1" nodes=(7:101:"a") subckt=7:103:"s" params=[]
+  elem R 8:105:"r2" nodes=(8:108:"x1\\.n" 8:114:"0") words=<#408f400000000000> key=- params=[]
+  elem R 9:119:"r3" nodes=(9:122:"x1\\.n" 9:128:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:134:"op" raw=10:136:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/path_node_two_levels/deck.sp
+file "scripts/hspice_kit/choices/path_node_two_levels/deck.sp"
+  title-line skipped=true line=1:0+106 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=15 start=289 lines=0
+  subckt 2:115:"cell" ports=(2:120:"a") params=[] text=2:107+31
+    elem R 3:122:"rc" nodes=(3:125:"a" 3:127:"n") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 5:146:"wrap" ports=(5:151:"a") params=[] text=5:138+49
+    elem R 6:153:"r1" nodes=(6:156:"a" 6:158:"b.c.d") words=<#408f400000000000> key=- params=[]
+    elem R 7:167:"r2" nodes=(7:170:"b.c.d" 7:176:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 9:187:"v1" nodes=(9:190:"a" 9:192:"0") dc=9:194:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 10:196:"x0" nodes=(10:199:"a") subckt=10:201:"wrap" params=[]
+  elem X 11:206:"x0.b" nodes=(11:211:"a") subckt=11:213:"cell" params=[]
+  elem X 12:218:"x0.b.c" nodes=(12:225:"a") subckt=12:227:"cell" params=[]
+  analysis 13:233:"dc" raw=13:236:"v1 2 2 1" values=<> sweeps=<step 13:236:"v1" values=<#4000000000000000 #4000000000000000 #3ff0000000000000>>
+  command cmd=14:246:"print" raw=14:252:"dc v(x0.b.c.d) v(x0.b.c.n) v(x0.b.n)" tokens=<val('14:252:"dc"') V(14:257:"x0.b.c.d") V(14:269:"x0.b.c.n") V(14:281:"x0.b.n")>
 === scripts/hspice_kit/choices/plus_in_line/deck.sp
 file "scripts/hspice_kit/choices/plus_in_line/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
