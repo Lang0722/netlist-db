@@ -5748,6 +5748,116 @@ l = 2e0
 u = 7e0
 t = 9e0
 <exit code 0>
+=== scripts/hspice_kit/choices/signs_after_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_after_times_three/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_call/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_choice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_first_three/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_first_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_group/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_minus_not/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_minus_plus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_mixed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_no_space/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_no_space_times/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_no_space_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_not/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_not_minus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_not_not/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_one_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_plus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_plus_minus/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_power_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_two_one/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_two_spaces/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/source_no_value/deck.sp
 errors = false
 parhier = global

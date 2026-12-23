@@ -11855,14 +11855,15 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	8e0	m=1e0	
+R	r1	a 0	-	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-errors	0
+error: r1: value: unexpected `-` at offset 7 in `10 - - - 2`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/choices/mos_compare/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -13151,6 +13152,243 @@ R	x1.rw	a 0	-	2e3	m=1e0
 R	x1.rl	a 0	-	2e3	m=1e0	
 R	x1.ru	a 0	-	2e3	m=1e0	
 R	x1.rt	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_after_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 7 in `10 * - - 2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_after_times_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 7 in `10 * - - - 2 + 100`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_call/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 6 in `abs(- -2) + 10`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_choice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 12 in `10 + (1 ? - -2 : 3)`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_first_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 2 in `- - - 2 + 10`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_first_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 2 in `- - 2 + 10`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_group/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 8 in `10 - (- - 2)`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_minus_not/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `!` at offset 6 in `10 + -!0`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_minus_plus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_mixed/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 7 in `10 - + - 2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_no_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 1 in `--2 + 10`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_no_space_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 4 in `10*--2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_no_space_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.2e1	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_not/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.1e1	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_not_minus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 6 in `10 + !-1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_not_not/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `!` at offset 6 in `10 + !!1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_one_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 6 in `10 - --2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_plus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `+` at offset 7 in `10 + + + 2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_plus_minus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e0	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/signs_power_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 5 in `2**- -3 + 10`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_two_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: unexpected `-` at offset 6 in `10 -- - 2`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/signs_two_spaces/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.2e1	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op

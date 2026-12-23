@@ -108,9 +108,9 @@ TEST(Eval, LongChainsOfOperators) {
 // parameters has a value.
 TEST(Eval, DepthLimits) {
     ParamScope s(ParHier::Global);
-    EXPECT_TRUE(fails(s.eval_text(repeat("-", 100000) + "1"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text(repeat("(", 100000) + "1" + repeat(")", 100000)), Kind::Syntax));
-    EXPECT_TRUE(gives(s.eval_text("--1"), 1));
+    EXPECT_TRUE(fails(s.eval_text(repeat("-(", 100000) + "1" + repeat(")", 100000)),
+                      Kind::Syntax));
     for (int k = 0; k < 10000; ++k) {
         std::string value = "p" + std::to_string(k + 1) + "+1";
         s.define("p" + std::to_string(k), ValueRef::of_expr(value), {});
@@ -131,6 +131,14 @@ TEST(Eval, Errors) {
     EXPECT_TRUE(fails(s.eval_text("2*"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text("(1"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text("1 2"), Kind::Syntax));
+    // An operand has one sign at most, also with a space after it (decks `signs_*` and
+    // `minus_minus` of scripts/hspice_kit/choices)
+    for (const char* text : {"--2", "- - 2", "10*--2", "10 * - - 2", "10---2", "10 - - - 2",
+                             "10 + + + 2", "10 - + - 2", "10 - (- - 2)", "2**- -3", "abs(- -2)",
+                             "1 ? - -2 : 3", "!!1", "-!0", "!-1"}) {
+        SCOPED_TRACE(text);
+        EXPECT_TRUE(fails(s.eval_text(text), Kind::Syntax));
+    }
     EXPECT_TRUE(fails(s.eval_text("f(1)"), Kind::UnknownFunction, "f"));
     EXPECT_TRUE(fails(s.eval_text("max(1,2,3)"), Kind::Arguments, "max"));
     s.define_function("area", {"w", "l"}, ValueRef::of_expr("w*l"), {});
@@ -445,15 +453,15 @@ TEST(Eval, CyclesNameTheirNames) {
 
 // Whether calls nest too deeply does not depend on the names that led to them.
 TEST(Eval, CallsNestAsDeeplyFromEachName) {
-    for (int signs : {4, 9, 14}) {
+    for (int nested : {4, 9, 14}) {
         std::string outcomes;
         for (int names = 0; names <= 120; names += 10) {
             ParamScope top(ParHier::Local);
             const int calls = 50;
             for (int k = 0; k < calls; ++k) {
                 const std::string next = "f" + std::to_string(k + 1);
-                top.define_function("f" + std::to_string(k), {"x"},
-                                    ValueRef::of_expr(std::string(signs, '-') + next + "(x)"), {});
+                const std::string body = repeat("-(", nested) + next + "(x)" + repeat(")", nested);
+                top.define_function("f" + std::to_string(k), {"x"}, ValueRef::of_expr(body), {});
             }
             top.define_function("f" + std::to_string(calls), {"x"}, ValueRef::of_expr("x"), {});
             top.define("p0", ValueRef::of_expr("f0(7)"), {});
@@ -463,7 +471,7 @@ TEST(Eval, CallsNestAsDeeplyFromEachName) {
             }
             outcomes += top.get("p" + std::to_string(names)).ok ? 'v' : 'e';
         }
-        EXPECT_EQ(outcomes, std::string(outcomes.size(), outcomes[0])) << signs;
+        EXPECT_EQ(outcomes, std::string(outcomes.size(), outcomes[0])) << nested;
     }
 }
 
@@ -790,7 +798,9 @@ TEST(EvalMath, ValuesFollowThePrecedence) {
     EXPECT_EQ(val("10-4-3"), 3.0);
     EXPECT_EQ(val("64/4/2"), 8.0);
     EXPECT_EQ(val("2**-1"), 0.5);
-    EXPECT_EQ(val("--3"), 3.0);
+    EXPECT_EQ(val("10--3"), 13.0);
+    EXPECT_EQ(val("10 - - 3"), 13.0);
+    EXPECT_EQ(val("10 - +3"), 7.0);
     EXPECT_EQ(val("!0 + !5"), 1.0);
     EXPECT_EQ(val("1 < 2 == 1"), 1.0);
     EXPECT_EQ(val("1 || 0 && 0"), 1.0);

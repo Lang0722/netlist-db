@@ -44,9 +44,10 @@ struct Expr {
 // By increasing precedence: `?:`, `||`, `&&`, `== !=`, `< <= > >=`, `+ -`,
 // `* /`, the signs `- + !`, `** ^`. The power rules (left to right, `-2**2`
 // is -4, `2**-3**2` is `(2**-3)**2`) are in golden/NOTES.md, "Numbers, units
-// and operators". `a--b` is an operator and the sign of `b`; three signs are
-// an error. Quotes and the `+` of a continuation line are white space
-// (`'1+2'*'3'` is 7). A name is letters, digits and `_.$`.
+// and operators". An operand has one sign at most: `a--b` is an operator and
+// the sign of `b`, and `--b` is an error. Quotes and the `+` of a
+// continuation line are white space (`'1+2'*'3'` is 7). A name is letters,
+// digits and `_.$`.
 bool parse_expr(std::string_view text, Expr& out, EvalError& error);
 
 // A text that `parse_expr` reads as `expr`, with every digit of its numbers

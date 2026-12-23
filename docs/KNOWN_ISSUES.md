@@ -41,9 +41,6 @@ the decks where the two differ, by the reason.
   `'1e200*1e200 > 1'` is 0), and a NaN becomes 0 or 1 (`'fmod(5,0) != 1'` is 1,
   `'fmod(5,0) ? 7 : 8'` is 8). A condition rejects only a NaN
   (`ParamScope::condition`), so `.if (1e200*1e200)` takes its branch.
-- **`'1 - - - 2'` parses** and is -1, but `'1---2'` is an error: the rule of
-  three signs (`src/eval/expr.cc`) sees only signs with no space between them.
-  HSPICE rejects both (`minus_minus`).
 - **`spice_models --summary` can name one more read from far above than the
   list does**, and can give a smaller number of levels for a read that both
   name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an

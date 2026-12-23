@@ -216,7 +216,7 @@ are grouped by topic; within a topic they keep the order in which the probes ran
 - `eng_div_zero`, `eng_zero_div_zero` (kit `scripts/hspice_kit/engines`, run on 2026-12-06, not in `golden/cases`): a division by zero is no error. `1/z` with `.param z=0` gives 1e28, and `z/z` gives 0: `x/0` is `x*1e28`. The model selector computed this before. The query tool (`netlist-expr`) gave no value, and it now gives the same.
 - `eng_tiny_true` (the same kit): in `? :` and `||`, a value is true from an absolute 1e-28: `1e-30 ? 1 : 2` gives 2, `1e-27 ? 1 : 2` gives 1, and `1e-30 || z` gives 0. The model selector read so before. The query tool read every value but 0 as true, and it now reads as HSPICE does.
 - `eng_lt_tol` (the same kit): two values within a relative 1e-13 are equal also for `<` and `>`: `1 < 1+1e-14 ? 1 : 2` and `1+1e-14 > 1 ? 1 : 2` give 2, and `1 == 1+1e-14 ? 1 : 2` gives 1. Both engines read so (the rule of decks `cmp_*`).
-- `minus_minus` (deck of `scripts/hspice_kit/choices`): REJECTED. `'10 - - - 2'` stops with `Illegal character in statement`, as `'1---2'` does. `mos_compare`: `w=2<3` is `w=2`.
+- An operand has one sign at most (`minus_minus`, `signs_*` of `scripts/hspice_kit/choices`). `10 - - 2` and `10--2` are 12, `10 - +2` and `10 + -2` are 8, and `10 + !0` is 11 (`signs_two_spaces`, `signs_no_space_two`, `signs_minus_plus`, `signs_plus_minus`, `signs_not`). REJECTED with `Illegal character in statement`, with or without spaces between the signs: `10 - - - 2`, `10 + + + 2`, `10 - + - 2`, `10 -- - 2`, `10 - --2`, `--2 + 10`, `- - 2 + 10`, `10*--2`, `10 * - - 2`, `2**- -3`, `10 - (- - 2)`, `abs(- -2)`, `1 ? - -2 : 3` and `!-1`; `!!1` and `-!0` stop with an undefined name `!1`. `mos_compare`: `w=2<3` is `w=2`.
 
 ### Built-in and statistical functions
 
@@ -804,8 +804,7 @@ line, `src/models/options.cc`, `src/models/bin_rules.h` and `src/eval/`.
 
 - Duplicate names (`m_name_dup*`, `x_dup_name`, `model_redefined*`, `subckt_redefined*`,
   `inc_twice*`, `lib_twice`), unread undefined names (`unread_undefined_*`, `w=2u + c`).
-- A dot line on line 1 (`o_title_*`), `pi`,
-  two signs in front of a value (`--2`, `!-2`), nested parentheses after a key
+- A dot line on line 1 (`o_title_*`), `pi`, nested parentheses after a key
   (`l=(1u+(2u))`, `l=(max(1u,2u))`), operators as words (`w=(k / 1)`, `l=(k)*(j)`),
   bare `max(...)` on an M line, `1u k^2`, `w=k^2`.
 - A model more than 99 levels above the MOSFET (`d_100`, `rch_100`, `deep200`).

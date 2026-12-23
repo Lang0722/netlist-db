@@ -13,20 +13,18 @@ namespace {
 
 using std::string_view;
 
-// An operator between two operands: its text, and a longer text that is not
-// this operator (`*` is not the start of `**`).
+// An operator between two operands, but for `**`, which `power` reads
 struct BinaryOp {
     string_view text;
-    string_view longer;
     Op op;
     int precedence;
 };
 
+// (`<=` is before `<`)
 constexpr BinaryOp kBinaryOps[] = {
-    {"||", "|||", Op::Or, 1},  {"&&", "&&&", Op::And, 2}, {"==", "===", Op::Eq, 3},
-    {"!=", "!==", Op::Ne, 3},  {"<=", "<==", Op::Le, 4},  {">=", ">==", Op::Ge, 4},
-    {"<", "<=", Op::Lt, 4},    {">", ">=", Op::Gt, 4},    {"+", "+++", Op::Add, 5},
-    {"-", "---", Op::Sub, 5},  {"*", "**", Op::Mul, 6},   {"/", "//", Op::Div, 6},
+    {"||", Op::Or, 1}, {"&&", Op::And, 2}, {"==", Op::Eq, 3}, {"!=", Op::Ne, 3},
+    {"<=", Op::Le, 4}, {">=", Op::Ge, 4},  {"<", Op::Lt, 4},  {">", Op::Gt, 4},
+    {"+", Op::Add, 5}, {"-", Op::Sub, 5},  {"*", Op::Mul, 6}, {"/", Op::Div, 6},
 };
 
 // `text` on one line: the text of a value can hold `+` lines.
@@ -111,12 +109,6 @@ class ExprParser {
         return true;
     }
 
-    // Whether `token` is next, and not `longer`.
-    bool next_is(string_view token, string_view longer) {
-        skip_space();
-        return starts_with(rest(), token) && !starts_with(rest(), longer);
-    }
-
     bool nest() {
         if (++depth_ > kMaxExprNesting) return fail("expression nested too deeply");
         return true;
@@ -143,7 +135,7 @@ class ExprParser {
     const BinaryOp* next_op() {
         skip_space();
         for (const BinaryOp& op : kBinaryOps) {
-            if (starts_with(rest(), op.text) && !starts_with(rest(), op.longer)) return &op;
+            if (starts_with(rest(), op.text)) return &op;
         }
         return nullptr;
     }
@@ -164,22 +156,21 @@ class ExprParser {
         }
     }
 
-    // The signs `-`, `+` and `!`, then a power. After `**` (`in_power`) the
-    // signs take the next operand only.
+    // A sign `-`, `+` or `!`, one at most, then a power. After `**`
+    // (`in_power`) the sign takes the next operand only.
     bool unary(bool in_power, Expr& out) {
         if (!nest()) return false;
+        Expr* operand = &out;
         if (eat("-")) {
             out.kind = Expr::Kind::Negate;
-            if (!unary(in_power, out.parts.emplace_back())) return false;
-        } else if (eat("+")) {
-            if (!unary(in_power, out)) return false;
-        } else if (next_is("!", "!=")) {
-            ++pos_;
+            operand = &out.parts.emplace_back();
+        } else if (eat("!")) {
             out.kind = Expr::Kind::Not;
-            if (!unary(in_power, out.parts.emplace_back())) return false;
-        } else if (!(in_power ? primary(out) : power(out))) {
-            return false;
+            operand = &out.parts.emplace_back();
+        } else {
+            (void)eat("+");
         }
+        if (!(in_power ? primary(*operand) : power(*operand))) return false;
         --depth_;
         return true;
     }
