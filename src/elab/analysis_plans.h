@@ -13,10 +13,9 @@ namespace spice {
 // What is wrong with an analysis line
 struct AnalysisProblem {
     enum class Kind {
-        Warning,     // HSPICE reads the line in a way of its own
-        Rejected,    // HSPICE stops
-        UnknownName, // the same, for a parameter that no statement read defines
-        BadText,     // the same, for a value that has an error in the parse
+        Warning,  // HSPICE reads the line in a way of its own, or can stop (an unknown name)
+        Rejected, // HSPICE stops
+        BadText,  // the same, for a value that has an error in the parse
     };
     const Item<Analysis>* line = nullptr;
     Kind kind = Kind::Rejected;

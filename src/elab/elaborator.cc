@@ -208,7 +208,8 @@ std::vector<ElabProblem> param_problems(const PathLevel& level) {
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
     : CellWalk(netlist, /*values=*/true, options.share_cells, options.point), netlist_(netlist),
-      circuit_(circuit), max_lines_(options.max_lines), cell_names_(circuit) {
+      circuit_(circuit), max_lines_(options.max_lines), problems_(netlist),
+      cell_names_(circuit) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
@@ -645,8 +646,8 @@ void Elaborator::check_multipliers(const Cell& cell) {
         for (const auto& one : list) {
             if (one.m > 0) continue;
             error(Kind::Multiplier, *one.line,
-                  "m=" + short_number(one.m) +
-                      " is a multiplier of zero or less, which HSPICE rejects");
+                  "`m=" + short_number(one.m) +
+                      "` is a multiplier of zero or less, which HSPICE rejects");
         }
     };
     for_each_list(cell, check);
@@ -664,14 +665,15 @@ void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
         const ElementLine& line = *lines[k];
         const ElementLine& first = *lines[earlier];
         const Span at = first.name_span();
-        std::string which;
-        if (first.file != line.file) {
-            which = "line " + std::to_string(at.line) + " of " + quoted(first.file->path);
-        } else if (at.start != line.name_span().start) {
-            which = "line " + std::to_string(at.line);
-        } else {
-            which = "the line is read twice, as its file is included twice: the first one";
+        if (first.file == line.file && at.start == line.name_span().start) {
+            error(Kind::FileTwice, line,
+                  "the file " + quoted(line.file->path) +
+                      " is included twice in this level, so each of its lines is there twice: "
+                      "HSPICE rejects the deck");
+            continue;
         }
+        std::string which = "line " + std::to_string(at.line);
+        if (first.file != line.file) which += " of " + quoted(first.file->path);
         error(Kind::DuplicateName, line,
               which + " has this name already: HSPICE rejects the deck");
     }
@@ -719,16 +721,6 @@ void Elaborator::level_problem(ElabProblem problem) {
 void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                                  std::string message) {
     problems_.add_once(problem_at(kind, is_error, file, at, std::move(message)), is_reached_);
-}
-
-// HSPICE rejects the deck, unless a block that is not read has the card.
-void Elaborator::missing_card(const ElementLine& line, std::string message) {
-    if (netlist_.has_encrypted) {
-        warning(Kind::MissingModel, line,
-                message + "; an encrypted block (`.prot freelib`) can have it");
-    } else {
-        error(Kind::MissingModel, line, std::move(message));
-    }
 }
 
 void Elaborator::problem(const ElementLine* line, SelectError error) {
@@ -812,11 +804,8 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
         return card_id(line, *found.card, found.level);
     }
     const MissingCard missing{name, found.card};
-    if (found.card == nullptr) {
-        missing_card(line, missing_card_message(line.kind(), missing));
-    } else {
-        error(Kind::MissingModel, line, missing_card_message(line.kind(), missing));
-    }
+    error(found.card == nullptr ? Kind::MissingModel : Kind::WrongModel, line,
+          missing_card_message(line.kind(), missing));
     return no_card(line, name);
 }
 

@@ -673,11 +673,8 @@ bool names_may_be_missing(const Session& session) {
 // What HSPICE rejects in the numbers of an analysis line, or reads in a way of its own
 void Gather::analyses() {
     using Kind = AnalysisProblem::Kind;
-    const bool names = !names_may_be_missing(session_);
     for (const AnalysisProblem& problem : session_.analyses().problems) {
-        if (problem.kind == Kind::BadText || (problem.kind == Kind::UnknownName && !names)) {
-            continue;
-        }
+        if (problem.kind == Kind::BadText) continue; // (the parse gives it)
         add(problem.kind == Kind::Warning ? DiagLevel::Warning : DiagLevel::Error,
             "analysis_values", problem.message, problem.line->file, (*problem.line)->name.line);
     }

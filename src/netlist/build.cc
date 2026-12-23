@@ -53,6 +53,26 @@ struct Reading {
     std::size_t reported = 0;                   // how many of them
 };
 
+// Whether the netlist can lack the definition of a name after this error. An element line defines
+// none. The statements with the errors below are in the netlist, or define none.
+bool can_hide_a_name(const Diagnostic& error) {
+    if (error.kept == Diagnostic::Kept::Nodes) return false;
+    switch (error.kind) {
+    case DiagnosticKind::Braces:
+    case DiagnosticKind::BracesOutput:
+    case DiagnosticKind::ReservedName:
+    case DiagnosticKind::FuncNoArgs:
+    case DiagnosticKind::DataRows:
+    case DiagnosticKind::DuplicatePort:
+    case DiagnosticKind::DuplicateSubckt:
+    case DiagnosticKind::DuplicateModel:
+    case DiagnosticKind::DuplicateData:
+    case DiagnosticKind::UnreadAnalysis:
+    case DiagnosticKind::AnalysisInSubckt: return false;
+    default: return true;
+    }
+}
+
 std::size_t total_text(const Deck& deck) {
     std::size_t total = 0;
     for (const auto& file : deck.files) total += file->text.size();
@@ -92,7 +112,10 @@ class Builder {
         report(file, diagnostic);
     }
     void report(const SourceFile& file, const Diagnostic& diagnostic) {
-        if (!diagnostic.is_warning()) netlist_.has_errors = true;
+        if (!diagnostic.is_warning()) {
+            netlist_.has_errors = true;
+            if (can_hide_a_name(diagnostic)) netlist_.has_unread = true;
+        }
         netlist_.diagnostics.push_back(NetlistDiagnostic{&file, diagnostic});
     }
 

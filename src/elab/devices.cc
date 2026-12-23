@@ -12,6 +12,15 @@ namespace spice {
 
 using std::string_view;
 
+namespace {
+
+// `1 node`, `2 nodes`
+std::string counted(std::size_t count, const char* what) {
+    return std::to_string(count) + " " + what + (count == 1 ? "" : "s");
+}
+
+} // namespace
+
 // Each line makes one device.
 void Elaborator::element(const ElementLine& line) {
     if (!one_more_line(line)) return;
@@ -155,7 +164,7 @@ void Elaborator::mosfet(const ElementLine& line) {
 
 void Elaborator::selection_error(const ElementLine& line, const SelectError& why) {
     switch (why.kind) {
-    case SelectError::Kind::NoModel: missing_card(line, why.message()); break;
+    case SelectError::Kind::NoModel: error(Kind::MissingModel, line, why.message()); break;
     case SelectError::Kind::Eval: value_error(line, why.name, why.error); break;
     case SelectError::Kind::NoBin: error(Kind::NoBin, line, why.message()); break;
     case SelectError::Kind::MissingLimits: error(Kind::BinLimits, line, why.message()); break;
@@ -230,18 +239,17 @@ void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
     device.def = find_subckt(path(), line.text(line.subckt_call().subckt));
     device.model = no_card(line, line.text(line.subckt_call().subckt));
     const std::string subckt = "subckt `" + why.name + "`";
-    const char* is_kept = ": the line is a black box";
+    const char* is_kept = ": HSPICE rejects the deck, and the line is a black box";
     if (why.kind == SelectError::Kind::NodeCount) {
         error(Kind::PortCount, line,
-              std::to_string(why.count) + " node(s), and " + subckt + " has " +
-                  std::to_string(why.ports) + " port(s)" + is_kept);
+              "it has " + counted(why.count, "node") + ", but " + subckt + " has " +
+                  counted(why.ports, "port") + is_kept);
     } else if (why.kind == SelectError::Kind::Recursive) {
-        error(Kind::Cycle, line,
-              "inside the definition of " + subckt + ", which it calls" + is_kept);
+        error(Kind::Cycle, line, "it calls " + subckt + ", inside an instance of it" + is_kept);
     } else {
         error(Kind::TooDeep, line,
-              "an instance of " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
-                  " levels" + is_kept);
+              "it calls " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
+                  " levels of instances: the line is a black box");
     }
 }
 
@@ -257,14 +265,11 @@ ModelId Elaborator::undefined_callee(const ElementLine& line) {
                 "the model `" + std::string(name) + "` can be a Verilog-A module" + is_kept);
         return card_id(line, *callee.card, callee.level);
     }
-    if (callee.kind == Callee::Kind::None) {
-        error(Kind::MissingSubckt, line, missing + is_kept);
-    } else {
+    if (callee.kind == Callee::Kind::Hdl) {
         warning(Kind::MissingSubckt, line,
-                missing + (callee.kind == Callee::Kind::Hdl
-                               ? ", which can be a Verilog-A module (`.hdl` line)"
-                               : ", which an encrypted block (`.prot freelib`) can have") +
-                    is_kept);
+                missing + ", which can be a Verilog-A module (`.hdl` line)" + is_kept);
+    } else {
+        error(Kind::MissingSubckt, line, missing + is_kept);
     }
     return no_card(line, name);
 }

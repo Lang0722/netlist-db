@@ -931,8 +931,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/elem_m_negative/deck.sp:3: x1.rc: m=-0.5 is a multiplier of zero or less, which HSPICE rejects
-error: golden/cases/elem_m_negative/deck.sp:8: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_negative/deck.sp:3: x1.rc: `m=-0.5` is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_negative/deck.sp:8: r3: `m=-1` is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -956,8 +956,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/elem_m_zero/deck.sp:3: x1.rc: m=0 is a multiplier of zero or less, which HSPICE rejects
-error: golden/cases/elem_m_zero/deck.sp:8: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_zero/deck.sp:3: x1.rc: `m=0` is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_zero/deck.sp:8: r3: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -2208,7 +2208,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_m_negative/deck.sp:6: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_negative/deck.sp:6: x1: `m=-1` is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2232,8 +2232,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_m_zero/deck.sp:9: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
-error: golden/cases/hier_m_zero/deck.sp:6: x1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_zero/deck.sp:9: r3: `m=0` is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_zero/deck.sp:6: x1: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -2281,7 +2281,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_dynamic/deck.sp:3: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_dynamic/deck.sp:3: x2.xt.xn: it has 2 nodes, but subckt `only` has 3 ports: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2305,7 +2305,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_fewer/deck.sp:7: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_fewer/deck.sp:7: x1.xc: it has 2 nodes, but subckt `cell` has 3 ports: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2352,7 +2352,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_more/deck.sp:6: x1: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: golden/cases/hier_port_more/deck.sp:6: x1: it has 3 nodes, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2376,7 +2376,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_params_colon/deck.sp:17: x1: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_params_colon/deck.sp:17: x1: it has 2 nodes, but subckt `cell` has 3 ports: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2423,7 +2423,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_reentry/deck.sp:14: x1.xb.xa: inside the definition of subckt `aa`, which it calls: the line is a black box
+error: golden/cases/hier_reentry/deck.sp:14: x1.xb.xa: it calls subckt `aa`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2447,7 +2447,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_reentry_unscoped/deck.sp:11: x1.xs.xa: inside the definition of subckt `a`, which it calls: the line is a black box
+error: golden/cases/hier_reentry_unscoped/deck.sp:11: x1.xs.xa: it calls subckt `a`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -3350,7 +3350,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/m_expr_zero/deck.sp:7: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/m_expr_zero/deck.sp:7: x1.xq: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -13354,7 +13354,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/analyses/point_first_data_param/deck.sp:4: r1: r: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_data_param/deck.sp:4: r1: r: undefined parameter `k`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -22163,7 +22163,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/lib_more_words/deck.sp:4: r1: r: undefined parameter `k`
+error: scripts/hspice_kit/choices/lib_more_words/deck.sp:4: r1: r: undefined parameter `k`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -22463,7 +22463,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/lib_quoted_section/deck.sp:4: r1: r: undefined parameter `k`
+error: scripts/hspice_kit/choices/lib_quoted_section/deck.sp:4: r1: r: undefined parameter `k`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -22694,7 +22694,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/m_zero_c/deck.sp:4: c1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: scripts/hspice_kit/choices/m_zero_c/deck.sp:4: c1: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -22718,7 +22718,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/m_zero_mos/deck.sp:4: m1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: scripts/hspice_kit/choices/m_zero_mos/deck.sp:4: m1: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -22742,7 +22742,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/m_zero_v/deck.sp:4: i1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: scripts/hspice_kit/choices/m_zero_v/deck.sp:4: i1: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -33262,7 +33262,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -33680,7 +33680,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/real_decks/rn_header_left/deck.sp:6: x1: no definition of subckt `s`: the lines that call it are black boxes
+error: scripts/hspice_kit/real_decks/rn_header_left/deck.sp:6: x1: no definition of subckt `s`: the lines that call it are black boxes; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34125,7 +34125,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34219,7 +34219,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp:7: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp:7: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34382,7 +34382,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34406,7 +34406,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34430,7 +34430,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34477,7 +34477,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34501,7 +34501,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp:5: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp:5: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34548,7 +34548,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp:5: ry: r: undefined parameter `y`
+error: scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp:5: ry: r: undefined parameter `y`; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34620,9 +34620,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	3
 warnings	0
 <exit code 1>
@@ -34669,8 +34669,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:9: rz: r: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:9: rz: r: undefined parameter `z`; a file or a statement that could not be read can define it
 errors	2
 warnings	0
 <exit code 1>
@@ -34694,7 +34694,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp:11: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp:11: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34718,8 +34718,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	2
 warnings	0
 <exit code 1>
@@ -34766,7 +34766,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34790,8 +34790,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:8: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:9: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:8: rx: no R card `x`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:9: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	2
 warnings	0
 <exit code 1>
@@ -34815,9 +34815,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	3
 warnings	0
 <exit code 1>
@@ -34841,9 +34841,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	3
 warnings	0
 <exit code 1>
@@ -34869,7 +34869,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:12: x3: the parser found an error in the line: its nodes are read, and a value can be missing
 error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:4: x3.rc: r: the value has text after it that does not read, which HSPICE rejects
-error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:13: x4: no definition of subckt `cell2`: the lines that call it are black boxes
+error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:13: x4: no definition of subckt `cell2`: the lines that call it are black boxes; a file or a statement that could not be read can define it
 errors	3
 warnings	0
 <exit code 1>
@@ -34893,8 +34893,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:8: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
-error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:9: rw: no R card `w`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:8: rz: no R card `z`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:9: rw: no R card `w`, nor a parameter of this name, on the instance path of the line; a file or a statement that could not be read can define it
 errors	2
 warnings	0
 <exit code 1>
@@ -35019,8 +35019,8 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/cells.sp:118: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: the line is a black box
-error: tests/decks/cells.sp:114: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: the line is a black box
+error: tests/decks/cells.sp:118: Xring1.X1.X1: it calls subckt `ring1`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/cells.sp:114: Xring2.X1.X1.X1: it calls subckt `ring2`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
 errors	2
 warnings	0
 <exit code 1>
@@ -35215,8 +35215,8 @@ temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/elab_errors.sp:21: X2: r: undefined parameter `unknown_param` (2 lines)
 error: tests/decks/elab_errors.sp:22: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
-error: tests/decks/elab_errors.sp:23: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
-error: tests/decks/elab_errors.sp:8: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
+error: tests/decks/elab_errors.sp:23: X4: it has 1 node, but subckt `leaf` has 2 ports: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/elab_errors.sp:8: X5.Xagain: it calls subckt `loop`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
 error: tests/decks/elab_errors.sp:12: X6: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 error: tests/decks/elab_errors.sp:26: X7: m: undefined parameter `bad_m`
 error: tests/decks/elab_errors.sp:27: R1: r: undefined parameter `undefined1`
@@ -35229,7 +35229,7 @@ warning: tests/decks/elab_errors.sp:37: T1: an element of the letter `t` is kept
 error: tests/decks/elab_errors.sp:34: F1: no voltage source `Vmissing` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Lx` at its level
 error: tests/decks/elab_errors.sp:35: K1: no inductor `Ly` at its level
-error: tests/decks/elab_errors.sp:33: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: tests/decks/elab_errors.sp:33: M3: `m=0` is a multiplier of zero or less, which HSPICE rejects
 errors	16
 warnings	1
 <exit code 1>
@@ -35276,11 +35276,11 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/errors.sp:28: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
-error: tests/decks/errors.sp:29: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
-error: tests/decks/errors.sp:30: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
-error: tests/decks/errors.sp:17: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
-error: tests/decks/errors.sp:24: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
+error: tests/decks/errors.sp:28: X2: it has 1 node, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/errors.sp:29: X3: it has 3 nodes, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/errors.sp:30: X4: no definition of subckt `nowhere`: the lines that call it are black boxes; a file or a statement that could not be read can define it
+error: tests/decks/errors.sp:17: X6.X1: it calls subckt `loop`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/errors.sp:24: X7.X1.X1: it calls subckt `ping`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
 error: tests/decks/errors.sp:34: X8: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	6
 warnings	0
@@ -35478,7 +35478,7 @@ error: tests/decks/mos_lines.sp:39: M24: W=-2e-6: HSPICE stops at this size
 error: tests/decks/mos_lines.sp:45: M28: L: expected a value at offset 3 in `lg*`
 error: tests/decks/mos_lines.sp:46: M29: L: undefined parameter `nowhere`
 error: tests/decks/mos_lines.sp:47: M30: W: unknown function `f`
-error: tests/decks/mos_lines.sp:40: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: tests/decks/mos_lines.sp:40: M25: `m=-1` is a multiplier of zero or less, which HSPICE rejects
 errors	9
 warnings	0
 <exit code 1>
@@ -35571,7 +35571,7 @@ models	1
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/inc/inc1.sp:1: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes (2 lines)
+error: tests/decks/inc/inc1.sp:1: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes; a file or a statement that could not be read can define it (2 lines)
 errors	1
 warnings	0
 <exit code 1>

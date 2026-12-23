@@ -4,18 +4,26 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "spice/circuit.h"
 #include "spice/count.h"
+#include "spice/netlist.h"
 #include "text/digest.h"
 
 namespace spice {
 
+// What can define a name that `netlist` does not define, for the end of a message; empty when the
+// whole deck was read
+std::string can_define_it(const Netlist& netlist);
+
 class ProblemList {
   public:
+    explicit ProblemList(const Netlist& netlist);
+
     // The problems of the lines of a level, in the order met: the number of the problem, and the
     // place of the line
     using OfLevel = std::vector<std::pair<std::uint32_t, std::uintptr_t>>;
@@ -47,6 +55,8 @@ class ProblemList {
     // The number of the known problem that `problem` repeats, or that of a new one
     std::uint32_t number(ElabProblem problem);
 
+    const std::string can_define_it_;
+    const bool has_encrypted_;
     std::vector<ElabProblem> problems_;
     std::unordered_map<Digest::Value, std::uint32_t, Digest::Hash> numbers_;
     std::vector<OfCell> cells_;

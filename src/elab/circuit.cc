@@ -40,12 +40,14 @@ const char* kind_name(ElabProblem::Kind kind) {
     case Kind::BadValue: return "value_error";
     case Kind::Multiplier: return "m_not_positive";
     case Kind::MissingModel: return "unresolved_model";
+    case Kind::WrongModel: return "wrong_model_type";
     case Kind::NoBin: return "no_bin";
     case Kind::BinLimits: return "bin_limits";
     case Kind::InductorLevel: return "inductor_model_level";
     case Kind::ValueThenModel: return "name_then_model";
     case Kind::NodeCount: return "node_count";
     case Kind::DuplicateName: return "duplicate_element";
+    case Kind::FileTwice: return "file_included_twice";
     case Kind::MissingDevice: return "unresolved_device";
     case Kind::MissingSubckt: return "unresolved_subckt";
     case Kind::PortCount: return "port_count_mismatch";

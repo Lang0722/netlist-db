@@ -589,7 +589,7 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 4u);
     EXPECT_TRUE(b->has_problem("X1", "no definition of subckt"));
-    EXPECT_TRUE(b->has_problem("X2", "1 node(s)"));
+    EXPECT_TRUE(b->has_problem("X2", "it has 1 node, but subckt `leaf` has 2 ports"));
     EXPECT_TRUE(b->has_problem("R1", "undefined parameter"));
     EXPECT_TRUE(b->has_problem("D1", "no D card"));
     // the instance that can be followed, and the devices with a problem
@@ -728,6 +728,10 @@ TEST(Elaborate, ACalleeThatIsNoSubckt) {
     EXPECT_TRUE(b->has_problem("X1", "`.prot freelib`"));
     EXPECT_TRUE(b->has_problem("M1", "`.prot freelib`"));
 
+    // (the block can also have a subckt of the name of a card)
+    b = build(".prot freelib\nx1234\n.unprot\n.model amp nmos level=1\nX1 a b amp\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+
     b = build(".model amp nmos level=1\nX1 a b amp\n");
     EXPECT_EQ(b->circuit.errors, 1u);
     EXPECT_TRUE(b->has_problem("X1", "no definition of subckt `amp`"));
@@ -845,7 +849,7 @@ TEST(Elaborate, TheKindsOfTheProblems) {
              {".model n nmos\nM1 a a 0 0 n l=1u w=1u m=0\n", "m_not_positive 3"},
              {".model n nmos\nM1 a a 0 0 n l=0 w=1u\n", "value_error 3"},
              {"M1 a a 0 0 nch l=1u w=1u\n", "unresolved_model 2"},
-             {"Q1 a a 0 nmod\n.model nmod nmos\n", "unresolved_model 2"},
+             {"Q1 a a 0 nmod\n.model nmod nmos\n", "wrong_model_type 2"},
              {".model n.1 nmos lmin=1u lmax=2u wmin=1u wmax=2u\nM1 a a 0 0 n l=1u w=9u\n",
               "no_bin 3"},
              {".model n.1 nmos lmin=1u lmax=2u\nM1 a a 0 0 n l=1u w=9u\n", "bin_limits 3"},
@@ -880,6 +884,73 @@ TEST(Elaborate, TheKindsOfTheProblems) {
     ASSERT_EQ(b->circuit.problems.size(), 1u);
     EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::TooLarge);
     EXPECT_EQ(b->circuit.problems[0].path, "X2.R1");
+}
+
+// A file or a statement with an error can define what is missing, and the message says so. With an
+// encrypted block HSPICE can run the deck: a warning. A problem that no definition removes is as
+// before.
+TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
+    const std::string lines = "R1 a 0 'nowhere*2'\n"
+                              "R2 a 0 'nofunc(2)'\n"
+                              "X1 a s w='w*2'\n"
+                              ".subckt s a w=1\nR1 a 0 w\n.ends\n"
+                              "D1 a 0 dio\n"
+                              "F1 a 0 V1 2\n"
+                              "X2 a cell\n"
+                              ".tran 1n 'tend*2'\n"
+                              "R3 a 0 1 m=0\n";
+    const struct {
+        std::string part;
+        const char* note; // of each problem but the last one
+        bool is_error;
+    } rows[] = {
+        {"", "", true},
+        {".include 'nosuch.inc'\n",
+         "; a file or a statement that could not be read can define it", true},
+        {".param q 1\n", "; a file or a statement that could not be read can define it", true},
+        // (these errors hide no name)
+        {".param time=1 q={1}\n.data d x\n1 2 3\n.enddata\nR9 a 0 1 m=2 3\n", "", true},
+        {".prot freelib\nx1234\n.unprot\n",
+         "; an encrypted block (`.prot freelib`), which is not read, can define it", false},
+    };
+    for (const auto& row : rows) {
+        SCOPED_TRACE(row.part);
+        auto b = build(lines + row.part);
+        std::vector<std::string> kinds;
+        for (const ElabProblem& p : b->circuit.problems) {
+            if (p.kind == ElabProblem::Kind::ParserError) continue;
+            const bool has_note = p.kind != ElabProblem::Kind::Multiplier;
+            const std::string note = has_note ? row.note : "";
+            const std::size_t end = p.message.find("; a");
+            EXPECT_EQ(end == std::string::npos ? "" : p.message.substr(end), note) << p.message;
+            EXPECT_EQ(p.is_error, row.is_error || !has_note) << p.message;
+            kinds.push_back(kind_name(p.kind));
+        }
+        std::sort(kinds.begin(), kinds.end());
+        EXPECT_EQ(kinds, (std::vector<std::string>{
+                             "analysis_values", "m_not_positive", "override_self",
+                             "undefined_function", "undefined_param", "unresolved_device",
+                             "unresolved_model", "unresolved_subckt"}));
+    }
+}
+
+// A file that is included twice in a level gives each of its lines twice: one problem for all of
+// them. A second line of a name in the file is a problem of its own.
+TEST(Elaborate, AFileThatIsIncludedTwice) {
+    TempFolder folder;
+    folder.write("some.inc", "R2 a 0 1\nR3 a 0 1\nR4 a 0 1\nR1 b 0 1\n");
+    const Built b(folder.write("deck.sp", "* test\nR1 a 0 1\n.include 'some.inc'\n"
+                                          ".include 'some.inc'\n").string());
+    const std::vector<ElabProblem>& found = b.circuit.problems;
+    ASSERT_EQ(found.size(), 2u);
+    EXPECT_STREQ(kind_name(found[0].kind), "duplicate_element");
+    EXPECT_EQ(found[0].path, "R1");
+    EXPECT_EQ(found[0].lines, 1u);
+    EXPECT_STREQ(kind_name(found[1].kind), "file_included_twice");
+    EXPECT_EQ(found[1].path, "R2");
+    EXPECT_EQ(found[1].lines, 3u);
+    EXPECT_TRUE(test_kit::contains(found[1].message, "some.inc` is included twice in this level"))
+        << found[1].message;
 }
 
 // HSPICE evaluates each parameter that is in effect in an instance, read or not: the values that
@@ -984,10 +1055,10 @@ TEST(Elaborate, LinesThatHspiceRejects) {
                    "x1 1 0 s\nx2 1 0 s m=z\nX2 1 0 s\n"
                    ".if (z)\nr5 1 0 1\n.else\nr5 1 0 2\n.endif\n");
     const Circuit& c = b->circuit;
-    EXPECT_TRUE(b->has_problem("x2", "m=0 is a multiplier of zero or less"));
+    EXPECT_TRUE(b->has_problem("x2", "`m=0` is a multiplier of zero or less"));
     EXPECT_TRUE(b->has_problem("X2", "line 13 has this name already"));
     EXPECT_TRUE(b->has_problem("x1.R1", "line 8 has this name already"));
-    EXPECT_TRUE(b->has_problem("x1.c1", "m=-1 is a multiplier of zero or less"));
+    EXPECT_TRUE(b->has_problem("x1.c1", "`m=-1` is a multiplier of zero or less"));
     EXPECT_EQ(c.problems.size(), 4u);
     EXPECT_EQ(c.errors, 4u);
     // the devices stay

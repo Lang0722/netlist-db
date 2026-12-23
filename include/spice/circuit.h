@@ -296,7 +296,7 @@ struct Instance {
 
 // What is wrong with the deck where an instance reads it. One problem stands for all the instances
 // that have it. What the lines name and the deck does not have (a parameter, a model, a subckt) is
-// one problem for all the lines that name it.
+// one problem for all the lines that name it: a warning when an encrypted block can define it.
 struct ElabProblem {
     enum class Kind : std::uint8_t {
         ParserError, // the parser found an error in the line: a value can be missing
@@ -311,7 +311,8 @@ struct ElabProblem {
         Multiplier,       // an `m` of zero or less
 
         // The model of a line
-        MissingModel,   // no card of the name, or one that the line cannot use
+        MissingModel,   // no card of the name
+        WrongModel,     // a card of a type that the line cannot use
         NoBin,          // none of the bins of the name holds the size
         BinLimits,      // a bin of the name does not set its limits
         InductorLevel,  // an `l` card whose `level` is not 3
@@ -320,6 +321,7 @@ struct ElabProblem {
 
         // What the names of a line stand for
         DuplicateName, // an earlier line of the level has the name
+        FileTwice,     // the same for each line of a file that a level includes twice
         MissingDevice, // the source of an F or H line, the inductor of a K line
         MissingSubckt, // of an X line
         PortCount,     // an X line has not as many nodes as its subckt has ports

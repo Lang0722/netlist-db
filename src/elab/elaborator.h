@@ -99,7 +99,6 @@ class Elaborator : public CellWalk {
     void statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                            std::string message);
     void level_problem(ElabProblem problem);
-    void missing_card(const ElementLine& line, std::string message);
     // Of the whole circuit: it counts once
     void circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                          std::string message);

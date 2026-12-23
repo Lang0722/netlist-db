@@ -8,6 +8,7 @@
 #include <string_view>
 #include <utility>
 
+#include "elab/problem_list.h"
 #include "hier/path.h"
 #include "text/chars.h"
 #include "text/number_text.h"
@@ -115,10 +116,11 @@ bool Planner::number(const SourceFile& file, const Value& value, double& x) {
     if (result.ok) return true;
     using Kind = AnalysisProblem::Kind;
     const EvalError& e = result.error;
-    return add(e.kind == EvalError::Kind::Undefined ? Kind::UnknownName
-               : e.kind == EvalError::Kind::Fault   ? Kind::BadText
-                                                    : Kind::Rejected,
-               e.message());
+    if (e.kind == EvalError::Kind::Undefined) {
+        return add(netlist_.has_encrypted ? Kind::Warning : Kind::Rejected,
+                   e.message() + can_define_it(netlist_));
+    }
+    return add(e.kind == EvalError::Kind::Fault ? Kind::BadText : Kind::Rejected, e.message());
 }
 
 bool Planner::numbers(const std::vector<Value>& values, std::vector<double>& out) {

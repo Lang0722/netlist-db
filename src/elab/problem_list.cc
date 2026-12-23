@@ -17,10 +17,26 @@ bool is_shared(ElabProblem::Kind kind) {
     case Kind::UndefinedFunction:
     case Kind::OverrideSelf:
     case Kind::MissingModel:
+    case Kind::WrongModel:
     case Kind::BinLimits:
     case Kind::InductorLevel:
+    case Kind::FileTwice:
     case Kind::MissingSubckt:
     case Kind::NotInCircuit: return true;
+    default: return false;
+    }
+}
+
+// Whether a definition removes the problem
+bool is_missing_name(ElabProblem::Kind kind) {
+    using Kind = ElabProblem::Kind;
+    switch (kind) {
+    case Kind::UndefinedParam:
+    case Kind::UndefinedFunction:
+    case Kind::OverrideSelf:
+    case Kind::MissingModel:
+    case Kind::MissingDevice:
+    case Kind::MissingSubckt: return true;
     default: return false;
     }
 }
@@ -30,6 +46,19 @@ std::uintptr_t place_of(const ElabProblem& problem) {
 }
 
 } // namespace
+
+std::string can_define_it(const Netlist& netlist) {
+    if (netlist.has_encrypted) {
+        return "; an encrypted block (`.prot freelib`), which is not read, can define it";
+    }
+    if (netlist.has_unread) {
+        return "; a file or a statement that could not be read can define it";
+    }
+    return "";
+}
+
+ProblemList::ProblemList(const Netlist& netlist)
+    : can_define_it_(can_define_it(netlist)), has_encrypted_(netlist.has_encrypted) {}
 
 std::uint32_t ProblemList::number(ElabProblem problem) {
     Digest digest;
@@ -41,6 +70,10 @@ std::uint32_t ProblemList::number(ElabProblem problem) {
     if (is_new) {
         problem.lines = 0;
         problem.count = 0;
+        if (problem.is_error && is_missing_name(problem.kind)) {
+            problem.message += can_define_it_;
+            problem.is_error = !has_encrypted_;
+        }
         problems_.push_back(std::move(problem));
     }
     return known->second;
