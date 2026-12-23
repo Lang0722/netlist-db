@@ -17,8 +17,7 @@ class Blocks {
   public:
     // In a top file (`top`) the blocks end at `.end`: HSPICE reads no line
     // after it.
-    Blocks(const Cursor& file, bool top, bool skip_prot)
-        : file_(file), top_(top), skip_prot_(skip_prot) {}
+    Blocks(const Cursor& file, bool top) : file_(file), top_(top) {}
 
     // The place after the block whose first line, at `c`, failed, with its
     // closing line. Without a closing line, only the first line (with its `+`
@@ -61,7 +60,6 @@ class Blocks {
 
     Cursor file_;
     bool top_;
-    bool skip_prot_;
     bool scanned_ = false;
     std::vector<Line> lines_;     // in file order
     std::vector<long> min_level_; // min_level_[k]: the lowest level in lines_[k..]

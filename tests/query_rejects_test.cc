@@ -199,8 +199,6 @@ TEST(Rejects, ResolverReasonsOfAcceptedForms) {
     // the engine reads `v(out)` as an output variable (golden
     // `rcl_output_var`: HSPICE gives the resistance at the operating point)
     EXPECT_TRUE(!v && contains(why, "output variable")) << why;
-    std::tie(v, why) = reason("prot_param", "r1");
-    EXPECT_TRUE(!v && contains(why, "`.prot` region")) << why;
-    EXPECT_FALSE(contains(why, "rejects")) << why;
+    EXPECT_EQ(reason("prot_param", "r1").first, 1000.0);
     EXPECT_EQ(reason("stat_user_func", "r1").first, 2000.0);
 }

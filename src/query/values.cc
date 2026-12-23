@@ -224,7 +224,7 @@ void Values::answer(const Read& read, Resolved& out) const {
     if (!read.why.empty()) {
         out.unresolved = read.why;
     } else if (!read.result.ok) {
-        out.unresolved = why_no_value(read.result.error, session_.netlist().has_protected);
+        out.unresolved = why_no_value(read.result.error, session_.netlist().has_encrypted);
     }
 }
 

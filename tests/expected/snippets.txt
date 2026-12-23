@@ -174,7 +174,7 @@ file "33.sp"
   diag syntax_error error pos=1:2 at=1:8+0 "Syntax error"
 === 34.sp
 file "34.sp"
-  command cmd=1:3:"protect" raw=1:11:"x" tokens=<val('1:11:"x"')>
+  diag trailing_text error pos=1:2 at=1:11+0 "text after the end of the statement"
 === 35.sp
 file "35.sp"
   elem ?a 1:2:"after-end" nodes=() params=[1:12:"line"='1:17:"{}"' 1:20:"start"='1:26:"{}"' 1:29:"lines"='1:35:"{}"']
@@ -661,7 +661,6 @@ file "110.sp"
 === 111.sp
 file "111.sp"
   after-end line=4 start=19 lines=5
-  command cmd=2:5:"prot" raw=2:9:"" tokens=<>
   elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") words=<#3ff0000000000000> key=- params=[]
 === 112.sp
 file "112.sp"
@@ -684,7 +683,6 @@ file "115.sp"
   diag syntax_error error pos=2:4 at=2:11+0 "Syntax error"
 === 116.sp
 file "116.sp"
-  command cmd=6:34:"unprot" raw=6:40:"" tokens=<>
   elem R 8:47:"R3" nodes=(8:50:"a" 8:52:"b") words=<#4008000000000000> key=- params=[]
   diag syntax_error error pos=2:4 at=2:11+0 "Syntax error"
   diag stray_ends error pos=7:41 at=- "`.ends` without an open `.subckt` or `.macro`"
@@ -1000,7 +998,6 @@ file "178.sp"
   diag trailing_text error pos=1:0 at=1:7+0 "text after the end of the statement"
 === 179.sp
 file "179.sp"
-  command cmd=1:1:"PROTECT" raw=1:8:"" tokens=<>
 === 180.sp
 file "180.sp"
   subckt 1:9:"via" ports=(1:14:"in" 1:17:"out") params=[1:21:"zvia"=#4046800000000000 1:29:"tpropvia"=#3db07e1fe91b0b70] text=1:0+66
@@ -1029,7 +1026,6 @@ file "184.sp"
   command cmd=1:1:"TITLE" raw=1:6:"" tokens=<>
 === 185.sp
 file "185.sp"
-  command cmd=1:1:"UNPR" raw=1:5:"" tokens=<>
 === 186.sp
 file "186.sp"
   connect 1:4:"a" 1:6:"b"
@@ -2132,11 +2128,9 @@ file "424.sp"
 === 425.sp
 file "425.sp"
   model 1:7:"nmod" type=NMOS params=[1:17:"level"=#3ff0000000000000]
-  command cmd=2:26:"prot" raw=2:30:"" tokens=<>
   subckt 3:39:"secret" ports=(3:46:"a" 3:48:"b") params=[] text=3:31+41
     elem M 4:50:"M1" nodes=(4:53:"a" 4:55:"b" 4:57:"0" 4:59:"0") extra=() model=4:61:"nmod" pos=<> params=[]
   ends
-  command cmd=6:73:"unprot" raw=6:79:"" tokens=<>
   elem X 7:80:"X1" nodes=(7:83:"1" 7:85:"0") subckt=7:87:"SECRET" params=[]
 === 426.sp
 file "426.sp"
@@ -3604,7 +3598,6 @@ file "713.sp"
   command cmd=1:1:"probe" raw=1:7:"tran v(out) par('v(out)*2')" tokens=<>
 === 714.sp
 file "714.sp"
-  command cmd=1:1:"prot" raw=1:5:"" tokens=<>
 === 715.sp
 file "715.sp"
   subckt 1:4:"s" ports=(1:6:"d" 1:8:"g") params=[] text=1:0+39
@@ -4370,13 +4363,10 @@ file "835.sp"
   analysis 1:1:"tran" raw=1:6:"1p 10n SWEEP data=d1" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<data 1:24:"d1" values=<>>
 === 836.sp
 file "836.sp"
-  command cmd=1:1:"unp" raw=1:4:"" tokens=<>
 === 837.sp
 file "837.sp"
-  command cmd=1:1:"unprot" raw=1:7:"" tokens=<>
 === 838.sp
 file "838.sp"
-  command cmd=1:1:"unprotect" raw=1:10:"" tokens=<>
 === 839.sp
 file "839.sp"
   diag syntax_error error pos=1:0 at=1:1+0 "Syntax error"
@@ -5316,23 +5306,19 @@ file "1089.sp"
 === 1090.sp
 file "1090.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
-  command cmd=2:10:"prot" raw=2:14:"" tokens=<>
   elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") words=<#4022000000000000> key=- params=[]
 === 1091.sp
 file "1091.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
-  command cmd=2:10:"prot" raw=2:14:"" tokens=<>
   elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") words=<#4022000000000000> key=- params=[]
-  command cmd=7:57:"UNPROT" raw=7:63:"" tokens=<>
   elem R 8:64:"R2" nodes=(8:67:"a" 8:69:"b") words=<#4000000000000000> key=- params=[]
   subckt 9:81:"s" ports=(9:83:"a" 9:85:"b") params=[] text=9:73+101
     elem R 10:87:"R3" nodes=(10:90:"a" 10:92:"b") words=<#4008000000000000> key=- params=[]
-    command cmd=11:99:"Protect" raw=11:107:"extra text" tokens=<val('11:107:"extra"') val('11:113:"text"')>
     subckt 12:126:"hidden" ports=(12:133:"x" 12:135:"y") params=[] text=12:118+56
       elem R 13:137:"R8" nodes=(13:140:"x" 13:142:"y") words=<#4020000000000000> key=- params=[]
-      command cmd=14:147:"unprotect" raw=14:156:"" tokens=<>
       elem R 15:157:"R4" nodes=(15:160:"a" 15:162:"b") words=<#4010000000000000> key=- params=[]
     ends
+    diag trailing_text error pos=11:98 at=11:107+0 "text after the end of the statement"
     diag missing_ends error pos=9:73 at=- "`.subckt s` has no `.ends`"
   ends
   diag syntax_error error pos=4:24 at=- "Syntax error"
@@ -5412,22 +5398,19 @@ file "1110.sp"
 === 1111.sp
 file "1111.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
-  protected 2 4
-  command cmd=5:56:"UNPROT" raw=5:62:"" tokens=<>
-  command cmd=6:64:"protect" raw=6:71:"" tokens=<>
+  encrypted 2 4
   elem R 7:72:"R2" nodes=(7:75:"b" 7:77:"c") words=<#408f400000000000> key=- params=[]
-  command cmd=8:83:"unprotect" raw=8:92:"" tokens=<>
-  diag encrypted_block warning pos=2:15 at=- "Encrypted block of 2 line(s) skipped"
+  diag encrypted_block warning pos=2:15 at=- "a `.prot freelib` block of 2 lines is encrypted: its text is not read, and what it defines is missing"
 === 1112.sp
 file "1112.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
-  protected 2 5
-  diag missing_unprot error pos=2:15 at=- "`.prot` has no `.unprot`"
+  encrypted 2 5
+  diag missing_unprot error pos=2:15 at=- "`.prot freelib` has no `.unprot`"
 === 1113.sp
 file "1113.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
-  protected 2 6
-  diag missing_unprot error pos=2:15 at=- "`.prot` has no `.unprot`"
+  encrypted 2 6
+  diag missing_unprot error pos=2:15 at=- "`.prot freelib` has no `.unprot`"
 === 1114.sp
 file "1114.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
@@ -7877,9 +7860,9 @@ file "1810.sp"
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
 === 1811.sp
 file "1811.sp"
-  protected 2 6
+  encrypted 2 6
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
-  diag missing_unprot error pos=2:35 at=- "`.prot` has no `.unprot`"
+  diag missing_unprot error pos=2:35 at=- "`.prot freelib` has no `.unprot`"
 === 1812.sp
 file "1812.sp"
   after-end line=3 start=42 lines=0
@@ -7911,7 +7894,6 @@ file "1817.sp"
   diag stray_ends error pos=3:56 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 1818.sp
 file "1818.sp"
-  command cmd=3:17:"unprot" raw=3:23:"" tokens=<>
   elem R 4:24:"R1" nodes=(4:27:"a" 4:29:"b") words=<#3ff0000000000000> key=- params=[]
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
   diag syntax_error error pos=2:8 at=2:15+0 "Syntax error"

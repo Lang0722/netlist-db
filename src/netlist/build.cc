@@ -182,7 +182,7 @@ class Builder {
                     return included;
                 }
                 break;
-            case RecordKind::ProtectedRegion: netlist_.has_protected = true; break;
+            case RecordKind::EncryptedBlock: netlist_.has_encrypted = true; break;
             case RecordKind::IgnoredEnd:
             case RecordKind::CondLine:
             case RecordKind::Alter:

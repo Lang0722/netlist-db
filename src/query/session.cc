@@ -44,8 +44,6 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     ParseOptions parse;
     parse.title_line = options.title_line;
     parse.lib_overrides = options.lib_overrides;
-    // A `.prot` region is reported, not read.
-    parse.skip_prot = true;
     parse.supply = [&](const string& path, SuppliedText& supplied) {
         return reads.supply(path, supplied) || (options.texts && options.texts(path, supplied));
     };

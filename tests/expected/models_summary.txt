@@ -4030,6 +4030,51 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/prot_end_inside/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_error/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_in_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_kinds/deck.sp
+model	MOSFETs	share
+nch	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/deck.sp
+model	MOSFETs	share
+nch	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/models.inc
+model	MOSFETs	share
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_not_closed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_plus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_word_params/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/pulse_braces/deck.sp
 model	MOSFETs	share
 total	0
@@ -4778,6 +4823,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/unprot_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/v_dc_caret/deck.sp
 model	MOSFETs	share
 total	0

@@ -27,19 +27,6 @@ std::size_t unprot_line(string_view s) {
 
 } // namespace
 
-bool find_unprot(const Cursor& c, Cursor& next, std::uint32_t& last_line) {
-    std::size_t line = unprot_line(c.rest());
-    if (line == kNotFound) return false;
-    Cursor at = c;
-    at.skip_lines(line);
-    skip_spaces(at);
-    last_line = at.line;
-    skip_statement(at);
-    skip_blank(at);
-    next = at;
-    return true;
-}
-
 bool skip_encrypted_block(Cursor& c, Diagnostic& report) {
     Cursor at = c;
     Span word;

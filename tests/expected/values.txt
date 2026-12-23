@@ -5404,6 +5404,64 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/prot_end_inside/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_error/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_in_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_kinds/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rv = 2e3
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rlib = 5e3
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/models.inc
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_not_closed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_plus/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_word_params/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+rv = 1e3
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_words/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/pulse_braces/deck.sp
 errors = true
 parhier = global
@@ -6493,6 +6551,11 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/unprot_words/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
 === scripts/hspice_kit/choices/v_dc_caret/deck.sp
 errors = false
 parhier = global

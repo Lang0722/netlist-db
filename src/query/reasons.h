@@ -11,9 +11,9 @@
 
 namespace spice::query {
 
-// Why `error` gives no value. `protected_regions`: the load skipped a `.prot`
-// region, which can define a name.
-std::string why_no_value(const EvalError& error, bool protected_regions);
+// Why `error` gives no value. `has_encrypted`: the deck has an encrypted block,
+// which can define a name.
+std::string why_no_value(const EvalError& error, bool has_encrypted);
 
 std::string statistical_nominal(std::string_view function);
 // `asin` or `acos` of `argument`, out of -1 to 1, read as 0

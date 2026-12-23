@@ -54,11 +54,6 @@ struct ParseOptions {
     // The first that matches a call is used; Deck::lib_override_matched
     // tells which matched
     std::vector<LibOverride> lib_overrides;
-    // false: a plain `.prot` region is read (HSPICE uses its definitions)
-    // and only a `.prot freelib` block is skipped, with a warning. true:
-    // every `.prot` region is skipped. Scope::protected_regions has the regions
-    // that are skipped.
-    bool skip_prot = false;
     unsigned threads = 0; // 0: one per processor
     // Empty: the parser reads every file
     SupplyText supply;

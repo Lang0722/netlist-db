@@ -1,6 +1,6 @@
 // `X` lines with no definition to bind to (`unresolved_subckt`): an Error
 // where HSPICE rejects the deck, a Warning for a possible Verilog-A module or
-// a subckt inside a `.prot` region.
+// a subckt that an encrypted block can have.
 #include <gtest/gtest.h>
 
 #include <string>
@@ -235,19 +235,19 @@ TEST(HierUnresolved, GoldenHierModelCallee) {
     EXPECT_EQ(net.summary().errors, 1u) << shown(all_diags(net));
 }
 
-TEST(HierUnresolved, XLineIntoAProtectedSubcktIsAWarning) {
-    // HSPICE runs the deck (golden `prot_subckt`)
-    Net net = load(repo("golden/cases/prot_subckt/deck.sp"));
+TEST(HierUnresolved, AnEncryptedBlockCanHaveTheSubckt) {
+    TempFolder folder;
+    Net net = load_text(folder, "encrypted",
+                        "* t\n.prot freelib\nx1234\n.unprot\nv1 1 0 1\nx1 1 0 secret\n.end\n");
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
     EXPECT_EQ(unres[0].level, "warning");
-    EXPECT_TRUE(contains(unres[0].message, "`.prot` region")) << unres[0].message;
+    EXPECT_TRUE(contains(unres[0].message, "`.prot freelib`")) << unres[0].message;
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u);
-    EXPECT_TRUE(contains(s.expanded_note, "prot_subckt") && !contains(s.expanded_note, "rejects"))
+    EXPECT_TRUE(contains(s.expanded_note, "encrypted") && !contains(s.expanded_note, "rejects"))
         << s.expanded_note;
-    // with no `.prot` region the same line is an Error
-    TempFolder folder;
+    // with no such block the same line is an Error
     Net plain = load_text(folder, "unres_plain", "* t\nv1 1 0 1\nx1 1 0 secret\n.end\n");
     const std::vector<DiagnosticRow> plain_unres = with_code(plain, "unresolved_subckt");
     ASSERT_FALSE(plain_unres.empty());

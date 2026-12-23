@@ -126,13 +126,6 @@ TEST(HierCounts, GoldenTotalsAllCases) {
     // every case HSPICE ran: the expanded totals of the first run equal the
     // `Circuit Statistics` of the listing, for every element type (the
     // letters the parser does not read by their letter name).
-    // an `X` line calls a subckt that a `.prot` region defines: the loader
-    // does not read the region, so the totals are a lower bound, with a
-    // summary note
-    const std::vector<string> protected_lower_bound = {"prot_subckt"};
-    auto holds = [](const std::vector<string>& names, const string& name) {
-        return std::find(names.begin(), names.end(), name) != names.end();
-    };
     std::size_t checked = 0;
     for (const string& name : golden_cases()) {
         const Json want = expected(name);
@@ -141,17 +134,6 @@ TEST(HierCounts, GoldenTotalsAllCases) {
         const Summary s = net.summary();
         EXPECT_TRUE(s.has_expanded) << name << ": no totals: " << s.expanded_note;
         std::map<string, std::uint64_t> got = s.expanded_devices;
-        if (holds(protected_lower_bound, name)) {
-            EXPECT_TRUE(contains(s.expanded_note, "lower bound") &&
-                        contains(s.expanded_note, ".prot"))
-                << name << ": " << s.expanded_note;
-            const std::optional<Counts> counts = listing_counts(name);
-            ASSERT_TRUE(counts) << name;
-            for (const auto& [kind, n] : *counts) {
-                EXPECT_LE(count_of(got, kind), n) << name << ": " << kind;
-            }
-            continue;
-        }
         // HSPICE counts the parasitic R and C of an included DSPF
         // (`dspf_included`); the summary gives them apart
         for (const auto& [type, n] : s.expanded_parasitics) got[type] += n;
@@ -163,7 +145,9 @@ TEST(HierCounts, GoldenTotalsAllCases) {
             // `dspf_backannot`: the totals are those of the pre-layout deck
             EXPECT_EQ(count_of(got, kind), *n) << name << ": " << kind;
         }
-        if (const std::optional<std::uint64_t> n = totals["subckt_instances"].natural()) {
+        const std::optional<std::uint64_t> n = totals["subckt_instances"].natural();
+        // (the listing leaves out the instance of a subckt of a `.prot` region)
+        if (n && name != "prot_subckt") {
             EXPECT_EQ(expanded_instances(s), *n) << name << ": instances";
         }
         if (const std::optional<Counts> counts = listing_counts(name)) {
@@ -241,17 +225,17 @@ TEST(HierCounts, BareNetlistNoRoot) {
     EXPECT_EQ(info(net, "x_pm_invx1_asap7_75t_r%y.r1").def, "PM_INVx1_ASAP7_75t_R%Y");
 }
 
-TEST(HierCounts, ProtectedRegionNotedInTotals) {
-    // the elements inside `.prot`/`.unprot` are not parsed, so the totals
+TEST(HierCounts, EncryptedBlockNotedInTotals) {
+    // the elements of a `.prot freelib` block are not read, so the totals
     // miss them: the note says so
     TempFolder folder;
     Net net = load_text(folder, "prot",
-                        "* t\n.subckt cell a\nr1 a 0 1\n.prot\nr2 a 0 2\nr3 a 0 3\n.unprot\n.ends\n"
+                        "* t\n.subckt cell a\nr1 a 0 1\n.prot freelib\nr2 a 0 2\n.unprot\n.ends\n"
                         "x1 1 cell\n");
-    EXPECT_EQ(with_code(net, "protected_region").size(), 1u);
+    EXPECT_EQ(with_code(net, "encrypted_block").size(), 1u);
     EXPECT_EQ(expanded(net, "resistor"), 1u);
     const string note = net.summary().expanded_note;
-    EXPECT_TRUE(contains(note, "protected_region")) << note;
+    EXPECT_TRUE(contains(note, "encrypted_block")) << note;
 }
 
 TEST(HierCounts, OverflowNote) {

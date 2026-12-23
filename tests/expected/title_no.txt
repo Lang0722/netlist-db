@@ -3462,7 +3462,8 @@ file "golden/cases/plus_after_cmtline/deck.sp"
 === golden/cases/prot_param/deck.sp
 file "golden/cases/prot_param/deck.sp"
   after-end line=12 start=188 lines=0
-  protected 2 5
+  param 3:94:"rval"=#408f400000000000
+  model 4:109:"rmod" type=R params=[]
   param 6:131:"a"='6:134:"rval*2"'
   elem V 7:142:"v1" nodes=(7:145:"1" 7:147:"0") dc=7:149:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 8:151:"r1" nodes=(8:154:"1" 8:156:"0") words=<'8:158:"rval"'> key=- params=[]
@@ -3472,7 +3473,9 @@ file "golden/cases/prot_param/deck.sp"
 === golden/cases/prot_subckt/deck.sp
 file "golden/cases/prot_subckt/deck.sp"
   after-end line=11 start=160 lines=0
-  protected 2 6
+  subckt 3:88:"secret" ports=(3:95:"a" 3:97:"b") params=[] text=3:80+35
+    elem R 4:99:"r1" nodes=(4:102:"a" 4:104:"b") words=<#408f400000000000> key=- params=[]
+  ends
   elem V 7:123:"v1" nodes=(7:126:"1" 7:128:"0") dc=7:130:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 8:132:"x1" nodes=(8:135:"1" 8:137:"0") subckt=8:139:"secret" params=[]
   elem R 9:146:"r2" nodes=(9:149:"1" 9:151:"0") words=<#409f400000000000> key=- params=[]
@@ -11376,6 +11379,99 @@ file "scripts/hspice_kit/choices/probe_noxref/deck.sp"
   elem R 3:85:"r1" nodes=(3:88:"a" 3:90:"0") words=<#408f400000000000> key=- params=[]
   elem ?p 4:95:"px1" nodes=(4:99:"noxref_1" 4:108:"a" 4:110:"a") params=[4:112:"probetype"=#3ff0000000000000]
   analysis 5:125:"op" raw=5:127:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_end_inside/deck.sp
+file "scripts/hspice_kit/choices/prot_end_inside/deck.sp"
+  after-end line=6 start=68 lines=2
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=2:46:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:54:"r1" nodes=(4:57:"a" 4:59:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:65:"op" raw=5:67:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_error/deck.sp
+file "scripts/hspice_kit/choices/prot_error/deck.sp"
+  after-end line=8 start=78 lines=0
+  elem V 2:27:"v1" nodes=(2:30:"a" 2:32:"0") dc=2:34:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:42:"r1" nodes=(4:45:"a" 4:47:"0") words=<'4:49:"nosuch"'> key=- params=[]
+  elem R 6:64:"r2" nodes=(6:67:"a" 6:69:"0") words=<#409f400000000000> key=- params=[]
+  analysis 7:75:"op" raw=7:77:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_in_body/deck.sp
+file "scripts/hspice_kit/choices/prot_in_body/deck.sp"
+  after-end line=11 start=134 lines=0
+  elem V 2:52:"v1" nodes=(2:55:"a" 2:57:"0") dc=2:59:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  subckt 3:69:"cell" ports=(3:74:"a" 3:76:"b") params=[] text=3:61+39
+    elem R 5:84:"r1" nodes=(5:87:"a" 5:89:"b") words=<#408f400000000000> key=- params=[]
+  ends
+  elem X 8:108:"x1" nodes=(8:111:"a" 8:113:"0") subckt=8:115:"cell" params=[]
+  elem R 9:120:"r2" nodes=(9:123:"a" 9:125:"0") words=<#409f400000000000> key=- params=[]
+  analysis 10:131:"op" raw=10:133:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_kinds/deck.sp
+file "scripts/hspice_kit/choices/prot_kinds/deck.sp"
+  after-end line=17 start=256 lines=0
+  param 3:59:"rv"=#409f400000000000
+  model 4:72:"nch" type=NMOS params=[4:81:"level"=#3ff0000000000000 4:89:"vto"=#3fe0000000000000]
+  subckt 5:105:"cell" ports=(5:110:"a" 5:112:"b") params=[5:114:"w"=#408f400000000000] text=5:97+37
+    elem R 6:119:"r1" nodes=(6:122:"a" 6:124:"b") words=<'6:126:"w"'> key=- params=[]
+  ends
+  option 8:142:"scale"=#3eb0c6f7a0b5ed8d
+  global 9:159:"vdd"
+  elem R 10:163:"r9" nodes=(10:166:"vdd" 10:170:"0") words=<#40a7700000000000> key=- params=[]
+  elem V 12:183:"v1" nodes=(12:186:"vdd" 12:190:"0") dc=12:192:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 13:194:"r2" nodes=(13:197:"vdd" 13:201:"0") words=<'13:203:"rv"'> key=- params=[]
+  elem X 14:206:"x1" nodes=(14:209:"vdd" 14:213:"0") subckt=14:215:"cell" params=[14:220:"w"=#40af400000000000]
+  elem M 15:225:"m1" nodes=(15:228:"vdd" 15:232:"vdd" 15:236:"0" 15:238:"0") extra=() model=15:240:"nch" pos=<> params=[15:244:"w"=#4000000000000000 15:248:"l"=#3ff0000000000000]
+  analysis 16:253:"op" raw=16:255:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_lib/deck.sp
+file "scripts/hspice_kit/choices/prot_lib/deck.sp"
+  after-end line=9 start=124 lines=0
+  elem V 2:39:"v1" nodes=(2:42:"a" 2:44:"0") dc=2:46:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  include pos=4:74 -> file "scripts/hspice_kit/choices/prot_lib/models.inc" section "tt"
+  elem R 6:83:"r2" nodes=(6:86:"a" 6:88:"0") words=<'6:90:"rlib"'> key=- params=[]
+  elem M 7:95:"m1" nodes=(7:98:"a" 7:100:"a" 7:102:"0" 7:104:"0") extra=() model=7:106:"nch" pos=<> params=[7:110:"w"=#3ec0c6f7a0b5ed8d 7:115:"l"=#3eb0c6f7a0b5ed8d]
+  analysis 8:121:"op" raw=8:123:"" values=<> sweeps=<>
+file "scripts/hspice_kit/choices/prot_lib/models.inc" section "tt"
+  param 2:8:"rlib"=#40b3880000000000
+  model 3:23:"nch" type=NMOS params=[3:32:"level"=#3ff0000000000000 3:40:"vto"=#3fd999999999999a]
+=== scripts/hspice_kit/choices/prot_lib/models.inc
+file "scripts/hspice_kit/choices/prot_lib/models.inc"
+=== scripts/hspice_kit/choices/prot_not_closed/deck.sp
+file "scripts/hspice_kit/choices/prot_not_closed/deck.sp"
+  after-end line=7 start=62 lines=0
+  elem V 2:23:"v1" nodes=(2:26:"a" 2:28:"0") dc=2:30:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:38:"r1" nodes=(4:41:"a" 4:43:"0") words=<#408f400000000000> key=- params=[]
+  elem R 5:48:"r2" nodes=(5:51:"a" 5:53:"0") words=<#409f400000000000> key=- params=[]
+  analysis 6:59:"op" raw=6:61:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_plus/deck.sp
+file "scripts/hspice_kit/choices/prot_plus/deck.sp"
+  after-end line=10 start=102 lines=0
+  elem V 2:47:"v1" nodes=(2:50:"a" 2:52:"0") dc=- ac=- phase=- func=- params=[]
+  elem R 5:64:"r1" nodes=(5:67:"a" 5:69:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:88:"r2" nodes=(8:91:"a" 8:93:"0") words=<#409f400000000000> key=- params=[]
+  analysis 9:99:"op" raw=9:101:"" values=<> sweeps=<>
+  diag trailing_text error pos=3:54 at=4:60+0 "text after the end of the statement"
+  diag trailing_text error pos=6:74 at=7:82+0 "text after the end of the statement"
+=== scripts/hspice_kit/choices/prot_twice/deck.sp
+file "scripts/hspice_kit/choices/prot_twice/deck.sp"
+  after-end line=12 start=104 lines=0
+  elem V 2:23:"v1" nodes=(2:26:"a" 2:28:"0") dc=2:30:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:38:"r1" nodes=(4:41:"a" 4:43:"0") words=<#408f400000000000> key=- params=[]
+  elem R 6:54:"r2" nodes=(6:57:"a" 6:59:"0") words=<#409f400000000000> key=- params=[]
+  elem R 8:72:"r3" nodes=(8:75:"a" 8:77:"0") words=<#40a7700000000000> key=- params=[]
+  elem R 10:90:"r4" nodes=(10:93:"a" 10:95:"0") words=<#40af400000000000> key=- params=[]
+  analysis 11:101:"op" raw=11:103:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/prot_word_params/deck.sp
+file "scripts/hspice_kit/choices/prot_word_params/deck.sp"
+  after-end line=8 start=134 lines=0
+  elem V 2:78:"v1" nodes=(2:81:"a" 2:83:"0") dc=2:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  param 4:106:"rv"=#408f400000000000
+  elem R 6:120:"r2" nodes=(6:123:"a" 6:125:"0") words=<'6:127:"rv"'> key=- params=[]
+  analysis 7:131:"op" raw=7:133:"" values=<> sweeps=<>
+  diag trailing_text error pos=3:87 at=3:93+0 "text after the end of the statement"
+=== scripts/hspice_kit/choices/prot_words/deck.sp
+file "scripts/hspice_kit/choices/prot_words/deck.sp"
+  after-end line=8 start=82 lines=0
+  elem V 2:24:"v1" nodes=(2:27:"a" 2:29:"0") dc=2:31:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:50:"r1" nodes=(4:53:"a" 4:55:"0") words=<#408f400000000000> key=- params=[]
+  elem R 6:68:"r2" nodes=(6:71:"a" 6:73:"0") words=<#409f400000000000> key=- params=[]
+  analysis 7:79:"op" raw=7:81:"" values=<> sweeps=<>
+  diag trailing_text error pos=3:33 at=3:39+0 "text after the end of the statement"
 === scripts/hspice_kit/choices/pulse_braces/deck.sp
 file "scripts/hspice_kit/choices/pulse_braces/deck.sp"
   after-end line=7 start=119 lines=0
@@ -13022,6 +13118,14 @@ file "scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp"
   command cmd=4:120:"foo" raw=4:124:"x='1\n+ 2'" tokens=<kv(4:124:"x"='4:127:"1\n+ 2"')>
   analysis 6:135:"op" raw=6:137:"" values=<> sweeps=<>
   diag unknown_command warning pos=4:123 at=4:120+3 "Unknown command `foo`, kept as-is"
+=== scripts/hspice_kit/choices/unprot_words/deck.sp
+file "scripts/hspice_kit/choices/unprot_words/deck.sp"
+  after-end line=8 start=84 lines=0
+  elem V 2:26:"v1" nodes=(2:29:"a" 2:31:"0") dc=2:33:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:41:"r1" nodes=(4:44:"a" 4:46:"0") words=<#408f400000000000> key=- params=[]
+  elem R 6:70:"r2" nodes=(6:73:"a" 6:75:"0") words=<#409f400000000000> key=- params=[]
+  analysis 7:81:"op" raw=7:83:"" values=<> sweeps=<>
+  diag trailing_text error pos=5:51 at=5:59+0 "text after the end of the statement"
 === scripts/hspice_kit/choices/v_dc_caret/deck.sp
 file "scripts/hspice_kit/choices/v_dc_caret/deck.sp"
   after-end line=6 start=91 lines=0

@@ -178,7 +178,7 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     case DiagnosticKind::AfterElse: return "It was ignored";
     case DiagnosticKind::MissingEnds: return "The definition takes the rest of the file";
     case DiagnosticKind::MissingUnprot:
-        return "The rest of the file is protected and was not parsed";
+        return "The rest of the file is encrypted text, and was not read";
     case DiagnosticKind::PlusAfterTitle: return "Its lines were skipped";
     case DiagnosticKind::TrailingText: {
         const string text = line_at(nd.file->text, d.pos.start);
@@ -243,14 +243,6 @@ void Gather::file_notes() {
     for (const auto& file : session_.deck().files) {
         const SourceFile& f = *file;
         auto notes = [&](const Scope& scope) {
-            for (const ProtectedRegion& region : scope.protected_regions) {
-                add(DiagLevel::Warning, "protected_region",
-                    "lines " + to_string(region.first_line) + "-" + to_string(region.last_line) +
-                        " of " + f.path +
-                        ": protected (`.prot`), not parsed; definitions, elements and counts "
-                        "inside are missing",
-                    &f, region.first_line);
-            }
             for (std::uint32_t line : scope.ignored_ends) {
                 add(DiagLevel::Warning, "end_in_include",
                     "`.end` in \"" + f.path +
@@ -637,9 +629,9 @@ void Gather::unresolved() {
                 message += " on " + to_string(row.count) + " of the " + to_string(owner->copies) +
                            " instance paths of " + ticked(qualified_name(*in));
             }
-            if (row.callee.kind == Callee::Kind::Protected) {
-                message += ": a `.prot` region, which is not parsed, can define it (golden "
-                           "`prot_subckt`: HSPICE runs the deck)";
+            if (row.callee.kind == Callee::Kind::Encrypted) {
+                message += ": an encrypted block (`.prot freelib`), which is not read, can define "
+                           "it";
             } else if (row.lines.reached) {
                 level = DiagLevel::Error;
                 message += ": HSPICE rejects the deck";
@@ -670,12 +662,12 @@ bool can_hide_a_name(DiagnosticKind kind) {
 }
 
 // Whether a definition can be missing: a statement skipped, a file not read
-// or a `.prot` region, which is not parsed
+// or an encrypted block
 bool names_may_be_missing(const Session& session) {
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
         if (!nd.diagnostic.is_warning() && can_hide_a_name(nd.diagnostic.kind)) return true;
     }
-    return session.netlist().has_protected;
+    return session.netlist().has_encrypted;
 }
 
 // What HSPICE rejects in the numbers of an analysis line, or reads in a way of its own
@@ -720,9 +712,9 @@ void Gather::missing_models() {
         if (!row.lines.reached) {
             level = DiagLevel::Warning;
             message += not_reached_text(row.lines);
-        } else if (no_card && session_.netlist().has_protected) {
+        } else if (no_card && session_.netlist().has_encrypted) {
             level = DiagLevel::Warning;
-            message += "; a `.prot` region, which is not parsed, can have it";
+            message += "; an encrypted block (`.prot freelib`), which is not read, can have it";
         } else if (no_card && not_all_read) {
             message += "; a file or a statement that could not be read can define it";
         } else if (no_card && (kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||

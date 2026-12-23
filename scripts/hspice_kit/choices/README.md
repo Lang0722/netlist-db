@@ -14,6 +14,7 @@ the answers show, with the deck of each, by the subject:
 | `k_*`, `f_*`, `h_*`, `e_path` | the inductors, the sources and the nodes that a line names |
 | `card_*`, `two_cards` | `.model` cards |
 | `ring_*`, `override_*`, `param_*`, `stat_*`, `key_next_line` | parameters |
+| `prot_*`, `unprot_words` | plain `.prot` regions: what is in them counts; text after `.prot` and `.unprot` |
 | `reserved_*` | the names `temper`, `time` and `hertz` for a parameter, and the names that are free |
 | `if_*` | a condition that reads `temper`, and one that reads a value of an X line |
 | `ends_*`, `element_*`, `control_*`, `lib_*`, `include_cycle`, `subckt_unused` | the lines and blocks of a deck |

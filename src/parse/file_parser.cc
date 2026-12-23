@@ -122,8 +122,7 @@ class FileParser {
     bool dot_param(Cursor& c);
     bool dot_global(Cursor& c);
     bool dot_connect(Cursor& c);
-    bool dot_protect_read(const Cursor& start, Cursor& c, Span cmd);
-    bool dot_protect_skipped(const Cursor& start, Cursor& c);
+    bool dot_protect(const Cursor& start, Cursor& c);
     bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
     bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd);
@@ -174,7 +173,7 @@ void FileParser::run() {
     c.text = file_.text;
     c.line = options_.first_line;
     read_title(c, options_.title_line, file_);
-    Blocks blocks(c, options_.top, options_.skip_prot);
+    Blocks blocks(c, options_.top);
     blocks_ = &blocks;
     read_statements(c);
 
@@ -323,10 +322,8 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "param") return dot_param(c);
     if (command == "global") return dot_global(c);
     if (command == "connect") return dot_connect(c);
-    if (command == "protect") {
-        return options_.skip_prot ? dot_protect_skipped(start, c)
-                                  : dot_protect_read(start, c, cmd);
-    }
+    if (command == "protect") return dot_protect(start, c);
+    if (command == "unprot") return end_statement(c);
     if (command == "alter") return dot_alter(start, c, cmd);
     if (opens_unread_block(command)) return dot_unread_block(start, c, command, cmd);
     if (command == "if") return dot_if(start, c, CondLine::Kind::If);
@@ -541,34 +538,14 @@ bool FileParser::dot_connect(Cursor& c) {
     return true;
 }
 
-// `.prot` without ParseOptions::skip_prot: only a `.prot freelib` block is
-// skipped
-bool FileParser::dot_protect_read(const Cursor& start, Cursor& c, Span cmd) {
+// HSPICE uses all that is in a plain `.prot` region, and only leaves it out of its listing (decks
+// `prot_*` of scripts/hspice_kit/choices). The text of a `.prot freelib` block is encrypted.
+bool FileParser::dot_protect(const Cursor& start, Cursor& c) {
     Diagnostic report;
-    if (!skip_encrypted_block(c, report)) return keep_as_written(c, cmd, false);
+    if (!skip_encrypted_block(c, report)) return end_statement(c);
     scope_->diagnostics.push_back(std::move(report));
-    scope_->add(RecordKind::ProtectedRegion, scope_->protected_regions,
-                ProtectedRegion{start.line, c.line});
-    return true;
-}
-
-// `.prot` with ParseOptions::skip_prot: nothing up to the `.unprot` line is
-// parsed, the rest of the `.prot` line included
-bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
-    ProtectedRegion region;
-    region.first_line = start.line;
-    Cursor next;
-    if (find_unprot(c, next, region.last_line)) {
-        c = next;
-    } else {
-        // The region takes the rest of the text
-        bool ends_with_line_break = !c.rest().empty() && c.rest().back() == '\n';
-        c.skip_lines(c.rest().size());
-        region.last_line = c.line;
-        if (ends_with_line_break && region.last_line > region.first_line) --region.last_line;
-        add_diagnostic(*scope_, messages::missing_unprot(), start.pos());
-    }
-    scope_->add(RecordKind::ProtectedRegion, scope_->protected_regions, region);
+    scope_->add(RecordKind::EncryptedBlock, scope_->encrypted_blocks,
+                EncryptedBlock{start.line, c.line});
     return true;
 }
 

@@ -5,7 +5,6 @@
 // example of a walk of a Deck.
 //
 //   --title auto|yes|no          how line 1 of a top file is read (default auto)
-//   --skip-prot                  do not read the text of `.prot` regions
 //   --lib-override FILE:FROM:TO  load section TO where `.lib FILE FROM` is called
 //   --threads N                  the number of threads (default: one a processor)
 //
@@ -387,9 +386,9 @@ class Dump {
                 line(depth, "command " + command(c.name, c.raw, c.tokens));
                 break;
             }
-            case RecordKind::ProtectedRegion:
-                line(depth, "protected " + std::to_string(s.protected_regions[k].first_line) +
-                                " " + std::to_string(s.protected_regions[k].last_line));
+            case RecordKind::EncryptedBlock:
+                line(depth, "encrypted " + std::to_string(s.encrypted_blocks[k].first_line) +
+                                " " + std::to_string(s.encrypted_blocks[k].last_line));
                 break;
             case RecordKind::IgnoredEnd:
                 line(depth, "ignored-end " + std::to_string(s.ignored_ends[k]));
@@ -424,7 +423,7 @@ class Dump {
 };
 
 [[noreturn]] void exit_with_usage() {
-    std::fputs("usage: spice_dump [--title auto|yes|no] [--skip-prot] "
+    std::fputs("usage: spice_dump [--title auto|yes|no] "
                "[--lib-override FILE:FROM:TO] [--threads N] deck.sp [more files...]\n",
                stderr);
     std::exit(2);
@@ -458,9 +457,7 @@ int main(int argc, char** argv) {
     std::vector<string> paths;
     for (int k = 1; k < argc; ++k) {
         string_view arg = argv[k];
-        if (arg == "--skip-prot") {
-            options.skip_prot = true;
-        } else if (arg == "--title") {
+        if (arg == "--title") {
             if (++k >= argc || !read_title_mode(argv[k], options.title_line)) exit_with_usage();
         } else if (arg == "--lib-override") {
             LibOverride override;

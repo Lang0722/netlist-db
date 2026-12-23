@@ -160,10 +160,10 @@ struct Netlist {
     // in netlist order
     std::vector<NetlistDiagnostic> diagnostics;
     bool has_errors = false; // one of `diagnostics` is not a warning
-    // What can define names that are not here: a `.prot` region, which is not
-    // parsed, and an `.hdl` line of the first run, whose file has Verilog-A
+    // What can define names that are not here: an encrypted block (`.prot
+    // freelib`), and an `.hdl` line of the first run, whose file has Verilog-A
     // modules
-    bool has_protected = false;
+    bool has_encrypted = false;
     bool has_hdl = false;
 };
 

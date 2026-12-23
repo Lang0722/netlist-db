@@ -58,8 +58,8 @@ KNOWN_BY_REASON = {
     "the one it creates first, and the circuit holds both": """
         hier_dotted_collision_order hier_dotted_collision_order_rev hier_dotted_collision_shift
         hier_dotted_collision_xline_order""",
-    "the subckt is defined in a `.prot` region, which the parser reads by default; the listing "
-    "does not count what is in it": "prot_subckt",
+    "the listing does not count the instance of a subckt that is in a `.prot` region":
+        "prot_kinds prot_subckt",
     "HSPICE merges two instances between the same nodes: its values are those of both":
         "nr_port_gnd_nested_pass",
     "two nodes of two instances have the same full name, and are one node in HSPICE "
@@ -99,6 +99,9 @@ KNOWN_BY_REASON = {
     "HSPICE reads `2k(3)` as `2k (3)`, and in quotes it passes over a `#` or a `:` after a "
     "number; here an error, since it is a typing mistake":
         "param_quoted_colon param_quoted_hash r_number_paren r_number_paren_tc",
+    "with a word after `.prot`, HSPICE leaves out the elements of the region, and it adds the `+` "
+    "lines after `.prot` to the statement before; here such text is an error":
+        "prot_plus prot_word_params prot_words",
     # ---- to correct
     "the `.data` blocks of all levels have one list of names in HSPICE, without those of a "
     "subckt that no line calls (docs/KNOWN_ISSUES.md)": """

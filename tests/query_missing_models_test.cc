@@ -130,8 +130,8 @@ TEST(MissingModels, ACardOnSomeOfThePaths) {
     EXPECT_EQ(levels_and_lines(rows), (std::vector<Row>{{"error", 3}})) << shown(rows);
 }
 
-// The names of bins count, and a `.prot` region can have the card
-TEST(MissingModels, BinsAndProtectedCards) {
+// The names of bins count, and an encrypted block can have the card
+TEST(MissingModels, BinsAndEncryptedCards) {
     TempFolder folder;
     const string line = "* t\nM1 1 1 0 0 nch w=1u l=1u\nv1 1 0 1\n";
     EXPECT_TRUE(with_code(load_text(folder, "bins",
@@ -139,9 +139,10 @@ TEST(MissingModels, BinsAndProtectedCards) {
                                            "wmax=9u\n"),
                           "unresolved_model")
                     .empty());
-    const std::vector<DiagnosticRow> rows = with_code(
-        load_text(folder, "prot", line + ".prot\n.model nch nmos\n.unprot\n"), "unresolved_model");
+    Net net = load_text(folder, "prot", line + ".prot freelib\nx1234\n.unprot\n");
+    const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
     ASSERT_EQ(levels_and_lines(rows), (std::vector<Row>{{"warning", 2}})) << shown(rows);
-    EXPECT_TRUE(contains(rows[0].message, "a `.prot` region, which is not parsed, can have it"))
+    EXPECT_TRUE(contains(rows[0].message, "an encrypted block (`.prot freelib`), which is not "
+                                          "read, can have it"))
         << rows[0].message;
 }

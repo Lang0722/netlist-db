@@ -702,7 +702,7 @@ TEST(Elaborate, ASubcktWithoutADefinition) {
 
 // What else can define the callee of an X line, so that HSPICE runs the deck: a
 // `.model` card of a type that HSPICE does not have and an `.hdl` line
-// (Verilog-A), a `.prot` region (golden `prot_subckt`). A card of a type that
+// (Verilog-A), an encrypted block (`.prot freelib`). A card of a type that
 // HSPICE has does not (golden `hier_model_callee`).
 TEST(Elaborate, ACalleeThatIsNoSubckt) {
     auto b = build(".param g=2\n.model amp gainstage gain='g*5'\nX1 a b amp r=1k\nX2 b c amp\n");
@@ -722,8 +722,8 @@ TEST(Elaborate, ACalleeThatIsNoSubckt) {
 
     b = build(".prot freelib\nx1234\n.unprot\nX1 a b amp\nM1 a b 0 0 nch l=1u w=1u\n");
     EXPECT_EQ(b->circuit.errors, 0u);
-    EXPECT_TRUE(b->has_problem("X1", "`.prot`"));
-    EXPECT_TRUE(b->has_problem("M1", "`.prot`"));
+    EXPECT_TRUE(b->has_problem("X1", "`.prot freelib`"));
+    EXPECT_TRUE(b->has_problem("M1", "`.prot freelib`"));
 
     b = build(".model amp nmos level=1\nX1 a b amp\n");
     EXPECT_EQ(b->circuit.errors, 1u);

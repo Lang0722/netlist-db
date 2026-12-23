@@ -152,9 +152,9 @@ void Items::rcl(Readers& readers) {
         if (element_.values.rcl.model_undefined) {
             caveat += ", nor a parameter of this name: the word is read as a model whose card is "
                       "missing";
-            caveat += session.netlist().has_protected
-                          ? " (a `.prot` region, which is not read, can define it: golden "
-                            "`prot_param`)"
+            caveat += session.netlist().has_encrypted
+                          ? " (an encrypted block, which is not read, can define it: diagnostic "
+                            "`encrypted_block`)"
                           : " (HSPICE reads a parameter and rejects the deck: golden "
                             "`unquoted_space`)";
         }
@@ -192,7 +192,7 @@ void Items::rcl(Readers& readers) {
         EvalError undefined;
         undefined.name = string(model);
         why = "no `.model` card of the type of the line has the name " + ticked(model) + ", and " +
-              why_no_value(undefined, session.netlist().has_protected);
+              why_no_value(undefined, session.netlist().has_encrypted);
     }
     if (why.empty()) why = line_.has_error() ? value_after_error() : "the line has no value";
     ChainStep own = step(value_name(), Span::none());

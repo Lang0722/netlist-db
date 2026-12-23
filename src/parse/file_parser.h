@@ -27,7 +27,6 @@ struct FileParseOptions {
     // A top file: the parse stops at `.end`, and line 1 can be a title
     bool top = false;
     TitleLine title_line = TitleLine::No; // for a top file
-    bool skip_prot = false;
     // Above 1 for a `.lib` section, whose lines are counted in its file
     std::uint32_t first_line = 1;
 };

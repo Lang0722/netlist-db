@@ -18,24 +18,14 @@ namespace {
 using std::string_view;
 
 // Text the parse does not read, so `Blocks::scan` must not take its `.end`,
-// `.subckt` or `.ends` lines as statements: a `.prot` region when
-// `skip_prot` (to `.unprot` or the end of the text), else a `.prot freelib`
-// block, or a `.lib <section>` definition (to `.endl`). `after` is after the
-// keyword of `command`, and `next` after the text.
-bool unparsed_text(const Cursor& after, string_view command, bool skip_prot, EndlSearch& search,
-                   Cursor& next) {
+// `.subckt` or `.ends` lines as statements: a `.prot freelib` block, or a
+// `.lib <section>` definition (to `.endl`). `after` is after the keyword of
+// `command`, and `next` after the text.
+bool unparsed_text(const Cursor& after, string_view command, EndlSearch& search, Cursor& next) {
     if (command == "protect") {
-        if (!skip_prot) {
-            Diagnostic report;
-            next = after;
-            return skip_encrypted_block(next, report);
-        }
-        std::uint32_t last_line = 0;
-        if (!find_unprot(after, next, last_line)) {
-            next = after;
-            next.skip_lines(after.rest().size());
-        }
-        return true;
+        Diagnostic report;
+        next = after;
+        return skip_encrypted_block(next, report);
     }
     if (command == "lib") {
         LibLine line;
@@ -62,7 +52,7 @@ void Blocks::scan() {
         Cursor after = at; // after the keyword
         std::string command;
         read_command(after, command);
-        if (unparsed_text(after, command, skip_prot_, endl_search, at)) {
+        if (unparsed_text(after, command, endl_search, at)) {
             skip_blank(at);
             continue;
         }

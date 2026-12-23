@@ -113,8 +113,8 @@ Callee CardFinder::callee(const Netlist& netlist, const InstancePath& path,
         out.kind = is_built_in_type(type) ? Callee::Kind::None : Callee::Kind::ModelType;
     } else if (netlist.has_hdl) {
         out.kind = Callee::Kind::Hdl;
-    } else if (netlist.has_protected) {
-        out.kind = Callee::Kind::Protected;
+    } else if (netlist.has_encrypted) {
+        out.kind = Callee::Kind::Encrypted;
     }
     return out;
 }

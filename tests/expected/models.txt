@@ -3092,6 +3092,41 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/probe_noxref/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/prot_end_inside/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_error/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_in_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_kinds/deck.sp
+path	model name	L	W	NF	model
+m1	nch	1e-6	2e-6	1	nch
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/deck.sp
+path	model name	L	W	NF	model
+m1	nch	1e-6	2e-6	1	nch
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_lib/models.inc
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_not_closed/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_plus/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/prot_word_params/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/prot_words/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/pulse_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -3653,6 +3688,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/unknown_command_quote_line/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/unprot_words/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/v_dc_caret/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

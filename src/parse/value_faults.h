@@ -105,7 +105,7 @@ void for_each_value(S& scope, Record record, F f) {
     case RecordKind::Subckt: key_values(scope.subckts[i].params); return;
     case RecordKind::Global:
     case RecordKind::Connect:
-    case RecordKind::ProtectedRegion:
+    case RecordKind::EncryptedBlock:
     case RecordKind::IgnoredEnd:
     case RecordKind::Include:
     case RecordKind::CondLine:

@@ -364,8 +364,9 @@ struct Command {
                                // `.variation`, the block up to `.end_variation`
 };
 
-// The lines of a `.prot` ... `.unprot` region whose text was not read
-struct ProtectedRegion {
+// The lines of a `.prot freelib` ... `.unprot` block: only HSPICE can read its text. (What is in
+// a plain `.prot` region counts, as in HSPICE.)
+struct EncryptedBlock {
     std::uint32_t first_line = 0;
     std::uint32_t last_line = 0;
 };
@@ -403,7 +404,7 @@ enum class RecordKind : std::uint8_t {
     Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt,
     Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
-    InitialCondition, Nodeset, Analysis, Command, ProtectedRegion, IgnoredEnd,
+    InitialCondition, Nodeset, Analysis, Command, EncryptedBlock, IgnoredEnd,
     Include, CondLine, Alter, Subckt,
 };
 
@@ -443,7 +444,7 @@ struct Scope {
     std::vector<NodeVoltage> nodesets;           // `.nodeset`
     std::vector<Analysis> analyses;
     std::vector<Command> commands;
-    std::vector<ProtectedRegion> protected_regions;
+    std::vector<EncryptedBlock> encrypted_blocks;
     // The lines of `.end` in a file that is not a top file: HSPICE ignores
     // them with a warning and reads on.
     std::vector<std::uint32_t> ignored_ends;

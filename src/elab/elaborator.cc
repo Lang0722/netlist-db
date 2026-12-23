@@ -634,10 +634,10 @@ void Elaborator::shared_problem(bool is_error, const ElementLine& line, std::str
     circuit_problem(is_error, prefix() + std::string(line.name()), std::move(message));
 }
 
-// HSPICE rejects the deck, unless a region that is not parsed has the card.
+// HSPICE rejects the deck, unless a block that is not read has the card.
 void Elaborator::missing_card(const ElementLine& line, std::string message) {
-    const bool can_be_there = netlist_.has_protected;
-    if (can_be_there) message += "; a `.prot` region, which is not parsed, can have it";
+    const bool can_be_there = netlist_.has_encrypted;
+    if (can_be_there) message += "; an encrypted block (`.prot freelib`) can have it";
     shared_problem(!can_be_there, line, std::move(message));
 }
 

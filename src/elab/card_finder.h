@@ -48,7 +48,7 @@ struct Callee {
         None,      // nothing: HSPICE rejects the deck (golden `hier_top_nested_only`)
         ModelType, // a Verilog-A module: `card` has a type that HSPICE does not have
         Hdl,       // a Verilog-A module: the netlist has an `.hdl` line
-        Protected, // a subckt of a `.prot` region (golden `prot_subckt`)
+        Encrypted, // a subckt of an encrypted block, which is not read
     };
     Kind kind = Kind::None;
     // The card of the name, of any type, and the index of its level in the path;

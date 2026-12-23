@@ -169,7 +169,9 @@ Diagnostic non_hspice(string message) {
 
 Diagnostic encrypted(std::size_t lines) {
     return make(DiagnosticKind::Encrypted,
-                join({"Encrypted block of ", std::to_string(lines), " line(s) skipped"}));
+                join({"a `.prot freelib` block of ", std::to_string(lines),
+                      lines == 1 ? " line" : " lines",
+                      " is encrypted: its text is not read, and what it defines is missing"}));
 }
 
 Diagnostic encoding() {
@@ -220,7 +222,7 @@ Diagnostic alter_in_included_subckt() {
 }
 
 Diagnostic missing_unprot() {
-    return make(DiagnosticKind::MissingUnprot, "`.prot` has no `.unprot`");
+    return make(DiagnosticKind::MissingUnprot, "`.prot freelib` has no `.unprot`");
 }
 
 Diagnostic unread_block(string_view command, std::size_t lines, bool is_ignored) {

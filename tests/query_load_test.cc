@@ -274,15 +274,27 @@ TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty());
 }
 
-TEST(QueryLoad, ProtectedRegionWarned) {
+// What is in a plain `.prot` region counts, as in HSPICE (golden `prot_param`, `prot_subckt`,
+// decks `prot_kinds`, `prot_lib` of scripts/hspice_kit/choices)
+TEST(QueryLoad, APlainProtectedRegionIsRead) {
+    Net net = load(repo("scripts/hspice_kit/choices/prot_lib/deck.sp"));
+    EXPECT_TRUE(diags_of_level(net, DiagLevel::Warning).empty()) << shown(all_diags(net));
+    EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << shown(all_diags(net));
+    EXPECT_EQ(net.resolve_element("r2").get().params[0].value, 5000);
+    EXPECT_TRUE(net.resolve_model("m1", {}, all_page()).get().has_card);
+    net = load(repo("golden/cases/prot_subckt/deck.sp"));
+    EXPECT_EQ(net.resolve_element("x1.r1").get().params[0].value, 1000);
+}
+
+TEST(QueryLoad, AnEncryptedBlockIsAWarning) {
     TempFolder folder;
-    Net net = load_text(folder, "prot", "* t\nR1 a 0 1\n.prot\nsecret text\n.unprot\nR2 a 0 2\n");
+    Net net = load_text(folder, "prot",
+                        "* t\nR1 a 0 1\n.prot freelib\nsecret text\n.unprot\nR2 a 0 2\n");
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Warning);
-    const std::vector<DiagnosticRow> prot = of_code(diags, "protected_region");
-    ASSERT_EQ(prot.size(), 1u) << shown(diags);
-    EXPECT_TRUE(contains(prot[0].message, "lines 3-5")) << prot[0].message;
-    EXPECT_TRUE(contains(prot[0].message, "main.sp")) << prot[0].message;
-    EXPECT_TRUE(contains(prot[0].message, "missing")) << prot[0].message;
+    ASSERT_EQ(diags.size(), 1u) << shown(diags);
+    EXPECT_EQ(diags[0].code, "encrypted_block");
+    EXPECT_EQ(diags[0].loc.line, 3u);
+    EXPECT_TRUE(contains(diags[0].message, "missing")) << diags[0].message;
 }
 
 TEST(QueryLoad, LibOverrideUnusedWarned) {

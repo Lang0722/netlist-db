@@ -71,7 +71,7 @@ string caveats(const Session& session, const HierFacts& facts) {
     // The X lines on instance paths with no visible definition, by why they
     // can still run
     std::size_t unresolved = 0;
-    std::size_t unresolved_protected = 0;
+    std::size_t unresolved_encrypted = 0;
     std::size_t unresolved_verilog_a = 0;
     CardFinder cards;
     for (const HierFacts::XLine& x : facts.x_lines) {
@@ -79,7 +79,7 @@ string caveats(const Session& session, const HierFacts& facts) {
             if (binding.def != nullptr || binding.count == 0) continue;
             switch (callee_of(session, cards, x).kind) {
             case Callee::Kind::None: ++unresolved; break;
-            case Callee::Kind::Protected: ++unresolved_protected; break;
+            case Callee::Kind::Encrypted: ++unresolved_encrypted; break;
             case Callee::Kind::ModelType:
             case Callee::Kind::Hdl: ++unresolved_verilog_a; break;
             }
@@ -100,12 +100,11 @@ string caveats(const Session& session, const HierFacts& facts) {
                         "HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances "
                         "they would make are not counted");
     }
-    if (std::size_t n = unresolved_protected) {
+    if (std::size_t n = unresolved_encrypted) {
         notes.push_back("lower bound: " + counted(n, "`X` line", "`X` lines") +
                         " on instance paths " + plural(n, "calls", "call") +
-                        " a subckt with no visible definition, which a `.prot` region (not "
-                        "parsed) can define (golden `prot_subckt`: HSPICE runs the deck); the "
-                        "instances they make are not counted");
+                        " a subckt with no visible definition, which an encrypted block (`.prot "
+                        "freelib`, not read) can define; the instances they make are not counted");
     }
     if (std::size_t n = unresolved_verilog_a) {
         notes.push_back(counted(n, "`X` line", "`X` lines") + " on instance paths " +
@@ -129,10 +128,10 @@ string caveats(const Session& session, const HierFacts& facts) {
                         plural(n, "its block gives", "their blocks give") + " no statements");
     }
     std::map<string, std::size_t> errors; // by code, those that no note has yet
-    std::size_t regions = 0;
+    std::size_t encrypted = 0;
     for (const Diag& d : session.diagnostics()) {
         if (d.level == DiagLevel::Error) ++errors[d.code];
-        if (d.code == "protected_region") ++regions;
+        if (d.code == "encrypted_block") ++encrypted;
     }
     auto take = [&](std::initializer_list<const char*> codes) {
         std::size_t n = 0;
@@ -197,10 +196,10 @@ string caveats(const Session& session, const HierFacts& facts) {
                         counted(n, "error diagnostic", "error diagnostics") +
                         "; an element line whose nodes an error hides is not counted");
     }
-    if (std::size_t n = regions) {
-        notes.push_back("caveat: " + counted(n, "protected region", "protected regions") +
-                        " (`.prot`, diagnostic `protected_region`) not parsed; the elements and "
-                        "instances inside are not counted");
+    if (std::size_t n = encrypted) {
+        notes.push_back("caveat: " + counted(n, "encrypted block", "encrypted blocks") +
+                        " (`.prot freelib`, diagnostic `encrypted_block`) not read; the elements "
+                        "and instances inside are not counted");
     }
     string joined;
     for (const string& note : notes) joined += (joined.empty() ? "" : "; ") + note;

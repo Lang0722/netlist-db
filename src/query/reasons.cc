@@ -80,15 +80,15 @@ string creation_order(const InstanceOrder::Decision& decision) {
            "`func_shadow_scope`); this answer follows that order";
 }
 
-string why_no_value(const EvalError& error, bool protected_regions) {
+string why_no_value(const EvalError& error, bool has_encrypted) {
     using Kind = EvalError::Kind;
     const string name = ticked(error.name);
     switch (error.kind) {
     case Kind::Undefined:
-        if (protected_regions) {
-            return name + " is not defined on this path, or a `.prot` region defines it: the "
-                          "loader does not read `.prot` regions (diagnostic `protected_region`), "
-                          "and HSPICE uses the definitions inside them (golden `prot_param`)";
+        if (has_encrypted) {
+            return name + " is not defined on this path, or an encrypted block (`.prot "
+                          "freelib`), which is not read, defines it (diagnostic "
+                          "`encrypted_block`)";
         }
         return name + " is not defined on this path: HSPICE rejects a deck with an expression "
                       "that names a parameter not defined where the expression is evaluated "

@@ -243,8 +243,8 @@ ModelId Elaborator::undefined_callee(const ElementLine& line) {
     }
     const char* can_be = callee.kind == Callee::Kind::Hdl
                              ? ", which can be a Verilog-A module (`.hdl` line)"
-                         : callee.kind == Callee::Kind::Protected
-                             ? ", which a `.prot` region (not parsed) can have"
+                         : callee.kind == Callee::Kind::Encrypted
+                             ? ", which an encrypted block (`.prot freelib`) can have"
                              : "";
     shared_problem(callee.kind == Callee::Kind::None, line, missing + can_be + is_kept);
     return no_card(line, name);

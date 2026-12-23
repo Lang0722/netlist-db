@@ -289,8 +289,8 @@ waits more than 5 s is answered without values.
   disk: save the file to see a change inside a section. A file that is
   changed outside the editor is read again when a document of its deck
   changes or is saved.
-- A `.prot` region is not read: its names have no definitions and its
-  words name nothing.
+- An encrypted block (`.prot freelib`) is not read: its names have no
+  definitions and its words name nothing.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced, and `~` is not the home folder. HSPICE reads such a
   path as written too (decks in `scripts/hspice_kit/path_forms/`).

@@ -384,11 +384,11 @@ list of an answer; its tool `more` then gives the rest, to the last item
 - An element line with an error in its values (for example `R1 a b 1k foo`)
   is in the answers with its nodes. HSPICE rejects the deck, and each answer
   about the line says so. A value after the error can be missing.
-- Verilog-A modules (`.hdl`) and encrypted regions (`.prot`) are not read.
-  In a deck with a `.prot` region, the load checks of undefined names are
-  off, and a name that only the region defines has no value. An `X` line
-  that calls a subckt with no visible definition gets a Warning, not an
-  Error, because the region can define it (golden `prot_subckt`).
+- Verilog-A modules (`.hdl`) and encrypted blocks (`.prot freelib`) are not
+  read. In a deck with such a block, the load checks of undefined names are
+  off, and an `X` line that calls a subckt with no visible definition gets a
+  Warning, not an Error, because the block can define it. What is in a plain
+  `.prot` region is read: HSPICE only leaves it out of its listing.
 - HSPICE joins the nets that have one full name into one node: a
   top-level net written `x1.n` is the net `n` of instance `x1` (golden
   `node_dotted_collision`, `node_dotted_two_splits_a`). The circuit joins

@@ -719,6 +719,39 @@ TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
     }
 }
 
+// HSPICE uses what is in a plain `.prot` region, and only leaves it out of its listing (decks
+// `prot_*` of scripts/hspice_kit/choices).
+TEST(Protected, APlainRegionIsRead) {
+    Parsed p = parse(".prot\nr1 a 0 1\n.prot $ note\n.param w=2\n.unprot\n.unprotect\n"
+                     ".protect\nr2 a 0 w\n.end\n.unprot\nr3 a 0 1\n");
+    EXPECT_EQ(p.root().resistors.size(), 2u);
+    EXPECT_EQ(p.root().params.size(), 1u);
+    EXPECT_TRUE(p.root().encrypted_blocks.empty());
+    EXPECT_TRUE(p.root().diagnostics.empty());
+}
+
+// Such text changes the statements around the line: HSPICE adds it to the one before
+// (`prot_plus`, `unprot_words`), or leaves out the elements of the region (`prot_words`).
+TEST(Protected, TextAfterTheCommand) {
+    for (const char* line : {".prot words", ".prot\n+ 2", ".unprot words", ".unprot\n+ m=2"}) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(std::string("v1 a 0\n") + line + "\nr1 a 0 1\n");
+        EXPECT_EQ(p.root().resistors.size(), 1u);
+        ASSERT_EQ(p.root().diagnostics.size(), 1u);
+        EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::TrailingText);
+    }
+}
+
+TEST(Protected, AnEncryptedBlockIsSkipped) {
+    Parsed p = parse("r1 a 0 1\n.prot freelib\nx&%\n.end\n.unprot\nr2 a 0 1\n");
+    EXPECT_EQ(p.root().resistors.size(), 2u);
+    ASSERT_EQ(p.root().encrypted_blocks.size(), 1u);
+    EXPECT_EQ(p.root().encrypted_blocks[0].first_line, 3u); // (after a title line)
+    EXPECT_EQ(p.root().encrypted_blocks[0].last_line, 5u);
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Encrypted);
+}
+
 // The rows go up to the next command. `.enddata` is one, and does nothing more (decks
 // `data_no_enddata*`, `data_unknown_command`, `enddata_*` of scripts/hspice_kit/analyses).
 TEST(DataBlock, EndsAtTheNextCommand) {

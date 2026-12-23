@@ -97,11 +97,10 @@ TEST(GoldenCorpus, AllResistors) {
     EXPECT_EQ(loaded + rejected, all.size()) << "every case dir is covered";
     // 738 after the 8b-G probes; new cases only add to it
     EXPECT_GE(checked, 738u) << "only " << checked << " resistors checked";
-    EXPECT_EQ(skipped, 20u)
+    EXPECT_EQ(skipped, 18u)
         << "only the temperature-adjusted res_tc_positional r1-r4, rcl_param_tc r1, r3, "
            "rcl_tc_kw_after r4, r5, rcl_kw_after_more r7-r9 and tc_tnom_dtemp r1-r5, the output "
-           "variables of rcl_output_var r1, r2 and the `.prot` names of prot_param r1, r2 are "
-           "skipped";
+           "variables of rcl_output_var r1, r2 are skipped";
 }
 
 // The `dc`, `ac` and `acphase` of every source in `extra.sources` equal

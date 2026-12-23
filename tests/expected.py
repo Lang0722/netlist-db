@@ -35,7 +35,7 @@ SNIPPETS = os.path.join(HERE, "snippets.json")
 # (kept file, tool, options)
 RUNS = [
     ("title_auto", "spice_dump", ["--title", "auto"]),
-    ("title_no_skip_prot", "spice_dump", ["--title", "no", "--skip-prot"]),
+    ("title_no", "spice_dump", ["--title", "no"]),
     ("values", "spice_eval", []),
     ("models", "spice_models", []),
     ("models_summary", "spice_models", ["--summary"]),

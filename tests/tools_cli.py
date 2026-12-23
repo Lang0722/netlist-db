@@ -58,7 +58,7 @@ def text_error():
         status, stdout, stderr = run(f"text{mode}", options, deck)
         case = f"an error of the text{mode}"
         check(case, status == 1, stderr)
-        check(case, "`.prot` has no `.unprot`" in stderr, stderr)
+        check(case, "`.prot freelib` has no `.unprot`" in stderr, stderr)
         check(case, f"tools_cli_text{mode}.sp:5:" in stderr, stderr)
         # (scripts/hspice_kit/make_kit.py looks for this text)
         check(case, "the netlist has errors" in stderr, stderr)

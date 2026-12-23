@@ -297,7 +297,6 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     // Only a top file that is a whole file has a title line
     bool has_title_line = top && file->section.empty();
     parse.title_line = has_title_line ? options_.title_line : TitleLine::No;
-    parse.skip_prot = options_.skip_prot;
     parse.first_line = file->first_line;
     FileIncludes includes(*this, folder_of(file->path));
     parse_file(*file, parse, includes);
