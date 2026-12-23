@@ -74,16 +74,15 @@ string caveats(const Session& session, const HierFacts& facts) {
     std::size_t unresolved = 0;
     std::size_t unresolved_protected = 0;
     std::size_t unresolved_verilog_a = 0;
-    UnresolvedEscape escapes(session);
+    CardFinder cards;
     for (const HierFacts::XLine& x : facts.x_lines) {
         for (const HierFacts::Binding& binding : x.bindings) {
             if (binding.def != nullptr || binding.count == 0) continue;
-            string type;
-            switch (escapes.of(x, type)) {
-            case UnresolvedEscape::Kind::None: ++unresolved; break;
-            case UnresolvedEscape::Kind::Protected: ++unresolved_protected; break;
-            case UnresolvedEscape::Kind::ModelType:
-            case UnresolvedEscape::Kind::Hdl: ++unresolved_verilog_a; break;
+            switch (callee_of(session, cards, x).kind) {
+            case Callee::Kind::None: ++unresolved; break;
+            case Callee::Kind::Protected: ++unresolved_protected; break;
+            case Callee::Kind::ModelType:
+            case Callee::Kind::Hdl: ++unresolved_verilog_a; break;
             }
             break;
         }

@@ -94,6 +94,17 @@ void ValueChecks::element(const ElementLine& line, const InstancePath& path,
         out.push_back(std::move(problem));
     }
 
+    if (values_.rcl.model_undefined) {
+        // HSPICE reads the word as a parameter: "Undefined parameter ..."
+        RejectedValue problem;
+        problem.kind = Kind::Undefined;
+        problem.value = line.kind() == RecordKind::Resistor    ? "r"
+                        : line.kind() == RecordKind::Capacitor ? "c"
+                                                               : "l";
+        problem.text.assign(values_.model);
+        problem.name = ascii_lower(values_.model);
+        out.push_back(std::move(problem));
+    }
     if (values_.rcl.model_after_value && line.kind() == RecordKind::Resistor) {
         RejectedValue problem;
         problem.kind = Kind::NameThenModel;

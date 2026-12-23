@@ -124,8 +124,6 @@ class Session {
 
     // The order HSPICE creates the instances in, for `.param` functions
     const InstanceOrder& order() const { return *order_; }
-    // Whether a `.prot` region was skipped: it can define names
-    bool has_protected() const { return has_protected_; }
 
     // The facts of the hierarchy from the root
     const HierFacts& facts() const;
@@ -178,7 +176,6 @@ class Session {
     std::unique_ptr<Readers> readers_;
     // For `dspf_` and `readers_`
     mutable std::mutex lock_;
-    bool has_protected_ = false;
     mutable std::mutex names_lock_;
     mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
     // The files the parser read without their parasitic lines

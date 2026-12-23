@@ -364,7 +364,7 @@ file "62.sp"
   option 10:242:"post"=-
   model 11:254:"m3" type=NMOS params=[11:262:"level"=#404b000000000000 11:271:"vth0"='11:276:"a<b?0.3:0.4"']
   diag trailing_text error pos=3:34 at=3:49+0 "text after the end of the statement"
-  diag trailing_text error pos=4:53 at=4:70+0 "text after the end of the statement"
+  diag trailing_text error pos=4:53 at=4:74+0 "text after the end of the statement"
   diag trailing_text error pos=5:78 at=5:93+0 "text after the end of the statement"
   diag trailing_text error pos=6:98 at=6:113+0 "text after the end of the statement"
   diag trailing_text error pos=7:117 at=7:132+0 "text after the end of the statement"
@@ -5292,6 +5292,7 @@ file "1110.sp"
 === 1111.sp
 file "1111.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  protected 2 4
   command cmd=5:56:"UNPROT" raw=5:62:"" tokens=<>
   command cmd=6:64:"protect" raw=6:71:"" tokens=<>
   elem R 7:72:"R2" nodes=(7:75:"b" 7:77:"c") words=<#408f400000000000> key=- params=[]
@@ -5300,10 +5301,12 @@ file "1111.sp"
 === 1112.sp
 file "1112.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  protected 2 5
   diag missing_unprot error pos=2:15 at=- "`.prot` has no `.unprot`"
 === 1113.sp
 file "1113.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  protected 2 6
   diag missing_unprot error pos=2:15 at=- "`.prot` has no `.unprot`"
 === 1114.sp
 file "1114.sp"
@@ -6038,7 +6041,7 @@ file "1336.sp"
   command cmd=2:27:"meas" raw=2:32:"tran t1 trig v(a) val=1\n+ targ v(b) val=1\n+" tokens=<val('2:32:"tran"') val('2:37:"t1"') val('2:40:"trig"') V(2:47:"a") kv(2:50:"val"=#3ff0000000000000) val('3:58:"targ"') V(3:65:"b") kv(3:68:"val"=#3ff0000000000000)>
 === 1337.sp
 file "1337.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 1:8:"1" 1:10:":" 1:12:"2") params=[]
 === 1338.sp
 file "1338.sp"
   diag syntax_error error pos=1:0 at=1:2+0 "Syntax error"
@@ -6053,7 +6056,7 @@ file "1341.sp"
   elem ?a 1:0:"a" nodes=(1:2:"1u" 1:5:"j") params=[1:7:"w"=#3ed4f8b588e368f1]
 === 1342.sp
 file "1342.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?a 1:0:"a" nodes=(1:2:"<" 1:4:"b" 1:6:"&&" 1:9:"!" 1:11:"z0" 1:14:"?" 1:16:"7k" 1:19:":" 1:21:"8k") params=[]
 === 1343.sp
 file "1343.sp"
   diag syntax_error error pos=1:0 at=1:2+0 "Syntax error"
@@ -6062,13 +6065,13 @@ file "1344.sp"
   elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b") params=[]
 === 1345.sp
 file "1345.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 2:10:"10" 2:13:":" 2:15:"20") params=[]
 === 1346.sp
 file "1346.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 1:9:"c") params=[]
 === 1347.sp
 file "1347.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 1:8:"10" 1:11:":" 1:13:"20") params=[]
 === 1348.sp
 file "1348.sp"
   elem ?a 1:0:"a" nodes=() params=[1:2:">"='1:5:"b"']
@@ -6269,7 +6272,7 @@ file "1413.sp"
   elem ?a 1:0:"a" nodes=(1:2:"word" 1:7:"of" 1:10:"the" 1:14:"line") params=[]
 === 1414.sp
 file "1414.sp"
-  diag syntax_error error pos=1:0 at=1:4+0 "Syntax error"
+  elem ?a 1:0:"a<b" nodes=(1:4:"?5k:" 1:9:"6k") params=[]
 === 1415.sp
 file "1415.sp"
   diag syntax_error error pos=1:0 at=1:1+0 "Syntax error"
@@ -6281,28 +6284,28 @@ file "1417.sp"
   diag syntax_error error pos=1:0 at=1:1+0 "Syntax error"
 === 1418.sp
 file "1418.sp"
-  diag syntax_error error pos=1:0 at=1:4+0 "Syntax error"
+  elem ?a 1:0:"a>b" nodes=(1:4:"&&" 1:7:"c") params=[]
 === 1419.sp
 file "1419.sp"
-  diag syntax_error error pos=1:0 at=1:4+0 "Syntax error"
+  elem ?a 1:0:"a>b" nodes=(1:4:"?" 1:6:"1:2") params=[]
 === 1420.sp
 file "1420.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  elem ?a 1:0:"a>b?" nodes=(1:5:"1" 1:7:":2") params=[]
 === 1421.sp
 file "1421.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  elem ?a 1:0:"a>b?" nodes=(1:5:"c") params=[]
 === 1422.sp
 file "1422.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  elem ?a 1:0:"a>b?1:2" nodes=(1:8:">" 1:10:"c" 1:12:"d") params=[]
 === 1423.sp
 file "1423.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  elem ?a 1:0:"a>b?1:2" nodes=(1:8:"?" 1:10:"3" 1:12:":" 1:14:"4") params=[]
 === 1424.sp
 file "1424.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  diag syntax_error error pos=1:0 at=1:6+0 "Syntax error"
 === 1425.sp
 file "1425.sp"
-  diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
+  elem ?a 1:0:"a>b?max" nodes=(1:8:"a" 1:11:"b" 1:13:":0") params=[1:16:"c"=#3ff0000000000000]
 === 1426.sp
 file "1426.sp"
   elem ?a 1:0:"agauss" nodes=(1:7:"1" 1:10:"sig" 1:15:"3") params=[]
@@ -6407,7 +6410,7 @@ file "1459.sp"
   diag syntax_error error pos=1:0 at=1:26+0 "Syntax error"
 === 1460.sp
 file "1460.sp"
-  diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
+  diag syntax_error error pos=1:0 at=1:6+0 "Syntax error"
 === 1461.sp
 file "1461.sp"
   diag syntax_error error pos=1:0 at=1:7+0 "Syntax error"
@@ -7180,7 +7183,7 @@ file "1711.sp"
   elem ?t 1:0:"the" nodes=(1:4:"include" 1:12:"fails") params=[]
 === 1712.sp
 file "1712.sp"
-  diag trailing_text error pos=1:0 at=1:71+0 "text after the end of the statement"
+  elem ?t 1:0:"the" nodes=(1:4:"includes" 1:13:"expand" 1:20:"to" 1:23:"too" 1:27:"much" 1:32:"text" 1:38:"a" 1:40:"file" 1:45:"that" 1:50:"includes" 1:59:"others" 1:66:"twice?" 1:73:":" 1:75:"this" 1:80:"include" 1:88:"and" 1:92:"all" 1:96:"later" 1:102:"ones" 1:107:"are" 1:111:"skipped") params=[]
 === 1713.sp
 file "1713.sp"
   elem ?t 1:0:"the" nodes=(1:4:"netlist" 1:12:"has" 1:16:"errors") params=[]
@@ -7302,7 +7305,7 @@ file "1749.sp"
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 1750.sp
 file "1750.sp"
-  diag trailing_text error pos=1:0 at=1:6+0 "text after the end of the statement"
+  elem ?w 1:0:"w" nodes=(1:2:">" 1:4:"l" 1:6:"?" 1:8:"1" 1:10:":" 1:12:"0") params=[]
 === 1751.sp
 file "1751.sp"
   diag syntax_error error pos=1:0 at=1:1+0 "Syntax error"
@@ -7599,6 +7602,7 @@ file "1810.sp"
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
 === 1811.sp
 file "1811.sp"
+  protected 2 6
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
   diag missing_unprot error pos=2:35 at=- "`.prot` has no `.unprot`"
 === 1812.sp

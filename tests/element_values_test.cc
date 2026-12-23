@@ -104,7 +104,7 @@ std::unique_ptr<Rows> rows(const std::string& text) {
 } // namespace
 
 TEST(ElementValues, RclLine) {
-    auto r = read(".model rmod r\n"
+    auto r = read(".model rmod r\n.param rval=1k\n"
                   "R1 a b rmod 2k 0.1 0.2 m=2 tc1=3 M=4\n"
                   "R2 a b rval 0.004\n"
                   "L1 a b 1n lmod\n"
@@ -125,11 +125,11 @@ TEST(ElementValues, RclLine) {
 // (golden `res_name_model`) and does not read a C value (`cap_name_model`);
 // an inductor reads its model there (`ind_name_model`).
 TEST(ElementValues, ValueBeforeTheModel) {
-    auto r = read(".model rmod r\n.model cmod c\n.model lmod l\n"
+    auto r = read(".model rmod r\n.model cmod c\n.model lmod l\n.param rval=1k tc=1m\n"
                   "R1 a b rval rmod\n"
                   "C1 a b cval cmod\n"
                   "L1 a b lval lmod\n"
-                  "R3 a b rval nocard\n");
+                  "R3 a b rval tc\n");
     const ElementValues r1 = r->values("R1");
     EXPECT_EQ(r1.model, "rmod");
     EXPECT_EQ(r->line("R1").text(r1.rcl.value.text()), "rval");
@@ -142,7 +142,36 @@ TEST(ElementValues, ValueBeforeTheModel) {
     EXPECT_EQ(r->shown("L1"), (Shown{"l lval"}));
     // no card: a value, then TC1 (golden `rcl_param_tc`)
     EXPECT_FALSE(r->values("R3").rcl.model_after_value);
-    EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 nocard"}));
+    EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 tc"}));
+}
+
+// A word that is no card and no parameter is a model whose card is missing: a
+// deck without its PDK. (HSPICE rejects the line: golden `unquoted_space`.)
+TEST(ElementValues, AWordThatIsNotDefined) {
+    auto r = read(".param rval=1k\n.model rmod r\n"
+                  "R1 a b rppoly w=1u l=2u\n"
+                  "R2 a b rppoly 1k 0.004\n"
+                  "R3 a b rppoly r=2k\n"
+                  "C1 a b cmim 1p\n"
+                  "L1 a b lval lspiral\n"
+                  "R4 a b rppoly rmod\n"
+                  "R5 a b 'rppoly'\n");
+    for (const char* name : {"R1", "R2", "R3"}) {
+        EXPECT_EQ(r->values(name).model, "rppoly") << name;
+        EXPECT_TRUE(r->values(name).rcl.model_undefined) << name;
+    }
+    EXPECT_EQ(r->shown("R1"), (Shown{"w=1u", "l=2u"}));
+    EXPECT_EQ(r->shown("R2"), (Shown{"r 1k", "tc1 0.004"}));
+    EXPECT_EQ(r->shown("R3"), (Shown{"r 2k"}));
+    EXPECT_EQ(r->values("C1").model, "cmim");
+    EXPECT_EQ(r->shown("C1"), (Shown{"c 1p"}));
+    // Of two such words the second is the model, and a card is one before them
+    EXPECT_EQ(r->values("L1").model, "lspiral");
+    EXPECT_EQ(r->shown("L1"), (Shown{"l lval"}));
+    EXPECT_EQ(r->values("R4").model, "rmod");
+    EXPECT_FALSE(r->values("R4").rcl.model_undefined);
+    // An expression is no name
+    EXPECT_EQ(r->values("R5").model, "");
 }
 
 // Only a word can name a card: the value of a key and a text in quotes are

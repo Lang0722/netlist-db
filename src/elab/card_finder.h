@@ -1,5 +1,5 @@
 // The model card that a line other than a MOSFET names (a MOSFET has rules
-// of its own: models/selector.h).
+// of its own: models/selector.h), and what an X line calls when it is no subckt.
 #pragma once
 
 #include <cstddef>
@@ -31,6 +31,23 @@ struct LineCard {
 // expression is not checked.
 bool inductor_level_wrong(const Item<Model>& card);
 
+// What can be the name that an X line calls, when no definition of such a subckt
+// is visible from the line
+struct Callee {
+    enum class Kind : std::uint8_t {
+        None,      // nothing: HSPICE rejects the deck (golden `hier_top_nested_only`)
+        ModelType, // a Verilog-A module: `card` has a type that HSPICE does not have
+        Hdl,       // a Verilog-A module: the netlist has an `.hdl` line
+        Protected, // a subckt of a `.prot` region (golden `prot_subckt`)
+    };
+    Kind kind = Kind::None;
+    // The card of the name, of any type, and the index of its level in the path;
+    // null when none is visible. It decides: a card of a type that HSPICE has is
+    // no module, also with an `.hdl` line (golden `hier_model_callee`).
+    const Item<Model>* card = nullptr;
+    std::size_t level = 0;
+};
+
 class CardFinder {
   public:
     // The card of the nearest level that has one named `name` (of any type),
@@ -42,6 +59,10 @@ class CardFinder {
     // `path`: the nearest card of the name, of the type of the line (`r`,
     // `c`, `l`, `d`; `npn` or `pnp` for Q).
     LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
+
+    // What the X line `line` of `netlist` at the end of `path` calls. No
+    // definition of such a subckt is visible from it.
+    Callee callee(const Netlist& netlist, const InstancePath& path, const ElementLine& line);
 
   private:
     // By name in lower case; of a name defined twice, the last.

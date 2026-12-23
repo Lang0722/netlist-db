@@ -17,6 +17,13 @@ bool line_uses(RecordKind kind, ModelType type) {
     }
 }
 
+// The types of the `.model` cards that HSPICE reads itself
+bool is_built_in_type(std::string_view type) {
+    return is_one_of(type, {"amp", "c",    "core", "csw", "d",   "l",    "lpnp", "nmf",
+                            "njf", "nmos", "npn",  "opt", "pjf", "plot", "pmf",  "pmos",
+                            "pnp", "r",    "s",    "sp",  "sw",  "u",    "w"});
+}
+
 } // namespace
 
 bool inductor_level_wrong(const Item<Model>& card) {
@@ -66,6 +73,21 @@ LineCard CardFinder::line_card(const InstancePath& path, RecordKind kind, std::s
     } else {
         bool usable = line_uses(kind, (*out.card)->type);
         out.status = usable ? LineCard::Status::Found : LineCard::Status::WrongType;
+    }
+    return out;
+}
+
+Callee CardFinder::callee(const Netlist& netlist, const InstancePath& path,
+                          const ElementLine& line) {
+    Callee out;
+    out.card = find(path, line.text(line.subckt_call().subckt), out.level);
+    if (out.card != nullptr) {
+        const std::string type = ascii_lower(out.card->text((*out.card)->type_text));
+        out.kind = is_built_in_type(type) ? Callee::Kind::None : Callee::Kind::ModelType;
+    } else if (netlist.has_hdl) {
+        out.kind = Callee::Kind::Hdl;
+    } else if (netlist.has_protected) {
+        out.kind = Callee::Kind::Protected;
     }
     return out;
 }

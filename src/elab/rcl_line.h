@@ -1,6 +1,6 @@
 // An R, C or L line as HSPICE reads it: which word is the value, the model,
 // and the temperature coefficients. The parser cannot tell: a word is a model
-// only when a card of that name is visible from the line. Measured on HSPICE
+// when a card of that name is visible from the line. Measured on HSPICE
 // (golden/NOTES.md, "Elements: R, C and L"):
 //
 //     R1 a b rmod 2k          with a card `rmod`: the model, then the value
@@ -15,6 +15,10 @@
 //                             (golden `res_value_model`, `res_name_model`)
 //     C1 a b cval cmod        a value, then a card: HSPICE does not read the
 //                             value and uses 0 (`cap_value_model`, `cap_name_model`)
+//
+// A word that is no card and no parameter either (`R1 a b rppoly w=1u`, in a
+// deck without its PDK) is read as a model whose card is missing. HSPICE rejects
+// such a line (golden `unquoted_space`), so this changes no line that it runs.
 #pragma once
 
 #include <cstddef>
@@ -28,6 +32,8 @@ namespace spice {
 // The values as the parser keeps them (Value::text tells where each is written).
 struct RclReading {
     std::string_view model; // empty: no model
+    // `model` is a word that is no card and no parameter
+    bool model_undefined = false;
     Value value;            // not set: no value
     Value tc[2];            // TC1 and TC2, when the line gives them by place
     std::size_t tcs = 0;

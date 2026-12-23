@@ -90,9 +90,10 @@ warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	R1	1 0	-	-	m=1e0	
+R	R1	1 0	p#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: R1: value: undefined parameter `p`
+model	p#0	-	
+error: R1: no R card `p`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -1181,7 +1182,9 @@ kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
 R	r2	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1: no definition of subckt `rmod`: its instance is left out
+X	x1	1 t1	rmod#0		m=1e0	
+model	rmod#0	-	
+error: x1: no definition of subckt `rmod`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -1191,7 +1194,9 @@ R	rt1	t1 0	-	1e0	m=1e0
 R	rt2	t2 0	-	1e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.xt.xn.ro	1 t1	-	5e0	m=1e0	
-error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): its instance is left out
+X	x2.xt.xn	1 t2	only#0		m=1e0	
+model	only#0	-	
+error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1199,7 +1204,9 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+X	x1.xc	1 t1	cell#0		m=1e0	
+model	cell#0	-	
+error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1225,7 +1232,9 @@ kind	path	nodes	model	values	m	parameters
 R	rt1	t1 0	-	1e0	m=1e0	
 R	rt3	t3 0	-	1e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+X	x1	1 t1 t3	cell#0		m=1e0	
+model	cell#0	-	
+error: x1: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1237,12 +1246,14 @@ R	rt3	t3 0	-	1e0	m=1e0
 R	rt4	t4 0	-	1e0	m=1e0	
 R	rt5	t5 0	-	1e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
+X	x1	1 t1	cell#0		m=1e0	 w=2e0
 R	x2.rc	1 t2	-	3e0	m=2e0	
 R	x3.rc	1 t3	-	1e0	m=1e0	
 R	x4.rc	1 t4	-	1e0	m=1e0	
 R	x4.rd	t4 0	-	1e0	m=1e0	
 R	x5.rm	1 t5	-	4e0	m=1e0	
-error: x1: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+model	cell#0	-	
+error: x1: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1259,7 +1270,9 @@ kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.ra	1 0	-	1e0	m=1e0	
 R	x1.xb.rb	1 0	-	2e0	m=1e0	
-error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: its instance is left out
+X	x1.xb.xa	1 0	aa#0		m=1e0	
+model	aa#0	-	
+error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1268,7 +1281,9 @@ kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
 R	x1.ra	1 0	-	1e0	m=1e0	
 R	x1.xs.rs	1 0	-	2e0	m=1e0	
-error: x1.xs.xa: inside the definition of subckt `a`, which it calls: its instance is left out
+X	x1.xs.xa	1 0	a#0		m=1e0	
+model	a#0	-	
+error: x1.xs.xa: inside the definition of subckt `a`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -1299,8 +1314,10 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
 V	v2	2 0	-	dc=2e0	m=1e0	
+X	x2	2 0	only#0		m=1e0	
 R	x1.xo.ro	1 0	-	5e0	m=1e0	
-error: x2: no definition of subckt `only`: its instance is left out
+model	only#0	-	
+error: x2: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -1311,7 +1328,9 @@ V	v2	2 0	-	dc=2e0	m=1e0
 R	x1.xt.rt	1 0	-	1e0	m=1e0	
 R	x1.xt.xn.ro	1 0	-	5e0	m=1e0	
 R	x2.rt	2 0	-	1e0	m=1e0	
-error: x2.xn: no definition of subckt `only`: its instance is left out
+X	x2.xn	2 0	only#0		m=1e0	
+model	only#0	-	
+error: x2.xn: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2069,9 +2088,10 @@ warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	R1	1 0	-	-	m=1e0	
+R	R1	1 0	c#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: R1: value: undefined parameter `c`
+model	c#0	-	
+error: R1: no R card `c`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -2758,7 +2778,8 @@ warnings	0
 === golden/cases/stat_in_mos/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
-M	m1	1 1 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+M	m1	1 1 0 0	nch#0	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+model	nch#0	-	
 error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
@@ -2979,9 +3000,10 @@ kind	path	nodes	model	values	m	parameters
 R	rb	1 0	-	2e3	m=1e0	
 R	rb2	1 0	-	2e3	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
-R	rc2	1 0	-	-	m=1e0	
+R	rc2	1 0	c2#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rc2: value: undefined parameter `c2`
+model	c2#0	-	
+error: rc2: no R card `c2`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -4310,7 +4332,9 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1: no definition of subckt `0`: its instance is left out
+X	x1	1	0#0		m=1e0	 s=5e0
+model	0#0	-	
+error: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -4350,7 +4374,9 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1: no definition of subckt `0`: its instance is left out
+X	x1	1	0#0		m=1e0	 s=5e0
+model	0#0	-	
+error: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -4398,9 +4424,10 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rb	1 0	-	2e3	m=1e0	
 R	rc	1 0	-	3e3	m=1e0	
-R	rx	1 0	-	-	m=1e0	
+R	rx	1 0	x#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rx: value: undefined parameter `x`
+model	x#0	-	
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -4551,9 +4578,10 @@ warnings	0
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rx	1 0	-	2e3	m=1e0	
-R	ry	1 0	-	-	m=1e0	
+R	ry	1 0	y#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: ry: value: undefined parameter `y`
+model	y#0	-	
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -4679,13 +4707,16 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rx	1 0	-	-	m=1e0	
-R	ry	1 0	-	-	m=1e0	
-R	rz	1 0	-	-	m=1e0	
+R	rx	1 0	x#0	-	m=1e0	
+R	ry	1 0	y#1	-	m=1e0	
+R	rz	1 0	z#2	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+model	x#0	-	
+model	y#1	-	
+model	z#2	-	
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -4704,10 +4735,11 @@ warnings	0
 === scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rx	1 0	-	1e3	m=1e0	
-R	ry	1 0	-	-	m=1e0	
+R	ry	1 0	y#0	-	m=1e0	
 R	rz	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: ry: value: undefined parameter `y`
+model	y#0	-	
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 error: rz: value: undefined parameter `z`
 errors	2
 warnings	0
@@ -4717,20 +4749,23 @@ kind	path	nodes	model	values	m	parameters
 R	ran	1 0	-	1e3	m=1e0	
 R	ro	1 0	-	3e3	m=1e0	
 R	rn	1 0	-	5e3	m=1e0	
-R	rns	1 0	-	-	m=1e0	
+R	rns	1 0	ns#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rns: value: undefined parameter `ns`
+model	ns#0	-	
+error: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rx	1 0	-	2e3	m=1e0	
-R	ry	1 0	-	-	m=1e0	
-R	rz	1 0	-	-	m=1e0	
+R	ry	1 0	y#0	-	m=1e0	
+R	rz	1 0	z#1	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+model	y#0	-	
+model	z#1	-	
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -4746,53 +4781,64 @@ warnings	0
 === scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rx	1 0	-	2e3	m=1e0	
-R	ry	1 0	-	-	m=1e0	
+R	ry	1 0	y#0	-	m=1e0	
 R	rz	1 0	-	5e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: ry: value: undefined parameter `y`
+model	y#0	-	
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rx	1 0	-	-	m=1e0	
-R	ry	1 0	-	-	m=1e0	
+R	rx	1 0	x#0	-	m=1e0	
+R	ry	1 0	y#1	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
+model	x#0	-	
+model	y#1	-	
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rx	1 0	-	-	m=1e0	
-R	ry	1 0	-	-	m=1e0	
-R	rz	1 0	-	-	m=1e0	
+R	rx	1 0	x#0	-	m=1e0	
+R	ry	1 0	y#1	-	m=1e0	
+R	rz	1 0	z#2	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+model	x#0	-	
+model	y#1	-	
+model	z#2	-	
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rx	1 0	-	-	m=1e0	
-R	ry	1 0	-	-	m=1e0	
-R	rz	1 0	-	-	m=1e0	
+R	rx	1 0	x#0	-	m=1e0	
+R	ry	1 0	y#1	-	m=1e0	
+R	rz	1 0	z#2	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+model	x#0	-	
+model	y#1	-	
+model	z#2	-	
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
+X	x4	1 0	cell2#0		m=1e0	
 R	x1.rc	1 0	-	2e3	m=1e0	
 R	x2.rc	1 0	-	5e3	m=1e0	
-error: x4: no definition of subckt `cell2`: its instance is left out
+model	cell2#0	-	
+error: x4: no definition of subckt `cell2`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -4800,11 +4846,13 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rx	1 0	-	1e3	m=1e0	
 R	ry	1 0	-	3e3	m=1e0	
-R	rz	1 0	-	-	m=1e0	
-R	rw	1 0	-	-	m=1e0	
+R	rz	1 0	z#0	-	m=1e0	
+R	rw	1 0	w#1	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rz: value: undefined parameter `z`
-error: rw: value: undefined parameter `w`
+model	z#0	-	
+model	w#1	-	
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: rw: no R card `w`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -4864,39 +4912,46 @@ M	M1	d g s b	nch.2#0	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
 M	M2	d g s b	nch.3#1	l=1.8e-7 w=5e-7 nf=1e0	m=1e0	 l=1.8e-7 w=5e-7
 M	M3	d g s b	nch.1#2	l=2e-6 w=1e-5 nf=1e0	m=1e0	 l=2e-6 w=1e-5
 M	M4	d g s b	nch.5#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
-M	M5	d g s b	-	l=1e-6 w=5e-7 nf=1e0	m=1e0	 l=1e-6 w=5e-7
-M	M6	d g s b	nmod#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M7	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M8	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=1e-6
-M	M9	d g s b	pch.1#5	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
-M	M10	d g s b	pch.2#6	l=3.6e-7 w=1e-6 nf=1e0	m=1e0	 l=3.6e-7 w=1e-6
-M	M11	d g s b	-	l=4.5e-8 w=1e-6 nf=1e0	m=1e0	 l=4.5e-8 w=1e-6
-M	M12	d g s b	-	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
-M	M13	d g s b	fin.1#7	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e0
-M	M14	d g s b	fin.2#8	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=4e0
-M	M15	d g s b	-	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e2
-M	M16	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M17	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M5	d g s b	NCH#4	l=1e-6 w=5e-7 nf=1e0	m=1e0	 l=1e-6 w=5e-7
+M	M6	d g s b	nmod#5	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M7	d g s b	nomodel#6	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M8	d g s b	NCH#4	l=0e0 w=0e0 nf=1e0	m=1e0	 w=1e-6
+M	M9	d g s b	pch.1#7	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
+M	M10	d g s b	pch.2#8	l=3.6e-7 w=1e-6 nf=1e0	m=1e0	 l=3.6e-7 w=1e-6
+M	M11	d g s b	pch#9	l=4.5e-8 w=1e-6 nf=1e0	m=1e0	 l=4.5e-8 w=1e-6
+M	M12	d g s b	half#10	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	M13	d g s b	fin.1#11	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e0
+M	M14	d g s b	fin.2#12	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=4e0
+M	M15	d g s b	fin#13	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e2
+M	M16	d g s b	dio#14	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M17	d g s b	nch.3#15	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M18	d g s b	nch.1#2	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M19	d g s b	nch.3#1	l=1.8e-7 w=9.9999999e-7 nf=1e0	m=1e0	 l=1.8e-7 w=9.9999999e-7
-M	M20	d g s b	-	l=1e-6 w=2e-6 nf=4e0	m=1e0	 l=1e-6 w=2e-6 nf=4e0
+M	M20	d g s b	NCH#4	l=1e-6 w=2e-6 nf=4e0	m=1e0	 l=1e-6 w=2e-6 nf=4e0
 model	nch.2#0	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=1e-6 wmax=1e-4
 model	nch.3#1	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=2.2e-7 wmax=1e-6
 model	nch.1#2	nmos	 level=5.4e1 lmin=1e-6 lmax=1e-5 wmin=1e-6 wmax=1e-4
 model	nch.5#3	nmos	 level=5.4e1 lmin=1e-7 lmax=1.8e-7 wmin=1e-7 wmax=1e-4
-model	nmod#4	nmos	 level=1e0
-model	pch.1#5	pmos	 lmin=9e-8 lmax=3.6e-7 wmin=0e0 wmax=1e0
-model	pch.2#6	pmos	 lmin=3.6e-7 lmax=1e0 wmin=0e0 wmax=1e0
-model	fin.1#7	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=1e0 nfinmax=4e0
-model	fin.2#8	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=4e0 nfinmax=1e2
-error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
+model	NCH#4	-	
+model	nmod#5	nmos	 level=1e0
+model	nomodel#6	-	
+model	pch.1#7	pmos	 lmin=9e-8 lmax=3.6e-7 wmin=0e0 wmax=1e0
+model	pch.2#8	pmos	 lmin=3.6e-7 lmax=1e0 wmin=0e0 wmax=1e0
+model	pch#9	-	
+model	half#10	-	
+model	fin.1#11	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=1e0 nfinmax=4e0
+model	fin.2#12	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=4e0 nfinmax=1e2
+model	fin#13	-	
+model	dio#14	-	
+model	nch.3#15	-	
 error: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
+error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
 error: M8: L: undefined parameter `lx`
 error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
 error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
 error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
-error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
 error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 errors	9
 warnings	0
@@ -4939,13 +4994,17 @@ M	Xwords1.X1.M1	a a 0 0	nch#0	l=1e-6 w=1e-4 nf=1e0	m=1e0
 M	Xwords2.X1.M1	a a 0 0	nch#0	l=2e-6 w=1e-4 nf=1e0	m=1e0	
 R	Xring1.R1	a 0	-	1e3	m=1e0	
 R	Xring1.X1.R1	a 0	-	2e3	m=1e0	
+X	Xring1.X1.X1	a	ring1#3		m=1e0	
 R	Xring2.X1.R1	a 0	-	2e3	m=1e0	
 R	Xring2.X1.X1.R1	a 0	-	1e3	m=1e0	
+X	Xring2.X1.X1.X1	a	ring2#4		m=1e0	
 model	nch#0	nmos	 level=1e0
 model	nloc#1	nmos	 level=1e0 vto=2e-1
 model	nloc#2	nmos	 level=1e0 vto=1e-1
-error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: its instance is left out
-error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: its instance is left out
+model	ring1#3	-	
+model	ring2#4	-	
+error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: the line is a black box
+error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: the line is a black box
 errors	2
 warnings	0
 <exit code 1>
@@ -5020,15 +5079,15 @@ warnings	0
 === tests/decks/elab_cards.sp
 kind	path	nodes	model	values	m	parameters
 R	R1	a b	res#7	-	m=1e0	 l=1e-6 w=1e-6
-C	C1	a b	-	-	m=1e0	 l=1e-6 w=1e-6
+C	C1	a b	res#12	-	m=1e0	 l=1e-6 w=1e-6
 M	M1	d g 0 0	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
 M	M2	d g 0 0	nch.2#1	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
 M	M3	d g 0 0	nch.1#0	l=2e-7 w=2e-6 nf=1e0	m=1e0	 l=2e-7 w=2e-6
 M	M4	d g vdd vdd	pch#2	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
-Q	Q1	a b 0	-		m=1e0	
-D	D3	a b	-		m=1e0	
-D	D4	a b	-		m=1e0	
-D	D5	a b	broken#8		m=1e0	
+Q	Q1	a b 0	res#11		m=1e0	
+D	D3	a b	nomodel#8		m=1e0	
+D	D4	a b	pch#9		m=1e0	
+D	D5	a b	broken#10		m=1e0	
 M	Xm1.Mmain	d g 0 0	nlocal#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
 M	Xm2.Mmain	d g 0 0	nlocal#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
 M	Xm3.Mmain	d g 0 0	nlocal#4	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
@@ -5046,12 +5105,16 @@ model	nlocal#4	nmos	 level=5.4e1 vth0=4.2e-1 w0=1e-6
 model	nlocal#5	nmos	 level=5.4e1 vth0=4e-1 w0=2e-6
 model	dloc#6	d	 is=2e-14
 model	res#7	r	 rsh=1e1
-model	broken#8	d	
+model	nomodel#8	-	
+model	pch#9	-	
+model	broken#10	d	
+model	res#11	-	
+model	res#12	-	
+error: D3: no D card `nomodel` on the instance path of the line
+error: D4: the model `pch` is of the type `pmos`, and the line needs one of the type D
 error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
-error: D3: no model `nomodel`
-error: D4: the model `pch` is of the type `pmos`, which this line cannot use
-error: Q1: the model `res` is of the type `r`, which this line cannot use
-error: C1: value: undefined parameter `res`
+error: Q1: the model `res` is of the type `r`, and the line needs one of the type NPN or PNP
+error: C1: the model `res` is of the type `r`, and the line needs one of the type C
 errors	5
 warnings	0
 <exit code 1>
@@ -5115,26 +5178,34 @@ R	R1	a b	-	-	m=1e0
 R	R2	a b	-	1e3	m=1e0	
 C	C1	a b	-	-	m=1e0	 c={v(a)*1e-12}
 V	V1	a 0	-	dc=0e0	m=1e0	
-M	M1	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
-M	M2	a b 0 0	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M3	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
+M	M1	a b 0 0	nch#3	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+M	M2	a b 0 0	nomodel#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M3	a b 0 0	nch#3	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
 F	F1	a 0	-	linear by=- 2e0	m=1e0	
 E	E1	a 0 b 0	-	linear 0e0	m=1e0	
 K	K1		-	- - k=5e-1	m=1e0	
 t	T1		-		m=1e0	 z0=5e1 td=1e-9
+X	X3	a b	nosuch#0		m=1e0	
+X	X4	a	leaf#1		m=1e0	
 R	X1.R1	a b	-	1e3	m=1e0	
 R	X2.R1	a b	-	-	m=1e0	
 R	X5.R1	a b	-	1e0	m=1e0	
+X	X5.Xagain	a b	loop#2		m=1e0	
 R	X6.R2	a b	-	3e0	m=1e0	
 R	X7.R1	a b	-	1e3	m=1e0	
-error: X3: no definition of subckt `nosuch`: its instance is left out
-error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
+model	nosuch#0	-	
+model	leaf#1	-	
+model	loop#2	-	
+model	nch#3	-	
+model	nomodel#4	-	
+error: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
+error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
 error: X7: M: undefined parameter `bad_m`
 error: R1: value: undefined parameter `undefined1`
 error: R2: tc1: undefined parameter `undefined2`
 error: V1: DC: undefined parameter `undefined3`
 error: M1: W: undefined parameter `undefined4`
-error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: M3: M=0: HSPICE stops at this size
 error: E1: the gain: undefined parameter `undefined5`
 warning: T1: an element of this letter is kept as written: it joins no node
@@ -5143,7 +5214,7 @@ error: K1: no inductor `Lx` at its level
 error: K1: no inductor `Ly` at its level
 error: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
 error: X2.R1: value: undefined parameter `unknown_param`
-error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 errors	17
 warnings	1
@@ -5186,23 +5257,33 @@ kind	path	nodes	model	values	m	parameters
 M	M1	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M2	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M3	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+X	X2	a	cell#1		m=1e0	
+X	X3	a b c	cell#1		m=1e0	
+X	X4	a b	nowhere#2		m=1e0	
 M	X1.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	X5.M1	a b a b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=2e-6 w=2e-6
 M	X5.M2	a b a b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=2e-6 w=2e-6
 M	X6.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+X	X6.X1	a b	loop#3		m=1e0	
 M	X7.X1.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+X	X7.X1.X1	a b	ping#4		m=1e0	
 model	nch#0	nmos	 level=5.4e1
-error: X2: 1 node(s), and subckt `cell` has 2 port(s): its instance is left out
-error: X3: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
-error: X4: no definition of subckt `nowhere`: its instance is left out
-error: X6.X1: inside the definition of subckt `loop`, which it calls: its instance is left out
-error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: its instance is left out
+model	cell#1	-	
+model	nowhere#2	-	
+model	loop#3	-	
+model	ping#4	-	
+error: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
+error: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
+error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
 errors	5
 warnings	0
 <exit code 1>
 === tests/decks/hierarchy.sp
 kind	path	nodes	model	values	m	parameters
 M	M1	a b vss vss	nch.1#2	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+X	X8	a b	inner#6		m=1e0	
 M	X1.M1	b a vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=1e0	 l=2e-7 w=3e-6
 M	X1.XN.MAIN	b a vss vss	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6 nf=1e0
 M	X1.XP.MAIN	b a vdd vdd	nch.2#1	l=8e-7 w=2e-6 nf=2e0	m=1e0	 l=8e-7 w=2e-6 nf=2e0
@@ -5236,7 +5317,8 @@ model	nch.1#2	nmos	 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
 model	nch.2#3	nmos	 lmin=1e-6 lmax=1e-4 wmin=1e-7 wmax=1e-4
 model	nch.2#4	nmos	 lmin=4.99e-7 lmax=1e-5 wmin=1e-7 wmax=1e-5
 model	nch.1#5	nmos	 lmin=1.01e-7 lmax=5.01e-7 wmin=1e-7 wmax=1e-5
-error: X8: no definition of subckt `inner`: its instance is left out
+model	inner#6	-	
+error: X8: no definition of subckt `inner`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -5280,63 +5362,39 @@ V	VCDN	CDN 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1 2.875e-12 0e0)	m=1e0
 V	VCP	CP 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1)	m=1e0	
 V	VD	D 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1)	m=1e0	
 V	VQ	Q altos_25	-	dc=0e0	m=1e0	
-M	MM64_0	ml_ax clkbb net176 VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM76_0	sl_bx sl_a net208 VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM77_0	sl_bx sl_a VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM65_0	net176 ml_b net184 VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM53_0	clkb CP VSS VSS	-	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
-M	MM66_0	net184 CDN VSS VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM75_0	net208 CDN VSS VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM78_0	sl_bx CDN VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM79_0	ml_ax clkb net0138 VDD	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM4_0	sl_a clkb net0152 VSS	-	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
-M	MM5_0	net0152 sl_bx VSS VSS	-	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
-M	MM2_0	net093 sl_bx VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM3_0	sl_a clkbb net093 VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM0_0	ml_b ml_ax VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MSLTp1_0	sl_a clkb ml_b VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM1_0	ml_b ml_ax VSS VSS	-	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
-M	MSLTn1_0	sl_a clkbb ml_b VSS	-	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
-M	MM60_0	net0138 CDN VDD VDD	-	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
-M	MM56_0	clkbb clkb VDD VDD	-	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
-M	MM44_0	net103 D VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM72_0	Q sl_bx VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM45_0	ml_ax clkbb net103 VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM61_0	net0138 ml_b VDD VDD	-	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
-M	MM54_0	clkb CP VDD VDD	-	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
-M	MM46_0	ml_ax clkb net212 VSS	-	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
-M	MM71_0	Q sl_bx VSS VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM55_0	clkbb clkb VSS VSS	-	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
-M	MM47_0	net212 D VSS VSS	-	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+M	MM64_0	ml_ax clkbb net176 VSS	nch_mac#0	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM76_0	sl_bx sl_a net208 VSS	nch_mac#0	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM77_0	sl_bx sl_a VDD VDD	pch_mac#1	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM65_0	net176 ml_b net184 VSS	nch_mac#0	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM53_0	clkb CP VSS VSS	nch_mac#0	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM66_0	net184 CDN VSS VSS	nch_mac#0	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM75_0	net208 CDN VSS VSS	nch_mac#0	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM78_0	sl_bx CDN VDD VDD	pch_mac#1	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM79_0	ml_ax clkb net0138 VDD	pch_mac#1	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM4_0	sl_a clkb net0152 VSS	nch_mac#0	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM5_0	net0152 sl_bx VSS VSS	nch_mac#0	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM2_0	net093 sl_bx VDD VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM3_0	sl_a clkbb net093 VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM0_0	ml_b ml_ax VDD VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MSLTp1_0	sl_a clkb ml_b VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM1_0	ml_b ml_ax VSS VSS	nch_mac#0	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MSLTn1_0	sl_a clkbb ml_b VSS	nch_mac#0	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MM60_0	net0138 CDN VDD VDD	pch_mac#1	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM56_0	clkbb clkb VDD VDD	pch_mac#1	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM44_0	net103 D VDD VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM72_0	Q sl_bx VDD VDD	pch_mac#1	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM45_0	ml_ax clkbb net103 VDD	pch_mac#1	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM61_0	net0138 ml_b VDD VDD	pch_mac#1	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM54_0	clkb CP VDD VDD	pch_mac#1	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM46_0	ml_ax clkb net212 VSS	nch_mac#0	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+M	MM71_0	Q sl_bx VSS VSS	nch_mac#0	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM55_0	clkbb clkb VSS VSS	nch_mac#0	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM47_0	net212 D VSS VSS	nch_mac#0	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+model	nch_mac#0	-	
+model	pch_mac#1	-	
 error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM76_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM65_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM53_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM66_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM75_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM78_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM79_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM4_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM5_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM2_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM3_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM0_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MSLTp1_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MSLTn1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM60_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM56_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM44_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM72_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM45_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM61_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM54_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM46_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM71_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM55_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM47_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-errors	28
+errors	2
 warnings	0
 <exit code 1>
 === tests/decks/library.sp
@@ -5357,8 +5415,8 @@ M	M8	d g s b	nch#0	l=3e-6 w=4e-6 nf=1e0	m=1e0
 M	M9	d g s	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M10	d g s b e	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M11	d g s b e f g2	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
-M	M12	d g s b e f g h	-	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
-M	M13	d g s b 5	-	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M12	d g s b e f g h	nch#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M13	d g s b 5	nch#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M15	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0
 M	M16	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=2e0	 l=1e-6 w=8e-6 nf=4e0 m=2e0
 M	M17	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0 ad=1e-12 as=1e-12
@@ -5367,16 +5425,17 @@ M	M19	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 wnflag=1e0 nf=4e0
 M	M20	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M21	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M22	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
-M	M23	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=0e0 w=2e-6
-M	M24	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=-2e-6
-M	M25	d g s b	-	l=0e0 w=0e0 nf=1e0	m=-1e0	 l=1e-6 w=2e-6 m=-1e0
+M	M23	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 l=0e0 w=2e-6
+M	M24	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=-2e-6
+M	M25	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=-1e0	 l=1e-6 w=2e-6 m=-1e0
 M	M26	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6 nf=0e0
 M	M27	d g s b	nch#0	l=1e-6 w=2e-6 nf=2.5e0	m=1e0	 l=1e-6 w=2e-6 nf=2.5e0
-M	M28	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
-M	M29	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
-M	M30	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+M	M28	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
+M	M29	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
+M	M30	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
 M	M31	d g s b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 l=2e-6 w=2e-6
 model	nch#0	nmos	 level=5.4e1
+model	nch#1	-	
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
 error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
 error: M23: L=0: HSPICE stops at this size
@@ -5440,9 +5499,11 @@ warnings	0
 <exit code 0>
 === tests/decks/top.sp
 kind	path	nodes	model	values	m	parameters
-error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: its instance is left out
-error: X0.AAA: no definition of subckt `NHVT11LL_CKT`: its instance is left out
-errors	2
+X	X0.BBB	net8 net23 VSS VPW	NHVT11LL_CKT#0		m=1e0	 W=1.35e-7 L=4e-8
+X	X0.AAA	net8 net23 VSS VPW	NHVT11LL_CKT#0		m=1e0	 W=1.35e-7 L=4e-8
+model	NHVT11LL_CKT#0	-	
+error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes
+errors	1
 warnings	0
 <exit code 1>
 === tests/decks/tran.sp

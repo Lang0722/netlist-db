@@ -335,9 +335,9 @@ hundred cells, so the circuit keeps each different cell once:
   of its own nodes, one list for each kind of device (`resistors`,
   `capacitors`, `inductors`, `voltage_sources`, `current_sources`,
   `mosfets`, `bjts`, `diodes`, `controlled_sources`, `mutual_inductors`,
-  `other_devices`), and a `Call` for each X line: the cell that the line
-  makes an instance of, the nodes at its ports, its `m`. A cell comes
-  after the cells that it calls, so the last one is the top level;
+  `other_devices`, `black_boxes`), and a `Call` for each X line: the cell
+  that the line makes an instance of, the nodes at its ports, its `m`. A
+  cell comes after the cells that it calls, so the last one is the top level;
 - a `Device` has what a simulator takes for it: its line, its model, its
   nodes by number, its `m`, and its parameters as name and number. The
   devices of a type add their values (`l`, `w` and `nf` of a MOSFET, the
@@ -354,10 +354,17 @@ hundred cells, so the circuit keeps each different cell once:
   nodes, then of the nodes in its instances that its lines name: the line
   `V1 Xb.vreg 0 1.2` is on the node `vreg` of `Xb`, as in HSPICE
   (`inner_nodes`). So each node of the flat circuit has one number;
-- `models`: the cards in use, with their parameters as numbers. A card
-  inside a subckt can have other values in each instance (a macro model),
-  so each set of values is a card of its own, shared by the instances
-  that have the same values.
+- `models`: the models that the devices name, with the parameters of their
+  cards as numbers. A card inside a subckt can have other values in each
+  instance (a macro model), so each set of values is a card of its own,
+  shared by the instances that have the same values;
+- **a deck without its PDK stays whole**, as most decks that people share
+  are. Each line that the walk reads is in the circuit. An X line whose subckt
+  has no definition (`X1 d g s b nch_lvt w=1u`) is a device of `black_boxes`,
+  with its nodes and its parameters. A device whose card is missing has the
+  name of the model: an entry of `models` with no card. Each missing name is
+  one error, not one for each line, so the list of the problems says what to
+  add to the deck.
 
 The flat circuit is not stored, but every question about it has an answer:
 `for_each_instance` goes through the instances, each with its cell, its

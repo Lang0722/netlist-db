@@ -163,7 +163,7 @@ class Builder {
                 break;
             case RecordKind::Model: level.models.push_back({&file, &scope.models[i]}); break;
             case RecordKind::Option: level.options.push_back({&file, &scope.options[i]}); break;
-            case RecordKind::Command: level.commands.push_back({&file, &scope.commands[i]}); break;
+            case RecordKind::Command: command({&file, &scope.commands[i]}, level); break;
             case RecordKind::Global: level.globals.push_back({&file, &scope.globals[i]}); break;
             case RecordKind::Connect: level.connects.push_back({&file, &scope.connects[i]}); break;
             case RecordKind::Data: level.data.push_back({&file, &scope.data[i]}); break;
@@ -180,7 +180,7 @@ class Builder {
                     return included;
                 }
                 break;
-            case RecordKind::ProtectedRegion:
+            case RecordKind::ProtectedRegion: netlist_.has_protected = true; break;
             case RecordKind::IgnoredEnd:
             case RecordKind::CondLine:
             case RecordKind::Alter:
@@ -192,6 +192,12 @@ class Builder {
         }
         report_before(at, to, kEndOfText);
         return nullptr;
+    }
+
+    void command(const Item<Command>& command, Level& level) {
+        const bool hdl = equals_ignore_case(command.text(command->name), "hdl");
+        netlist_.has_hdl = netlist_.has_hdl || (hdl && netlist_.alters.empty());
+        level.commands.push_back(command);
     }
 
     // A later definition of a name replaces the earlier one, in its place,

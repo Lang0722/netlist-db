@@ -134,7 +134,12 @@ void Elaborator::mosfet(const ElementLine& line) {
     if (selected) {
         device.model = card_id(line, *selection.model, selection.level);
     } else {
-        error(line, why.message());
+        device.model = no_card(line, mos.model_name());
+        if (why.kind == SelectError::Kind::NoModel) {
+            missing_card(line, why.message());
+        } else {
+            error(line, why.message());
+        }
     }
     mosfet_values(mos, selector().options().wl, values_);
     device.params.reserve(values_.values.size());
@@ -197,12 +202,52 @@ void Elaborator::other(const ElementLine& line) {
     Device& device = frames_.back().cell.other_devices.emplace_back();
     device.line = &line;
     element_values(line, path(), finder_, selector(), values_);
-    for (const ElementValue& value : values_.values) {
-        // (no error: it can be a word, `rlgcmodel=w1`)
-        std::string expression;
-        if (scope().eval_for_simulator(value.value, expression).ok) add_param(device, value);
-    }
+    for (const ElementValue& value : values_.values) add_param_or_word(device, value);
     warning(line, "an element of this letter is kept as written: it joins no node");
+}
+
+// An X line that the walk cannot follow
+void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
+    Device& device = frames_.back().cell.black_boxes.emplace_back();
+    start(device, line);
+    for (const ElementValue& value : values_.values) add_param_or_word(device, value);
+    if (why.kind == SelectError::Kind::NoSubckt) {
+        device.model = undefined_callee(line);
+        return;
+    }
+    device.model = no_card(line, line.text(line.subckt_call().subckt));
+    const std::string subckt = "subckt `" + why.name + "`";
+    const char* is_kept = ": the line is a black box";
+    if (why.kind == SelectError::Kind::NodeCount) {
+        error(line, std::to_string(why.count) + " node(s), and " + subckt + " has " +
+                        std::to_string(why.ports) + " port(s)" + is_kept);
+    } else if (why.kind == SelectError::Kind::Recursive) {
+        error(line, "inside the definition of " + subckt + ", which it calls" + is_kept);
+    } else {
+        error(line, "an instance of " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
+                        " levels" + is_kept);
+    }
+}
+
+// What an X line with no definition of its subckt calls. HSPICE rejects the
+// deck when it can be nothing.
+ModelId Elaborator::undefined_callee(const ElementLine& line) {
+    const string_view name = line.text(line.subckt_call().subckt);
+    const Callee callee = finder_.callee(netlist_, path(), line);
+    const std::string missing = "no definition of subckt `" + std::string(name) + "`";
+    const char* is_kept = ": the lines that call it are black boxes";
+    if (callee.kind == Callee::Kind::ModelType) {
+        shared_problem(false, line,
+                       "the model `" + std::string(name) + "` can be a Verilog-A module" + is_kept);
+        return card_id(line, *callee.card, callee.level);
+    }
+    const char* can_be = callee.kind == Callee::Kind::Hdl
+                             ? ", which can be a Verilog-A module (`.hdl` line)"
+                         : callee.kind == Callee::Kind::Protected
+                             ? ", which a `.prot` region (not parsed) can have"
+                             : "";
+    shared_problem(callee.kind == Callee::Kind::None, line, missing + can_be + is_kept);
+    return no_card(line, name);
 }
 
 } // namespace spice

@@ -134,7 +134,7 @@ class FileParser {
     bool dot_param(Cursor& c);
     bool dot_global(Cursor& c);
     bool dot_connect(Cursor& c);
-    bool dot_protect_read(Cursor& c, Span cmd);
+    bool dot_protect_read(const Cursor& start, Cursor& c, Span cmd);
     bool dot_protect_skipped(const Cursor& start, Cursor& c);
     bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
     bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
@@ -304,7 +304,8 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "global") return dot_global(c);
     if (command == "connect") return dot_connect(c);
     if (command == "protect") {
-        return options_.skip_prot ? dot_protect_skipped(start, c) : dot_protect_read(c, cmd);
+        return options_.skip_prot ? dot_protect_skipped(start, c)
+                                  : dot_protect_read(start, c, cmd);
     }
     if (command == "alter") return dot_alter(start, c, cmd);
     if (opens_unread_block(command)) return dot_unread_block(start, c, command, cmd);
@@ -522,10 +523,12 @@ bool FileParser::dot_connect(Cursor& c) {
 
 // `.prot` without ParseOptions::skip_prot: only a `.prot freelib` block is
 // skipped
-bool FileParser::dot_protect_read(Cursor& c, Span cmd) {
+bool FileParser::dot_protect_read(const Cursor& start, Cursor& c, Span cmd) {
     Diagnostic report;
     if (skip_encrypted_block(c, report)) {
         scope_->diagnostics.push_back(std::move(report));
+        scope_->add(RecordKind::ProtectedRegion, scope_->protected_regions,
+                    ProtectedRegion{start.line, c.line});
     } else {
         keep_as_written(c, cmd, false);
     }

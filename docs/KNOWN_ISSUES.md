@@ -62,16 +62,6 @@ that HSPICE rejects and netlist-db reads are there too ("Known differences").
 What a rule checker or a simulator needs and does not have yet
 (`docs/HANDOVER.md` says which come first).
 
-- **An X line with no definition of its subckt is left out**, with an error,
-  and so are its connections: a node that only this line names does not exist.
-  It can be a black box, or a PDK device written as an X line.
-
-  ```
-  * t
-  Xnone a onlyhere nodef
-  R1 a b 1
-  ```
-
 - **A line of another letter (J, T, U, W, S, B, O, P) joins no node**, with a
   warning (`Elaborator::other`): the parser does not know which of its words
   are nodes. The words are in `OtherElement::nodes`.

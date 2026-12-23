@@ -23,23 +23,8 @@
 
 namespace spice::query {
 
-// Why an X line that calls a name with no visible subckt definition can
-// still run: a `.model` of a type HSPICE does not have or an `.hdl` line can
-// make it a Verilog-A module; a `.prot` region, which is not parsed, can
-// define the subckt (golden `prot_subckt`)
-class UnresolvedEscape {
-  public:
-    enum class Kind { None, ModelType, Hdl, Protected };
-
-    explicit UnresolvedEscape(const Session& session);
-    // ModelType: `type` is the type of the `.model` card
-    Kind of(const HierFacts::XLine& x, std::string& type);
-
-  private:
-    const Session& session_;
-    bool hdl_ = false;
-    CardFinder cards_;
-};
+// What `x` calls, an X line with no visible definition of its subckt
+Callee callee_of(const Session& session, CardFinder& cards, const HierFacts::XLine& x);
 
 // Every diagnostic of the load (Session::diagnostics keeps them)
 std::vector<Diag> load_diagnostics(const Session& session);

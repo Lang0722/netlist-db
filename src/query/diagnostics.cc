@@ -33,14 +33,6 @@ using std::to_string;
 // The most names a diagnostic shows of a list
 constexpr std::size_t kShown = 5;
 
-// The model types that HSPICE reads itself: a `.model` of another type can
-// stand for a Verilog-A module that an X line calls
-bool is_built_in_type(string_view type) {
-    return is_one_of(type, {"amp", "c",    "core", "csw", "d",   "l",    "lpnp", "nmf",
-                            "njf", "nmos", "npn",  "opt", "pjf", "plot", "pmf",  "pmos",
-                            "pnp", "r",    "s",    "sp",  "sw",  "u",    "w"});
-}
-
 // Calls `f` with each scope of a parsed file: its own, and the bodies of the
 // `.subckt` lines in it
 template <class F>
@@ -258,28 +250,9 @@ void Gather::lib_overrides() {
 
 } // namespace
 
-UnresolvedEscape::UnresolvedEscape(const Session& session) : session_(session) {
-    auto find_hdl = [&](const Level& level) {
-        for (const Item<Command>& command : level.commands) {
-            hdl_ = hdl_ || equals_ignore_case(command.text(command->name), "hdl");
-        }
-    };
-    for_each_level(session.netlist().top, find_hdl);
-}
-
-UnresolvedEscape::Kind UnresolvedEscape::of(const HierFacts::XLine& x, string& type) {
-    const string_view callee = x.line->text(x.line->subckt_call().subckt);
-    const WrittenPath path(session_.netlist().top, session_.top().active.branches, x.owner);
-    std::size_t level = 0;
-    // A visible model card decides: a type that HSPICE builds in is never a
-    // Verilog-A module, also with a `.hdl` line (golden `hier_model_callee`)
-    if (const Item<Model>* card = cards_.find(path.levels(), callee, level)) {
-        type = ascii_lower(card->text((*card)->type_text));
-        return is_built_in_type(type) ? Kind::None : Kind::ModelType;
-    }
-    if (hdl_) return Kind::Hdl;
-    if (session_.has_protected()) return Kind::Protected;
-    return Kind::None;
+Callee callee_of(const Session& session, CardFinder& cards, const HierFacts::XLine& x) {
+    const WrittenPath path(session.netlist().top, session.top().active.branches, x.owner);
+    return cards.callee(session.netlist(), path.levels(), *x.line);
 }
 
 namespace {
@@ -620,25 +593,25 @@ void Gather::multipliers() {
 
 void Gather::unresolved() {
     const HierFacts& facts = session_.facts();
-    UnresolvedEscape escapes(session_);
+    CardFinder cards;
     for (const HierFacts::XLine& x : facts.x_lines) {
         for (const HierFacts::Binding& binding : x.bindings) {
             if (binding.def != nullptr) continue;
             const ElementLine& line = *x.line;
             const string head = ticked(line.name()) + " " + def_place(x.owner) + " calls ";
             const string callee = ticked(line.text(line.subckt_call().subckt));
-            string type;
-            const UnresolvedEscape::Kind escape = escapes.of(x, type);
+            const Callee found = callee_of(session_, cards, x);
             const SourceFile* file = line.file;
             const std::uint32_t at = line.name_span().line;
             // Short: a deck loaded without its cell library has one per line
-            if (escape == UnresolvedEscape::Kind::ModelType) {
+            if (found.kind == Callee::Kind::ModelType) {
+                const string type = ascii_lower(found.card->text((*found.card)->type_text));
                 add(DiagLevel::Warning, "unresolved_subckt",
                     head + callee + ": no subckt; can be Verilog-A (`.model` type `" + type + "`)",
                     file, at);
                 continue;
             }
-            if (escape == UnresolvedEscape::Kind::Hdl) {
+            if (found.kind == Callee::Kind::Hdl) {
                 add(DiagLevel::Warning, "unresolved_subckt",
                     head + callee + ": no subckt; can be Verilog-A (`.hdl` line)", file, at);
                 continue;
@@ -655,7 +628,7 @@ void Gather::unresolved() {
                            ticked(qualified_name(*x.owner));
             }
             DiagLevel level = DiagLevel::Error;
-            if (escape == UnresolvedEscape::Kind::Protected) {
+            if (found.kind == Callee::Kind::Protected) {
                 level = DiagLevel::Warning;
                 message += ": a `.prot` region, which is not parsed, can define it (golden "
                            "`prot_subckt`: HSPICE runs the deck)";
@@ -683,7 +656,7 @@ bool names_may_be_missing(const Session& session) {
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
         if (!nd.diagnostic.is_warning() && !is_kept(nd.diagnostic.kind)) return true;
     }
-    return session.has_protected();
+    return session.netlist().has_protected;
 }
 
 // HSPICE stops at the line (golden/NOTES.md, "The words before the model
@@ -729,8 +702,11 @@ void Gather::rejected_values() {
             code = "undefined_param";
             message = place + " uses " + ticked(p.name) +
                       ", which no `.param`, subckt default or `X`-line override on its instance "
-                      "path defines: HSPICE rejects the deck (\"Undefined parameter or "
-                      "function definition\", golden `unquoted_space`)";
+                      "path defines";
+            // (the word alone can be a model too: elab/rcl_line.h)
+            if (equals_ignore_case(p.text, p.name)) message += ", nor a `.model` card of its type";
+            message += ": HSPICE rejects the deck (\"Undefined parameter or function "
+                       "definition\", golden `unquoted_space`)";
             break;
         case RejectedValue::Kind::Statistical:
             code = "statistical_in_element";

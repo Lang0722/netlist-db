@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -68,15 +69,19 @@ class Elaborator : public CellWalk {
     void add_problem(bool is_error, std::string_view name, std::string message);
     void error(const ElementLine& line, std::string message);
     void warning(const ElementLine& line, std::string message);
-    void circuit_error(std::string path, std::string message);
+    void circuit_problem(bool is_error, std::string path, std::string message);
+    void shared_problem(bool is_error, const ElementLine& line, std::string message);
+    void missing_card(const ElementLine& line, std::string message);
 
     // Values, parameters and models
     void start(Device& device, const ElementLine& line);
     bool compute(Device& device, const ElementValue& value, std::string_view what, double& out);
     void add_param(Device& device, const ElementValue& value);
+    void add_param_or_word(Device& device, const ElementValue& value);
     double multiplier(const ElementLine& line);
     ModelId model(const ElementLine& line, std::string_view name);
     ModelId card_id(const ElementLine& line, const Item<Model>& card, std::size_t level);
+    ModelId no_card(const ElementLine& line, std::string_view name);
 
     // One function for each kind of line (devices.cc)
     void passive(const ElementLine& line, std::vector<PassiveDevice>& list);
@@ -87,11 +92,14 @@ class Elaborator : public CellWalk {
     void controlled_source(const ElementLine& line);
     void mutual_inductor(const ElementLine& line);
     void other(const ElementLine& line);
+    void black_box(const ElementLine& line, const SelectError& error);
+    ModelId undefined_callee(const ElementLine& line);
     // What the F, H and K lines name, when the level ends: a line can name a
     // source that comes later.
     void bind_names(Cell& cell);
     void check_lines(const Cell& cell);
 
+    const Netlist& netlist_;
     Circuit& circuit_;
     std::vector<Frame> frames_; // of the levels being read, the root first
     std::size_t levels_ = 0;    // read so far
@@ -109,6 +117,10 @@ class Elaborator : public CellWalk {
     std::vector<std::unordered_map<const Item<Model>*, ModelId>> cards_;
     // The cards by their contents: instances with the same values share one.
     std::unordered_map<Digest::Value, ModelId, Digest::Hash> shared_cards_;
+    // The models without a card, by the kind of the lines that name them and by
+    // the name in lower case
+    std::map<std::pair<RecordKind, std::string>, ModelId> no_cards_;
+    std::unordered_set<std::string> shared_problems_; // the messages, in lower case
 
     // Kept to reuse their memory
     std::string key_;                     // of the name looked up

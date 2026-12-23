@@ -299,8 +299,9 @@ TEST(GoldenCaveats, UnprobedChoices) {
     // the card in the subckt is visible from its lines only
     EXPECT_EQ(net.resolve_element("x2.r1").get().model, "rm");
     ElementParams ep = net.resolve_element("r9").get();
-    EXPECT_EQ(ep.model, "");
-    EXPECT_TRUE(contains(unresolved(param(ep, "r")), "rm"));
+    EXPECT_EQ(ep.model, "rm");
+    EXPECT_TRUE(any_holds(ep.caveats, "no `.model rm` card is visible")) << joined(ep.caveats);
+    EXPECT_EQ(value_of(param(ep, "r")), 0.004);
     ep = net.resolve_element("r8").get();
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
     EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);

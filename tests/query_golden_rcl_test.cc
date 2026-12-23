@@ -199,8 +199,11 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "tc1")), 1e-3) << "the keyword wins";
     EXPECT_FALSE(has_param(ep, "tc2"));
     // a name in the value place, then `r=`: HSPICE uses the name and not the
-    // `r=` (golden `rcl_kw_after_more`); an undefined name has no value
-    EXPECT_TRUE(contains(unresolved(param_of(net, "r6", "r")), "nomodel"));
+    // `r=` (golden `rcl_kw_after_more`); a name that is not defined is a model
+    // whose card is missing
+    ep = net.resolve_element("r6").get();
+    EXPECT_EQ(ep.model, "nomodel");
+    EXPECT_EQ(value_of(param(ep, "r")), 3000.0);
     EXPECT_EQ(value(net, "r7", "r"), 2000.0);
     ep = net.resolve_element("r8").get();
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);

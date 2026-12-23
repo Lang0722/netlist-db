@@ -67,16 +67,18 @@ struct Expression {
     std::string text;
 };
 
-// A model card that a device uses, with its parameters computed at the level
-// that defines the card. Each different set of values of a card in a subckt is
-// a ModelCard of its own.
+// A model that the lines of the circuit name. With its card: the parameters are
+// computed at the level that defines the card, and each different set of values of
+// a card in a subckt is a ModelCard of its own. Without one (`card` is null): the
+// netlist has none that the lines can use, which is a problem of the circuit.
 struct ModelCard {
     const Item<Model>* card = nullptr;
+    // As in the card; without one, as the first line that names it has it
+    std::string_view name;
     // In the order of the card, without those that cannot be computed
     std::vector<Param> params;
 
-    std::string_view name() const { return card->text((*card)->name); }
-    ModelType type() const { return (*card)->type; }
+    ModelType type() const { return card == nullptr ? ModelType::Unknown : (*card)->type; }
     // The parameter `name` (any letter case), or null. Of one given twice
     // HSPICE uses the last (deck `c_dup_key`), but the first of a limit of a
     // bin (deck `mdl_dup_keys`).
@@ -89,7 +91,7 @@ struct ModelCard {
 
 struct Device {
     const ElementLine* line = nullptr;
-    // kNoId: the line names no model, or none that it can use (a problem)
+    // The model that the line names, which can have no card; kNoId: it names none
     ModelId model = kNoId;
     // In the order of the line (kDrain, ... below)
     std::vector<NodeId> nodes;
@@ -99,8 +101,9 @@ struct Device {
     // given by place under the name of the place (`tc1`, `ad`, `area`);
     // without those that cannot be computed.
     std::vector<Param> params;
-    // Those that are no number, of an R, C, L, E, F, G or H line or of a line
-    // of another letter; `r`, `c` or `l` for the value of an R, C or L line
+    // Those that are no number, of an R, C, L, E, F, G or H line; `r`, `c` or `l`
+    // for the value of an R, C or L line. In `other_devices` and `black_boxes`
+    // also a word, as it is written (`rlgcmodel=w1`)
     std::vector<Expression> expressions;
 
     std::string_view name() const { return line->name(); }
@@ -214,9 +217,13 @@ struct Cell {
     std::vector<ControlledSourceDevice> controlled_sources;
     std::vector<MutualInductorDevice> mutual_inductors;
     // Lines of another letter (J, T, W, ...): no node, since it is not known
-    // which words are nodes; of their keys those with a value, not a word. Each
-    // is a problem of the circuit.
+    // which words are nodes. Each is a problem of the circuit.
     std::vector<Device> other_devices;
+    // X lines whose instance cannot be made, each a problem of the circuit: most
+    // often no definition of the subckt is there (a transistor of a PDK that the
+    // deck does not hold). `model` has the name of the subckt; with a card, it is
+    // the model of a Verilog-A module. Their values are computed at this level.
+    std::vector<Device> black_boxes;
 
     Count copies = 0;       // its instances in the flat circuit
     FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
@@ -231,6 +238,7 @@ void for_each_list(C& cell, F f) {
     f(cell.voltage_sources), f(cell.current_sources);
     f(cell.mosfets), f(cell.bjts), f(cell.diodes);
     f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.other_devices);
+    f(cell.black_boxes);
 }
 
 // An instance of a cell in the flat circuit

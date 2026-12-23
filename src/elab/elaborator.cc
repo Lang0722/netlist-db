@@ -135,8 +135,8 @@ std::unordered_map<std::string, std::uint32_t> places(const std::vector<T>& list
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
-    : CellWalk(netlist, /*values=*/true, options.share_cells), circuit_(circuit),
-      max_lines_(options.max_lines) {
+    : CellWalk(netlist, /*values=*/true, options.share_cells), netlist_(netlist),
+      circuit_(circuit), max_lines_(options.max_lines) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
@@ -223,9 +223,10 @@ void Elaborator::finish(const Netlist& netlist) {
     }
     circuit_.far_reads = far_reads();
     for (const UndefinedTopParam& found : undefined_top_params(netlist, top())) {
-        circuit_error("", "the top-level `.param` " + quoted(found.problem.value) + " reads " +
-                              quoted(found.problem.name) +
-                              ", which no top-level `.param` defines: HSPICE rejects the deck");
+        circuit_problem(true, "",
+                        "the top-level `.param` " + quoted(found.problem.value) + " reads " +
+                            quoted(found.problem.name) +
+                            ", which no top-level `.param` defines: HSPICE rejects the deck");
     }
 }
 
@@ -235,8 +236,9 @@ bool Elaborator::one_more_line() {
         ++lines_;
         return true;
     }
-    circuit_error("", "the elaboration stops after " + std::to_string(max_lines_) +
-                          " lines read: the circuit is not complete");
+    circuit_problem(true, "",
+                    "the elaboration stops after " + std::to_string(max_lines_) +
+                        " lines read: the circuit is not complete");
     stop();
     return false;
 }
@@ -479,40 +481,35 @@ void Elaborator::warning(const ElementLine& line, std::string message) {
 }
 
 // Not of a line of a cell: it counts once.
-void Elaborator::circuit_error(std::string path, std::string message) {
-    circuit_.errors = add_counts(circuit_.errors, 1);
+void Elaborator::circuit_problem(bool is_error, std::string path, std::string message) {
+    Count& count = is_error ? circuit_.errors : circuit_.warnings;
+    count = add_counts(count, 1);
     if (circuit_.problems.size() >= kMaxProblems) return;
-    circuit_.problems.push_back(ElabProblem{true, std::move(path), std::move(message), 1});
+    circuit_.problems.push_back(ElabProblem{is_error, std::move(path), std::move(message), 1});
+}
+
+// Of what many lines name, a missing model or subckt: it counts once, with the
+// first of the lines.
+void Elaborator::shared_problem(bool is_error, const ElementLine& line, std::string message) {
+    if (!shared_problems_.insert(ascii_lower(message)).second) return;
+    circuit_problem(is_error, prefix() + std::string(line.name()), std::move(message));
+}
+
+// HSPICE rejects the deck, unless a region that is not parsed has the card.
+void Elaborator::missing_card(const ElementLine& line, std::string message) {
+    const bool can_be_there = netlist_.has_protected;
+    if (can_be_there) message += "; a `.prot` region, which is not parsed, can have it";
+    shared_problem(!can_be_there, line, std::move(message));
 }
 
 void Elaborator::problem(const ElementLine* line, SelectError error) {
-    const char* left_out = ": its instance is left out";
-    std::string message;
-    switch (error.kind) {
-    case SelectError::Kind::NoSubckt:
-        message = "no definition of subckt " + quoted(error.name) + left_out;
-        break;
-    case SelectError::Kind::NodeCount:
-        message = std::to_string(error.count) + " node(s), and subckt " + quoted(error.name) +
-                  " has " + std::to_string(error.ports) + " port(s)" + left_out;
-        break;
-    case SelectError::Kind::Recursive:
-        message = "inside the definition of subckt " + quoted(error.name) + ", which it calls" +
-                  left_out;
-        break;
-    case SelectError::Kind::TooDeep:
-        message = "an instance of subckt " + quoted(error.name) + " below " +
-                  std::to_string(kMaxHierarchyDepth) + " levels" + left_out;
-        break;
-    case SelectError::Kind::Condition:
-        message = "the `.if` condition " + quoted(error.name) + " cannot be computed (" +
-                  error.error.message() + "): the lines of its block are left out";
-        break;
-    default:
-        message = error.message();
-        break;
+    if (line != nullptr) {
+        black_box(*line, error);
+    } else {
+        add_problem(true, "if",
+                    "the `.if` condition " + quoted(error.name) + " cannot be computed (" +
+                        error.error.message() + "): the lines of its block are left out");
     }
-    add_problem(true, line != nullptr ? line->name() : "if", std::move(message));
 }
 
 // ------------------------------------------------- values and parameters
@@ -545,6 +542,17 @@ void Elaborator::add_param(Device& device, const ElementValue& value) {
     if (is_multiplier(value.name)) device.m = number;
 }
 
+// The same of a line whose keys are not known here. A value with no number is
+// no error: it can be a word (`rlgcmodel=w1`).
+void Elaborator::add_param_or_word(Device& device, const ElementValue& value) {
+    std::string expression;
+    if (scope().eval_for_simulator(value.value, expression).ok) {
+        add_param(device, value);
+    } else {
+        device.expressions.push_back(Expression{value.name, std::string(value.value.expr)});
+    }
+}
+
 // The last `m` of an X line; 1 without one.
 double Elaborator::multiplier(const ElementLine& line) {
     double m = 1;
@@ -562,26 +570,36 @@ double Elaborator::multiplier(const ElementLine& line) {
 
 // ------------------------------------------------------------- model cards
 
-// kNoId, with an error, without a card `name` that `line` can use.
+// The model `name` of an R, C, L, D or Q line
 ModelId Elaborator::model(const ElementLine& line, string_view name) {
-    LineCard found = finder_.line_card(path(), line.kind(), name);
-    switch (found.status) {
-    case LineCard::Status::Found:
+    const LineCard found = finder_.line_card(path(), line.kind(), name);
+    if (found.status == LineCard::Status::Found) {
         if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
             error(line, "the `level` of the model " + quoted(name) +
                             " is not 3, which HSPICE needs for an inductor");
         }
         return card_id(line, *found.card, found.level);
-    case LineCard::Status::NoCard:
-        error(line, "no model " + quoted(name));
-        break;
-    case LineCard::Status::WrongType:
-        error(line, "the model " + quoted(name) + " is of the type " +
-                        quoted(found.card->text((*found.card)->type_text)) +
-                        ", which this line cannot use");
-        break;
     }
-    return kNoId;
+    const char* types = "";
+    bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
+    switch (line.kind()) {
+    case RecordKind::Bjt: types = "NPN or PNP"; break;
+    case RecordKind::Diode: types = "D"; break;
+    case RecordKind::Resistor: types = "R", or_parameter = true; break;
+    case RecordKind::Capacitor: types = "C", or_parameter = true; break;
+    default: types = "L", or_parameter = true; break;
+    }
+    if (found.status == LineCard::Status::NoCard) {
+        missing_card(line, std::string("no ") + types + " card " + quoted(name) +
+                               (or_parameter ? ", nor a parameter of this name," : "") +
+                               " on the instance path of the line");
+    } else {
+        shared_problem(true, line,
+                       "the model " + quoted(name) + " is of the type " +
+                           quoted(found.card->text((*found.card)->type_text)) +
+                           ", and the line needs one of the type " + types);
+    }
+    return no_card(line, name);
 }
 
 // The ModelCard of `card`, a card of the level `level` of `path()`, that `line`
@@ -592,6 +610,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
 
     ModelCard made;
     made.card = &card;
+    made.name = card.text(card->name);
     std::vector<std::string> problems;
     Digest contents;
     contents.add_pointer(&card);
@@ -605,7 +624,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
             contents.add(bits_of(result.value));
         } else {
             problems.push_back("the parameter " + quoted(key) + " of model " +
-                               quoted(made.name()) + ": " + result.error.message());
+                               quoted(made.name) + ": " + result.error.message());
             contents.add(problems.back());
         }
     }
@@ -614,11 +633,20 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     if (id == next) {
         circuit_.models.push_back(std::move(made));
         for (std::string& message : problems) {
-            circuit_error(prefix() + std::string(line.name()), std::move(message));
+            circuit_problem(true, prefix() + std::string(line.name()), std::move(message));
         }
     }
     cards_[level].emplace(&card, id);
     return id;
+}
+
+// The ModelCard, without a card, of the model `name` that `line` cannot use
+ModelId Elaborator::no_card(const ElementLine& line, string_view name) {
+    const auto next = static_cast<ModelId>(circuit_.models.size());
+    const auto [known, is_new] =
+        no_cards_.emplace(std::make_pair(line.kind(), ascii_lower(name)), next);
+    if (is_new) circuit_.models.push_back(ModelCard{nullptr, name, {}});
+    return known->second;
 }
 
 // ------------------------------------------------------------------- entry

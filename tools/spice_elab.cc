@@ -45,7 +45,7 @@ std::string number(double x) { return spice::short_text(x); }
 
 std::string model_name(const Circuit& circuit, spice::ModelId model) {
     if (model == spice::kNoId) return "-";
-    return std::string(circuit.models[model].name()) + "#" + std::to_string(model);
+    return std::string(circuit.models[model].name) + "#" + std::to_string(model);
 }
 
 // ` key=value` for each parameter.
@@ -84,6 +84,7 @@ class Lister {
         for (const spice::Device& d : cell.other_devices) {
             row(string_view(&d.line->other_element().letter, 1), d, "");
         }
+        for (const spice::Device& d : cell.black_boxes) row("X", d, "");
     }
 
   private:
@@ -144,12 +145,14 @@ class Lister {
 void list_devices(const Circuit& circuit) {
     print("kind\tpath\tnodes\tmodel\tvalues\tm\tparameters\n");
     circuit.for_each_instance([&](const Instance& x) { Lister(circuit, x).print_all(); });
-    // The model cards in use, with their values.
+    // The models that the devices name, with the type and the values of the card
+    // (type `-`: no card)
     for (std::size_t k = 0; k < circuit.models.size(); ++k) {
-        const spice::ModelCard& card = circuit.models[k];
-        print("model\t" + std::string(card.name()) + "#" + std::to_string(k) + "\t" +
-              std::string(card.card->text((*card.card)->type_text)) + "\t" +
-              params_text(card.params) + "\n");
+        const spice::ModelCard& model = circuit.models[k];
+        const string_view type =
+            model.card == nullptr ? "-" : model.card->text((*model.card)->type_text);
+        print("model\t" + model_name(circuit, static_cast<spice::ModelId>(k)) + "\t" +
+              std::string(type) + "\t" + params_text(model.params) + "\n");
     }
 }
 
@@ -163,9 +166,9 @@ void list_mosfets(const Circuit& circuit) {
     print("path\tL\tW\tNF\tmodel\n");
     circuit.for_each_instance([&](const Instance& x) {
         for (const spice::MosfetDevice& d : x.cell->mosfets) {
-            if (d.model == spice::kNoId) continue;
+            if (circuit.models[d.model].card == nullptr) continue;
             print(x.full_name(d.name()) + "\t" + number(d.l) + "\t" + number(d.w) + "\t" +
-                  spice::plain_text(d.nf) + "\t" + std::string(circuit.models[d.model].name()) +
+                  spice::plain_text(d.nf) + "\t" + std::string(circuit.models[d.model].name) +
                   "\n");
         }
     });
@@ -190,7 +193,8 @@ void summary(const Circuit& circuit) {
     count("controlled sources", circuit.count(&Cell::controlled_sources));
     count("mutual inductors", circuit.count(&Cell::mutual_inductors));
     count("other devices", circuit.count(&Cell::other_devices));
-    count("model cards", circuit.models.size());
+    count("black boxes", circuit.count(&Cell::black_boxes));
+    count("models", circuit.models.size());
     print("temperature\t" + number(circuit.temperature) + "\n");
     print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
 }

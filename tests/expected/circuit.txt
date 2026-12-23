@@ -13,7 +13,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -34,7 +35,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -55,7 +57,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -76,7 +79,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -97,7 +101,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -118,7 +123,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -139,7 +145,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -160,7 +167,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -181,7 +189,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -202,7 +211,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -223,7 +233,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -244,7 +255,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -265,10 +277,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: undefined parameter `p`
+error: R1: no R card `p`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -287,7 +300,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -308,7 +322,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -329,7 +344,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -350,7 +366,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -371,7 +388,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -392,7 +410,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -413,7 +432,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
@@ -435,7 +455,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -456,7 +477,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -477,7 +499,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -498,7 +521,8 @@ diodes	5
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -519,7 +543,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
@@ -541,7 +566,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
@@ -563,7 +589,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.rc: value: the value has a `$` inside quotes, which HSPICE rejects
@@ -585,7 +612,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -606,7 +634,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -627,7 +656,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -648,7 +678,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -669,7 +700,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -690,7 +722,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -711,7 +744,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -732,7 +766,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -753,7 +788,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -774,7 +810,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: it has the name of an earlier line of its level: HSPICE rejects the deck
@@ -796,7 +833,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.rc: it has the name of an earlier line of its level: HSPICE rejects the deck
@@ -818,7 +856,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -839,7 +878,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
@@ -862,7 +902,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
@@ -885,7 +926,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -906,7 +948,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -927,7 +970,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -948,7 +992,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -969,7 +1014,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -990,7 +1036,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1011,7 +1058,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1032,7 +1080,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1053,7 +1102,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1074,7 +1124,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1095,7 +1146,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.r1: value: unknown function `hq`
@@ -1117,7 +1169,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1138,7 +1191,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1159,7 +1213,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1180,7 +1235,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1201,7 +1257,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1222,7 +1279,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1243,7 +1301,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.r1: value: unknown function `h`
@@ -1265,7 +1324,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1286,7 +1346,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1307,7 +1368,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1328,7 +1390,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1349,7 +1412,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
@@ -1371,7 +1435,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
@@ -1393,7 +1458,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1414,7 +1480,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1435,7 +1502,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1456,7 +1524,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1477,7 +1546,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1498,7 +1568,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1519,7 +1590,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1540,7 +1612,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1561,7 +1634,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1582,7 +1656,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1603,7 +1678,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1624,7 +1700,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1645,7 +1722,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1666,7 +1744,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1687,7 +1766,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1708,7 +1788,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1729,7 +1810,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1750,7 +1832,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1771,7 +1854,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1792,7 +1876,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1813,7 +1898,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1834,7 +1920,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1855,7 +1942,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1876,7 +1964,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1897,7 +1986,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1: it has the name of an earlier line of its level: HSPICE rejects the deck
@@ -1920,7 +2010,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
@@ -1942,7 +2033,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1963,7 +2055,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -1984,7 +2077,8 @@ diodes	2
 controlled sources	8
 mutual inductors	2
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2005,7 +2099,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
@@ -2027,7 +2122,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
@@ -2050,10 +2146,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `rmod`: its instance is left out
+error: x1: no definition of subckt `rmod`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2072,10 +2169,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): its instance is left out
+error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2094,10 +2192,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2116,7 +2215,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2137,10 +2237,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+error: x1: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2159,10 +2260,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+error: x1: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2181,7 +2283,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2202,10 +2305,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: its instance is left out
+error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2224,10 +2328,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xs.xa: inside the definition of subckt `a`, which it calls: its instance is left out
+error: x1.xs.xa: inside the definition of subckt `a`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2246,7 +2351,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2267,7 +2373,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2288,10 +2395,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2: no definition of subckt `only`: its instance is left out
+error: x2: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2310,10 +2418,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2.xn: no definition of subckt `only`: its instance is left out
+error: x2.xn: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2332,7 +2441,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2353,7 +2463,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2374,7 +2485,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2395,7 +2507,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2416,7 +2529,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2437,7 +2551,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2458,7 +2573,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2479,7 +2595,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2500,7 +2617,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2521,7 +2639,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2542,7 +2661,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2563,7 +2683,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2584,7 +2705,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2605,7 +2727,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rj: value: undefined parameter `pv`
@@ -2627,7 +2750,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
@@ -2649,7 +2773,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
@@ -2671,7 +2796,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2692,7 +2818,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -2713,7 +2840,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2734,7 +2862,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2755,7 +2884,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2776,7 +2906,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2797,7 +2928,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2818,7 +2950,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2839,7 +2972,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2860,7 +2994,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2881,7 +3016,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2902,7 +3038,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2923,7 +3060,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2944,7 +3082,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2965,7 +3104,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -2986,7 +3126,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3007,7 +3148,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3028,7 +3170,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3049,7 +3192,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
@@ -3071,7 +3215,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3092,7 +3237,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3113,7 +3259,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3134,7 +3281,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3155,7 +3303,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3176,7 +3325,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3197,7 +3347,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3218,7 +3369,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3239,7 +3391,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3260,7 +3413,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3281,7 +3435,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3302,7 +3457,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3323,7 +3479,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3344,7 +3501,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3365,7 +3523,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3386,7 +3545,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3407,7 +3567,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3428,7 +3589,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3449,7 +3611,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3470,7 +3633,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3491,7 +3655,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3512,7 +3677,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3533,7 +3699,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3554,7 +3721,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3575,7 +3743,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3596,7 +3765,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3617,7 +3787,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3638,7 +3809,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3659,7 +3831,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.r1: value: the `X`-line value of `w` reads `w`, which no level above the new instance defines
@@ -3681,7 +3854,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3702,7 +3876,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3723,7 +3898,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3744,10 +3920,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: undefined parameter `c`
+error: R1: no R card `c`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -3766,7 +3943,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3787,7 +3965,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3808,7 +3987,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3829,7 +4009,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
@@ -3851,7 +4032,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3872,7 +4054,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3893,7 +4076,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3914,7 +4098,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rp: value: the value has a `*` comment line inside parentheses, which HSPICE rejects
@@ -3936,7 +4121,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3957,7 +4143,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3978,7 +4165,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -3999,7 +4187,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4020,7 +4209,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4041,7 +4231,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4062,7 +4253,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4083,7 +4275,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.r1: value: undefined parameter `b`
@@ -4107,7 +4300,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4128,7 +4322,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4149,7 +4344,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4170,7 +4366,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4191,7 +4388,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4212,7 +4410,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: V1: PULSE: undefined parameter `r`
@@ -4234,7 +4433,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4255,7 +4455,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4276,7 +4477,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4297,7 +4499,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4318,7 +4521,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4339,7 +4543,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4360,7 +4565,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4381,7 +4587,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4402,7 +4609,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4423,7 +4631,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4444,7 +4653,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4465,7 +4675,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4486,7 +4697,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4508,7 +4720,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4530,7 +4743,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4552,7 +4766,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4574,7 +4789,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4596,7 +4812,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4617,7 +4834,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4638,7 +4856,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4659,7 +4878,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4680,7 +4900,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4701,7 +4922,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4723,7 +4945,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
@@ -4745,7 +4968,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -4766,7 +4990,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -4787,7 +5012,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4808,7 +5034,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -4829,7 +5056,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
@@ -4851,7 +5079,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
@@ -4874,7 +5103,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4895,7 +5125,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4916,7 +5147,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4937,7 +5169,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -4958,7 +5191,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -4979,7 +5213,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
@@ -5001,7 +5236,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	2.5e1
 errors	0
@@ -5022,7 +5258,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5043,7 +5280,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5064,7 +5302,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5085,7 +5324,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5106,7 +5346,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5127,7 +5368,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5148,7 +5390,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5169,7 +5412,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5190,7 +5434,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5211,7 +5456,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5232,7 +5478,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5253,7 +5500,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5274,7 +5522,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rd: value: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
@@ -5296,7 +5545,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
@@ -5318,7 +5568,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5339,7 +5590,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5360,7 +5612,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5381,7 +5634,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5402,7 +5656,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5423,7 +5678,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5444,7 +5700,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5465,7 +5722,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	1.25e2
 nominal temperature	5e1
 errors	0
@@ -5486,7 +5744,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	5e1
 nominal temperature	2.5e1
 errors	0
@@ -5507,7 +5766,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5528,7 +5788,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5549,7 +5810,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5570,7 +5832,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5591,7 +5854,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5612,7 +5876,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5633,7 +5898,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5654,7 +5920,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5675,7 +5942,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5696,7 +5964,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5717,10 +5986,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rc2: value: undefined parameter `c2`
+error: rc2: no R card `c2`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -5739,7 +6009,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5760,7 +6031,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	4
+black boxes	0
+models	4
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5781,7 +6053,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5802,7 +6075,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5823,7 +6097,8 @@ diodes	3
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5844,7 +6119,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5865,7 +6141,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5886,7 +6163,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5907,7 +6185,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5928,7 +6207,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5949,7 +6229,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5970,7 +6251,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -5991,7 +6273,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6012,7 +6295,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6033,7 +6317,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6054,7 +6339,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	4
+black boxes	0
+models	4
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6075,7 +6361,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 error: M1: the parameter `vth0` of model `ms`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
@@ -6097,7 +6384,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6118,7 +6406,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	5e1
 nominal temperature	2.5e1
 errors	0
@@ -6139,7 +6428,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6160,7 +6450,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 error: X1.M1: the parameter `vth0` of model `mt`: undefined parameter `dv`
@@ -6182,7 +6473,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6203,7 +6495,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6224,7 +6517,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6245,7 +6539,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6266,7 +6561,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6287,7 +6583,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6308,7 +6605,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6329,7 +6627,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6350,7 +6649,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6371,7 +6671,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect zz a`: no line of this level uses the node `zz`, so HSPICE ignores the statement
@@ -6393,7 +6694,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6414,7 +6716,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6435,7 +6738,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6456,7 +6760,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6477,7 +6782,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6498,7 +6804,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: connect: `.connect 0 a` joins the ground to the net `a`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
@@ -6520,7 +6827,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
@@ -6543,7 +6851,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6564,7 +6873,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6585,7 +6895,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6606,7 +6917,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect Nb nb` names one node twice: it joins nothing
@@ -6628,7 +6940,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6649,7 +6962,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6670,7 +6984,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6691,7 +7006,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6712,7 +7028,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: x1.connect: `.connect n vdd`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
@@ -6734,7 +7051,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6755,7 +7073,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: connect: `.connect n 0` joins the ground to the net `n`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
@@ -6777,7 +7096,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect m x1.n`: `x1.n` names a node of another level, which HSPICE does not allow; it is read as a node of this level
@@ -6799,7 +7119,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6820,7 +7141,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6841,7 +7163,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6862,7 +7185,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6883,7 +7207,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6904,7 +7229,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6925,7 +7251,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect a a` names one node twice: it joins nothing
@@ -6947,7 +7274,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6968,7 +7296,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -6989,7 +7318,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7010,7 +7340,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7031,7 +7362,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: x1.connect: `.connect vdd vss`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
@@ -7053,7 +7385,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x1.connect: `.connect p q` joins two ports of subckt `s`: HSPICE rejects the definition
@@ -7075,7 +7408,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
@@ -7097,7 +7431,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7118,7 +7453,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7139,7 +7475,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7160,7 +7497,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7181,7 +7519,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7202,7 +7541,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7223,7 +7563,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7244,7 +7585,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7265,7 +7607,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7286,7 +7629,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7307,7 +7651,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7328,7 +7673,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7349,7 +7695,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7370,7 +7717,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7391,7 +7739,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7412,7 +7761,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7433,7 +7783,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7454,7 +7805,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7475,7 +7827,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7496,7 +7849,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7517,7 +7871,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7538,7 +7893,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7559,7 +7915,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7580,7 +7937,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7601,7 +7959,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7622,7 +7981,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7643,7 +8003,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7664,7 +8025,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: v0: DC: `max` takes 2 argument(s), but 1 were given
@@ -7686,7 +8048,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: v0: DC: `max` takes 2 argument(s), but 3 were given
@@ -7709,7 +8072,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7730,7 +8094,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7751,7 +8116,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7772,7 +8138,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7793,7 +8160,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7814,7 +8182,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7835,7 +8204,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7856,7 +8226,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7877,7 +8248,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7898,7 +8270,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7919,7 +8292,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7940,7 +8314,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7961,7 +8336,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -7982,7 +8358,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8003,7 +8380,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8024,7 +8402,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8045,7 +8424,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8066,7 +8446,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8087,7 +8468,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8108,7 +8490,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8129,7 +8512,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8150,7 +8534,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8171,10 +8556,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `0`: its instance is left out
+error: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -8193,7 +8579,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8214,7 +8601,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8235,7 +8623,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8256,7 +8645,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8277,10 +8667,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `0`: its instance is left out
+error: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -8299,7 +8690,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8320,7 +8712,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8341,7 +8734,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8362,7 +8756,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8383,7 +8778,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8404,10 +8800,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: value: undefined parameter `x`
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -8426,7 +8823,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: ra: value: undefined parameter `a`
@@ -8448,7 +8846,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8469,7 +8868,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8490,7 +8890,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8511,7 +8912,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8532,7 +8934,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8553,7 +8956,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8574,7 +8978,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8595,7 +9000,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8616,7 +9022,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8637,7 +9044,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8658,7 +9066,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8679,7 +9088,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8700,7 +9110,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8721,7 +9132,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8742,7 +9154,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -8764,7 +9177,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8785,7 +9199,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8806,7 +9221,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8827,10 +9243,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: value: undefined parameter `y`
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -8849,7 +9266,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8870,7 +9288,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8891,7 +9310,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8912,7 +9332,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8933,7 +9354,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8954,7 +9376,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -8975,7 +9398,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -8997,7 +9421,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -9019,7 +9444,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -9041,7 +9467,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9062,7 +9489,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -9084,7 +9512,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
@@ -9106,7 +9535,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9127,7 +9557,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
@@ -9149,7 +9580,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9170,7 +9602,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9191,12 +9624,13 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -9215,7 +9649,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9236,10 +9671,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: value: undefined parameter `y`
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 error: rz: value: undefined parameter `z`
 errors	2
 warnings	0
@@ -9259,10 +9695,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rns: value: undefined parameter `ns`
+error: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -9281,11 +9718,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -9304,7 +9742,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9325,10 +9764,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: value: undefined parameter `y`
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -9347,11 +9787,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -9370,12 +9811,13 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -9394,12 +9836,13 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: value: undefined parameter `x`
-error: ry: value: undefined parameter `y`
-error: rz: value: undefined parameter `z`
+error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -9418,10 +9861,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	1
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x4: no definition of subckt `cell2`: its instance is left out
+error: x4: no definition of subckt `cell2`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -9440,11 +9884,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
-error: rw: value: undefined parameter `w`
+error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: rw: no R card `w`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -9463,7 +9908,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	5
+black boxes	0
+models	5
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9484,7 +9930,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9505,7 +9952,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9526,17 +9974,18 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	9
+black boxes	0
+models	16
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
 error: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
+error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
 error: M8: L: undefined parameter `lx`
 error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
 error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
 error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
-error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
 error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 errors	9
 warnings	0
@@ -9556,11 +10005,12 @@ diodes	0
 controlled sources	4
 mutual inductors	2
 other devices	0
-model cards	3
+black boxes	2
+models	5
 temperature	2.5e1
 nominal temperature	2.5e1
-error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: its instance is left out
-error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: its instance is left out
+error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: the line is a black box
+error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: the line is a black box
 errors	2
 warnings	0
 <exit code 1>
@@ -9579,7 +10029,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9600,7 +10051,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9621,7 +10073,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9642,7 +10095,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9663,7 +10117,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9684,14 +10139,15 @@ diodes	7
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	9
+black boxes	0
+models	13
 temperature	2.5e1
 nominal temperature	2.5e1
+error: D3: no D card `nomodel` on the instance path of the line
+error: D4: the model `pch` is of the type `pmos`, and the line needs one of the type D
 error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
-error: D3: no model `nomodel`
-error: D4: the model `pch` is of the type `pmos`, which this line cannot use
-error: Q1: the model `res` is of the type `r`, which this line cannot use
-error: C1: value: undefined parameter `res`
+error: Q1: the model `res` is of the type `r`, and the line needs one of the type NPN or PNP
+error: C1: the model `res` is of the type `r`, and the line needs one of the type C
 errors	5
 warnings	0
 <exit code 1>
@@ -9710,7 +10166,8 @@ diodes	2
 controlled sources	9
 mutual inductors	3
 other devices	1
-model cards	7
+black boxes	0
+models	7
 temperature	2.5e1
 nominal temperature	2.5e1
 warning: J1: an element of this letter is kept as written: it joins no node
@@ -9734,17 +10191,18 @@ diodes	0
 controlled sources	2
 mutual inductors	1
 other devices	1
-model cards	0
+black boxes	3
+models	5
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X3: no definition of subckt `nosuch`: its instance is left out
-error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
+error: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
+error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
 error: X7: M: undefined parameter `bad_m`
 error: R1: value: undefined parameter `undefined1`
 error: R2: tc1: undefined parameter `undefined2`
 error: V1: DC: undefined parameter `undefined3`
 error: M1: W: undefined parameter `undefined4`
-error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: M3: M=0: HSPICE stops at this size
 error: E1: the gain: undefined parameter `undefined5`
 warning: T1: an element of this letter is kept as written: it joins no node
@@ -9753,7 +10211,7 @@ error: K1: no inductor `Lx` at its level
 error: K1: no inductor `Ly` at its level
 error: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
 error: X2.R1: value: undefined parameter `unknown_param`
-error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 errors	17
 warnings	1
@@ -9773,7 +10231,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9782,7 +10241,7 @@ warnings	0
 === tests/decks/errors.sp
 cells	6
 instances	6
-nodes	6
+nodes	7
 resistors	0
 capacitors	0
 inductors	0
@@ -9794,14 +10253,15 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	5
+models	5
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X2: 1 node(s), and subckt `cell` has 2 port(s): its instance is left out
-error: X3: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
-error: X4: no definition of subckt `nowhere`: its instance is left out
-error: X6.X1: inside the definition of subckt `loop`, which it calls: its instance is left out
-error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: its instance is left out
+error: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
+error: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
+error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
 errors	5
 warnings	0
 <exit code 1>
@@ -9820,10 +10280,11 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	6
+black boxes	1
+models	7
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X8: no definition of subckt `inner`: its instance is left out
+error: X8: no definition of subckt `inner`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -9842,7 +10303,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	3
+black boxes	0
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
 error: if: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
@@ -9864,7 +10326,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9885,7 +10348,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9906,7 +10370,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9927,38 +10392,13 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM76_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM65_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM53_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM66_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM75_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM78_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM79_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM4_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM5_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM2_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM3_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM0_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MSLTp1_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MSLTn1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM60_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM56_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM44_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM72_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM45_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM61_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM54_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
-error: MM46_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM71_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM55_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM47_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-errors	28
+errors	2
 warnings	0
 <exit code 1>
 === tests/decks/library.sp
@@ -9976,7 +10416,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -9997,7 +10438,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
@@ -10027,7 +10469,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -10048,7 +10491,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -10069,7 +10513,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	2
+black boxes	0
+models	2
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -10078,7 +10523,7 @@ warnings	0
 === tests/decks/top.sp
 cells	1
 instances	1
-nodes	1
+nodes	5
 resistors	0
 capacitors	0
 inductors	0
@@ -10090,12 +10535,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	2
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: its instance is left out
-error: X0.AAA: no definition of subckt `NHVT11LL_CKT`: its instance is left out
-errors	2
+error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes
+errors	1
 warnings	0
 <exit code 1>
 === tests/decks/tran.sp
@@ -10113,7 +10558,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -10134,7 +10580,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
@@ -10155,7 +10602,8 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+black boxes	0
+models	0
 temperature	8.5e1
 nominal temperature	2.7e1
 error: the top-level `.param` `e3` reads `nowhere`, which no top-level `.param` defines: HSPICE rejects the deck

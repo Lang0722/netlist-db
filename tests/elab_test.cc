@@ -53,6 +53,15 @@ struct Built : test_kit::Built {
         if (at.device == nullptr) return "no device";
         return circuit.node_name(circuit.node(at.instance, at.device->node(place)));
     }
+    // The name of the model of the device `path`, and whether it has no card
+    template <class T>
+    std::string model_name(std::vector<T> Cell::*list, const std::string& path) const {
+        const Placed<T> at = device(list, path);
+        if (at.device == nullptr) return "no device";
+        if (at.device->model == kNoId) return "none";
+        const ModelCard& model = circuit.models.at(at.device->model);
+        return std::string(model.name) + (model.card == nullptr ? ", no card" : "");
+    }
     std::string r_node(const std::string& path, std::size_t place) const {
         return node(&Cell::resistors, path, place);
     }
@@ -341,7 +350,7 @@ TEST(Elaborate, MosfetsAndCards) {
     EXPECT_EQ(m1.nf, 2.0);
     EXPECT_EQ(m1.m, 4.0);
     ASSERT_NE(m1.model, kNoId);
-    EXPECT_EQ(c.models[m1.model].name(), "nch.1");
+    EXPECT_EQ(c.models[m1.model].name, "nch.1");
     EXPECT_EQ(c.models[m1.model].type(), ModelType::Nmos);
     EXPECT_TRUE(close_to(value(m1.param("NF")), 2.0));
     EXPECT_EQ(value(c.models[m1.model].param("VTH0")), 0.4);
@@ -349,7 +358,7 @@ TEST(Elaborate, MosfetsAndCards) {
     // the values by place: L and W, then AD and AS
     const MosfetDevice& m2 = b->root().mosfets[1];
     EXPECT_TRUE(close_to(m2.l, 2e-6));
-    EXPECT_EQ(c.models[m2.model].name(), "nch.2");
+    EXPECT_EQ(c.models[m2.model].name, "nch.2");
     EXPECT_TRUE(close_to(value(m2.param("ad")), 3e-12));
     EXPECT_TRUE(close_to(value(m2.param("as")), 4e-12));
     EXPECT_EQ(m2.param("w"), nullptr);
@@ -455,6 +464,7 @@ TEST(Elaborate, StartAtASubckt) {
     EXPECT_FALSE(build(text, options)->found);
 }
 
+// Each line is in the circuit, also one with a problem.
 TEST(Elaborate, ProblemsLeaveTheRest) {
     auto b = build(".subckt leaf a b\n"
                    "R1 a b 1\n"
@@ -469,13 +479,126 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     EXPECT_TRUE(b->has_problem("X1", "no definition of subckt"));
     EXPECT_TRUE(b->has_problem("X2", "1 node(s)"));
     EXPECT_TRUE(b->has_problem("R1", "undefined parameter"));
-    EXPECT_TRUE(b->has_problem("D1", "no model"));
+    EXPECT_TRUE(b->has_problem("D1", "no D card"));
     // the instance that can be followed, and the devices with a problem
     EXPECT_EQ(c.instance_count(), 2u);
     EXPECT_EQ(c.count(&Cell::resistors), 2u);
     EXPECT_FALSE(b->device(&Cell::resistors, "R1").device->has_value);
-    ASSERT_EQ(b->root().diodes.size(), 1u);
-    EXPECT_EQ(b->root().diodes[0].model, kNoId);
+    EXPECT_EQ(b->model_name(&Cell::diodes, "D1"), "nomodel, no card");
+    EXPECT_EQ(b->model_name(&Cell::black_boxes, "X1"), "nosuch, no card");
+    EXPECT_EQ(b->model_name(&Cell::black_boxes, "X2"), "leaf, no card");
+    EXPECT_EQ(b->node(&Cell::black_boxes, "X2", 0), "a");
+}
+
+// An X line whose subckt has no definition is a device with its nodes and its
+// parameters: the circuit of a deck without its PDK has each transistor.
+TEST(Elaborate, ASubcktWithoutADefinition) {
+    auto b = build(".param wn=2u\n"
+                   ".subckt inv a y vdd\n"
+                   "X1 y a vdd vdd pch_lvt w='wn*2' l=30n m=2 corner=typ\n"
+                   "X2 y a 0 0 nch_lvt w=wn l=30n\n"
+                   ".ends\n"
+                   "X1 a b vdd inv\n"
+                   "X2 b c vdd inv m=3\n"
+                   "X9 c 0 NCH_LVT\n");
+    const Circuit& c = b->circuit;
+    // One error for each subckt, however many lines call it
+    EXPECT_EQ(c.errors, 2u);
+    EXPECT_EQ(c.warnings, 0u);
+    EXPECT_TRUE(b->has_problem("X1.X1", "no definition of subckt `pch_lvt`"));
+    EXPECT_TRUE(b->has_problem("X1.X2", "no definition of subckt `nch_lvt`"));
+    EXPECT_EQ(c.instance_count(), 3u);
+    EXPECT_EQ(c.count(&Cell::black_boxes), 5u);
+    EXPECT_EQ(c.device_count(), 5u);
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "b", "c", "vdd"}));
+
+    const Placed<Device> p = b->device(&Cell::black_boxes, "X2.X1");
+    ASSERT_NE(p.device, nullptr);
+    ASSERT_EQ(p.device->nodes.size(), 4u);
+    EXPECT_EQ(b->node(&Cell::black_boxes, "X2.X1", 0), "c");
+    EXPECT_EQ(b->node(&Cell::black_boxes, "X2.X1", 1), "b");
+    EXPECT_EQ(b->node(&Cell::black_boxes, "X2.X1", 3), "vdd");
+    EXPECT_EQ(p.instance.m, 3.0);
+    EXPECT_EQ(p.device->m, 2.0);
+    EXPECT_TRUE(close_to(value(p.device->param("W")), 4e-6));
+    EXPECT_TRUE(close_to(value(p.device->param("l")), 30e-9));
+    // A value that is no number stays as it is written
+    ASSERT_EQ(p.device->expressions.size(), 1u);
+    EXPECT_EQ(p.device->expressions[0].name, "corner");
+    EXPECT_EQ(p.device->expressions[0].text, "typ");
+    // One name in any letter case is one subckt
+    EXPECT_EQ(b->model_name(&Cell::black_boxes, "X9"), "nch_lvt, no card");
+    EXPECT_EQ(b->device(&Cell::black_boxes, "X9").device->model,
+              b->device(&Cell::black_boxes, "X1.X2").device->model);
+}
+
+// What else can define the callee of an X line, so that HSPICE runs the deck: a
+// `.model` card of a type that HSPICE does not have and an `.hdl` line
+// (Verilog-A), a `.prot` region (golden `prot_subckt`). A card of a type that
+// HSPICE has does not (golden `hier_model_callee`).
+TEST(Elaborate, ACalleeThatIsNoSubckt) {
+    auto b = build(".param g=2\n.model amp gainstage gain='g*5'\nX1 a b amp r=1k\nX2 b c amp\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_EQ(b->circuit.warnings, 1u);
+    EXPECT_TRUE(b->has_problem("X1", "can be a Verilog-A module"));
+    const Device* x1 = b->device(&Cell::black_boxes, "X1").device;
+    ASSERT_NE(x1, nullptr);
+    ASSERT_NE(x1->model, kNoId);
+    // the card gives its parameters
+    EXPECT_NE(b->circuit.models[x1->model].card, nullptr);
+    EXPECT_EQ(value(b->circuit.models[x1->model].param("gain")), 10.0);
+
+    b = build(".hdl 'amp.va'\nX1 a b amp\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_TRUE(b->has_problem("X1", "can be a Verilog-A module"));
+
+    b = build(".prot freelib\nx1234\n.unprot\nX1 a b amp\nM1 a b 0 0 nch l=1u w=1u\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_TRUE(b->has_problem("X1", "`.prot`"));
+    EXPECT_TRUE(b->has_problem("M1", "`.prot`"));
+
+    b = build(".model amp nmos level=1\nX1 a b amp\n");
+    EXPECT_EQ(b->circuit.errors, 1u);
+    EXPECT_TRUE(b->has_problem("X1", "no definition of subckt `amp`"));
+}
+
+// A device keeps the name of a model that has no card, and each missing model
+// is one error for the lines of one kind.
+TEST(Elaborate, AModelWithoutACard) {
+    auto b = build(".param rval=2k\n"
+                   ".model used nmos level=1\n"
+                   "M1 d g 0 0 nch w=1u l=30n\n"
+                   "M2 d g 0 0 NCH w=1u l=30n\n"
+                   "Q1 d g 0 nch\n"
+                   "Q2 d g 0 used 2\n"
+                   "D1 d 0 dio 2\n"
+                   "R1 a b rppoly w=1u l=2u\n"
+                   "R2 a b rppoly r=1k\n"
+                   "R3 a b rval\n"
+                   "C1 a b cmim 1p\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(b->model_name(&Cell::mosfets, "M1"), "nch, no card");
+    EXPECT_EQ(b->model_name(&Cell::mosfets, "M2"), "nch, no card");
+    EXPECT_EQ(b->model_name(&Cell::bjts, "Q1"), "nch, no card");
+    EXPECT_EQ(b->model_name(&Cell::bjts, "Q2"), "used, no card");
+    EXPECT_EQ(b->model_name(&Cell::diodes, "D1"), "dio, no card");
+    // A word that is no parameter and no card is the name of a model
+    EXPECT_EQ(b->model_name(&Cell::resistors, "R1"), "rppoly, no card");
+    EXPECT_EQ(b->model_name(&Cell::resistors, "R2"), "rppoly, no card");
+    EXPECT_EQ(b->model_name(&Cell::capacitors, "C1"), "cmim, no card");
+    EXPECT_EQ(b->model_name(&Cell::resistors, "R3"), "none");
+    EXPECT_FALSE(b->device(&Cell::resistors, "R1").device->has_value);
+    EXPECT_EQ(b->device(&Cell::resistors, "R2").device->value, 1000.0);
+    EXPECT_EQ(b->device(&Cell::resistors, "R3").device->value, 2000.0);
+    EXPECT_TRUE(close_to(b->device(&Cell::capacitors, "C1").device->value, 1e-12));
+
+    EXPECT_TRUE(b->has_problem("M1", "no NMOS or PMOS card `nch`"));
+    EXPECT_TRUE(b->has_problem("Q1", "no NPN or PNP card `nch`"));
+    EXPECT_TRUE(b->has_problem("Q2", "the model `used` is of the type `nmos`"));
+    EXPECT_TRUE(b->has_problem("D1", "no D card `dio`"));
+    EXPECT_TRUE(b->has_problem("R1", "no R card `rppoly`, nor a parameter"));
+    EXPECT_TRUE(b->has_problem("C1", "no C card `cmim`, nor a parameter"));
+    EXPECT_EQ(c.errors, 6u);
 }
 
 // A problem is there once for a cell, with the first instance that has it, and
@@ -759,7 +882,7 @@ TEST(Elaborate, TheSizeOfAMosfetWithoutAModel) {
                    "M3 d g s b nocard l=nowhere w=2\n");
     ASSERT_EQ(b->root().mosfets.size(), 3u);
     const MosfetDevice& m1 = b->root().mosfets[0];
-    EXPECT_EQ(m1.model, kNoId);
+    EXPECT_EQ(b->model_name(&Cell::mosfets, "M1"), "nocard, no card");
     EXPECT_EQ(m1.l, 1e-6);
     EXPECT_EQ(m1.w, 2e-6);
     EXPECT_EQ(m1.nf, 4.0);

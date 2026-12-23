@@ -64,14 +64,6 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     return true;
 }
 
-bool skips_protected(const Scope& scope) {
-    if (!scope.protected_regions.empty()) return true;
-    for (const Subckt& def : scope.subckts) {
-        if (skips_protected(def.body)) return true;
-    }
-    return false;
-}
-
 bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktDef*& root,
                LoadError& error) {
     FoundDefinition found = find_definition(netlist, options.top);
@@ -141,9 +133,6 @@ std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
     session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root_,
                                                        reads);
     session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
-    for (const auto& file : session->deck().files) {
-        session->has_protected_ = session->has_protected_ || skips_protected(file->root);
-    }
     return session;
 }
 

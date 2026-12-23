@@ -232,7 +232,7 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     }
     choice.why = error.kind == SelectError::Kind::Eval
                      ? error.name + ": " +
-                           why_no_value(error.error, values.session().has_protected())
+                           why_no_value(error.error, values.session().netlist().has_protected)
                      : error.message();
     Size size;
     SelectError unread;
@@ -490,7 +490,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
                                   ? choose_bin(readers, values, element, answer.selection)
                                   : choose_card(readers, session, element);
         append(answer.caveats, choice.caveats);
-        if (session.has_protected()) answer.caveats.push_back(kProtected);
+        if (session.netlist().has_protected) answer.caveats.push_back(kProtected);
         if (choice.card == nullptr) {
             answer.unresolved = choice.why;
             return true;

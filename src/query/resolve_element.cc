@@ -149,8 +149,17 @@ void Items::rcl(Readers& readers) {
     if (!model.empty()) card = readers.cards.line_card(element_.path, line_.kind(), model);
     const bool has_card = card.status == LineCard::Status::Found;
     if (!model.empty() && !has_card) {
-        answer_.caveats.push_back("no `.model " + string(model) +
-                                  "` card is visible from the line");
+        string caveat = "no `.model " + string(model) + "` card is visible from the line";
+        if (element_.values.rcl.model_undefined) {
+            caveat += ", nor a parameter of this name: the word is read as a model whose card is "
+                      "missing";
+            caveat += session.netlist().has_protected
+                          ? " (a `.prot` region, which is not read, can define it: golden "
+                            "`prot_param`)"
+                          : " (HSPICE reads a parameter and rejects the deck: golden "
+                            "`unquoted_space`)";
+        }
+        answer_.caveats.push_back(std::move(caveat));
     }
     bool has_value = false;
     for (const ElementValue& v : element_.values.values) {
@@ -180,6 +189,12 @@ void Items::rcl(Readers& readers) {
         return;
     }
     string why = value_of_card(readers, session, element_);
+    if (why.empty() && element_.values.rcl.model_undefined) {
+        EvalError undefined;
+        undefined.name = string(model);
+        why = "no `.model` card of the type of the line has the name " + ticked(model) + ", and " +
+              why_no_value(undefined, session.netlist().has_protected);
+    }
     if (why.empty()) why = "the line has no value";
     ChainStep own = step(value_name(), Span::none());
     own.text = string(model);
