@@ -22,3 +22,12 @@ They are not golden cases: they have no `expected.json`.
 | `rn_no_card_m`, `rn_no_card_d`, `rn_no_card_q` | an `M`, `D` or `Q` line whose model has no card | does the deck stop | the error `unresolved_model` |
 | `rn_card_type` | `d1 a 0 nch` with `.model nch nmos` | does the deck stop | the error `unresolved_model` |
 | `rn_header_left` | `.subckt s a b w=1 l=2 c` | is `c` a port, or does the deck stop | an error, and the body is skipped |
+| `rn_tran_one` | `.tran 10n` | does the deck stop | the warning `unread_analysis`, as in the next rows with this word |
+| `rn_tran_three` | `.tran 1n 10n 4n` | is the third number the start | the tree has the three numbers |
+| `rn_tran_four` | `.tran 1n 10n 4n 0.5n` | are the last two the start and the largest step, as the reference manual says | the tree has the four numbers |
+| `rn_tran_keys` | `.tran step=1n stop=10n start=4n` | is it the same as `.tran 1n 10n start=4n` | yes |
+| `rn_tran_parens` | `.tran 1n 10n (sweep k 1 2 1)` | are the parentheses ignored | yes |
+| `rn_tran_key` | `.tran 1n 10n method=gear` | does the deck stop | `unread_analysis` |
+| `rn_dc_short` | `.dc v1 0 1` | does the deck stop | `unread_analysis` |
+| `rn_dc_param` | `.dc param k 1 2 1` | does the deck stop | `unread_analysis` |
+| `rn_ac_one` | `.ac 1k` | does the deck stop | `unread_analysis` |

@@ -163,6 +163,7 @@ class Builder {
                 break;
             case RecordKind::Model: level.models.push_back({&file, &scope.models[i]}); break;
             case RecordKind::Option: level.options.push_back({&file, &scope.options[i]}); break;
+            case RecordKind::Analysis: level.analyses.push_back({&file, &scope.analyses[i]}); break;
             case RecordKind::Command: command({&file, &scope.commands[i]}, level); break;
             case RecordKind::Global: level.globals.push_back({&file, &scope.globals[i]}); break;
             case RecordKind::Connect: level.connects.push_back({&file, &scope.connects[i]}); break;
@@ -330,6 +331,7 @@ class Builder {
         at.models = level.models.size();
         at.elements = level.elements.size();
         at.options = level.options.size();
+        at.analyses = level.analyses.size();
         at.commands = level.commands.size();
         at.connects = level.connects.size();
         return at;

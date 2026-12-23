@@ -106,8 +106,8 @@ TEST(GoldenCaveats, AlterMoreCaveats) {
     EXPECT_TRUE(caveats_hold(p, part)) << joined(p.caveats);
 }
 
-// A name that a first-run analysis sweeps (`.dc`, a `sweep` of `.tran`,
-// `.ac` or `.noise`, a `.data` block that they name) gives a caveat on an
+// A name that a first-run analysis sweeps (`.dc`, a `sweep` of `.tran` or
+// `.ac`, a `.data` block that they name) gives a caveat on an
 // answer that uses it: the value is the nominal one, the deck's, which is the
 // `.op` value (golden `sweep_op`). The caveat is not probed. HSPICE
 // P-2019.06 ignores `.step` with a warning (golden `step_param`,

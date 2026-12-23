@@ -9,6 +9,7 @@
 #include "element/element.h"
 #include "failure.h"
 #include "messages.h"
+#include "parse/analysis.h"
 #include "parse/blocks.h"
 #include "parse/body.h"
 #include "parse/kept_forms.h"
@@ -140,6 +141,7 @@ class FileParser {
     bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
     bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd);
+    bool dot_words(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_if(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
@@ -346,9 +348,10 @@ bool FileParser::read_dot_command(Cursor& c) {
     }
     if (command == "nodeset") return dot_node_voltages(c, RecordKind::Nodeset, scope_->nodesets);
     if (command == "end") return dot_end(start, c);
-    for (string_view analysis : {"tran", "op", "dc", "ac", "temp", "print", "probe", "meas",
-                                 "measure", "hdl", "save", "tf", "noise", "sens", "four"}) {
-        if (command == analysis) return dot_analysis(start, c, command, cmd);
+    if (is_analysis(command)) return dot_analysis(start, c, command, cmd);
+    if (is_one_of(command, {"temp", "print", "probe", "meas", "measure", "hdl", "save", "tf",
+                            "noise", "sens", "four"})) {
+        return dot_words(start, c, command, cmd);
     }
     // Any other command is kept as written, with a warning when HSPICE does
     // not know it
@@ -623,9 +626,29 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     return true;
 }
 
+// `.op`, `.dc`, `.ac` or `.tran`. A line that does not read is kept as written.
+bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
+    Analysis analysis;
+    analysis.name = cmd;
+    Cursor end = c;
+    skip_statement(end);
+    analysis.raw = trimmed_span_between(c, end);
+    if (read_analysis(c, command, analysis, failure_)) {
+        scope_->add(RecordKind::Analysis, scope_->analyses, std::move(analysis));
+        return true;
+    }
+    const bool braces = has_braces(statement_text(start));
+    add_diagnostic(*scope_,
+                   braces ? messages::value_fault(Value::Fault::Braces, false)
+                          : std::move(failure_.diagnostic),
+                   start.pos());
+    keep_as_written(c, cmd, true);
+    return true;
+}
+
 // Kept as written, without tokens when the text does not read as words
 // (`.meas ... when v(a)=0.5`, `.hdl "x.va"`)
-bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
+bool FileParser::dot_words(const Cursor& start, Cursor& c, string_view command, Span cmd) {
     // Braces count here also where the words do not read: `.meas ... max v({a})`
     if (has_braces(statement_text(start))) {
         const bool output = command == "print" || command == "probe";

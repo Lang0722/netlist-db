@@ -26,6 +26,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::UnreadBlock:
+    case DiagnosticKind::UnreadAnalysis:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
     case DiagnosticKind::BracesOutput:
@@ -50,6 +51,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::Encrypted: return "encrypted_block";
     case DiagnosticKind::UnreadBlock: return "unread_block";
     case DiagnosticKind::ControlBlock: return "control_block";
+    case DiagnosticKind::UnreadAnalysis: return "unread_analysis";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
     case DiagnosticKind::Semicolon: return "semicolon_comment";
@@ -227,6 +229,21 @@ Diagnostic unread_block(string_view command, std::size_t lines) {
     return make(DiagnosticKind::UnreadBlock,
                 join({"`.", command, "` block of ", std::to_string(lines),
                       " lines is not read: its statements are skipped"}));
+}
+
+Diagnostic unread_analysis(string_view command) {
+    string_view form = "op [format] [time ...]";
+    if (command == "tran") {
+        form = "tran step stop [step stop ...] [start=time] [uic] [sweep ...]";
+    } else if (command == "dc") {
+        form = "dc name start stop step [name start stop step] [sweep ...]";
+    } else if (command == "ac") {
+        form = "ac dec|oct|lin np start stop [sweep ...]";
+    }
+    return make(DiagnosticKind::UnreadAnalysis,
+                join({"the `.", command, "` line does not read here: its form is `.", form,
+                      "`. The line is kept as written, and what it runs is not known. (HSPICE "
+                      "P-2019.06 was not asked about it)"}));
 }
 
 Diagnostic unread_block_no_end(string_view command, string_view closing) {

@@ -51,6 +51,8 @@ Diagnostic missing_unprot();
 // command), the rest of the file
 Diagnostic unread_block(std::string_view command, std::size_t lines);
 Diagnostic unread_block_no_end(std::string_view command, std::string_view closing);
+// `command`: `tran`, `dc`, `ac` or `op`
+Diagnostic unread_analysis(std::string_view command);
 Diagnostic nesting_too_deep(std::string_view keyword, std::string_view subckt, std::size_t limit);
 Diagnostic plus_after_title();
 // A fault of a value, not `None` or `TextAfter`. `output`: of a `.print` or

@@ -14,7 +14,6 @@
 
 namespace spice::query {
 
-
 // The definitions of the name of `def` (one of the top level) in the later runs
 std::vector<std::string> subckt_alter_caveats(const Session& session, const SubcktDef& def);
 // The element lines `name` of the top level in the later runs
@@ -40,9 +39,8 @@ std::vector<std::string> parhier_alter_caveats(const Session& session);
 std::vector<std::string> temp_alter_caveats(const Session& session);
 
 // The analyses of the first run that sweep `name` (a parameter, a source, or
-// `temp`): `.dc`, the `sweep` of `.tran`, `.ac` and `.noise`, and the
-// parameters of the `.data` block of a `data=`. Not `.step`, which HSPICE
-// ignores (golden `step_param`).
+// `temp`), also as a parameter of the `.data` block of a `data=`. Not `.step`,
+// which HSPICE ignores (golden `step_param`).
 std::vector<std::string> swept_caveats(const Session& session, std::string_view name);
 
 } // namespace spice::query

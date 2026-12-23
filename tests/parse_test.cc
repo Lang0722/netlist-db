@@ -230,7 +230,7 @@ TEST(TempValues, AreReadByTheParser) {
 }
 
 TEST(TempValues, OtherCommandsHaveNone) {
-    Parsed p = parse(".tran 1n 10n\n");
+    Parsed p = parse(".noise v(a) v1 50\n");
     EXPECT_TRUE(p.root().commands.at(0).values.empty());
 }
 

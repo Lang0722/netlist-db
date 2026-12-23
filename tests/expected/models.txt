@@ -1422,6 +1422,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_ac_one/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -1434,6 +1437,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/real_decks/rn_control/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 path	model name	L	W	NF	model
 x1	s				error: X line with no definition of subckt `s`: the MOSFETs below it are not counted
@@ -1458,6 +1467,24 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_four/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_one/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_three/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp

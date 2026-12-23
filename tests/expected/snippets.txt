@@ -998,7 +998,7 @@ file "177.sp"
   param 1:117:"vsup2v5"=#4004000000000000
   param 1:129:"phy_test"=#3ff0000000000000
   elem M 3:141:"M1" nodes=(3:144:"d" 3:146:"g" 3:148:"s" 3:150:"b") extra=() model=3:152:"nch" pos=<> params=[3:156:"W"=#3eb0c6f7a0b5ed8d 3:162:"L"=#3e7ad7f29abcaf48]
-  command cmd=5:171:"tran" raw=5:176:"1n  10n" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a)>
+  analysis 5:171:"tran" raw=5:176:"1n  10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
   elem R 9:206:"R1" nodes=(9:209:"a" 9:211:"b") words=<#408f400000000000> key=- params=[]
   elem R 10:225:"R2" nodes=(10:228:"a" 10:230:"b") words=<#409f400000000000> key=- params=[]
   diag trailing_text error pos=7:185 at=7:198+0 "text after the end of the statement"
@@ -1280,8 +1280,8 @@ file "246.sp"
   global 1:8:"vdd"
   global 1:12:"vss"
   command cmd=2:17:"temp" raw=2:22:"25" tokens=<val(#4039000000000000)>
-  command cmd=3:26:"tran" raw=3:31:"1p 10n SWEEP data=d1" tokens=<val(#3d719799812dea11) val(#3e45798ee2308c3a) val('3:38:"SWEEP"') kv(3:44:"data"='3:49:"d1"')>
-  command cmd=4:53:"op" raw=4:55:"" tokens=<>
+  analysis 3:26:"tran" raw=3:31:"1p 10n SWEEP data=d1" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<data 3:49:"d1" values=<>>
+  analysis 4:53:"op" raw=4:55:"" values=<> sweeps=<>
   option 5:65:"post"=#4000000000000000
   option 5:72:"probe"=-
   command cmd=6:79:"print" raw=6:85:"tran v(out) i(V1)" tokens=<val('6:85:"tran"') V(6:92:"out") I(6:99:"V1")>
@@ -2308,7 +2308,7 @@ file "443.sp"
   ic 3:49:"x" #0000000000000000 subckt=3:63:"INV"
 === 444.sp
 file "444.sp"
-  command cmd=1:1:"op" raw=1:3:"" tokens=<>
+  analysis 1:1:"op" raw=1:3:"" values=<> sweeps=<>
 === 445.sp
 file "445.sp"
   option 1:8:"DEFL"=#3edd5c31593e5fb7
@@ -2493,7 +2493,7 @@ file "479.sp"
   nodeset 27:611:"b" #3fe0000000000000 subckt=-
   data 28:623:"d1" num params=(29:628:"p1" 29:631:"p2") values=<#3ff0000000000000 #4000000000000000 #4008000000000000 #4010000000000000>
   global 33:663:"vdd"
-  command cmd=34:668:"tran" raw=34:673:"1p 10n" tokens=<val(#3d719799812dea11) val(#3e45798ee2308c3a)>
+  analysis 34:668:"tran" raw=34:673:"1p 10n" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<>
   command cmd=35:681:"meas" raw=35:686:"tran t1 trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" tokens=<val('35:686:"tran"') val('35:691:"t1"') val('35:694:"trig"') V(35:701:"in") kv(35:705:"val"=#3feccccccccccccd) kv(35:713:"rise"=#3ff0000000000000) val('36:722:"targ"') V(36:729:"out") kv(36:734:"val"=#3feccccccccccccd) kv(36:742:"fall"=#3ff0000000000000)>
 === 480.sp
 file "480.sp"
@@ -4360,14 +4360,14 @@ file "832.sp"
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `tempx`, kept as-is"
 === 833.sp
 file "833.sp"
-  command cmd=1:1:"tran" raw=1:6:"1n  10n" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a)>
+  analysis 1:1:"tran" raw=1:6:"1n  10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
 === 834.sp
 file "834.sp"
   after-end line=29 start=427 lines=0
-  command cmd=1:1:"tran" raw=1:6:"1n 10n" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a)>
-  command cmd=2:14:"op" raw=2:16:"" tokens=<>
-  command cmd=3:18:"dc" raw=3:21:"v1 0 1 0.1" tokens=<val('3:21:"v1"') val(#0000000000000000) val(#3ff0000000000000) val(#3fb999999999999a)>
-  command cmd=4:33:"ac" raw=4:36:"dec 10 1 1g" tokens=<val('4:36:"dec"') val(#4024000000000000) val(#3ff0000000000000) val(#41cdcd6500000000)>
+  analysis 1:1:"tran" raw=1:6:"1n 10n" values=<#3e112e0be826d695 #3e45798ee2308c3a> sweeps=<>
+  analysis 2:14:"op" raw=2:16:"" values=<> sweeps=<>
+  analysis 3:18:"dc" raw=3:21:"v1 0 1 0.1" values=<> sweeps=<step 3:21:"v1" values=<#0000000000000000 #3ff0000000000000 #3fb999999999999a>>
+  analysis 4:33:"ac" raw=4:36:"dec 10 1 1g" values=<> sweeps=<dec - values=<#4024000000000000 #3ff0000000000000 #41cdcd6500000000>>
   command cmd=5:49:"temp" raw=5:54:"50" tokens=<val(#4049000000000000)>
   command cmd=6:58:"print" raw=6:64:"tran v(a) i(r1)" tokens=<val('6:64:"tran"') V(6:71:"a") I(6:76:"r1")>
   command cmd=7:81:"probe" raw=7:87:"tran v(a)" tokens=<val('7:87:"tran"') V(7:94:"a")>
@@ -4385,13 +4385,13 @@ file "834.sp"
   nodeset 19:353:"a" #3ff0000000000000 subckt=-
   data 20:364:"d" num params=(21:368:"p") values=<#3ff0000000000000>
   subckt 24:391:"s" ports=(24:393:"a" 24:395:"b") params=[] text=24:383+35
-    command cmd=25:398:"OP" raw=25:400:"" tokens=<>
+    analysis 25:398:"OP" raw=25:400:"" values=<> sweeps=<>
     elem R 26:401:"R2" nodes=(26:404:"a" 26:406:"b") words=<#4000000000000000> key=- params=[]
   ends
   elem R 28:418:"R1" nodes=(28:421:"a" 28:423:"b") words=<#3ff0000000000000> key=- params=[]
 === 835.sp
 file "835.sp"
-  command cmd=1:1:"tran" raw=1:6:"1p 10n SWEEP data=d1" tokens=<val(#3d719799812dea11) val(#3e45798ee2308c3a) val('1:13:"SWEEP"') kv(1:19:"data"='1:24:"d1"')>
+  analysis 1:1:"tran" raw=1:6:"1p 10n SWEEP data=d1" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<data 1:24:"d1" values=<>>
 === 836.sp
 file "836.sp"
   command cmd=1:1:"unp" raw=1:4:"" tokens=<>

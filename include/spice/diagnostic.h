@@ -19,6 +19,7 @@ enum class DiagnosticKind {
     Encrypted,          // a `.prot freelib` block, skipped
     UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
     ControlBlock,       // a `.control` block of ngspice, kept as text: HSPICE has none
+    UnreadAnalysis,     // a `.tran`, `.dc`, `.ac` or `.op` line kept as written
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
     Semicolon,          // `;` comments, read as `$` comments: HSPICE has none

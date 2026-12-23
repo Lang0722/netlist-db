@@ -89,6 +89,16 @@ void for_each_value(S& scope, Record record, F f) {
         return;
     case RecordKind::InitialCondition: f(scope.initial_conditions[i].value); return;
     case RecordKind::Nodeset: f(scope.nodesets[i].value); return;
+    case RecordKind::Analysis: {
+        auto& analysis = scope.analyses[i];
+        values(analysis.values);
+        key_values(analysis.params);
+        for (auto& sweep : analysis.sweeps) {
+            values(sweep.values);
+            key_values(sweep.params);
+        }
+        return;
+    }
     case RecordKind::Command:
         for (auto& token : scope.commands[i].tokens) f(token.value);
         for (auto& value : scope.commands[i].values) f(value);

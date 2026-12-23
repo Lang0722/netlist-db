@@ -1,9 +1,6 @@
 // The caveats of the `.alter` runs and of the sweeps of the analyses.
 #include "query/other_runs.h"
 
-#include <cmath>
-
-#include "eval/expr.h"
 #include "query/show.h"
 #include "query/written.h"
 #include "text/chars.h"
@@ -25,83 +22,6 @@ string alter_at(const Session& session, std::size_t run, const SourceFile* file,
 }
 
 // ------------------------------------------------------------- sweeps
-
-bool is_one_name(string_view text) {
-    Expr expr;
-    EvalError error;
-    return parse_expr(text, expr, error) && expr.kind == Expr::Kind::Name;
-}
-
-// The words of an analysis command, as its parser read them
-class Words {
-  public:
-    explicit Words(const Item<Command>& command) : command_(command) {}
-
-    std::size_t size() const { return command_->tokens.size(); }
-
-    // Trimmed; empty for a number or a `key=value`
-    string_view text(std::size_t i) const {
-        if (i >= size()) return {};
-        const Token& token = command_->tokens[i];
-        if (token.kind != Token::Kind::Value || !token.value.is_expr()) return {};
-        return trim(command_.text(token.value.text()));
-    }
-    bool is(std::size_t i, string_view keyword) const {
-        return equals_ignore_case(text(i), keyword);
-    }
-    bool is_key_value(std::size_t i) const {
-        return i < size() && command_->tokens[i].kind == Token::Kind::KeyValue;
-    }
-    // A name that can be swept (a parameter, a source or `temp`), or empty
-    string_view name(std::size_t i) const {
-        string_view word = text(i);
-        if (!is_one_name(word)) return {};
-        for (string_view keyword : {"sweep", "data", "monte", "optimize", "lin", "dec", "oct",
-                                    "poi", "param", "list", "results", "model"}) {
-            if (equals_ignore_case(word, keyword)) return {};
-        }
-        return word;
-    }
-    // The count after `poi`: false when it is not a whole number the line can hold
-    bool count(std::size_t i, std::size_t& n) const {
-        if (i >= size()) return false;
-        const Value& value = command_->tokens[i].value;
-        if (command_->tokens[i].kind != Token::Kind::Value || !value.is_number()) return false;
-        const double x = value.as_number();
-        if (x < 0 || x > static_cast<double>(size()) || std::trunc(x) != x) return false;
-        n = static_cast<std::size_t>(x);
-        return true;
-    }
-
-  private:
-    const Item<Command>& command_;
-};
-
-// The names that `.dc` sweeps: the first word, and the word after the values
-// of the first sweep (three values, `lin`/`dec`/`oct` and three values, `poi`
-// with its count and values, or `start=`, `stop=`, `step=`)
-std::vector<string_view> dc_names(const Words& words) {
-    std::vector<string_view> names;
-    std::size_t i = 0;
-    for (int sweep = 0; sweep < 2; ++sweep) {
-        const string_view name = words.name(i);
-        if (name.empty()) break;
-        names.push_back(name);
-        ++i;
-        std::size_t points = 0;
-        if (words.is(i, "lin") || words.is(i, "dec") || words.is(i, "oct")) {
-            i += 4;
-        } else if (words.is(i, "poi")) {
-            if (!words.count(i + 1, points)) break;
-            i += 2 + points;
-        } else if (words.is_key_value(i)) {
-            while (words.is_key_value(i)) ++i;
-        } else {
-            i += 3;
-        }
-    }
-    return names;
-}
 
 // The `.data` block `name` of the top level: where it is and whether it
 // has the parameter `param`
@@ -269,42 +189,27 @@ std::vector<string> temp_alter_caveats(const Session& session) {
 std::vector<string> swept_caveats(const Session& session, string_view name) {
     std::vector<string> caveats;
     const Level& top = session.netlist().top;
-    auto add = [&](const Item<Command>& command, const string& sweeping, string via) {
-        const string caveat = ticked(name) + " is swept by ." + sweeping + " at " +
-                              loc_text(session, command.file, command->name.line) + via +
-                              "; this is the nominal value, the one of the deck, which is the "
-                              "`.op` value";
-        append_new(caveats, {caveat});
-    };
-    auto read = [&](const Item<Command>& command, bool) {
-        const string sweeping = command_of(command.text(command->name));
-        if (sweeping != "dc" && sweeping != "tran" && sweeping != "ac" && sweeping != "noise") {
-            return;
-        }
-        const Words words(command);
-        std::vector<string_view> names;
-        if (sweeping == "dc") names = dc_names(words);
-        for (std::size_t i = 0; i < words.size(); ++i) {
-            if (words.is(i, "sweep") && !words.name(i + 1).empty()) {
-                names.push_back(words.name(i + 1));
-            }
-        }
-        for (string_view swept : names) {
-            if (equals_ignore_case(swept, name)) add(command, sweeping, string());
-        }
-        for (const Token& token : command->tokens) {
-            const bool data = token.kind == Token::Kind::KeyValue && token.value.is_expr() &&
-                              equals_ignore_case(command.text(token.text), "data");
-            if (!data) continue;
-            const string_view block_name = trim(command.text(token.value.text()));
+    auto read = [&](const Item<Analysis>& analysis, bool) {
+        for (const Sweep& sweep : analysis->sweeps) {
+            string via;
             const Item<Data>* block = nullptr;
-            if (!data_param(top, block_name, name, block)) continue;
-            add(command, sweeping,
-                " (a parameter of the `.data` block " + ticked(block->text((*block)->name)) +
-                    " at " + loc_text(session, block->file, (*block)->name.line) + ")");
+            if (sweep.kind == Sweep::Kind::Data) {
+                if (!data_param(top, analysis.text(sweep.name), name, block)) continue;
+                via = " (a parameter of the `.data` block " +
+                      ticked(block->text((*block)->name)) + " at " +
+                      loc_text(session, block->file, (*block)->name.line) + ")";
+            } else if (!equals_ignore_case(analysis.text(sweep.name), name)) {
+                continue;
+            }
+            const string caveat = ticked(name) + " is swept by ." +
+                                  command_of(analysis.text(analysis->name)) + " at " +
+                                  loc_text(session, analysis.file, analysis->name.line) + via +
+                                  "; this is the nominal value, the one of the deck, which is the "
+                                  "`.op` value";
+            append_new(caveats, {caveat});
         }
     };
-    for_each_written(top, &Level::commands, &BlockPlace::commands, read);
+    for_each_written(top, &Level::analyses, &BlockPlace::analyses, read);
     return caveats;
 }
 

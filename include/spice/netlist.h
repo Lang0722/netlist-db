@@ -67,6 +67,7 @@ struct BlockPlace {
     std::size_t models = 0;
     std::size_t elements = 0;
     std::size_t options = 0;
+    std::size_t analyses = 0;
     std::size_t commands = 0;
     std::size_t connects = 0;
 };
@@ -79,6 +80,7 @@ struct Level {
     std::vector<Item<Model>> models;
     std::vector<ElementLine> elements;
     std::vector<Item<Option>> options;
+    std::vector<Item<Analysis>> analyses;
     std::vector<Item<Command>> commands;
     std::vector<Item<Span>> globals;
     std::vector<Item<Connect>> connects;

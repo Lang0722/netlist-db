@@ -290,9 +290,9 @@ namespace {
 // The analysis and output commands of every level and run as written, one
 // note for each command at its first line
 void Gather::commands() {
-    static constexpr string_view kAnalysis[] = {"tran",  "op",    "dc",    "ac",      "temp",
-                                                "print", "probe", "meas",  "measure", "hdl",
-                                                "save",  "tf",    "noise", "sens",    "four"};
+    static constexpr string_view kAnalysis[] = {"temp", "print", "probe", "meas", "measure",
+                                                "hdl",  "save",  "tf",    "noise", "sens",
+                                                "four", "tran",  "op",    "dc",    "ac"};
     struct Count {
         string name;
         std::size_t count = 0;
@@ -302,29 +302,31 @@ void Gather::commands() {
     };
     std::vector<Count> counts;
     std::set<std::pair<const SourceFile*, std::uint32_t>> read; // a file read twice counts once
-    auto count = [&](const Level& level) {
-        for (const Item<Command>& command : level.commands) {
-            const string name = command_of(command.text(command->name));
-            if (std::find(std::begin(kAnalysis), std::end(kAnalysis), name) ==
-                std::end(kAnalysis)) {
-                continue;
-            }
-            const std::uint32_t line = command->name.line;
-            if (!read.insert({command.file, line}).second) continue;
-            const DocOrder::Key key = order_.key(command.file, line);
-            auto it = std::find_if(counts.begin(), counts.end(),
-                                   [&](const Count& c) { return c.name == name; });
-            if (it == counts.end()) {
-                counts.push_back(Count{name, 1, command.file, line, key});
-            } else {
-                ++it->count;
-                if (key < it->key) {
-                    it->file = command.file;
-                    it->line = line;
-                    it->key = key;
-                }
+    auto add_line = [&](const SourceFile* file, Span written) {
+        const string name = command_of(text_of(file->text, written));
+        if (std::find(std::begin(kAnalysis), std::end(kAnalysis), name) == std::end(kAnalysis)) {
+            return;
+        }
+        if (!read.insert({file, written.line}).second) return;
+        const DocOrder::Key key = order_.key(file, written.line);
+        auto it = std::find_if(counts.begin(), counts.end(),
+                               [&](const Count& c) { return c.name == name; });
+        if (it == counts.end()) {
+            counts.push_back(Count{name, 1, file, written.line, key});
+        } else {
+            ++it->count;
+            if (key < it->key) {
+                it->file = file;
+                it->line = written.line;
+                it->key = key;
             }
         }
+    };
+    auto count = [&](const Level& level) {
+        for (const Item<Analysis>& analysis : level.analyses) {
+            add_line(analysis.file, analysis->name);
+        }
+        for (const Item<Command>& command : level.commands) add_line(command.file, command->name);
     };
     for_each_level(session_.netlist().top, count);
     for (const Level& run : session_.netlist().alters) for_each_level(run, count);

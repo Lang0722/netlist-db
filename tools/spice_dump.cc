@@ -266,6 +266,31 @@ class Dump {
                " subckt=" + opt_span(v.subckt);
     }
 
+    string sweep(const Sweep& s) const {
+        const char* kind = "";
+        switch (s.kind) {
+        case Sweep::Kind::Step: kind = "step"; break;
+        case Sweep::Kind::Lin: kind = "lin"; break;
+        case Sweep::Kind::Dec: kind = "dec"; break;
+        case Sweep::Kind::Oct: kind = "oct"; break;
+        case Sweep::Kind::Points: kind = "points"; break;
+        case Sweep::Kind::Data: kind = "data"; break;
+        case Sweep::Kind::Monte: kind = "monte"; break;
+        case Sweep::Kind::Runs: kind = "runs"; break;
+        case Sweep::Kind::Optimize: kind = "optimize"; break;
+        }
+        return string(kind) + " " + opt_span(s.name) + " values=<" +
+               join(s.values, [&](const Value& v) { return value(v); }) + ">" +
+               (s.params.empty() ? "" : " params=" + kvs(s.params));
+    }
+
+    string analysis(const Analysis& a) const {
+        return "analysis " + span(a.name) + " raw=" + span(a.raw) + " values=<" +
+               join(a.values, [&](const Value& v) { return value(v); }) + ">" +
+               (a.params.empty() ? "" : " params=" + kvs(a.params)) + (a.uic ? " uic" : "") +
+               " sweeps=<" + join(a.sweeps, [&](const Sweep& s) { return sweep(s); }) + ">";
+    }
+
     string token(const Token& t) const {
         switch (t.kind) {
         case Token::Kind::KeyValue: return "kv(" + span(t.text) + "=" + value(t.value) + ")";
@@ -356,6 +381,7 @@ class Dump {
                 line(depth, node_voltage("ic", s.initial_conditions[k]));
                 break;
             case RecordKind::Nodeset: line(depth, node_voltage("nodeset", s.nodesets[k])); break;
+            case RecordKind::Analysis: line(depth, analysis(s.analyses[k])); break;
             case RecordKind::Command: {
                 const Command& c = s.commands[k];
                 line(depth, "command " + command(c.name, c.raw, c.tokens));

@@ -2278,6 +2278,11 @@ parhier = global
 temper = 2.5e1
 b = 2e3
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_ac_one/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 errors = true
 parhier = global
@@ -2298,6 +2303,17 @@ errors = true
 parhier = global
 temper = 2.5e1
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 errors = true
 parhier = global
@@ -2338,6 +2354,37 @@ errors = false
 parhier = global
 temper = 2.5e1
 k = 1.5e0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_four/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_one/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_three/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 errors = false

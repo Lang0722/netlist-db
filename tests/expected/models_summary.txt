@@ -1701,6 +1701,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_ac_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 model	MOSFETs	share
 total	0
@@ -1717,6 +1721,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 model	MOSFETs	share
 error: X line with no definition of subckt `s`: the MOSFETs below it are not counted	1	-	e.g. x1
@@ -1748,6 +1760,30 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_four/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_three/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

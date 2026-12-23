@@ -303,6 +303,50 @@ struct NodeVoltage {
     Span subckt = Span::none();
 };
 
+// ------------------------------------------------------------- analyses
+
+// One loop of an analysis: a variable of `.dc`, the frequencies of `.ac`, or
+// what follows `sweep`
+struct Sweep {
+    enum class Kind : std::uint8_t {
+        Step,     // `start stop step`
+        Lin,      // `lin np start stop`: `np` points
+        Dec,      // `dec np start stop`: `np` points for each decade
+        Oct,      // `oct np start stop`: `np` points for each octave
+        Points,   // `poi np p1 p2 ...`: these points
+        Data,     // `data=name`: the rows of the `.data` block `name`
+        Monte,    // `monte=count`: this many runs
+        Runs,     // `monte=list(1:3 7)`: these runs
+        Optimize, // `optimize=name`
+    };
+    Kind kind = Kind::Step;
+    // What is swept: a parameter, a source or `temp`. For Data and Optimize the
+    // name after the `=`. None for the frequencies of `.ac` and for Monte and Runs.
+    Span name = Span::none();
+    // In the order above. Points: without `np`. Runs: the first and the last run
+    // of each range (1 3 7 7).
+    std::vector<Value> values;
+    std::vector<KeyValue> params; // Monte: `firstrun=`. Optimize: `results=`, `model=`
+};
+
+// `.op`, `.dc`, `.ac` or `.tran`. A line that does not read as one is a Command,
+// with a warning.
+struct Analysis {
+    enum class Kind : std::uint8_t { Op, Dc, Ac, Tran };
+    Kind kind = Kind::Op;
+    Span name;                    // `tran`
+    Span raw;                     // the text after the name, `+` lines included
+    // Tran: step and stop by turns, as written (four values can also be step, stop,
+    // start and the largest step). Op: the times, without the words that say what
+    // to print.
+    std::vector<Value> values;
+    std::vector<KeyValue> params; // Tran: `start=`, `runlvl=`, `tempvec=`
+    bool uic = false;             // Tran
+    // The first one is the inner loop. Dc: its variables. Ac: its frequencies.
+    // Then those after `sweep`.
+    std::vector<Sweep> sweeps;
+};
+
 // One word of a Command
 struct Token {
     enum class Kind : std::uint8_t { KeyValue, Value, V, I };
@@ -311,10 +355,11 @@ struct Token {
     Value value;              // KeyValue, Value
 };
 
-// A dot command kept as written: the analyses and outputs (`.tran`, `.dc`,
-// `.print`, `.meas`, ...) and every command the parser does not know
+// A dot command kept as written: the outputs (`.print`, `.meas`, ...), the
+// analyses that are no Analysis (`.noise`, ...) and every command the parser does
+// not know
 struct Command {
-    Span name;                 // `tran`
+    Span name;                 // `print`
     std::vector<Token> tokens; // best effort; empty when the text does not read as words
     Span raw;                  // the text after the name, `+` lines included; for
                                // `.variation`, the block up to `.end_variation`
@@ -360,7 +405,7 @@ enum class RecordKind : std::uint8_t {
     Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt,
     Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
-    InitialCondition, Nodeset, Command, ProtectedRegion, IgnoredEnd,
+    InitialCondition, Nodeset, Analysis, Command, ProtectedRegion, IgnoredEnd,
     Include, CondLine, Alter, Subckt,
 };
 
@@ -398,6 +443,7 @@ struct Scope {
     std::vector<Data> data;
     std::vector<NodeVoltage> initial_conditions; // `.ic`
     std::vector<NodeVoltage> nodesets;           // `.nodeset`
+    std::vector<Analysis> analyses;
     std::vector<Command> commands;
     std::vector<ProtectedRegion> protected_regions;
     // The lines of `.end` in a file that is not a top file: HSPICE ignores

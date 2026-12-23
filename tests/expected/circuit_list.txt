@@ -4537,6 +4537,14 @@ V	v1	1 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_ac_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a n1	-	-	m=1e0	
@@ -4573,6 +4581,20 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_dc_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_dc_short/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/real_decks/rn_header_left/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	n 0	-	dc=1e0	m=1e0	
@@ -4644,6 +4666,54 @@ V	v1	a 0	-	dc=6e-1	m=1e0
 D	d1	a 0	dio#0		m=1e0	 area=3e0
 D	d2	a 0	dio#0		m=1e0	 area=3e0
 model	dio#0	d	 is=1e-14
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_four/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_keys/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_parens/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_tran_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
