@@ -1,0 +1,1961 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== eng_acos_range
+--- deck.sp
+* eng_acos_range: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'acos(-2)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3) Argument of acos can range from -1 to 1. Reset value of acos( -2.00) to zero. Enter a valid argument for acos.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   0.
+ **** voltage sources
+ element  0:v0
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_asin_range
+--- deck.sp
+* eng_asin_range: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'asin(2)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3) Argument of asin can range from -1 to 1. Reset value of asin(  2.00) to zero. Enter a valid argument for asin.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   0.
+ **** voltage sources
+ element  0:v0
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_db_zero
+--- deck.sp
+* eng_db_zero: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'db(z)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =-560.0000
+ **** voltage sources
+ element  0:v0
+  volts   -560.0000
+  current  560.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop  -560.0000
+  current -560.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_div_zero
+--- deck.sp
+* eng_div_zero: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = '1/z'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      = 1.000e+28
+ **** voltage sources
+ element  0:v0
+  volts    1.000e+28
+  current -1.000e+25
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop   1.000e+28
+  current  1.000e+25
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_exp_huge
+--- deck.sp
+* eng_exp_huge: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'exp(1000)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      = 5.540e+34
+ **** voltage sources
+ element  0:v0
+  volts    5.540e+34
+  current -5.540e+31
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop   5.540e+34
+  current  5.540e+31
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_exp_large
+--- deck.sp
+* eng_exp_large: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'exp(100)/1e40'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.param p1 = 'cosh(100)/1e40'
+v1 n1 0 'p1'
+r1 n1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   5.5406u 0:n1      =   2.7703u
+ **** voltage sources
+ element  0:v0       0:v1
+  volts      5.5406u    2.7703u
+  current   -5.5406n   -2.7703n
+ **** resistors
+ element  0:r0       0:r1
+  r value    1.0000k    1.0000k
+  v drop     5.5406u    2.7703u
+  current    5.5406n    2.7703n
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== eng_log_zero
+--- deck.sp
+* eng_log_zero: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'log(z)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      = -64.4724
+ **** voltage sources
+ element  0:v0
+  volts    -64.4724
+  current   64.4724m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop   -64.4724
+  current  -64.4724m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_lt_tol
+--- deck.sp
+* eng_lt_tol: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = '1 < 1+1e-14 ? 1 : 2'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.param p1 = '1+1e-14 > 1 ? 1 : 2'
+v1 n1 0 'p1'
+r1 n1 0 1k
+.param p2 = '1 == 1+1e-14 ? 1 : 2'
+v2 n2 0 'p2'
+r2 n2 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   2.0000  0:n1      =   2.0000  0:n2      =   1.0000
+ **** voltage sources
+ element  0:v0       0:v1       0:v2
+  volts      2.0000     2.0000     1.0000
+  current   -2.0000m   -2.0000m   -1.0000m
+ **** resistors
+ element  0:r0       0:r1       0:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     2.0000     1.0000
+  current    2.0000m    2.0000m    1.0000m
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== eng_max_one
+--- deck.sp
+* eng_max_one: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'max(5)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Too few arguments in function call
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_max_three
+--- deck.sp
+* eng_max_three: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'max(1,2,3)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.param p1 = 'min(3,1,2)'
+v1 n1 0 'p1'
+r1 n1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Too many arguments in function call
+  **error** (deck.sp:3) The number of recursive operators in the expression =     0 , it is larger than the limitiion 1000. Please modify the expresion.
+          ***** job aborted
+  # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== eng_pow_zero
+--- deck.sp
+* eng_pow_zero: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'pow(z,0)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.param p1 = 'pow(z,2)'
+v1 n1 0 'p1'
+r1 n1 0 1k
+.param p2 = 'pwr(z,0)'
+v2 n2 0 'p2'
+r2 n2 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   0.      0:n1      =   0.      0:n2      =   0.
+ **** voltage sources
+ element  0:v0       0:v1       0:v2
+  volts      0.         0.         0.
+  current    0.         0.         0.
+ **** resistors
+ element  0:r0       0:r1       0:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== eng_pow_zero_neg
+--- deck.sp
+* eng_pow_zero_neg: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'pow(z,-1)'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   0.
+ **** voltage sources
+ element  0:v0
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eng_tiny_true
+--- deck.sp
+* eng_tiny_true: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = '1e-30 ? 1 : 2'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.param p1 = '1e-27 ? 1 : 2'
+v1 n1 0 'p1'
+r1 n1 0 1k
+.param p2 = '1e-30 || z'
+v2 n2 0 'p2'
+r2 n2 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   2.0000  0:n1      =   1.0000  0:n2      =   0.
+ **** voltage sources
+ element  0:v0       0:v1       0:v2
+  volts      2.0000     1.0000     0.
+  current   -2.0000m   -1.0000m    0.
+ **** resistors
+ element  0:r0       0:r1       0:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     0.
+  current    2.0000m    1.0000m    0.
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== eng_zero_div_zero
+--- deck.sp
+* eng_zero_div_zero: which expression engine HSPICE agrees with
+.param z=0
+.param p0 = 'z/z'
+v0 n0 0 'p0'
+r0 n0 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n0      =   0.
+ **** voltage sources
+ element  0:v0
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== f24_hx_53
+--- deck.sp
+* hx_53
+.model n nmos level=54
+.param k=2u j=3u
+M1 d g 0 0 n l=1u w=2<3
+Vd d 0 1
+Vg g 0 1
+Vs s 0 0
+.option list nomod post=0
+.end
+--- hspice
+     0:k                                                       =   2.0000u
+     0:j                                                       =   3.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ **** BSIM4 Model (Level 54)
+ element name        0:m1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:0
+ model               0:n
+ w eff               2.0000
+ l eff               1.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat               0.
+ cssat               0.
+ capbd               2.0000n
+ capbs               2.0000n
+ temp               25.0000
+ aic
+ nf                  1.0000
+ min                 0.
+ rbdb               50.0000
+ rbsb               50.0000
+ rbpb               50.0000
+ rbps               50.0000
+ rbpd               50.0000
+ trnqsmod            0.
+ acnqsmod            0.
+ rbodymod            0.
+ rgatemod            0.
+ geomod              0.
+ rgeomod             0.
+ delvto              0.
+ mulu0               1.0000
+ delk1               0.
+ delnfct             0.
+ deltox              0.
+ sa                  0.
+ sb                  0.
+ sd                  0.
+ saeff               0.
+ sbeff               0.
+ m                   1.0000
+ w drawn             2.0000
+ l drawn             1.0000u
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)vs                      0:s                defined in subckt 0                     0:0                defined in subckt 0
+  # nodes = 4 # elements = 5 # resistors = 1 # volt_srcs = 3 # mosfets = 1
+
+=== f24_hx_54
+--- deck.sp
+* hx_54
+.model n nmos level=54
+.param k=2u j=3u
+M1 d g 0 0 n l=1u w=2>3
+Vd d 0 1
+Vg g 0 1
+Vs s 0 0
+.option list nomod post=0
+.end
+--- hspice
+     0:k                                                       =   2.0000u
+     0:j                                                       =   3.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ **** BSIM4 Model (Level 54)
+ element name        0:m1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:0
+ model               0:n
+ w eff               2.0000
+ l eff               1.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat               0.
+ cssat               0.
+ capbd               2.0000n
+ capbs               2.0000n
+ temp               25.0000
+ aic
+ nf                  1.0000
+ min                 0.
+ rbdb               50.0000
+ rbsb               50.0000
+ rbpb               50.0000
+ rbps               50.0000
+ rbpd               50.0000
+ trnqsmod            0.
+ acnqsmod            0.
+ rbodymod            0.
+ rgatemod            0.
+ geomod              0.
+ rgeomod             0.
+ delvto              0.
+ mulu0               1.0000
+ delk1               0.
+ delnfct             0.
+ deltox              0.
+ sa                  0.
+ sb                  0.
+ sd                  0.
+ saeff               0.
+ sbeff               0.
+ m                   1.0000
+ w drawn             2.0000
+ l drawn             1.0000u
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)vs                      0:s                defined in subckt 0                     0:0                defined in subckt 0
+  # nodes = 4 # elements = 5 # resistors = 1 # volt_srcs = 3 # mosfets = 1
+
+=== f24_hx_59
+--- deck.sp
+* hx_59
+.model n nmos level=54
+.param k=2u j=3u
+M1 d g 0 0 n l=1u w=2?3:4
+Vd d 0 1
+Vg g 0 1
+Vs s 0 0
+.option list nomod post=0
+.end
+--- hspice
+     0:k                                                       =   2.0000u
+     0:j                                                       =   3.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ **** BSIM4 Model (Level 54)
+ element name        0:m1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:0
+ model               0:n
+ w eff               2.0000
+ l eff               1.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat               0.
+ cssat               0.
+ capbd               2.0000n
+ capbs               2.0000n
+ temp               25.0000
+ aic
+ nf                  1.0000
+ min                 0.
+ rbdb               50.0000
+ rbsb               50.0000
+ rbpb               50.0000
+ rbps               50.0000
+ rbpd               50.0000
+ trnqsmod            0.
+ acnqsmod            0.
+ rbodymod            0.
+ rgatemod            0.
+ geomod              0.
+ rgeomod             0.
+ delvto              0.
+ mulu0               1.0000
+ delk1               0.
+ delnfct             0.
+ deltox              0.
+ sa                  0.
+ sb                  0.
+ sd                  0.
+ saeff               0.
+ sbeff               0.
+ m                   1.0000
+ w drawn             2.0000
+ l drawn             1.0000u
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)vs                      0:s                defined in subckt 0                     0:0                defined in subckt 0
+  # nodes = 4 # elements = 5 # resistors = 1 # volt_srcs = 3 # mosfets = 1
+
+=== f24_hx_60
+--- deck.sp
+* hx_60
+.model n nmos level=54
+.param k=2u j=3u
+M1 d g 0 0 n l=1u w=k?j:1
+Vd d 0 1
+Vg g 0 1
+Vs s 0 0
+.option list nomod post=0
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "k?j:1" for m1. Please enter a defined name.
+          ***** job aborted
+  # elements = 4 # volt_srcs = 3 # mosfets = 1
+
+=== funcs
+--- deck.sp
+* funcs: built-in functions and a two-argument .param function
+.param f(a,b)='a*b+1'
+v1 1 0 1
+rsqrt 1 0 'sqrt(4)'
+rpow 1 0 'pow(2,3)'
+rpown 1 0 '10+pow(-2,3)'
+rpowf 1 0 'pow(2,0.5)'
+rpowt 1 0 'pow(2,2.7)'
+rpwr 1 0 '10+pwr(-2,2)'
+rpwrf 1 0 '10+pwr(-2,0.5)'
+rlog 1 0 'log(100)'
+rlog10 1 0 'log10(100)'
+rexp0 1 0 'exp(0)'
+rexp 1 0 'exp(1)'
+rabs 1 0 'abs(-1)'
+rmin 1 0 'min(1,2)'
+rmax 1 0 'max(1,2)'
+rint 1 0 'int(2.7)'
+rintn 1 0 '10+int(-2.7)'
+rsgn 1 0 '10+sgn(-3)'
+rsign 1 0 '10+sign(3,-1)'
+rf 1 0 'f(2,3)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -8.2650
+ **** resistors
+ element  0:rsqrt    0:rpow     0:rpown    0:rpowf    0:rpowt    0:rpwr
+  r value    2.0000     8.0000     2.0000     1.0000     4.0000     6.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000m  125.0000m  500.0000m    1.0000   250.0000m  166.6667m
+ element  0:rpwrf    0:rlog     0:rlog10   0:rexp0    0:rexp     0:rabs
+  r value    8.5858     4.6052     2.0000     1.0000     2.7183     1.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  116.4716m  217.1472m  500.0000m    1.0000   367.8794m    1.0000
+ element  0:rmin     0:rmax     0:rint     0:rintn    0:rsgn     0:rsign
+  r value    1.0000     2.0000     2.0000     8.0000     9.0000     7.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000   500.0000m  500.0000m  125.0000m  111.1111m  142.8571m
+ element  0:rf
+  r value    7.0000
+  v drop     1.0000
+  current  142.8571m
+  # nodes = 2 # elements = 20 # resistors = 19 # volt_srcs = 1
+
+=== funcs_extra
+--- deck.sp
+* funcs_extra: more HSPICE built-in functions (not in the netlist-expr minimum set)
+v1 1 0 1
+rnint 1 0 'nint(2.5)'
+rfloor 1 0 'floor(2.7)'
+rceil 1 0 'ceil(2.2)'
+rsin 1 0 '10+sin(1)'
+rcos 1 0 '10+cos(1)'
+rtan 1 0 '10+tan(1)'
+rasin 1 0 '10+asin(0.5)'
+racos 1 0 '10+acos(0.5)'
+ratan 1 0 '10+atan(1)'
+rsinh 1 0 '10+sinh(1)'
+rcosh 1 0 '10+cosh(1)'
+rtanh 1 0 '10+tanh(1)'
+rdb 1 0 '10+db(10)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0209
+ **** resistors
+ element  0:rnint    0:rfloor   0:rceil    0:rsin     0:rcos     0:rtan
+  r value    3.0000     2.0000     3.0000    10.8415    10.5403    11.5574
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  333.3333m  500.0000m  333.3333m   92.2384m   94.8739m   86.5246m
+ element  0:rasin    0:racos    0:ratan    0:rsinh    0:rcosh    0:rtanh
+  r value   10.5236    11.0472    10.7854    11.1752    11.5431    10.7616
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   95.0245m   90.5207m   92.7179m   89.4838m   86.6320m   92.9230m
+ element  0:rdb
+  r value   30.0000
+  v drop     1.0000
+  current   33.3333m
+  # nodes = 2 # elements = 14 # resistors = 13 # volt_srcs = 1
+
+=== funcs_neg
+--- deck.sp
+* funcs_neg: built-in functions on negative arguments
+v1 1 0 1
+rsqrt 1 0 '10+sqrt(-4)'
+rlog 1 0 '10+log(-100)'
+rlog10 1 0 '10+log10(-100)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -435.3627m
+ **** resistors
+ element  0:rsqrt    0:rlog     0:rlog10
+  r value    8.0000     5.3948     8.0000
+  v drop     1.0000     1.0000     1.0000
+  current  125.0000m  185.3627m  125.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== minus_minus
+--- deck.sp
+* minus_minus: `1 - - - 2`
+v1 a 0 1
+r1 a 0 '10 - - - 2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : 10 - - - 2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ops
+--- deck.sp
+* ops: operator precedence, associativity, unary minus, comparisons, logic, ternary
+v1 1 0 1
+r1 1 0 '2+3*4'
+r2 1 0 '2**3**2'
+r3 1 0 '10-2**2'
+r4 1 0 '-2**2+10'
+r5 1 0 '(1+2)*3'
+r6 1 0 '8/2/2'
+r7 1 0 '10-3-2'
+r8 1 0 '2*-3+10'
+r9 1 0 '10+(1<2)'
+r10 1 0 '10+(1<2 && 3>2)'
+r11 1 0 '10+(0||0)'
+r12 1 0 '1?2:3'
+r13 1 0 '10+(2>=2)+(2<=1)'
+r14 1 0 '10+(2==2)'
+r15 1 0 '10+(2!=2)'
+r16 1 0 '0?2:3'
+r17 1 0 '1+1>1?5:6'
+r18 1 0 '+3'
+r19 1 0 '2*3**2'
+r20 1 0 '10+(1||0&&0)'
+r21 1 0 '1?2:0?4:5'
+r22 1 0 '2**0.5'
+r23 1 0 '10+(-2)**3'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -5.2654
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value   14.0000    64.0000     6.0000     6.0000     9.0000     2.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   71.4286m   15.6250m  166.6667m  166.6667m  111.1111m  500.0000m
+ element  0:r7       0:r8       0:r9       0:r10      0:r11      0:r12
+  r value    5.0000     4.0000    11.0000    11.0000    10.0000     2.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  200.0000m  250.0000m   90.9091m   90.9091m  100.0000m  500.0000m
+ element  0:r13      0:r14      0:r15      0:r16      0:r17      0:r18
+  r value   11.0000    11.0000    10.0000     3.0000     5.0000     3.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   90.9091m   90.9091m  100.0000m  333.3333m  200.0000m  333.3333m
+ element  0:r19      0:r20      0:r21      0:r22      0:r23
+  r value   18.0000    11.0000     2.0000     1.4142     2.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   55.5556m   90.9091m  500.0000m  707.1068m  500.0000m
+  # nodes = 2 # elements = 24 # resistors = 23 # volt_srcs = 1
+
+=== ops2
+--- deck.sp
+* ops2: unary minus after a power operator, and zero to a power
+v1 1 0 1
+r1 1 0 '2**-3**2'
+r2 1 0 '2^-3^2'
+* zero base: "10+" keeps the resistor away from 0 ohm
+r3 1 0 '10+0**0'
+r4 1 0 '10+0^0'
+r5 1 0 '10+0**-1'
+r6 1 0 '10+0**0.5'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -128.4000
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value   15.6250m   15.6250m   10.0000    10.0000    10.0000    10.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   64.0000    64.0000   100.0000m  100.0000m  100.0000m  100.0000m
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ops_caret
+--- deck.sp
+* ops_caret: is ^ the power operator? associativity and precedence
+v1 1 0 1
+r1 1 0 '2^3'
+r2 1 0 '2^3^2'
+r3 1 0 '-2^2+10'
+r4 1 0 '2*3^2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -362.8472m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    8.0000    64.0000     6.0000    18.0000
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  125.0000m   15.6250m  166.6667m   55.5556m
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ops_not
+--- deck.sp
+* ops_not: unary logical not
+v1 1 0 1
+r1 1 0 '10+!0'
+r2 1 0 '10+!3'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -190.9091m
+ **** resistors
+ element  0:r1       0:r2
+  r value   11.0000    10.0000
+  v drop     1.0000     1.0000
+  current   90.9091m  100.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== signs_after_times
+--- deck.sp
+* signs_after_times: `10 * - - 2`
+v1 a 0 1
+r1 a 0 '10 * - - 2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : 10 * - - 2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_after_times_three
+--- deck.sp
+* signs_after_times_three: `10 * - - - 2`
+v1 a 0 1
+r1 a 0 '10 * - - - 2 + 100'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : 10 * - - - 2 + 100
+  **error** (deck.sp:3) Illegal character in statement in column   10 : 10 * - - - 2 + 100
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_call
+--- deck.sp
+* signs_call: `abs(- -2) + 10`
+v1 a 0 1
+r1 a 0 'abs(- -2) + 10'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    7 : abs(- -2) + 10
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_choice
+--- deck.sp
+* signs_choice: `1 ? - -2 : 3`
+v1 a 0 1
+r1 a 0 '10 + (1 ? - -2 : 3)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column   13 : 10 + (1 ? - -2 : 3)
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_first_three
+--- deck.sp
+* signs_first_three: `- - - 2` at the start
+v1 a 0 1
+r1 a 0 '- - - 2 + 10'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    3 : - - - 2 + 10
+  **error** (deck.sp:3) Illegal character in statement in column    5 : - - - 2 + 10
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_first_two
+--- deck.sp
+* signs_first_two: `- - 2` at the start
+v1 a 0 1
+r1 a 0 '- - 2 + 10'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    3 : - - 2 + 10
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_group
+--- deck.sp
+* signs_group: `10 - (- - 2)`
+v1 a 0 1
+r1 a 0 '10 - (- - 2)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    9 : 10 - (- - 2)
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_minus_not
+--- deck.sp
+* signs_minus_not: `10 + -!0`
+v1 a 0 1
+r1 a 0 '10 + -!0'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "!0" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_minus_plus
+--- deck.sp
+* signs_minus_plus: `10 - +2`
+v1 a 0 1
+r1 a 0 '10 - +2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000m
+ **** resistors
+ element  0:r1
+  r value    8.0000
+  v drop     1.0000
+  current  125.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_mixed
+--- deck.sp
+* signs_mixed: `10 - + - 2`
+v1 a 0 1
+r1 a 0 '10 - + - 2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : 10 - + - 2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_no_space
+--- deck.sp
+* signs_no_space: `--2 + 10` at the start
+v1 a 0 1
+r1 a 0 '--2 + 10'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    2 : --2 + 10
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_no_space_times
+--- deck.sp
+* signs_no_space_times: `10*--2`
+v1 a 0 1
+r1 a 0 '10*--2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    5 : 10*--2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_no_space_two
+--- deck.sp
+* signs_no_space_two: `10--2`
+v1 a 0 1
+r1 a 0 '10--2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -83.3333m
+ **** resistors
+ element  0:r1
+  r value   12.0000
+  v drop     1.0000
+  current   83.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_not
+--- deck.sp
+* signs_not: `10 + !0`
+v1 a 0 1
+r1 a 0 '10 + !0'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -90.9091m
+ **** resistors
+ element  0:r1
+  r value   11.0000
+  v drop     1.0000
+  current   90.9091m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_not_minus
+--- deck.sp
+* signs_not_minus: `10 + !-1`
+v1 a 0 1
+r1 a 0 '10 + !-1'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    7 : 10 + !-1
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_not_not
+--- deck.sp
+* signs_not_not: `10 + !!1`
+v1 a 0 1
+r1 a 0 '10 + !!1'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "!1" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_one_two
+--- deck.sp
+* signs_one_two: `10 - --2`
+v1 a 0 1
+r1 a 0 '10 - --2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    7 : 10 - --2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_plus
+--- deck.sp
+* signs_plus: `10 + + + 2`
+v1 a 0 1
+r1 a 0 '10 + + + 2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : 10 + + + 2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_plus_minus
+--- deck.sp
+* signs_plus_minus: `10 + -2`
+v1 a 0 1
+r1 a 0 '10 + -2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000m
+ **** resistors
+ element  0:r1
+  r value    8.0000
+  v drop     1.0000
+  current  125.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_power_two
+--- deck.sp
+* signs_power_two: `2**- -3 + 10`
+v1 a 0 1
+r1 a 0 '2**- -3 + 10'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    6 : 2**- -3 + 10
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_two_one
+--- deck.sp
+* signs_two_one: `10 -- - 2`
+v1 a 0 1
+r1 a 0 '10 -- - 2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    7 : 10 -- - 2
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== signs_two_spaces
+--- deck.sp
+* signs_two_spaces: `10 - - 2`
+v1 a 0 1
+r1 a 0 '10 - - 2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -83.3333m
+ **** resistors
+ element  0:r1
+  r value   12.0000
+  v drop     1.0000
+  current   83.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== units
+--- deck.sp
+* units: HSPICE number scale factors (tiny values are scaled up through a .param)
+v1 1 0 1
+r_m 1 0 1m
+r_mu 1 0 1M
+r_meg 1 0 1meg
+r_megu 1 0 1MEG
+r_x 1 0 1x
+r_mil 1 0 1mil
+r_k 1 0 2.5k
+r_v 1 0 1V
+r_t 1 0 1t
+r_g 1 0 1g
+r_ek 1 0 1e-3k
+r_me 1 0 1me
+r_mi 1 0 1mi
+.param p_pf=10pF p_a=1a p_u=1u p_n=1n p_p=1p p_f=1f p_mu=1M
+r_pf 1 0 'p_pf*1e12'
+r_a 1 0 'p_a*1e18'
+r_u 1 0 'p_u*1e6'
+r_n 1 0 'p_n*1e9'
+r_p 1 0 'p_p*1e12'
+r_f 1 0 'p_f*1e15'
+r_pm 1 0 'p_mu*1000'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:13) nonstandard number 1e-3k is interpreted as 0.001
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -81.7473k
+ **** resistors
+ element  0:r_m      0:r_mu     0:r_meg    0:r_megu   0:r_x      0:r_mil
+  r value    1.0000m    1.0000m    1.0000x    1.0000x    1.0000x   25.4000u
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000k    1.0000k    1.0000u    1.0000u    1.0000u   39.3701k
+ element  0:r_k      0:r_v      0:r_t      0:r_g      0:r_ek     0:r_me
+  r value    2.5000k    1.0000   1.000e+12    1.0000g    1.0000m    1.0000x
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  400.0000u    1.0000     1.0000p    1.0000n    1.0000k    1.0000u
+ element  0:r_mi     0:r_pf     0:r_a      0:r_u      0:r_n      0:r_p
+  r value   25.4000u   10.0000     1.0000     1.0000     1.0000     1.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   39.3701k  100.0000m    1.0000     1.0000     1.0000     1.0000
+ element  0:r_f      0:r_pm
+  r value    1.0000     1.0000
+  v drop     1.0000     1.0000
+  current    1.0000     1.0000
+  # nodes = 2 # elements = 21 # resistors = 20 # volt_srcs = 1
+
+=== units2
+--- deck.sp
+* units2: more number suffixes (time units, db, z, letters after m)
+v1 1 0 1
+r_min 1 0 1min
+r_hr 1 0 1hr
+r_day 1 0 1day
+r_yr 1 0 1yr
+r_db 1 0 20db
+r_db6 1 0 6db
+r_meter 1 0 1meter
+r_ms 1 0 1ms
+r_mv 1 0 1mv
+r_mohm 1 0 1mohm
+* 1z directly (1e-21 ohm) would be dropped from the .op listing
+* ("Recovered resistors ... to avoid V loop"), so it goes through a .param.
+.param p_z=1z
+r_z 1 0 'p_z*1e21'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -3.0016k
+ **** resistors
+ element  0:r_min    0:r_hr     0:r_day    0:r_yr     0:r_db     0:r_db6
+  r value   60.0000     3.6000k   86.4000k   31.5360x   10.0000     1.9953
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   16.6667m  277.7778u   11.5741u   31.7098n  100.0000m  501.1872m
+ element  0:r_meter  0:r_ms     0:r_mv     0:r_mohm   0:r_z
+  r value    1.0000x    1.0000m    1.0000m    1.0000m    1.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000u    1.0000k    1.0000k    1.0000k    1.0000
+  # nodes = 2 # elements = 12 # resistors = 11 # volt_srcs = 1
+
+=== unquoted_expr
+--- deck.sp
+* unquoted_expr: expressions without quotes and without spaces
+.param a=2k
+.param b=a*2
+.param c=a+1k
+.param d=-a
+.param e=2*a+1k
+.param g=max(a,3k)
+.param h=a/2
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+rd 1 0 '-d'
+re 1 0 e
+rg 1 0 g
+rh 1 0 h
+.subckt cell n1 n2 w=1k l=w*3
+rl n1 n2 l
+rw n1 n2 w
+.ends
+x1 1 0 cell w=a*2
+x2 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -4.2833m
+ **** resistors
+ element  0:rb       0:rc       0:rd       0:re       0:rg       0:rh
+  r value    4.0000k    3.0000k    2.0000k    5.0000k    3.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  250.0000u  333.3333u  500.0000u  200.0000u  333.3333u    1.0000m
+ subckt   x1         x1         x2         x2
+ element  1:rl       1:rw       2:rl       2:rw
+  r value   12.0000k    4.0000k    3.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current   83.3333u  250.0000u  333.3333u    1.0000m
+  # nodes = 2 # elements = 11 # resistors = 10 # volt_srcs = 1
+
+=== unquoted_space
+--- deck.sp
+* unquoted_space: an unquoted .param expression with spaces
+.param a=2k
+.param b = a * 2
+.param b2=a * 2 c2=5k
+.param c=1k
+v1 1 0 1
+rb 1 0 b
+rb2 1 0 b2
+rc 1 0 c
+rc2 1 0 c2
+.op
+.end
+--- hspice
+  **error** (deck.sp:10) Undefined parameter or function definition "c2" for rc2. Please enter a defined name.
+          ***** job aborted
+  # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== unquoted_space_val
+--- deck.sp
+* unquoted_space_val: an unquoted .param expression with spaces (no use of c2)
+.param a=2k
+.param b = a * 2
+.param b2=a * 2 c2=5k
+.param c=1k
+v1 1 0 1
+rb 1 0 b
+rb2 1 0 b2
+rc 1 0 c
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:rb       0:rb2      0:rc
+  r value    2.0000k    2.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    1.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== ut2_eq_nospace
+--- deck.sp
+* ut2_eq_nospace: == with no space after the = of key=value
+.param a=1 b=1
+.param x=a==b?1k:2k
+v1 1 0 1
+rx 1 0 x
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:rx
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut2_ge_space
+--- deck.sp
+* ut2_ge_space: z = c >= d with spaces and no ?: is it c, the comparison, or an error?
+.param c=3 d=1
+.param z = c >= d
+v1 1 0 1
+rz 1 0 'z*1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ">" "=" "'d'"
+               ***** job aborted
+
+=== ut2_logic_nospace
+--- deck.sp
+* ut2_logic_nospace: the lines of ut_logic_ops that have no space, alone
+.param a=1 b=2 z0=0
+.param an=a<b&&b>a?1k:2k
+.param o=a>b||b>a?3k:4k
+.param n=!z0?5k:6k
+v1 1 0 1
+ran 1 0 an
+ro 1 0 o
+rn 1 0 n
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5333m
+ **** resistors
+ element  0:ran      0:ro       0:rn
+  r value    1.0000k    3.0000k    5.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m  333.3333u  200.0000u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== ut2_m_names_paren
+--- deck.sp
+* ut2_m_names_paren: a conditional of names on an M line, in parentheses
+.model n nmos level=54
+.param k=2u j=3u
+M1 d g 0 0 n l=1u w=(k>j)?j:k
+Vd d 0 1
+Vg g 0 1
+.option list nomod post=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "k>j" for m1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== ut2_nested_else
+--- deck.sp
+* ut2_nested_else: a conditional nested in the : part, with no space
+.param a=1 b=2 c=3 d=4
+.param x=a>b?1k:c<d?2k:3k
+v1 1 0 1
+rx 1 0 x
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:rx
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut2_nested_nospace
+--- deck.sp
+* ut2_nested_nospace: the lines of ut_nested that have no space, alone
+.param a=1 b=2 c=3 d=4
+.param x=a>b?1k:c<d?2k:3k
+.param y=a<b?c>d?4k:5k:6k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "a<b" for y. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ut2_nested_then_paren
+--- deck.sp
+* ut2_nested_then_paren: a conditional nested in the ? part, in parentheses, with no space
+.param a=1 b=2 c=3 d=4
+.param y=a<b?(c>d?4k:5k):6k
+v1 1 0 1
+ry 1 0 y
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:ry
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut2_paren_nospace
+--- deck.sp
+* ut2_paren_nospace: the lines of ut_paren_cond that have no space, alone
+.param a=1 b=2
+.param x=(a>b)?1k:2k
+.param z=a<b?max(5k,1k):6k
+v1 1 0 1
+rx 1 0 x
+rz 1 0 z
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -700.0000u
+ **** resistors
+ element  0:rx       0:rz
+  r value    2.0000k    5.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  200.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ut2_r_key
+--- deck.sp
+* ut2_r_key: a conditional with names as the r= of an R line
+.param a=1 b=2
+v1 1 0 1
+rx 1 0 r=a<b?1k:2k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "a<b?1k:2k" for rx. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut2_space_around_eq
+--- deck.sp
+* ut2_space_around_eq: spaces around the = of key=value only
+.param a=1 b=2
+.param x = a<b?1k:2k
+v1 1 0 1
+rx 1 0 x
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:rx
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut2_subckt_nospace
+--- deck.sp
+* ut2_subckt_nospace: a .subckt default and an X-line value with no space
+.param a=1 b=2
+.subckt cell n1 n2 k=a>b?1k:2k
+rc n1 n2 k
+.ends
+v1 1 0 1
+x1 1 0 cell
+x2 1 0 cell k=a<b?5k:6k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -700.0000u
+ **** resistors
+ subckt   x1         x2
+ element  1:rc       2:rc
+  r value    2.0000k    5.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  200.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ut2_then_key_nospace
+--- deck.sp
+* ut2_then_key_nospace: a key=value after a conditional with no space
+.param a=1 b=2
+.param x=a<b?1k:2k y=3k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.3333m
+ **** resistors
+ element  0:rx       0:ry
+  r value    1.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ut3_and_space
+--- deck.sp
+* ut3_and_space: z = c && d with spaces and no ?: is it c, the operation, or an error?
+.param c=3 d=1
+.param z = c && d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "&&" "d"
+               ***** job aborted
+
+=== ut3_colon_space
+--- deck.sp
+* ut3_colon_space: z = c : d with spaces and no ?: is it c, or an error?
+.param c=3 d=1
+.param z = c : d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ":" "d"
+               ***** job aborted
+
+=== ut3_le_space
+--- deck.sp
+* ut3_le_space: z = c <= d with spaces and no ?: is it c, the comparison, or an error?
+.param c=3 d=1
+.param z = c <= d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "<" "=" "'d'"
+               ***** job aborted
+
+=== ut3_ne_space
+--- deck.sp
+* ut3_ne_space: z = c != d with spaces and no ?: is it c, the comparison, or an error?
+.param c=3 d=1
+.param z = c != d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:rz
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut3_not_space
+--- deck.sp
+* ut3_not_space: z = c ! d with spaces: is it c, or an error?
+.param c=3 d=1
+.param z = c ! d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "!" "d"
+               ***** job aborted
+
+=== ut3_or_space
+--- deck.sp
+* ut3_or_space: z = c || d with spaces and no ?: is it c, the operation, or an error?
+.param c=3 d=1
+.param z = c || d
+v1 1 0 1
+rz 1 0 'z*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "||" "d"
+               ***** job aborted
+
+=== ut3_r_number
+--- deck.sp
+* ut3_r_number: a conditional of numbers as the r= of an R line
+v1 1 0 1
+rx 1 0 r=2k<3k?4k:5k
+ry 1 0 r=6k>1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -666.6667u
+ **** resistors
+ element  0:rx       0:ry
+  r value    2.0000k    6.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  166.6667u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ut3_then_compare
+--- deck.sp
+* ut3_then_compare: a comparison with no ? in the ? part, with no space
+.param a=1 b=2 c=4 d=3
+.param y=a<b?c>d:6
+v1 1 0 1
+ry 1 0 'y*1k+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "a<b" for y. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut3_then_nested_q
+--- deck.sp
+* ut3_then_nested_q: a conditional with no comparison nested in the ? part, with no space
+.param a=1 b=2 c=1
+.param y=a<b?c?4k:5k:6k
+v1 1 0 1
+ry 1 0 y
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:ry
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ut3_x_space
+--- deck.sp
+* ut3_x_space: an X-line value with spaces around the operators
+.param a=1 b=2
+.subckt cell n1 n2 k=1k
+rc n1 n2 k
+.ends
+v1 1 0 1
+x3 1 0 cell k = a > b ? 7k : 8k
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before ">" "b" "?" "7k" ":" "8k"
+               ***** job aborted
+
+=== ut_arith_space
+--- deck.sp
+* ut_arith_space: arithmetic with spaces inside a part
+.param a=1 b=2 c=3k d=4k
+.param x = a < b ? c * 2 : d
+.param y = a > b ? c : d * 2
+.param z = a < b ? (c * 3) : d
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "<" "b" "?" "c"
+               ***** job aborted
+
+=== ut_compare_ops
+--- deck.sp
+* ut_compare_ops: each comparison operator, unquoted, with no spaces
+.param a=1 b=2
+.param lt=a<b?1k:2k
+.param gt=a>b?1k:2k
+.param le=a<=b?3k:4k
+.param ge=a>=b?3k:4k
+.param eq=a==b?5k:6k
+.param ne=a!=b?5k:6k
+v1 1 0 1
+rlt 1 0 lt
+rgt 1 0 gt
+rle 1 0 le
+rge 1 0 ge
+req 1 0 eq
+rne 1 0 ne
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.4500m
+ **** resistors
+ element  0:rlt      0:rgt      0:rle      0:rge      0:req      0:rne
+  r value    1.0000k    2.0000k    3.0000k    4.0000k    6.0000k    5.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000m  500.0000u  333.3333u  250.0000u  166.6667u  200.0000u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ut_eq_sep
+--- deck.sp
+* ut_eq_sep: == and >= against the = of key=value
+.param a=1 b=1 c=3 d=1
+.param x=a==b?1k:2k
+.param y = a == b ? 3k : 4k
+.param z = c >= d
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 'z*1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "=" "=" "'b'" "?" "3k" ":" "4k"
+               ***** job aborted
+
+=== ut_logic_ops
+--- deck.sp
+* ut_logic_ops: && || and ! in unquoted conditionals
+.param a=1 b=2 z0=0
+.param an=a<b&&b>a?1k:2k
+.param o=a>b||b>a?3k:4k
+.param n=!z0?5k:6k
+.param ns = a < b && ! z0 ? 7k : 8k
+v1 1 0 1
+ran 1 0 an
+ro 1 0 o
+rn 1 0 n
+rns 1 0 ns
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "<" "b" "&&" "!" "z0" "?" "7k" ":" "8k"
+               ***** job aborted
+
+=== ut_nested
+--- deck.sp
+* ut_nested: nested unquoted conditionals
+.param a=1 b=2 c=3 d=4
+.param x=a>b?1k:c<d?2k:3k
+.param y=a<b?c>d?4k:5k:6k
+.param z = a > b ? 1k : c > d ? 2k : 7k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) syntax error at or before ">" "b" "?" "1k" ":" "c" ">" "d" "?" "2k" ":" "7k"
+               ***** job aborted
+
+=== ut_nospace
+--- deck.sp
+* ut_nospace: unquoted conditionals with no spaces
+.param a=1 b=2
+.param x=a>b?1k:2k
+.param y=a<b?3k:4k
+.param q='a>b?5k:6k'
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rq 1 0 q
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:rx       0:ry       0:rq
+  r value    2.0000k    3.0000k    6.0000k
+  v drop     1.0000     1.0000     1.0000
+  current  500.0000u  333.3333u  166.6667u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== ut_paren_cond
+--- deck.sp
+* ut_paren_cond: a condition in parentheses, and a call in a part
+.param a=1 b=2
+.param x=(a>b)?1k:2k
+.param y = (a < b) ? 3k : 4k
+.param z=a<b?max(5k,1k):6k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "?" "3k" ":" "4k"
+               ***** job aborted
+
+=== ut_plus_line
+--- deck.sp
+* ut_plus_line: an unquoted conditional that goes on on a + line
+.param a=1 b=2
+.param x = a < b ?
++ 1k : 2k
+.param y=a<b?3k
++ :4k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "<" "b" "?"
+               ***** job aborted
+
+=== ut_space_all
+--- deck.sp
+* ut_space_all: spaces around the comparison too
+.param a=1 b=2
+.param x = a > b ? 1k : 2k
+.param y=a < b?3k:4k
+.param z = a<b ? 5k : 6k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ">" "b" "?" "1k" ":" "2k"
+               ***** job aborted
+
+=== ut_space_qc
+--- deck.sp
+* ut_space_qc: spaces around ? and : only
+.param a=1 b=2
+.param x=a>b ? 1k : 2k
+.param y=a<b? 3k :4k
+.param z=a<b ?5k: 6k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "?" "1k" ":" "2k"
+               ***** job aborted
+
+=== ut_subckt_x
+--- deck.sp
+* ut_subckt_x: unquoted conditionals in a .subckt default and on X lines
+.param a=1 b=2
+.subckt cell n1 n2 k=a>b?1k:2k
+rc n1 n2 k
+.ends
+.subckt cell2 n1 n2 k = a < b ? 3k : 4k
+rc n1 n2 k
+.ends
+v1 1 0 1
+x1 1 0 cell
+x2 1 0 cell k=a<b?5k:6k
+x3 1 0 cell k = a > b ? 7k : 8k
+x4 1 0 cell2
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "<" "b" "?" "3k" ":" "4k"
+               ***** job aborted
+
+=== ut_then_key
+--- deck.sp
+* ut_then_key: a key=value after an unquoted conditional on the same line
+.param a=1 b=2
+.param x=a<b?1k:2k y=3k
+.param z = a < b ? 4k : 5k w=6k
+v1 1 0 1
+rx 1 0 x
+ry 1 0 y
+rz 1 0 z
+rw 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "<" "b" "?" "4k" ":" "5k" "w" "=" "6k"
+               ***** job aborted

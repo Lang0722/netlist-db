@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Looks for decks that break the tools, among many small random decks.
 
-  mutations  lines of the decks of the repository and of the texts of
-             tests/snippets.json, put together at random, with words and
-             characters dropped, doubled, swapped or replaced:
-             `spice_dump` must end, with no crash and in time
+  mutations  lines of the decks of the repository, put together at random,
+             with words and characters dropped, doubled, swapped or
+             replaced: `spice_dump` must end, with no crash and in time
   cells      small subckts under each other whose instances differ in
              little, with lines of every kind, or with binned models and
              `.if` blocks under a deep hierarchy: the circuit of
@@ -18,7 +17,6 @@ A deck that fails is kept in the folder given by --keep (default
 `fuzz_failures`).
 """
 import argparse
-import json
 import multiprocessing
 import os
 import random
@@ -26,20 +24,17 @@ import re
 import subprocess
 import tempfile
 
-from repo import ROOT, default_decks, run_stage, tool
+from hspice import all_decks
+from repo import ROOT, default_decks, run, tool
 
 
 def corpus_lines():
     """The lines that the mutations are made of."""
-    with open(os.path.join(ROOT, "tests", "snippets.json"), encoding="ascii") as kept:
-        texts = json.load(kept)
+    texts = [files["deck.sp"] for files in all_decks().values()]
     for deck in default_decks():
         with open(os.path.join(ROOT, deck), encoding="utf-8", errors="replace") as source:
             texts.append(source.read())
-    lines = set()
-    for text in texts:
-        lines.update(text.split("\n"))
-    return sorted(line for line in lines if line.strip())
+    return sorted({line for text in texts for line in text.split("\n") if line.strip()})
 
 
 ODD = list("()'\"=,$*+{}<>?:!|&.\\/ \t") + ["\n", "\n+ ", " = ", "\r\n", "µ", "'", "("]
@@ -458,7 +453,7 @@ def cells_differ(path):
     """Whether the circuit of `path`, or its problems, are others with a cell for each instance."""
     outputs = []
     for options in (["--list"], ["--list", "--no-share"]):
-        lines = run_stage("spice_elab", options, path)
+        lines = run("spice_elab", options, path)
         if lines[-1] not in ("<exit code 0>", "<exit code 1>"):
             return lines[-1]  # a crash, or a timeout
         outputs.append(lines)

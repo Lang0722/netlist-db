@@ -1,0 +1,1940 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== case_mix
+--- deck.sp
+* case_mix: mixed-case keywords, names and parameters
+.OPTION PARHIER=GLOBAL
+.PARAM Pq=2
+.SUBCKT Foo A B Wv=1
+R1 A B 'WV*pQ'
+.Ends Foo
+.Subckt BAR a b
+Xf A b fOO wV=3
+.ENDS
+V1 1 0 1
+X1 1 0 FOO WV=5
+xB 1 0 bar
+Rtop 1 0 PQ
+.OP
+.END
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             foo                1.00
+        2 xb.                             bar                1.00
+        3 xb.xf.                          foo                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -766.6667m
+ **** resistors
+ subckt              x1         xb.xf
+ element  0:rtop     1:r1       3:r1
+  r value    2.0000    10.0000     6.0000
+  v drop     1.0000     1.0000     1.0000
+  current  500.0000m  100.0000m  166.6667m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== dup_c
+--- deck.sp
+* dup_c: two C lines with one name
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p
+c1 a 0 2p
+.op
+.end
+--- hspice
+ **error** attempts to redefine c1               at line        1 and line        2
+          ***** job aborted
+  # elements = 4 # resistors = 1 # capacitors = 2 # volt_srcs = 1
+
+=== dup_m
+--- deck.sp
+* dup_m: two `M` lines with one name
+.model nch nmos level=1
+v1 a 0 1
+m1 a a 0 0 nch l=1u w=1u
+m1 a a 0 0 nch l=1u w=2u
+.op
+.end
+--- hspice
+ **error** attempts to redefine m1               at line        1 and line        2
+          ***** job aborted
+  # elements = 3 # volt_srcs = 1 # mosfets = 2
+
+=== dup_param
+--- deck.sp
+* dup_param: the same .param name defined twice
+.param a=1
+.param a=2
+.param c=1 c=3
+.param d=8
+rd 1 0 d
+.subckt sd x y
+.param b=5
+.param b=6
+rb x y b
+.ends
+ra 1 0 a
+rc 1 0 c
+xd 1 0 sd
+v1 1 0 1
+.param d=7
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 xd.                             sd                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.1429
+ **** resistors
+ subckt                                    xd
+ element  0:rd       0:ra       0:rc       1:rb
+  r value    7.0000     2.0000     3.0000     6.0000
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  142.8571m  500.0000m  333.3333m  166.6667m
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== dup_subckt
+--- deck.sp
+* dup_subckt: two .subckt definitions with the same name
+.subckt inv a b
+r1 a b 1
+.ends
+.subckt inv a b
+r1 a b 2
+.ends
+x1 1 0 inv
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) duplicated subckt definition 'inv'
+               ***** job aborted
+
+=== dup_v
+--- deck.sp
+* dup_v: two V lines with one name
+v1 a 0 1
+r1 a 0 1k
+v2 b 0 1
+v2 c 0 1
+r2 b 0 1k
+r3 c 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) duplicate element v2 is defined in deck.sp:4
+               ***** job aborted
+
+=== elem_dotted_name_collision
+--- deck.sp
+* elem_dotted_name_collision: a device name with a dot gives the full name of a device in a top-level instance with a dot
+.subckt cell a b
+rb a b 2
+.ends
+.subckt wrap a b
+ra.rb a b 3
+.ends
+v1 1 0 1
+x0.ra 1 t1 cell
+rt1 t1 0 1
+x0 1 t2 wrap
+rt2 t2 0 1
+.op
+.dc v1 1 1 1
+.print dc i(x0.ra.rb) i(rt1) i(rt2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.ra.                          cell               1.00
+        2 x0.                             wrap               1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current    current    current
+             x0.ra.rb   rt1        rt2
+    1.00000   333.3333m  333.3333m  250.0000m
+y
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 333.3333m 0:t2      = 250.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -583.3333m
+ **** resistors
+ subckt                         x0.ra      x0
+ element  0:rt1      0:rt2      1:rb       2:ra.rb
+  r value    1.0000     1.0000     2.0000     3.0000
+  v drop   333.3333m  250.0000m  666.6667m  750.0000m
+  current  333.3333m  250.0000m  333.3333m  250.0000m
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== elem_dotted_name_collision_rev
+--- deck.sp
+* elem_dotted_name_collision_rev: as elem_dotted_name_collision, with the x0 line first
+.subckt cell a b
+rb a b 2
+.ends
+.subckt wrap a b
+ra.rb a b 3
+.ends
+v1 1 0 1
+x0 1 t2 wrap
+rt2 t2 0 1
+x0.ra 1 t1 cell
+rt1 t1 0 1
+.op
+.dc v1 1 1 1
+.print dc i(x0.ra.rb) i(rt1) i(rt2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.ra.                          cell               1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current    current    current
+             x0.ra.rb   rt1        rt2
+    1.00000   333.3333m  333.3333m  250.0000m
+y
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 333.3333m 0:t2      = 250.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -583.3333m
+ **** resistors
+ subckt                         x0         x0.ra
+ element  0:rt2      0:rt1      1:ra.rb    2:rb
+  r value    1.0000     1.0000     3.0000     2.0000
+  v drop   250.0000m  333.3333m  750.0000m  666.6667m
+  current  250.0000m  333.3333m  250.0000m  333.3333m
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== elem_dup_kw
+--- deck.sp
+* elem_dup_kw: a resistor value given twice (keyword twice; positional + keyword)
+v1 1 0 1
+v2 2 0 1
+R1 1 0 r=1k r=2k
+R2 2 0 1k r=3k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u -333.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== elem_dup_kw_order
+--- deck.sp
+* elem_dup_kw_order: a positional resistor value after the keyword value
+v3 3 0 1
+R3 3 0 r=3k 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "1k"
+               ***** job aborted
+
+=== elem_dup_name
+--- deck.sp
+* elem_dup_name: two resistor lines with one name at the top level
+v1 1 0 1
+r1 1 0 1k
+r1 1 0 2k
+.op
+.end
+--- hspice
+ **error** attempts to redefine r1               at line        0 and line        1
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== elem_dup_name_sub
+--- deck.sp
+* elem_dup_name_sub: two resistor lines with one name inside a used subckt
+.subckt cell a b
+rc a b 2
+rc a b 3
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+ **error**  above line attempts to redefine rc
+  **error** (deck.sp:4) difficulty in reading input
+          ***** job aborted
+
+=== elem_dup_name_unused
+--- deck.sp
+* elem_dup_name_unused: two resistor lines with one name inside a subckt that no instance path reaches
+.subckt cell a b
+rc a b 2
+.ends
+.subckt spare a b
+rs a b 2
+rs a b 3
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ subckt   x1
+ element  1:rc
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== global_from_outside
+--- deck.sp
+* global_from_outside: is `x1.vdd` the global node `vdd`
+.global vdd
+.subckt s p
+r1 p vdd 1k
+.ends
+v1 vdd 0 1
+x1 0 s
+r2 x1.vdd 0 1k
+r3 x1.vdd 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:vdd     =   1.0000  1:vdd     =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt                         x1
+ element  0:r2       0:r3       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.        -1.0000
+  current    0.         0.        -1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== hier_dotted_collision
+--- deck.sp
+* hier_dotted_collision: a top-level instance name with a dot equals the path of an instance one level down
+.subckt cell a b
+rc a b 2
+.ends
+.subckt cell3 a b
+rc a b 3
+.ends
+.subckt wrap a b
+rw a b 4
+xq a n1 cell
+rq n1 b 1
+.ends
+v1 1 0 1
+x0 1 t2 wrap
+rt2 t2 0 1
+x0.xq 1 t1 cell3
+rt1 t1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xq.                          cell3              1.00
+        3 .                               cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 250.0000m 0:t2      = 368.4211m
+ +1:n1      = 578.9474m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -618.4211m
+ **** resistors
+ subckt                         x0         x0         x0.xq
+ element  0:rt2      0:rt1      1:rw       1:rq       2:rc       3:rc
+  r value    1.0000     1.0000     4.0000     1.0000     3.0000     2.0000
+  v drop   368.4211m  250.0000m  631.5789m  210.5263m  750.0000m  421.0526m
+  current  368.4211m  250.0000m  157.8947m  210.5263m  250.0000m  210.5263m
+  # nodes = 5 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== hier_dotted_collision_below
+--- deck.sp
+* hier_dotted_collision_below: the later of two instances with one path has an instance below it; .print by path, no .op listing
+.subckt leafk a b
+rk a b 5
+.ends
+.subckt cella a b
+rc a b 2
+xk a b leafk
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xa.xb a b cellb
+.ends
+v1 1 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+.dc v1 1 1 1
+.print dc i(x0.xa.xb.xk.rk) i(x0.xa.xb.xk.rc) i(x0.xa.xb.rc) i(rt2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x0.xa.xb.                       cellb              1.00
+        4 x0.xa.xb.xk.                    cella              1.00
+        5 .                               leafk              1.00
+  **warning** (deck.sp:24) Could not find branch element .rc ;branch output ignored
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current    current     current
+             .rk        x0.xa.xb.rc rt2
+    1.00000   117.6471m  250.0000m   411.7647m
+y
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== hier_dotted_collision_deep
+--- deck.sp
+* hier_dotted_collision_deep: the longer first name leads to a deeper instance than the shorter one
+.subckt leafa a b
+rl a b 2
+.ends
+.subckt leafb a b
+rl a b 3
+.ends
+.subckt mid2 a b
+xc a b leafa
+.ends
+.subckt mid a b
+xb a b mid2
+.ends
+.subckt wrap a b
+xa.xb.xc a b leafb
+.ends
+v1 1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.xa.                          mid                1.00
+        2 x0.                             wrap               1.00
+        3 x0.xa.xb.                       mid2               1.00
+        4 x0.xa.xb.xc.                    leafb              1.00
+        5 .                               leafa              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 250.0000m 0:t2      = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -583.3333m
+ **** resistors
+ subckt                         x0.xa.xb.x
+ element  0:rt2      0:rt1      4:rl       5:rl
+  r value    1.0000     1.0000     3.0000     2.0000
+  v drop   333.3333m  250.0000m  750.0000m  666.6667m
+  current  333.3333m  250.0000m  250.0000m  333.3333m
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== hier_dotted_collision_hidden
+--- deck.sp
+* hier_dotted_collision_hidden: a device that only the later of two instances with one full name holds
+.subckt cella a b
+rc a b 2
+rz a b 5
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xa.xb a b cellb
+.ends
+v1 1 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+.dc v1 1 1 1
+.print dc i(x0.xa.xb.rz) i(x0.xa.xb.rc) i(x0.xa.xb.rq) i(rt2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x0.xa.xb.                       cellb              1.00
+        4 .                               cella              1.00
+  **warning** (deck.sp:21) Could not find branch element x0.xa.xb.rz ;branch output ignored
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current     current
+             x0.xa.xb.rc rt2
+    1.00000   250.0000m   411.7647m
+y
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== hier_dotted_collision_order
+--- deck.sp
+* hier_dotted_collision_order: two level-2 instances get one path; the parent with the shorter name comes first
+.subckt cella a b
+rc a b 2
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xa.xb a b cellb
+.ends
+v1 1 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x0.xa.xb.                       cellb              1.00
+        4 .                               cella              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 250.0000m 0:t2      = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -583.3333m
+ **** resistors
+ subckt                         x0.xa.xb
+ element  0:rt1      0:rt2      3:rc       4:rc
+  r value    1.0000     1.0000     3.0000     2.0000
+  v drop   250.0000m  333.3333m  750.0000m  666.6667m
+  current  250.0000m  333.3333m  250.0000m  333.3333m
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== hier_dotted_collision_order_rev
+--- deck.sp
+* hier_dotted_collision_order_rev: as hier_dotted_collision_order, but the parent with the longer name comes first
+.subckt cella a b
+rc a b 2
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xa.xb a b cellb
+.ends
+v1 1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.xa.                          mid                1.00
+        2 x0.                             wrap               1.00
+        3 x0.xa.xb.                       cella              1.00
+        4 .                               cellb              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 250.0000m 0:t2      = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -583.3333m
+ **** resistors
+ subckt                         x0.xa.xb
+ element  0:rt2      0:rt1      3:rc       4:rc
+  r value    1.0000     1.0000     2.0000     3.0000
+  v drop   333.3333m  250.0000m  666.6667m  750.0000m
+  current  333.3333m  250.0000m  333.3333m  250.0000m
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== hier_dotted_collision_shift
+--- deck.sp
+* hier_dotted_collision_shift: circuits created after the later of two instances with one full name
+.subckt leafk a b
+rk a b 5
+.ends
+.subckt leafp a b
+rp a b 7
+.ends
+.subckt cella a b
+rc a b 2
+xk a b leafk
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xa.xb a b cellb
+.ends
+.subckt other a b
+xp a b leafp
+ro a b 11
+.ends
+v1 1 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+x9 1 t3 other
+rt3 t3 0 1
+.op
+.dc v1 1 1 1
+.print dc i(x0.xa.xb.xk.rk) i(x0.xa.xb.rc) i(x9.xp.rp) i(x9.ro) i(rt3)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x9.                             other              1.00
+        4 x0.xa.xb.                       cellb              1.00
+        5 x9.xp.                          cella              1.00
+        6 x0.xa.xb.xk.                    leafp              1.00
+        7 .                               leafk              1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current    current     current        current
+             .rk        x0.xa.xb.rc x0.xa.xb.xk.rp x9.ro
+    1.00000   117.6471m  250.0000m   115.7895m       73.6842m
+y
+x
+ volt         current
+             rt3
+    1.00000   189.4737m
+y
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 250.0000m 0:t2      = 411.7647m
+ +0:t3      = 189.4737m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -851.2384m
+ **** resistors
+ subckt                                    x9         x0.xa.xb   x9.xp
+ element  0:rt1      0:rt2      0:rt3      3:ro       4:rc       5:rc
+  r value    1.0000     1.0000     1.0000    11.0000     3.0000     2.0000
+  v drop   250.0000m  411.7647m  189.4737m  810.5263m  750.0000m  588.2353m
+  current  250.0000m  411.7647m  189.4737m   73.6842m  250.0000m  294.1176m
+ subckt   x0.xa.xb.x
+ element  6:rp       7:rk
+  r value    7.0000     5.0000
+  v drop   810.5263m  588.2353m
+  current  115.7895m  117.6471m
+  # nodes = 5 # elements = 9 # resistors = 8 # volt_srcs = 1
+
+=== hier_dotted_collision_xline_order
+--- deck.sp
+* hier_dotted_collision_xline_order: two level-2 instances with one full name; in the first parent it is the second X line
+.subckt cella a b
+rc a b 2
+.ends
+.subckt cellb a b
+rc a b 3
+.ends
+.subckt filler a b
+rf a b 7
+.ends
+.subckt mid a b
+xb a b cella
+.ends
+.subckt wrap a b
+xp a b filler
+xa.xb a b cellb
+.ends
+v1 1 0 1
+x0 1 t1 wrap
+rt1 t1 0 1
+x0.xa 1 t2 mid
+rt2 t2 0 1
+.op
+.dc v1 1 1 1
+.print dc i(x0.xa.xb.rc) i(x0.xp.rf) i(rt1) i(rt2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x0.xp.                          filler             1.00
+        4 x0.xa.xb.                       cellb              1.00
+        5 .                               cella              1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current     current    current    current
+             x0.xa.xb.rc x0.xp.rf   rt1        rt2
+    1.00000   225.8065m    96.7742m  322.5806m  333.3333m
+y
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 322.5806m 0:t2      = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -655.9140m
+ **** resistors
+ subckt                         x0.xp      x0.xa.xb
+ element  0:rt1      0:rt2      3:rf       4:rc       5:rc
+  r value    1.0000     1.0000     7.0000     3.0000     2.0000
+  v drop   322.5806m  333.3333m  677.4194m  677.4194m  666.6667m
+  current  322.5806m  333.3333m   96.7742m  225.8065m  333.3333m
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== hier_dotted_names
+--- deck.sp
+* hier_dotted_names: instance names with dots; one starts with the name of another top-level instance
+.subckt cell a b
+rc a b 2
+.ends
+.subckt cell3 a b
+rc a b 3
+.ends
+.subckt wrap a b
+rw a b 4
+xq a n1 cell
+rq n1 b 1
+xm.n a n2 cell3
+rm n2 b 1
+.ends
+v1 1 0 1
+x0.aaa 1 t1 cell
+rt1 t1 0 1
+x0 1 t2 wrap
+rt2 t2 0 1
+x0.xm 1 t3 cell3
+rt3 t3 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.aaa.                         cell               1.00
+        2 x0.                             wrap               1.00
+        3 x0.xm.                          cell3              1.00
+        4 x0.xq.                          cell               1.00
+        5 x0.xm.n.                        cell3              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 333.3333m 0:t2      = 454.5455m
+ +0:t3      = 250.0000m 2:n1      = 636.3636m 2:n2      = 590.9091m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0379
+ **** resistors
+ subckt                                    x0.aaa     x0         x0
+ element  0:rt1      0:rt2      0:rt3      1:rc       2:rw       2:rq
+  r value    1.0000     1.0000     1.0000     2.0000     4.0000     1.0000
+  v drop   333.3333m  454.5455m  250.0000m  666.6667m  545.4545m  181.8182m
+  current  333.3333m  454.5455m  250.0000m  333.3333m  136.3636m  181.8182m
+ subckt   x0         x0.xm      x0.xq      x0.xm.n
+ element  2:rm       3:rc       4:rc       5:rc
+  r value    1.0000     3.0000     2.0000     3.0000
+  v drop   136.3636m  750.0000m  363.6364m  409.0909m
+  current  136.3636m  250.0000m  181.8182m  136.3636m
+  # nodes = 7 # elements = 11 # resistors = 10 # volt_srcs = 1
+
+=== hier_dup_instance
+--- deck.sp
+* hier_dup_instance: two X lines with one instance name, at the top level and inside a subckt
+.subckt cell a b
+rc a b 2
+.ends
+.subckt cell3 a b
+rc a b 3
+.ends
+.subckt wrap a b
+xq a n1 cell
+rq n1 b 1
+xq a n2 cell3
+rq2 n2 b 1
+.ends
+v1 1 0 1
+x1 1 t1 wrap
+rt1 t1 0 1
+x1 1 t2 cell3
+rt2 t2 0 1
+.op
+.end
+--- hspice
+ **error**  above line attempts to redefine x1
+  **error** (deck.sp:17) difficulty in reading input
+          ***** job aborted
+  # elements = 1 # resistors = 1
+
+=== hier_dup_instance_sub
+--- deck.sp
+* hier_dup_instance_sub: two X lines with one instance name inside a subckt
+.subckt cell a b
+rc a b 2
+.ends
+.subckt cell3 a b
+rc a b 3
+.ends
+.subckt wrap a b
+xq a n1 cell
+rq n1 b 1
+xq a n2 cell3
+rq2 n2 b 1
+.ends
+v1 1 0 1
+x1 1 t1 wrap
+rt1 t1 0 1
+.op
+.end
+--- hspice
+ **error**  above line attempts to redefine xq
+          ***** job aborted
+  # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== hier_dup_instance_unused
+--- deck.sp
+* hier_dup_instance_unused: two X lines with one name inside a subckt that no instance path reaches
+.subckt cell a b
+rc a b 2
+.ends
+.subckt spare a b
+xq a b cell
+xq a b cell
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ subckt   x1
+ element  1:rc
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_dup_nested
+--- deck.sp
+* hier_dup_nested: two nested definitions with one name in one parent
+.subckt outer a b
+.subckt cell a b
+rc a b 2
+.ends
+.subckt cell a b
+rc a b 3
+.ends
+xc a b cell
+.ends
+v1 1 0 1
+x1 1 0 outer
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) duplicated subckt definition 'cell'
+               ***** job aborted
+
+=== long_names
+--- deck.sp
+* long_names: HSPICE shortens element names and instance paths in the .op listing
+.subckt xlongcellname a b
+rverylongelementname_abc a b 7
+rshort a b 9
+.ends
+.subckt wrap a b
+xlonginstname_abcdef a b xlongcellname
+.ends
+.subckt c a b
+rlongname_cell a b 1
+.ends
+v1 1 0 1
+xtop_instance_name_very_long_123456789 1 0 wrap
+rverylongtoplevel 1 0 11
+v2 11 0 1
+x1 11 12 c
+x2 12 13 c
+x3 13 14 c
+x4 14 15 c
+x5 15 16 c
+x6 16 17 c
+x7 17 18 c
+x8 18 19 c
+x9 19 20 c
+x10 20 0 c
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 xtop_instance_name_very_long_123456789.
+                                            wrap               1.00
+        2 x1.                             c                  1.00
+        3 x2.                             c                  1.00
+        4 x3.                             c                  1.00
+        5 x4.                             c                  1.00
+        6 x5.                             c                  1.00
+        7 x6.                             c                  1.00
+        8 x7.                             c                  1.00
+        9 x8.                             c                  1.00
+       10 x9.                             c                  1.00
+       11 x10.                            c                  1.00
+       12 xtop_instance_name_very_long_123456789.xlonginstname_abcdef.
+                                            xlongcellname      1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:1       =   1.0000   0:11      =   1.0000   0:12      = 900.0000m
+ + 0:13      = 800.0000m  0:14      = 700.0000m  0:15      = 600.0000m
+ + 0:16      = 500.0000m  0:17      = 400.0000m  0:18      = 300.0000m
+ + 0:19      = 200.0000m  0:20      = 100.0000m
+ **** voltage sources
+ element   0:v1        0:v2
+  volts       1.0000      1.0000
+  current  -344.8773m  -100.0000m
+ **** resistors
+ subckt                x1          x2          x3          x4
+ element   0:rverylon  2:rlongnam  3:rlongnam  4:rlongnam  5:rlongnam
+  r value    11.0000      1.0000      1.0000      1.0000      1.0000
+  v drop      1.0000    100.0000m   100.0000m   100.0000m   100.0000m
+  current    90.9091m   100.0000m   100.0000m   100.0000m   100.0000m
+ subckt    x5          x6          x7          x8          x9
+ element   6:rlongnam  7:rlongnam  8:rlongnam  9:rlongnam 10:rlongnam
+  r value     1.0000      1.0000      1.0000      1.0000      1.0000
+  v drop    100.0000m   100.0000m   100.0000m   100.0000m   100.0000m
+  current   100.0000m   100.0000m   100.0000m   100.0000m   100.0000m
+ subckt    x10         xtop_insta  xtop_insta
+ element  11:rlongnam 12:rverylon 12:rshort
+  r value     1.0000      7.0000      9.0000
+  v drop    100.0000m     1.0000      1.0000
+  current   100.0000m   142.8571m   111.1111m
+  # nodes = 12 # elements = 15 # resistors = 13 # volt_srcs = 2
+
+=== name_backslash
+--- deck.sp
+* name_backslash: is `a\[1\]` the node `a[1]`
+v1 a\[1\] 0 1
+r1 a[1] 0 1k
+r2 a\[1\] 0 1k
+r3 a[1] 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a[1]    =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== name_backslash_element
+--- deck.sp
+* name_backslash_element: are `r\[2\]` and `r[2]` one name, so that the deck stops
+v1 a 0 1
+r\[2\] a 0 1k
+r[2] a 0 2k
+.op
+.end
+--- hspice
+ **error** attempts to redefine r[2]             at line        0 and line        1
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_backslash_end
+--- deck.sp
+* name_backslash_end: a `\` at the end of a name before a space, as in verilog names
+v1 a\ 0 1
+r1 a\ 0 1k
+.op
+.end
+--- hspice
+ **error** No connections on ground node.
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:2)v1                      0:a                defined in subckt 0                     0:dc               defined in subckt 0
+ Warning:'No DC path nodes' occurs 2 times
+ No DC path from the following nodes,connected with gdcpath:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |r         |0         |
+ -----------------------
+ Warning:'No Tran path ' occurs 2 times
+ Summary of No Tran path from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |r         |0         |
+ -----------------------
+          ***** job aborted
+  # nodes = 4 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_backslash_letter
+--- deck.sp
+* name_backslash_letter: is `n\b` the node `nb`
+v1 n\b 0 1
+r1 nb 0 1k
+r2 n\b 0 1k
+r3 nb 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n\b     =   1.0000  0:nb      =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         1.0000     0.
+  current    0.         1.0000m    0.
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== name_backslash_port
+--- deck.sp
+* name_backslash_port: a port `p\[0\]` that the body names `p[0]`
+.subckt s p\[0\] q
+r1 p[0] q 1k
+r2 p[0] q 1k
+.ends
+v1 a 0 1
+x1 a 0 s
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_backslash_subckt
+--- deck.sp
+* name_backslash_subckt: does `s[1]` find `.subckt s\[1\]`
+.subckt s\[1\] p q
+r1 p q 1k
+.ends
+v1 a 0 1
+x1 a 0 s[1]
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Definition of model/subckt "s[1]" is not found for the element "x1". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 1 # volt_srcs = 1
+
+=== name_backslash_two
+--- deck.sp
+* name_backslash_two: is `n\\b` the node `n\b`
+v1 n\\b 0 1
+r1 n\b 0 1k
+r2 n\\b 0 1k
+r3 n\b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n\b     =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== name_escape_brace
+--- deck.sp
+* name_escape_brace: a `\{` in the name of a node
+v1 k 0 1
+ra k n\{b 1k
+rb n\{b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n{b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_call
+--- deck.sp
+* name_escape_call: `.subckt s\[1\]` and the call `s\[1\]`
+.subckt s\[1\] p q
+r1 p q 1k
+.ends
+v1 a 0 1
+x1 a 0 s\[1\]
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s[1]               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== name_escape_call_back
+--- deck.sp
+* name_escape_call_back: `.subckt s[1]` and the call `s\[1\]`
+.subckt s[1] p q
+r1 p q 1k
+.ends
+v1 a 0 1
+x1 a 0 s\[1\]
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Definition of model/subckt "s[1]" is not found for the element "x1". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 1 # volt_srcs = 1
+
+=== name_escape_comma
+--- deck.sp
+* name_escape_comma: a `\,` in the name of a node
+v1 k 0 1
+ra k n\,b 1k
+rb n\,b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n,b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_digit
+--- deck.sp
+* name_escape_digit: a digit after a `\` in the name of a node: `n\1b` and `n1b`
+v1 k 0 1
+ra k n\1b 1k
+rb n1b 0 1k
+rc n\1b 0 1k
+rd n1b k 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n1b     = 500.0000m 0:n\1b    = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:ra       0:rb       0:rc       0:rd
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m -500.0000m
+  current  500.0000u  500.0000u  500.0000u -500.0000u
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== name_escape_equals
+--- deck.sp
+* name_escape_equals: a `\=` in the name of a node
+v1 k 0 1
+ra k n\=b 1k
+rb n\=b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n=b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_global
+--- deck.sp
+* name_escape_global: `.global g\[1\]` and the node `g[1]` in a body
+.global g\[1\]
+.subckt s p
+r1 p g[1] 1k
+.ends
+v1 g[1] 0 1
+x1 0 s
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:g[1]    =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop    -1.0000
+  current   -1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== name_escape_instance
+--- deck.sp
+* name_escape_instance: the node `x\[1\].n` of the instance `x[1]`
+.subckt s p q
+r1 p n 1k
+r2 n q 1k
+.ends
+v1 a 0 1
+x[1] a 0 s
+r9 x\[1\].n 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x[1].                           s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  1:n       = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -666.6667u
+ **** resistors
+ subckt              x[1]       x[1]
+ element  0:r9       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   333.3333m  666.6667m  333.3333m
+  current  333.3333u  666.6667u  333.3333u
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== name_escape_model
+--- deck.sp
+* name_escape_model: `.model d\[1\]` and the word `d[1]` on a D line
+.model d\[1\] d is=1e-14
+v1 a 0 1
+r1 a k 1k
+d1 k 0 d[1]
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) definition of model d[1] not found. Please specify a defined model name.
+               ***** job aborted
+
+=== name_escape_model_same
+--- deck.sp
+* name_escape_model_same: `.model d\[1\]` and the word `d\[1\]` on a D line
+.model d\[1\] d is=1e-14
+v1 a 0 1
+r1 a k 1k
+d1 k 0 d\[1\]
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:k       = 625.5006m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -374.4994u
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop   374.4994m
+  current  374.4994u
+ **** diodes
+ element  0:d1
+ model    0:d[1]
+  id       374.4994u
+  vd       625.5006m
+  req       68.6032
+  cap        0.
+  # nodes = 3 # elements = 3 # resistors = 1 # volt_srcs = 1 # diodes = 1
+
+=== name_escape_output
+--- deck.sp
+* name_escape_output: `.ic` and `.print` with `v(a\[1\])`
+v1 k 0 1
+r1 k a[1] 1k
+r2 a[1] 0 1k
+c1 a[1] 0 1n
+.ic v(a\[1\])=0.1
+.tran 1n 2n
+.print tran v(a\[1\])
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a[1]    = 100.0080m 0:k       =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a[1]
+    0.        100.0080m
+    1.00000n  100.8070m
+    2.00000n  101.6047m
+y
+  # nodes = 3 # elements = 4 # resistors = 2 # capacitors = 1 # volt_srcs = 1
+
+=== name_escape_paren
+--- deck.sp
+* name_escape_paren: a `\(` in the name of a node
+v1 k 0 1
+ra k n\(b 1k
+rb n\(b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n(b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_quote
+--- deck.sp
+* name_escape_quote: a `\'` in the name of a node
+v1 k 0 1
+ra k n\'b 1k
+rb n\'b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n'b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_semicolon
+--- deck.sp
+* name_escape_semicolon: a `\;` in the name of a node
+v1 k 0 1
+ra k n\;b 1k
+rb n\;b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n;b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escape_star
+--- deck.sp
+* name_escape_star: a `\*` in the name of a node
+v1 k 0 1
+ra k n\*b 1k
+rb n\*b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n*b     = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:ra       0:rb
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== name_escapes
+--- deck.sp
+* name_escapes: the characters `[]$<>/.:#-+!|@%^&~?_` after a `\` in the names of nodes: with it and without it
+v1 k 0 1
+ra0 k n0\[b 1k
+rb0 n0[b 0 1k
+ra1 k n1\]b 1k
+rb1 n1]b 0 1k
+ra2 k n2\$b 1k
+rb2 n2$b 0 1k
+ra3 k n3\<b 1k
+rb3 n3<b 0 1k
+ra4 k n4\>b 1k
+rb4 n4>b 0 1k
+ra5 k n5\/b 1k
+rb5 n5/b 0 1k
+ra6 k n6\.b 1k
+rb6 n6.b 0 1k
+ra7 k n7\:b 1k
+rb7 n7:b 0 1k
+ra8 k n8\#b 1k
+rb8 n8#b 0 1k
+ra9 k n9\-b 1k
+rb9 n9-b 0 1k
+ra10 k n10\+b 1k
+rb10 n10+b 0 1k
+ra11 k n11\!b 1k
+rb11 n11!b 0 1k
+ra12 k n12\|b 1k
+rb12 n12|b 0 1k
+ra13 k n13\@b 1k
+rb13 n13@b 0 1k
+ra14 k n14\%b 1k
+rb14 n14%b 0 1k
+ra15 k n15\^b 1k
+rb15 n15^b 0 1k
+ra16 k n16\&b 1k
+rb16 n16&b 0 1k
+ra17 k n17\~b 1k
+rb17 n17~b 0 1k
+ra18 k n18\?b 1k
+rb18 n18?b 0 1k
+ra19 k n19\_b 1k
+rb19 n19_b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:k       =   1.0000  0:n0[b    = 500.0000m 0:n10+b   = 500.0000m
+ +0:n11!b   = 500.0000m 0:n12|b   = 500.0000m 0:n13@b   = 500.0000m
+ +0:n14%b   = 500.0000m 0:n15^b   = 500.0000m 0:n16&b   = 500.0000m
+ +0:n17~b   = 500.0000m 0:n18?b   = 500.0000m 0:n19_b   = 500.0000m
+ +0:n1]b    = 500.0000m 0:n2$b    = 500.0000m 0:n3<b    = 500.0000m
+ +0:n4>b    = 500.0000m 0:n5/b    = 500.0000m 0:n6.b    = 500.0000m
+ +0:n7:b    = 500.0000m 0:n8#b    = 500.0000m 0:n9-b    = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -10.0000m
+ **** resistors
+ element  0:ra0      0:rb0      0:ra1      0:rb1      0:ra2      0:rb2
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra3      0:rb3      0:ra4      0:rb4      0:ra5      0:rb5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra6      0:rb6      0:ra7      0:rb7      0:ra8      0:rb8
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra9      0:rb9      0:ra10     0:rb10     0:ra11     0:rb11
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra12     0:rb12     0:ra13     0:rb13     0:ra14     0:rb14
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra15     0:rb15     0:ra16     0:rb16     0:ra17     0:rb17
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u  500.0000u
+ element  0:ra18     0:rb18     0:ra19     0:rb19
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u  500.0000u
+  # nodes = 22 # elements = 41 # resistors = 40 # volt_srcs = 1
+
+=== path_connect_body
+--- deck.sp
+* path_connect_body: from outside, the node that a `.connect` in the body replaces
+.subckt s a
+r1 a n 1k
+r2 k 0 1k
+.connect n k
+.ends
+v1 a 0 4
+x1 a s
+r3 x1.k 0 1k
+r4 x1.k 0 1k
+r5 x1.n 0 1k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node k is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   4.0000  1:k       =   0.      1:n       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      4.0000
+  current   -2.6667m
+ **** resistors
+ subckt                                    x1         x1
+ element  0:r3       0:r4       0:r5       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         1.3333     2.6667     1.3333
+  current    0.         0.         1.3333m    2.6667m    1.3333m
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== path_connect_port
+--- deck.sp
+* path_connect_port: from outside, a port that a `.connect` in the body replaces
+.subckt s p
+r1 n 0 1k
+r2 p 0 1k
+.connect n p
+.ends
+v1 a 0 1
+x1 a s
+r3 x1.n 0 1k
+r4 x1.n 0 1k
+r5 x1.p 0 1k
+r6 x1.p 0 1k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node p is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  1:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -4.0000m
+ **** resistors
+ subckt                                               x1         x1
+ element  0:r3       0:r4       0:r5       0:r6       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     0.         0.         1.0000     1.0000
+  current    1.0000m    1.0000m    0.         0.         1.0000m    1.0000m
+  # nodes = 3 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== path_element_dot
+--- deck.sp
+* path_element_dot: the path of an element that has a `.` in its own name
+.subckt s a
+r.1 a n.2 1k
+r2 n.2 0 1k
+.ends
+v1 a 0 2
+x1 a s
+.dc v1 2 2 1
+.print dc i(x1.r.1) v(x1.n.2) i(x1.r2)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current    voltage    current
+             x1.r.1     x1.n.2     x1.r2
+    2.00000     1.0000m    1.0000     1.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== path_element_dot_later
+--- deck.sp
+* path_element_dot_later: two instances are named `x0.xa.xb`; only the second one has the device `r.b`
+.subckt cella a
+rc a 0 2k
+r.b a 0 4k
+.ends
+.subckt cellb a
+rc a 0 3k
+.ends
+.subckt mid a
+xb a cella
+.ends
+.subckt wrap a
+xa.xb a cellb
+.ends
+v1 a 0 12
+x0 a wrap
+x0.xa a mid
+.dc v1 12 12 1
+.print dc i(x0.xa.xb.r.b) i(x0.xa.xb.rc)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.xa.                          mid                1.00
+        3 x0.xa.xb.                       cellb              1.00
+        4 .                               cella              1.00
+  **warning** (deck.sp:19) Could not find branch element x0.xa.xb.r.b ;branch output ignored
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current
+             x0.xa.xb.rc
+   12.00000     4.0000m
+y
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== path_element_dot_longest
+--- deck.sp
+* path_element_dot_longest: two devices have the path `x0.ra.rb.rc`; no instance is named `x0.ra.rb`
+.subckt cell a
+rb.rc a 0 2k
+.ends
+.subckt wrap a
+ra.rb.rc a 0 1k
+.ends
+v1 a 0 2
+x0 a wrap
+x0.ra a cell
+.dc v1 2 2 1
+.print dc i(x0.ra.rb.rc) i(v1)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.ra.                          cell               1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current     current
+             x0.ra.rb.rc v1
+    2.00000     1.0000m    -3.0000m
+y
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== path_element_dot_owner
+--- deck.sp
+* path_element_dot_owner: the same, and an instance has the name before the last `.`
+.subckt s a
+r.1 a 0 1k
+.ends
+.subckt t a
+r9 a 0 4k
+.ends
+v1 a 0 2
+x1 a s
+x1.r a t
+.dc v1 2 2 1
+.print dc i(x1.r.1) i(x1.r.r9)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x1.r.                           t                  1.00
+ **warning** Element identification problem
+   with output     2:1                ;ignored.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current
+             x1.r.r9
+    2.00000   500.0000u
+y
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== path_element_dot_owner_rev
+--- deck.sp
+* path_element_dot_owner_rev: `x0` has the device `ra.rb`; the instance `x0.ra` is made first and has no `rb`
+.subckt cell a
+rc a 0 2k
+.ends
+.subckt wrap a
+ra.rb a 0 1k
+.ends
+v1 a 0 2
+x0.ra a cell
+x0 a wrap
+.dc v1 2 2 1
+.print dc i(x0.ra.rb) i(x0.ra.rc)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.ra.                          cell               1.00
+        2 x0.                             wrap               1.00
+  **warning** (deck.sp:12) Could not find branch element x0.ra.rb ;branch output ignored
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current
+             x0.ra.rc
+    2.00000     1.0000m
+y
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== path_element_dot_three
+--- deck.sp
+* path_element_dot_three: a device with two `.` in its name, and no instance has a name before one of them
+.subckt wrap a
+ra.rb.rc a 0 1k
+.ends
+v1 a 0 2
+x0 a wrap
+.dc v1 2 2 1
+.print dc i(x0.ra.rb.rc)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current
+             x0.ra.rb.rc
+    2.00000     2.0000m
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== path_element_dot_two
+--- deck.sp
+* path_element_dot_two: a device with two `.` in its name, and an instance with the name before the first one
+.subckt cell a
+rc a 0 2k
+.ends
+.subckt wrap a
+ra.rb.rc a 0 1k
+.ends
+v1 a 0 2
+x0 a wrap
+x0.ra a cell
+.dc v1 2 2 1
+.print dc i(x0.ra.rb.rc) i(x0.ra.rc)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.ra.                          cell               1.00
+  **warning** (deck.sp:12) Could not find branch element x0.ra.rb.rc ;branch output ignored
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         current
+             x0.ra.rc
+    2.00000     1.0000m
+y
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== path_escape_dot
+--- deck.sp
+* path_escape_dot: is `x1\.n` the node `n` of `x1`
+.subckt s a
+r1 a n 1k
+r4 n 0 1k
+.ends
+v1 a 0 4
+x1 a s
+r2 x1\.n 0 1k
+r3 x1\.n 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   4.0000  1:n       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      4.0000
+  current   -3.0000m
+ **** resistors
+ subckt                         x1         x1
+ element  0:r2       0:r3       1:r1       1:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     3.0000     1.0000
+  current    1.0000m    1.0000m    3.0000m    1.0000m
+  # nodes = 3 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== path_node_two_levels
+--- deck.sp
+* path_node_two_levels: a node with two `.` in its name, and an instance with the name before each of them
+.subckt cell a
+rc a n 1k
+.ends
+.subckt wrap a
+r1 a b.c.d 1k
+r2 b.c.d 0 1k
+.ends
+v1 a 0 2
+x0 a wrap
+x0.b a cell
+x0.b.c a cell
+.dc v1 2 2 1
+.print dc v(x0.b.c.d) v(x0.b.c.n) v(x0.b.n)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             wrap               1.00
+        2 x0.b.                           cell               1.00
+        3 x0.b.c.                         cell               1.00
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |x0.b.n    |cell      |
+ -----------------------
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage    voltage    voltage
+             x0.b.c.d   x0.b.c.n   x0.b.n
+    2.00000     1.0000     2.0000     2.0000
+y
+  # nodes = 5 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== port_from_outside
+--- deck.sp
+* port_from_outside: is `x1.p` the node that the port `p` joins
+.subckt s p q
+r1 p q 1k
+.ends
+v1 a 0 1
+x1 a 0 s
+r2 x1.p 0 1k
+r3 x1.p 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -3.0000m
+ **** resistors
+ subckt                         x1
+ element  0:r2       0:r3       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== port_gnd_from_outside
+--- deck.sp
+* port_gnd_from_outside: `x1.gnd` with a port `gnd`
+.subckt s p gnd
+r1 p gnd 1k
+.ends
+v1 a 0 3
+v2 m 0 1
+x1 a m s
+r2 x1.gnd 0 1k
+r3 x1.0 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |x1.gnd    |s         |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   3.0000  0:m       =   1.0000  1:gnd     =   0.
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -2.0000m    1.0000m
+ **** resistors
+ subckt                         x1
+ element  0:r2       0:r3       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         1.0000     2.0000
+  current    0.         1.0000m    2.0000m
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2

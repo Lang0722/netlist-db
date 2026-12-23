@@ -187,7 +187,7 @@ TEST(QueryLoad, DuplicateSubcktSaysWhereTheFirstIs) {
 }
 
 TEST(QueryLoad, GoldenDupSubcktDiagnosed) {
-    Net net = load(repo("golden/cases/dup_subckt/deck.sp"));
+    Net net = load(deck_path("dup_subckt"));
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Error);
     const std::vector<DiagnosticRow> dups = of_code(diags, "duplicate_subckt");
     ASSERT_EQ(dups.size(), 1u) << shown(diags);
@@ -207,7 +207,7 @@ TEST(QueryLoad, NestedSameNameTwiceIsDuplicate) {
 
 TEST(QueryLoad, ParhierOptionRead) {
     auto parhier = [](const string& name) {
-        return load(repo("golden/cases/" + name + "/deck.sp")).summary().parhier;
+        return load(deck_path(name)).summary().parhier;
     };
     EXPECT_EQ(parhier("parhier_local"), "local");
     EXPECT_EQ(parhier("parhier_global"), "global");
@@ -276,14 +276,14 @@ TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
 }
 
 // What is in a plain `.prot` region counts, as in HSPICE (golden `prot_param`, `prot_subckt`,
-// decks `prot_kinds`, `prot_lib` of scripts/hspice_kit/choices)
+// decks `prot_kinds`, `prot_lib` of tests/hspice)
 TEST(QueryLoad, APlainProtectedRegionIsRead) {
-    Net net = load(repo("scripts/hspice_kit/choices/prot_lib/deck.sp"));
+    Net net = load(deck_path("prot_lib"));
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Warning).empty()) << shown(all_diags(net));
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << shown(all_diags(net));
     EXPECT_EQ(net.resolve_element("r2").get().params[0].value, 5000);
     EXPECT_TRUE(net.resolve_model("m1", {}, all_page()).get().has_card);
-    net = load(repo("golden/cases/prot_subckt/deck.sp"));
+    net = load(deck_path("prot_subckt"));
     EXPECT_EQ(net.resolve_element("x1.r1").get().params[0].value, 1000);
 }
 
@@ -300,7 +300,7 @@ TEST(QueryLoad, AnEncryptedBlockIsAWarning) {
 
 TEST(QueryLoad, LibOverrideUnusedWarned) {
     auto with_override = [](const string& from, const string& to = "ff") {
-        return load_with(repo("golden/cases/lib_corner/deck.sp"), [&](LoadOptions& options) {
+        return load_with(deck_path("lib_corner"), [&](LoadOptions& options) {
             options.lib_overrides.push_back({"models.lib", from, to});
         });
     };
@@ -319,7 +319,7 @@ TEST(QueryLoad, LibOverrideUnusedWarned) {
 }
 
 TEST(QueryLoad, TitleLineInfo) {
-    const string deck = repo("golden/cases/title_line/deck.sp");
+    const string deck = deck_path("title_line");
     Net net = load(deck);
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Info);
     const std::vector<DiagnosticRow> title = of_code(diags, "title_line");
@@ -349,14 +349,14 @@ TEST(QueryLoad, AlterBlocksRenumberedAcrossFiles) {
 }
 
 TEST(QueryLoad, GoldenAlterRuns) {
-    EXPECT_EQ(load(repo("golden/cases/alter/deck.sp")).summary().alter_runs, 2u);
+    EXPECT_EQ(load(deck_path("alter")).summary().alter_runs, 2u);
 }
 
 TEST(QueryLoad, Roots) {
     EXPECT_EQ(load(repo("tests/decks/asap7_extracted.sp")).summary().root, "none");
     EXPECT_EQ(load_top(repo("tests/decks/top.sp"), "demo").summary().root, "subckt:DEMO");
     // a nested definition by its qualified name
-    EXPECT_EQ(load_top(repo("golden/cases/nested_def/deck.sp"), "OUTER>cell").summary().root,
+    EXPECT_EQ(load_top(deck_path("nested_def"), "OUTER>cell").summary().root,
               "subckt:outer>cell");
 }
 
@@ -367,7 +367,7 @@ TEST(QueryLoad, LoadErrors) {
     EXPECT_EQ(io.kind, LoadError::Kind::Io);
     EXPECT_TRUE(contains(io.message, "no_such_file.sp")) << io.message;
     // `cell` is defined twice (top level and in `outer`): ambiguous
-    const string nested = repo("golden/cases/nested_def/deck.sp");
+    const string nested = deck_path("nested_def");
     EXPECT_EQ(load_top(nested, "deep").summary().root, "subckt:outer>deep")
         << "a unique nested name is found";
     EXPECT_EQ(load_top(nested, "cell").summary().root, "subckt:cell")

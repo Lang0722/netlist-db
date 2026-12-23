@@ -16,7 +16,7 @@ namespace {
 const char* const kMain = "* t\n.include 'inv.dspf'\n.model nch nmos level=1\n.model pch pmos "
                           "level=1\nxi in out vdd 0 inv\nvdd vdd 0 1\nvin in 0 0.5\n.end\n";
 
-string inv_dspf() { return read_file(repo("golden/cases/dspf_backannot/inv.dspf")); }
+string inv_dspf() { return read_file(deck_path("dspf_backannot", "inv.dspf")); }
 
 } // namespace
 

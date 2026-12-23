@@ -24,7 +24,7 @@
 using namespace spice;
 using namespace spice::dspf;
 using test_kit::def_named;
-using test_kit::golden_deck;
+using test_kit::deck_path;
 using test_kit::repo;
 
 namespace {
@@ -63,10 +63,10 @@ std::string names(const std::vector<std::string>& list) {
     return names(std::vector<std::string_view>(list.begin(), list.end()));
 }
 
-// The kit deck of `dspf_hier` that includes `top.dspf` as the netlist of `top`
+// A deck that includes the `top.dspf` of `hier_missing_instance` as the netlist of `top`
 std::string flattened_deck(const TempFolder& folder) {
-    const std::string kit = repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/");
-    std::filesystem::copy_file(kit + "top.dspf", folder.file("top.dspf"));
+    std::filesystem::copy_file(deck_path("hier_missing_instance", "top.dspf"),
+                               folder.file("top.dspf"));
     return folder
         .write("deck.sp", "* flattened\n.include 'top.dspf'\n.model nch nmos level=1\n"
                           ".model pch pmos level=1\nxtop in out vdd 0 top\n.end\n")
@@ -76,7 +76,7 @@ std::string flattened_deck(const TempFolder& folder) {
 } // namespace
 
 TEST(DspfEngine, IncludedBlocksGoToTheirDefinition) {
-    auto built = build(golden_deck("dspf_included"));
+    auto built = build(deck_path("dspf_included"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     ASSERT_EQ(built->dspf->included_files().size(), 1u);
     std::vector<const IncludedDspf*> of_inv = built->dspf->included_in(inv);
@@ -103,7 +103,7 @@ TEST(DspfEngine, IncludedBlocksGoToTheirDefinition) {
 }
 
 TEST(DspfEngine, ParasiticLinesAreReadOnce) {
-    auto built = build(golden_deck("dspf_included"));
+    auto built = build(deck_path("dspf_included"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf& dspf = *built->dspf->included_in(inv)[0];
     ReadError error;
@@ -161,7 +161,7 @@ TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
 }
 
 TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
-    auto built = build(repo("scripts/hspice_kit/connect/connect_dspf/deck.sp"));
+    auto built = build(deck_path("connect_dspf"));
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf* dspf = built->dspf->included_in(inv)[0];
     const ConnectJoins none;
@@ -187,7 +187,7 @@ TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
 
 TEST(DspfEngine, ConnectJoinsTwoBlocksIntoOneNet) {
     TempFolder folder;
-    std::ifstream golden(golden_deck("dspf_included"));
+    std::ifstream golden(deck_path("dspf_included"));
     std::string text((std::istreambuf_iterator<char>(golden)), std::istreambuf_iterator<char>());
     text.insert(text.find(".ENDS"), ".connect MN1:D MN1:G\n");
     auto built = build(folder.write("deck.sp", text).string());
@@ -266,14 +266,14 @@ TEST(DspfEngine, ParasiticLinesOfAChangedFileAreAnError) {
 }
 
 TEST(DspfEngine, BackAnnotatedNamesBelowTheScope) {
-    auto built = build(repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp"));
+    auto built = build(deck_path("hier_missing_instance"));
     const std::vector<BackAnnotated>& files = built->dspf->back_annotated();
     ASSERT_EQ(files.size(), 1u);
     const BackAnnotated& dspf = files[0];
     ASSERT_EQ(dspf.status, BackAnnotated::Status::Read) << dspf.error.text();
     EXPECT_EQ(dspf.option.scope, "top");
     EXPECT_TRUE(dspf.rail);
-    // `top` is read as the instance `xtop` (kit `dspf_hier`, `hier_scope_x_dropped`)
+    // `top` is read as the instance `xtop` (golden `hier_scope_x_dropped`)
     EXPECT_EQ(dspf.target.kind, Target::Kind::Instance);
     EXPECT_EQ(dspf.target.path, "xtop");
     EXPECT_EQ(dspf.target.def, def_named(built->netlist, "top"));
@@ -304,7 +304,7 @@ TEST(DspfEngine, BackAnnotatedNamesBelowTheScope) {
 }
 
 TEST(DspfEngine, BackAnnotatedScopes) {
-    auto built = build(golden_deck("dspf_backannot"));
+    auto built = build(deck_path("dspf_backannot"));
     const BackAnnotated& dspf = built->dspf->back_annotated().at(0);
     ASSERT_EQ(dspf.status, BackAnnotated::Status::Read);
     EXPECT_EQ(dspf.target.kind, Target::Kind::Def);

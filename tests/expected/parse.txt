@@ -1,0 +1,1188 @@
+=== tests/decks/asap7_extracted.sp
+file "tests/decks/asap7_extracted.sp"
+  title-line skipped=false line=1:0+47 "line 1 starts with `.subckt`, so the file is read as a library and line 1 is parsed"
+  subckt 1:8:"PM_INVx1_ASAP7_75t_R%A" ports=(1:31:"vss" 1:35:"22" 1:38:"10" 1:41:"16" 1:44:"9" 1:46:"3") params=[] text=1:0+2475
+    elem C 2:48:"c1" nodes=(2:51:"1" 2:53:"vss") words=<#3c657cb4f923dd8a> key=- params=[]
+    elem C 3:87:"c2" nodes=(3:90:"3" 3:92:"vss") words=<#3c99972790ddf0d2> key=- params=[]
+    elem C 4:126:"c3" nodes=(4:129:"4" 4:131:"vss") words=<#3c608d6a347344ac> key=- params=[]
+    elem C 5:165:"c4" nodes=(5:168:"5" 5:170:"vss") words=<#3c355bcac29f2416> key=- params=[]
+    elem C 6:204:"c5" nodes=(6:207:"6" 6:209:"vss") words=<#3c608d6a347344ac> key=- params=[]
+    elem C 7:243:"c6" nodes=(7:246:"7" 7:248:"vss") words=<#3c6073df6d6744ec> key=- params=[]
+    elem C 8:283:"c7" nodes=(8:286:"8" 8:288:"vss") words=<#3c6073df6d6744ec> key=- params=[]
+    elem C 9:323:"c8" nodes=(9:326:"9" 9:328:"vss") words=<#3c42ff482a83b0a3> key=- params=[]
+    elem R 10:363:"r1" nodes=(10:366:"6" 10:368:"8") words=<#4024b9a6b50b0f28> key=- params=[]
+    elem R 12:475:"r2" nodes=(12:478:"4" 12:480:"7") words=<#4024b9a6b50b0f28> key=- params=[]
+    elem R 14:587:"r3" nodes=(14:590:"5" 14:592:"9") words=<#40012425aee631f9> key=- params=[]
+    elem R 16:699:"r4" nodes=(16:702:"5" 16:704:"7") words=<#4024b9a6b50b0f28> key=- params=[]
+    elem R 18:811:"r5" nodes=(18:814:"5" 18:816:"8") words=<#4024b9a6b50b0f28> key=- params=[]
+    elem R 20:923:"r6" nodes=(20:926:"23" 20:929:"24") words=<#4007c90d5a5b9629> key=- params=[]
+    elem R 22:1033:"r7" nodes=(22:1036:"22" 22:1039:"23") words=<#3fefb6bb1290257d> key=- params=[]
+    elem R 24:1144:"r8" nodes=(24:1147:"22" 24:1150:"9") words=<#3ff57414a4d2b2c0> key=- params=[]
+    elem R 26:1253:"r9" nodes=(26:1256:"20" 26:1259:"24") words=<#4033612d77318fc5> key=- params=[]
+    elem R 27:1333:"r10" nodes=(27:1337:"1" 27:1339:"18") words=<#4004e48e8a71de6a> key=- params=[]
+    elem R 29:1439:"r11" nodes=(29:1443:"1" 29:1445:"20") words=<#4013f2a305532618> key=- params=[]
+    elem R 31:1550:"r12" nodes=(31:1554:"16" 31:1557:"15") words=<#402d4075f6fd21ff> key=- params=[]
+    elem R 33:1665:"r13" nodes=(33:1669:"14" 33:1672:"15") words=<#4005c4d013a92a30> key=- params=[]
+    elem R 35:1777:"r14" nodes=(35:1781:"13" 35:1784:"14") words=<#4017328b6d86ec18> key=- params=[]
+    elem R 37:1896:"r15" nodes=(37:1900:"13" 37:1903:"18") words=<#40191dbca9691a76> key=- params=[]
+    elem R 39:2009:"r16" nodes=(39:2013:"12" 39:2016:"13") words=<#4017328b6d86ec18> key=- params=[]
+    elem R 41:2128:"r17" nodes=(41:2132:"11" 41:2135:"12") words=<#4005c4d013a92a30> key=- params=[]
+    elem R 43:2240:"r18" nodes=(43:2244:"10" 43:2247:"11") words=<#402d4075f6fd21ff> key=- params=[]
+    elem R 45:2355:"r19" nodes=(45:2359:"10" 45:2362:"3") words=<#402d4075f6fd21ff> key=- params=[]
+  ends
+  subckt 49:2484:"PM_INVx1_ASAP7_75t_R%Y" ports=(49:2507:"vss" 49:2511:"17" 49:2514:"13" 49:2517:"25" 49:2520:"11" 49:2523:"8" 49:2525:"7") params=[] text=49:2476+2201
+    elem C 50:2527:"c1" nodes=(50:2530:"1" 50:2532:"vss") words=<#3c6404a8b2f3a6c0> key=- params=[]
+    elem C 51:2567:"c2" nodes=(51:2570:"2" 51:2572:"vss") words=<#3c6404aa35cedac2> key=- params=[]
+    elem C 52:2607:"c3" nodes=(52:2610:"7" 52:2612:"vss") words=<#3c86643ad407ee92> key=- params=[]
+    elem C 53:2647:"c4" nodes=(53:2650:"8" 53:2652:"vss") words=<#3c8664a8631c28e6> key=- params=[]
+    elem C 54:2686:"c5" nodes=(54:2689:"9" 54:2691:"vss") words=<#3c5b5bd60fc427de> key=- params=[]
+    elem C 55:2726:"c6" nodes=(55:2729:"10" 55:2732:"vss") words=<#3c5b7c71b1c25115> key=- params=[]
+    elem C 56:2765:"c7" nodes=(56:2768:"11" 56:2771:"vss") words=<#3c5b03266f482349> key=- params=[]
+    elem R 57:2806:"r1" nodes=(57:2809:"8" 57:2811:"2") words=<#3fc3c0ca600b0293> key=- params=[]
+    elem R 59:2922:"r2" nodes=(59:2925:"25" 59:2928:"8") words=<#3f9f9add6678041e> key=- params=[]
+    elem R 61:3040:"r3" nodes=(61:3043:"2" 61:3045:"22") words=<#4033612d77318fc5> key=- params=[]
+    elem R 62:3121:"r4" nodes=(62:3124:"22" 62:3127:"23") words=<#40092f3a14cec41e> key=- params=[]
+    elem R 64:3231:"r5" nodes=(64:3234:"10" 64:3237:"20") words=<#4024b9a6b50b0f28> key=- params=[]
+    elem R 66:3345:"r6" nodes=(66:3348:"10" 66:3351:"23") words=<#3fff7be76c8b4396> key=- params=[]
+    elem R 68:3459:"r7" nodes=(68:3462:"19" 68:3465:"20") words=<#402715f6fd21ff2e> key=- params=[]
+    elem R 70:3569:"r8" nodes=(70:3572:"18" 70:3575:"19") words=<#400b0ccccccccccd> key=- params=[]
+    elem R 72:3679:"r9" nodes=(72:3682:"17" 72:3685:"18") words=<#3ff662e09fe86834> key=- params=[]
+    elem R 74:3788:"r10" nodes=(74:3792:"17" 74:3795:"11") words=<#402052c27a63736d> key=- params=[]
+    elem R 76:3900:"r11" nodes=(76:3904:"11" 76:3907:"16") words=<#4021ed495182a993> key=- params=[]
+    elem R 78:4015:"r12" nodes=(78:4019:"15" 78:4022:"16") words=<#3fff7be76c8b4396> key=- params=[]
+    elem R 80:4130:"r13" nodes=(80:4134:"14" 80:4137:"15") words=<#40092f3a14cec41e> key=- params=[]
+    elem R 82:4241:"r14" nodes=(82:4245:"9" 82:4247:"14") words=<#40057414a4d2b2c0> key=- params=[]
+    elem R 84:4351:"r15" nodes=(84:4355:"1" 84:4357:"14") words=<#4033612d77318fc5> key=- params=[]
+    elem R 86:4435:"r16" nodes=(86:4439:"7" 86:4441:"1") words=<#3fc3c0ca600b0293> key=- params=[]
+    elem R 88:4552:"r17" nodes=(88:4556:"13" 88:4559:"7") words=<#3f9f9add6678041e> key=- params=[]
+  ends
+  subckt 92:4687:"INVx1_ASAP7_75t_R" ports=(92:4705:"VSS" 92:4709:"VDD" 92:4713:"A" 92:4715:"Y") params=[] text=92:4679+704
+    elem M 101:4756:"M0" nodes=(101:4759:"N_M0_d" 101:4766:"N_M0_g" 101:4773:"VSS" 101:4777:"VSS") extra=() model=101:4781:"nmos_rvt" pos=<> params=[101:4790:"L"=#3e55798ee2308c3a 101:4798:"W"=#3e75be4711d12794 101:4808:"nfin"=#4008000000000000]
+    elem M 102:4833:"M1" nodes=(102:4836:"N_M1_d" 102:4843:"N_M1_g" 102:4850:"VDD" 102:4854:"VDD") extra=() model=102:4858:"pmos_rvt" pos=<> params=[102:4867:"L"=#3e55798ee2308c3a 102:4875:"W"=#3e75be4711d12794 102:4885:"nfin"=#4008000000000000]
+    elem X 108:5009:"x_PM_INVx1_ASAP7_75t_R%A" nodes=(108:5034:"vss" 108:5038:"A" 108:5040:"N_M0_g" 108:5047:"N_M1_g" 108:5054:"N_A_9" 108:5060:"N_A_3") subckt=108:5066:"PM_INVx1_ASAP7_75t_R%A" params=[]
+    elem X 109:5089:"x_PM_INVx1_ASAP7_75t_R%Y" nodes=(109:5114:"vss" 109:5118:"Y" 109:5120:"N_M0_d" 109:5127:"N_M1_d" 109:5134:"N_Y_11" 109:5141:"N_Y_8" 109:5147:"N_Y_7") subckt=110:5155:"PM_INVx1_ASAP7_75t_R%Y" params=[]
+    elem C 111:5178:"cc_1" nodes=(111:5183:"N_Y_11" 111:5190:"N_A_9") words=<#3c473a0cb8fdc5e9> key=- params=[]
+    elem C 112:5227:"cc_2" nodes=(112:5232:"N_Y_8" 112:5238:"N_A_3") words=<#3c71497a2a1c3218> key=- params=[]
+    elem C 113:5275:"cc_3" nodes=(113:5280:"N_Y_7" 113:5286:"N_A_3") words=<#3c91eae2df0821e8> key=- params=[]
+  ends
+<exit code 0>
+=== tests/decks/async_sync_dff.cdl
+file "tests/decks/async_sync_dff.cdl"
+  title-line skipped=false line=1:0+40 "line 1 starts with `.subckt`, so the file is read as a library and line 1 is parsed"
+  subckt 1:8:"XOR2x1_ASAP7_75t_R" ports=(1:27:"A" 1:29:"B" 1:31:"VDD" 1:35:"VSS" 1:39:"Y") params=[] text=1:0+575
+    elem M 2:41:"MM11" nodes=(2:46:"VSS" 2:50:"A" 2:52:"net047" 2:59:"VSS") extra=() model=2:63:"nmos_rvt" pos=<> params=[2:72:"w"=#3e85be4711d12794 2:82:"l"=#3e55798ee2308c3a 2:88:"nfin"=#4018000000000000]
+    elem M 3:95:"MM10" nodes=(3:100:"net047" 3:107:"B" 3:109:"Y" 3:111:"VSS") extra=() model=3:115:"nmos_rvt" pos=<> params=[3:124:"w"=#3e85be4711d12794 3:134:"l"=#3e55798ee2308c3a 3:140:"nfin"=#4018000000000000]
+    elem M 4:147:"MM9" nodes=(4:151:"VSS" 4:155:"net036" 4:162:"Y" 4:164:"VSS") extra=() model=4:168:"nmos_rvt" pos=<> params=[4:177:"w"=#3e85be4711d12794 4:187:"l"=#3e55798ee2308c3a 4:193:"nfin"=#4018000000000000]
+    elem M 5:200:"MM0" nodes=(5:204:"VSS" 5:208:"A" 5:210:"net036" 5:217:"VSS") extra=() model=5:221:"nmos_rvt" pos=<> params=[5:230:"w"=#3e75be4711d12794 5:238:"l"=#3e55798ee2308c3a 5:244:"nfin"=#4008000000000000]
+    elem M 6:251:"MM1" nodes=(6:255:"VSS" 6:259:"B" 6:261:"net036" 6:268:"VSS") extra=() model=6:272:"nmos_rvt" pos=<> params=[6:281:"w"=#3e75be4711d12794 6:289:"l"=#3e55798ee2308c3a 6:295:"nfin"=#4008000000000000]
+    elem M 7:302:"MM4" nodes=(7:306:"VDD" 7:310:"A" 7:312:"net019" 7:319:"VDD") extra=() model=7:323:"pmos_rvt" pos=<> params=[7:332:"w"=#3e85be4711d12794 7:342:"l"=#3e55798ee2308c3a 7:348:"nfin"=#4018000000000000]
+    elem M 8:355:"MM5" nodes=(8:359:"VDD" 8:363:"B" 8:365:"net019" 8:372:"VDD") extra=() model=8:376:"pmos_rvt" pos=<> params=[8:385:"w"=#3e85be4711d12794 8:395:"l"=#3e55798ee2308c3a 8:401:"nfin"=#4018000000000000]
+    elem M 9:408:"MM6" nodes=(9:412:"net019" 9:419:"net036" 9:426:"Y" 9:428:"VDD") extra=() model=9:432:"pmos_rvt" pos=<> params=[9:441:"w"=#3e85be4711d12794 9:451:"l"=#3e55798ee2308c3a 9:457:"nfin"=#4018000000000000]
+    elem M 10:464:"MM2" nodes=(10:468:"net048" 10:475:"B" 10:477:"net036" 10:484:"VDD") extra=() model=10:488:"pmos_rvt" pos=<> params=[10:497:"w"=#3e75be4711d12794 10:505:"l"=#3e55798ee2308c3a 10:511:"nfin"=#4008000000000000]
+    elem M 11:518:"MM3" nodes=(11:522:"VDD" 11:526:"A" 11:528:"net048" 11:535:"VDD") extra=() model=11:539:"pmos_rvt" pos=<> params=[11:548:"w"=#3e75be4711d12794 11:556:"l"=#3e55798ee2308c3a 11:562:"nfin"=#4008000000000000]
+  ends
+  subckt 13:583:"NAND2x1_ASAP7_75t_R" ports=(13:603:"A" 13:605:"B" 13:607:"VDD" 13:611:"VSS" 13:615:"Y") params=[] text=13:575+242
+    elem M 14:617:"MM3" nodes=(14:621:"net16" 14:627:"A" 14:629:"VSS" 14:633:"VSS") extra=() model=14:637:"nmos_rvt" pos=<> params=[14:646:"w"=#3e85be4711d12794 14:656:"l"=#3e55798ee2308c3a 14:662:"nfin"=#4018000000000000]
+    elem M 15:669:"MM2" nodes=(15:673:"Y" 15:675:"B" 15:677:"net16" 15:683:"VSS") extra=() model=15:687:"nmos_rvt" pos=<> params=[15:696:"w"=#3e85be4711d12794 15:706:"l"=#3e55798ee2308c3a 15:712:"nfin"=#4018000000000000]
+    elem M 16:719:"MM1" nodes=(16:723:"Y" 16:725:"B" 16:727:"VDD" 16:731:"VDD") extra=() model=16:735:"pmos_rvt" pos=<> params=[16:744:"w"=#3e75be4711d12794 16:752:"l"=#3e55798ee2308c3a 16:758:"nfin"=#4008000000000000]
+    elem M 17:765:"MM0" nodes=(17:769:"Y" 17:771:"A" 17:773:"VDD" 17:777:"VDD") extra=() model=17:781:"pmos_rvt" pos=<> params=[17:790:"w"=#3e75be4711d12794 17:798:"l"=#3e55798ee2308c3a 17:804:"nfin"=#4008000000000000]
+  ends
+  subckt 19:825:"ASYNC_SYNC_DFF" ports=(19:840:"CLK" 19:844:"D1" 19:847:"D2" 19:850:"QN" 19:853:"RESETn1" 19:861:"RESETn2" 19:869:"SETn1" 19:875:"SETn2" 19:881:"VDD" 19:885:"VSS") params=[] text=19:817+2251
+    subckt 20:897:"NOR2x1_ASAP7_75t_R" ports=(20:916:"A" 20:918:"B" 20:920:"VDD" 20:924:"VSS" 20:928:"Y") params=[] text=20:889+241
+      elem M 21:930:"MM2" nodes=(21:934:"VSS" 21:938:"A" 21:940:"Y" 21:942:"VSS") extra=() model=21:946:"nmos_rvt" pos=<> params=[21:955:"w"=#3e75be4711d12794 21:963:"l"=#3e55798ee2308c3a 21:969:"nfin"=#4008000000000000]
+      elem M 22:976:"MM1" nodes=(22:980:"VSS" 22:984:"B" 22:986:"Y" 22:988:"VSS") extra=() model=22:992:"nmos_rvt" pos=<> params=[22:1001:"w"=#3e75be4711d12794 22:1009:"l"=#3e55798ee2308c3a 22:1015:"nfin"=#4008000000000000]
+      elem M 23:1022:"MM4" nodes=(23:1026:"net16" 23:1032:"B" 23:1034:"Y" 23:1036:"VDD") extra=() model=23:1040:"pmos_rvt" pos=<> params=[23:1049:"w"=#3e85be4711d12794 23:1059:"l"=#3e55798ee2308c3a 23:1065:"nfin"=#4018000000000000]
+      elem M 24:1072:"MM3" nodes=(24:1076:"VDD" 24:1080:"A" 24:1082:"net16" 24:1088:"VDD") extra=() model=24:1092:"pmos_rvt" pos=<> params=[24:1101:"w"=#3e85be4711d12794 24:1111:"l"=#3e55798ee2308c3a 24:1117:"nfin"=#4018000000000000]
+    ends
+    subckt 26:1138:"DFFASRHQNx1_ASAP7_75t_R" ports=(26:1162:"CLK" 26:1166:"D" 26:1168:"QN" 26:1171:"RESETn" 26:1178:"SETn" 26:1183:"VDD" 26:1187:"VSS") params=[] text=26:1130+1723
+      elem M 27:1191:"MM20" nodes=(27:1196:"clkb" 27:1201:"CLK" 27:1205:"VSS" 27:1209:"VSS") extra=() model=27:1213:"nmos_rvt" pos=<> params=[27:1222:"w"=#3e6cfdb417c18a1b 27:1230:"l"=#3e55798ee2308c3a 27:1236:"nfin"=#4000000000000000]
+      elem M 28:1243:"MM23" nodes=(28:1248:"clkn" 28:1253:"clkb" 28:1258:"VSS" 28:1262:"VSS") extra=() model=28:1266:"nmos_rvt" pos=<> params=[28:1275:"w"=#3e6cfdb417c18a1b 28:1283:"l"=#3e55798ee2308c3a 28:1289:"nfin"=#4000000000000000]
+      elem M 29:1296:"MM24" nodes=(29:1301:"QN" 29:1304:"SH" 29:1307:"VSS" 29:1311:"VSS") extra=() model=29:1315:"nmos_rvt" pos=<> params=[29:1324:"w"=#3e75be4711d12794 29:1332:"l"=#3e55798ee2308c3a 29:1338:"nfin"=#4008000000000000]
+      elem M 30:1345:"MM12" nodes=(30:1350:"MS" 30:1353:"clkn" 30:1358:"SH" 30:1361:"VSS") extra=() model=30:1365:"nmos_rvt" pos=<> params=[30:1374:"w"=#3e5cfdb417c18a1b 30:1382:"l"=#3e55798ee2308c3a 30:1388:"nfin"=#3ff0000000000000]
+      elem M 31:1395:"MM4" nodes=(31:1399:"MH" 31:1402:"clkb" 31:1407:"pd1" 31:1411:"VSS") extra=() model=31:1415:"nmos_rvt" pos=<> params=[31:1424:"w"=#3e75be4711d12794 31:1432:"l"=#3e55798ee2308c3a 31:1438:"nfin"=#4008000000000000]
+      elem M 32:1445:"MM7" nodes=(32:1449:"net55" 32:1455:"MH" 32:1458:"MS" 32:1461:"VSS") extra=() model=32:1465:"nmos_rvt" pos=<> params=[32:1474:"w"=#3e6cfdb417c18a1b 32:1482:"l"=#3e55798ee2308c3a 32:1488:"nfin"=#4000000000000000]
+      elem M 33:1495:"MM15" nodes=(33:1500:"net54" 33:1506:"SH" 33:1509:"SS" 33:1512:"VSS") extra=() model=33:1516:"nmos_rvt" pos=<> params=[33:1525:"w"=#3e6cfdb417c18a1b 33:1533:"l"=#3e55798ee2308c3a 33:1539:"nfin"=#4000000000000000]
+      elem M 34:1546:"MM5" nodes=(34:1550:"pd1" 34:1554:"D" 34:1556:"VSS" 34:1560:"VSS") extra=() model=34:1564:"nmos_rvt" pos=<> params=[34:1573:"w"=#3e75be4711d12794 34:1581:"l"=#3e55798ee2308c3a 34:1587:"nfin"=#4008000000000000]
+      elem M 35:1594:"MM46" nodes=(35:1599:"VSS" 35:1603:"SETn" 35:1608:"net55" 35:1614:"VSS") extra=() model=35:1618:"nmos_rvt" pos=<> params=[35:1627:"w"=#3e6cfdb417c18a1b 35:1635:"l"=#3e55798ee2308c3a 35:1641:"nfin"=#4000000000000000]
+      elem M 36:1648:"MM27" nodes=(36:1653:"VSS" 36:1657:"RESETn" 36:1664:"net54" 36:1670:"VSS") extra=() model=36:1674:"nmos_rvt" pos=<> params=[36:1683:"w"=#3e6cfdb417c18a1b 36:1691:"l"=#3e55798ee2308c3a 36:1697:"nfin"=#4000000000000000]
+      elem M 37:1704:"MM9" nodes=(37:1708:"MH" 37:1711:"clkn" 37:1716:"net59" 37:1722:"VSS") extra=() model=37:1726:"nmos_rvt" pos=<> params=[37:1735:"w"=#3e5cfdb417c18a1b 37:1743:"l"=#3e55798ee2308c3a 37:1749:"nfin"=#3ff0000000000000]
+      elem M 38:1756:"MM28" nodes=(38:1761:"SH" 38:1764:"clkb" 38:1769:"net57" 38:1775:"VSS") extra=() model=38:1779:"nmos_rvt" pos=<> params=[38:1788:"w"=#3e6cfdb417c18a1b 38:1796:"l"=#3e55798ee2308c3a 38:1802:"nfin"=#4000000000000000]
+      elem M 39:1809:"MM0" nodes=(39:1813:"net58" 39:1819:"MS" 39:1822:"net59" 39:1828:"VSS") extra=() model=39:1832:"nmos_rvt" pos=<> params=[39:1841:"w"=#3e5cfdb417c18a1b 39:1849:"l"=#3e55798ee2308c3a 39:1855:"nfin"=#3ff0000000000000]
+      elem M 40:1862:"MM18" nodes=(40:1867:"net56" 40:1873:"SS" 40:1876:"net57" 40:1882:"VSS") extra=() model=40:1886:"nmos_rvt" pos=<> params=[40:1895:"w"=#3e6cfdb417c18a1b 40:1903:"l"=#3e55798ee2308c3a 40:1909:"nfin"=#4000000000000000]
+      elem M 41:1916:"MM2" nodes=(41:1920:"VSS" 41:1924:"RESETn" 41:1931:"net58" 41:1937:"VSS") extra=() model=41:1941:"nmos_rvt" pos=<> params=[41:1950:"w"=#3e5cfdb417c18a1b 41:1958:"l"=#3e55798ee2308c3a 41:1964:"nfin"=#3ff0000000000000]
+      elem M 42:1971:"MM14" nodes=(42:1976:"VSS" 42:1980:"SETn" 42:1985:"net56" 42:1991:"VSS") extra=() model=42:1995:"nmos_rvt" pos=<> params=[42:2004:"w"=#3e6cfdb417c18a1b 42:2012:"l"=#3e55798ee2308c3a 42:2018:"nfin"=#4000000000000000]
+      elem M 43:2025:"MM21" nodes=(43:2030:"clkb" 43:2035:"CLK" 43:2039:"VDD" 43:2043:"VDD") extra=() model=43:2047:"pmos_rvt" pos=<> params=[43:2056:"w"=#3e6cfdb417c18a1b 43:2064:"l"=#3e55798ee2308c3a 43:2070:"nfin"=#4000000000000000]
+      elem M 44:2077:"MM22" nodes=(44:2082:"clkn" 44:2087:"clkb" 44:2092:"VDD" 44:2096:"VDD") extra=() model=44:2100:"pmos_rvt" pos=<> params=[44:2109:"w"=#3e6cfdb417c18a1b 44:2117:"l"=#3e55798ee2308c3a 44:2123:"nfin"=#4000000000000000]
+      elem M 45:2130:"MM25" nodes=(45:2135:"QN" 45:2138:"SH" 45:2141:"VDD" 45:2145:"VDD") extra=() model=45:2149:"pmos_rvt" pos=<> params=[45:2158:"w"=#3e75be4711d12794 45:2166:"l"=#3e55798ee2308c3a 45:2172:"nfin"=#4008000000000000]
+      elem M 46:2179:"MM13" nodes=(46:2184:"MS" 46:2187:"clkb" 46:2192:"SH" 46:2195:"VDD") extra=() model=46:2199:"pmos_rvt" pos=<> params=[46:2208:"w"=#3e5cfdb417c18a1b 46:2216:"l"=#3e55798ee2308c3a 46:2222:"nfin"=#3ff0000000000000]
+      elem M 47:2229:"MM3" nodes=(47:2233:"pu1" 47:2237:"D" 47:2239:"VDD" 47:2243:"VDD") extra=() model=47:2247:"pmos_rvt" pos=<> params=[47:2256:"w"=#3e75be4711d12794 47:2264:"l"=#3e55798ee2308c3a 47:2270:"nfin"=#4008000000000000]
+      elem M 48:2277:"MM47" nodes=(48:2282:"VDD" 48:2286:"SETn" 48:2291:"MS" 48:2294:"VDD") extra=() model=48:2298:"pmos_rvt" pos=<> params=[48:2307:"w"=#3e6cfdb417c18a1b 48:2315:"l"=#3e55798ee2308c3a 48:2321:"nfin"=#4000000000000000]
+      elem M 49:2328:"MM6" nodes=(49:2332:"VDD" 49:2336:"MH" 49:2339:"MS" 49:2342:"VDD") extra=() model=49:2346:"pmos_rvt" pos=<> params=[49:2355:"w"=#3e5cfdb417c18a1b 49:2363:"l"=#3e55798ee2308c3a 49:2369:"nfin"=#3ff0000000000000]
+      elem M 50:2376:"MM26" nodes=(50:2381:"VDD" 50:2385:"RESETn" 50:2392:"SS" 50:2395:"VDD") extra=() model=50:2399:"pmos_rvt" pos=<> params=[50:2408:"w"=#3e5cfdb417c18a1b 50:2416:"l"=#3e55798ee2308c3a 50:2422:"nfin"=#3ff0000000000000]
+      elem M 51:2429:"MM19" nodes=(51:2434:"VDD" 51:2438:"SH" 51:2441:"SS" 51:2444:"VDD") extra=() model=51:2448:"pmos_rvt" pos=<> params=[51:2457:"w"=#3e5cfdb417c18a1b 51:2465:"l"=#3e55798ee2308c3a 51:2471:"nfin"=#3ff0000000000000]
+      elem M 52:2478:"MM1" nodes=(52:2482:"MH" 52:2485:"clkn" 52:2490:"pu1" 52:2494:"VDD") extra=() model=52:2498:"pmos_rvt" pos=<> params=[52:2507:"w"=#3e75be4711d12794 52:2515:"l"=#3e55798ee2308c3a 52:2521:"nfin"=#4008000000000000]
+      elem M 53:2528:"MM8" nodes=(53:2532:"VDD" 53:2536:"MS" 53:2539:"net19" 53:2545:"VDD") extra=() model=53:2549:"pmos_rvt" pos=<> params=[53:2558:"w"=#3e6cfdb417c18a1b 53:2566:"l"=#3e55798ee2308c3a 53:2572:"nfin"=#4000000000000000]
+      elem M 54:2579:"MM11" nodes=(54:2584:"VDD" 54:2588:"RESETn" 54:2595:"net19" 54:2601:"VDD") extra=() model=54:2605:"pmos_rvt" pos=<> params=[54:2614:"w"=#3e6cfdb417c18a1b 54:2622:"l"=#3e55798ee2308c3a 54:2628:"nfin"=#4000000000000000]
+      elem M 55:2635:"MM16" nodes=(55:2640:"VDD" 55:2644:"SETn" 55:2649:"net37" 55:2655:"VDD") extra=() model=55:2659:"pmos_rvt" pos=<> params=[55:2668:"w"=#3e6cfdb417c18a1b 55:2676:"l"=#3e55798ee2308c3a 55:2682:"nfin"=#4000000000000000]
+      elem M 56:2689:"MM17" nodes=(56:2694:"VDD" 56:2698:"SS" 56:2701:"net37" 56:2707:"VDD") extra=() model=56:2711:"pmos_rvt" pos=<> params=[56:2720:"w"=#3e5cfdb417c18a1b 56:2728:"l"=#3e55798ee2308c3a 56:2734:"nfin"=#3ff0000000000000]
+      elem M 57:2741:"MM10" nodes=(57:2746:"MH" 57:2749:"clkb" 57:2754:"net19" 57:2760:"VDD") extra=() model=57:2764:"pmos_rvt" pos=<> params=[57:2773:"w"=#3e6cfdb417c18a1b 57:2781:"l"=#3e55798ee2308c3a 57:2787:"nfin"=#4000000000000000]
+      elem M 58:2794:"MM29" nodes=(58:2799:"SH" 58:2802:"clkn" 58:2807:"net37" 58:2813:"VDD") extra=() model=58:2817:"pmos_rvt" pos=<> params=[58:2826:"w"=#3e6cfdb417c18a1b 58:2834:"l"=#3e55798ee2308c3a 58:2840:"nfin"=#4000000000000000]
+    ends
+    elem X 60:2853:"X1" nodes=(60:2856:"D1" 60:2859:"D2" 60:2862:"VDD" 60:2866:"VSS" 60:2870:"D") subckt=60:2872:"XOR2x1_ASAP7_75t_R" params=[]
+    elem X 61:2891:"X2" nodes=(61:2894:"RESETn1" 61:2902:"RESETn2" 61:2910:"VDD" 61:2914:"VSS" 61:2918:"RESETn") subckt=61:2925:"NAND2x1_ASAP7_75t_R" params=[]
+    elem X 62:2945:"X3" nodes=(62:2948:"SETn1" 62:2954:"SETn2" 62:2960:"VDD" 62:2964:"VSS" 62:2968:"SETn") subckt=62:2973:"NOR2x1_ASAP7_75t_R" params=[]
+    elem X 63:2992:"X4" nodes=(63:2995:"CLK" 63:2999:"D" 63:3001:"QN" 63:3004:"RESETn" 63:3011:"SETn" 63:3016:"VDD" 63:3020:"VSS") subckt=63:3024:"DFFASRHQNx1_ASAP7_75t_R" params=[]
+  ends
+<exit code 0>
+=== tests/decks/bins.sp
+file "tests/decks/bins.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=47 start=1802 lines=0
+  model 2:79:"nch.1" type=NMOS params=[2:90:"level"=#404b000000000000 2:99:"lmin"=#3eb0c6f7a0b5ed8d 2:109:"lmax"=#3ee4f8b588e368f1 2:119:"wmin"=#3eb0c6f7a0b5ed8d 2:129:"wmax"=#3f1a36e2eb1c432d]
+  model 3:146:"nch.2" type=NMOS params=[3:157:"level"=#404b000000000000 3:166:"lmin"=#3e8828c0be769dc1 3:178:"lmax"=#3eb0c6f7a0b5ed8d 3:188:"wmin"=#3eb0c6f7a0b5ed8d 3:198:"wmax"=#3f1a36e2eb1c432d]
+  model 4:215:"nch.3" type=NMOS params=[4:226:"level"=#404b000000000000 4:235:"lmin"=#3e8828c0be769dc1 4:247:"lmax"=#3eb0c6f7a0b5ed8d 4:257:"wmin"=#3e8d87247702c0d0 4:269:"wmax"=#3eb0c6f7a0b5ed8d]
+  model 5:286:"nch.4" type=NMOS params=[5:297:"level"=#404b000000000000 5:306:"lmin"=#3e6ad7f29abcaf48 5:316:"lmax"=#3e7ad7f29abcaf48 5:326:"wmin"=#3e7ad7f29abcaf48 5:336:"wmax"=#3f1a36e2eb1c432d]
+  model 6:353:"nch.5" type=NMOS params=[6:364:"level"=#404b000000000000 6:373:"lmin"=#3e7ad7f29abcaf48 6:383:"lmax"=#3e8828c0be769dc1 6:395:"wmin"=#3e7ad7f29abcaf48 6:405:"wmax"=#3f1a36e2eb1c432d]
+  model 8:465:"nmod" type=NMOS params=[8:475:"level"=#3ff0000000000000]
+  model 9:490:"nmod.1" type=NMOS params=[9:502:"level"=#3ff0000000000000]
+  model 11:573:"pch.1" type=PMOS params=[11:584:"lmin"='11:590:"lg/2"' 11:596:"lmax"='11:602:"lg*2"' 11:608:"wmin"=#0000000000000000 11:615:"wmax"=#3ff0000000000000]
+  model 12:629:"pch.2" type=PMOS params=[12:640:"lmin"='12:646:"lg*2"' 12:652:"lmax"=#3ff0000000000000 12:659:"wmin"=#0000000000000000 12:666:"wmax"=#3ff0000000000000]
+  model 14:712:"half.1" type=NMOS params=[14:724:"lmin"=#3e7ad7f29abcaf48 14:734:"lmax"=#3eb0c6f7a0b5ed8d]
+  model 16:793:"fin.1" type=NMOS params=[16:804:"level"=#4052000000000000 16:813:"lmin"=#3e45798ee2308c3a 16:823:"lmax"=#3e7ad7f29abcaf48 16:833:"nfinmin"=#3ff0000000000000 16:843:"nfinmax"=#4010000000000000]
+  model 17:860:"fin.2" type=NMOS params=[17:871:"level"=#4052000000000000 17:880:"lmin"=#3e45798ee2308c3a 17:890:"lmax"=#3e7ad7f29abcaf48 17:900:"nfinmin"=#4010000000000000 17:910:"nfinmax"=#4059000000000000]
+  model 19:949:"dio" type=D params=[19:955:"level"=#3ff0000000000000]
+  model 20:970:"dio.1" type=D params=[20:978:"lmin"=#0000000000000000 20:985:"lmax"=#3ff0000000000000 20:992:"wmin"=#0000000000000000 20:999:"wmax"=#3ff0000000000000]
+  param 22:1014:"lg"=#3e8828c0be769dc1
+  param 22:1023:"wn"='22:1027:"2*0.5u"'
+  elem M 23:1035:"M1" nodes=(23:1038:"d" 23:1040:"g" 23:1042:"s" 23:1044:"b") extra=() model=23:1046:"nch" pos=<> params=[23:1050:"l"='23:1052:"lg"' 23:1055:"w"='23:1057:"wn"']
+  elem M 24:1060:"M2" nodes=(24:1063:"d" 24:1065:"g" 24:1067:"s" 24:1069:"b") extra=() model=24:1071:"nch" pos=<> params=[24:1075:"l"=#3e8828c0be769dc1 24:1083:"w"=#3ea0c6f7a0b5ed8d]
+  elem M 25:1090:"M3" nodes=(25:1093:"d" 25:1095:"g" 25:1097:"s" 25:1099:"b") extra=() model=25:1101:"nch" pos=<> params=[25:1105:"l"=#3ec0c6f7a0b5ed8d 25:1110:"w"=#3ee4f8b588e368f1]
+  elem M 27:1172:"M4" nodes=(27:1175:"d" 27:1177:"g" 27:1179:"s" 27:1181:"b") extra=() model=27:1183:"nch" pos=<> params=[27:1187:"l"=#3e7ad7f29abcaf48 27:1194:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 28:1199:"M5" nodes=(28:1202:"d" 28:1204:"g" 28:1206:"s" 28:1208:"b") extra=() model=28:1210:"NCH" pos=<> params=[28:1214:"l"=#3eb0c6f7a0b5ed8d 28:1219:"w"=#3ea0c6f7a0b5ed8d]
+  elem M 29:1226:"M6" nodes=(29:1229:"d" 29:1231:"g" 29:1233:"s" 29:1235:"b") extra=() model=29:1237:"nmod" pos=<> params=[29:1242:"l"=#3eb0c6f7a0b5ed8d 29:1247:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 30:1252:"M7" nodes=(30:1255:"d" 30:1257:"g" 30:1259:"s" 30:1261:"b") extra=() model=30:1263:"nomodel" pos=<> params=[30:1271:"l"=#3eb0c6f7a0b5ed8d 30:1276:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 31:1281:"M8" nodes=(31:1284:"d" 31:1286:"g" 31:1288:"s" 31:1290:"b") extra=() model=31:1292:"nch" pos=<> params=[31:1296:"l"='31:1298:"lx"' 31:1301:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 32:1306:"M9" nodes=(32:1309:"d" 32:1311:"g" 32:1313:"s" 32:1315:"b") extra=() model=32:1317:"pch" pos=<> params=[32:1321:"l"='32:1323:"lg"' 32:1326:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 33:1331:"M10" nodes=(33:1335:"d" 33:1337:"g" 33:1339:"s" 33:1341:"b") extra=() model=33:1343:"pch" pos=<> params=[33:1347:"l"='33:1350:"lg*2"' 33:1356:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 34:1361:"M11" nodes=(34:1365:"d" 34:1367:"g" 34:1369:"s" 34:1371:"b") extra=() model=34:1373:"pch" pos=<> params=[34:1377:"l"='34:1380:"lg/4"' 34:1386:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 35:1391:"M12" nodes=(35:1395:"d" 35:1397:"g" 35:1399:"s" 35:1401:"b") extra=() model=35:1403:"half" pos=<> params=[35:1408:"l"=#3ea0c6f7a0b5ed8d 35:1415:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 36:1420:"M13" nodes=(36:1424:"d" 36:1426:"g" 36:1428:"s" 36:1430:"b") extra=() model=36:1432:"fin" pos=<> params=[36:1436:"l"=#3e55798ee2308c3a 36:1443:"nfin"=#4000000000000000]
+  elem M 37:1450:"M14" nodes=(37:1454:"d" 37:1456:"g" 37:1458:"s" 37:1460:"b") extra=() model=37:1462:"fin" pos=<> params=[37:1466:"l"=#3e55798ee2308c3a 37:1473:"nfin"=#4010000000000000]
+  elem M 38:1480:"M15" nodes=(38:1484:"d" 38:1486:"g" 38:1488:"s" 38:1490:"b") extra=() model=38:1492:"fin" pos=<> params=[38:1496:"l"=#3e55798ee2308c3a 38:1503:"nfin"=#4069000000000000]
+  elem M 39:1512:"M16" nodes=(39:1516:"d" 39:1518:"g" 39:1520:"s" 39:1522:"b") extra=() model=39:1524:"dio" pos=<> params=[39:1528:"l"=#3eb0c6f7a0b5ed8d 39:1533:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 41:1570:"M17" nodes=(41:1574:"d" 41:1576:"g" 41:1578:"s" 41:1580:"b") extra=() model=41:1582:"nch.3" pos=<> params=[41:1588:"l"=#3eb0c6f7a0b5ed8d 41:1593:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 43:1634:"M18" nodes=(43:1638:"d" 43:1640:"g" 43:1642:"s" 43:1644:"b") extra=() model=43:1646:"nch" pos=<> params=[43:1650:"l"=#3eb0c6f7a0b5ed8d 43:1672:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 44:1677:"M19" nodes=(44:1681:"d" 44:1683:"g" 44:1685:"s" 44:1687:"b") extra=() model=44:1689:"nch" pos=<> params=[44:1693:"l"=#3e8828c0be769dc1 44:1702:"w"=#3eb0c6f79de55a1c]
+  elem M 46:1771:"M20" nodes=(46:1775:"d" 46:1777:"g" 46:1779:"s" 46:1781:"b") extra=() model=46:1783:"nch" pos=<> params=[46:1787:"l"=#3eb0c6f7a0b5ed8d 46:1792:"w"=#3ec0c6f7a0b5ed8d 46:1797:"nf"=#4010000000000000]
+<exit code 0>
+=== tests/decks/cells.sp
+file "tests/decks/cells.sp"
+  title-line skipped=true line=1:0+83 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=125 start=2235 lines=0
+  option 3:173:"parhier"='3:181:"local"'
+  model 4:194:"nch" type=NMOS params=[4:203:"level"=#3ff0000000000000]
+  subckt 5:219:"load" ports=(5:224:"a") params=[] text=5:211+31
+    elem R 6:226:"R1" nodes=(6:229:"a" 6:231:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 10:275:"res" ports=(10:279:"a") params=[10:281:"k"=#3ff0000000000000] text=10:267+38
+    elem R 11:285:"R1" nodes=(11:288:"a" 11:290:"0") words=<'11:293:"k*1k"'> key=- params=[]
+  ends
+  elem X 13:305:"Xres1" nodes=(13:311:"a") subckt=13:313:"res" params=[13:317:"k"=#3ff0000000000000]
+  elem X 14:321:"Xres2" nodes=(14:327:"a") subckt=14:329:"res" params=[14:333:"k"=#4000000000000000]
+  subckt 15:345:"dc" ports=(15:348:"a") params=[15:350:"k"=#3ff0000000000000] text=15:337+34
+    elem V 16:354:"V1" nodes=(16:357:"a" 16:359:"0") dc=16:361:"'k'":'16:362:"k"' ac=- phase=- func=- params=[]
+  ends
+  elem X 18:371:"Xdc1" nodes=(18:376:"b") subckt=18:378:"dc" params=[18:381:"k"=#3ff0000000000000]
+  elem X 19:385:"Xdc2" nodes=(19:390:"c") subckt=19:392:"dc" params=[19:395:"k"=#4000000000000000]
+  subckt 20:407:"acmag" ports=(20:413:"a") params=[20:415:"k"=#3ff0000000000000] text=20:399+42
+    elem V 21:419:"V1" nodes=(21:422:"a" 21:424:"0") dc=21:426:"0":#0000000000000000 ac=21:431:"'k'":'21:432:"k"' phase=- func=- params=[]
+  ends
+  elem X 23:441:"Xacmag1" nodes=(23:449:"d") subckt=23:451:"acmag" params=[23:457:"k"=#3ff0000000000000]
+  elem X 24:461:"Xacmag2" nodes=(24:469:"e") subckt=24:471:"acmag" params=[24:477:"k"=#4000000000000000]
+  subckt 25:489:"acphase" ports=(25:497:"a") params=[25:499:"k"=#3ff0000000000000] text=25:481+49
+    elem V 26:503:"V1" nodes=(26:506:"a" 26:508:"0") dc=26:510:"0":#0000000000000000 ac=26:515:"1":#3ff0000000000000 phase=26:517:"'k*90'":'26:518:"k*90"' func=- params=[]
+  ends
+  elem X 28:530:"Xacphase1" nodes=(28:540:"f") subckt=28:542:"acphase" params=[28:550:"k"=#3ff0000000000000]
+  elem X 29:554:"Xacphase2" nodes=(29:564:"g") subckt=29:566:"acphase" params=[29:574:"k"=#4000000000000000]
+  subckt 30:586:"pulse" ports=(30:592:"a") params=[30:594:"k"=#3ff0000000000000] text=30:578+49
+    elem V 31:598:"V1" nodes=(31:601:"a" 31:603:"0") dc=- ac=- phase=- func=31:605:"pulse"{31:611:"0 'k' 1n"} params=[]
+  ends
+  elem X 33:627:"Xpulse1" nodes=(33:635:"h") subckt=33:637:"pulse" params=[33:643:"k"=#3ff0000000000000]
+  elem X 34:647:"Xpulse2" nodes=(34:655:"i") subckt=34:657:"pulse" params=[34:663:"k"=#4000000000000000]
+  subckt 35:675:"gain" ports=(35:680:"a" 35:682:"b") params=[35:684:"k"=#3ff0000000000000] text=35:667+42
+    elem E 36:688:"E1" nodes=(36:691:"b" 36:693:"0") keyword=- poly=- pwl=- ctrl=<36:695:"a",36:697:"0"> sources=() coeffs=<'36:700:"k"'> params=[]
+  ends
+  elem X 38:709:"Xgain1" nodes=(38:716:"a" 38:718:"j") subckt=38:720:"gain" params=[38:725:"k"=#3ff0000000000000]
+  elem X 39:729:"Xgain2" nodes=(39:736:"a" 39:738:"l") subckt=39:740:"gain" params=[39:745:"k"=#4000000000000000]
+  subckt 40:757:"behave" ports=(40:764:"a" 40:766:"b") params=[40:768:"k"=#3ff0000000000000] text=40:749+49
+    elem E 41:772:"E1" nodes=(41:775:"b" 41:777:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[41:779:"vol"='41:784:"v(a)*k"']
+  ends
+  elem X 43:798:"Xbehave1" nodes=(43:807:"a" 43:809:"m") subckt=43:811:"behave" params=[43:818:"k"=#3ff0000000000000]
+  elem X 44:822:"Xbehave2" nodes=(44:831:"a" 44:833:"n") subckt=44:835:"behave" params=[44:842:"k"=#4000000000000000]
+  subckt 45:854:"couple" ports=(45:861:"a" 45:863:"b") params=[45:865:"k"=#3ff0000000000000] text=45:846+66
+    elem L 46:869:"L1" nodes=(46:872:"a" 46:874:"0") words=<#3e112e0be826d695> key=- params=[]
+    elem L 47:879:"L2" nodes=(47:882:"b" 47:884:"0") words=<#3e112e0be826d695> key=- params=[]
+    elem K 48:889:"K1" inductors=(48:892:"L1" 48:895:"L2") coupling='48:899:"k*0.1"' params=[]
+  ends
+  elem X 50:912:"Xcouple1" nodes=(50:921:"a" 50:923:"o") subckt=50:925:"couple" params=[50:932:"k"=#3ff0000000000000]
+  elem X 51:936:"Xcouple2" nodes=(51:945:"a" 51:947:"p") subckt=51:949:"couple" params=[51:956:"k"=#4000000000000000]
+  subckt 52:968:"size" ports=(52:973:"a") params=[52:975:"k"=#3ff0000000000000] text=52:960+50
+    elem M 53:979:"M1" nodes=(53:982:"a" 53:984:"a" 53:986:"0" 53:988:"0") extra=() model=53:990:"nch" pos=<53:994:"'k*1u'":'53:995:"k*1u"' 53:1001:"1u":#3eb0c6f7a0b5ed8d> params=[]
+  ends
+  elem X 55:1010:"Xsize1" nodes=(55:1017:"a") subckt=55:1019:"size" params=[55:1024:"k"=#3ff0000000000000]
+  elem X 56:1028:"Xsize2" nodes=(56:1035:"a") subckt=56:1037:"size" params=[56:1042:"k"=#4000000000000000]
+  subckt 57:1054:"param" ports=(57:1060:"a") params=[57:1062:"k"=#3ff0000000000000] text=57:1046+61
+    elem M 58:1066:"M1" nodes=(58:1069:"a" 58:1071:"a" 58:1073:"0" 58:1075:"0") extra=() model=58:1077:"nch" pos=<> params=[58:1081:"w"=#3eb0c6f7a0b5ed8d 58:1086:"l"=#3eb0c6f7a0b5ed8d 58:1091:"as"='58:1095:"k*1p"']
+  ends
+  elem X 60:1107:"Xparam1" nodes=(60:1115:"a") subckt=60:1117:"param" params=[60:1123:"k"=#3ff0000000000000]
+  elem X 61:1127:"Xparam2" nodes=(61:1135:"a") subckt=61:1137:"param" params=[61:1143:"k"=#4000000000000000]
+  subckt 62:1155:"mult" ports=(62:1160:"a") params=[62:1162:"k"=#3ff0000000000000] text=62:1147+41
+    elem R 63:1166:"R1" nodes=(63:1169:"a" 63:1171:"0") words=<#408f400000000000> key=- params=[63:1176:"m"='63:1179:"k"']
+  ends
+  elem X 65:1188:"Xmult1" nodes=(65:1195:"a") subckt=65:1197:"mult" params=[65:1202:"k"=#3ff0000000000000]
+  elem X 66:1206:"Xmult2" nodes=(66:1213:"a") subckt=66:1215:"mult" params=[66:1220:"k"=#4000000000000000]
+  subckt 67:1232:"callmult" ports=(67:1241:"a") params=[67:1243:"k"=#3ff0000000000000] text=67:1224+45
+    elem X 68:1247:"X1" nodes=(68:1250:"a") subckt=68:1252:"load" params=[68:1257:"m"='68:1260:"k"']
+  ends
+  elem X 70:1269:"Xcallmult1" nodes=(70:1280:"a") subckt=70:1282:"callmult" params=[70:1291:"k"=#3ff0000000000000]
+  elem X 71:1295:"Xcallmult2" nodes=(71:1306:"a") subckt=71:1308:"callmult" params=[71:1317:"k"=#4000000000000000]
+  subckt 74:1387:"uses" ports=(74:1392:"a") params=[] text=74:1379+47
+    elem M 75:1394:"M1" nodes=(75:1397:"a" 75:1399:"a" 75:1401:"0" 75:1403:"0") extra=() model=75:1405:"nloc" pos=<> params=[75:1410:"w"=#3eb0c6f7a0b5ed8d 75:1415:"l"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 77:1434:"corner" ports=(77:1441:"a") params=[77:1443:"k"=#3ff0000000000000] text=77:1426+126
+    cond if 78:1452:"k>1" pos=78:1447
+    model 79:1464:"nloc" type=NMOS params=[79:1474:"level"=#3ff0000000000000 79:1482:"vto"=#3fb999999999999a]
+    cond else pos=80:1490
+    model 81:1503:"nloc" type=NMOS params=[81:1513:"level"=#3ff0000000000000 81:1521:"vto"=#3fc999999999999a]
+    cond endif pos=82:1529
+    elem X 83:1536:"X1" nodes=(83:1539:"a") subckt=83:1541:"uses" params=[]
+  ends
+  elem X 85:1552:"Xcorner1" nodes=(85:1561:"a") subckt=85:1563:"corner" params=[85:1570:"k"=#3ff0000000000000]
+  elem X 86:1574:"Xcorner2" nodes=(86:1583:"a") subckt=86:1585:"corner" params=[86:1592:"k"=#4000000000000000]
+  subckt 89:1678:"branch" ports=(89:1685:"a") params=[89:1687:"fast"=#0000000000000000] text=89:1670+76
+    cond if 90:1699:"fast==1" pos=90:1694
+    param 91:1715:"k"=#4014000000000000
+    cond endif pos=92:1719
+    elem R 93:1726:"R1" nodes=(93:1729:"a" 93:1731:"0") words=<'93:1734:"k*1k"'> key=- params=[]
+  ends
+  subckt 95:1754:"above" ports=(95:1760:"a") params=[95:1762:"k"=#3ff0000000000000] text=95:1746+38
+    elem X 96:1766:"X1" nodes=(96:1769:"a") subckt=96:1771:"branch" params=[]
+  ends
+  elem X 98:1784:"Xabove1" nodes=(98:1792:"a") subckt=98:1794:"above" params=[98:1800:"k"=#3ff0000000000000]
+  elem X 99:1804:"Xabove2" nodes=(99:1812:"a") subckt=99:1814:"above" params=[99:1820:"k"=#4000000000000000]
+  subckt 102:1896:"word" ports=(102:1901:"a") params=[] text=102:1888+38
+    elem M 103:1903:"M1" nodes=(103:1906:"a" 103:1908:"a" 103:1910:"0" 103:1912:"0") extra=(103:1914:"nch") model=103:1918:"k" pos=<> params=[]
+  ends
+  subckt 105:1934:"words" ports=(105:1940:"a") params=[105:1942:"k"=#3eb0c6f7a0b5ed8d] text=105:1926+37
+    elem X 106:1947:"X1" nodes=(106:1950:"a") subckt=106:1952:"word" params=[]
+  ends
+  elem X 108:1963:"Xwords1" nodes=(108:1971:"a") subckt=108:1973:"words" params=[108:1979:"k"=#3eb0c6f7a0b5ed8d]
+  elem X 109:1984:"Xwords2" nodes=(109:1992:"a") subckt=109:1994:"words" params=[109:2000:"k"=#3ec0c6f7a0b5ed8d]
+  subckt 112:2094:"ring1" ports=(112:2100:"a") params=[] text=112:2086+43
+    elem R 113:2102:"R1" nodes=(113:2105:"a" 113:2107:"0") words=<#408f400000000000> key=- params=[]
+    elem X 114:2112:"X1" nodes=(114:2115:"a") subckt=114:2117:"ring2" params=[]
+  ends
+  subckt 116:2137:"ring2" ports=(116:2143:"a") params=[] text=116:2129+43
+    elem R 117:2145:"R1" nodes=(117:2148:"a" 117:2150:"0") words=<#409f400000000000> key=- params=[]
+    elem X 118:2155:"X1" nodes=(118:2158:"a") subckt=118:2160:"ring1" params=[]
+  ends
+  subckt 120:2180:"ring3" ports=(120:2186:"a") params=[] text=120:2172+33
+    elem X 121:2188:"X1" nodes=(121:2191:"a") subckt=121:2193:"ring2" params=[]
+  ends
+  elem X 123:2205:"Xring1" nodes=(123:2212:"a") subckt=123:2214:"ring1" params=[]
+  elem X 124:2220:"Xring2" nodes=(124:2227:"a") subckt=124:2229:"ring3" params=[]
+<exit code 0>
+=== tests/decks/cycle_ref0.sp
+file "tests/decks/cycle_ref0.sp"
+  title-line skipped=true line=1:0+12 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  include pos=2:33 -> file "tests/decks/cycle_ref1.sp"
+file "tests/decks/cycle_ref1.sp"
+  include pos=2:33 -> file "tests/decks/cycle_ref0.sp"
+<exit code 0>
+=== tests/decks/cycle_ref1.sp
+file "tests/decks/cycle_ref1.sp"
+  title-line skipped=true line=1:0+12 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  include pos=2:33 -> file "tests/decks/cycle_ref0.sp"
+file "tests/decks/cycle_ref0.sp"
+  include pos=2:33 -> file "tests/decks/cycle_ref1.sp"
+<exit code 0>
+=== tests/decks/data.sp
+file "tests/decks/data.sp"
+  title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  data 2:32:"inputdata1" mer files=<3:55:"file1"[3:62:"p1"=1 3:67:"p2"=3 3:72:"p3"=4] 4:85:"file2"[4:92:"p1"=1] 5:105:"file3"[5:112:"p1"=1]> out=-
+  data 8:133:"inputdata2" lam files=<9:156:"file1"[9:163:"p1"=1 9:168:"p2"=3 9:173:"p3"=4] 10:186:"file2"[10:193:"p1"=1] 11:206:"file3"[11:213:"p1"=1]> out=12:225:"file4"
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+file "tests/decks/dspf_hier/post.sp"
+  title-line skipped=true line=1:0+43 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=180 lines=0
+  model 2:51:"nch" type=NMOS params=[2:60:"level"=#3ff0000000000000]
+  model 3:75:"pch" type=PMOS params=[3:84:"level"=#3ff0000000000000]
+  include pos=4:111 -> file "tests/decks/dspf_hier/top.dspf"
+  elem X 5:112:"xtop" nodes=(5:117:"in" 5:120:"out" 5:124:"vdd" 5:128:"0") subckt=5:130:"top" params=[]
+  elem V 6:134:"vdd" nodes=(6:138:"vdd" 6:142:"0") dc=6:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 7:146:"vin" nodes=(7:150:"in" 7:153:"0") dc=7:155:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:159:"rload" nodes=(8:165:"out" 8:169:"0") words=<#412e848000000000> key=- params=[]
+  analysis 9:177:"op" raw=9:179:"" values=<> sweeps=<>
+file "tests/decks/dspf_hier/top.dspf"
+  subckt 9:128:"top" ports=(9:132:"IN" 9:135:"OUT" 9:139:"VDD" 9:143:"VSS") params=[] text=9:120+1583
+    elem R 15:288:"R1" nodes=(15:291:"IN" 15:294:"IN:1") words=<#4024000000000000> key=- params=[]
+    elem R 16:302:"R2" nodes=(16:305:"IN:1" 16:310:"XB0/XI0/MN1:G") words=<#4014000000000000> key=- params=[]
+    elem R 17:326:"R3" nodes=(17:329:"IN:1" 17:334:"XB0/XI0/MP1:G") words=<#4014000000000000> key=- params=[]
+    elem C 18:350:"C1" nodes=(18:353:"IN:1" 18:358:"VSS") words=<#3c9cd2b297d889bc> key=- params=[]
+    elem R 25:584:"R4" nodes=(25:587:"XB0/XI0/MN1:D" 25:601:"XB0/mid:1") words=<#4034000000000000> key=- params=[]
+    elem R 26:614:"R5" nodes=(26:617:"XB0/XI0/MP1:D" 26:631:"XB0/mid:1") words=<#4034000000000000> key=- params=[]
+    elem R 27:644:"R6" nodes=(27:647:"XB0/mid:1" 27:657:"XB0/XI1/MN1:G") words=<#4014000000000000> key=- params=[]
+    elem R 28:673:"R7" nodes=(28:676:"XB0/mid:1" 28:686:"XB0/XI1/MP1:G") words=<#4014000000000000> key=- params=[]
+    elem C 29:702:"C2" nodes=(29:705:"XB0/mid:1" 29:715:"VSS") words=<#3cb59e05f1e2674d> key=- params=[]
+    elem R 33:828:"R8" nodes=(33:831:"XB0/XI1/MN1:D" 33:845:"n1") words=<#4034000000000000> key=- params=[]
+    elem R 34:851:"R9" nodes=(34:854:"n1" 34:857:"XB1/XI0/MN1:G") words=<#4014000000000000> key=- params=[]
+    elem C 35:873:"C3" nodes=(35:876:"n1" 35:879:"VSS") words=<#3cbcd2b297d889bc> key=- params=[]
+    elem R 39:997:"R10" nodes=(39:1001:"XB1/XI0/MN1:D" 39:1015:"XB1/mid") words=<#4034000000000000> key=- params=[]
+    elem R 40:1026:"R11" nodes=(40:1030:"XB1/mid" 40:1038:"XB1/XI1/MN1:G") words=<#4014000000000000> key=- params=[]
+    elem C 41:1054:"C4" nodes=(41:1057:"XB1/mid" 41:1065:"VSS") words=<#3cb59e05f1e2674d> key=- params=[]
+    elem R 45:1151:"R12" nodes=(45:1155:"XB1/XI1/MN1:D" 45:1169:"OUT") words=<#4034000000000000> key=- params=[]
+    elem C 46:1176:"C5" nodes=(46:1179:"OUT" 46:1183:"VSS") words=<#3cc203af9ee75616> key=- params=[]
+    elem M 50:1216:"MXB0/XI0/MN1" nodes=(50:1229:"XB0/XI0/MN1:D" 50:1243:"XB0/XI0/MN1:G" 50:1257:"VSS" 50:1261:"VSS") extra=() model=50:1265:"nch" pos=<> params=[50:1269:"W"=#3eb0c6f7a0b5ed8d 50:1274:"L"=#3e7ad7f29abcaf48]
+    elem M 51:1281:"MXB0/XI0/MP1" nodes=(51:1294:"XB0/XI0/MP1:D" 51:1308:"XB0/XI0/MP1:G" 51:1322:"VDD" 51:1326:"VDD") extra=() model=51:1330:"pch" pos=<> params=[51:1334:"W"=#3ec0c6f7a0b5ed8d 51:1339:"L"=#3e7ad7f29abcaf48]
+    elem M 52:1346:"MXB0/XI1/MN1" nodes=(52:1359:"XB0/XI1/MN1:D" 52:1373:"XB0/XI1/MN1:G" 52:1387:"VSS" 52:1391:"VSS") extra=() model=52:1395:"nch" pos=<> params=[52:1399:"W"=#3eb0c6f7a0b5ed8d 52:1404:"L"=#3e7ad7f29abcaf48]
+    elem M 53:1411:"MXB0/XI1/MP1" nodes=(53:1424:"XB0/mid" 53:1432:"XB0/XI1/MP1:G" 53:1446:"VDD" 53:1450:"VDD") extra=() model=53:1454:"pch" pos=<> params=[53:1458:"W"=#3ec0c6f7a0b5ed8d 53:1463:"L"=#3e7ad7f29abcaf48]
+    elem M 54:1470:"MXB1/XI0/MN1" nodes=(54:1483:"XB1/XI0/MN1:D" 54:1497:"XB1/XI0/MN1:G" 54:1511:"VSS" 54:1515:"VSS") extra=() model=54:1519:"nch" pos=<> params=[54:1523:"W"=#3eb0c6f7a0b5ed8d 54:1528:"L"=#3e7ad7f29abcaf48]
+    elem M 55:1535:"MXB1/XI0/MP1" nodes=(55:1548:"XB1/mid" 55:1556:"n1" 55:1559:"VDD" 55:1563:"VDD") extra=() model=55:1567:"pch" pos=<> params=[55:1571:"W"=#3ec0c6f7a0b5ed8d 55:1576:"L"=#3e7ad7f29abcaf48]
+    elem M 56:1583:"MXB1/XI1/MN1" nodes=(56:1596:"XB1/XI1/MN1:D" 56:1610:"XB1/XI1/MN1:G" 56:1624:"VSS" 56:1628:"VSS") extra=() model=56:1632:"nch" pos=<> params=[56:1636:"W"=#3eb0c6f7a0b5ed8d 56:1641:"L"=#3e7ad7f29abcaf48]
+    elem M 57:1648:"MXB1/XI1/MP1" nodes=(57:1661:"OUT" 57:1665:"XB1/mid" 57:1673:"VDD" 57:1677:"VDD") extra=() model=57:1681:"pch" pos=<> params=[57:1685:"W"=#3ec0c6f7a0b5ed8d 57:1690:"L"=#3e7ad7f29abcaf48]
+  ends
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
+file "tests/decks/dspf_hier/pre.sp"
+  title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=23 start=470 lines=0
+  option 2:59:"sim_dspf"='2:69:"top top.dspf"'
+  option 3:91:"sim_dspf_rail"='3:105:"on"'
+  model 4:115:"nch" type=NMOS params=[4:124:"level"=#3ff0000000000000]
+  model 5:139:"pch" type=PMOS params=[5:148:"level"=#3ff0000000000000]
+  subckt 6:164:"inv" ports=(6:168:"A" 6:170:"Y" 6:172:"VDD" 6:176:"VSS") params=[] text=6:156+94
+    elem M 7:180:"MN1" nodes=(7:184:"Y" 7:186:"A" 7:188:"VSS" 7:192:"VSS") extra=() model=7:196:"nch" pos=<> params=[7:200:"W"=#3eb0c6f7a0b5ed8d 7:205:"L"=#3e7ad7f29abcaf48]
+    elem M 8:212:"MP1" nodes=(8:216:"Y" 8:218:"A" 8:220:"VDD" 8:224:"VDD") extra=() model=8:228:"pch" pos=<> params=[8:232:"W"=#3ec0c6f7a0b5ed8d 8:237:"L"=#3e7ad7f29abcaf48]
+  ends
+  subckt 10:258:"buf" ports=(10:262:"A" 10:264:"Y" 10:266:"VDD" 10:270:"VSS") params=[] text=10:250+74
+    elem X 11:274:"XI0" nodes=(11:278:"A" 11:280:"mid" 11:284:"VDD" 11:288:"VSS") subckt=11:292:"inv" params=[]
+    elem X 12:296:"XI1" nodes=(12:300:"mid" 12:304:"Y" 12:306:"VDD" 12:310:"VSS") subckt=12:314:"inv" params=[]
+  ends
+  subckt 14:332:"top" ports=(14:336:"IN" 14:339:"OUT" 14:343:"VDD" 14:347:"VSS") params=[] text=14:324+78
+    elem X 15:351:"XB0" nodes=(15:355:"IN" 15:358:"n1" 15:361:"VDD" 15:365:"VSS") subckt=15:369:"buf" params=[]
+    elem X 16:373:"XB1" nodes=(16:377:"n1" 16:380:"OUT" 16:384:"VDD" 16:388:"VSS") subckt=16:392:"buf" params=[]
+  ends
+  elem X 18:402:"xtop" nodes=(18:407:"in" 18:410:"out" 18:414:"vdd" 18:418:"0") subckt=18:420:"top" params=[]
+  elem V 19:424:"vdd" nodes=(19:428:"vdd" 19:432:"0") dc=19:434:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 20:436:"vin" nodes=(20:440:"in" 20:443:"0") dc=20:445:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 21:449:"rload" nodes=(21:455:"out" 21:459:"0") words=<#412e848000000000> key=- params=[]
+  analysis 22:467:"op" raw=22:469:"" values=<> sweeps=<>
+<exit code 0>
+=== tests/decks/elab_cards.sp
+file "tests/decks/elab_cards.sp"
+  title-line skipped=true line=1:0+96 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=50 start=1246 lines=0
+  param 2:104:"corner"=#3ff0000000000000
+  param 2:113:"tox"=#3e212e0be826d695
+  model 3:127:"nch.1" type=NMOS params=[3:138:"level"=#404b000000000000 3:147:"lmin"=#3e7ad7f29abcaf48 3:157:"lmax"=#3eb0c6f7a0b5ed8d 3:165:"wmin"=#3e7ad7f29abcaf48 3:175:"wmax"=#3ee4f8b588e368f1 3:184:"vth0"=#3fd999999999999a 3:194:"toxe"='3:199:"tox"']
+  model 4:210:"nch.2" type=NMOS params=[4:221:"level"=#404b000000000000 4:230:"lmin"=#3eb0c6f7a0b5ed8d 4:238:"lmax"=#3ee4f8b588e368f1 4:247:"wmin"=#3e7ad7f29abcaf48 4:257:"wmax"=#3ee4f8b588e368f1 4:266:"vth0"=#3fdccccccccccccd 4:276:"toxe"='4:282:"tox*1.1"']
+  model 5:298:"pch" type=PMOS params=[5:307:"level"=#404b000000000000 5:316:"vth0"=#bfd999999999999a]
+  cond if 7:332:"corner == 1" pos=7:327
+  model 8:352:"res" type=R params=[8:358:"rsh"=#4024000000000000]
+  cond else pos=9:365
+  model 10:378:"res" type=R params=[10:384:"rsh"=#4028000000000000]
+  cond endif pos=11:391
+  subckt 14:475:"nmac" ports=(14:480:"d" 14:482:"g" 14:484:"s" 14:486:"b") params=[14:488:"w"=#3eb0c6f7a0b5ed8d 14:493:"l"=#3e7ad7f29abcaf48 14:500:"dvt"=#0000000000000000] text=14:467+122
+    model 15:513:"nlocal" type=NMOS params=[15:525:"level"=#404b000000000000 15:534:"vth0"='15:540:"0.4+dvt"' 15:549:"w0"='15:552:"w"']
+    elem M 16:554:"Mmain" nodes=(16:560:"d" 16:562:"g" 16:564:"s" 16:566:"b") extra=() model=16:568:"nlocal" pos=<> params=[16:575:"l"='16:577:"l"' 16:579:"w"='16:581:"w"']
+  ends
+  subckt 20:650:"outer" ports=(20:656:"a" 20:658:"b") params=[] text=20:642+84
+    model 21:667:"dloc" type=D params=[21:674:"is"='21:678:"1e-14*area0"']
+    param 22:698:"area0"=#4000000000000000
+    elem X 23:706:"Xin" nodes=(23:710:"a" 23:712:"b") subckt=23:714:"inner" params=[]
+  ends
+  subckt 25:734:"inner" ports=(25:740:"a" 25:742:"b") params=[] text=25:726+50
+    elem D 26:744:"D1" nodes=(26:747:"a" 26:749:"b") model=26:751:"dloc" pos=<> params=[]
+    elem D 27:756:"D2" nodes=(27:759:"a" 27:761:"b") model=27:763:"dloc" pos=<27:768:"3":#4008000000000000> params=[]
+  ends
+  elem M 30:777:"M1" nodes=(30:780:"d" 30:782:"g" 30:784:"0" 30:786:"0") extra=() model=30:788:"nch" pos=<> params=[30:792:"l"=#3ea0c6f7a0b5ed8d 30:799:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 31:804:"M2" nodes=(31:807:"d" 31:809:"g" 31:811:"0" 31:813:"0") extra=() model=31:815:"nch" pos=<> params=[31:819:"l"=#3ec0c6f7a0b5ed8d 31:824:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 32:829:"M3" nodes=(32:832:"d" 32:834:"g" 32:836:"0" 32:838:"0") extra=() model=32:840:"nch" pos=<> params=[32:844:"l"=#3e8ad7f29abcaf48 32:851:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 33:856:"M4" nodes=(33:859:"d" 33:861:"g" 33:863:"vdd" 33:867:"vdd") extra=() model=33:871:"pch" pos=<> params=[33:875:"l"=#3ea0c6f7a0b5ed8d 33:882:"w"=#3eb0c6f7a0b5ed8d]
+  elem X 34:887:"Xm1" nodes=(34:891:"d" 34:893:"g" 34:895:"0" 34:897:"0") subckt=34:899:"nmac" params=[]
+  elem X 35:904:"Xm2" nodes=(35:908:"d" 35:910:"g" 35:912:"0" 35:914:"0") subckt=35:916:"nmac" params=[35:921:"w"=#3eb0c6f7a0b5ed8d]
+  elem X 36:926:"Xm3" nodes=(36:930:"d" 36:932:"g" 36:934:"0" 36:936:"0") subckt=36:938:"nmac" params=[36:943:"dvt"=#3f947ae147ae147b]
+  elem X 37:952:"Xm4" nodes=(37:956:"d" 37:958:"g" 37:960:"0" 37:962:"0") subckt=37:964:"nmac" params=[37:969:"dvt"='37:974:"0.01*2"']
+  elem X 38:982:"Xm5" nodes=(38:986:"d" 38:988:"g" 38:990:"0" 38:992:"0") subckt=38:994:"nmac" params=[38:999:"w"=#3ec0c6f7a0b5ed8d]
+  elem X 39:1004:"Xo1" nodes=(39:1008:"a" 39:1010:"b") subckt=39:1012:"outer" params=[]
+  elem X 40:1018:"Xo2" nodes=(40:1022:"a" 40:1024:"b") subckt=40:1026:"outer" params=[]
+  elem R 41:1032:"R1" nodes=(41:1035:"a" 41:1037:"b") words=<'41:1039:"res"'> key=- params=[41:1043:"l"=#3eb0c6f7a0b5ed8d 41:1048:"w"=#3eb0c6f7a0b5ed8d]
+  model 44:1152:"broken" type=D params=[44:1161:"is"='44:1164:"nowhere"']
+  elem D 45:1172:"D3" nodes=(45:1175:"a" 45:1177:"b") model=45:1179:"nomodel" pos=<> params=[]
+  elem D 46:1187:"D4" nodes=(46:1190:"a" 46:1192:"b") model=46:1194:"pch" pos=<> params=[]
+  elem D 47:1198:"D5" nodes=(47:1201:"a" 47:1203:"b") model=47:1205:"broken" pos=<> params=[]
+  elem Q 48:1212:"Q1" nodes=(48:1215:"a" 48:1217:"b" 48:1219:"0") model=48:1221:"res" pos=<> params=[]
+  elem C 49:1225:"C1" nodes=(49:1228:"a" 49:1230:"b") words=<'49:1232:"res"'> key=- params=[49:1236:"l"=#3eb0c6f7a0b5ed8d 49:1241:"w"=#3eb0c6f7a0b5ed8d]
+<exit code 0>
+=== tests/decks/elab_devices.sp
+file "tests/decks/elab_devices.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=65 start=1471 lines=0
+  param 2:61:"rbase"=#408f400000000000
+  param 2:70:"gain"=#4000000000000000
+  param 2:77:"lmin"=#3e7ad7f29abcaf48
+  option 3:95:"scale"=#3ff0000000000000
+  model 4:110:"nch" type=NMOS params=[4:119:"level"=#404b000000000000 4:128:"vth0"=#3fd999999999999a]
+  model 5:144:"pch" type=PMOS params=[5:153:"level"=#404b000000000000 5:162:"vth0"='5:168:"-0.4-0.01*gain"']
+  model 6:191:"rpoly" type=R params=[6:199:"rsh"=#4024000000000000 6:206:"tc1"=#3f50624dd2f1a9fc]
+  model 7:223:"cmim" type=C params=[7:230:"cox"=#3f50624dd2f1a9fc]
+  model 8:244:"dio" type=D params=[8:250:"is"=#3d06849b86a12b9b 8:259:"n"=#3ff0cccccccccccd]
+  model 9:273:"npn1" type=NPN params=[9:282:"bf"=#4059000000000000]
+  model 10:296:"pnp1" type=PNP params=[10:305:"bf"=#4049000000000000]
+  elem R 13:393:"R1" nodes=(13:396:"a" 13:398:"b") words=<'13:401:"rbase*2"'> key=- params=[]
+  elem R 14:410:"R2" nodes=(14:413:"a" 14:415:"b") words=<'14:417:"rpoly"' #407f400000000000 #3f847ae147ae147b #3f947ae147ae147b> key=- params=[]
+  elem R 15:437:"R3" nodes=(15:440:"a" 15:442:"b") words=<'15:444:"rpoly"'> key=- params=[15:450:"l"=#3ee4f8b588e368f1 15:456:"w"=#3eb0c6f7a0b5ed8d]
+  elem R 16:461:"R4" nodes=(16:464:"a" 16:466:"b") words=<> key='16:471:"rbase/4"' params=[16:480:"tc1"=#3fe0000000000000 16:488:"m"=#4010000000000000]
+  elem R 17:492:"R5" nodes=(17:495:"a" 17:497:"b") words=<'17:499:"rbase"'> key=- params=[]
+  elem C 18:505:"C1" nodes=(18:508:"b" 18:510:"0") words=<#3d719799812dea11> key=- params=[]
+  elem C 19:515:"C2" nodes=(19:518:"b" 19:520:"0") words=<'19:522:"cmim"'> key=- params=[19:527:"l"=#3ec0c6f7a0b5ed8d 19:532:"w"=#3ec92a737110e454]
+  elem C 20:537:"C3" nodes=(20:540:"b" 20:542:"0") words=<> key=#3d819799812dea11 params=[20:549:"ic"=#3fe0000000000000]
+  elem L 21:556:"L1" nodes=(21:559:"c" 21:561:"0") words=<#3e112e0be826d695> key=- params=[]
+  elem L 22:566:"L2" nodes=(22:569:"d" 22:571:"0") words=<#3e212e0be826d695> key=- params=[22:576:"ic"=#3f50624dd2f1a9fc]
+  elem L 23:582:"L3" nodes=(23:585:"e" 23:587:"0") words=<'23:589:"lval"'> key=- params=[]
+  param 24:601:"lval"=#3e29c511dc3a41df
+  elem V 27:651:"V1" nodes=(27:654:"a" 27:656:"0") dc=27:658:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 28:662:"V2" nodes=(28:665:"in" 28:668:"0") dc=28:673:"'gain*0.5'":'28:674:"gain*0.5"' ac=28:687:"1":#3ff0000000000000 phase=28:689:"90":#4056800000000000 func=- params=[]
+  elem V 29:692:"V3" nodes=(29:695:"clk" 29:699:"0") dc=- ac=- phase=- func=29:701:"pulse"{29:707:"0 1.8 0 10p 10p 1n 2n"} params=[]
+  elem I 30:730:"I1" nodes=(30:733:"0" 30:735:"b") dc=30:737:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem I 31:740:"I2" nodes=(31:743:"0" 31:745:"c") dc=31:750:"2m":#3f60624dd2f1a9fc ac=31:756:"0.1":#3fb999999999999a phase=- func=- params=[]
+  elem M 34:810:"M1" nodes=(34:813:"d" 34:815:"g" 34:817:"s" 34:819:"b") extra=() model=34:821:"nch" pos=<> params=[34:825:"l"='34:827:"lmin"' 34:832:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 35:837:"M2" nodes=(35:840:"d" 35:842:"g" 35:844:"s" 35:846:"b") extra=() model=35:848:"pch" pos=<35:852:"0.2u":#3e8ad7f29abcaf48 35:857:"2u":#3ec0c6f7a0b5ed8d 35:860:"1p":#3d719799812dea11 35:863:"2p":#3d819799812dea11 35:866:"3u":#3ec92a737110e454 35:869:"4u":#3ed0c6f7a0b5ed8d> params=[]
+  elem M 36:872:"M3" nodes=(36:875:"d" 36:877:"g" 36:879:"s") extra=() model=36:881:"nch" pos=<> params=[36:885:"l"=#3e8ad7f29abcaf48 36:892:"w"=#3eb0c6f7a0b5ed8d 36:897:"nf"=#4000000000000000 36:902:"m"=#4008000000000000]
+  elem M 37:906:"M4" nodes=(37:909:"d" 37:911:"g" 37:913:"s" 37:915:"b") extra=() model=37:917:"nch" pos=<> params=[37:921:"l"=#3e8ad7f29abcaf48 37:928:"w"=#3eb0c6f7a0b5ed8d 37:933:"ad"=#3d95fd7fe1796495 37:939:"as"=#3d9a636641c4df1a 37:945:"sa"=#3e7ad7f29abcaf48]
+  elem Q 40:964:"Q1" nodes=(40:967:"c" 40:969:"b" 40:971:"e") model=40:973:"npn1" pos=<> params=[]
+  elem Q 41:978:"Q2" nodes=(41:981:"c" 41:983:"b" 41:985:"e" 41:987:"s") model=41:989:"pnp1" pos=<41:994:"2":#4000000000000000> params=[41:996:"m"=#4000000000000000]
+  elem D 42:1000:"D1" nodes=(42:1003:"a" 42:1005:"0") model=42:1007:"dio" pos=<> params=[]
+  elem D 43:1011:"D2" nodes=(43:1014:"a" 43:1016:"0") model=43:1018:"dio" pos=<43:1022:"3":#4008000000000000 43:1024:"4u":#3ed0c6f7a0b5ed8d> params=[43:1027:"m"=#4014000000000000]
+  elem E 46:1114:"E1" nodes=(46:1117:"e1" 46:1120:"0") keyword=- poly=- pwl=- ctrl=<46:1122:"a",46:1124:"b"> sources=() coeffs=<'46:1127:"gain*2"'> params=[]
+  elem G 47:1135:"G1" nodes=(47:1138:"g1" 47:1141:"0") keyword=- poly=- pwl=- ctrl=<47:1143:"a",47:1145:"b"> sources=() coeffs=<#3f50624dd2f1a9fc> params=[]
+  elem F 48:1150:"F1" nodes=(48:1153:"f1" 48:1156:"0") keyword=- poly=- pwl=- ctrl=<> sources=(48:1158:"Vsense") coeffs=<#4008000000000000> params=[]
+  elem H 49:1167:"H1" nodes=(49:1170:"h1" 49:1173:"0") keyword=- poly=- pwl=- ctrl=<> sources=(49:1175:"Vsense") coeffs=<#4059000000000000> params=[]
+  elem V 50:1186:"Vsense" nodes=(50:1193:"s1" 50:1196:"0") dc=50:1198:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem E 51:1200:"E2" nodes=(51:1203:"e2" 51:1206:"0") keyword=- poly=2 pwl=- ctrl=<51:1216:"a",51:1218:"0" 51:1220:"b",51:1222:"0"> sources=() coeffs=<#0000000000000000 #3ff0000000000000 '51:1229:"gain"'> params=[]
+  elem G 52:1235:"G2" nodes=(52:1238:"g2" 52:1241:"0") keyword=- poly=- pwl=52:1243:"pwl"/1/<#0000000000000000,#0000000000000000 #3ff0000000000000,#3f50624dd2f1a9fc> ctrl=<52:1250:"a",52:1252:"0"> sources=() coeffs=<> params=[]
+  elem E 53:1263:"E3" nodes=(53:1266:"e3" 53:1269:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[53:1271:"vol"='53:1276:"v(a)*2"']
+  elem F 54:1284:"F2" nodes=(54:1287:"f2" 54:1290:"0") keyword=- poly=2 pwl=- ctrl=<> sources=(54:1300:"Vsense" 54:1307:"V1") coeffs=<#0000000000000000 #3ff0000000000000 #4000000000000000> params=[]
+  elem H 55:1316:"H2" nodes=(55:1319:"h2" 55:1322:"0") keyword=- poly=- pwl=- ctrl=<> sources=(55:1324:"Vnone") coeffs=<#4014000000000000> params=[]
+  elem K 58:1371:"K1" inductors=(58:1374:"L1" 58:1377:"L2") coupling=#3feccccccccccccd params=[]
+  elem K 59:1384:"K2" inductors=(59:1387:"L2" 59:1390:"L4") coupling='59:1396:"gain/4"' params=[]
+  elem K 60:1404:"K3" inductors=(60:1407:"L1" 60:1410:"Lnone") coupling=#3fe0000000000000 params=[]
+  elem L 61:1420:"L4" nodes=(61:1423:"f" 61:1425:"0") words=<#3e312e0be826d695> key=- params=[]
+  elem ?j 64:1457:"J1" nodes=(64:1460:"d" 64:1462:"g" 64:1464:"s" 64:1466:"jmod") params=[]
+<exit code 0>
+=== tests/decks/elab_errors.sp
+file "tests/decks/elab_errors.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=38 start=643 lines=0
+  param 2:79:"k"=#3ff0000000000000
+  model 3:90:"nch" type=NMOS params=[3:99:"level"=#404b000000000000]
+  subckt 4:116:"leaf" ports=(4:121:"a" 4:123:"b") params=[4:125:"r"=#408f400000000000] text=4:108+37
+    elem R 5:130:"R1" nodes=(5:133:"a" 5:135:"b") words=<'5:137:"r"'> key=- params=[]
+  ends
+  subckt 7:153:"loop" ports=(7:158:"a" 7:160:"b") params=[] text=7:145+48
+    elem X 8:162:"Xagain" nodes=(8:169:"a" 8:171:"b") subckt=8:173:"loop" params=[]
+    elem R 9:178:"R1" nodes=(9:181:"a" 9:183:"b") words=<#3ff0000000000000> key=- params=[]
+  ends
+  subckt 11:201:"cond" ports=(11:206:"a" 11:208:"b") params=[11:210:"sel"=#3ff0000000000000] text=11:193+89
+    cond if 12:221:"sel > nothere" pos=12:216
+    elem R 13:236:"R1" nodes=(13:239:"a" 13:241:"b") words=<#3ff0000000000000> key=- params=[]
+    cond else pos=14:245
+    elem R 15:251:"R1" nodes=(15:254:"a" 15:256:"b") words=<#4000000000000000> key=- params=[]
+    cond endif pos=16:260
+    elem R 17:267:"R2" nodes=(17:270:"a" 17:272:"b") words=<#4008000000000000> key=- params=[]
+  ends
+  elem X 20:283:"X1" nodes=(20:286:"a" 20:288:"b") subckt=20:290:"leaf" params=[]
+  elem X 21:295:"X2" nodes=(21:298:"a" 21:300:"b") subckt=21:302:"leaf" params=[21:307:"r"='21:309:"unknown_param"']
+  elem X 22:323:"X3" nodes=(22:326:"a" 22:328:"b") subckt=22:330:"nosuch" params=[]
+  elem X 23:337:"X4" nodes=(23:340:"a") subckt=23:342:"leaf" params=[]
+  elem X 24:347:"X5" nodes=(24:350:"a" 24:352:"b") subckt=24:354:"loop" params=[]
+  elem X 25:359:"X6" nodes=(25:362:"a" 25:364:"b") subckt=25:366:"cond" params=[]
+  elem X 26:371:"X7" nodes=(26:374:"a" 26:376:"b") subckt=26:378:"leaf" params=[26:383:"m"='26:385:"bad_m"']
+  elem R 27:391:"R1" nodes=(27:394:"a" 27:396:"b") words=<'27:399:"k*undefined1"'> key=- params=[]
+  elem R 28:413:"R2" nodes=(28:416:"a" 28:418:"b") words=<#408f400000000000> key=- params=[28:423:"tc1"='28:427:"undefined2"']
+  elem C 29:438:"C1" nodes=(29:441:"a" 29:443:"b") words=<'29:446:"v(a)*1p"'> key=- params=[]
+  elem V 30:455:"V1" nodes=(30:458:"a" 30:460:"0") dc=30:465:"undefined3":'30:465:"undefined3"' ac=- phase=- func=- params=[]
+  elem M 31:476:"M1" nodes=(31:479:"a" 31:481:"b" 31:483:"0" 31:485:"0") extra=() model=31:487:"nch" pos=<> params=[31:491:"l"=#3eb0c6f7a0b5ed8d 31:496:"w"='31:498:"undefined4"']
+  elem M 32:509:"M2" nodes=(32:512:"a" 32:514:"b" 32:516:"0" 32:518:"0") extra=() model=32:520:"nomodel" pos=<> params=[32:528:"l"=#3eb0c6f7a0b5ed8d 32:533:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 33:538:"M3" nodes=(33:541:"a" 33:543:"b" 33:545:"0" 33:547:"0") extra=() model=33:549:"nch" pos=<> params=[33:553:"l"=#3eb0c6f7a0b5ed8d 33:558:"w"=#3eb0c6f7a0b5ed8d 33:563:"m"=#0000000000000000]
+  elem F 34:567:"F1" nodes=(34:570:"a" 34:572:"0") keyword=- poly=- pwl=- ctrl=<> sources=(34:574:"Vmissing") coeffs=<#4000000000000000> params=[]
+  elem K 35:585:"K1" inductors=(35:588:"Lx" 35:591:"Ly") coupling=#3fe0000000000000 params=[]
+  elem E 36:598:"E1" nodes=(36:601:"a" 36:603:"0") keyword=- poly=- pwl=- ctrl=<36:605:"b",36:607:"0"> sources=() coeffs=<'36:609:"undefined5"'> params=[]
+  elem ?t 37:620:"T1" nodes=(37:623:"a" 37:625:"0" 37:627:"b" 37:629:"0") params=[37:631:"z0"=#4049000000000000 37:637:"td"=#3e112e0be826d695]
+<exit code 0>
+=== tests/decks/elab_nodes.sp
+file "tests/decks/elab_nodes.sp"
+  title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=50 start=998 lines=0
+  global 2:87:"vdd"
+  global 2:91:"VBB"
+  model 3:102:"nch" type=NMOS params=[3:111:"level"=#404b000000000000]
+  model 4:127:"pch" type=PMOS params=[4:136:"level"=#404b000000000000]
+  subckt 7:233:"inv" ports=(7:237:"in" 7:240:"out") params=[] text=7:225+119
+    elem M 8:244:"Mn" nodes=(8:247:"out" 8:251:"in" 8:254:"gnd" 8:258:"GND") extra=() model=8:262:"nch" pos=<> params=[8:266:"l"=#3e7ad7f29abcaf48 8:273:"w"=#3eb0c6f7a0b5ed8d]
+    elem M 9:278:"Mp" nodes=(9:281:"out" 9:285:"in" 9:288:"VDD" 9:292:"vdd") extra=() model=9:296:"pch" pos=<> params=[9:300:"l"=#3e7ad7f29abcaf48 9:307:"w"=#3ec0c6f7a0b5ed8d]
+    elem R 10:312:"Rx" nodes=(10:315:"out" 10:319:"MID") words=<#408f400000000000> key=- params=[]
+    elem C 11:326:"Cx" nodes=(11:329:"mid" 11:333:"0") words=<#3cd203af9ee75616> key=- params=[]
+  ends
+  subckt 15:414:"buf" ports=(15:418:"a" 15:420:"y") params=[] text=15:406+46
+    elem X 16:422:"X1" nodes=(16:425:"a" 16:427:"n1") subckt=16:430:"inv" params=[]
+    elem X 17:434:"X2" nodes=(17:437:"N1" 17:440:"y") subckt=17:442:"inv" params=[]
+  ends
+  subckt 21:526:"local_vdd" ports=(21:536:"in" 21:539:"out" 21:543:"vdd") params=[] text=21:518+83
+    elem M 22:547:"Mp" nodes=(22:550:"out" 22:554:"in" 22:557:"vdd" 22:561:"vdd") extra=() model=22:565:"pch" pos=<> params=[22:569:"l"=#3e7ad7f29abcaf48 22:576:"w"=#3ec0c6f7a0b5ed8d]
+    elem R 23:581:"Rb" nodes=(23:584:"out" 23:588:"vbb") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 27:651:"bad_gnd" ports=(27:659:"in" 27:662:"gnd") params=[] text=27:643+41
+    elem R 28:666:"R1" nodes=(28:669:"in" 28:672:"gnd") words=<#3ff0000000000000> key=- params=[]
+  ends
+  subckt 32:737:"cell" ports=(32:742:"a") params=[] text=32:729+35
+    elem R 33:744:"R1" nodes=(33:747:"a" 33:749:"0") words=<#408f400000000000> key=- params=[33:754:"m"=#4000000000000000]
+  ends
+  subckt 35:772:"row" ports=(35:776:"a") params=[] text=35:764+34
+    elem X 36:778:"Xc" nodes=(36:781:"a") subckt=36:783:"cell" params=[36:788:"m"=#4008000000000000]
+  ends
+  elem V 39:799:"Vdd" nodes=(39:803:"vdd" 39:807:"0") dc=39:809:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 40:813:"Vbb" nodes=(40:817:"vbb" 40:821:"0") dc=40:823:"-0.5":#bfe0000000000000 ac=- phase=- func=- params=[]
+  elem X 41:828:"Xb1" nodes=(41:832:"in" 41:835:"out1") subckt=41:840:"buf" params=[]
+  elem X 42:844:"Xb2" nodes=(42:848:"OUT1" 42:853:"out2") subckt=42:858:"buf" params=[]
+  elem X 43:862:"Xl" nodes=(43:865:"out2" 43:870:"out3" 43:875:"vreg") subckt=43:880:"local_vdd" params=[]
+  elem X 44:890:"Xg1" nodes=(44:894:"out3" 44:899:"0") subckt=44:901:"bad_gnd" params=[]
+  elem X 45:909:"Xg2" nodes=(45:913:"out3" 45:918:"vss") subckt=45:922:"bad_gnd" params=[]
+  elem X 46:930:"Xr" nodes=(46:933:"out3") subckt=46:938:"row" params=[46:942:"m"=#4014000000000000]
+  elem R 47:946:"Rg1" nodes=(47:950:"out3" 47:955:"ground") words=<#408f400000000000> key=- params=[]
+  elem R 48:965:"Rg2" nodes=(48:969:"out3" 48:974:"gnd!") words=<#408f400000000000> key=- params=[]
+  elem R 49:982:"Rg3" nodes=(49:986:"Out3" 49:991:"GND") words=<#408f400000000000> key=- params=[]
+<exit code 0>
+=== tests/decks/errors.sp
+file "tests/decks/errors.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  model 2:79:"nch" type=NMOS params=[2:88:"level"=#404b000000000000]
+  subckt 3:105:"cell" ports=(3:110:"a" 3:112:"b") params=[] text=3:97+48
+    elem M 4:114:"M1" nodes=(4:117:"a" 4:119:"b" 4:121:"a" 4:123:"b") extra=() model=4:125:"nch" pos=<> params=[4:129:"l"=#3eb0c6f7a0b5ed8d 4:134:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 7:199:"twice" ports=(7:205:"a" 7:207:"b") params=[] text=7:191+49
+    elem M 8:209:"M1" nodes=(8:212:"a" 8:214:"b" 8:216:"a" 8:218:"b") extra=() model=8:220:"nch" pos=<> params=[8:224:"l"=#3eb0c6f7a0b5ed8d 8:229:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 10:248:"twice" ports=(10:254:"a" 10:256:"b") params=[] text=10:240+74
+    elem M 11:258:"M1" nodes=(11:261:"a" 11:263:"b" 11:265:"a" 11:267:"b") extra=() model=11:269:"nch" pos=<> params=[11:273:"l"=#3ec0c6f7a0b5ed8d 11:278:"w"=#3ec0c6f7a0b5ed8d]
+    elem M 12:283:"M2" nodes=(12:286:"a" 12:288:"b" 12:290:"a" 12:292:"b") extra=() model=12:294:"nch" pos=<> params=[12:298:"l"=#3ec0c6f7a0b5ed8d 12:303:"w"=#3ec0c6f7a0b5ed8d]
+  ends
+  subckt 15:374:"loop" ports=(15:379:"a" 15:381:"b") params=[] text=15:366+60
+    elem M 16:383:"M1" nodes=(16:386:"a" 16:388:"b" 16:390:"a" 16:392:"b") extra=() model=16:394:"nch" pos=<> params=[16:398:"l"=#3eb0c6f7a0b5ed8d 16:403:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 17:408:"X1" nodes=(17:411:"a" 17:413:"b") subckt=17:415:"loop" params=[]
+  ends
+  subckt 19:434:"ping" ports=(19:439:"a" 19:441:"b") params=[] text=19:426+35
+    elem X 20:443:"X1" nodes=(20:446:"a" 20:448:"b") subckt=20:450:"pong" params=[]
+  ends
+  subckt 22:469:"pong" ports=(22:474:"a" 22:476:"b") params=[] text=22:461+60
+    elem M 23:478:"M1" nodes=(23:481:"a" 23:483:"b" 23:485:"a" 23:487:"b") extra=() model=23:489:"nch" pos=<> params=[23:493:"l"=#3eb0c6f7a0b5ed8d 23:498:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 24:503:"X1" nodes=(24:506:"a" 24:508:"b") subckt=24:510:"ping" params=[]
+  ends
+  elem X 27:522:"X1" nodes=(27:525:"a" 27:527:"b") subckt=27:529:"cell" params=[]
+  elem X 28:534:"X2" nodes=(28:537:"a") subckt=28:539:"cell" params=[]
+  elem X 29:544:"X3" nodes=(29:547:"a" 29:549:"b" 29:551:"c") subckt=29:553:"cell" params=[]
+  elem X 30:558:"X4" nodes=(30:561:"a" 30:563:"b") subckt=30:565:"nowhere" params=[]
+  elem X 31:573:"X5" nodes=(31:576:"a" 31:578:"b") subckt=31:580:"twice" params=[]
+  elem X 32:586:"X6" nodes=(32:589:"a" 32:591:"b") subckt=32:593:"loop" params=[]
+  elem X 33:598:"X7" nodes=(33:601:"a" 33:603:"b") subckt=33:605:"ping" params=[]
+  the next line has an error
+  elem X 34:610:"X8" nodes=(34:613:"a" 34:615:"b") subckt=34:617:"cell" params=[]
+  elem M 35:625:"M1" nodes=(35:628:"d" 35:630:"g" 35:632:"s" 35:634:"b") extra=() model=35:636:"nch" pos=<> params=[35:640:"l"=#3eb0c6f7a0b5ed8d 35:645:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=37:651
+  elem M 38:657:"M2" nodes=(38:660:"d" 38:662:"g" 38:664:"s" 38:666:"b") extra=() model=38:668:"nch" pos=<> params=[38:672:"l"=#3eb0c6f7a0b5ed8d 38:677:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=39:682
+  cond if 40:694:"1" pos=40:689
+  elem M 41:697:"M3" nodes=(41:700:"d" 41:702:"g" 41:704:"s" 41:706:"b") extra=() model=41:708:"nch" pos=<> params=[41:712:"l"=#3eb0c6f7a0b5ed8d 41:717:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=42:722
+  cond elseif 43:737:"1" pos=43:728
+  elem M 44:740:"M4" nodes=(44:743:"d" 44:745:"g" 44:747:"s" 44:749:"b") extra=() model=44:751:"nch" pos=<> params=[44:755:"l"=#3eb0c6f7a0b5ed8d 44:760:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=45:765
+  elem M 46:771:"M5" nodes=(46:774:"d" 46:776:"g" 46:778:"s" 46:780:"b") extra=() model=46:782:"nch" pos=<> params=[46:786:"l"=#3eb0c6f7a0b5ed8d 46:791:"w"=#3eb0c6f7a0b5ed8d]
+  cond if 47:801:"1" pos=47:796
+  elem M 48:804:"M6" nodes=(48:807:"d" 48:809:"g" 48:811:"s" 48:813:"b") extra=() model=48:815:"nch" pos=<> params=[48:819:"l"=#3eb0c6f7a0b5ed8d 48:824:"w"=#3eb0c6f7a0b5ed8d]
+  diag trailing_text error pos=34:610 at=34:623+0 "text after the end of the statement"
+<exit code 0>
+=== tests/decks/hierarchy.sp
+file "tests/decks/hierarchy.sp"
+  title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=45 start=1324 lines=0
+  param 2:52:"dxln"=#0000000000000000
+  param 2:59:"wtop"=#3ec92a737110e454
+  model 3:74:"nch.1" type=NMOS params=[3:85:"lmin"=#3e7ad7f29abcaf48 3:95:"lmax"=#3eb0c6f7a0b5ed8d 3:105:"wmin"=#3e7ad7f29abcaf48 3:115:"wmax"=#3f1a36e2eb1c432d]
+  model 4:132:"nch.2" type=NMOS params=[4:143:"lmin"=#3eb0c6f7a0b5ed8d 4:153:"lmax"=#3f1a36e2eb1c432d 4:163:"wmin"=#3e7ad7f29abcaf48 4:173:"wmax"=#3f1a36e2eb1c432d]
+  subckt 8:300:"nch_mac" ports=(8:308:"d" 8:310:"g" 8:312:"s" 8:314:"b") params=[8:316:"l"=#3eb0c6f7a0b5ed8d 8:321:"w"=#3eb0c6f7a0b5ed8d 8:326:"nf"=#3ff0000000000000 8:331:"mismatch"=#0000000000000000] text=8:292+277
+    param 9:349:"dlmis"='9:356:"1e-9*mismatch"'
+    elem M 10:371:"MAIN" nodes=(10:376:"d" 10:378:"g" 10:380:"s" 10:382:"b") extra=() model=10:384:"nch" pos=<> params=[10:388:"l"='10:390:"l"' 10:392:"w"='10:394:"w"' 10:396:"nf"='10:399:"nf"']
+    model 11:409:"nch.1" type=NMOS params=[11:420:"lmin"='11:426:"1e-7-(dxln+dlmis)"' 11:445:"lmax"='11:451:"5e-7-(dxln+dlmis)"' 11:470:"wmin"=#3e7ad7f29abcaf48 11:480:"wmax"=#3ee4f8b588e368f1]
+    model 12:497:"nch.2" type=NMOS params=[12:508:"lmin"='12:514:"5e-7-(dxln+dlmis)"' 12:533:"lmax"=#3ee4f8b588e368f1 12:543:"wmin"=#3e7ad7f29abcaf48 12:553:"wmax"=#3ee4f8b588e368f1]
+  ends
+  subckt 15:578:"inv" ports=(15:582:"in" 15:585:"out" 15:589:"vdd" 15:593:"vss") params=[15:597:"wn"=#3eb0c6f7a0b5ed8d 15:603:"ln"=#3e8ad7f29abcaf48] text=15:570+166
+    elem X 16:611:"XN" nodes=(16:614:"out" 16:618:"in" 16:621:"vss" 16:625:"vss") subckt=16:629:"nch_mac" params=[16:637:"l"='16:639:"ln"' 16:642:"w"='16:644:"wn"']
+    elem X 17:647:"XP" nodes=(17:650:"out" 17:654:"in" 17:657:"vdd" 17:661:"vdd") subckt=17:665:"nch_mac" params=[17:673:"l"='17:676:"ln*4"' 17:682:"w"='17:685:"wn*2"' 17:691:"nf"=#4000000000000000]
+    elem M 18:696:"M1" nodes=(18:699:"out" 18:703:"in" 18:706:"vss" 18:710:"vss") extra=() model=18:714:"nch" pos=<> params=[18:718:"l"='18:720:"ln"' 18:723:"w"='18:725:"wtop"']
+  ends
+  subckt 21:745:"buf" ports=(21:749:"in" 21:752:"out" 21:756:"vdd" 21:760:"vss") params=[21:764:"size"=#3ff0000000000000] text=21:737+215
+    elem X 22:771:"X1" nodes=(22:774:"in" 22:777:"mid" 22:781:"vdd" 22:785:"vss") subckt=22:789:"inv" params=[22:793:"wn"='22:797:"1u*size"']
+    elem X 23:806:"X2" nodes=(23:809:"mid" 23:813:"out" 23:817:"vdd" 23:821:"vss") subckt=23:825:"inv" params=[23:829:"wn"='23:833:"2u*size"' 23:842:"ln"=#3ea0c6f7a0b5ed8d]
+    elem X 25:919:"X3" nodes=(25:922:"mid" 25:926:"out" 25:930:"vdd" 25:934:"vss") subckt=25:938:"inv" params=[25:942:"m"=#4010000000000000]
+  ends
+  elem X 28:953:"X1" nodes=(28:956:"a" 28:958:"b" 28:960:"vdd" 28:964:"vss") subckt=28:968:"inv" params=[]
+  elem X 29:972:"X2" nodes=(29:975:"a" 29:977:"b" 29:979:"vdd" 29:983:"vss") subckt=29:987:"inv" params=[29:991:"wn"=#3ed0c6f7a0b5ed8d 29:997:"ln"=#3eb0c6f7a0b5ed8d]
+  elem X 30:1003:"X3" nodes=(30:1006:"a" 30:1008:"b" 30:1010:"vdd" 30:1014:"vss") subckt=30:1018:"buf" params=[]
+  elem X 31:1022:"X4" nodes=(31:1025:"a" 31:1027:"b" 31:1029:"vdd" 31:1033:"vss") subckt=31:1037:"buf" params=[31:1041:"size"=#4008000000000000]
+  elem X 32:1048:"X5" nodes=(32:1051:"a" 32:1053:"b" 32:1055:"vdd" 32:1059:"vss") subckt=32:1063:"nch_mac" params=[32:1071:"l"=#3ea0c6f7a0b5ed8d 32:1078:"mismatch"=#3ff0000000000000]
+  elem X 33:1089:"X6" nodes=(33:1092:"a" 33:1094:"b" 33:1096:"vdd" 33:1100:"vss") subckt=33:1104:"nch_mac" params=[33:1112:"l"=#3ea0c6f7a0b5ed8d 33:1119:"mismatch"=#bff0000000000000]
+  elem M 34:1131:"M1" nodes=(34:1134:"a" 34:1136:"b" 34:1138:"vss" 34:1142:"vss") extra=() model=34:1146:"nch" pos=<> params=[34:1150:"l"=#3ea0c6f7a0b5ed8d 34:1157:"w"='34:1159:"wtop"']
+  subckt 37:1220:"outer" ports=(37:1226:"a" 37:1228:"b") params=[] text=37:1212+86
+    subckt 38:1238:"inner" ports=(38:1244:"a" 38:1246:"b") params=[] text=38:1230+49
+      elem M 39:1248:"M1" nodes=(39:1251:"a" 39:1253:"b" 39:1255:"a" 39:1257:"b") extra=() model=39:1259:"nch" pos=<> params=[39:1263:"l"=#3ec0c6f7a0b5ed8d 39:1268:"w"=#3eb0c6f7a0b5ed8d]
+    ends
+    elem X 41:1279:"X1" nodes=(41:1282:"a" 41:1284:"b") subckt=41:1286:"inner" params=[]
+  ends
+  elem X 43:1298:"X7" nodes=(43:1301:"a" 43:1303:"b") subckt=43:1305:"outer" params=[]
+  elem X 44:1311:"X8" nodes=(44:1314:"a" 44:1316:"b") subckt=44:1318:"inner" params=[]
+<exit code 0>
+=== tests/decks/if_blocks.sp
+file "tests/decks/if_blocks.sp"
+  title-line skipped=true line=1:0+75 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=64 start=1145 lines=0
+  param 2:83:"corner"=#4000000000000000
+  param 2:92:"wide"=#3ff0000000000000
+  model 3:106:"nch" type=NMOS params=[3:115:"level"=#404b000000000000]
+  model 4:131:"pch" type=PMOS params=[4:140:"level"=#404b000000000000]
+  cond if 6:155:"corner == 1" pos=6:150
+  elem M 7:168:"M1" nodes=(7:171:"d" 7:173:"g" 7:175:"s" 7:177:"b") extra=() model=7:179:"nch" pos=<> params=[7:183:"l"=#3eb0c6f7a0b5ed8d 7:188:"w"=#3eb0c6f7a0b5ed8d]
+  cond elseif 8:202:"corner == 2" pos=8:193
+  elem M 9:215:"M2" nodes=(9:218:"d" 9:220:"g" 9:222:"s" 9:224:"b") extra=() model=9:226:"nch" pos=<> params=[9:230:"l"=#3ec0c6f7a0b5ed8d 9:235:"w"=#3ec0c6f7a0b5ed8d]
+  param 10:247:"lg"=#3e8ad7f29abcaf48
+  cond if 11:262:"wide" pos=11:257
+  elem M 12:268:"M3" nodes=(12:271:"d" 12:273:"g" 12:275:"s" 12:277:"b") extra=() model=12:279:"pch" pos=<> params=[12:283:"l"='12:285:"lg"' 12:288:"w"=#3ee4f8b588e368f1]
+  cond else pos=13:296
+  elem M 14:302:"M4" nodes=(14:305:"d" 14:307:"g" 14:309:"s" 14:311:"b") extra=() model=14:313:"pch" pos=<> params=[14:317:"l"='14:319:"lg"' 14:322:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=15:329
+  cond else pos=16:336
+  elem M 17:342:"M5" nodes=(17:345:"d" 17:347:"g" 17:349:"s" 17:351:"b") extra=() model=17:353:"nch" pos=<> params=[17:357:"l"=#3ec92a737110e454 17:362:"w"=#3ec92a737110e454]
+  cond endif pos=18:367
+  cond if 21:422:"wide > 0" pos=21:417
+  param 22:439:"wsel"=#3edd5c31593e5fb7
+  model 23:454:"sel" type=NMOS params=[23:463:"level"=#3ff0000000000000]
+  cond else pos=24:471
+  param 25:484:"wsel"=#3eb0c6f7a0b5ed8d
+  cond endif pos=26:492
+  elem M 27:499:"M6" nodes=(27:502:"d" 27:504:"g" 27:506:"s" 27:508:"b") extra=() model=27:510:"sel" pos=<> params=[27:514:"l"='27:516:"lg"' 27:519:"w"='27:521:"wsel"']
+  subckt 30:594:"cell" ports=(30:599:"a" 30:601:"b") params=[30:603:"fast"=#0000000000000000] text=30:586+108
+    cond if 31:615:"fast" pos=31:610
+    elem M 32:621:"M1" nodes=(32:624:"a" 32:626:"b" 32:628:"a" 32:630:"b") extra=() model=32:632:"nch" pos=<> params=[32:636:"l"=#3e7ad7f29abcaf48 32:643:"w"=#3eb0c6f7a0b5ed8d]
+    cond else pos=33:648
+    elem M 34:654:"M1" nodes=(34:657:"a" 34:659:"b" 34:661:"a" 34:663:"b") extra=() model=34:665:"pch" pos=<> params=[34:669:"l"=#3e7ad7f29abcaf48 34:676:"w"=#3eb0c6f7a0b5ed8d]
+    cond endif pos=35:681
+  ends
+  elem X 37:694:"X1" nodes=(37:697:"a" 37:699:"b") subckt=37:701:"cell" params=[]
+  elem X 38:706:"X2" nodes=(38:709:"a" 38:711:"b") subckt=38:713:"cell" params=[38:718:"fast"=#3ff0000000000000]
+  elem X 39:725:"X3" nodes=(39:728:"a" 39:730:"b") subckt=39:732:"cell" params=[39:737:"fast"='39:743:"corner-2"']
+  cond if 42:829:"nowhere > 1" pos=42:824
+  elem M 43:842:"M7" nodes=(43:845:"d" 43:847:"g" 43:849:"s" 43:851:"b") extra=() model=43:853:"nch" pos=<> params=[43:857:"l"=#3eb0c6f7a0b5ed8d 43:862:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=44:867
+  elem M 45:873:"M8" nodes=(45:876:"d" 45:878:"g" 45:880:"s" 45:882:"b") extra=() model=45:884:"nch" pos=<> params=[45:888:"l"=#3eb0c6f7a0b5ed8d 45:893:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=46:898
+  cond if 49:929:"corner == 5" pos=49:924
+  elem M 50:942:"M9" nodes=(50:945:"d" 50:947:"g" 50:949:"s" 50:951:"b") extra=() model=50:953:"nch" pos=<> params=[50:957:"l"=#3eb0c6f7a0b5ed8d 50:962:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=51:967
+  cond if 54:1011:"corner == 2" pos=54:1006
+  subckt 55:1032:"pick" ports=(55:1037:"a" 55:1039:"b") params=[] text=55:1024+48
+    elem M 56:1041:"M1" nodes=(56:1044:"a" 56:1046:"b" 56:1048:"a" 56:1050:"b") extra=() model=56:1052:"nch" pos=<> params=[56:1056:"l"=#3eb0c6f7a0b5ed8d 56:1061:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  cond else pos=58:1072
+  subckt 59:1086:"pick" ports=(59:1091:"a" 59:1093:"b") params=[] text=59:1078+48
+    elem M 60:1095:"M1" nodes=(60:1098:"a" 60:1100:"b" 60:1102:"a" 60:1104:"b") extra=() model=60:1106:"pch" pos=<> params=[60:1110:"l"=#3eb0c6f7a0b5ed8d 60:1115:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  cond endif pos=62:1126
+  elem X 63:1133:"X4" nodes=(63:1136:"a" 63:1138:"b") subckt=63:1140:"pick" params=[]
+<exit code 0>
+=== tests/decks/inc/inc1.sp
+file "tests/decks/inc/inc1.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+<exit code 0>
+=== tests/decks/inc/inc2.sp
+file "tests/decks/inc/inc2.sp"
+  title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  include pos=2:84 -> file "tests/decks/inc/../lib.sp" section "pre_layout"
+file "tests/decks/inc/../lib.sp" section "pre_layout"
+  include pos=3:21 -> file "tests/decks/inc/../cycle_ref0.sp"
+  option 4:30:"gmindc"=#3d06849b86a12b9b
+  option 4:43:"scale"=#3feccccccccccccd
+  param 5:60:"prelayout"=#3ff0000000000000
+  param 6:79:"flag_cc"=#3ff0000000000000
+  command cmd=7:90:"params" raw=7:97:"flag=1"
+  diag unknown_command warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
+file "tests/decks/inc/../cycle_ref0.sp"
+  include pos=2:33 -> file "tests/decks/inc/../cycle_ref1.sp"
+file "tests/decks/inc/../cycle_ref1.sp"
+  include pos=2:33 -> file "tests/decks/inc/../cycle_ref0.sp"
+<exit code 0>
+=== tests/decks/lib.sp
+file "tests/decks/lib.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+<exit code 0>
+=== tests/decks/liberate.sp
+file "tests/decks/liberate.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=1343 start=25254 lines=0
+  elem M 9:344:"MM64_0" nodes=(9:351:"ml_ax" 9:357:"clkbb" 9:363:"net176" 9:370:"VSS") extra=() model=9:374:"nch_mac" pos=<> params=[9:382:"l"=#3e601b2b29a4692b 9:390:"nf"=#3ff0000000000000 9:395:"w"=#3e801b2b29a4692b]
+  elem M 10:406:"MM76_0" nodes=(10:413:"sl_bx" 10:419:"sl_a" 10:424:"net208" 10:431:"VSS") extra=() model=10:435:"nch_mac" pos=<> params=[10:443:"l"=#3e601b2b29a4692b 10:451:"nf"=#3ff0000000000000 10:456:"w"=#3e92ca5d05ea7ab3]
+  elem M 11:467:"MM77_0" nodes=(11:474:"sl_bx" 11:480:"sl_a" 11:485:"VDD" 11:489:"VDD") extra=() model=11:493:"pch_mac" pos=<> params=[11:501:"l"=#3e601b2b29a4692b 11:509:"nf"=#3ff0000000000000 11:514:"w"=#3e96d127d05394fd]
+  elem M 12:525:"MM65_0" nodes=(12:532:"net176" 12:539:"ml_b" 12:544:"net184" 12:551:"VSS") extra=() model=12:555:"nch_mac" pos=<> params=[12:563:"l"=#3e601b2b29a4692b 12:571:"nf"=#3ff0000000000000 12:576:"w"=#3e801b2b29a4692b]
+  elem M 13:587:"MM53_0" nodes=(13:594:"clkb" 13:599:"CP" 13:602:"VSS" 13:606:"VSS") extra=() model=13:610:"nch_mac" pos=<> params=[13:618:"l"=#3e601b2b29a4692b 13:626:"nf"=#3ff0000000000000 13:631:"w"=#3e82ca5d05ea7ab3]
+  elem M 14:642:"MM66_0" nodes=(14:649:"net184" 14:656:"CDN" 14:660:"VSS" 14:664:"VSS") extra=() model=14:668:"nch_mac" pos=<> params=[14:676:"l"=#3e601b2b29a4692b 14:684:"nf"=#3ff0000000000000 14:689:"w"=#3e801b2b29a4692b]
+  elem M 15:700:"MM75_0" nodes=(15:707:"net208" 15:714:"CDN" 15:718:"VSS" 15:722:"VSS") extra=() model=15:726:"nch_mac" pos=<> params=[15:734:"l"=#3e601b2b29a4692b 15:742:"nf"=#3ff0000000000000 15:747:"w"=#3e92ca5d05ea7ab3]
+  elem M 16:758:"MM78_0" nodes=(16:765:"sl_bx" 16:771:"CDN" 16:775:"VDD" 16:779:"VDD") extra=() model=16:783:"pch_mac" pos=<> params=[16:791:"l"=#3e601b2b29a4692b 16:799:"nf"=#3ff0000000000000 16:804:"w"=#3e96d127d05394fd]
+  elem M 17:815:"MM79_0" nodes=(17:822:"ml_ax" 17:828:"clkb" 17:833:"net0138" 17:841:"VDD") extra=() model=17:845:"pch_mac" pos=<> params=[17:853:"l"=#3e601b2b29a4692b 17:861:"nf"=#3ff0000000000000 17:866:"w"=#3e801b2b29a4692b]
+  elem M 18:877:"MM4_0" nodes=(18:883:"sl_a" 18:888:"clkb" 18:893:"net0152" 18:901:"VSS") extra=() model=18:905:"nch_mac" pos=<> params=[18:913:"l"=#3e601b2b29a4692b 18:921:"nf"=#3ff0000000000000 18:926:"w"=#3e86255b5942109c]
+  elem M 19:938:"MM5_0" nodes=(19:944:"net0152" 19:952:"sl_bx" 19:958:"VSS" 19:962:"VSS") extra=() model=19:966:"nch_mac" pos=<> params=[19:974:"l"=#3e601b2b29a4692b 19:982:"nf"=#3ff0000000000000 19:987:"w"=#3e86255b5942109c]
+  elem M 20:999:"MM2_0" nodes=(20:1005:"net093" 20:1012:"sl_bx" 20:1018:"VDD" 20:1022:"VDD") extra=() model=20:1026:"pch_mac" pos=<> params=[20:1034:"l"=#3e601b2b29a4692b 20:1042:"nf"=#3ff0000000000000 20:1047:"w"=#3e93cc0fb884c145]
+  elem M 21:1059:"MM3_0" nodes=(21:1065:"sl_a" 21:1070:"clkbb" 21:1076:"net093" 21:1083:"VDD") extra=() model=21:1087:"pch_mac" pos=<> params=[21:1095:"l"=#3e601b2b29a4692b 21:1103:"nf"=#3ff0000000000000 21:1108:"w"=#3e93cc0fb884c145]
+  elem M 22:1120:"MM0_0" nodes=(22:1126:"ml_b" 22:1131:"ml_ax" 22:1137:"VDD" 22:1141:"VDD") extra=() model=22:1145:"pch_mac" pos=<> params=[22:1153:"l"=#3e601b2b29a4692b 22:1161:"nf"=#3ff0000000000000 22:1166:"w"=#3e93cc0fb884c145]
+  elem M 23:1178:"MSLTp1_0" nodes=(23:1187:"sl_a" 23:1192:"clkb" 23:1197:"ml_b" 23:1202:"VDD") extra=() model=23:1206:"pch_mac" pos=<> params=[23:1214:"l"=#3e601b2b29a4692b 23:1222:"nf"=#3ff0000000000000 23:1227:"w"=#3e93cc0fb884c145]
+  elem M 24:1239:"MM1_0" nodes=(24:1245:"ml_b" 24:1250:"ml_ax" 24:1256:"VSS" 24:1260:"VSS") extra=() model=24:1264:"nch_mac" pos=<> params=[24:1272:"l"=#3e601b2b29a4692b 24:1280:"nf"=#3ff0000000000000 24:1285:"w"=#3e9172c417c771ef]
+  elem M 25:1296:"MSLTn1_0" nodes=(25:1305:"sl_a" 25:1310:"clkbb" 25:1316:"ml_b" 25:1321:"VSS") extra=() model=25:1325:"nch_mac" pos=<> params=[25:1333:"l"=#3e601b2b29a4692b 25:1341:"nf"=#3ff0000000000000 25:1346:"w"=#3e9172c417c771ef]
+  elem M 26:1357:"MM60_0" nodes=(26:1364:"net0138" 26:1372:"CDN" 26:1376:"VDD" 26:1380:"VDD") extra=() model=26:1384:"pch_mac" pos=<> params=[26:1392:"l"=#3e601b2b29a4692b 26:1400:"nf"=#3ff0000000000000 26:1405:"w"=#3e7ad7f29abcaf48]
+  elem M 27:1414:"MM56_0" nodes=(27:1421:"clkbb" 27:1427:"clkb" 27:1432:"VDD" 27:1436:"VDD") extra=() model=27:1440:"pch_mac" pos=<> params=[27:1448:"l"=#3e601b2b29a4692b 27:1456:"nf"=#3ff0000000000000 27:1461:"w"=#3e86d127d05394fd]
+  elem M 28:1472:"MM44_0" nodes=(28:1479:"net103" 28:1486:"D" 28:1488:"VDD" 28:1492:"VDD") extra=() model=28:1496:"pch_mac" pos=<> params=[28:1504:"l"=#3e601b2b29a4692b 28:1512:"nf"=#3ff0000000000000 28:1517:"w"=#3e93cc0fb884c145]
+  elem M 29:1529:"MM72_0" nodes=(29:1536:"Q" 29:1538:"sl_bx" 29:1544:"VDD" 29:1548:"VDD") extra=() model=29:1552:"pch_mac" pos=<> params=[29:1560:"l"=#3e601b2b29a4692b 29:1568:"nf"=#3ff0000000000000 29:1573:"w"=#3e96d127d05394fd]
+  elem M 30:1584:"MM45_0" nodes=(30:1591:"ml_ax" 30:1597:"clkbb" 30:1603:"net103" 30:1610:"VDD") extra=() model=30:1614:"pch_mac" pos=<> params=[30:1622:"l"=#3e601b2b29a4692b 30:1630:"nf"=#3ff0000000000000 30:1635:"w"=#3e93cc0fb884c145]
+  elem M 31:1647:"MM61_0" nodes=(31:1654:"net0138" 31:1662:"ml_b" 31:1667:"VDD" 31:1671:"VDD") extra=() model=31:1675:"pch_mac" pos=<> params=[31:1683:"l"=#3e601b2b29a4692b 31:1691:"nf"=#3ff0000000000000 31:1696:"w"=#3e7ad7f29abcaf48]
+  elem M 32:1705:"MM54_0" nodes=(32:1712:"clkb" 32:1717:"CP" 32:1720:"VDD" 32:1724:"VDD") extra=() model=32:1728:"pch_mac" pos=<> params=[32:1736:"l"=#3e601b2b29a4692b 32:1744:"nf"=#3ff0000000000000 32:1749:"w"=#3e86d127d05394fd]
+  elem M 33:1760:"MM46_0" nodes=(33:1767:"ml_ax" 33:1773:"clkb" 33:1778:"net212" 33:1785:"VSS") extra=() model=33:1789:"nch_mac" pos=<> params=[33:1797:"l"=#3e601b2b29a4692b 33:1805:"nf"=#3ff0000000000000 33:1810:"w"=#3e88d48d35882223]
+  elem M 34:1822:"MM71_0" nodes=(34:1829:"Q" 34:1831:"sl_bx" 34:1837:"VSS" 34:1841:"VSS") extra=() model=34:1845:"nch_mac" pos=<> params=[34:1853:"l"=#3e601b2b29a4692b 34:1861:"nf"=#3ff0000000000000 34:1866:"w"=#3e92ca5d05ea7ab3]
+  elem M 35:1877:"MM55_0" nodes=(35:1884:"clkbb" 35:1890:"clkb" 35:1895:"VSS" 35:1899:"VSS") extra=() model=35:1903:"nch_mac" pos=<> params=[35:1911:"l"=#3e601b2b29a4692b 35:1919:"nf"=#3ff0000000000000 35:1924:"w"=#3e82ca5d05ea7ab3]
+  elem M 36:1935:"MM47_0" nodes=(36:1942:"net212" 36:1949:"D" 36:1951:"VSS" 36:1955:"VSS") extra=() model=36:1959:"nch_mac" pos=<> params=[36:1967:"l"=#3e601b2b29a4692b 36:1975:"nf"=#3ff0000000000000 36:1980:"w"=#3e88d48d35882223]
+  elem V 61:2444:"VVDD" nodes=(61:2449:"VDD" 61:2453:"0") dc=61:2455:"0.8":#3fe999999999999a ac=- phase=- func=- params=[]
+  elem V 62:2459:"VVSS" nodes=(62:2464:"VSS" 62:2468:"0") dc=62:2470:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  analysis 64:2474:"temp" raw=64:2479:"25" values=<#4039000000000000> sweeps=<>
+  param 69:2577:"CDN_t0"=#0000000000000000
+  param 70:2605:"CDN_v0"=#3fe999999999999a
+  param 71:2633:"CDN_t1"=#3d8949eca9b20079
+  param 72:2661:"CDN_v1"=#0000000000000000
+  elem V 73:2682:"VCDN" nodes=(73:2687:"CDN" 73:2691:"0") dc=- ac=- phase=- func=73:2694:"pwl"{74:2701:"CDN_t0 CDN_v0\n+ CDN_t1 CDN_v1"} params=[]
+  elem V 76:2732:"VCP" nodes=(76:2736:"CP" 76:2739:"0") dc=- ac=- phase=- func=76:2742:"pwl"{77:2749:"0 0.800"} params=[]
+  elem V 78:2758:"VD" nodes=(78:2761:"D" 78:2763:"0") dc=- ac=- phase=- func=78:2766:"pwl"{79:2773:"0 0.800"} params=[]
+  ic 80:2788:"clkb" #0000000000000000 subckt=-
+  ic 81:2804:"clkbb" #3fe999999999999a subckt=-
+  ic 82:2823:"ml_ax" #0000000000000000 subckt=-
+  ic 83:2840:"ml_b" #3fe999999999999a subckt=-
+  ic 84:2858:"sl_a" #3fe999999999999a subckt=-
+  ic 85:2876:"sl_bx" #0000000000000000 subckt=-
+  param 89:2913:"Q_cap"=#3ca59e060a101a8d
+  elem V 90:2933:"VQ" nodes=(90:2936:"Q" 90:2938:"altos_25") dc=90:2947:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  output 91:2950:"print" raw=91:2956:"tran v(Q) i(VQ)" analysis=91:2956:"tran" variables=<91:2961:"v"(91:2963:"Q") 91:2966:"i"(91:2968:"VQ")>
+  elem C 92:2972:"C0_0" nodes=(92:2977:"altos_25" 92:2986:"0") words=<'92:2988:"Q_cap"'> key=- params=[]
+  ic 94:3001:"Q" #3fe999999999999a subckt=-
+  param 98:3020:"icap_t1"=#3d202f4fc8c3d757
+  param 100:3050:"icap_t2"=#3d89092f6a8ef11b
+  measure 101:3073:"meas" raw=101:3078:"tran AltosCap INTEG i(VCDN) from='icap_t1' to='icap_t2'" analysis=101:3078:"tran" result=101:3083:"AltosCap" parts=<integ<101:3098:"i"(101:3100:"VCDN")>[101:3106:"from"='101:3112:"icap_t1"' 101:3121:"to"='101:3125:"icap_t2"']>
+  param 103:3142:"icap_tend0"=#0000000000000000
+  param 105:3175:"altos_icap_tend0"=#0000000000000000
+  param 107:3214:"icap_tend1"=#3d543b23baf4cd2d
+  measure 108:3240:"meas" raw=108:3245:"tran AltosCap1 INTEG i(VCDN) from='icap_tend0' to='icap_tend1'" analysis=108:3245:"tran" result=108:3250:"AltosCap1" parts=<integ<108:3266:"i"(108:3268:"VCDN")>[108:3274:"from"='108:3280:"icap_tend0"' 108:3292:"to"='108:3296:"icap_tend1"']>
+  param 110:3316:"icap_tend2"=#3d6e58b592880b81
+  measure 111:3342:"meas" raw=111:3347:"tran AltosCap2 INTEG i(VCDN) from='icap_tend0' to='icap_tend2'" analysis=111:3347:"tran" result=111:3352:"AltosCap2" parts=<integ<111:3368:"i"(111:3370:"VCDN")>[111:3376:"from"='111:3382:"icap_tend0"' 111:3394:"to"='111:3398:"icap_tend2"']>
+  param 113:3418:"icap_tend3"=#3d7949eca9b20079
+  measure 114:3444:"meas" raw=114:3449:"tran AltosCap3 INTEG i(VCDN) from='icap_tend0' to='icap_tend3'" analysis=114:3449:"tran" result=114:3454:"AltosCap3" parts=<integ<114:3470:"i"(114:3472:"VCDN")>[114:3478:"from"='114:3484:"icap_tend0"' 114:3496:"to"='114:3500:"icap_tend3"']>
+  param 116:3520:"icap_tend4"=#3d7e58b5986f33c4
+  measure 117:3546:"meas" raw=117:3551:"tran AltosCap4 INTEG i(VCDN) from='icap_tend0' to='icap_tend4'" analysis=117:3551:"tran" result=117:3556:"AltosCap4" parts=<integ<117:3572:"i"(117:3574:"VCDN")>[117:3580:"from"='117:3586:"icap_tend0"' 117:3598:"to"='117:3602:"icap_tend4"']>
+  param 119:3622:"icap_tend5"=#3d81b3bf43963388
+  measure 120:3648:"meas" raw=120:3653:"tran AltosCap5 INTEG i(VCDN) from='icap_tend0' to='icap_tend5'" analysis=120:3653:"tran" result=120:3658:"AltosCap5" parts=<integ<120:3674:"i"(120:3676:"VCDN")>[120:3682:"from"='120:3688:"icap_tend0"' 120:3700:"to"='120:3704:"icap_tend5"']>
+  param 122:3724:"icap_tend6"=#3d843b23baf4cd2d
+  measure 123:3750:"meas" raw=123:3755:"tran AltosCap6 INTEG i(VCDN) from='icap_tend0' to='icap_tend6'" analysis=123:3755:"tran" result=123:3760:"AltosCap6" parts=<integ<123:3776:"i"(123:3778:"VCDN")>[123:3784:"from"='123:3790:"icap_tend0"' 123:3802:"to"='123:3806:"icap_tend6"']>
+  param 125:3826:"icap_tend7"=#3d86c288325366d3
+  measure 126:3852:"meas" raw=126:3857:"tran AltosCap7 INTEG i(VCDN) from='icap_tend0' to='icap_tend7'" analysis=126:3857:"tran" result=126:3862:"AltosCap7" parts=<integ<126:3878:"i"(126:3880:"VCDN")>[126:3886:"from"='126:3892:"icap_tend0"' 126:3904:"to"='126:3908:"icap_tend7"']>
+  param 128:3928:"icap_tend8"=#3d894946ee2f175b
+  measure 129:3954:"meas" raw=129:3959:"tran AltosCap8 INTEG i(VCDN) from='icap_tend0' to='icap_tend8'" analysis=129:3959:"tran" result=129:3964:"AltosCap8" parts=<integ<129:3980:"i"(129:3982:"VCDN")>[129:3988:"from"='129:3994:"icap_tend0"' 129:4006:"to"='129:4010:"icap_tend8"']>
+  param 131:4030:"power_tend"=#3e22fd84b3e3db81
+  measure 132:4056:"meas" raw=132:4061:"tran AltosLeakCross  trig at=0 targ v(Q) val=0.400000 fall=last" analysis=132:4061:"tran" result=132:4066:"AltosLeakCross" parts=<trig<>[132:4087:"at"=#0000000000000000] targ<132:4097:"v"(132:4099:"Q")>[132:4102:"val"=#3fd999999999999a 132:4115:"fall"='132:4120:"last"']>
+  measure 133:4126:"meas" raw=133:4131:"tran AltosOutputVoltage000 FIND v(Q) AT='power_tend'" analysis=133:4131:"tran" result=133:4136:"AltosOutputVoltage000" parts=<find<133:4163:"v"(133:4165:"Q")>[133:4168:"AT"='133:4172:"power_tend"']>
+  measure 134:4185:"meas" raw=134:4190:"tran AltosPinPower000 INTEG i(VCP) from=0 to='power_tend'" analysis=134:4190:"tran" result=134:4195:"AltosPinPower000" parts=<integ<134:4218:"i"(134:4220:"VCP")>[134:4225:"from"=#0000000000000000 134:4232:"to"='134:4236:"power_tend"']>
+  measure 135:4249:"meas" raw=135:4254:"tran AltosPinPower001 INTEG i(VD) from=0 to='power_tend'" analysis=135:4254:"tran" result=135:4259:"AltosPinPower001" parts=<integ<135:4282:"i"(135:4284:"VD")>[135:4288:"from"=#0000000000000000 135:4295:"to"='135:4299:"power_tend"']>
+  measure 136:4312:"meas" raw=136:4317:"tran AltosPower000 INTEG i(VVDD) from=0 to='power_tend'" analysis=136:4317:"tran" result=136:4322:"AltosPower000" parts=<integ<136:4342:"i"(136:4344:"VVDD")>[136:4350:"from"=#0000000000000000 136:4357:"to"='136:4361:"power_tend"']>
+  measure 137:4374:"meas" raw=137:4379:"tran AltosPower001 INTEG i(VVSS) from=0 to='power_tend'" analysis=137:4379:"tran" result=137:4384:"AltosPower001" parts=<integ<137:4404:"i"(137:4406:"VVSS")>[137:4412:"from"=#0000000000000000 137:4419:"to"='137:4423:"power_tend"']>
+  measure 139:4437:"meas" raw=139:4442:"tran AltosBgnVoltage_ml_ax_000000 FIND v(ml_ax) AT=0" analysis=139:4442:"tran" result=139:4447:"AltosBgnVoltage_ml_ax_000000" parts=<find<139:4481:"v"(139:4483:"ml_ax")>[139:4490:"AT"=#0000000000000000]>
+  measure 140:4496:"meas" raw=140:4501:"tran AltosEndVoltage_ml_ax_000000 FIND v(ml_ax) AT='tran_tend-1e-12'" analysis=140:4501:"tran" result=140:4506:"AltosEndVoltage_ml_ax_000000" parts=<find<140:4540:"v"(140:4542:"ml_ax")>[140:4549:"AT"='140:4553:"tran_tend-1e-12"']>
+  measure 142:4572:"meas" raw=142:4577:"tran AltosBgnVoltage_sl_bx_000001 FIND v(sl_bx) AT=0" analysis=142:4577:"tran" result=142:4582:"AltosBgnVoltage_sl_bx_000001" parts=<find<142:4616:"v"(142:4618:"sl_bx")>[142:4625:"AT"=#0000000000000000]>
+  measure 143:4631:"meas" raw=143:4636:"tran AltosEndVoltage_sl_bx_000001 FIND v(sl_bx) AT='tran_tend-1e-12'" analysis=143:4636:"tran" result=143:4641:"AltosEndVoltage_sl_bx_000001" parts=<find<143:4675:"v"(143:4677:"sl_bx")>[143:4684:"AT"='143:4688:"tran_tend-1e-12"']>
+  measure 145:4707:"meas" raw=145:4712:"tran AltosConsLastVoltage FIND v(Q) AT='tran_tend-1e-12'" analysis=145:4712:"tran" result=145:4717:"AltosConsLastVoltage" parts=<find<145:4743:"v"(145:4745:"Q")>[145:4748:"AT"='145:4752:"tran_tend-1e-12"']>
+  measure 146:4770:"meas" raw=146:4775:"tran altosFirstOrlastdelay trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.400000 fall=1" analysis=146:4775:"tran" result=146:4780:"altosFirstOrlastdelay" parts=<trig<146:4807:"v"(146:4809:"CDN")>[146:4814:"val"=#3fd999999999999a 146:4828:"fall"=#3ff0000000000000] targ<146:4840:"v"(146:4842:"Q")>[146:4845:"val"=#3fd999999999999a 146:4858:"fall"=#3ff0000000000000]>
+  measure 147:4866:"meas" raw=147:4871:"tran AltosDelay trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.400000 fall=last" analysis=147:4871:"tran" result=147:4876:"AltosDelay" parts=<trig<147:4892:"v"(147:4894:"CDN")>[147:4899:"val"=#3fd999999999999a 147:4913:"fall"=#3ff0000000000000] targ<147:4925:"v"(147:4927:"Q")>[147:4930:"val"=#3fd999999999999a 147:4943:"fall"='147:4948:"last"']>
+  measure 148:4954:"meas" raw=148:4959:"tran AltosTransitionFirstOrLast0 trig at=0 targ v(Q) val=0.560000 fall=1" analysis=148:4959:"tran" result=148:4964:"AltosTransitionFirstOrLast0" parts=<trig<>[148:4997:"at"=#0000000000000000] targ<148:5007:"v"(148:5009:"Q")>[148:5012:"val"=#3fe1eb851eb851ec 148:5025:"fall"=#3ff0000000000000]>
+  measure 149:5033:"meas" raw=149:5038:"tran AltosTransitionFirstOrLast1 trig at=0 targ v(Q) val=0.240000 fall=1" analysis=149:5038:"tran" result=149:5043:"AltosTransitionFirstOrLast1" parts=<trig<>[149:5076:"at"=#0000000000000000] targ<149:5086:"v"(149:5088:"Q")>[149:5091:"val"=#3fceb851eb851eb8 149:5104:"fall"=#3ff0000000000000]>
+  measure 150:5112:"meas" raw=150:5117:"tran AltosTransition0 trig at=0 targ v(Q) val=0.560000 fall=last" analysis=150:5117:"tran" result=150:5122:"AltosTransition0" parts=<trig<>[150:5144:"at"=#0000000000000000] targ<150:5154:"v"(150:5156:"Q")>[150:5159:"val"=#3fe1eb851eb851ec 150:5172:"fall"='150:5177:"last"']>
+  measure 151:5183:"meas" raw=151:5188:"tran AltosTransition1 trig at=0 targ v(Q) val=0.240000 fall=last" analysis=151:5188:"tran" result=151:5193:"AltosTransition1" parts=<trig<>[151:5215:"at"=#0000000000000000] targ<151:5225:"v"(151:5227:"Q")>[151:5230:"val"=#3fceb851eb851eb8 151:5243:"fall"='151:5248:"last"']>
+  measure 152:5254:"meas" raw=152:5259:"tran AltosECSM000 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.784000 fall=last" analysis=152:5259:"tran" result=152:5264:"AltosECSM000" parts=<trig<152:5282:"v"(152:5284:"CDN")>[152:5289:"val"=#3fd999999999999a 152:5303:"fall"=#3ff0000000000000] targ<152:5315:"v"(152:5317:"Q")>[152:5320:"val"=#3fe916872b020c4a 152:5333:"fall"='152:5338:"last"']>
+  measure 153:5344:"meas" raw=153:5349:"tran AltosECSM001 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.760000 fall=last" analysis=153:5349:"tran" result=153:5354:"AltosECSM001" parts=<trig<153:5372:"v"(153:5374:"CDN")>[153:5379:"val"=#3fd999999999999a 153:5393:"fall"=#3ff0000000000000] targ<153:5405:"v"(153:5407:"Q")>[153:5410:"val"=#3fe851eb851eb852 153:5423:"fall"='153:5428:"last"']>
+  measure 154:5434:"meas" raw=154:5439:"tran AltosECSM002 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.720000 fall=last" analysis=154:5439:"tran" result=154:5444:"AltosECSM002" parts=<trig<154:5462:"v"(154:5464:"CDN")>[154:5469:"val"=#3fd999999999999a 154:5483:"fall"=#3ff0000000000000] targ<154:5495:"v"(154:5497:"Q")>[154:5500:"val"=#3fe70a3d70a3d70a 154:5513:"fall"='154:5518:"last"']>
+  measure 155:5524:"meas" raw=155:5529:"tran AltosECSM003 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.640000 fall=last" analysis=155:5529:"tran" result=155:5534:"AltosECSM003" parts=<trig<155:5552:"v"(155:5554:"CDN")>[155:5559:"val"=#3fd999999999999a 155:5573:"fall"=#3ff0000000000000] targ<155:5585:"v"(155:5587:"Q")>[155:5590:"val"=#3fe47ae147ae147b 155:5603:"fall"='155:5608:"last"']>
+  measure 156:5614:"meas" raw=156:5619:"tran AltosECSM004 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.560000 fall=last" analysis=156:5619:"tran" result=156:5624:"AltosECSM004" parts=<trig<156:5642:"v"(156:5644:"CDN")>[156:5649:"val"=#3fd999999999999a 156:5663:"fall"=#3ff0000000000000] targ<156:5675:"v"(156:5677:"Q")>[156:5680:"val"=#3fe1eb851eb851ec 156:5693:"fall"='156:5698:"last"']>
+  measure 157:5704:"meas" raw=157:5709:"tran AltosECSM005 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.480000 fall=last" analysis=157:5709:"tran" result=157:5714:"AltosECSM005" parts=<trig<157:5732:"v"(157:5734:"CDN")>[157:5739:"val"=#3fd999999999999a 157:5753:"fall"=#3ff0000000000000] targ<157:5765:"v"(157:5767:"Q")>[157:5770:"val"=#3fdeb851eb851eb8 157:5783:"fall"='157:5788:"last"']>
+  measure 158:5794:"meas" raw=158:5799:"tran AltosECSM006 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.400000 fall=last" analysis=158:5799:"tran" result=158:5804:"AltosECSM006" parts=<trig<158:5822:"v"(158:5824:"CDN")>[158:5829:"val"=#3fd999999999999a 158:5843:"fall"=#3ff0000000000000] targ<158:5855:"v"(158:5857:"Q")>[158:5860:"val"=#3fd999999999999a 158:5873:"fall"='158:5878:"last"']>
+  measure 159:5884:"meas" raw=159:5889:"tran AltosECSM007 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.320000 fall=last" analysis=159:5889:"tran" result=159:5894:"AltosECSM007" parts=<trig<159:5912:"v"(159:5914:"CDN")>[159:5919:"val"=#3fd999999999999a 159:5933:"fall"=#3ff0000000000000] targ<159:5945:"v"(159:5947:"Q")>[159:5950:"val"=#3fd47ae147ae147b 159:5963:"fall"='159:5968:"last"']>
+  measure 160:5974:"meas" raw=160:5979:"tran AltosECSM008 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.240001 fall=last" analysis=160:5979:"tran" result=160:5984:"AltosECSM008" parts=<trig<160:6002:"v"(160:6004:"CDN")>[160:6009:"val"=#3fd999999999999a 160:6023:"fall"=#3ff0000000000000] targ<160:6035:"v"(160:6037:"Q")>[160:6040:"val"=#3fceb85a4f00ef13 160:6053:"fall"='160:6058:"last"']>
+  measure 161:6064:"meas" raw=161:6069:"tran AltosECSM009 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.160001 fall=last" analysis=161:6069:"tran" result=161:6074:"AltosECSM009" parts=<trig<161:6092:"v"(161:6094:"CDN")>[161:6099:"val"=#3fd999999999999a 161:6113:"fall"=#3ff0000000000000] targ<161:6125:"v"(161:6127:"Q")>[161:6130:"val"=#3fc47ae9ab29e4d6 161:6143:"fall"='161:6148:"last"']>
+  measure 162:6154:"meas" raw=162:6159:"tran AltosECSM010 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.080001 fall=last" analysis=162:6159:"tran" result=162:6164:"AltosECSM010" parts=<trig<162:6182:"v"(162:6184:"CDN")>[162:6189:"val"=#3fd999999999999a 162:6203:"fall"=#3ff0000000000000] targ<162:6215:"v"(162:6217:"Q")>[162:6220:"val"=#3fb47af20ea5b531 162:6233:"fall"='162:6238:"last"']>
+  measure 163:6244:"meas" raw=163:6249:"tran AltosECSM011 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.040001 fall=last" analysis=163:6249:"tran" result=163:6254:"AltosECSM011" parts=<trig<163:6272:"v"(163:6274:"CDN")>[163:6279:"val"=#3fd999999999999a 163:6293:"fall"=#3ff0000000000000] targ<163:6305:"v"(163:6307:"Q")>[163:6310:"val"=#3fa47b02d59d55e7 163:6323:"fall"='163:6328:"last"']>
+  measure 164:6334:"meas" raw=164:6339:"tran AltosECSM012 trig v(CDN) val=0.400000  fall=1 targ v(Q) val=0.016001 fall=last" analysis=164:6339:"tran" result=164:6344:"AltosECSM012" parts=<trig<164:6362:"v"(164:6364:"CDN")>[164:6369:"val"=#3fd999999999999a 164:6383:"fall"=#3ff0000000000000] targ<164:6395:"v"(164:6397:"Q")>[164:6400:"val"=#3f906290eed02cd4 164:6413:"fall"='164:6418:"last"']>
+  option 166:6432:"autostop"=-
+  option 166:6441:"nomod"=-
+  option 166:6447:"numdgt"=#4018000000000000
+  option 166:6456:"measdgt"=#4018000000000000
+  option 166:6466:"ingold"=#4000000000000000
+  option 166:6475:"measout"=#0000000000000000
+  option 166:6485:"runlvl"=#4014000000000000
+  option 166:6494:"itrprt"=#3ff0000000000000
+  param 168:6511:"tran_tend"=#3e22ffeff298d1d1
+  analysis 169:6536:"tran" raw=169:6541:"1.00e-12 'tran_tend'  SWEEP data=AltosDataSection" values=<#3d719799812dea11 '169:6551:"tran_tend"'> sweeps=<data 169:6574:"AltosDataSection" values=<>>
+  data 171:6598:"AltosDataSection" num params=(172:6617:"CDN_t0" 173:6626:"CDN_v0" 174:6635:"CDN_t1" 175:6644:"CDN_v1" 176:6653:"icap_t1" 177:6663:"icap_t2" 178:6673:"icap_tend0" 179:6686:"icap_tend1" 180:6699:"icap_tend2" 181:6712:"icap_tend3" 182:6725:"icap_tend4" 183:6738:"icap_tend5" 184:6751:"icap_tend6" 185:6764:"icap_tend7" 186:6777:"icap_tend8" 187:6790:"power_tend" 188:6803:"Q_cap" 189:6811:"tran_tend") values=<#0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3d8949eca9b20079 #0000000000000000 #3d202f4fc8c3d757 #3d89092f6a8ef11b #0000000000000000 #3d543b23baf4cd2d #3d6e58b592880b81 #3d7949eca9b20079 #3d7e58b5986f33c4 #3d81b3bf43963388 #3d843b23baf4cd2d #3d86c288325366d3 #3d894946ee2f175b #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3da9038e43ad48d0 #0000000000000000 #3d40024691b69500 #3da8c38529666e7c #0000000000000000 #3d7402d836243a40 #3d8e044451365760 #3d99038e4b0e3b24 #3d9e0444589749b4 #3da1827d33102c22 #3da402d839d4b36a #3da683333ce8c188 #3da902ea67c7e703 #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dbf56096e19c8ee #0000000000000000 #3d540e1a83e78ad6 #3dbf05d1040a2ac3 #0000000000000000 #3d8911a124e16d8c #3da2cd38d7f898ff #3daf56096e19c8ee #3db2cd38dba91229 #3db5ef6d00453fda #3db911a124e16d8c #3dbc33d5497d9b3d #3dbf553c10e14f08 #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3dd13fa37d0b6d0a #0000000000000000 #3d6614047718dd7e #3dd1137b74116cff #0000000000000000 #3d9b990594df14dd #3db4b2c435300565 #3dc13fa3786ed596 #3dc4b2c42bf6d67c #3dc825e4df7ed762 #3dcb99059306d848 #3dcf0c26468ed92e #3dd13f3272b70185 #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3de209f2cfe69f3c #0000000000000000 #3d7716f95c0879e7 #3de1dbc4dcf386b6 #0000000000000000 #3dacdcb7b30a9860 #3dc5a589cf812131 #3dd209f2d48336b1 #3dd5a589cae489bd #3dd94120c5e2743d #3ddcdcb7a9d16978 #3de03c275267a9fc #3de2097ca33d9711 #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3df26ce79ae4bc24 #0000000000000000 #3d8795a3559fa924 #3df23dbc541bf908 #0000000000000000 #3dbd7b0c2b07936d #3dd61c491ba9171d #3de26ce78f5d4181 #3de61c49170c7fa9 #3de9cbaa9ebbbdd1 #3ded7b0c266afbf8 #3df09536d70d1d10 #3df26c6ed189eb03 #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e029e61f4dc4ff5 #0000000000000000 #3d97d4f843a95c1b #3e026eb80428b78f #0000000000000000 #3dcdca365493b321 #3de657a8bd207a9f #3df29e61faa00d46 #3df657a8bd207a9f #3dfa10ef8b28629a #3dfdca3659304a96 #3e00c1be939c1949 #3e029de7f4378f9f #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3ca59e060a101a8d #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3cd28e095e8cff11 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3ce90a3e5a50eadb #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3cfc4858c91650b9 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3d0ded29d4756d68 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3d1ebf92657a67c6 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3d2f275598e11874 #3e22ffeff298d1d1 #0000000000000000 #3fe999999999999a #3e12b71f3605307b #0000000000000000 #3da7f4a2d48185bc #3e128735e1f2d423 #0000000000000000 #3dddf1cb89a1e72b #3df67558a7396d60 #3e02b71f30417329 #3e067558a175b00e #3e0a339212a9ecf4 #3e0df1cb83de29d9 #3e10d8027a89335f #3e12b6a499bb788a #3e22fd84b3e3db81 #3d3f5b374a3111d7 #3e22ffeff298d1d1>
+<exit code 0>
+=== tests/decks/library.sp
+file "tests/decks/library.sp"
+  title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  param 3:104:"wtop"=#3ec92a737110e454
+  model 4:119:"nch.1" type=NMOS params=[4:130:"lmin"=#3e7ad7f29abcaf48 4:140:"lmax"=#3eb0c6f7a0b5ed8d 4:150:"wmin"=#3e7ad7f29abcaf48 4:160:"wmax"=#3f1a36e2eb1c432d]
+  model 5:177:"nch.2" type=NMOS params=[5:188:"lmin"=#3eb0c6f7a0b5ed8d 5:198:"lmax"=#3f1a36e2eb1c432d 5:208:"wmin"=#3e7ad7f29abcaf48 5:218:"wmax"=#3f1a36e2eb1c432d]
+  subckt 6:236:"inv" ports=(6:240:"in" 6:243:"out") params=[6:247:"wn"=#3eb0c6f7a0b5ed8d 6:253:"ln"=#3e8ad7f29abcaf48] text=6:228+102
+    elem M 7:261:"M1" nodes=(7:264:"out" 7:268:"in" 7:271:"0" 7:273:"0") extra=() model=7:275:"nch" pos=<> params=[7:279:"l"='7:281:"ln"' 7:284:"w"='7:286:"wn"']
+    elem M 8:289:"M2" nodes=(8:292:"out" 8:296:"in" 8:299:"1" 8:301:"1") extra=() model=8:303:"nch" pos=<> params=[8:307:"l"='8:310:"ln*10"' 8:317:"w"='8:319:"wtop"']
+  ends
+  subckt 10:338:"buf" ports=(10:342:"in" 10:345:"out") params=[10:349:"size"=#4000000000000000] text=10:330+80
+    elem X 11:356:"X1" nodes=(11:359:"in" 11:362:"mid") subckt=11:366:"inv" params=[11:370:"wn"='11:374:"1u*size"']
+    elem X 12:383:"X2" nodes=(12:386:"mid" 12:390:"out") subckt=12:394:"inv" params=[12:398:"ln"=#3ec92a737110e454]
+  ends
+  subckt 14:418:"broken" ports=(14:425:"in" 14:428:"out") params=[] text=14:410+79
+    elem M 15:432:"M1" nodes=(15:435:"out" 15:439:"in" 15:442:"0" 15:444:"0") extra=() model=15:446:"nch" pos=<> params=[15:450:"l"='15:452:"nowhere"' 15:460:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 16:465:"X1" nodes=(16:468:"in" 16:471:"out") subckt=16:475:"missing" params=[]
+  ends
+<exit code 0>
+=== tests/decks/mos_lines.sp
+file "tests/decks/mos_lines.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=50 start=1366 lines=0
+  option 2:38:"scale"=#3ff0000000000000
+  option 2:46:"defl"=#3ec92a737110e454
+  option 2:54:"defw"=#3ed0c6f7a0b5ed8d
+  model 3:69:"nch" type=NMOS params=[3:78:"level"=#404b000000000000]
+  param 4:94:"lg"=#3ea0c6f7a0b5ed8d
+  param 4:102:"wn"=#3ec0c6f7a0b5ed8d
+  elem M 7:144:"M1" nodes=(7:147:"d" 7:149:"g" 7:151:"s" 7:153:"b") extra=() model=7:155:"nch" pos=<7:159:"1u":#3eb0c6f7a0b5ed8d 7:162:"2u":#3ec0c6f7a0b5ed8d> params=[]
+  elem M 8:165:"M2" nodes=(8:168:"d" 8:170:"g" 8:172:"s" 8:174:"b") extra=() model=8:176:"nch" pos=<> params=[8:180:"l"=#3eb0c6f7a0b5ed8d 8:185:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 9:190:"M3" nodes=(9:193:"d" 9:195:"g" 9:197:"s" 9:199:"b") extra=() model=9:201:"nch" pos=<9:205:"1u":#3eb0c6f7a0b5ed8d> params=[9:208:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 10:213:"M4" nodes=(10:216:"d" 10:218:"g" 10:220:"s" 10:222:"b") extra=() model=10:224:"nch" pos=<> params=[10:228:"W"=#3ec0c6f7a0b5ed8d 10:233:"L"=#3eb0c6f7a0b5ed8d]
+  elem M 11:238:"M5" nodes=(11:241:"d" 11:243:"g" 11:245:"s" 11:247:"b") extra=(11:249:"nch" 11:253:"lg") model=11:256:"wn" pos=<> params=[]
+  elem M 12:259:"M6" nodes=(12:262:"d" 12:264:"g" 12:266:"s" 12:268:"b") extra=() model=12:270:"nch" pos=<12:274:"'lg*2'":'12:275:"lg*2"' 12:281:"'wn/2'":'12:282:"wn/2"'> params=[]
+  elem M 13:288:"M7" nodes=(13:291:"d" 13:293:"g" 13:295:"s" 13:297:"b") extra=() model=13:299:"nch" pos=<13:303:"1u":#3eb0c6f7a0b5ed8d> params=[]
+  elem M 15:335:"M8" nodes=(15:338:"d" 15:340:"g" 15:342:"s" 15:344:"b") extra=() model=15:346:"nch" pos=<> params=[]
+  elem M 17:384:"M9" nodes=(17:387:"d" 17:389:"g" 17:391:"s") extra=() model=17:393:"nch" pos=<> params=[17:397:"l"=#3eb0c6f7a0b5ed8d 17:402:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 18:407:"M10" nodes=(18:411:"d" 18:413:"g" 18:415:"s" 18:417:"b") extra=(18:419:"e") model=18:421:"nch" pos=<> params=[18:425:"l"=#3eb0c6f7a0b5ed8d 18:430:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 19:435:"M11" nodes=(19:439:"d" 19:441:"g" 19:443:"s" 19:445:"b") extra=(19:447:"e" 19:449:"f" 19:451:"g2") model=19:454:"nch" pos=<> params=[19:458:"l"=#3eb0c6f7a0b5ed8d 19:463:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 20:468:"M12" nodes=(20:472:"d" 20:474:"g" 20:476:"s" 20:478:"b") extra=(20:480:"e" 20:482:"f" 20:484:"g" 20:486:"h") model=20:488:"nch" pos=<> params=[20:492:"l"=#3eb0c6f7a0b5ed8d 20:497:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 22:562:"M13" nodes=(22:566:"d" 22:568:"g" 22:570:"s" 22:572:"b") extra=(22:574:"5") model=22:576:"nch" pos=<> params=[22:580:"l"=#3eb0c6f7a0b5ed8d 22:585:"w"=#3ec0c6f7a0b5ed8d]
+  the next line has an error
+  elem M 23:590:"M14" nodes=(23:594:"d" 23:596:"g" 23:598:"s" 23:600:"b") extra=() model=23:602:"2n7002" pos=<> params=[23:609:"l"=#3eb0c6f7a0b5ed8d 23:614:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 25:642:"M15" nodes=(25:646:"d" 25:648:"g" 25:650:"s" 25:652:"b") extra=() model=25:654:"nch" pos=<> params=[25:658:"l"=#3eb0c6f7a0b5ed8d 25:663:"w"=#3ee0c6f7a0b5ed8d 25:668:"nf"=#4010000000000000]
+  elem M 26:673:"M16" nodes=(26:677:"d" 26:679:"g" 26:681:"s" 26:683:"b") extra=() model=26:685:"nch" pos=<> params=[26:689:"l"=#3eb0c6f7a0b5ed8d 26:694:"w"=#3ee0c6f7a0b5ed8d 26:699:"nf"=#4010000000000000 26:704:"m"=#4000000000000000]
+  elem M 27:708:"M17" nodes=(27:712:"d" 27:714:"g" 27:716:"s" 27:718:"b") extra=() model=27:720:"nch" pos=<> params=[27:724:"l"=#3eb0c6f7a0b5ed8d 27:729:"w"=#3ee0c6f7a0b5ed8d 27:734:"nf"='27:738:"2*2"' 27:743:"ad"=#3d719799812dea11 27:749:"as"=#3d719799812dea11]
+  elem M 28:755:"M18" nodes=(28:759:"d" 28:761:"g" 28:763:"s" 28:765:"b") extra=() model=28:767:"nch" pos=<> params=[28:771:"l"=#3eb0c6f7a0b5ed8d 28:776:"w"=#3ee0c6f7a0b5ed8d 28:781:"wnflag"=#0000000000000000 28:790:"nf"=#4010000000000000]
+  elem M 29:795:"M19" nodes=(29:799:"d" 29:801:"g" 29:803:"s" 29:805:"b") extra=() model=29:807:"nch" pos=<> params=[29:811:"l"=#3eb0c6f7a0b5ed8d 29:816:"w"=#3ee0c6f7a0b5ed8d 29:821:"wnflag"=#3ff0000000000000 29:830:"nf"=#4010000000000000]
+  elem M 31:860:"M20" nodes=(31:864:"d" 31:866:"g" 31:868:"s" 31:870:"b") extra=() model=31:872:"nch" pos=<31:886:"":'31:886:""' 31:886:"":'31:886:""' 31:886:"OFF":'31:886:"OFF"'> params=[31:876:"l"=#3eb0c6f7a0b5ed8d 31:881:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 32:890:"M21" nodes=(32:894:"d" 32:896:"g" 32:898:"s" 32:900:"b") extra=() model=32:902:"nch" pos=<32:906:"OFF":'32:906:"OFF"'> params=[32:910:"l"=#3eb0c6f7a0b5ed8d 32:915:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 34:942:"M22" nodes=(34:946:"d" 34:948:"g" 34:950:"s" 34:952:"b") extra=() model=34:954:"nch" pos=<> params=[35:960:"l"=#3eb0c6f7a0b5ed8d 36:967:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 38:996:"M23" nodes=(38:1000:"d" 38:1002:"g" 38:1004:"s" 38:1006:"b") extra=() model=38:1008:"nch" pos=<> params=[38:1012:"l"=#0000000000000000 38:1016:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 39:1021:"M24" nodes=(39:1025:"d" 39:1027:"g" 39:1029:"s" 39:1031:"b") extra=() model=39:1033:"nch" pos=<> params=[39:1037:"l"=#3eb0c6f7a0b5ed8d 39:1042:"w"=#bec0c6f7a0b5ed8d]
+  elem M 40:1048:"M25" nodes=(40:1052:"d" 40:1054:"g" 40:1056:"s" 40:1058:"b") extra=() model=40:1060:"nch" pos=<> params=[40:1064:"l"=#3eb0c6f7a0b5ed8d 40:1069:"w"=#3ec0c6f7a0b5ed8d 40:1074:"m"=#bff0000000000000]
+  elem M 42:1112:"M26" nodes=(42:1116:"d" 42:1118:"g" 42:1120:"s" 42:1122:"b") extra=() model=42:1124:"nch" pos=<> params=[42:1128:"l"=#3eb0c6f7a0b5ed8d 42:1133:"w"=#3ec0c6f7a0b5ed8d 42:1138:"nf"=#0000000000000000]
+  elem M 43:1143:"M27" nodes=(43:1147:"d" 43:1149:"g" 43:1151:"s" 43:1153:"b") extra=() model=43:1155:"nch" pos=<> params=[43:1159:"l"=#3eb0c6f7a0b5ed8d 43:1164:"w"=#3ec0c6f7a0b5ed8d 43:1169:"nf"=#4004000000000000]
+  elem M 45:1209:"M28" nodes=(45:1213:"d" 45:1215:"g" 45:1217:"s" 45:1219:"b") extra=() model=45:1221:"nch" pos=<> params=[45:1225:"l"='45:1228:"lg*"' 45:1233:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 46:1238:"M29" nodes=(46:1242:"d" 46:1244:"g" 46:1246:"s" 46:1248:"b") extra=() model=46:1250:"nch" pos=<> params=[46:1254:"l"='46:1256:"nowhere"' 46:1264:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 47:1269:"M30" nodes=(47:1273:"d" 47:1275:"g" 47:1277:"s" 47:1279:"b") extra=() model=47:1281:"nch" pos=<> params=[47:1285:"l"=#3eb0c6f7a0b5ed8d 47:1290:"w"='47:1293:"f(2)"']
+  elem M 49:1335:"M31" nodes=(49:1339:"d" 49:1341:"g" 49:1343:"s" 49:1345:"b") extra=() model=49:1347:"nch" pos=<> params=[49:1351:"l"=#3eb0c6f7a0b5ed8d 49:1356:"l"=#3ec0c6f7a0b5ed8d 49:1361:"w"=#3ec0c6f7a0b5ed8d]
+  diag digit_first_model error pos=23:590 at=23:602+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+<exit code 0>
+=== tests/decks/nonutf8_comment.sp
+file "tests/decks/nonutf8_comment.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=108 lines=0
+  elem V 3:85:"v1" nodes=(3:88:"1" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:94:"r1" nodes=(4:97:"1" 4:99:"0") words=<#409f400000000000> key=- params=[]
+  analysis 5:105:"op" raw=5:107:"" values=<> sweeps=<>
+  diag non_utf8 warning pos=2:60 at=- "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private character (the first one is on this line)"
+<exit code 0>
+=== tests/decks/options.sp
+file "tests/decks/options.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=17 start=478 lines=0
+  option 2:68:"scale"=#3eb0c6f7a0b5ed8d
+  option 2:79:"scalm"=#3fe0000000000000
+  option 3:97:"wl"=-
+  option 4:108:"wnflag"=#0000000000000000
+  model 5:124:"nch.1" type=NMOS params=[5:135:"lmin"=#3e8ad7f29abcaf48 5:145:"lmax"=#3ec0c6f7a0b5ed8d 5:155:"wmin"=#3e8ad7f29abcaf48 5:165:"wmax"=#3f2a36e2eb1c432d]
+  model 6:182:"nch.2" type=NMOS params=[6:193:"lmin"=#3ec0c6f7a0b5ed8d 6:203:"lmax"=#3f2a36e2eb1c432d 6:213:"wmin"=#3e8ad7f29abcaf48 6:223:"wmax"=#3f2a36e2eb1c432d]
+  elem M 8:284:"M1" nodes=(8:287:"d" 8:289:"g" 8:291:"s" 8:293:"b") extra=() model=8:295:"nch" pos=<8:299:"2":#4000000000000000 8:301:"0.5":#3fe0000000000000> params=[]
+  elem M 9:305:"M2" nodes=(9:308:"d" 9:310:"g" 9:312:"s" 9:314:"b") extra=() model=9:316:"nch" pos=<> params=[9:320:"l"=#3fe0000000000000 9:326:"w"=#4000000000000000]
+  elem M 10:330:"M3" nodes=(10:333:"d" 10:335:"g" 10:337:"s" 10:339:"b") extra=() model=10:341:"nch" pos=<> params=[10:345:"l"=#3ff0000000000000 10:349:"w"=#4000000000000000]
+  elem M 11:353:"M4" nodes=(11:356:"d" 11:358:"g" 11:360:"s" 11:362:"b") extra=() model=11:364:"nch" pos=<> params=[11:368:"l"=#3ff8000000000000 11:374:"w"=#4020000000000000 11:378:"nf"=#4010000000000000]
+  elem M 12:383:"M5" nodes=(12:386:"d" 12:388:"g" 12:390:"s" 12:392:"b") extra=() model=12:394:"nch" pos=<> params=[12:398:"l"=#3ff8000000000000 12:404:"w"=#4020000000000000 12:408:"nf"=#4010000000000000 12:413:"wnflag"=#3ff0000000000000]
+  subckt 13:430:"cell" ports=(13:435:"a" 13:437:"b") params=[] text=13:422+44
+    elem M 14:439:"M1" nodes=(14:442:"a" 14:444:"b" 14:446:"a" 14:448:"b") extra=() model=14:450:"nch" pos=<14:454:"4":#4010000000000000 14:456:"0.9":#3feccccccccccccd> params=[]
+  ends
+  elem X 16:466:"X1" nodes=(16:469:"a" 16:471:"b") subckt=16:473:"cell" params=[]
+<exit code 0>
+=== tests/decks/parhier_global.sp
+file "tests/decks/parhier_global.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=38 start=802 lines=0
+  option 2:69:"parhier"='2:77:"global"'
+  model 3:91:"nch.1" type=NMOS params=[3:102:"lmin"=#3e7ad7f29abcaf48 3:112:"lmax"=#3eb0c6f7a0b5ed8d 3:122:"wmin"=#3e7ad7f29abcaf48 3:132:"wmax"=#3f1a36e2eb1c432d]
+  model 4:149:"nch.2" type=NMOS params=[4:160:"lmin"=#3eb0c6f7a0b5ed8d 4:170:"lmax"=#3f1a36e2eb1c432d 4:180:"wmin"=#3e7ad7f29abcaf48 4:190:"wmax"=#3f1a36e2eb1c432d]
+  param 5:207:"l"=#3ec0c6f7a0b5ed8d
+  param 5:212:"w"=#3ed4f8b588e368f1
+  param 5:217:"k"=#3ec92a737110e454
+  subckt 8:301:"cell" ports=(8:306:"a" 8:308:"b") params=[8:310:"l"=#3ea0c6f7a0b5ed8d 8:317:"w"=#3eb0c6f7a0b5ed8d] text=8:293+58
+    elem M 9:322:"M1" nodes=(9:325:"a" 9:327:"b" 9:329:"a" 9:331:"b") extra=() model=9:333:"nch" pos=<> params=[9:337:"l"='9:339:"l"' 9:341:"w"='9:343:"w"']
+  ends
+  elem X 11:351:"X1" nodes=(11:354:"a" 11:356:"b") subckt=11:358:"cell" params=[]
+  elem X 12:363:"X2" nodes=(12:366:"a" 12:368:"b") subckt=12:370:"cell" params=[12:375:"l"=#3e8ad7f29abcaf48]
+  elem X 13:382:"X3" nodes=(13:385:"a" 13:387:"b") subckt=13:389:"cell" params=[13:394:"w"='13:396:"k"']
+  subckt 16:439:"body" ports=(16:444:"a" 16:446:"b") params=[] text=16:431+60
+    param 17:455:"l"=#3e9421f5f40d8376
+    elem M 18:462:"M1" nodes=(18:465:"a" 18:467:"b" 18:469:"a" 18:471:"b") extra=() model=18:473:"nch" pos=<> params=[18:477:"l"='18:479:"l"' 18:481:"w"='18:483:"w"']
+  ends
+  elem X 20:491:"X4" nodes=(20:494:"a" 20:496:"b") subckt=20:498:"body" params=[]
+  elem X 21:503:"X5" nodes=(21:506:"a" 21:508:"b") subckt=21:510:"body" params=[21:515:"l"=#3ed0c6f7a0b5ed8d]
+  subckt 24:576:"mid" ports=(24:580:"a" 24:582:"b") params=[24:584:"l"=#3e9ad7f29abcaf48] text=24:568+57
+    elem X 25:591:"X1" nodes=(25:594:"a" 25:596:"b") subckt=25:598:"cell" params=[25:603:"l"='25:605:"l"']
+    elem X 26:607:"X2" nodes=(26:610:"a" 26:612:"b") subckt=26:614:"cell" params=[]
+  ends
+  elem X 28:625:"X6" nodes=(28:628:"a" 28:630:"b") subckt=28:632:"mid" params=[]
+  elem X 29:636:"X7" nodes=(29:639:"a" 29:641:"b") subckt=29:643:"mid" params=[29:647:"l"=#3ec92a737110e454]
+  subckt 32:717:"same" ports=(32:722:"a" 32:724:"b") params=[] text=32:709+64
+    param 33:733:"k"='33:736:"k*2"'
+    elem M 34:741:"M1" nodes=(34:744:"a" 34:746:"b" 34:748:"a" 34:750:"b") extra=() model=34:752:"nch" pos=<> params=[34:756:"l"=#3ea0c6f7a0b5ed8d 34:763:"w"='34:765:"k"']
+  ends
+  elem X 36:773:"X8" nodes=(36:776:"a" 36:778:"b") subckt=36:780:"same" params=[]
+  elem X 37:785:"X9" nodes=(37:788:"a" 37:790:"b") subckt=37:792:"same" params=[37:797:"k"=#3eb0c6f7a0b5ed8d]
+<exit code 0>
+=== tests/decks/parhier_local.sp
+file "tests/decks/parhier_local.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=38 start=800 lines=0
+  option 2:68:"parhier"='2:76:"local"'
+  model 3:89:"nch.1" type=NMOS params=[3:100:"lmin"=#3e7ad7f29abcaf48 3:110:"lmax"=#3eb0c6f7a0b5ed8d 3:120:"wmin"=#3e7ad7f29abcaf48 3:130:"wmax"=#3f1a36e2eb1c432d]
+  model 4:147:"nch.2" type=NMOS params=[4:158:"lmin"=#3eb0c6f7a0b5ed8d 4:168:"lmax"=#3f1a36e2eb1c432d 4:178:"wmin"=#3e7ad7f29abcaf48 4:188:"wmax"=#3f1a36e2eb1c432d]
+  param 5:205:"l"=#3ec0c6f7a0b5ed8d
+  param 5:210:"w"=#3ed4f8b588e368f1
+  param 5:215:"k"=#3ec92a737110e454
+  subckt 8:299:"cell" ports=(8:304:"a" 8:306:"b") params=[8:308:"l"=#3ea0c6f7a0b5ed8d 8:315:"w"=#3eb0c6f7a0b5ed8d] text=8:291+58
+    elem M 9:320:"M1" nodes=(9:323:"a" 9:325:"b" 9:327:"a" 9:329:"b") extra=() model=9:331:"nch" pos=<> params=[9:335:"l"='9:337:"l"' 9:339:"w"='9:341:"w"']
+  ends
+  elem X 11:349:"X1" nodes=(11:352:"a" 11:354:"b") subckt=11:356:"cell" params=[]
+  elem X 12:361:"X2" nodes=(12:364:"a" 12:366:"b") subckt=12:368:"cell" params=[12:373:"l"=#3e8ad7f29abcaf48]
+  elem X 13:380:"X3" nodes=(13:383:"a" 13:385:"b") subckt=13:387:"cell" params=[13:392:"w"='13:394:"k"']
+  subckt 16:437:"body" ports=(16:442:"a" 16:444:"b") params=[] text=16:429+60
+    param 17:453:"l"=#3e9421f5f40d8376
+    elem M 18:460:"M1" nodes=(18:463:"a" 18:465:"b" 18:467:"a" 18:469:"b") extra=() model=18:471:"nch" pos=<> params=[18:475:"l"='18:477:"l"' 18:479:"w"='18:481:"w"']
+  ends
+  elem X 20:489:"X4" nodes=(20:492:"a" 20:494:"b") subckt=20:496:"body" params=[]
+  elem X 21:501:"X5" nodes=(21:504:"a" 21:506:"b") subckt=21:508:"body" params=[21:513:"l"=#3ed0c6f7a0b5ed8d]
+  subckt 24:574:"mid" ports=(24:578:"a" 24:580:"b") params=[24:582:"l"=#3e9ad7f29abcaf48] text=24:566+57
+    elem X 25:589:"X1" nodes=(25:592:"a" 25:594:"b") subckt=25:596:"cell" params=[25:601:"l"='25:603:"l"']
+    elem X 26:605:"X2" nodes=(26:608:"a" 26:610:"b") subckt=26:612:"cell" params=[]
+  ends
+  elem X 28:623:"X6" nodes=(28:626:"a" 28:628:"b") subckt=28:630:"mid" params=[]
+  elem X 29:634:"X7" nodes=(29:637:"a" 29:639:"b") subckt=29:641:"mid" params=[29:645:"l"=#3ec92a737110e454]
+  subckt 32:715:"same" ports=(32:720:"a" 32:722:"b") params=[] text=32:707+64
+    param 33:731:"k"='33:734:"k*2"'
+    elem M 34:739:"M1" nodes=(34:742:"a" 34:744:"b" 34:746:"a" 34:748:"b") extra=() model=34:750:"nch" pos=<> params=[34:754:"l"=#3ea0c6f7a0b5ed8d 34:761:"w"='34:763:"k"']
+  ends
+  elem X 36:771:"X8" nodes=(36:774:"a" 36:776:"b") subckt=36:778:"same" params=[]
+  elem X 37:783:"X9" nodes=(37:786:"a" 37:788:"b") subckt=37:790:"same" params=[37:795:"k"=#3eb0c6f7a0b5ed8d]
+<exit code 0>
+=== tests/decks/top.sp
+file "tests/decks/top.sp"
+  title-line skipped=true line=1:0+4 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  include pos=2:23 -> file "tests/decks/inc/inc1.sp"
+  elem X 3:24:"X0.AAA" nodes=(3:31:"net8" 3:36:"net23" 3:42:"VSS" 3:46:"VPW") subckt=3:50:"NHVT11LL_CKT" params=[3:63:"W"=#3e821e908ed8f651 3:72:"L"=#3e65798ee2308c3a]
+  subckt 4:89:"DEMO" ports=(4:94:"A1" 4:97:"A2") params=[4:100:"var1"=#3ff0000000000000 4:107:"var2"=#4000000000000000] text=4:81+77
+    include pos=5:132 -> failed diag file_unreadable error pos=5:132 at=- "the file cannot be read"
+    include pos=6:151 -> file "tests/decks/inc/inc2.sp"
+  ends
+  include pos=8:174 -> failed diag lib_section_missing error pos=8:174 at=- "Can NOT find section [tt] in file tests/decks/lib.sp"
+  subckt 10:184:"UNITS" ports=(10:190:"A") params=[] text=10:176+37
+    include pos=11:207 -> file "tests/decks/units.sp"
+  ends
+file "tests/decks/inc/inc1.sp"
+  elem X 1:0:"X0.BBB" nodes=(1:7:"net8" 1:12:"net23" 1:18:"VSS" 1:22:"VPW") subckt=1:26:"NHVT11LL_CKT" params=[1:39:"W"=#3e821e908ed8f651 1:48:"L"=#3e65798ee2308c3a]
+file "tests/decks/inc/inc2.sp"
+  elem X 1:0:"X0.CCC" nodes=(1:7:"net8" 1:12:"net23" 1:18:"VSS" 1:22:"VPW") subckt=1:26:"NHVT11LL_CKT" params=[1:39:"W"=#3e821e908ed8f651 1:48:"L"=#3e65798ee2308c3a]
+  include pos=2:84 -> file "tests/decks/inc/../lib.sp" section "pre_layout"
+file "tests/decks/inc/../lib.sp" section "pre_layout"
+  include pos=3:21 -> file "tests/decks/inc/../cycle_ref0.sp"
+  option 4:30:"gmindc"=#3d06849b86a12b9b
+  option 4:43:"scale"=#3feccccccccccccd
+  param 5:60:"prelayout"=#3ff0000000000000
+  param 6:79:"flag_cc"=#3ff0000000000000
+  command cmd=7:90:"params" raw=7:97:"flag=1"
+  diag unknown_command warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
+file "tests/decks/inc/../cycle_ref0.sp"
+  include pos=2:33 -> file "tests/decks/inc/../cycle_ref1.sp"
+file "tests/decks/inc/../cycle_ref1.sp"
+  include pos=2:33 -> file "tests/decks/inc/../cycle_ref0.sp"
+file "tests/decks/units.sp"
+  param 3:39:"tera"=#426d1a94a2000000
+  param 4:49:"giga"=#41cdcd6500000000
+  param 5:59:"mega"=#412e848000000000
+  param 6:71:"kilo"=#408f400000000000
+  param 7:81:"mil"=#3efaa242b58735ea
+  param 8:92:"micro"=#3eb0c6f7a0b5ed8d
+  param 9:103:"nano"=#3e112e0be826d695
+  param 10:113:"pico"=#3d719799812dea11
+  param 11:123:"femto"=#3cd203af9ee75616
+  param 12:134:"atto"=#3c32725dd1d243ac
+  param 13:144:"db0"=#3ff0000000000000
+  param 14:154:"db20"=#4024000000000000
+  param 15:166:"db40"=#4059000000000000
+  param 16:178:"min"=#404e000000000000
+  param 17:189:"hr"=#40ac200000000000
+  param 18:198:"day"=#40f5180000000000
+  param 19:209:"yr"=#417e133800000000
+<exit code 0>
+=== tests/decks/tran.sp
+file "tests/decks/tran.sp"
+  title-line skipped=true line=1:0+24 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  ic 2:31:"net61" #3efa7ec5fe8878e3 subckt=-
+  ic 3:61:"Y" #3fe6666666666666 subckt=-
+  param 6:111:"A_t0"='6:116:"A_t_settle+t_settle_shift"'
+  param 7:149:"A_t1"='7:154:"A_t0+A_t_slew"'
+  param 8:175:"A_t_settle"=#0000000000000000
+  param 9:208:"A_t_slew"=#3e9ad7f29abcaf48
+  param 10:239:"A_v0"=#3fe6666666666666
+  param 11:266:"A_v1"=#0000000000000000
+  param 12:293:"B_v"=#3fe6666666666666
+  param 13:319:"C_v"=#3fe6666666666666
+  param 14:345:"Y_cap"=#3dc9552ef775510e
+  param 15:373:"t_settle_shift"=#0000000000000000
+  param 16:410:"time_duration"=#3e7ad7f29abcaf48
+  param 17:446:"tran_step"=#3d719799812dea11
+  param 18:478:"tran_time_end"='18:492:"time_duration+t_settle_shift"'
+  elem V 24:584:"VA" nodes=(24:587:"A" 24:589:"0") dc=- ac=- phase=- func=24:591:"pwl"{25:598:"A_t0 A_v0\n+ A_t1 A_v1"} params=[]
+  elem V 27:621:"VB" nodes=(27:624:"B" 27:626:"0") dc=27:628:"B_v":'27:628:"B_v"' ac=- phase=- func=- params=[]
+  elem V 28:632:"VC" nodes=(28:635:"C" 28:637:"0") dc=28:639:"C_v":'28:639:"C_v"' ac=- phase=- func=- params=[]
+  elem V 29:643:"VGND" nodes=(29:648:"GND" 29:652:"0") dc=29:654:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
+  elem V 30:669:"VVDD" nodes=(30:674:"VDD" 30:678:"0") dc=30:680:"7.00000000e-01":#3fe6666666666666 ac=- phase=- func=- params=[]
+  elem V 31:695:"VVSS" nodes=(31:700:"VSS" 31:704:"0") dc=31:706:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
+  elem C 34:738:"CY_cap_0" nodes=(34:747:"Y" 34:749:"0") words=<'34:751:"Y_cap"'> key=- params=[]
+  measure 39:794:"meas" raw=39:799:"tran BTDCell_TransitionBgn_Y TRIG at=0.00000000e+00 TARG v(Y) val=4.90000000e-01 fall=last" analysis=39:799:"tran" result=39:804:"BTDCell_TransitionBgn_Y" parts=<trig<>[39:833:"at"=#0000000000000000] targ<39:856:"v"(39:858:"Y")>[39:861:"val"=#3fdf5c28f5c28f5c 39:880:"fall"='39:885:"last"']>
+  measure 40:891:"meas" raw=40:896:"tran BTDCell_TransitionEnd_Y TRIG at=0.00000000e+00 TARG v(Y) val=2.10000000e-01 fall=last" analysis=40:896:"tran" result=40:901:"BTDCell_TransitionEnd_Y" parts=<trig<>[40:930:"at"=#0000000000000000] targ<40:953:"v"(40:955:"Y")>[40:958:"val"=#3fcae147ae147ae1 40:977:"fall"='40:982:"last"']>
+<exit code 0>
+=== tests/decks/units.sp
+file "tests/decks/units.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  param 3:39:"tera"=#426d1a94a2000000
+  param 4:49:"giga"=#41cdcd6500000000
+  param 5:59:"mega"=#412e848000000000
+  param 6:71:"kilo"=#408f400000000000
+  param 7:81:"mil"=#3efaa242b58735ea
+  param 8:92:"micro"=#3eb0c6f7a0b5ed8d
+  param 9:103:"nano"=#3e112e0be826d695
+  param 10:113:"pico"=#3d719799812dea11
+  param 11:123:"femto"=#3cd203af9ee75616
+  param 12:134:"atto"=#3c32725dd1d243ac
+  param 13:144:"db0"=#3ff0000000000000
+  param 14:154:"db20"=#4024000000000000
+  param 15:166:"db40"=#4059000000000000
+  param 16:178:"min"=#404e000000000000
+  param 17:189:"hr"=#40ac200000000000
+  param 18:198:"day"=#40f5180000000000
+  param 19:209:"yr"=#417e133800000000
+<exit code 0>
+=== tests/decks/values.sp
+file "tests/decks/values.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=36 start=1429 lines=0
+  option 2:36:"tnom"=#403b000000000000
+  analysis 3:45:"temp" raw=3:50:"85 125" values=<#4055400000000000 #405f400000000000> sweeps=<>
+  param 5:84:"n1"=#3ec4f8b588e368f1
+  param 5:92:"n2"=#412e848000000000
+  param 5:100:"n3"=#3f50624dd2f1a9fc
+  param 5:109:"n4"=#3da5fd7fe1796495
+  param 5:117:"n5"=#4024000000000000
+  param 5:125:"n6"=#3efaa242b58735ea
+  param 5:133:"n7"=#4146e36000000000
+  param 7:206:"o1"='7:210:"1+2*3"'
+  param 7:217:"o2"='7:221:"(1+2)*3"'
+  param 7:230:"o3"='7:234:"2**3**2"'
+  param 7:243:"o4"='7:247:"-2**2"'
+  param 7:254:"o5"='7:258:"(-2)**1.5"'
+  param 7:269:"o6"='7:273:"10-3-2"'
+  param 8:288:"o7"='8:292:"8/2/2"'
+  param 8:299:"o8"='8:303:"1.5--10"'
+  param 8:312:"o9"='8:316:"1/0"'
+  param 8:321:"o10"='8:326:"0/0"'
+  param 8:331:"o11"='8:336:"1>0?0>1?4:8:9"'
+  param 8:351:"o12"='8:356:"!0 && (1 || 0)"'
+  param 10:410:"c1"='10:414:"0.1*3==0.3"'
+  param 10:426:"c2"='10:430:"1 < 1+1e-14"'
+  param 10:443:"c3"='10:447:"1e-300==0"'
+  param 10:458:"c4"='10:462:"1e-29 && 1"'
+  param 10:474:"c5"='10:478:"1e-28 && 1"'
+  param 12:509:"f1"='12:513:"sqrt(-4)"'
+  param 12:523:"f2"='12:527:"log(-100)"'
+  param 12:538:"f3"='12:542:"exp(1000)"'
+  param 12:553:"f4"='12:557:"pow(2,3.7)"'
+  param 12:569:"f5"='12:573:"pwr(-2,2)"'
+  param 13:591:"f6"='13:595:"int(2.7)+nint(2.5)"'
+  param 13:615:"f7"='13:619:"sin(pi/2)"'
+  param 13:630:"f8"='13:634:"db(0)"'
+  param 13:641:"f9"='13:645:"asin(2)"'
+  param 13:654:"f10"='13:659:"max(1,2)"'
+  param 14:676:"f11"='14:681:"agauss(1u,0.1u,3)"'
+  param 14:700:"f12"='14:705:"sgn(-3)"'
+  param 14:714:"f13"='14:719:"fmod(-5,3)"'
+  param 14:731:"f14"='14:736:"sign(2,-1)"'
+  func 16:779:"area" args=(16:784:"w" 16:786:"l") body=16:790:"w*l"
+  func 16:795:"twice" args=(16:801:"x") body=16:805:"2*x"
+  param 17:817:"u1"='17:821:"area(2,3)"'
+  param 17:832:"u2"='17:836:"twice(area(1,twice(2)))"'
+  param 17:861:"u3"='17:865:"area(1)"'
+  param 17:874:"u4"='17:878:"nofunc(1)"'
+  func 18:896:"max" args=(18:900:"a" 18:902:"b") body=18:906:"a+b"
+  param 18:911:"u5"='18:915:"max(1,2)"'
+  param 20:970:"p3"='20:974:"p2+1"'
+  param 20:980:"p2"='20:984:"p1+1"'
+  param 20:990:"p1"=#3ff0000000000000
+  param 22:1064:"again"=#3ff0000000000000
+  param 23:1079:"again"='23:1086:"again+1"'
+  param 25:1111:"e1"='25:1115:"e2"'
+  param 25:1119:"e2"='25:1123:"e1"'
+  param 25:1127:"e3"='25:1131:"nowhere+1"'
+  param 25:1142:"e4"='25:1146:"2*"'
+  param 25:1150:"e5"='25:1154:"(1"'
+  param 25:1158:"e6"='25:1162:"1 2"'
+  param 28:1281:"t1"='28:1285:"temper"'
+  param 28:1293:"t2"='28:1297:"temper-tnom"'
+  param 28:1310:"t3"='28:1314:"time"'
+  param 28:1320:"t4"='28:1324:"hertz"'
+  cond if 30:1358:"p3 == 3" pos=30:1353
+  param 31:1374:"b1"='31:1378:"p3*2"'
+  cond else pos=32:1384
+  param 33:1397:"b1"=#0000000000000000
+  cond endif pos=34:1402
+  param 35:1416:"after"='35:1423:"b1+1"'
+<exit code 0>

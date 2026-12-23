@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -73,13 +72,7 @@ std::unique_ptr<Indexed> build(const std::string& text, const ElabOptions& optio
 }
 
 std::unique_ptr<Indexed> golden(const std::string& name) {
-    return std::make_unique<Indexed>(test_kit::golden_deck(name));
-}
-
-// A deck of scripts/hspice_kit/choices
-std::unique_ptr<Indexed> choice(const std::string& name) {
-    return std::make_unique<Indexed>(
-        test_kit::repo("scripts/hspice_kit/choices/" + name + "/deck.sp"));
+    return std::make_unique<Indexed>(test_kit::deck_path(name));
 }
 
 // Two levels, with a `.global` net, a port joined to the ground (X2), two ports on one node (X3)
@@ -132,7 +125,7 @@ TEST(CircuitIndex, ANodeByItsName) {
 }
 
 // A name that a line of the level above writes, and that no node of the instance has, is a node
-// of the level above (decks `*_from_outside`, `path_connect_*` of scripts/hspice_kit/choices).
+// of the level above (decks `*_from_outside`, `path_connect_*` of tests/hspice).
 TEST(CircuitIndex, ANameFromOutside) {
     auto b = build(".global vdd\n"
                    ".subckt s p gnd\nR1 p gnd 1\nR2 p vdd 1\n.ends\n"
@@ -146,16 +139,16 @@ TEST(CircuitIndex, ANameFromOutside) {
     b = build("V1 a 0 1\nR1 a n 1k\nR2 k 0 1k\n.connect n k\n");
     EXPECT_EQ(b->node("n"), "n");
     EXPECT_EQ(b->node("k"), "-");
-    b = choice("path_connect_body");
+    b = golden("path_connect_body");
     EXPECT_EQ(b->pins("x1.n"), (Names{"r5 0", "x1.r1 1", "x1.r2 0"}));
     EXPECT_EQ(b->pins("x1.k"), (Names{"r3 0", "r4 0"}));
-    b = choice("path_connect_port");
+    b = golden("path_connect_port");
     EXPECT_EQ(b->node("x1.n"), "a");
     EXPECT_EQ(b->pins("a"), (Names{"r3 0", "r4 0", "v1 0", "x1.r1 0", "x1.r2 0"}));
     EXPECT_EQ(b->pins("x1.p"), (Names{"r5 0", "r6 0"}));
 
     // The `\` of a name is not a part of it, also before the `.` of a path.
-    b = choice("path_escape_dot");
+    b = golden("path_escape_dot");
     EXPECT_EQ(b->pins("x1.n"), (Names{"r2 0", "r3 0", "x1.r1 1", "x1.r4 0"}));
 
     // The ports of a subckt where the circuit starts are nodes of its own.
@@ -258,27 +251,27 @@ TEST(CircuitIndex, AnInstanceThatHoldsADot) {
 }
 
 // An element is in the instance with the longest name that the path starts with, or nowhere
-// (golden `elem_dotted_*` and `hier_dotted_collision_hidden`, `path_element_dot*` of the kit).
+// (golden `elem_dotted_*`, `hier_dotted_collision_hidden` and `path_element_dot*`).
 TEST(CircuitIndex, ADeviceThatHoldsADot) {
     EXPECT_EQ(golden("elem_dotted_name_collision")->ohms("x0.ra.rb"), 2);
     EXPECT_EQ(golden("elem_dotted_name_collision_rev")->ohms("x0.ra.rb"), 2);
     auto b = golden("hier_dotted_collision_hidden"); // only the later `x0.xa.xb` has an `rz`
     EXPECT_EQ(b->ohms("x0.xa.xb.rz"), 0);
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3);
-    EXPECT_EQ(choice("path_element_dot")->ohms("x1.r.1"), 1e3);
-    b = choice("path_element_dot_owner"); // `x1.r` is an instance
+    EXPECT_EQ(golden("path_element_dot")->ohms("x1.r.1"), 1e3);
+    b = golden("path_element_dot_owner"); // `x1.r` is an instance
     EXPECT_EQ(b->ohms("x1.r.1"), 0);
     EXPECT_EQ(b->ohms("x1.r.r9"), 4e3);
-    EXPECT_EQ(choice("path_element_dot_owner_rev")->ohms("x0.ra.rb"), 0);
-    EXPECT_EQ(choice("path_element_dot_two")->ohms("x0.ra.rb.rc"), 0); // `x0.ra` is an instance
-    EXPECT_EQ(choice("path_element_dot_three")->ohms("x0.ra.rb.rc"), 1e3);
-    EXPECT_EQ(choice("path_element_dot_longest")->ohms("x0.ra.rb.rc"), 2e3);
-    b = choice("path_element_dot_later");
+    EXPECT_EQ(golden("path_element_dot_owner_rev")->ohms("x0.ra.rb"), 0);
+    EXPECT_EQ(golden("path_element_dot_two")->ohms("x0.ra.rb.rc"), 0); // `x0.ra` is an instance
+    EXPECT_EQ(golden("path_element_dot_three")->ohms("x0.ra.rb.rc"), 1e3);
+    EXPECT_EQ(golden("path_element_dot_longest")->ohms("x0.ra.rb.rc"), 2e3);
+    b = golden("path_element_dot_later");
     EXPECT_EQ(b->ohms("x0.xa.xb.r.b"), 0);
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3e3);
     EXPECT_EQ(build("R.2 a 0 8\n")->ohms("r.2"), 8);
     // a node can be in each of the instances
-    b = choice("path_node_two_levels");
+    b = golden("path_node_two_levels");
     EXPECT_EQ(b->pins("x0.b.c.d"), (Names{"x0.r1 1", "x0.r2 0"}));
     EXPECT_EQ(b->pins("x0.b.c.n"), (Names{"x0.b.c.rc 1"}));
 }
@@ -335,64 +328,60 @@ TEST(CircuitIndex, AHugeHierarchy) {
 // devices, and each node has the pins that a walk over all the instances finds.
 TEST(CircuitIndex, TheFlatCircuitOfEveryDeck) {
     std::size_t decks = 0, nodes = 0, devices = 0, pins = 0;
-    for (const char* folder : {"golden/cases", "tests/decks", "scripts/hspice_kit"}) {
-        const std::string root = test_kit::repo(folder);
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
-            if (entry.path().extension() != ".sp") continue;
-            SCOPED_TRACE(entry.path().string());
-            const Indexed b(entry.path().string());
-            const Circuit& circuit = b.circuit;
+    for (const std::string& path : test_kit::all_decks()) {
+        SCOPED_TRACE(path);
+        const Indexed b(path);
+        const Circuit& circuit = b.circuit;
 
-            // The flat circuit
-            using Pin = std::tuple<std::string, const Device*, std::size_t>;
-            std::vector<std::vector<Pin>> pins_of(circuit.node_count());
-            std::vector<std::pair<Instance, const Device*>> all;
-            std::map<std::string, int> instances, given; // how often each name is given
-            circuit.for_each_instance([&](const Instance& at) {
-                ++instances[name_key(at.path)];
-                for_each_list(*at.cell, [&](const auto& list) {
-                    for (const auto& device : list) {
-                        all.emplace_back(at, &device);
-                        ++given[name_key(at.full_name(device.name()))];
-                        for (std::size_t k = 0; k < device.nodes.size(); ++k) {
-                            pins_of[circuit.node(at, device.nodes[k])].emplace_back(at.path,
-                                                                                    &device, k);
-                        }
+        // The flat circuit
+        using Pin = std::tuple<std::string, const Device*, std::size_t>;
+        std::vector<std::vector<Pin>> pins_of(circuit.node_count());
+        std::vector<std::pair<Instance, const Device*>> all;
+        std::map<std::string, int> instances, given; // how often each name is given
+        circuit.for_each_instance([&](const Instance& at) {
+            ++instances[name_key(at.path)];
+            for_each_list(*at.cell, [&](const auto& list) {
+                for (const auto& device : list) {
+                    all.emplace_back(at, &device);
+                    ++given[name_key(at.full_name(device.name()))];
+                    for (std::size_t k = 0; k < device.nodes.size(); ++k) {
+                        pins_of[circuit.node(at, device.nodes[k])].emplace_back(at.path,
+                                                                                &device, k);
                     }
-                });
-            });
-            std::map<std::string, int> node_names;
-            for (FlatNode k = 0; k < circuit.node_count(); ++k) {
-                ++node_names[name_key(circuit.node_name(k))];
-            }
-
-            for (FlatNode k = 0; k < circuit.node_count(); ++k) {
-                const std::string name = circuit.node_name(k);
-                FlatNode found = 0;
-                if (node_names[name_key(name)] == 1) {
-                    EXPECT_TRUE(b.index.find_node(name, found) && found == k) << name;
                 }
-                std::vector<Pin> on_node;
-                b.index.for_each_pin(k, [&](const Instance& at, const Device& d, std::size_t pin) {
-                    on_node.emplace_back(at.path, &d, pin);
-                });
-                std::sort(on_node.begin(), on_node.end());
-                std::sort(pins_of[k].begin(), pins_of[k].end());
-                EXPECT_EQ(on_node, pins_of[k]) << name;
-                pins += on_node.size();
-            }
-            for (const auto& [at, device] : all) {
-                const std::string name = at.full_name(device->name());
-                if (given[name_key(name)] > 1 || instances[name_key(at.path)] > 1) continue;
-                if (device->name().find('.') != std::string::npos) continue; // (can be hidden)
-                Instance found;
-                EXPECT_EQ(b.index.find_device(name, found), device) << name;
-                EXPECT_EQ(found.first_node, at.first_node) << name;
-            }
-            decks += 1;
-            nodes += circuit.node_count();
-            devices += all.size();
+            });
+        });
+        std::map<std::string, int> node_names;
+        for (FlatNode k = 0; k < circuit.node_count(); ++k) {
+            ++node_names[name_key(circuit.node_name(k))];
         }
+
+        for (FlatNode k = 0; k < circuit.node_count(); ++k) {
+            const std::string name = circuit.node_name(k);
+            FlatNode found = 0;
+            if (node_names[name_key(name)] == 1) {
+                EXPECT_TRUE(b.index.find_node(name, found) && found == k) << name;
+            }
+            std::vector<Pin> on_node;
+            b.index.for_each_pin(k, [&](const Instance& at, const Device& d, std::size_t pin) {
+                on_node.emplace_back(at.path, &d, pin);
+            });
+            std::sort(on_node.begin(), on_node.end());
+            std::sort(pins_of[k].begin(), pins_of[k].end());
+            EXPECT_EQ(on_node, pins_of[k]) << name;
+            pins += on_node.size();
+        }
+        for (const auto& [at, device] : all) {
+            const std::string name = at.full_name(device->name());
+            if (given[name_key(name)] > 1 || instances[name_key(at.path)] > 1) continue;
+            if (device->name().find('.') != std::string::npos) continue; // (can be hidden)
+            Instance found;
+            EXPECT_EQ(b.index.find_device(name, found), device) << name;
+            EXPECT_EQ(found.first_node, at.first_node) << name;
+        }
+        decks += 1;
+        nodes += circuit.node_count();
+        devices += all.size();
     }
     EXPECT_GT(decks, 400u);
     EXPECT_GT(nodes, 3000u);

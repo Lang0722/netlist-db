@@ -26,25 +26,31 @@ NetInfo logical(const Net& net, const string& scope, const string& name) {
     return info(net, scope, name, NetView::Logical);
 }
 
-// The `extra.nets` of a golden case
-Json golden_nets(const string& name) { return expected(name)["extra"]["nets"]; }
+// The parasitics of one net
+struct Sums {
+    double total_cap;
+    std::uint64_t r_count;
+    double r_sum;
+    std::uint64_t c_count;
+    double c_sum;
+    std::uint32_t pins;
+};
 
-// `p` matches the golden numbers of one net
-void check_sums(const Parasitics& p, const Json& want) {
-    EXPECT_TRUE(p.has_total_cap &&
-                close_rel(p.total_cap, want["total_cap"].number().value_or(-1), 1e-9))
-        << p.total_cap;
-    EXPECT_EQ(p.r_count, want["r_count"].natural());
-    EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, want["r_sum"].number().value_or(-1), 1e-9))
-        << p.r_sum;
-    EXPECT_EQ(p.c_count, want["c_count"].natural());
-    EXPECT_TRUE(p.has_c_sum && close_rel(p.c_sum, want["c_sum"].number().value_or(-1), 1e-9))
-        << p.c_sum;
-    EXPECT_EQ(std::uint64_t{p.pins}, want["pins"].natural());
+// The nets `A` and `Y` of `inv.dspf`
+const Sums kNetA = {1.2e-15, 3, 20, 2, 3e-16, 3};
+const Sums kNetY = {8e-16, 2, 40, 1, 5e-16, 3};
+
+void expect_sums(const Parasitics& p, const Sums& want) {
+    EXPECT_TRUE(p.has_total_cap && close_rel(p.total_cap, want.total_cap, 1e-9)) << p.total_cap;
+    EXPECT_EQ(p.r_count, want.r_count);
+    EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, want.r_sum, 1e-9)) << p.r_sum;
+    EXPECT_EQ(p.c_count, want.c_count);
+    EXPECT_TRUE(p.has_c_sum && close_rel(p.c_sum, want.c_sum, 1e-9)) << p.c_sum;
+    EXPECT_EQ(p.pins, want.pins);
 }
 
 // The DSPF of the golden cases, as a file of its own
-string inv_dspf() { return read_file(repo("golden/cases/dspf_backannot/inv.dspf")); }
+string inv_dspf() { return read_file(deck_path("dspf_backannot", "inv.dspf")); }
 
 const char* const kIncludeInv =
     "* t\n.include 'inv.dspf'\n.model nch nmos level=1\n.model pch pmos level=1\nxi in out vdd 0 "
@@ -64,10 +70,8 @@ Net backannot(const TempFolder& folder, const string& name, const string& option
 // A file of `tests/decks/dspf_hier/`: a StarRC-style flat extraction of
 // `top` (`top` -> `buf` x2 -> `inv` x2) whose names are paths (`XB0/mid`,
 // `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy (`pre.sp`)
-// and included as the netlist of `top` (`post.sp`). The kit
-// `scripts/hspice_kit/dspf_hier/` asked HSPICE about such names
-// (`golden/NOTES.md`, Findings, DSPF), and the tests that name its decks
-// load them (`kit_deck`).
+// and included as the netlist of `top` (`post.sp`). What HSPICE does with such
+// names: `golden/NOTES.md`, "Findings", DSPF.
 string hier_path(const string& name) { return repo("tests/decks/dspf_hier/" + name); }
 string hier_file(const string& name) { return read_file(hier_path(name)); }
 
@@ -91,12 +95,6 @@ Net hier_pre(const TempFolder& folder, const string& name, const Edit& edit,
 Net hier_post(const TempFolder& folder, const string& name, const Edit& edit,
               const Edit& edit_dspf) {
     return hier_deck(folder, name, "post.sp", edit, edit_dspf);
-}
-
-// The deck `name` of the kit `scripts/hspice_kit/dspf_hier`, run in HSPICE
-// P-2019.06 (its listing is `hspice.lis` next to it)
-Net kit_deck(const string& name) {
-    return load(repo("scripts/hspice_kit/dspf_hier/" + name + "/deck.sp"));
 }
 
 // The parasitics of a net
@@ -186,7 +184,7 @@ const std::vector<string> kInvs = {"xtop.xb0.xi0", "xtop.xb0.xi1", "xtop.xb1.xi0
 
 TEST(QueryDspf, LogicalNet) {
     // golden `dspf_included`: the DSPF is the netlist itself
-    Net net = load(repo("golden/cases/dspf_included/deck.sp"));
+    Net net = load(deck_path("dspf_included"));
     const NetInfo a = logical(net, "xi", "A");
     // `MN1 MN1:D MN1:G ...`: the gate is on `MN1:G`, a pin node of net `A`
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
@@ -211,28 +209,22 @@ TEST(QueryDspf, LogicalNet) {
 }
 
 TEST(QueryDspf, ParasiticSums) {
-    Net net = load(repo("golden/cases/dspf_included/deck.sp"));
-    const Json want = golden_nets("dspf_included");
-    for (const auto& [name, key] : std::vector<std::pair<string, string>>{{"A", "a"}, {"Y", "y"}}) {
-        check_sums(par_of(net, "xi", name), want[key]);
-    }
+    Net net = load(deck_path("dspf_included"));
+    expect_sums(par_of(net, "xi", "A"), kNetA);
+    expect_sums(par_of(net, "xi", "Y"), kNetY);
     // a net with no `*|NET` block has none
     EXPECT_FALSE(par(net, "xi", "vdd"));
 }
 
 TEST(QueryDspf, NotInDeviceTotals) {
-    const Json golden = expected("dspf_included");
-    Net net = load(repo("golden/cases/dspf_included/deck.sp"));
+    Net net = load(deck_path("dspf_included"));
     const Summary s = net.summary();
     ASSERT_TRUE(s.has_expanded);
-    const std::uint64_t parasitic_r = golden["extra"]["parasitic_resistors"].natural().value_or(0);
-    const std::uint64_t parasitic_c = golden["extra"]["parasitic_capacitors"].natural().value_or(0);
-    EXPECT_EQ(total_of(s.expanded_devices, "resistor"),
-              golden["totals"]["resistors"].natural().value_or(0) - parasitic_r);
+    EXPECT_EQ(total_of(s.expanded_devices, "resistor"), 1u);
     EXPECT_FALSE(total_of(s.expanded_devices, "capacitor"));
     EXPECT_EQ(total_of(s.expanded_devices, "mosfet"), 2u);
-    EXPECT_EQ(total_of(s.expanded_parasitics, "resistor"), parasitic_r);
-    EXPECT_EQ(total_of(s.expanded_parasitics, "capacitor"), parasitic_c);
+    EXPECT_EQ(total_of(s.expanded_parasitics, "resistor"), 5u);
+    EXPECT_EQ(total_of(s.expanded_parasitics, "capacitor"), 3u);
     ASSERT_EQ(s.dspf.size(), 1u);
     const DspfFile& f = s.dspf[0];
     EXPECT_EQ(f.mode, "included");
@@ -261,7 +253,7 @@ TEST(QueryDspf, ThroughInclude) {
     const NetInfo a = logical(net, "xi", "a");
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
     EXPECT_TRUE(a.has_parasitics);
-    check_sums(a.parasitics, golden_nets("dspf_included")["a"]);
+    expect_sums(a.parasitics, kNetA);
     const Summary s = net.summary();
     EXPECT_TRUE(s.has_expanded);
     EXPECT_FALSE(total_of(s.expanded_devices, "resistor"));
@@ -278,13 +270,12 @@ TEST(QueryDspf, HeaderAfterFirstLine) {
 
 TEST(QueryDspf, Backannot) {
     // golden `dspf_backannot`: `.option sim_dspf="inv inv.dspf"`
-    Net net = load(repo("golden/cases/dspf_backannot/deck.sp"));
-    const Json want = golden_nets("dspf_included");
+    Net net = load(deck_path("dspf_backannot"));
     const NetInfo a = logical(net, "xi", "A");
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
     EXPECT_TRUE(a.has_parasitics);
-    check_sums(a.parasitics, want["a"]);
-    check_sums(par_of(net, "xi", "y"), want["y"]);
+    expect_sums(a.parasitics, kNetA);
+    expect_sums(par_of(net, "xi", "y"), kNetY);
     EXPECT_FALSE(par(net, "", "in"));
     const Summary s = net.summary();
     ASSERT_EQ(s.dspf.size(), 1u);
@@ -334,7 +325,7 @@ TEST(QueryDspf, BackannotScopes) {
 }
 
 TEST(QueryDspf, PhysicalViewPages) {
-    Net net = load(repo("golden/cases/dspf_included/deck.sp"));
+    Net net = load(deck_path("dspf_included"));
     const NetInfo p1 = net.net_info("xi", "A", NetView::Physical, page_of_size(4)).get();
     // R1 R2 R3 C1 C2 and the gates, on `A`, `A:1`, `MN1:G`, `MP1:G`
     EXPECT_EQ(p1.total, 10u);
@@ -367,7 +358,7 @@ TEST(QueryDspf, PhysicalViewPages) {
 }
 
 TEST(QueryDspf, TraceUsesLogicalNets) {
-    Net net = load(repo("golden/cases/dspf_included/deck.sp"));
+    Net net = load(deck_path("dspf_included"));
     const NetTrace up = net.trace_net("xi", "MN1:G", TraceDir::Up, 2, all_page()).get();
     Pairs to;
     for (const Hop& h : up.hops.items)
@@ -638,7 +629,7 @@ TEST(QueryDspf, HierBlocksBelowTheScope) {
               std::make_tuple(11u, 11u));
     EXPECT_TRUE(codes(net).empty()) << shown(all_diags(net));
     // the JSON of a flat file that fits has neither field
-    const Json flat = json(load(repo("golden/cases/dspf_backannot/deck.sp")).summary());
+    const Json flat = json(load(deck_path("dspf_backannot")).summary());
     for (const Json& file : flat["dspf"].elements()) {
         EXPECT_FALSE(file.has("nets_below"));
         EXPECT_FALSE(file.has("instance_pins"));
@@ -672,34 +663,34 @@ TEST(QueryDspf, HierNetNamedFromAbove) {
 
 // The scope of `.option sim_dspf` is an instance first: as written, or with
 // the `X` of its name left out. HSPICE reads the scope `top` as the instance
-// `xtop` when there is one (kit `hier_scope_twice`: `Nets parsed 2`, 5 new
+// `xtop` when there is one (golden `hier_scope_twice`: `Nets parsed 2`, 5 new
 // nets with `xtop` and `xtop2`, where the subckt scope `inv` of
 // `flat_scope_def` expands each of its 4 instances), and as the subckt `top`
 // when there is none.
 TEST(QueryDspf, HierScopeInstanceAndDefinitionUsedTwice) {
-    // kit `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
-    Net net = kit_deck("hier_scope_twice");
+    // golden `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
+    Net net = load(deck_path("hier_scope_twice"));
     EXPECT_TRUE(par(net, "xtop.xb0", "mid"));
     EXPECT_FALSE(par(net, "xtop2.xb0", "mid"));
     const DspfFile f = first_dspf(net);
     EXPECT_EQ(f.scope, "top");
     EXPECT_EQ(f.subckt, "top");
-    // kits `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm
+    // golden `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm
     // block gives vm(out) = 9.9701e-04 for `xtop` and 0.3333 (no block) for
     // `xtop2`, whichever `X` line comes first
     for (const char* deck : {"hier_scope_twice_ac", "hier_scope_twice_ac_rev"}) {
-        net = kit_deck(deck);
+        net = load(deck_path(deck));
         const Parasitics p = par_of(net, "xtop.xb0", "mid");
         EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, 1e6 + 1.0, 1e-9)) << deck;
         EXPECT_FALSE(par(net, "xtop2.xb0", "mid")) << deck;
     }
-    // kit `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
-    net = kit_deck("hier_scope_x_dropped");
+    // golden `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
+    net = load(deck_path("hier_scope_x_dropped"));
     EXPECT_TRUE(par(net, "xtop.xb0", "mid"));
     EXPECT_FALSE(par(net, "xa.xb0", "mid"));
-    // kit `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
+    // golden `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
     // `top`, so both instances (vm(out) and vm(out2) = 9.9701e-04)
-    net = kit_deck("hier_scope_twice_names");
+    net = load(deck_path("hier_scope_twice_names"));
     for (const char* scope : {"xa.xb0", "xb.xb0"})
         EXPECT_TRUE(par(net, scope, "mid")) << scope;
     // the same in the hierarchy of `pre.sp`, and through the ports
@@ -875,8 +866,8 @@ TEST(QueryDspf, HierLineThatMakesNoInstance) {
 // expanded" (`netlist missing instance "TOP/XB0/XI9/MN1"`), counts `error
 // net 1`, and writes the R of `n1` only (2 of 5).
 TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
-    // kit `hier_missing_instance`: `XB0/XI9/MN1` in `*|NET XB0/mid`
-    Net net = kit_deck("hier_missing_instance");
+    // golden `hier_missing_instance`: `XB0/XI9/MN1` in `*|NET XB0/mid`
+    Net net = load(deck_path("hier_missing_instance"));
     const Parasitics mid = par_of(net, "xtop.xb0", "mid");
     expect_not_expanded(mid, "XB0/mid", 2e-15);
     EXPECT_EQ(located(mid), at("XB0/mid", "xtop"));
@@ -897,17 +888,17 @@ TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
                                "the `*|NET` block that holds such a record (HSPICE: \"netlist "
                                "missing instance\")"))
         << d;
-    // kit `hier_missing_device`: a device that is not there (`XB0/XI0/MN9`)
-    net = kit_deck("hier_missing_device");
+    // golden `hier_missing_device`: a device that is not there (`XB0/XI0/MN9`)
+    net = load(deck_path("hier_missing_device"));
     expect_not_expanded(par_of(net, "xtop.xb0", "mid"), "XB0/mid", 2e-15);
     EXPECT_EQ(codes(net), std::vector<string>{"dspf_device_missing"});
     d = diag_text(net, "dspf_device_missing");
     EXPECT_TRUE(contains(d, "`XB0/XI0/MN9` of `*|NET XB0/mid` (no `MN9` in `inv` at `xb0.xi0`): "
                             "HSPICE does not expand"))
         << d;
-    // kit `flat_missing_device`: flat names, the scope the subckt `inv` (4
+    // golden `flat_missing_device`: flat names, the scope the subckt `inv` (4
     // instances, each listed as not expanded): `MN9` in `*|NET ai`
-    net = kit_deck("flat_missing_device");
+    net = load(deck_path("flat_missing_device"));
     for (const string& inv : kInvs) {
         expect_not_expanded(par_of(net, inv, "ai"), "ai", 2e-15);
         EXPECT_EQ(par_of(net, inv, "y").r_count, 2u) << inv;
@@ -915,10 +906,10 @@ TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
     EXPECT_EQ(first_dspf(net).nets_not_expanded, 1u);
     EXPECT_TRUE(
         contains(diag_text(net, "dspf_device_missing"), "`MN9` of `*|NET ai` (no `MN9` in `inv`)"));
-    // kit `hier_lumpcap_ac`: the capacitor is the total of the `*|NET` line
+    // golden `hier_lumpcap_ac`: the capacitor is the total of the `*|NET` line
     // (1n), not the sum of the C of the block (3 x 1p): the `.ac` gives
     // vm(out) = 1.5892e-05 at 10 kHz, as a 1n on `mid` does
-    net = kit_deck("hier_lumpcap_ac");
+    net = load(deck_path("hier_lumpcap_ac"));
     expect_not_expanded(par_of(net, "xtop.xb0", "mid"), "XB0/mid", 1e-9);
 }
 
@@ -966,12 +957,12 @@ TEST(QueryDspf, HierLetterCase) {
 }
 
 // `*|I` records that put the element letter in front of the path, as the
-// instance section does: HSPICE does not drop the letter. The kit deck
+// instance section does: HSPICE does not drop the letter. The golden deck
 // `hier_device_letter` (`MXB0/XI0/MN1`, `MXB0/XI0/MP1` in `*|NET XB0/mid`)
 // gives `netlist missing instance "TOP/MXB0/XI0/MN1"` (and `MP1`), and the
 // net is not expanded (`error net 1`, 2 of 5 R written).
 TEST(QueryDspf, HierDeviceLetter) {
-    Net net = kit_deck("hier_device_letter");
+    Net net = load(deck_path("hier_device_letter"));
     expect_not_expanded(par_of(net, "xtop.xb0", "mid"), "XB0/mid", 2e-15);
     const DspfFile f = first_dspf(net);
     EXPECT_TRUE(f.has_instance_pins);
@@ -988,7 +979,7 @@ TEST(QueryDspf, HierDeviceLetter) {
         << d.message;
 }
 
-// The decks of the kit that HSPICE expands as netlist-db matches them
+// The golden decks that HSPICE expands as netlist-db matches them
 // (`expanded 2`, `error net 0`; `golden/NOTES.md`, Findings, DSPF).
 TEST(QueryDspf, HierKitDecksThatExpand) {
     for (const auto& [deck, scope, name, block, r] :
@@ -1000,7 +991,7 @@ TEST(QueryDspf, HierKitDecksThatExpand) {
              {"hier_case", "xtop.xb0", "mid", "xb0/MID", 3},
              {"hier_net_from_above", "xtop.xb0.xi0", "a", "IN", 2},
          }) {
-        Net net = kit_deck(deck);
+        Net net = load(deck_path(deck));
         const Parasitics p = par_of(net, scope, name);
         EXPECT_EQ(located(p).first, block) << deck;
         EXPECT_EQ(p.r_count, r) << deck;
@@ -1008,8 +999,8 @@ TEST(QueryDspf, HierKitDecksThatExpand) {
         EXPECT_TRUE(codes(net).empty()) << deck << ": " << shown(all_diags(net));
         EXPECT_EQ(first_dspf(net).nets_not_expanded, 0u) << deck;
     }
-    // kit `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
-    Net net = kit_deck("flat_scope_def");
+    // golden `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
+    Net net = load(deck_path("flat_scope_def"));
     for (const string& inv : kInvs) {
         EXPECT_EQ(par_of(net, inv, "ai").r_count, 3u) << inv;
         EXPECT_EQ(par_of(net, inv, "y").r_count, 2u) << inv;
@@ -1018,10 +1009,10 @@ TEST(QueryDspf, HierKitDecksThatExpand) {
 }
 
 // A `*|I` record whose pin names no terminal of its element does not stop
-// the expansion: the kit deck `hier_pin_unknown` (`XB0/XI1/RA:Q` in `*|NET
+// the expansion: golden `hier_pin_unknown` (`XB0/XI1/RA:Q` in `*|NET
 // XB0/mid`) gives `error net 0`, 5 R written, and no message.
 TEST(QueryDspf, HierPinUnknownIsExpanded) {
-    Net net = kit_deck("hier_pin_unknown");
+    Net net = load(deck_path("hier_pin_unknown"));
     const Parasitics mid = par_of(net, "xtop.xb0", "mid");
     EXPECT_EQ(std::make_tuple(mid.r_count, mid.c_count, mid.pins), std::make_tuple(3u, 1u, 4u));
     EXPECT_EQ(first_dspf(net).nets_not_expanded, 0u);

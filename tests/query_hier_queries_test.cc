@@ -231,7 +231,7 @@ TEST(HierQueries, ListSubcktsSortFilterPage) {
 TEST(HierQueries, DuplicateSubcktCaveats) {
     // the later definition of a name replaces the earlier one (golden
     // `dup_subckt`: HSPICE rejects the deck), so `inv` has one row
-    Net net = load(repo("golden/cases/dup_subckt/deck.sp"));
+    Net net = load(deck_path("dup_subckt"));
     std::vector<SubcktRow> invs;
     for (const SubcktRow& r : rows(net)) {
         if (r.name == "inv") invs.push_back(r);
@@ -349,7 +349,7 @@ TEST(HierQueries, AlterChangesHaveCaveatsInEveryQuery) {
     ASSERT_FALSE(inst.empty());
     EXPECT_TRUE(any_holds(inst[0].caveats, "changed by .alter #3")) << joined(inst[0].caveats);
     // no `.alter` block: no such caveat
-    Net plain = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net plain = load(deck_path("hier_counts"));
     EXPECT_FALSE(any_holds(plain.element_info("x1.rmk_blk").get().caveats, ".alter"));
 }
 
@@ -402,13 +402,13 @@ TEST(HierQueries, ElementInfoPinRolesMatchNetInfo) {
 TEST(HierQueries, RclLinesReadAsHspiceReadsThem) {
     // `r1 1 0 rval 0.004` with `.param rval=2k` and no `.model rval`: the
     // value, then TC1 (golden `rcl_param_tc`)
-    Net net = load(repo("golden/cases/rcl_param_tc/deck.sp"));
+    Net net = load(deck_path("rcl_param_tc"));
     EXPECT_EQ(net.element_info("r1").get().model, "");
     EXPECT_EQ(param_texts(net, "r1"), (Pairs{{"r", "rval"}, {"tc1", "0.004"}}));
     EXPECT_EQ(param_texts(net, "r3"), (Pairs{{"r", "rval"}, {"tc1", "0.004"}, {"tc2", "1e-5"}}));
     EXPECT_EQ(param_texts(net, "r2"), (Pairs{{"r", "rval"}}));
     // `l2 1 12 lval lmod`: the value, then the model (golden `ind_name_model`)
-    net = load(repo("golden/cases/ind_name_model/deck.sp"));
+    net = load(deck_path("ind_name_model"));
     EXPECT_EQ(net.element_info("l2").get().model, "lmod");
     EXPECT_EQ(param_texts(net, "l2"), (Pairs{{"l", "lval"}}));
     // subckt_info gives the same models

@@ -228,7 +228,7 @@ TEST(Netlist, ASecondModelOfANameIsAnError) {
     EXPECT_EQ(b->netlist.top.models.size(), 3u);
 }
 
-// Deck `data_twice` of scripts/hspice_kit/analyses
+// Deck `data_twice` of tests/hspice
 TEST(Netlist, ASecondDataBlockOfANameIsAnError) {
     auto b = build(".data d a\n1\n.enddata\n.data e a\n1\n.enddata\n.data D a\n2\n.enddata\n");
     ASSERT_EQ(b->netlist.diagnostics.size(), 1u);
@@ -364,7 +364,7 @@ const Names kUsed = {"a", "b", "c", "d", "n", "m", "Nb", "x1.n", "vdd"};
 
 } // namespace
 
-// The decks are those of scripts/hspice_kit/connect.
+// The decks are those of tests/hspice.
 TEST(ConnectJoins, NetKeepsTheFirstNodeOfItsFirstStatement) {
     // `connect_basic`
     EXPECT_EQ(join(".connect a b\n", {}, kUsed).joins.node_of("b"), "a");

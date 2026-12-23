@@ -53,7 +53,7 @@ TEST(HierSubcktText, SubcktTextIsTheTextAsWritten) {
 }
 
 TEST(HierSubcktText, SubcktTextNestedAndPaged) {
-    Net net = load(repo("golden/cases/nested_def/deck.sp"));
+    Net net = load(deck_path("nested_def"));
     const WholeText cell = text_of(net, "outer>cell");
     EXPECT_EQ(cell.line, 6u);
     EXPECT_EQ(cell.lines, (Names{".subckt cell a b", "rc a b 2", ".ends"}));
@@ -76,7 +76,7 @@ TEST(HierSubcktText, SubcktTextNestedAndPaged) {
 }
 
 TEST(HierSubcktText, SubcktTextMacroEom) {
-    Net net = load(repo("golden/cases/macro_eom/deck.sp"));
+    Net net = load(deck_path("macro_eom"));
     const WholeText inv = text_of(net, "inv");
     EXPECT_EQ(inv.line, 2u);
     EXPECT_EQ(inv.lines, (Names{".macro inv a b rv=3", "r1 a b rv", ".eom"}));
@@ -100,7 +100,7 @@ TEST(HierSubcktText, SubcktTextWithoutEnds) {
 }
 
 TEST(HierSubcktText, SubcktTextIncludeLines) {
-    Net net = load(repo("golden/cases/include_in_subckt/deck.sp"));
+    Net net = load(deck_path("include_in_subckt"));
     const WholeText holder = text_of(net, "holder");
     EXPECT_EQ(holder.lines,
               (Names{".subckt holder a b pv=3", ".include 'inc.sp'", "r0 a b 1", ".ends"}));
@@ -123,7 +123,7 @@ TEST(HierSubcktText, SubcktTextInALibSection) {
 }
 
 TEST(HierSubcktText, SubcktTextNotFound) {
-    Net net = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net net = load(deck_path("hier_counts"));
     const Reply<SubcktText> lef = net.subckt_text("lef", all_page());
     ASSERT_TRUE(lef.failed_with(QueryError::Kind::NotFound)) << lef.error.message;
     const Names& near = lef.error.suggestions;
@@ -158,14 +158,14 @@ TEST(HierSubcktText, SubcktTextEndsWithContinuationLines) {
 }
 
 TEST(HierSubcktText, SubcktTextOfADuplicateDefinition) {
-    Net net = load(repo("golden/cases/dup_subckt/deck.sp"));
+    Net net = load(deck_path("dup_subckt"));
     const SubcktText t = net.subckt_text("inv", all_page()).get();
     EXPECT_TRUE(any_holds(t.caveats, "is defined more than once")) << joined(t.caveats);
     EXPECT_EQ(t.caveats, net.subckt_info("inv", all_page()).get().caveats);
 }
 
 TEST(HierSubcktText, SubcktTextCursorPastI32) {
-    Net net = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net net = load(deck_path("hier_counts"));
     const SubcktText t = net.subckt_text("leaf", page_after(5, "3000000000")).get();
     EXPECT_TRUE(t.lines.items.empty());
     EXPECT_EQ(t.first_line, 5u + 3000000000u);

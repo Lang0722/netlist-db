@@ -1,0 +1,4838 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== bjt_area
+--- deck.sp
+* bjt_area: a bare number after the BJT model name (area?)
+.option list
+.model qmod npn is=1e-16 bf=100
+vb b 0 0.7
+ve e 0 0
+vc c 0 1
+vc2 c2 0 1
+vc3 c3 0 1
+Q1 c b e qmod 2
+Q2 c2 b e qmod
+Q3 c3 b e qmod area=2
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                  700.0000m    0.         0.      dc
+  vc  c                 0                    1.0000     0.         0.      dc
+  vc2  c2                0                    1.0000     0.         0.      dc
+  vc3  c3                0                    1.0000     0.         0.      dc
+  ve  e                 0                    0.         0.         0.      dc
+ **** bipolar junction transistors
+ element name        0:q1      0:q2      0:q3
+ collector           0:c       0:c2      0:c3
+ base                0:b       0:b       0:b
+ emitter             0:e       0:e       0:e
+ bulk                0:0       0:0       0:0
+ model               0:qmod    0:qmod    0:qmod
+ area                2.0000    1.0000    2.0000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       = 700.0000m 0:c       =   1.0000  0:c2      =   1.0000
+ +0:c3      =   1.0000  0:e       =   0.
+ **** voltage sources
+ element  0:vb       0:vc       0:vc2      0:vc3      0:ve
+  volts    700.0000m    1.0000     1.0000     1.0000     0.
+  current   -3.4022u -136.0873u  -68.0436u -136.0873u  343.6203u
+ **** bipolar junction transistors
+ element  0:q1       0:q2       0:q3
+ model    0:qmod     0:qmod     0:qmod
+ region    FwdActive  FwdActive  FwdActive
+  ib         1.3609u  680.4363n    1.3609u
+  ic       136.0873u   68.0436u  136.0873u
+  vbe      700.0000m  700.0000m  700.0000m
+  vce        1.0000     1.0000     1.0000
+  vbc     -300.0000m -300.0000m -300.0000m
+  vs        -1.0000    -1.0000    -1.0000
+  betad    100.0000   100.0000   100.0000
+  gm         5.2969m    2.6485m    5.2969m
+  rpi       18.8789k   37.7579k   18.8789k
+  rx         0.         0.         0.
+  ro       1.500e+15  3.000e+15  1.500e+15
+  cpi        0.         0.         0.
+  cmu        0.         0.         0.
+  cbx        0.         0.         0.
+  ccs        0.         0.         0.
+  betaac   100.0000   100.0000   100.0000
+  ft       843.0286g  421.5143g  843.0286g
+  # nodes = 6 # elements = 8 # volt_srcs = 5 # bjts = 3
+
+=== c_digit_word
+--- deck.sp
+* c_digit_word: `1p 4mx` on a C line
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p 4mx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_digits_after
+--- deck.sp
+* c_digits_after: digits after the scale of a capacitance: `1n5`
+.option list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1n5
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             1.0000n
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_five_numbers
+--- deck.sp
+* c_five_numbers: five numbers after the value of a C line
+.option list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p 0.004 1e-5 3 2 7
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff            21.0000p
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ ic                  2.0000
+ m                   7.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                 31.5000p
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   99.9990
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_four_numbers
+--- deck.sp
+* c_four_numbers: four numbers after the value of a C line
+.option list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p 0.004 1e-5 3 2
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             3.0000p
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ ic                  2.0000
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                  4.5000p
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   99.9990
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_scale_tc
+--- deck.sp
+* c_scale_tc: `dtemp`, `tnom` and `scale` with TC1 on a C line
+.option tnom=50 list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p tc1=0.004 scale=2 dtemp=20
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  50.000 temp=  50.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               50.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             2.0000p
+ tc1                 4.0000m
+ tc2                 0.
+ scale               2.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               70.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  50.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                  2.7600p
+ ****** operating point information tnom=  50.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_six_numbers
+--- deck.sp
+* c_six_numbers: six numbers after the value of a C line
+.option list
+v1 a 0 1
+r1 a 0 1k
+.temp 125
+c1 a 0 1p 0 0 3 0 2 9
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             6.0000p
+ tc1                 0.
+ tc2                 0.
+ scale               3.0000
+ ic                  0.
+ m                   2.0000
+ w                   9.0000
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -100.0010
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_tc_expression
+--- deck.sp
+* c_tc_expression: an expression with no quotes as TC1 of a C line
+.param k=0.002
+.option list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p k*2
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000m
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             1.0000p
+ tc1                 4.0000m
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_third_number
+--- deck.sp
+* c_third_number: a third number after the value of a C line
+.option list
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p 0.004 1e-5 3
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff             3.0000p
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                  4.5000p
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== c_unit_tc
+--- deck.sp
+* c_unit_tc: a value with a unit, then TC1: `10pF 0.004`
+.option list
+v1 a 0 1
+r1 a 0 1k
+.temp 125
+c1 a 0 10pF 0.004
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:a
+ node2               0:0
+ model
+ cap eff            10.0000p
+ tc1                 4.0000m
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                 14.0000p
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== cap_value_model
+--- deck.sp
+* cap_value_model: capacitor value, then model name (C1 1 2 1p cmod)
+.option list
+.model cmod c
+v1 1 0 1
+C1 1 2 1p cmod
+r1 2 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:5) Capacitance value for element c1 is 0.000. Capacitance should be a positive, non-zero value.
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:2
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:1
+ node2               0:1p
+ model               0:cmod
+ cap eff             poly
+ tc1                 unused
+ tc2                 unused
+ scale               unused
+ ic                  0.
+ m                   1.0000
+ w                   unused
+ l                   unused
+ temp                unused
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ **info** rebuilding matrix with pivot option
+ **info** rebuilding matrix without pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   0.      0:1p      =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current    0.
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 4 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== cl_tc_positional
+--- deck.sp
+* cl_tc_positional: bare numbers after a C or L value at .temp 125 (tc1, tc2?)
+.option list
+.temp 125
+.model cmod c
+.model lmod l level=3
+v1 1 0 1
+C1 1 0 cmod 1p 0.004
+C2 1 0 1p 0.004
+C3 1 0 cmod 1p 0.004 1e-5
+C4 1 0 1p 0.004 1e-5
+C5 1 0 cmod 1p tc1=0.004
+C6 1 0 1p tc1=0.004 tc2=1e-5
+C7 1 0 1p
+L1 1 11 1n lmod 0.004
+L2 1 12 1n 0.004
+L3 1 13 1n lmod 0.004 1e-5
+L4 1 14 1n 0.004 1e-5
+L5 1 15 1n lmod tc1=0.004
+L6 1 16 1n tc1=0.004 tc2=1e-5
+L7 1 17 1n
+r11 11 0 1k
+r12 12 0 1k
+r13 13 0 1k
+r14 14 0 1k
+r15 15 0 1k
+r16 16 0 1k
+r17 17 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r11      0:r12      0:r13      0:r14
+ node1               0:11       0:12       0:13       0:14
+ node2               0:0        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r15      0:r16      0:r17
+ node1               0:15       0:16       0:17
+ node2               0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** capacitors
+ element name        0:c1       0:c2       0:c3       0:c4
+ node1               0:1        0:1        0:1        0:1
+ node2               0:0        0:0        0:0        0:0
+ model               0:cmod                0:cmod
+ cap eff             1.0000p    1.0000p    1.0000p    1.0000p
+ tc1                 4.0000m    4.0000m    4.0000m    4.0000m
+ tc2                 0.         0.        10.0000u   10.0000u
+ scale               1.0000     1.0000     1.0000     1.0000
+ ic                  0.         0.         0.         0.
+ m                   1.0000     1.0000     1.0000     1.0000
+ w                   0.         0.         0.         0.
+ l                   0.         0.         0.         0.
+ temp               25.0000    25.0000    25.0000    25.0000
+ element name        0:c5       0:c6       0:c7
+ node1               0:1        0:1        0:1
+ node2               0:0        0:0        0:0
+ model               0:cmod
+ cap eff             1.0000p    1.0000p    1.0000p
+ tc1                 4.0000m    4.0000m    0.
+ tc2                 0.        10.0000u    0.
+ scale               1.0000     1.0000     1.0000
+ ic                  0.         0.         0.
+ m                   1.0000     1.0000     1.0000
+ w                   0.         0.         0.
+ l                   0.         0.         0.
+ temp               25.0000    25.0000    25.0000
+ **** inductors
+ element name        0:l1       0:l2       0:l3       0:l4
+ node1               0:1        0:1        0:1        0:1
+ node2               0:11       0:12       0:13       0:14
+ model               0:lmod                0:lmod
+ ind eff             1.0000n    1.0000n    1.0000n    1.0000n
+ res eff             0.         0.         0.         0.
+ tc1                 4.0000m    4.0000m    4.0000m    4.0000m
+ tc2                 0.         0.        10.0000u   10.0000u
+ nt                  1.0000     1.0000     1.0000     1.0000
+ ic                  0.         0.         0.         0.
+ m                   1.0000     1.0000     1.0000     1.0000
+ element name        0:l5       0:l6       0:l7
+ node1               0:1        0:1        0:1
+ node2               0:15       0:16       0:17
+ model               0:lmod
+ ind eff             1.0000n    1.0000n    1.0000n
+ res eff             0.         0.         0.
+ tc1                 4.0000m    4.0000m    0.
+ tc2                 0.        10.0000u    0.
+ nt                  1.0000     1.0000     1.0000
+ ic                  0.         0.         0.
+ m                   1.0000     1.0000     1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** capacitors
+    name        eff val
+     0:c1                  1.4000p
+     0:c2                  1.4000p
+     0:c3                  1.5000p
+     0:c4                  1.5000p
+     0:c5                  1.4000p
+     0:c6                  1.5000p
+ *** inductors
+    name        eff val
+     0:l1                  1.4000n
+     0:l2                  1.4000n
+     0:l3                  1.5000n
+     0:l4                  1.5000n
+     0:l5                  1.4000n
+     0:l6                  1.5000n
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:1       =   1.0000  0:11      =   1.0000  0:12      =   1.0000
+ +0:13      =   1.0000  0:14      =   1.0000  0:15      =   1.0000
+ +0:16      =   1.0000  0:17      =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -7.0000m
+ **** resistors
+ element  0:r11      0:r12      0:r13      0:r14      0:r15      0:r16
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m    1.0000m    1.0000m    1.0000m
+ element  0:r17
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1       0:l2       0:l3       0:l4       0:l5       0:l6
+  l value    1.4000n    1.4000n    1.5000n    1.5000n    1.4000n    1.5000n
+  v drop     0.         0.         0.         0.         0.         0.
+  current    0.         0.         0.         0.         0.         0.
+ element  0:l7
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 9 # elements = 22 # resistors = 7 # capacitors = 7 # inductors = 7 # volt_srcs = 1
+
+=== cond_c
+--- deck.sp
+* cond_c: a conditional value with no quotes: `c1 a 0 k<2?1p:2p`
+.param k=1
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 k<2?1p:2p
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "k<2?1p:2p" for c1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== cond_c_key
+--- deck.sp
+* cond_c_key: a conditional value with no quotes: `c1 a 0 c=k<2?1p:2p`
+.param k=1
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 c=k<2?1p:2p
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "k<2?1p:2p" for c1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== cond_i
+--- deck.sp
+* cond_i: a conditional value with no quotes: `i1 a 0 k<2?1m:2m`
+.param k=1
+v1 a 0 1
+r1 a 0 1k
+i1 a 0 k<2?1m:2m
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "k<2?1m:2m" for i1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== cond_l
+--- deck.sp
+* cond_l: a conditional value with no quotes: `l1 a b k<2?1n:2n`
+.param k=1
+v1 a 0 1
+r1 a 0 1k
+l1 a b k<2?1n:2n
+r2 b 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "k<2?1n:2n" for l1. Please enter a defined name.
+          ***** job aborted
+  # elements = 4 # resistors = 2 # inductors = 1 # volt_srcs = 1
+
+=== cond_v
+--- deck.sp
+* cond_v: a conditional value with no quotes: `v2 b 0 k<2?1:2`
+.param k=1
+v1 a 0 1
+r1 a 0 1k
+v2 b 0 k<2?1:2
+r2 b 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined parameter or function definition "k<2?1:2" for v2. Please enter a defined name.
+          ***** job aborted
+  # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== d_area_points
+--- deck.sp
+* d_area_points: two points in the area of a D line: `2.5.1`
+.option list
+.model dmod d
+v1 a 0 1
+r1 a 0 1k
+d1 a 0 dmod 2.5.1
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** diodes
+ name                0:d1
+ node +              0:a
+ node -              0:0
+ model               0:dmod
+ res eff             0.
+ cdsat eff          25.0000f
+ capd eff            0.
+ poly cap
+ metal cap
+ ic
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0041k
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** diodes
+ element  0:d1
+ model    0:dmod
+  id         2.0041k
+  vd         1.0000
+  req       12.8196u
+  cap        0.
+  # nodes = 2 # elements = 3 # resistors = 1 # volt_srcs = 1 # diodes = 1
+
+=== diode_area
+--- deck.sp
+* diode_area: bare numbers after the diode model name (area, then pj?)
+.option list
+.model dmod d is=1e-14 jsw=1e-8
+v1 1 0 0.6
+v2 2 0 0.6
+v3 3 0 0.6
+v4 4 0 0.6
+v5 5 0 0.6
+D1 1 0 dmod 2
+D2 2 0 dmod
+D3 3 0 dmod 2 1e-6
+D4 4 0 dmod area=2
+D5 5 0 dmod area=2 pj=1e-6
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                  600.0000m    0.         0.      dc
+  v2  2                 0                  600.0000m    0.         0.      dc
+  v3  3                 0                  600.0000m    0.         0.      dc
+  v4  4                 0                  600.0000m    0.         0.      dc
+  v5  5                 0                  600.0000m    0.         0.      dc
+ **** diodes
+ name                0:d1       0:d2       0:d3       0:d4
+ node +              0:1        0:2        0:3        0:4
+ node -              0:0        0:0        0:0        0:0
+ model               0:dmod     0:dmod     0:dmod     0:dmod
+ res eff             0.         0.         0.         0.
+ cdsat eff          20.0000f   10.0000f   30.0000f   20.0000f
+ capd eff            0.         0.         0.         0.
+ poly cap
+ metal cap
+ ic
+ name                0:d5
+ node +              0:5
+ node -              0:0
+ model               0:dmod
+ res eff             0.
+ cdsat eff          30.0000f
+ capd eff            0.
+ poly cap
+ metal cap
+ ic
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       = 600.0000m 0:2       = 600.0000m 0:3       = 600.0000m
+ +0:4       = 600.0000m 0:5       = 600.0000m
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4       0:v5
+  volts    600.0000m  600.0000m  600.0000m  600.0000m  600.0000m
+  current -277.5999u -138.7999u -416.3998u -277.5999u -416.3998u
+ **** diodes
+ element  0:d1       0:d2       0:d3       0:d4       0:d5
+ model    0:dmod     0:dmod     0:dmod     0:dmod     0:dmod
+  id       277.5999u  138.7999u  416.3998u  277.5999u  416.3998u
+  vd       600.0000m  600.0000m  600.0000m  600.0000m  600.0000m
+  req       92.5499   185.0998    61.6999    92.5499    61.6999
+  cap        0.         0.         0.         0.         0.
+  # nodes = 6 # elements = 10 # volt_srcs = 5 # diodes = 5
+
+=== e_gain_digits
+--- deck.sp
+* e_gain_digits: such a word as the gain of an E line: `4k7`
+v1 a 0 1
+r1 a 0 1k
+e1 b 0 a 0 4k7
+r2 b 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   4.0000k
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     4.0000k
+  current    1.0000m    4.0000
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      4.0000k
+  current   -4.0000
+  # nodes = 3 # elements = 4 # resistors = 2 # vcvs = 1 # volt_srcs = 1
+
+=== e_path
+--- deck.sp
+* e_path: an E line that is controlled by a node of an instance
+.subckt s a
+r1 a n 1k
+r2 n 0 1k
+.ends
+v1 a 0 1
+x1 a s
+e1 c 0 x1.n 0 2
+r2 c 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:c       =   1.0000  1:n       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt              x1         x1
+ element  0:r2       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     1.0000   500.0000m  500.0000m
+  current    1.0000m  500.0000u  500.0000u
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      1.0000
+  current   -1.0000m
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== elem_m_negative
+--- deck.sp
+* elem_m_negative: a negative m on a resistor, at the top level and inside a subckt
+.subckt cell a b
+rc a b 1k m=-0.5
+rd a b 3k
+.ends
+v1 1 0 1
+x1 1 0 cell
+r3 1 0 2k m=-1
+r4 1 0 4k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+  **error** (deck.sp:8) Multiplication factor(M) for the element r3 cannot be < or = zero. Enter a valid M value.
+  **warning** (deck.sp:8) r3 defined in subckt 0 resistance is negative.it may cause instability problem.
+  **error** (deck.sp:3) Multiplication factor(M) for the element x1.rc cannot be < or = zero. Enter a valid M value.
+          ***** job aborted
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== elem_m_zero
+--- deck.sp
+* elem_m_zero: a resistor with m=0, at the top level and inside a subckt
+.subckt cell a b
+rc a b 1k m=0
+rd a b 3k
+.ends
+v1 1 0 1
+x1 1 0 cell
+r3 1 0 2k m=0
+r4 1 0 4k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+  **error** (deck.sp:8) Multiplication factor(M) for the element r3 cannot be < or = zero. Enter a valid M value.
+  **error** (deck.sp:3) Multiplication factor(M) for the element x1.rc cannot be < or = zero. Enter a valid M value.
+          ***** job aborted
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== elem_m_zero_unused
+--- deck.sp
+* elem_m_zero_unused: m=0 on lines of a subckt that has no instances
+.subckt leaf a b
+rl a b 1k
+.ends
+.subckt spare a b
+rs a b 2k m=0
+xu a b leaf m=0
+.ends
+v1 1 0 1
+x1 1 0 leaf
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             leaf               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:rl
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== elem_param_elsewhere
+--- deck.sp
+* an element reads a parameter that only another subckt defines
+.subckt other a b wx=2k
+r1 a b wx
+.ends
+.subckt cell a b
+r1 a b 'wx*2'
+.ends
+xo 1 0 other
+xc 1 0 cell
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "wx" for xc.r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== elem_param_xline
+--- deck.sp
+* an element reads a parameter that only the X line of another instance gives
+.subckt cell a b w=1k
+r1 a b w
+.ends
+.subckt plain a b
+r1 a b 'wz*2'
+.ends
+xc 1 0 cell wz=5k
+xp 1 0 plain
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "wz" for xp.r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== elem_scale_cl
+--- deck.sp
+* elem_scale_cl: the element SCALE of C and L (.option list)
+.option list
+v1 1 0 1
+c1 1 0 1p scale=3
+l1 1 2 1n scale=3
+r2 2 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r2
+ node1               0:2
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:1
+ node2               0:0
+ model
+ cap eff             3.0000p
+ tc1                 0.
+ tc2                 0.
+ scale               3.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** inductors
+ element name        0:l1
+ node1               0:1
+ node2               0:2
+ model
+ ind eff             3.0000n
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  3.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r2
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    3.0000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 4 # resistors = 1 # capacitors = 1 # inductors = 1 # volt_srcs = 1
+
+=== elem_unquoted
+--- deck.sp
+* elem_unquoted: an unquoted expression in the R value place
+.param a=2k
+v1 1 0 1
+re 1 0 a*2
+rc 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2500m
+ **** resistors
+ element  0:re       0:rc
+  r value    4.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  250.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== elem_unquoted_cmtline
+--- deck.sp
+* elem_unquoted_cmtline: an unquoted element expression, and a comment line inside a quoted value
+.param a=2k
+v1 1 0 1
+re 1 0 a*2
+r7 1 0 'a
+* it's a comment line
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== f_path
+--- deck.sp
+* f_path: an F line that names a source of an instance
+.subckt s a b
+v1 a b 0
+.ends
+i1 0 a 1m
+x1 a b s
+r1 b 0 1k
+f1 0 c x1.v1 2
+r2 c 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:8)  voltage source not found on line above
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 3 # resistors = 1 # cccs = 1 # curr_srcs = 1
+
+=== f_path_body
+--- deck.sp
+* f_path_body: an F line in a body that names a source of an instance below
+.subckt s a b
+v1 a b 0
+.ends
+.subckt t a c
+x1 a b s
+r1 b 0 1k
+f1 0 c x1.v1 2
+r2 c 0 1k
+.ends
+i1 0 a 1m
+x5 a c t
+.op
+.end
+--- hspice
+  **error** (deck.sp:8)  voltage source not found on line above
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # cccs = 1
+
+=== f_path_from_top
+--- deck.sp
+* f_path_from_top: an F line in a body that names a source by its path from the top level
+.subckt s a b
+v1 a b 0
+.ends
+.subckt t c
+f1 0 c x1.v1 2
+r2 c 0 1k
+.ends
+i1 0 a 1m
+x1 a b s
+r1 b 0 1k
+x5 c t
+.op
+.end
+--- hspice
+  **error** (deck.sp:6)  voltage source not found on line above
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+
+=== f_source_below
+--- deck.sp
+* f_source_below: an F line that names a source that only an instance has
+.subckt low a
+v1 a b 0
+r1 b 0 1k
+.ends
+i1 0 a 1m
+x5 a low
+f1 0 c v1 2
+r2 c 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             low                1.00
+  **error** (deck.sp:8) Definition of model/subckt "v1" is not found for the element "f1". Please specify a defined model/subckt name.
+          ***** job aborted
+  # nodes = 4 # elements = 5 # resistors = 2 # cccs = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== f_source_both
+--- deck.sp
+* f_source_both: an F line in a body, with a source of its name in the body and one at the top level
+.subckt low a c
+v1 a b 0
+r1 b 0 1k
+f1 0 c v1 2
+r2 c 0 1k
+.ends
+i1 0 a 1m
+x5 a c low
+i2 0 d 3m
+v1 d e 0
+r3 e 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             low                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:c       =   2.0000  0:d       =   3.0000
+ +0:e       =   3.0000  1:b       =   1.0000
+ **** voltage sources
+ subckt              x5
+ element  0:v1       1:v1
+  volts      0.         0.
+  current    3.0000m    1.0000m
+ **** current sources
+ element  0:i1       0:i2
+  volts     -1.0000    -3.0000
+  current    1.0000m    3.0000m
+     total current source power dissipation=  10.0000m       watts
+ **** resistors
+ subckt              x5         x5
+ element  0:r3       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     3.0000     1.0000     2.0000
+  current    3.0000m    1.0000m    2.0000m
+ **** current-controlled current sources
+   subckt   x5
+ element  1:f1
+  current    2.0000m
+  # nodes = 6 # elements = 8 # resistors = 3 # cccs = 1 # volt_srcs = 2 # curr_srcs = 2
+
+=== f_source_caller_and_top
+--- deck.sp
+* f_source_caller_and_top: an F line in a body, with a source of its name in the caller and one at the top level
+.subckt low c
+f1 0 c v1 2
+r2 c 0 1k
+.ends
+.subckt mid a c
+v1 a b 0
+r1 b 0 1k
+x1 c low
+.ends
+i1 0 a 1m
+x5 a c mid
+i2 0 d 3m
+v1 d e 0
+r3 e 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             mid                1.00
+        2 x5.x1.                          low                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:c       =   2.0000  0:d       =   3.0000
+ +0:e       =   3.0000  1:b       =   1.0000
+ **** voltage sources
+ subckt              x5
+ element  0:v1       1:v1
+  volts      0.         0.
+  current    3.0000m    1.0000m
+ **** current sources
+ element  0:i1       0:i2
+  volts     -1.0000    -3.0000
+  current    1.0000m    3.0000m
+     total current source power dissipation=  10.0000m       watts
+ **** resistors
+ subckt              x5         x5.x1
+ element  0:r3       1:r1       2:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     3.0000     1.0000     2.0000
+  current    3.0000m    1.0000m    2.0000m
+ **** current-controlled current sources
+   subckt   x5.x1
+ element  2:f1
+  current    2.0000m
+  # nodes = 6 # elements = 8 # resistors = 3 # cccs = 1 # volt_srcs = 2 # curr_srcs = 2
+
+=== f_source_of_caller
+--- deck.sp
+* f_source_of_caller: an F line in a body that names a source of the subckt that calls it
+.subckt low c
+f1 0 c v1 2
+r2 c 0 1k
+.ends
+.subckt mid a c
+v1 a b 0
+r1 b 0 1k
+x1 c low
+.ends
+i1 0 a 1m
+x5 a c mid
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             mid                1.00
+        2 x5.x1.                          low                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:c       =   2.0000  1:b       =   1.0000
+ **** voltage sources
+ subckt   x5
+ element  1:v1
+  volts      0.
+  current    1.0000m
+ **** current sources
+ element  0:i1
+  volts     -1.0000
+  current    1.0000m
+     total current source power dissipation=   1.0000m       watts
+ **** resistors
+ subckt   x5         x5.x1
+ element  1:r1       2:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     2.0000
+  current    1.0000m    2.0000m
+ **** current-controlled current sources
+   subckt   x5.x1
+ element  2:f1
+  current    2.0000m
+  # nodes = 4 # elements = 5 # resistors = 2 # cccs = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== f_source_two_callers
+--- deck.sp
+* f_source_two_callers: a body with such an F line in two instances of two subckts
+.subckt low c
+f1 0 c v1 2
+r2 c 0 1k
+.ends
+.subckt mid a c
+v1 a b 0
+r1 b 0 1k
+x1 c low
+.ends
+.subckt mid2 a c
+v1 a b 0
+r1 b 0 1k
+x1 c low
+.ends
+i1 0 a 1m
+x5 a c mid
+i2 0 d 3m
+x6 d f mid2
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             mid                1.00
+        2 x6.                             mid2               1.00
+        3 x5.x1.                          low                1.00
+        4 x6.x1.                          low                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:c       =   2.0000  0:d       =   3.0000
+ +0:f       =   6.0000  1:b       =   1.0000  2:b       =   3.0000
+ **** voltage sources
+ subckt   x5         x6
+ element  1:v1       2:v1
+  volts      0.         0.
+  current    1.0000m    3.0000m
+ **** current sources
+ element  0:i1       0:i2
+  volts     -1.0000    -3.0000
+  current    1.0000m    3.0000m
+     total current source power dissipation=  10.0000m       watts
+ **** resistors
+ subckt   x5         x6         x5.x1      x6.x1
+ element  1:r1       2:r1       3:r2       4:r2
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     3.0000     2.0000     6.0000
+  current    1.0000m    3.0000m    2.0000m    6.0000m
+ **** current-controlled current sources
+   subckt   x5.x1      x6.x1
+ element  3:f1       4:f1
+  current    2.0000m    6.0000m
+  # nodes = 7 # elements = 10 # resistors = 4 # cccs = 2 # volt_srcs = 2 # curr_srcs = 2
+
+=== f_top_source_in_body
+--- deck.sp
+* f_top_source_in_body: an F line in a body that names a source of the top level
+.subckt t c
+f1 0 c v1 2
+r2 c 0 1k
+.ends
+i1 0 a 1m
+v1 a b 0
+r1 b 0 1k
+x5 c t
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             t                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000  0:c       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      0.
+  current    1.0000m
+ **** current sources
+ element  0:i1
+  volts     -1.0000
+  current    1.0000m
+     total current source power dissipation=   1.0000m       watts
+ **** resistors
+ subckt              x5
+ element  0:r1       1:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     2.0000
+  current    1.0000m    2.0000m
+ **** current-controlled current sources
+   subckt   x5
+ element  1:f1
+  current    2.0000m
+  # nodes = 4 # elements = 5 # resistors = 2 # cccs = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== h_path
+--- deck.sp
+* h_path: an H line that names a source of an instance
+.subckt s a b
+v1 a b 0
+.ends
+i1 0 a 1m
+x1 a b s
+r1 b 0 1k
+h1 c 0 x1.v1 2k
+r2 c 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:8)  voltage source not found on line above
+  **error** (deck.sp:8) difficulty in reading input
+          ***** job aborted
+  # elements = 3 # resistors = 1 # ccvs = 1 # curr_srcs = 1
+
+=== h_top_source_in_body
+--- deck.sp
+* h_top_source_in_body: an H line in a body that names a source of the top level
+.subckt low c
+h1 c 0 v1 2k
+r2 c 0 1k
+.ends
+i1 0 a 1m
+v1 a b 0
+r1 b 0 1k
+x5 c low
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             low                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000  0:c       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      0.
+  current    1.0000m
+ **** current sources
+ element  0:i1
+  volts     -1.0000
+  current    1.0000m
+     total current source power dissipation=   1.0000m       watts
+ **** resistors
+ subckt              x5
+ element  0:r1       1:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     2.0000
+  current    1.0000m    2.0000m
+ **** current-controlled voltage sources
+ subckt     x5
+ element  1:h1
+  volts      2.0000
+  current   -2.0000m
+  # nodes = 4 # elements = 5 # resistors = 2 # ccvs = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== ind_level_twice
+--- deck.sp
+* probe_ind_level_twice: an l model card with level=3, then level=1
+.model lmod l level=3 level=1
+v1 1 0 1
+L1 1 2 1n lmod
+r1 2 0 1k
+.op
+.end
+--- hspice
+  **error**  L-model called by       0:l1       is not for L_element, its level must be 3
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== ind_value_model
+--- deck.sp
+* ind_value_model: inductor value, then model name (L1 1 2 1n lmod)
+.option list
+.model lmod l level=3
+v1 1 0 1
+L1 1 2 1n lmod
+r1 2 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:2
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:1
+ node2               0:2
+ model               0:lmod
+ ind eff             1.0000n
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== k_before_inductors
+--- deck.sp
+* k_before_inductors: a K line above the inductors that it names
+.option list
+k1 l1 l2 0.5
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+l1 b 0 1n
+l2 c 0 4n
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:b        0:c
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l1              0:l2        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ element  0:l1       0:l2
+  l value    1.0000n    4.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_one_inductor_twice
+--- deck.sp
+* k_one_inductor_twice: a K line that couples an inductor with itself
+.option list
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n
+k1 l1 l1 0.5
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             1.0000n
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l1              0:l1        500.0000m   500.0000p
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 4 # resistors = 1 # inductors = 1 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path
+--- deck.sp
+* k_path: a K line that couples the inductors of two instances
+.subckt s a b
+l1 a b 1n
+.ends
+.option list
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+x2 c 0 s
+k1 x1.l1 x2.l1 0.5
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x2.                             s                  1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        1:l1       2:l1
+ node1               0:b        0:c
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    1.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              1:l1              2:l1        500.0000m   500.0000p
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x1       s        0:b    0:0
+         0:x2       s        0:c    0:0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ subckt   x1.        x2.
+ element  1:l1       2:l1
+  l value    1.0000n    1.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_body
+--- deck.sp
+* k_path_body: a K line in a body that names an inductor of an instance below
+.subckt s a b
+l1 a b 1n
+.ends
+.option list
+.subckt t p q
+x1 p 0 s
+l2 q 0 4n
+k1 x1.l1 l2 0.5
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x5 b c t
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             t                  1.00
+        2 x5.x1.                          s                  1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        1:l2       2:l1
+ node1               0:c        0:b
+ node2               0:0        0:0
+ model
+ ind eff             4.0000n    1.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              1:k1              2:l1              1:l2        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x5       t        0:b    0:c
+         1:x1       s        0:b    0:0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ subckt   x5.        x5.x1.
+ element  1:l2       2:l1
+  l value    4.0000n    1.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_deep
+--- deck.sp
+* k_path_deep: a K line that names an inductor two instances below
+.option list
+.subckt s a b
+l1 a b 1n
+.ends
+.subckt t p
+x1 p 0 s
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x5 b t
+l2 c 0 4n
+k1 x5.x1.l1 l2 0.5
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             t                  1.00
+        2 x5.x1.                          s                  1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l2       2:l1
+ node1               0:c        0:b
+ node2               0:0        0:0
+ model
+ ind eff             4.0000n    1.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              2:l1              0:l2        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x5       t        0:b
+         1:x1       s        0:b    0:0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ subckt              x5.x1.
+ element  0:l2       2:l1
+  l value    4.0000n    1.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_element_dot
+--- deck.sp
+* k_path_element_dot: a K line names an inductor that has a `.` in its own name
+.subckt s a
+l.1 a 0 1u
+.ends
+v1 c 0 1
+r1 c a 1k
+x1 a s
+l2 b 0 1u
+r2 b 0 1k
+k1 x1.l.1 l2 0.5
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     0.
+  current    1.0000m    0.
+ **** inductors
+ subckt              x1.
+ element  0:l2       1:l.1
+  l value    1.0000u    1.0000u
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_element_dot_owner
+--- deck.sp
+* k_path_element_dot_owner: the same, and `x1.l` is an instance that has no such inductor
+.subckt s a
+l.1 a 0 1u
+.ends
+.subckt t a
+l9 a 0 1u
+.ends
+v1 c 0 1
+r1 c a 1k
+x1 a s
+x1.l a t
+l2 b 0 1u
+r2 b 0 1k
+k1 x1.l.1 l2 0.5
+.op
+.end
+--- hspice
+
+=== k_path_from_top
+--- deck.sp
+* k_path_from_top: a K line in a body that names an inductor by its path from the top level
+.option list
+.subckt s a b
+l1 a b 1n
+.ends
+.subckt body q
+l2 q 0 4n
+k1 x1.l1 l2 0.5
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+x5 c body
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x5.                             body               1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        1:l1       2:l2
+ node1               0:b        0:c
+ node2               0:0        0:0
+ model
+ ind eff             1.0000n    4.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              2:k1              1:l1              2:l2        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x1       s        0:b    0:0
+         0:x5       body        0:c
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ subckt   x1.        x5.
+ element  1:l1       2:l2
+  l value    1.0000n    4.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_mixed
+--- deck.sp
+* k_path_mixed: a K line that couples an inductor of its level and one of an instance
+.subckt s a b
+l1 a b 1n
+.ends
+.option list
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+l2 c 0 4n
+k1 l2 x1.l1 0.5
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:a        0:a
+ node2               0:b        0:c
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** inductors
+ element name        0:l2       1:l1
+ node1               0:c        0:b
+ node2               0:0        0:0
+ model
+ ind eff             4.0000n    1.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              0:k1              0:l2              1:l1        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x1       s        0:b    0:0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+ **** inductors
+ subckt              x1.
+ element  0:l2       1:l1
+  l value    4.0000n    1.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_path_not_inductor
+--- deck.sp
+* k_path_not_inductor: a K line whose path is a resistor of an instance
+.option list
+.subckt s a b
+l1 a b 1n
+r7 a b 1k
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+l2 c 0 4n
+k1 x1.r7 l2 0.5
+.op
+.end
+--- hspice
+  **error** (deck.sp:12) Mutual Inductor declaration contains only one reference inductor. Please enter at least 2 reference inductors.
+  **error** (deck.sp:12) difficulty in reading input
+          ***** job aborted
+  # elements = 4 # resistors = 2 # inductors = 1 # mutual_inds = 1
+
+=== k_path_two_instances
+--- deck.sp
+* k_path_two_instances: a body with a K line of a path, with two instances
+.option list
+.subckt s a b
+l1 a b 1n
+.ends
+.subckt t p q
+x1 p 0 s
+l2 q 0 4n
+k1 x1.l1 l2 0.5
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+r3 a d 1k
+r4 a e 1k
+x5 b c t
+x6 d e t
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             t                  1.00
+        2 x6.                             t                  1.00
+        3 x5.x1.                          s                  1.00
+        4 x6.x1.                          s                  1.00
+  **warning** For .option genk=1, 0 implicit mutual inductors are generated!
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:a        0:a        0:a
+ node2               0:b        0:c        0:d        0:e
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** inductors
+ element name        1:l2       2:l2       3:l1       4:l1
+ node1               0:c        0:e        0:b        0:d
+ node2               0:0        0:0        0:0        0:0
+ model
+ ind eff             4.0000n    4.0000n    1.0000n    1.0000n
+ res eff             0.         0.         0.         0.
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ nt                  1.0000     1.0000     1.0000     1.0000
+ ic                  0.         0.         0.         0.
+ m                   1.0000     1.0000     1.0000     1.0000
+ **** mutual inductors
+        name          coupled   inductors    coupling coeff.  mutual ind.
+              1:k1              3:l1              1:l2        500.0000m     1.0000n
+              2:k1              4:l1              2:l2        500.0000m     1.0000n
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** subcircuit calls
+    name        subcircuit         external nodes
+         0:x5       t        0:b    0:c
+         0:x6       t        0:d    0:e
+         1:x1       s        0:b    0:0
+         2:x1       s        0:d    0:0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.      0:c       =   0.
+ +0:d       =   0.      0:e       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -4.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m    1.0000m
+ **** inductors
+ subckt   x5.        x6.        x5.x1.     x6.x1.
+ element  1:l2       2:l2       3:l1       4:l1
+  l value    4.0000n    4.0000n    1.0000n    1.0000n
+  v drop     0.         0.         0.         0.
+  current    0.         0.         0.         0.
+  # nodes = 6 # elements = 11 # resistors = 4 # inductors = 4 # mutual_inds = 2 # volt_srcs = 1
+
+=== k_path_unknown
+--- deck.sp
+* k_path_unknown: a K line that names an inductor that no instance has
+.subckt s a b
+l1 a b 1n
+.ends
+.option list
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+x2 c 0 s
+k1 x1.l1 x2.l9 0.5
+.op
+.end
+--- hspice
+
+=== k_path_unknown_mixed
+--- deck.sp
+* k_path_unknown_mixed: a K line with a path that no instance has, and an inductor of its level
+.option list
+.subckt s a b
+l1 a b 1n
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+x1 b 0 s
+l2 c 0 4n
+k1 x1.l9 l2 0.5
+.op
+.end
+--- hspice
+
+=== k_top_inductor_in_body
+--- deck.sp
+* k_top_inductor_in_body: a K line in a body that names an inductor of the top level
+.option list
+.subckt t q
+l2 q 0 4n
+k1 l1 l2 0.5
+.ends
+v1 a 0 1
+r1 a b 1k
+r2 a c 1k
+l1 b 0 1n
+x5 c t
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x5.                             t                  1.00
+ **error** reference        0:l1               not found
+      it was referenced in element     1:k1
+    the line number was       2
+          ***** job aborted
+  # nodes = 4 # elements = 6 # resistors = 2 # inductors = 2 # mutual_inds = 1 # volt_srcs = 1
+
+=== k_unknown
+--- deck.sp
+* k_unknown: a K line that names an inductor that its level does not have
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n
+k1 l1 l9 0.5
+.op
+.end
+--- hspice
+ **error** reference        0:l9               not found
+      it was referenced in element     0:k1
+    the line number was       2
+          ***** job aborted
+  # nodes = 3 # elements = 4 # resistors = 1 # inductors = 1 # mutual_inds = 1 # volt_srcs = 1
+
+=== l_digit_word
+--- deck.sp
+* l_digit_word: `1n 4mx` on an L line
+.option list
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n 4mx
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             1.0000n
+ res eff             0.
+ tc1                 4.0000m
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    1.0000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_five_numbers
+--- deck.sp
+* l_five_numbers: five numbers after the value of an L line
+.option list
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n 0.004 1e-5 3 2 7
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             3.0000n
+ res eff             0.
+ tc1                 4.0000m
+ tc2                10.0000u
+ nt                  3.0000
+ ic                  2.0000
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** inductors
+    name        eff val
+     0:l1                  4.5000n
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    4.5000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_four_numbers
+--- deck.sp
+* l_four_numbers: four numbers after the value of an L line
+.option list
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n 0.004 1e-5 3 2
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             3.0000n
+ res eff             0.
+ tc1                 4.0000m
+ tc2                10.0000u
+ nt                  3.0000
+ ic                  2.0000
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** inductors
+    name        eff val
+     0:l1                  4.5000n
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    4.5000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_third_number
+--- deck.sp
+* l_third_number: a third number after the value of an L line
+.option list
+v1 a 0 1
+r1 a b 1k
+l1 b 0 1n 0.004 1e-5 3
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             3.0000n
+ res eff             0.
+ tc1                 4.0000m
+ tc2                10.0000u
+ nt                  3.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** inductors
+    name        eff val
+     0:l1                  4.5000n
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    4.5000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== l_unit_tc
+--- deck.sp
+* l_unit_tc: a value with a unit, then TC1: `1nH 0.004`
+.option list
+v1 a 0 1
+r1 a b 1k
+.temp 125
+l1 b 0 1nH 0.004
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:b
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** inductors
+ element name        0:l1
+ node1               0:b
+ node2               0:0
+ model
+ ind eff             1.0000n
+ res eff             0.
+ tc1                 4.0000m
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+ *** inductors
+    name        eff val
+     0:l1                  1.4000n
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    1.4000n
+  v drop     0.
+  current    0.
+  # nodes = 3 # elements = 3 # resistors = 1 # inductors = 1 # volt_srcs = 1
+
+=== m_key_digits
+--- deck.sp
+* m_key_digits: such a word as the value of a key of an M line: `w=4u7`
+.option list
+.model nch nmos level=1 vto=0.5 kp=100u
+v1 a 0 1
+m1 a a 0 0 nch l=1u w=4u7
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ **** mosfets
+ element name        0:m1
+ drain               0:a
+ gate                0:a
+ source              0:0
+ bulk                0:0
+ model               0:nch
+ w eff               4.0000u
+ l eff               1.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat              10.0000f
+ cssat              10.0000f
+ capbd               0.
+ capbs               0.
+ temp               25.0000
+ aic
+ m                   1.0000
+ w drawn             4.0000u
+ l drawn             1.0000u
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -50.0000u
+ **** mosfets
+ element  0:m1
+ model    0:nch
+ region   Saturation
+  id        50.0000u
+  ibs        0.
+  ibd      -10.0000f
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      500.0000m
+  vdsat    500.0000m
+  vod      500.0000m
+  beta     400.0000u
+  gam eff  527.6252m
+  gm       200.0000u
+  gds        0.
+  gmb       69.2901u
+  cdtot      1.8417a
+  cgtot    936.3541a
+  cstot    920.8430a
+  cbtot     13.6695a
+  cgs      920.8430a
+  cgd        1.8417a
+  # nodes = 2 # elements = 2 # volt_srcs = 1 # mosfets = 1
+
+=== m_twice
+--- deck.sp
+* m_twice: `m=0 m=2`
+v1 a 0 1
+r1 a 0 1k m=0 m=2
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1
+  r value  500.0000
+  v drop     1.0000
+  current    2.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== m_zero_c
+--- deck.sp
+* m_zero_c: `m=0` on a C line
+v1 a 0 1
+r1 a 0 1k
+c1 a 0 1p m=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Multiplication factor(M) for the element c1 cannot be < or = zero. Enter a valid M value.
+  **warning** (deck.sp:4) Capacitance value for element c1 is 0.000. Capacitance should be a positive, non-zero value.
+          ***** job aborted
+  # nodes = 2 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
+
+=== m_zero_mos
+--- deck.sp
+* m_zero_mos: `m=0` on an `M` line
+.model nch nmos level=1
+v1 a 0 1
+m1 a a 0 0 nch l=1u w=1u m=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Multiplication factor(M) for the element m1 cannot be < or = zero. Enter a valid M value.
+          ***** job aborted
+  # nodes = 2 # elements = 2 # volt_srcs = 1 # mosfets = 1
+
+=== m_zero_v
+--- deck.sp
+* m_zero_v: `m=0` on an I line
+v1 a 0 1
+r1 a 0 1k
+i1 a 0 1m m=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Multiplication factor(M) for the element i1 cannot be < or = zero. Enter a valid M value.
+          ***** job aborted
+  # nodes = 2 # elements = 3 # resistors = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== mos_compare
+--- deck.sp
+* mos_compare: `w=2<3` on an `M` line, beside `w=2`
+.model nch nmos level=1
+v1 a 0 1
+m1 a a 0 0 nch l=1u w=2<3
+m2 a a 0 0 nch l=1u w=2
+m3 a a 0 0 nch l=1u w=1
+.op
+.end
+--- hspice
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -38.8562
+ **** mosfets
+ element  0:m1       0:m2       0:m3
+ model    0:nch      0:nch      0:nch
+ region   Saturation Saturation Saturation
+  id        15.5425    15.5425     7.7712
+  ibs        0.         0.         0.
+  ibd      -10.0000f  -10.0000f  -10.0000f
+  vgs        1.0000     1.0000     1.0000
+  vds        1.0000     1.0000     1.0000
+  vbs        0.         0.         0.
+  vth      133.8819m  133.8819m  133.8819m
+  vdsat    866.1181m  866.1181m  866.1181m
+  vod      866.1181m  866.1181m  866.1181m
+  beta      41.4377    41.4377    20.7189
+  gam eff  527.6252m  527.6252m  527.6252m
+  gm        35.8900    35.8900    17.9450
+  gds        0.         0.         0.
+  gmb       12.4341    12.4341     6.2170
+  cdtot    920.8430f  920.8430f  460.4215f
+  cgtot    465.3531p  465.3531p  232.6766p
+  cstot    460.4215p  460.4215p  230.2107p
+  cbtot      4.0108p    4.0108p    2.0054p
+  cgs      460.4215p  460.4215p  230.2107p
+  cgd      920.8430f  920.8430f  460.4215f
+  # nodes = 2 # elements = 4 # volt_srcs = 1 # mosfets = 3
+
+=== mos_kw_and_positional
+--- deck.sp
+* mos_kw_and_positional: positional L W and a keyword l= on the same M line
+.option list
+.model nch nmos level=1 kp=1e-4 vto=0.5
+vd d 0 1
+vd2 d2 0 1
+vd3 d3 0 1
+vg g 0 1
+vs s 0 0
+vb b 0 0
+M1 d g s b nch 2u 1u l=3u
+M2 d2 g s b nch l=2u w=1u
+M3 d3 g s b nch l=3u w=1u
+.op
+.end
+--- hspice
+  **warning** (deck.sp:10) Duplicate parameter l is set. The last one overrides previous ones.
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                    0.         0.         0.      dc
+  vd  d                 0                    1.0000     0.         0.      dc
+  vd2  d2                0                    1.0000     0.         0.      dc
+  vd3  d3                0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ element name        0:m1       0:m2       0:m3
+ drain               0:d        0:d2       0:d3
+ gate                0:g        0:g        0:g
+ source              0:s        0:s        0:s
+ bulk                0:b        0:b        0:b
+ model               0:nch      0:nch      0:nch
+ w eff               1.0000u    1.0000u    1.0000u
+ l eff               3.0000u    2.0000u    3.0000u
+ rd eff              0.         0.         0.
+ rs eff              0.         0.         0.
+ cdsat              10.0000f   10.0000f   10.0000f
+ cssat              10.0000f   10.0000f   10.0000f
+ capbd               0.         0.         0.
+ capbs               0.         0.         0.
+ temp               25.0000    25.0000    25.0000
+ aic
+ m                   1.0000     1.0000     1.0000
+ w drawn             1.0000u    1.0000u    1.0000u
+ l drawn             3.0000u    2.0000u    3.0000u
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:d       =   1.0000  0:d2      =   1.0000
+ +0:d3      =   1.0000  0:g       =   1.0000  0:s       =   0.
+ **** voltage sources
+ element  0:vb       0:vd       0:vd2      0:vd3      0:vg       0:vs
+  volts      0.         1.0000     1.0000     1.0000     1.0000     0.
+  current    3.0300p   -4.1667u   -6.2500u   -4.1667u    0.        14.5833u
+ **** mosfets
+ element  0:m1       0:m2       0:m3
+ model    0:nch      0:nch      0:nch
+ region   Saturation Saturation Saturation
+  id         4.1667u    6.2500u    4.1667u
+  ibs        0.         0.         0.
+  ibd      -10.0000f  -10.0000f  -10.0000f
+  vgs        1.0000     1.0000     1.0000
+  vds        1.0000     1.0000     1.0000
+  vbs        0.         0.         0.
+  vth      500.0000m  500.0000m  500.0000m
+  vdsat    500.0000m  500.0000m  500.0000m
+  vod      500.0000m  500.0000m  500.0000m
+  beta      33.3333u   50.0000u   33.3333u
+  gam eff  527.6252m  527.6252m  527.6252m
+  gm        16.6667u   25.0000u   16.6667u
+  gds        0.         0.         0.
+  gmb        5.7742u    8.6613u    5.7742u
+  cdtot      1.3813a  9.208e-19    1.3813a
+  cgtot    702.2656a  468.1771a  702.2656a
+  cstot    690.6322a  460.4215a  690.6322a
+  cbtot     10.2521a    6.8347a   10.2521a
+  cgs      690.6322a  460.4215a  690.6322a
+  cgd        1.3813a  9.208e-19    1.3813a
+  # nodes = 7 # elements = 9 # volt_srcs = 6 # mosfets = 3
+
+=== mos_positional
+--- deck.sp
+* mos_positional: bare numbers after the model name of an M line (L then W?)
+.option list
+.model nch nmos level=1 kp=1e-4 vto=0.5
+vd d 0 1
+vd2 d2 0 1
+vg g 0 1
+vs s 0 0
+vb b 0 0
+M1 d g s b nch 2u 1u
+M2 d2 g s b nch l=2u w=1u
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                    0.         0.         0.      dc
+  vd  d                 0                    1.0000     0.         0.      dc
+  vd2  d2                0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ element name        0:m1       0:m2
+ drain               0:d        0:d2
+ gate                0:g        0:g
+ source              0:s        0:s
+ bulk                0:b        0:b
+ model               0:nch      0:nch
+ w eff               1.0000u    1.0000u
+ l eff               2.0000u    2.0000u
+ rd eff              0.         0.
+ rs eff              0.         0.
+ cdsat              10.0000f   10.0000f
+ cssat              10.0000f   10.0000f
+ capbd               0.         0.
+ capbs               0.         0.
+ temp               25.0000    25.0000
+ aic
+ m                   1.0000     1.0000
+ w drawn             1.0000u    1.0000u
+ l drawn             2.0000u    2.0000u
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:d       =   1.0000  0:d2      =   1.0000
+ +0:g       =   1.0000  0:s       =   0.
+ **** voltage sources
+ element  0:vb       0:vd       0:vd2      0:vg       0:vs
+  volts      0.         1.0000     1.0000     1.0000     0.
+  current    2.0200p   -6.2500u   -6.2500u    0.        12.5000u
+ **** mosfets
+ element  0:m1       0:m2
+ model    0:nch      0:nch
+ region   Saturation Saturation
+  id         6.2500u    6.2500u
+  ibs        0.         0.
+  ibd      -10.0000f  -10.0000f
+  vgs        1.0000     1.0000
+  vds        1.0000     1.0000
+  vbs        0.         0.
+  vth      500.0000m  500.0000m
+  vdsat    500.0000m  500.0000m
+  vod      500.0000m  500.0000m
+  beta      50.0000u   50.0000u
+  gam eff  527.6252m  527.6252m
+  gm        25.0000u   25.0000u
+  gds        0.         0.
+  gmb        8.6613u    8.6613u
+  cdtot    9.208e-19  9.208e-19
+  cgtot    468.1771a  468.1771a
+  cstot    460.4215a  460.4215a
+  cbtot      6.8347a    6.8347a
+  cgs      460.4215a  460.4215a
+  cgd      9.208e-19  9.208e-19
+  # nodes = 6 # elements = 7 # volt_srcs = 5 # mosfets = 2
+
+=== mos_positional_all
+--- deck.sp
+* mos_positional_all: 8 bare numbers after the model name (l w ad as pd ps nrd nrs?)
+* nja: js=1 jsw=0 -> cdsat = AD, cssat = AS; njp: js=0 jsw=1 -> cdsat = PD, cssat = PS
+* rsh=1 -> rd eff = NRD, rs eff = NRS
+.option list
+.model nja nmos level=1 kp=1e-4 vto=0.5 js=1 jsw=0 rsh=1
+.model njp nmos level=1 kp=1e-4 vto=0.5 js=0 jsw=1 rsh=1
+vd d 0 1
+vg g 0 1
+vs s 0 0
+vb b 0 0
+M1 d g s b nja 2u 1u 3p 4p 5u 6u 7 8
+M2 d g s b nja l=2u w=1u ad=3p as=4p pd=5u ps=6u nrd=7 nrs=8
+M3 d g s b njp 2u 1u 3p 4p 5u 6u 7 8
+M4 d g s b njp l=2u w=1u ad=3p as=4p pd=5u ps=6u nrd=7 nrs=8
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                    0.         0.         0.      dc
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ element name        0:m1       0:m2       0:m3       0:m4
+ drain               0:d        0:d        0:d        0:d
+ gate                0:g        0:g        0:g        0:g
+ source              0:s        0:s        0:s        0:s
+ bulk                0:b        0:b        0:b        0:b
+ model               0:nja      0:nja      0:njp      0:njp
+ w eff               1.0000u    1.0000u    1.0000u    1.0000u
+ l eff               2.0000u    2.0000u    2.0000u    2.0000u
+ rd eff              7.0000     7.0000     7.0000     7.0000
+ rs eff              8.0000     8.0000     8.0000     8.0000
+ cdsat               3.0000p    3.0000p    5.0000u    5.0000u
+ cssat               4.0000p    4.0000p    6.0000u    6.0000u
+ capbd             305.5529a  305.5529a  305.5529a  305.5529a
+ capbs             407.4039a  407.4039a  407.4039a  407.4039a
+ temp               25.0000    25.0000    25.0000    25.0000
+ aic
+ m                   1.0000     1.0000     1.0000     1.0000
+ w drawn             1.0000u    1.0000u    1.0000u    1.0000u
+ l drawn             2.0000u    2.0000u    2.0000u    2.0000u
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:d       =   1.0000  0:g       =   1.0000
+ +0:s       =   0.
+ **** voltage sources
+ element  0:vb       0:vd       0:vg       0:vs
+  volts      0.         1.0000     1.0000     0.
+  current    9.9998u  -34.9925u    0.        24.9927u
+ **** mosfets
+ element  0:m1       0:m2       0:m3       0:m4
+ model    0:nja      0:nja      0:njp      0:njp
+ region   Saturation Saturation Saturation Saturation
+  id         6.2483u    6.2483u    6.2483u    6.2483u
+  ibs     -199.9462a -199.9462a -299.9049p -299.9049p
+  ibd       -2.9999p   -2.9999p   -4.9996u   -4.9996u
+  vgs        1.0000     1.0000     1.0000     1.0000
+  vds        1.0000     1.0000     1.0000     1.0000
+  vbs        0.         0.         0.         0.
+  vth      500.0173m  500.0173m  500.0173m  500.0173m
+  vdsat    499.9327m  499.9327m  499.9327m  499.9327m
+  vod      499.9827m  499.9827m  499.9827m  499.9827m
+  beta      50.0000u   50.0000u   50.0000u   50.0000u
+  gam eff  527.6252m  527.6252m  527.6252m  527.6252m
+  gm        24.9966u   24.9966u   24.9966u   24.9966u
+  gds        0.         0.         0.         0.
+  gmb        8.6597u    8.6597u    8.6597u    8.6597u
+  cdtot    204.6252a  204.6252a  204.6271a  204.6271a
+  cgtot    468.1776a  468.1776a  468.1776a  468.1776a
+  cstot    867.8127a  867.8127a  867.8127a  867.8127a
+  cbtot    617.9310a  617.9310a  617.9330a  617.9330a
+  cgs      460.4215a  460.4215a  460.4215a  460.4215a
+  cgd      9.208e-19  9.208e-19  9.207e-19  9.207e-19
+  # nodes = 13 # elements = 8 # volt_srcs = 4 # mosfets = 4
+
+=== mos_suffix_letters
+--- deck.sp
+* mos_suffix_letters: letters after the scale suffix of a positional L (2umos)
+.option list
+.model nch nmos level=1 kp=1e-4 vto=0.5
+vd d 0 1
+vd2 d2 0 1
+vg g 0 1
+vs s 0 0
+vb b 0 0
+M1 d g s b nch 2umos 1u
+M2 d2 g s b nch l=2u w=1u
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vb  b                 0                    0.         0.         0.      dc
+  vd  d                 0                    1.0000     0.         0.      dc
+  vd2  d2                0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+  vs  s                 0                    0.         0.         0.      dc
+ **** mosfets
+ element name        0:m1       0:m2
+ drain               0:d        0:d2
+ gate                0:g        0:g
+ source              0:s        0:s
+ bulk                0:b        0:b
+ model               0:nch      0:nch
+ w eff               1.0000u    1.0000u
+ l eff               2.0000u    2.0000u
+ rd eff              0.         0.
+ rs eff              0.         0.
+ cdsat              10.0000f   10.0000f
+ cssat              10.0000f   10.0000f
+ capbd               0.         0.
+ capbs               0.         0.
+ temp               25.0000    25.0000
+ aic
+ m                   1.0000     1.0000
+ w drawn             1.0000u    1.0000u
+ l drawn             2.0000u    2.0000u
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:d       =   1.0000  0:d2      =   1.0000
+ +0:g       =   1.0000  0:s       =   0.
+ **** voltage sources
+ element  0:vb       0:vd       0:vd2      0:vg       0:vs
+  volts      0.         1.0000     1.0000     1.0000     0.
+  current    2.0200p   -6.2500u   -6.2500u    0.        12.5000u
+ **** mosfets
+ element  0:m1       0:m2
+ model    0:nch      0:nch
+ region   Saturation Saturation
+  id         6.2500u    6.2500u
+  ibs        0.         0.
+  ibd      -10.0000f  -10.0000f
+  vgs        1.0000     1.0000
+  vds        1.0000     1.0000
+  vbs        0.         0.
+  vth      500.0000m  500.0000m
+  vdsat    500.0000m  500.0000m
+  vod      500.0000m  500.0000m
+  beta      50.0000u   50.0000u
+  gam eff  527.6252m  527.6252m
+  gm        25.0000u   25.0000u
+  gds        0.         0.
+  gmb        8.6613u    8.6613u
+  cdtot    9.208e-19  9.208e-19
+  cgtot    468.1771a  468.1771a
+  cstot    460.4215a  460.4215a
+  cbtot      6.8347a    6.8347a
+  cgs      460.4215a  460.4215a
+  cgd      9.208e-19  9.208e-19
+  # nodes = 6 # elements = 7 # volt_srcs = 5 # mosfets = 2
+
+=== r_caret
+--- deck.sp
+* r_caret: a power with no quotes as the value: `2^3`
+v1 a 0 1
+r1 a 0 2^3
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ element  0:r1
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_caret_key
+--- deck.sp
+* r_caret_key: a power with no quotes as the value of a key: `r=2^3`
+v1 a 0 1
+r1 a 0 r=2^3
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ element  0:r1
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digit_card
+--- deck.sp
+* r_digit_card: a first word that starts with a digit, then a number: `2rmod 1k`
+v1 a 0 1
+r1 a 0 2rmod 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ element  0:r1
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digit_word
+--- deck.sp
+* r_digit_word: `2k 4mx`: a word that starts with a digit after the value
+v1 a 0 1
+r1 a 0 2k 4mx
+.temp 125
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_after
+--- deck.sp
+* r_digits_after: digits after the scale of a number: `4k7`
+v1 a 0 1
+r1 a 0 4k7
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_after_key
+--- deck.sp
+* r_digits_after_key: the same as the value of a key: `r=4k7`
+v1 a 0 1
+r1 a 0 r=4k7
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_after_tc
+--- deck.sp
+* r_digits_after_tc: the same, then TC1: `4k7 0.004`
+v1 a 0 1
+.temp 125
+r1 a 0 4k7 0.004
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -178.5714u
+ **** resistors
+ element  0:r1
+  r value    5.6000k
+  v drop     1.0000
+  current  178.5714u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_colon
+--- deck.sp
+* r_digits_colon: a `:` after a number: `2k:1 0.004`
+v1 a 0 1
+.temp 125
+r1 a 0 2k:1 0.004
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_hash
+--- deck.sp
+* r_digits_hash: a `#` after a number: `2k#1 0.004`
+v1 a 0 1
+.temp 125
+r1 a 0 2k#1 0.004
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_digits_times
+--- deck.sp
+* r_digits_times: an operator after such a word: `4k7*2`
+v1 a 0 1
+r1 a 0 4k7*2
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000u
+ **** resistors
+ element  0:r1
+  r value    8.0000k
+  v drop     1.0000
+  current  125.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_dot_scale
+--- deck.sp
+* r_dot_scale: a point, then the scale: `100.k`
+v1 a 0 1
+r1 a 0 100.k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -10.0000u
+ **** resistors
+ element  0:r1
+  r value  100.0000k
+  v drop     1.0000
+  current   10.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_double_star
+--- deck.sp
+* r_double_star: a power with no quotes as the value: `2**3`
+v1 a 0 1
+r1 a 0 2**3
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000m
+ **** resistors
+ element  0:r1
+  r value    8.0000
+  v drop     1.0000
+  current  125.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_exponent_digits
+--- deck.sp
+* r_exponent_digits: digits after an exponent and a point: `1e3.5`
+v1 a 0 1
+r1 a 0 1e3.5
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3) nonstandard number 1e3. is interpreted as 1000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_expression_name
+--- deck.sp
+* r_expression_name: an expression, then a parameter: `1k*2 k`
+v1 a 0 1
+.temp 125
+.param k=0.004
+r1 a 0 1k*2 k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_five_numbers
+--- deck.sp
+* r_five_numbers: five numbers after the value of an R line
+.param rval=2k
+.option list
+v1 a 0 1
+r1 a 0 rval 0.004 1e-5 3 2 7
+.temp 125
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             3.0000k
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ m                   2.0000
+ ac                 10.5000
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise               1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r1                  4.5000k         15.7500
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -222.2222u
+ **** resistors
+ element  0:r1
+  r value    4.5000k
+  v drop     1.0000
+  current  222.2222u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_four_numbers
+--- deck.sp
+* r_four_numbers: four numbers after the value of an R line
+.param rval=2k
+.option list
+v1 a 0 1
+r1 a 0 rval 0.004 1e-5 3 2
+.temp 125
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             3.0000k
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ m                   2.0000
+ ac                  3.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise               1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r1                  4.5000k          4.5000k
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -222.2222u
+ **** resistors
+ element  0:r1
+  r value    4.5000k
+  v drop     1.0000
+  current  222.2222u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_key_then_word
+--- deck.sp
+* r_key_then_word: a word after a key: `r1 a 0 tc1=0.004 1k`
+v1 a 0 1
+.temp 125
+r1 a 0 tc1=0.004 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "1k"
+               ***** job aborted
+
+=== r_minus_name
+--- deck.sp
+* r_minus_name: a number, then a negative parameter: `1k -k`
+v1 a 0 1
+.temp 125
+.param k=0.001
+r1 a 0 1k -k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.1111m
+ **** resistors
+ element  0:r1
+  r value  900.0000
+  v drop     1.0000
+  current    1.1111m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_minus_number
+--- deck.sp
+* r_minus_number: a number, then a negative one: `1k -0.001`
+v1 a 0 1
+.temp 125
+r1 a 0 1k -0.001
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.1111m
+ **** resistors
+ element  0:r1
+  r value  900.0000
+  v drop     1.0000
+  current    1.1111m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_minus_space
+--- deck.sp
+* r_minus_space: a number, then a `-` alone: `1k - 0.001`
+v1 a 0 1
+.temp 125
+r1 a 0 1k - 0.001
+.op
+.end
+--- hspice
+  **error** (deck.sp:4)  End of expression reached prematurely in column   2 : -
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_minus_tc
+--- deck.sp
+* r_minus_tc: an expression with no quotes and a number after it
+.param k=1001
+v1 a 0 1
+r1 a 0 k-1 0.004
+.temp 125
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -714.2857u
+ **** resistors
+ element  0:r1
+  r value    1.4000k
+  v drop     1.0000
+  current  714.2857u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_brace
+--- deck.sp
+* r_number_brace: a brace after a number: `2k{1}`
+v1 a 0 1
+r1 a 0 2k{1}
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "2k[1]" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_name
+--- deck.sp
+* r_number_name: a number, then a parameter as TC1: `2k k`
+v1 a 0 1
+.temp 125
+.param k=0.004
+r1 a 0 2k k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_paren
+--- deck.sp
+* r_number_paren: a parenthesis after a number: `2k(3)`
+v1 a 0 1
+r1 a 0 2k(3)
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_paren_tc
+--- deck.sp
+* r_number_paren_tc: whether the number in parentheses is TC1: `2k(0.004)`
+v1 a 0 1
+.temp 125
+r1 a 0 2k(0.004)
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -357.1429u
+ **** resistors
+ element  0:r1
+  r value    2.8000k
+  v drop     1.0000
+  current  357.1429u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_semicolon
+--- deck.sp
+* r_number_semicolon: whether the number after a `;` is TC1: `1k;0.004`
+v1 a 0 1
+.temp 125
+r1 a 0 1k;0.004
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_third
+--- deck.sp
+* r_number_third: a third number after a value that is a number
+.option list
+v1 a 0 1
+r1 a 0 2k 0.004 1e-5 3
+.temp 125
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             6.0000k
+ tc1                 4.0000m
+ tc2                10.0000u
+ scale               3.0000
+ m                   1.0000
+ ac                  6.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise               1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r1                  9.0000k          9.0000k
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -111.1111u
+ **** resistors
+ element  0:r1
+  r value    9.0000k
+  v drop     1.0000
+  current  111.1111u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_number_undefined
+--- deck.sp
+* r_number_undefined: a number, then a name that nothing defines: `1k nosuch`
+v1 a 0 1
+r1 a 0 1k nosuch
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "nosuch" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_parens
+--- deck.sp
+* r_parens: a number in parentheses as the value: `(2k)`
+v1 a 0 1
+r1 a 0 (2k)
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_semicolon
+--- deck.sp
+* r_semicolon: a `;` after the value: `1k; 2`
+v1 a 0 1
+r1 a 0 1k; 2
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_seven_numbers
+--- deck.sp
+* r_seven_numbers: seven numbers after the value of an R line
+v1 a 0 1
+r1 a 0 1k 0 0 3 2 5 6 7
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -666.6667u
+ **** resistors
+ element  0:r1
+  r value    1.5000k
+  v drop     1.0000
+  current  666.6667u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_tc_expression
+--- deck.sp
+* r_tc_expression: an expression with no quotes as TC1
+.param k=0.002
+v1 a 0 1
+r1 a 0 1k k*2
+.temp 125
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -714.2857u
+ **** resistors
+ element  0:r1
+  r value    1.4000k
+  v drop     1.0000
+  current  714.2857u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_tc_keyword
+--- deck.sp
+* r_tc_keyword: `tc1=` after TC1 and TC2 as numbers
+.param rval=2k
+v1 a 0 1
+r1 a 0 rval 0.004 1e-5 tc1=7e-3
+.temp 125
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -277.7778u
+ **** resistors
+ element  0:r1
+  r value    3.6000k
+  v drop     1.0000
+  current  277.7778u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_third_number
+--- deck.sp
+* r_third_number: a third number after the value of an R line
+.param rval=2k
+v1 a 0 1
+r1 a 0 rval 0.004 1e-5 3
+.temp 125
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -111.1111u
+ **** resistors
+ element  0:r1
+  r value    9.0000k
+  v drop     1.0000
+  current  111.1111u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_two_points
+--- deck.sp
+* r_two_points: two points in a number: `1.2.3`
+v1 a 0 1
+r1 a 0 1.2.3
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333m
+ **** resistors
+ element  0:r1
+  r value    1.2000
+  v drop     1.0000
+  current  833.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_unit_key
+--- deck.sp
+* r_unit_key: a value with a unit, and `r=`: `2kohm r=1k`
+v1 a 0 1
+r1 a 0 2kohm r=1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_unit_tc
+--- deck.sp
+* r_unit_tc: a value with a unit, then TC1: `1kohm 0.004`
+v1 a 0 1
+.temp 125
+r1 a 0 1kohm 0.004
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -714.2857u
+ **** resistors
+ element  0:r1
+  r value    1.4000k
+  v drop     1.0000
+  current  714.2857u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_unit_three
+--- deck.sp
+* r_unit_three: numbers with a unit in each place: `1kohm 4mx 10ux 2ohm`
+v1 a 0 1
+.temp 125
+r1 a 0 1kohm 4mx 10ux 2ohm
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== r_word_key_word
+--- deck.sp
+* r_word_key_word: a word after a key, with a value before it: `1k tc1=0.004 1e-5`
+v1 a 0 1
+.temp 125
+r1 a 0 1k tc1=0.004 1e-5
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "1e-5"
+               ***** job aborted
+
+=== rcl_kw_after_more
+--- deck.sp
+* rcl_kw_after_more: r= after a parameter name or a number in the R value place, with and without TC numbers
+.option list
+.temp 125
+.param rval=2k
+r6 6 0 rval r=5k
+r7 7 0 1k 0.004 1e-5 r=5k
+r8 8 0 rval 0.004 r=5k
+r9 9 0 1k 0.004 r=5k
+v6 6 0 1
+v7 7 0 1
+v8 8 0 1
+v9 9 0 1
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r6       0:r7       0:r8       0:r9
+ node1               0:6        0:7        0:8        0:9
+ node2               0:0        0:0        0:0        0:0
+ model
+ res eff             2.0000k    5.0000k    2.0000k    5.0000k
+ tc1                 0.         4.0000m    4.0000m    4.0000m
+ tc2                 0.        10.0000u    0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  2.0000k    5.0000k    2.0000k    5.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise               1.0000     1.0000     1.0000     1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v6  6                 0                    1.0000     0.         0.      dc
+  v7  7                 0                    1.0000     0.         0.      dc
+  v8  8                 0                    1.0000     0.         0.      dc
+  v9  9                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r7                  7.5000k          7.5000k
+     0:r8                  2.8000k          2.8000k
+     0:r9                  7.0000k          7.0000k
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:6       =   1.0000  0:7       =   1.0000  0:8       =   1.0000
+ +0:9       =   1.0000
+ **** voltage sources
+ element  0:v6       0:v7       0:v8       0:v9
+  volts      1.0000     1.0000     1.0000     1.0000
+  current -500.0000u -133.3333u -357.1429u -142.8571u
+ **** resistors
+ element  0:r6       0:r7       0:r8       0:r9
+  r value    2.0000k    7.5000k    2.8000k    7.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  133.3333u  357.1429u  142.8571u
+  # nodes = 5 # elements = 8 # resistors = 4 # volt_srcs = 4
+
+=== rcl_output_var
+--- deck.sp
+* probe_rcl_vnode: node voltages and a branch current in quoted R and C values (no R= / C=)
+v1 out 0 1
+r1 out 0 'v(out)*1k+1k'
+r2 out 0 'i(v1)*1k+1k'
+c1 out 0 '1p*v(out)+1p'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5015m
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k  998.4985
+  v drop     1.0000     1.0000
+  current  500.0000u    1.0015m
+  # nodes = 2 # elements = 4 # resistors = 2 # capacitors = 1 # volt_srcs = 1
+
+=== rcl_param_tc
+--- deck.sp
+* p8_rcl_param_tc: a parameter name in the R value place, then bare numbers (.temp 125)
+.temp 125
+.param rval=2k
+r1 1 0 rval 0.004
+r2 2 0 rval
+r3 3 0 rval 0.004 1e-5
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3
+  volts      1.0000     1.0000     1.0000
+  current -357.1429u -500.0000u -333.3333u
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    2.8000k    2.0000k    3.0000k
+  v drop     1.0000     1.0000     1.0000
+  current  357.1429u  500.0000u  333.3333u
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== rcl_quoted_dollar
+--- deck.sp
+* rcl_quoted_dollar: a $ comment inside a quoted R value that goes on on a + line
+.param rval=2k
+v1 1 0 1
+r1 1 0 'rval $ c
++ *2'
+r2 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "rval $ c" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== rcl_quoted_dollar_line
+--- deck.sp
+* rcl_quoted_dollar_line: a $ inside a quoted value on one line, in a .param and in an R value
+.param rval=2k
+.param q='rval*2 $ c'
+v1 1 0 1
+r1 1 0 'rval*3 $ c'
+r2 1 0 q
+r3 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Illegal character in statement in column    8 : rval*2 $ c
+  **error** (deck.sp:3)  Number is improperly formed in column  10 : rval*2 $ c
+          ***** job aborted
+  # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== rcl_quoted_more
+--- deck.sp
+* rcl_quoted_more: a quoted value in the R, C or L value place, then the value keyword (no .temp)
+.option list
+.param rval=2k cval=2p lval=2n
+* (1) a quoted number, then r=
+r14 14 0 '2k' r=5k
+* (2) a quoted expression, then tc1= and r=
+r15 15 0 'rval*1' tc1=0.004 r=5k
+* (3) a quoted expression, then c=
+c1 31 0 'cval' c=5p
+c2 32 0 'cval*1' c=5p
+* (4) a quoted expression, then l=
+l1 33 34 'lval' l=5n
+l2 35 36 'lval*1' l=5n
+r33 34 0 1k
+r35 36 0 1k
+v14 14 0 1
+v15 15 0 1
+v31 31 0 1
+v32 32 0 1
+v33 33 0 1
+v35 35 0 1
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+     0:cval                                                    =   2.0000p
+     0:lval                                                    =   2.0000n
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r14      0:r15      0:r33      0:r35
+ node1               0:14       0:15       0:34       0:36
+ node2               0:0        0:0        0:0        0:0
+ model
+ res eff             2.0000k    2.0000k    1.0000k    1.0000k
+ tc1                 0.         4.0000m    0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  2.0000k    2.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise               1.0000     1.0000  1.000e+00  1.000e+00
+ **** capacitors
+ element name        0:c1       0:c2
+ node1               0:31       0:32
+ node2               0:0        0:0
+ model
+ cap eff             2.0000p    2.0000p
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ w                   0.         0.
+ l                   0.         0.
+ temp               25.0000    25.0000
+ **** inductors
+ element name        0:l1       0:l2
+ node1               0:33       0:35
+ node2               0:34       0:36
+ model
+ ind eff             2.0000n    2.0000n
+ res eff             0.         0.
+ tc1                 0.         0.
+ tc2                 0.         0.
+ nt                  1.0000     1.0000
+ ic                  0.         0.
+ m                   1.0000     1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v14  14                0                    1.0000     0.         0.      dc
+  v15  15                0                    1.0000     0.         0.      dc
+  v31  31                0                    1.0000     0.         0.      dc
+  v32  32                0                    1.0000     0.         0.      dc
+  v33  33                0                    1.0000     0.         0.      dc
+  v35  35                0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:14      =   1.0000  0:15      =   1.0000  0:31      =   1.0000
+ +0:32      =   1.0000  0:33      =   1.0000  0:34      =   1.0000
+ +0:35      =   1.0000  0:36      =   1.0000
+ **** voltage sources
+ element  0:v14      0:v15      0:v31      0:v32      0:v33      0:v35
+  volts      1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current -500.0000u -500.0000u    0.         0.        -1.0000m   -1.0000m
+ **** resistors
+ element  0:r14      0:r15      0:r33      0:r35
+  r value    2.0000k    2.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    1.0000m    1.0000m
+ **** inductors
+ element  0:l1       0:l2
+  l value    2.0000n    2.0000n
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 9 # elements = 14 # resistors = 4 # capacitors = 2 # inductors = 2 # volt_srcs = 6
+
+=== rcl_quoted_plus
+--- deck.sp
+* rcl_quoted_plus: quoted R, C and L values that go on on a + line
+.option list
+.param rval=2k cval=2p lval=2n
+v1 1 0 1
+r1 1 0 'rval
++ *3'
+r2 1 0 'rval*2'
++ r=5k
+r3 1 0
++ 'rval*4'
+r4 1 0 'rval
++ *5' r=9k
+r5 1 0 'rval+
++ 1k'
+r6 1 0 'rval*
++ 3' tc1=0.004
+c1 2 0 'cval
++ *3'
+v2 2 0 1
+l1 3 4 'lval
++ *3'
+v3 3 0 1
+r7 4 0 1k
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+     0:cval                                                    =   2.0000p
+     0:lval                                                    =   2.0000n
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:1        0:1        0:1        0:1
+ node2               0:0        0:0        0:0        0:0
+ model
+ res eff             6.0000k    4.0000k    8.0000k   10.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  6.0000k    4.0000k    8.0000k   10.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00     1.0000  1.000e+00     1.0000
+ element name        0:r5       0:r6       0:r7
+ node1               0:1        0:1        0:4
+ node2               0:0        0:0        0:0
+ model
+ res eff             3.0000k    6.0000k    1.0000k
+ tc1                 0.         4.0000m    0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  3.0000k    6.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00     1.0000  1.000e+00
+ **** capacitors
+ element name        0:c1
+ node1               0:2
+ node2               0:0
+ model
+ cap eff             6.0000p
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ ic                  0.
+ m                   1.0000
+ w                   0.
+ l                   0.
+ temp               25.0000
+ **** inductors
+ element name        0:l1
+ node1               0:3
+ node2               0:4
+ model
+ ind eff             6.0000n
+ res eff             0.
+ tc1                 0.
+ tc2                 0.
+ nt                  1.0000
+ ic                  0.
+ m                   1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+  v2  2                 0                    1.0000     0.         0.      dc
+  v3  3                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3
+  volts      1.0000     1.0000     1.0000
+  current   -1.1417m    0.        -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value    6.0000k    4.0000k    8.0000k   10.0000k    3.0000k    6.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  166.6667u  250.0000u  125.0000u  100.0000u  333.3333u  166.6667u
+ element  0:r7
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ **** inductors
+ element  0:l1
+  l value    6.0000n
+  v drop     0.
+  current    0.
+  # nodes = 5 # elements = 12 # resistors = 7 # capacitors = 1 # inductors = 1 # volt_srcs = 3
+
+=== rcl_quoted_sticky_local
+--- deck.sp
+* rcl_quoted_sticky_local: r= after a quoted value; a top-level f that sticks, called from a body .param, a header default and an X-line override (parhier=local)
+.option parhier=local
+.param rval=2k
+* (1) a quoted expression in the R value place, then r=
+r10 10 0 'rval' r=5k
+r11 11 0 'rval*1' r=5k
+* (2) a parameter name, then tc1=, then r=
+r12 12 0 rval tc1=0.004 r=5k
+* (3) control: a number, then r= (elem_dup_kw: 5k)
+r13 13 0 2k r=5k
+.param f(x)='x*2'
+* (4) leafp calls f in a body .param; its instance under w is created first and finds only the top-level f
+.subckt w a b
+xl a b leafp
+.ends
+.subckt cf a b
+.param f(x)='x*3'
+xl a b leafp
+.ends
+.subckt leafp a b
+.param v='f(1)*1k'
+rp a b v
+.ends
+x0 20 0 w
+x1 21 0 cf
+* (5) leafh calls f in a header default
+.subckt w2 a b
+xl a b leafh
+.ends
+.subckt cf2 a b
+.param f(x)='x*3'
+xl a b leafh
+.ends
+.subckt leafh a b v='f(1)*1k'
+rh a b v
+.ends
+x2 22 0 w2
+x3 23 0 cf2
+* (6) the X lines that make leafo call f in an override
+.subckt w3 a b
+xl a b leafo v='f(1)*1k'
+.ends
+.subckt cf3 a b
+.param f(x)='x*3'
+xl a b leafo v='f(1)*1k'
+.ends
+.subckt leafo a b v=1
+ro a b v
+.ends
+x4 24 0 w3
+x5 25 0 cf3
+v10 10 0 1
+v11 11 0 1
+v12 12 0 1
+v13 13 0 1
+v20 20 0 1
+v21 21 0 1
+v22 22 0 1
+v23 23 0 1
+v24 24 0 1
+v25 25 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             w                  1.00
+        2 x1.                             cf                 1.00
+        3 x2.                             w2                 1.00
+        4 x3.                             cf2                1.00
+        5 x4.                             w3                 1.00
+        6 x5.                             cf3                1.00
+        7 x0.xl.                          leafp              1.00
+        8 x1.xl.                          leafp              1.00
+        9 x2.xl.                          leafh              1.00
+       10 x3.xl.                          leafh              1.00
+       11 x4.xl.                          leafo              1.00
+       12 x5.xl.                          leafo              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:10      =   1.0000   0:11      =   1.0000   0:12      =   1.0000
+ + 0:13      =   1.0000   0:20      =   1.0000   0:21      =   1.0000
+ + 0:22      =   1.0000   0:23      =   1.0000   0:24      =   1.0000
+ + 0:25      =   1.0000
+ **** voltage sources
+ element   0:v10       0:v11       0:v12       0:v13       0:v20
+  volts       1.0000      1.0000      1.0000      1.0000      1.0000
+  current  -500.0000u  -500.0000u  -500.0000u  -200.0000u  -500.0000u
+ element   0:v21       0:v22       0:v23       0:v24       0:v25
+  volts       1.0000      1.0000      1.0000      1.0000      1.0000
+  current  -500.0000u  -500.0000u  -500.0000u  -500.0000u  -333.3333u
+ **** resistors
+ subckt                                                    x0.xl
+ element   0:r10       0:r11       0:r12       0:r13       7:rp
+  r value     2.0000k     2.0000k     2.0000k     5.0000k     2.0000k
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   500.0000u   500.0000u   500.0000u   200.0000u   500.0000u
+ subckt    x1.xl       x2.xl       x3.xl       x4.xl       x5.xl
+ element   8:rp        9:rh       10:rh       11:ro       12:ro
+  r value     2.0000k     2.0000k     2.0000k     2.0000k     3.0000k
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   500.0000u   500.0000u   500.0000u   500.0000u   333.3333u
+  # nodes = 11 # elements = 20 # resistors = 10 # volt_srcs = 10
+
+=== rcl_tc_kw_after
+--- deck.sp
+* rcl_tc_kw_after: a parameter name in the R value place, two numbers, then r= (no .model rval)
+.option list
+.temp 125
+.param rval=2k
+r4 4 0 rval 0.004 1e-5 r=5k
+r5 5 0 5k tc1=0.004 tc2=1e-5
+v4 4 0 1
+v5 5 0 1
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r4       0:r5
+ node1               0:4        0:5
+ node2               0:0        0:0
+ model
+ res eff             2.0000k    5.0000k
+ tc1                 4.0000m    4.0000m
+ tc2                10.0000u   10.0000u
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  2.0000k    5.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise               1.0000     1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v4  4                 0                    1.0000     0.         0.      dc
+  v5  5                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  25.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r4                  3.0000k          3.0000k
+     0:r5                  7.5000k          7.5000k
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:4       =   1.0000  0:5       =   1.0000
+ **** voltage sources
+ element  0:v4       0:v5
+  volts      1.0000     1.0000
+  current -333.3333u -133.3333u
+ **** resistors
+ element  0:r4       0:r5
+  r value    3.0000k    7.5000k
+  v drop     1.0000     1.0000
+  current  333.3333u  133.3333u
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== res_tc_positional
+--- deck.sp
+* res_tc_positional: bare numbers after a resistor value at .temp 125 (tc1, tc2?)
+.temp 125
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+v4 4 0 1
+v5 5 0 1
+R1 1 0 1k 0.004
+R2 2 0 1k 0.004 1e-5
+R3 3 0 1k tc1=0.004
+R4 4 0 1k tc1=0.004 tc2=1e-5
+R5 5 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp= 125.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000  0:5       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4       0:v5
+  volts      1.0000     1.0000     1.0000     1.0000     1.0000
+  current -714.2857u -666.6667u -714.2857u -666.6667u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.4000k    1.5000k    1.4000k    1.5000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  714.2857u  666.6667u  714.2857u  666.6667u    1.0000m
+  # nodes = 6 # elements = 10 # resistors = 5 # volt_srcs = 5
+
+=== res_value_model
+--- deck.sp
+* res_value_model: resistor value, then model name (R1 1 0 2k rmod)
+.option list
+.model rmod r
+v1 1 0 1
+R1 1 0 2k rmod
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Element in r1 has three nodes defined,  element must have two nodes
+          ***** job aborted
+  # nodes = 3 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== tc_tnom_dtemp
+--- deck.sp
+* tc_tnom_dtemp: TC1/TC2 with .option tnom and dtemp=
+.option list tnom=50
+.temp 125
+.param a=2k
+v1 1 0 1
+r1 1 0 1k tc1=0.004
+r2 1 0 1k tc1=0.004 dtemp=20
+r3 1 0 1k 0.004 1e-5
+r4 1 0 a '0.004
++ *1' r=5k
+r5 1 0 1k tc1=0.004 scale=2
+r6 1 0 1k tc1=0.004 dtemp=-75
+rn 1 0 1k
+.op
+.end
+--- hspice
+     0:a                                                       =   2.0000k
+ ****** circuit element summary tnom=  50.000 temp=  50.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:1        0:1        0:1        0:1
+ node2               0:0        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    2.0000k
+ tc1                 4.0000m    4.0000m    4.0000m    4.0000m
+ tc2                 0.         0.        10.0000u    0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    2.0000k
+ temp               50.0000    70.0000    50.0000    50.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise               1.0000     1.0000     1.0000     1.0000
+ element name        0:r5       0:r6       0:rn
+ node1               0:1        0:1        0:1
+ node2               0:0        0:0        0:0
+ model
+ res eff             2.0000k    1.0000k    1.0000k
+ tc1                 4.0000m    4.0000m    0.
+ tc2                 0.         0.         0.
+ scale               2.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  2.0000k    1.0000k    1.0000k
+ temp               50.0000   -25.0000    50.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise               1.0000     1.0000  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** temperature-adjusted values tnom=  50.000 temp= 125.000 ******
+ *** resistors
+    name        eff val        eff val(ac)
+     0:r1                  1.3000k          1.3000k
+     0:r2                  1.3800k          1.3800k
+     0:r3                  1.3563k          1.3563k
+     0:r4                  2.6000k          2.6000k
+     0:r5                  2.6000k          2.6000k
+ ****** operating point information tnom=  50.000 temp= 125.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -5.0004m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value    1.3000k    1.3800k    1.3563k    2.6000k    2.6000k    1.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  769.2308u  724.6377u  737.3272u  384.6154u  384.6154u    1.0000m
+ element  0:rn
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 8 # resistors = 7 # volt_srcs = 1

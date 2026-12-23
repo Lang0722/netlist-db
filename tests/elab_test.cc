@@ -1,10 +1,9 @@
-// The Circuit that `elaborate` makes of small netlists. (tests/expected/circuit*.txt
+// The Circuit that `elaborate` makes of small netlists. (tests/expected/circuit.txt
 // holds the circuits of whole decks.)
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <set>
 #include <string>
@@ -265,7 +264,7 @@ TEST(Elaborate, ANodeInAnInstance) {
 }
 
 // A port that a line names by the path of its instance is the node that the port joins, and a
-// `.global` name written so is a node of its own (kit decks `port_from_outside`,
+// `.global` name written so is a node of its own (golden `port_from_outside`,
 // `global_from_outside`).
 TEST(Elaborate, APortByItsPath) {
     auto b = build(".global vdd\n"
@@ -472,7 +471,7 @@ TEST(Elaborate, SourcesBoundByName) {
 }
 
 // A `\` before a character that is no letter and no digit is not a part of the name of a node or
-// an element (decks `name_backslash*`, `name_escape*` of scripts/hspice_kit/choices).
+// an element (decks `name_backslash*`, `name_escape*` of tests/hspice).
 TEST(Elaborate, ABackslashInAName) {
     auto b = build(".global g\\[1\\]\n"
                    ".subckt s p\\[0\\]\nR1 P[0] n\\[1\\] 1\nR2 n[1] g[1] 1\n.ic v(n[1])=1\n.ends\n"
@@ -493,7 +492,7 @@ TEST(Elaborate, ABackslashInAName) {
 }
 
 // A K line names an inductor of an instance by its path (decks `k_path*` of
-// scripts/hspice_kit/choices). The inductors of an instance have places after those of the cell.
+// tests/hspice). The inductors of an instance have places after those of the cell.
 TEST(Elaborate, AnInductorInAnInstance) {
     auto b = build(".subckt leaf a\nL1 a n 1n\nL2 n 0 2n\n.ends\n"
                    ".subckt block a\nX1 a leaf\nK1 x1.l2 L9 0.5\nR1 a 0 1\nX2 a leaf\n"
@@ -600,7 +599,7 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
 
 // A word with no quotes that starts with a number is that number whatever comes after it. An
 // operator `* / + -` in it makes it an expression, where a number takes only the letters, digits
-// and `_` after it (decks `r_*` and `param_*` of scripts/hspice_kit/choices).
+// and `_` after it (decks `r_*` and `param_*` of tests/hspice).
 TEST(Elaborate, AWordThatStartsWithANumber) {
     const struct {
         std::string word;
@@ -995,7 +994,7 @@ TEST(Elaborate, AFileThatIsIncludedTwice) {
 // HSPICE evaluates each parameter that is in effect in an instance, read or not: the values that
 // the X line passes, and the last statement of each other name. It rejects an undefined name, not
 // a value that is no number (decks `pass_*`, `eff_*` and `default_*` of
-// scripts/hspice_kit/choices).
+// tests/hspice).
 TEST(Elaborate, TheParametersInEffect) {
     // One problem each: its kind, its line and the value
     const auto found = [](const std::string& deck) {
@@ -1234,7 +1233,7 @@ TEST(Elaborate, AHugeHierarchy) {
     EXPECT_EQ(c.node_name(x.ports[0]), "top");
 }
 
-// `.connect`: the decks of scripts/hspice_kit/connect.
+// `.connect`: the decks of tests/hspice.
 TEST(Elaborate, ConnectJoinsNodesUnderTheNameKept) {
     // `connect_basic`: one node `a`
     auto b = build("v1 a 0 2\nr1 a 0 1k\nr2 b c 1k\nr3 c 0 1k\n.connect a b\n");
@@ -1368,7 +1367,7 @@ TEST(Elaborate, TheSizeOfAMosfetWithoutAModel) {
 
 // `.option scale` multiplies the lengths of a line, and the areas by its square. An R and a C line
 // have sizes with a card only, and a diode with a card of level 3 (decks `scale_*` of
-// scripts/hspice_kit/choices).
+// tests/hspice).
 TEST(Elaborate, TheScaleOption) {
     auto b = build(".option scale=0.5\n.model n nmos level=54\n.model d1 d level=1\n"
                    ".model d3 d level=3\n.model rs r rsh=1\n.model cs c cox=1\n.model q npn\n"
@@ -1637,7 +1636,7 @@ TEST(Elaborate, AnInstanceThatIsNotThere) {
 }
 
 // The `level` of a card that a line uses is a number as it is written (decks `mdl_level_*` of
-// scripts/hspice_kit/choices)
+// tests/hspice)
 TEST(Elaborate, TheLevelOfACard) {
     auto b = build(".param lv=1\n.model a nmos level=lv\n.model b r level='1' rsh=1\n"
                    ".model unused d level=lv\n.model c nmos level=(1)\nM1 d g 0 0 a l=1u w=1u\n"
@@ -1739,40 +1738,36 @@ std::vector<std::string> devices(const Cell& cell) {
 // each instance gives the same instances, nodes, devices and model cards.
 TEST(Elaborate, TheCellsAreTheFlatCircuit) {
     std::size_t decks = 0, cells = 0, all = 0;
-    for (const char* folder : {"golden/cases", "tests/decks", "scripts/hspice_kit"}) {
-        const std::string root = test_kit::repo(folder);
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
-            if (entry.path().extension() != ".sp") continue;
-            SCOPED_TRACE(entry.path().string());
-            const Built shared(entry.path().string());
-            ElabOptions options;
-            options.share_cells = false;
-            const Built each(entry.path().string(), options);
-            const Circuit& a = shared.circuit;
-            const Circuit& b = each.circuit;
-            EXPECT_EQ(b.cells.size(), b.instance_count());
-            EXPECT_EQ(a.instance_count(), b.instance_count());
-            EXPECT_EQ(a.node_count(), b.node_count());
-            EXPECT_EQ(a.device_count(), b.device_count());
-            EXPECT_EQ(a.models.size(), b.models.size());
-            EXPECT_EQ(a.errors, b.errors);
-            EXPECT_EQ(a.warnings, b.warnings);
+    for (const std::string& path : test_kit::all_decks()) {
+        SCOPED_TRACE(path);
+        const Built shared(path);
+        ElabOptions options;
+        options.share_cells = false;
+        const Built each(path, options);
+        const Circuit& a = shared.circuit;
+        const Circuit& b = each.circuit;
+        EXPECT_EQ(b.cells.size(), b.instance_count());
+        EXPECT_EQ(a.instance_count(), b.instance_count());
+        EXPECT_EQ(a.node_count(), b.node_count());
+        EXPECT_EQ(a.device_count(), b.device_count());
+        EXPECT_EQ(a.models.size(), b.models.size());
+        EXPECT_EQ(a.errors, b.errors);
+        EXPECT_EQ(a.warnings, b.warnings);
 
-            const std::vector<Instance> xs = instances(a);
-            const std::vector<Instance> ys = instances(b);
-            ASSERT_EQ(xs.size(), ys.size());
-            for (std::size_t k = 0; k < xs.size(); ++k) {
-                EXPECT_EQ(xs[k].path, ys[k].path);
-                EXPECT_EQ(xs[k].m, ys[k].m);
-                EXPECT_EQ(xs[k].first_node, ys[k].first_node);
-                EXPECT_EQ(xs[k].ports, ys[k].ports);
-                EXPECT_EQ(xs[k].cell->nodes, ys[k].cell->nodes);
-                EXPECT_EQ(devices(*xs[k].cell), devices(*ys[k].cell));
-            }
-            decks += 1;
-            cells += a.cells.size();
-            all += b.cells.size();
+        const std::vector<Instance> xs = instances(a);
+        const std::vector<Instance> ys = instances(b);
+        ASSERT_EQ(xs.size(), ys.size());
+        for (std::size_t k = 0; k < xs.size(); ++k) {
+            EXPECT_EQ(xs[k].path, ys[k].path);
+            EXPECT_EQ(xs[k].m, ys[k].m);
+            EXPECT_EQ(xs[k].first_node, ys[k].first_node);
+            EXPECT_EQ(xs[k].ports, ys[k].ports);
+            EXPECT_EQ(xs[k].cell->nodes, ys[k].cell->nodes);
+            EXPECT_EQ(devices(*xs[k].cell), devices(*ys[k].cell));
         }
+        decks += 1;
+        cells += a.cells.size();
+        all += b.cells.size();
     }
     EXPECT_GT(decks, 400u);
     EXPECT_LT(cells, all);

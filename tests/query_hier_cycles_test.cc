@@ -70,7 +70,7 @@ TEST(HierCycles, UnusedCycleHasNoCopies) {
 TEST(HierCycles, GoldenHierUnusedCycleUnres) {
     // HSPICE runs the deck with no warning: an unused `loop` that calls
     // itself, and an unused `orphan` that calls an undefined name
-    Net net = load(repo("golden/cases/hier_unused_cycle_unres/deck.sp"));
+    Net net = load(deck_path("hier_unused_cycle_unres"));
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u) << shown(all_diags(net));
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
@@ -97,9 +97,7 @@ TEST(HierCycles, GoldenHierReentry) {
     // which no line calls), and the same with `a` and `s`
     for (const auto& [name, def] : std::vector<std::pair<string, string>>{
              {"hier_reentry", "aa"}, {"hier_reentry_unscoped", "a"}}) {
-        const string rejected = string_of(expected(name)["extra"]["rejected"]);
-        EXPECT_TRUE(contains(rejected, "defined recursively")) << rejected;
-        Net net = load(repo("golden/cases/" + name + "/deck.sp"));
+        Net net = load(deck_path(name));
         const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
         ASSERT_EQ(cycles.size(), 1u) << name << ": " << shown(all_diags(net));
         EXPECT_EQ(cycles[0].level, "error");
@@ -113,7 +111,7 @@ TEST(HierCycles, GoldenHierReentry) {
         EXPECT_FALSE(s.has_expanded) << name;
         EXPECT_TRUE(contains(s.expanded_note, "subckt_cycle")) << name << ": " << s.expanded_note;
     }
-    Net net = load(repo("golden/cases/hier_reentry/deck.sp"));
+    Net net = load(deck_path("hier_reentry"));
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     ASSERT_FALSE(cycles.empty());
     EXPECT_TRUE(starts_with(cycles[0].message, "`xa` in subckt `bb`: it calls subckt `aa`"))
@@ -189,7 +187,7 @@ TEST(HierCycles, GoldenHierUnusedNested) {
     // or an unused `loop` that calls itself: HSPICE runs both decks with no
     // warning. The loader checks the nested definition inside an imagined
     // instance of `outer` and gives a Warning
-    Net net = load(repo("golden/cases/hier_unused_nested_unres/deck.sp"));
+    Net net = load(deck_path("hier_unused_nested_unres"));
     EXPECT_EQ(net.summary().errors, 0u) << shown(all_diags(net));
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
@@ -201,11 +199,10 @@ TEST(HierCycles, GoldenHierUnusedNested) {
     EXPECT_TRUE(unres[0].has_loc);
     EXPECT_EQ(unres[0].loc.line, 4u);
     EXPECT_EQ(copies(net, "outer>helper"), 0u);
-    Json want = expected("hier_unused_nested_unres");
-    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].natural());
-    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].natural());
+    EXPECT_EQ(expanded(net, "resistor"), 1u);
+    EXPECT_EQ(expanded_instances(net.summary()), 1u);
 
-    net = load(repo("golden/cases/hier_unused_nested_cycle/deck.sp"));
+    net = load(deck_path("hier_unused_nested_cycle"));
     EXPECT_EQ(net.summary().errors, 0u) << shown(all_diags(net));
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     ASSERT_EQ(cycles.size(), 1u) << shown(cycles);
@@ -214,7 +211,6 @@ TEST(HierCycles, GoldenHierUnusedNested) {
         contains(cycles[0].message, "`xl` in subckt `outer>loop`: it calls subckt `outer>loop`"))
         << cycles[0].message;
     EXPECT_EQ(copies(net, "outer>loop"), 0u);
-    want = expected("hier_unused_nested_cycle");
-    EXPECT_EQ(expanded(net, "resistor"), want["totals"]["resistors"].natural());
+    EXPECT_EQ(expanded(net, "resistor"), 1u);
     EXPECT_EQ(net.summary().expanded_note, "");
 }

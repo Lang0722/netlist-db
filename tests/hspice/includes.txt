@@ -1,0 +1,1378 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== after_end
+--- deck.sp
+* after_end: element and .param lines after .end
+.param p=1k
+v1 1 0 1
+r1 1 0 p
+.op
+.end
+r9 1 0 9
+.param p=2k
+r8 1 0 p
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== after_end_second_deck
+--- deck.sp
+* after_end_second_deck: first deck
+v1 1 0 1
+r1 1 0 1k
+.op
+.end
+* after_end_second_deck: second deck
+v2 2 0 1
+r2 2 0 2k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:2       =   1.0000
+ **** voltage sources
+ element  0:v2
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== alter
+--- deck.sp
+* alter: first run plus two .alter runs
+.param p=1k
+v1 1 0 1
+r1 1 0 p
+r2 1 0 2k
+.op
+.alter
+.param p=3k
+.alter
+r2 1 0 5k
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    2.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m  500.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    3.0000k    2.0000k
+  v drop     1.0000     1.0000
+  current  333.3333u  500.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -533.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    3.0000k    5.0000k
+  v drop     1.0000     1.0000
+  current  333.3333u  200.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== end_in_include
+--- deck.sp
+* end_in_include: .end between two R lines of an included file
+v1 1 0 1
+.op
+.include 'inc.sp'
+r3 1 0 3k
+.end
+--- inc.sp
+r1 1 0 1k
+.end
+r2 1 0 2k
+--- hspice
+  **warning** (inc.sp:2)'.end' can not exist in include/lib files, ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.8333m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    2.0000k    3.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m  500.0000u  333.3333u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== end_kv_arg
+--- deck.sp
+* end_kv_arg: .end with a key=value word, then a second deck
+v1 1 0 1
+r1 1 0 1k
+.op
+.end x=1
+* end_kv_arg: second deck
+v2 2 0 1
+r2 2 0 2k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:2       =   1.0000
+ **** voltage sources
+ element  0:v2
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== end_quoted_arg
+--- deck.sp
+* end_quoted_arg: .end with a quoted word, then a second deck
+v1 1 0 1
+r1 1 0 1k
+.op
+.end 'x'
+* end_quoted_arg: second deck
+v2 2 0 1
+r2 2 0 2k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:2       =   1.0000
+ **** voltage sources
+ element  0:v2
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== inc_once_param_only
+--- deck.sp
+* inc_once_param_only: one .include (only a .param), then a .param of the same name
+.include 'params.inc'
+.param pi=5k
+v1 1 0 1
+r1 1 0 pi
+.op
+.end
+--- params.inc
+* params.inc: only a .param; deck.sp includes this file once
+.param pi=1k
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:r1
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== inc_twice
+--- deck.sp
+* inc_twice: the same file (a .subckt and a .param) included twice
+.include 'sub.inc'
+.param pi=5k
+.include 'sub.inc'
+v1 1 0 1
+v2 2 0 1
+x1 1 0 cell
+r1 2 0 pi
+.op
+.end
+--- sub.inc
+* sub.inc: one .subckt and one .param; deck.sp includes this file twice
+.subckt cell a b
+rc a b 1k
+.ends
+.param pi=1k
+--- hspice
+  **error** (sub.inc:2) duplicated subckt definition 'cell'
+               ***** job aborted
+
+=== inc_twice_param_only
+--- deck.sp
+* inc_twice_param_only: the same file (only a .param) included twice
+.include 'params.inc'
+.param pi=5k
+.include 'params.inc'
+v1 1 0 1
+r1 1 0 pi
+.op
+.end
+--- params.inc
+* params.inc: only a .param; deck.sp includes this file twice
+.param pi=1k
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== inc_twice_params
+--- deck.sp
+* inc_twice_params: the same file (only .param and .model) included twice
+.include 'params.inc'
+.param pi=5k
+.include 'params.inc'
+v1 1 0 1
+v2 2 0 1
+r1 1 0 pi
+r2 2 0 rmod 3k
+.op
+.end
+--- params.inc
+* params.inc: only a .param and a .model; deck.sp includes this file twice
+.param pi=1k
+.model rmod r
+--- hspice
+  **error** (params.inc:4) duplicated model definition 'rmod'
+               ***** job aborted
+
+=== include_cycle
+--- deck.sp
+* include_cycle: a file that includes a file that includes it
+.include 'b.inc'
+v1 a 0 1
+r1 a 0 1k
+.op
+.end
+--- b.inc
+* b
+.include 'c.inc'
+--- c.inc
+* c
+.include 'b.inc'
+.param q=1
+--- hspice
+  **error** (c.inc:2) unable to open file "b.inc" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== include_in_subckt
+--- deck.sp
+* include_in_subckt: .include inside a .subckt body
+.subckt holder a b pv=3
+.include 'inc.sp'
+r0 a b 1
+.ends
+v1 1 0 1
+x1 1 0 holder
+x2 1 0 holder pv=5
+.op
+.end
+--- inc.sp
+* inc.sp: body lines included inside .subckt holder
+ri a b 7
+rj a b 'pv*2'
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             holder             1.00
+        2 x2.                             holder             1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.5524
+ **** resistors
+ subckt   x1         x1         x1         x2         x2         x2
+ element  1:ri       1:rj       1:r0       2:ri       2:rj       2:r0
+  r value    7.0000     6.0000     1.0000     7.0000    10.0000     1.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  142.8571m  166.6667m    1.0000   142.8571m  100.0000m    1.0000
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== lib_corner
+--- deck.sp
+* lib_corner: .lib section selection (tt)
+.lib 'models.lib' tt
+v1 1 0 1
+r1 1 0 rcorner
+r2 1 0 rbase
+.op
+.end
+--- models.lib
+* models.lib: corner sections; tt and ff both call the base section
+.lib base
+.param rbase=100
+.endl base
+.lib tt
+.lib 'models.lib' base
+.param rcorner=1k
+.endl tt
+.lib ff
+.lib 'models.lib' base
+.param rcorner=2k
+.endl ff
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -11.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k  100.0000
+  v drop     1.0000     1.0000
+  current    1.0000m   10.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== lib_corner_ff
+--- deck.sp
+* lib_corner_ff: .lib section selection (ff)
+.lib 'models.lib' ff
+v1 1 0 1
+r1 1 0 rcorner
+r2 1 0 rbase
+.op
+.end
+--- models.lib
+* models.lib: corner sections; tt and ff both call the base section
+.lib base
+.param rbase=100
+.endl base
+.lib tt
+.lib 'models.lib' base
+.param rcorner=1k
+.endl tt
+.lib ff
+.lib 'models.lib' base
+.param rcorner=2k
+.endl ff
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -10.5000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k  100.0000
+  v drop     1.0000     1.0000
+  current  500.0000u   10.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== lib_more_words
+--- deck.sp
+* lib_more_words: words after the name of a section
+.lib 'm.lib' tt
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt extra
+.param k=2
+.endl
+--- hspice
+  **error** (m.lib).lib entry "tt"  cannot be found
+               ***** job aborted
+
+=== lib_name_case
+--- deck.sp
+* lib_name_case: a section name in capitals
+.lib 'm.lib' TT
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt-lv
+.param k=9
+.endl
+.lib tt
+.param k=2
+.endl
+.lib tt.hv
+.param k=8
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_name_dash
+--- deck.sp
+* lib_name_dash: a section with a `-` in its name
+.lib 'm.lib' tt-lv
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt-lv
+.param k=9
+.endl
+.lib tt
+.param k=2
+.endl
+.lib tt.hv
+.param k=8
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -111.1111u
+ **** resistors
+ element  0:r1
+  r value    9.0000k
+  v drop     1.0000
+  current  111.1111u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_name_start
+--- deck.sp
+* lib_name_start: a section whose name starts another one
+.lib 'm.lib' tt
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt-lv
+.param k=9
+.endl
+.lib tt
+.param k=2
+.endl
+.lib tt.hv
+.param k=8
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_no_section
+--- deck.sp
+* lib_no_section: a file with no section
+.lib "m.lib"
+.param k=5
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt-lv
+.param k=9
+.endl
+.lib tt
+.param k=2
+.endl
+.lib tt.hv
+.param k=8
+.endl
+--- hspice
+  **error** (deck.sp:2) missing library entry name.
+               ***** job aborted
+
+=== lib_once_param_only
+--- deck.sp
+* lib_once_param_only: one .lib call (only a .param), then a .param of the same name
+.lib 'm.lib' tt
+.param pl=5k
+v1 1 0 1
+r1 1 0 pl
+.op
+.end
+--- m.lib
+* m.lib: section tt holds only a .param
+.lib tt
+.param pl=1k
+.endl tt
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:r1
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_plus_call
+--- deck.sp
+* lib_plus_call: a call over two lines, in a section
+.lib 'm.lib' tt
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt
+.lib 'n.lib'
++ inner
+.endl
+--- n.lib
+* n
+.lib inner
+.param k=4
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_quoted_section
+--- deck.sp
+* lib_quoted_section: a section in quotes
+.lib "m.lib" "tt"
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt-lv
+.param k=9
+.endl
+.lib tt
+.param k=2
+.endl
+.lib tt.hv
+.param k=8
+.endl
+--- hspice
+  **error** (m.lib).lib entry ""tt""  cannot be found
+               ***** job aborted
+
+=== lib_twice
+--- deck.sp
+* lib_twice: the same .lib section call twice
+.lib 'm.lib' tt
+.param pl=5k
+.lib 'm.lib' tt
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+x1 1 0 cell
+r1 2 0 pl
+r2 3 0 rmod 2k
+.op
+.end
+--- m.lib
+* m.lib: section tt holds a .subckt, a .model and a .param
+.lib tt
+.subckt cell a b
+rc a b 1k
+.ends
+.model rmod r
+.param pl=1k
+.endl tt
+--- hspice
+  **error** (m.lib:3) duplicated subckt definition 'cell'
+               ***** job aborted
+
+=== lib_twice_param_only
+--- deck.sp
+* lib_twice_param_only: the same .lib section (only a .param) called twice
+.lib 'm.lib' tt
+.param pl=5k
+.lib 'm.lib' tt
+v1 1 0 1
+r1 1 0 pl
+.op
+.end
+--- m.lib
+* m.lib: section tt holds only a .param
+.lib tt
+.param pl=1k
+.endl tt
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_two_sections
+--- deck.sp
+* lib_two_sections: two sections with one name
+.lib 'm.lib' tt
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt
+.param k=2
+.endl
+.lib tt
+.param k=3
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_two_sections_case
+--- deck.sp
+* lib_two_sections_case: two sections with one name, in other letter cases
+v1 a 0 1
+.lib 'm.lib' tt
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib TT
+.param k=2
+.endl
+.lib tt
+.param k=3
+.endl
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== lib_two_sections_later
+--- deck.sp
+* lib_two_sections_later: two sections with one name, with another section between
+v1 a 0 1
+.lib 'm.lib' tt
+r1 a 0 'k*1k'
+.op
+.end
+--- m.lib
+* lib
+.lib tt
+.param k=2
+.endl tt
+.lib ss
+.param k=5
+.endl ss
+.lib tt
+.param k=3
+.endl tt
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ol2_lib_comment_endl
+--- deck.sp
+* ol2_lib_comment_endl: a .lib line with only a comment, a .param line, then .endl
+.param b=2k
+.lib $ a comment
+.param c=3k
+.endl
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) .lib should have a filename with correct section. Please enter filename with correct path and appropriate section. Syntax:.lib <./path/file name> (optional) < section> before or at ".param"
+               ***** job aborted
+
+=== ol_endl_alone
+--- deck.sp
+* ol_endl_alone: an .endl line with no .lib section open
+.param b=2k
+.endl
+.param c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:rb       0:rc
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ol_lib_bare
+--- deck.sp
+* ol_lib_bare: a .lib line with no file and no section
+.param b=2k
+.lib
+.param c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) .lib should have a filename with correct section. Please enter filename with correct path and appropriate section. Syntax:.lib <./path/file name> (optional) < section> before or at ".param"
+               ***** job aborted
+
+=== ol_lib_bare_endl
+--- deck.sp
+* ol_lib_bare_endl: a .lib line with no words, a .param line, then .endl
+.param b=2k
+.lib
+.param c=3k
+.endl
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) .lib should have a filename with correct section. Please enter filename with correct path and appropriate section. Syntax:.lib <./path/file name> (optional) < section> before or at ".param"
+               ***** job aborted
+
+=== pf2_semicolon_tail
+--- deck.sp
+* pf2_semicolon_tail: a ; after the value of an R line, with no ; line after it
+.param b=2k
+v1 1 0 1
+rb 1 0 b ; a note
+rc 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "a" for rb. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== pf_dollar_dir
+--- deck.sp
+* pf_dollar_dir: an .include path that starts with $name, where a folder of that literal name holds the file
+.include '$pf_dir/pf_inc.inc'
+v1 1 0 1
+rb 1 0 b
+.op
+.end
+--- $pf_dir/pf_inc.inc
+.param b=2k
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:rb
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pf_dollar_lib
+--- deck.sp
+* pf_dollar_lib: a .lib path that starts with $name, where a folder of that literal name holds the file
+.lib '$pf_dir/pf.lib' tt
+v1 1 0 1
+rb 1 0 b
+.op
+.end
+--- $pf_dir/pf.lib
+.lib tt
+.param b=2k
+.endl tt
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:rb
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pf_env_unset
+--- deck.sp
+* pf_env_unset: an .include path with $name where no variable and no folder of that name exists
+.param b=2k
+.include '$pf_unset_var/pf_inc.inc'
+v1 1 0 1
+rb 1 0 b
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) unable to open file "$pf_unset_var/pf_inc.inc" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== pf_installdir
+--- deck.sp
+* pf_installdir: an .include path with $installdir, which HSPICE defines itself, and a file that is not there
+.param b=2k
+.include '$installdir/pf_not_there.inc'
+v1 1 0 1
+rb 1 0 b
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) unable to open file "$installdir/pf_not_there.inc" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== pf_semicolon
+--- deck.sp
+* pf_semicolon: a ; and text after the value of an element, and a line that starts with ;
+.param b=2k
+v1 1 0 1
+rb 1 0 b ; a note
+; a note on its own line
+rc 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) unexpected symbol before or at ";"
+               ***** job aborted
+
+=== pf_tilde
+--- deck.sp
+* pf_tilde: an .include path that starts with ~/ and a file that is not there
+.param b=2k
+.include '~/pf_not_there.inc'
+v1 1 0 1
+rb 1 0 b
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) unable to open file "~/pf_not_there.inc" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== prot_end_inside
+--- deck.sp
+* the .end of the file inside a region
+v1 a 0 1
+.prot
+r1 a 0 1k
+.op
+.end
+.unprot
+r2 a 0 2k
+--- hspice
+  **warning** .prot and .unpr not matched,  unencrypted information may be enclosed.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== prot_error
+--- deck.sp
+* an error inside a region
+v1 a 0 1
+.prot
+r1 a 0 nosuch
+.unprot
+r2 a 0 2k
+.op
+.end
+--- hspice
+  **error** Undefined parameter or function definition "nosuch" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== prot_in_body
+--- deck.sp
+* a region in a body, and one that starts in a body
+v1 a 0 1
+.subckt cell a b
+.prot
+r1 a b 1k
+.ends
+.unprot
+x1 a 0 cell
+r2 a 0 2k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== prot_kinds
+--- deck.sp
+* a plain .prot region: what is in it is used
+.prot
+.param rv=2k
+.model nch nmos level=1 vto=0.5
+.subckt cell a b w=1k
+r1 a b w
+.ends
+.option scale=1u
+.global vdd
+r9 vdd 0 3k
+.unprot
+v1 vdd 0 1
+r2 vdd 0 rv
+x1 vdd 0 cell w=4k
+m1 vdd vdd 0 0 nch w=2 l=1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:vdd     =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0885m
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+ **** mosfets
+ element  0:m1
+ model    0:nch
+ region   Saturation
+  id         5.1797u
+  ibs        0.
+  ibd      -10.0000f
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      500.0000m
+  vdsat    500.0000m
+  vod      500.0000m
+  beta      41.4377u
+  gam eff  527.6252m
+  gm        20.7189u
+  gds        0.
+  gmb        7.1781u
+  cdtot    9.208e-19
+  cgtot    468.1771a
+  cstot    460.4215a
+  cbtot      6.8347a
+  cgs      460.4215a
+  cgd      9.208e-19
+  # nodes = 2 # elements = 5 # resistors = 3 # volt_srcs = 1 # mosfets = 1
+
+=== prot_lib
+--- deck.sp
+* a library call inside a plain region
+v1 a 0 1
+.prot
+.lib 'models.inc' tt
+.unprot
+r2 a 0 rlib
+m1 a a 0 0 nch w=2u l=1u
+.op
+.end
+--- models.inc
+.lib tt
+.param rlib=5k
+.model nch nmos level=1 vto=0.4
+.endl tt
+.lib ff
+.param rlib=6k
+.endl ff
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -207.4588u
+ **** resistors
+ element  0:r2
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+ **** mosfets
+ element  0:m1
+ model    0:nch
+ region   Saturation
+  id         7.4588u
+  ibs        0.
+  ibd      -10.0000f
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      400.0000m
+  vdsat    600.0000m
+  vod      600.0000m
+  beta      41.4377u
+  gam eff  527.6252m
+  gm        24.8626u
+  gds        0.
+  gmb        8.6137u
+  cdtot    9.208e-19
+  cgtot    467.0747a
+  cstot    460.4215a
+  cbtot      5.7324a
+  cgs      460.4215a
+  cgd      9.208e-19
+  # nodes = 2 # elements = 3 # resistors = 1 # volt_srcs = 1 # mosfets = 1
+
+=== prot_not_closed
+--- deck.sp
+* a region with no end
+v1 a 0 1
+.prot
+r1 a 0 1k
+r2 a 0 2k
+.op
+.end
+--- hspice
+  **warning** .prot and .unpr not matched,  unencrypted information may be enclosed.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== prot_param
+--- deck.sp
+* probe_prot_param: a .param and a .model inside a .prot region, used outside it
+.prot
+.param rval=1k
+.model rmod r
+.unprot
+.param a='rval*2'
+v1 1 0 1
+r1 1 0 rval
+r2 1 0 a
+r3 1 0 rmod
+.op
+.end
+--- hspice
+ Info:'Recovered resistors' occurs 1 times
+ Summary of recovered resistors to avoid V loop:
+ -----------------------
+ |Location  |Resistor  |
+ |----------+----------|
+ |deck.sp:10|r3        |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -100.0000k
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    2.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m  500.0000u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== prot_plus
+--- deck.sp
+* a continuation after .prot and after .unprot
+v1 a 0
+.prot
++ 2
+r1 a 0 1k
+.unprot
++ m=2
+r2 a 0 2k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -5.0000m
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     2.0000
+  current    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== prot_subckt
+--- deck.sp
+* prot_subckt: an X line calls a subckt that is defined in a .prot region
+.prot
+.subckt secret a b
+r1 a b 1k
+.ends
+.unprot
+v1 1 0 1
+x1 1 0 secret
+r2 1 0 2k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== prot_twice
+--- deck.sp
+* a region in a region
+v1 a 0 1
+.prot
+r1 a 0 1k
+.prot
+r2 a 0 2k
+.unprot
+r3 a 0 3k
+.unprot
+r4 a 0 4k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0833m
+ **** resistors
+ element  0:r3       0:r4
+  r value    3.0000k    4.0000k
+  v drop     1.0000     1.0000
+  current  333.3333u  250.0000u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== prot_word_params
+--- deck.sp
+* the lines of a block with a word are not read: a parameter of it is missing
+v1 a 0 1
+.prot words
+.param rv=1k
+.unprot
+r2 a 0 rv
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r2
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== prot_words
+--- deck.sp
+* text after .prot only
+v1 a 0 1
+.prot some words
+r1 a 0 1k
+.unprot
+r2 a 0 2k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r2
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== unprot_words
+--- deck.sp
+* text after .unprot only
+v1 a 0 1
+.prot
+r1 a 0 1k
+.unprot more words
+r2 a 0 2k
+.op
+.end
+--- hspice
+  **error** Undefined parameter or function definition "more" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1

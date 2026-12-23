@@ -1,0 +1,1917 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== ends_alone
+--- deck.sp
+* ends_alone: `.ends` with no open `.subckt`
+v1 a 0 1
+r1 a 0 1k
+.ends
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ".ends"
+               ***** job aborted
+
+=== ends_alone_name
+--- deck.sp
+* ends_alone_name: `.ends s` with no open `.subckt`
+v1 a 0 1
+r1 a 0 1k
+.ends s
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ".ends"
+               ***** job aborted
+
+=== ends_missing
+--- deck.sp
+* ends_missing: a `.subckt` with no `.ends`
+v1 a 0 1
+r1 a 0 1k
+x1 a 0 s
+.op
+.subckt s p q
+r1 p q 1k
+.end
+--- hspice
+  **error** (deck.sp:7) .ends is missed at or before ".end"
+               ***** job aborted
+
+=== ends_outer_name
+--- deck.sp
+* ends_outer_name: `.ends` with the name of the outer subckt of two
+.subckt o p q
+.subckt s p q
+r1 p q 1k
+.ends o
+x1 p q s
+.ends s
+v1 a 0 1
+x1 a 0 o
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             o                  1.00
+        2 x1.x1.                          s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1.x1
+ element  2:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ends_wrong_name
+--- deck.sp
+* ends_wrong_name: `.ends` with the name of another subckt
+.subckt s p q
+r1 p q 1k
+.ends t
+v1 a 0 1
+x1 a 0 s
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_counts
+--- deck.sp
+* hier_counts: 3 levels, several call sites, an unused subckt, m=2 on an X line
+* Every instance has its own port nodes: HSPICE merges identical subckt
+* instances that sit in parallel, and its .op listing then hides them.
+.model nch nmos level=1
+.subckt leaf a b
+rmk_leaf a b 1k
+mn a a b b nch w=1u l=1u
+.ends
+.subckt mid a b
+rmk_mid a b 2k
+cm a b 1p
+xl1 a n1 leaf
+xl2 a n2 leaf
+xl3 a n3 leaf
+rs1 n1 b 11
+rs2 n2 b 12
+rs3 n3 b 13
+.ends
+.subckt blk a b
+rmk_blk a b 3k
+xm1 a n1 mid
+xm2 a n2 mid m=2
+xl0 a n3 leaf
+rs1 n1 b 21
+rs2 n2 b 22
+rs3 n3 b 23
+.ends
+.subckt unused a b
+rmk_unused a b 4k
+.ends
+v1 1 0 1
+x1 1 t1 blk
+x2 1 t2 blk
+x3 1 t3 mid
+rt1 t1 0 31
+rt2 t2 0 32
+rt3 t3 0 33
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             blk                1.00
+        2 x2.                             blk                1.00
+        3 x3.                             mid                1.00
+        4 x1.xm1.                         mid                1.00
+        5 x1.xm2.                         mid                2.00
+        6 x1.xl0.                         leaf               1.00
+        7 x2.xm1.                         mid                1.00
+        8 x2.xm2.                         mid                2.00
+        9 x2.xl0.                         leaf               1.00
+       10 x3.xl1.                         leaf               1.00
+       11 x3.xl2.                         leaf               1.00
+       12 x3.xl3.                         leaf               1.00
+       13 x1.xm1.xl1.                     leaf               1.00
+       14 x1.xm1.xl2.                     leaf               1.00
+       15 x1.xm1.xl3.                     leaf               1.00
+       16 x1.xm2.xl1.                     leaf               2.00
+       17 x1.xm2.xl2.                     leaf               2.00
+       18 x1.xm2.xl3.                     leaf               2.00
+       19 x2.xm1.xl1.                     leaf               1.00
+       20 x2.xm1.xl2.                     leaf               1.00
+       21 x2.xm1.xl3.                     leaf               1.00
+       22 x2.xm2.xl1.                     leaf               2.00
+       23 x2.xm2.xl2.                     leaf               2.00
+       24 x2.xm2.xl3.                     leaf               2.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:1       =   1.0000   0:t1      = 247.1167m  0:t2      = 253.0634m
+ + 0:t3      = 103.1114m  1:n1      = 298.3646m  1:n2      = 347.0086m
+ + 1:n3      = 264.1281m  2:n1      = 303.9043m  2:n2      = 352.1627m
+ + 2:n3      = 269.9395m  3:n1      = 112.9338m  3:n2      = 113.8159m
+ + 3:n3      = 114.6964m  4:n1      = 306.0340m  4:n2      = 306.7228m
+ + 4:n3      = 307.4103m  5:n1      = 354.1429m  5:n2      = 354.7837m
+ + 5:n3      = 355.4233m  7:n1      = 311.5127m  7:n2      = 312.1961m
+ + 7:n3      = 312.8781m  8:n1      = 359.2403m  8:n2      = 359.8760m
+ + 8:n3      = 360.5105m
+ **** voltage sources
+ element   0:v1
+  volts       1.0000
+  current   -19.0043m
+ **** resistors
+ subckt                                        x1          x1
+ element   0:rt1       0:rt2       0:rt3       1:rmk_blk   1:rs1
+  r value    31.0000     32.0000     33.0000      3.0000k    21.0000
+  v drop    247.1167m   253.0634m   103.1114m   752.8833m    51.2479m
+  current     7.9715m     7.9082m     3.1246m   250.9611u     2.4404m
+ subckt    x1          x1          x2          x2          x2
+ element   1:rs2       1:rs3       2:rmk_blk   2:rs1       2:rs2
+  r value    22.0000     23.0000      3.0000k    21.0000     22.0000
+  v drop     99.8919m    17.0114m   746.9366m    50.8409m    99.0993m
+  current     4.5405m   739.6261u   248.9789u     2.4210m     4.5045m
+ subckt    x2          x3          x3          x3          x3
+ element   2:rs3       3:rmk_mid   3:rs1       3:rs2       3:rs3
+  r value    23.0000      2.0000k    11.0000     12.0000     13.0000
+  v drop     16.8761m   896.8886m     9.8224m    10.7046m    11.5850m
+  current   733.7426u   448.4443u   892.9430u   892.0471u   891.1529u
+ subckt    x1.xm1      x1.xm1      x1.xm1      x1.xm1      x1.xm2
+ element   4:rmk_mid   4:rs1       4:rs2       4:rs3       5:rmk_mid
+  r value     2.0000k    11.0000     12.0000     13.0000      1.0000k
+  v drop    701.6354m     7.6694m     8.3582m     9.0457m   652.9914m
+  current   350.8177u   697.2157u   696.5189u   695.8235u   652.9914u
+ subckt    x1.xm2      x1.xm2      x1.xm2      x1.xl0      x2.xm1
+ element   5:rs1       5:rs2       5:rs3       6:rmk_leaf  7:rmk_mid
+  r value     5.5000      6.0000      6.5000      1.0000k     2.0000k
+  v drop      7.1343m     7.7751m     8.4146m   735.8719m   696.0957m
+  current     1.2971m     1.2958m     1.2946m   735.8719u   348.0478u
+ subckt    x2.xm1      x2.xm1      x2.xm1      x2.xm2      x2.xm2
+ element   7:rs1       7:rs2       7:rs3       8:rmk_mid   8:rs1
+  r value    11.0000     12.0000     13.0000      1.0000k     5.5000
+  v drop      7.6084m     8.2918m     8.9738m   647.8373m     7.0776m
+  current   691.6737u   690.9825u   690.2926u   647.8373u     1.2868m
+ subckt    x2.xm2      x2.xm2      x2.xl0      x3.xl1      x3.xl2
+ element   8:rs2       8:rs3       9:rmk_leaf 10:rmk_leaf 11:rmk_leaf
+  r value     6.0000      6.5000      1.0000k     1.0000k     1.0000k
+  v drop      7.7133m     8.3478m   730.0605m   887.0662m   886.1841m
+  current     1.2856m     1.2843m   730.0605u   887.0662u   886.1841u
+ subckt    x3.xl3      x1.xm1.xl1  x1.xm1.xl2  x1.xm1.xl3  x1.xm2.xl1
+ element  12:rmk_leaf 13:rmk_leaf 14:rmk_leaf 15:rmk_leaf 16:rmk_leaf
+  r value     1.0000k     1.0000k     1.0000k     1.0000k   500.0000
+  v drop    885.3036m   693.9660m   693.2772m   692.5897m   645.8571m
+  current   885.3036u   693.9660u   693.2772u   692.5897u     1.2917m
+ subckt    x1.xm2.xl2  x1.xm2.xl3  x2.xm1.xl1  x2.xm1.xl2  x2.xm1.xl3
+ element  17:rmk_leaf 18:rmk_leaf 19:rmk_leaf 20:rmk_leaf 21:rmk_leaf
+  r value   500.0000    500.0000      1.0000k     1.0000k     1.0000k
+  v drop    645.2163m   644.5767m   688.4873m   687.8039m   687.1219m
+  current     1.2904m     1.2892m   688.4873u   687.8039u   687.1219u
+ subckt    x2.xm2.xl1  x2.xm2.xl2  x2.xm2.xl3
+ element  22:rmk_leaf 23:rmk_leaf 24:rmk_leaf
+  r value   500.0000    500.0000    500.0000
+  v drop    640.7597m   640.1240m   639.4895m
+  current     1.2815m     1.2802m     1.2790m
+ **** mosfets
+ subckt    x1.xl0      x2.xl0      x3.xl1      x3.xl2      x3.xl3
+ element   6:mn        9:mn       10:mn       11:mn       12:mn
+ model     0:nch       0:nch       0:nch       0:nch       0:nch
+ region    Saturation  Saturation  Saturation  Saturation  Saturation
+  id          3.7542u     3.6820u     5.8768u     5.8630u     5.8493u
+  ibs         0.          0.          0.          0.          0.
+  ibd        -7.3587f    -7.3006f    -8.8707f    -8.8618f    -8.8530f
+  vgs       735.8719m   730.0605m   887.0662m   886.1841m   885.3036m
+  vds       735.8719m   730.0605m   887.0662m   886.1841m   885.3036m
+  vbs         0.          0.          0.          0.          0.
+  vth       133.8819m   133.8819m   133.8819m   133.8819m   133.8819m
+  vdsat     601.9900m   596.1786m   753.1843m   752.3021m   751.4217m
+  vod       601.9900m   596.1786m   753.1843m   752.3021m   751.4217m
+  beta       20.7189u    20.7189u    20.7189u    20.7189u    20.7189u
+  gam eff   527.6252m   527.6252m   527.6252m   527.6252m   527.6252m
+  gm         12.4725u    12.3521u    15.6051u    15.5868u    15.5686u
+  gds         0.          0.          0.          0.          0.
+  gmb         4.3211u     4.2794u     5.4064u     5.4001u     5.3938u
+  cdtot     3.388e-19   3.361e-19   4.084e-19   4.080e-19   4.076e-19
+  cgtot     233.4066a   233.4308a   232.9175a   232.9197a   232.9219a
+  cstot     230.2107a   230.2107a   230.2107a   230.2107a   230.2107a
+  cbtot       2.8570a     2.8840a     2.2983a     2.3010a     2.3036a
+  cgs       230.2107a   230.2107a   230.2107a   230.2107a   230.2107a
+  cgd       3.388e-19   3.361e-19   4.084e-19   4.080e-19   4.076e-19
+ subckt    x1.xm1.xl1  x1.xm1.xl2  x1.xm1.xl3  x1.xm2.xl1  x1.xm2.xl2
+ element  13:mn       14:mn       15:mn       16:mn       17:mn
+ model     0:nch       0:nch       0:nch       0:nch       0:nch
+ region    Saturation  Saturation  Saturation  Saturation  Saturation
+  id          3.2497u     3.2417u     3.2337u     5.4308u     5.4172u
+  ibs         0.          0.          0.          0.          0.
+  ibd        -6.9397f    -6.9328f    -6.9259f   -12.9171f   -12.9043f
+  vgs       693.9660m   693.2772m   692.5897m   645.8571m   645.2163m
+  vds       693.9660m   693.2772m   692.5897m   645.8571m   645.2163m
+  vbs         0.          0.          0.          0.          0.
+  vth       133.8819m   133.8819m   133.8819m   133.8819m   133.8819m
+  vdsat     560.0841m   559.3952m   558.7078m   511.9751m   511.3343m
+  vod       560.0841m   559.3952m   558.7078m   511.9751m   511.3343m
+  beta       20.7189u    20.7189u    20.7189u    41.4377u    41.4377u
+  gam eff   527.6252m   527.6252m   527.6252m   527.6252m   527.6252m
+  gm         11.6043u    11.5900u    11.5758u    21.2151u    21.1885u
+  gds         0.          0.          0.          0.          0.
+  gmb         4.0203u     4.0154u     4.0104u     7.3500u     7.3408u
+  cdtot     3.195e-19   3.192e-19   3.189e-19   5.947e-19   5.941e-19
+  cgtot     233.5937a   233.5970a   233.6003a   467.6971a   467.7046a
+  cstot     230.2107a   230.2107a   230.2107a   460.4215a   460.4215a
+  cbtot       3.0634a     3.0670a     3.0707a     6.6809a     6.6889a
+  cgs       230.2107a   230.2107a   230.2107a   460.4215a   460.4215a
+  cgd       3.195e-19   3.192e-19   3.189e-19   5.947e-19   5.941e-19
+ subckt    x1.xm2.xl3  x2.xm1.xl1  x2.xm1.xl2  x2.xm1.xl3  x2.xm2.xl1
+ element  18:mn       19:mn       20:mn       21:mn       22:mn
+ model     0:nch       0:nch       0:nch       0:nch       0:nch
+ region    Saturation  Saturation  Saturation  Saturation  Saturation
+  id          5.4037u     3.1864u     3.1786u     3.1708u     5.3232u
+  ibs         0.          0.          0.          0.          0.
+  ibd       -12.8915f    -6.8849f    -6.8780f    -6.8712f   -12.8152f
+  vgs       644.5767m   688.4873m   687.8039m   687.1219m   640.7597m
+  vds       644.5767m   688.4873m   687.8039m   687.1219m   640.7597m
+  vbs         0.          0.          0.          0.          0.
+  vth       133.8819m   133.8819m   133.8819m   133.8819m   133.8819m
+  vdsat     510.6948m   554.6053m   553.9219m   553.2399m   506.8777m
+  vod       510.6948m   554.6053m   553.9219m   553.2399m   506.8777m
+  beta       41.4377u    20.7189u    20.7189u    20.7189u    41.4377u
+  gam eff   527.6252m   527.6252m   527.6252m   527.6252m   527.6252m
+  gm         21.1620u    11.4908u    11.4766u    11.4625u    21.0039u
+  gds         0.          0.          0.          0.          0.
+  gmb         7.3316u     3.9810u     3.9761u     3.9712u     7.2768u
+  cdtot     5.936e-19   3.170e-19   3.167e-19   3.164e-19   5.900e-19
+  cgtot     467.7120a   233.6203a   233.6237a   233.6271a   467.7570a
+  cstot     460.4215a   230.2107a   230.2107a   230.2107a   460.4215a
+  cbtot       6.6970a     3.0926a     3.0963a     3.1000a     6.7455a
+  cgs       460.4215a   230.2107a   230.2107a   230.2107a   460.4215a
+  cgd       5.936e-19   3.170e-19   3.167e-19   3.164e-19   5.900e-19
+ subckt    x2.xm2.xl2  x2.xm2.xl3
+ element  23:mn       24:mn
+ model     0:nch       0:nch
+ region    Saturation  Saturation
+  id          5.3099u     5.2965u
+  ibs         0.          0.
+  ibd       -12.8025f   -12.7898f
+  vgs       640.1240m   639.4895m
+  vds       640.1240m   639.4895m
+  vbs         0.          0.
+  vth       133.8819m   133.8819m
+  vdsat     506.2420m   505.6076m
+  vod       506.2420m   505.6076m
+  beta       41.4377u    41.4377u
+  gam eff   527.6252m   527.6252m
+  gm         20.9775u    20.9512u
+  gds         0.          0.
+  gmb         7.2677u     7.2586u
+  cdtot     5.895e-19   5.889e-19
+  cgtot     467.7646a   467.7722a
+  cstot     460.4215a   460.4215a
+  cbtot       6.7537a     6.7618a
+  cgs       460.4215a   460.4215a
+  cgd       5.895e-19   5.889e-19
+  # nodes = 26 # elements = 71 # resistors = 48 # capacitors = 5 # volt_srcs = 1 # mosfets = 17
+
+=== hier_empty_kinds
+--- deck.sp
+* hier_empty_kinds: instances of empty subckts, and devices of several types inside subckts
+.model dm d is=1e-14
+.subckt empty a b
+.ends
+.subckt onlyprm a b
+.param k=1
+.ends
+.subckt onlyx a b
+xe a b empty
+.ends
+.subckt kinds a b
+rk a b 1k
+lk a n1 1n
+rl n1 b 1k
+lk2 n7 0 1n
+rn7 n7 0 1k
+kk lk lk2 0.5
+ck a b 1p
+dk a n6 dm
+rd n6 b 1k
+ek n2 0 a b 1
+re n2 0 1k
+gk 0 n3 a b 1m
+rg n3 0 1k
+vk n4 0 0.5
+rv n4 0 1k
+ik 0 n5 1m
+ri n5 0 1k
+fk 0 n8 vk 2
+rf n8 0 1k
+hk n9 0 vk 100
+rh n9 0 1k
+.ends
+v1 1 0 1
+x1 1 t1 empty
+r1 t1 0 1k
+x2 1 t2 onlyprm
+r2 t2 0 1k
+x3 1 t3 onlyx
+r3 t3 0 1k
+x4 1 t4 kinds
+r4 t4 0 1k
+x5 1 t5 kinds m=2
+r5 t5 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             empty              1.00
+        2 x2.                             onlyprm            1.00
+        3 x3.                             onlyx              1.00
+        4 x4.                             kinds              1.00
+        5 x5.                             kinds              2.00
+        6 x3.xe.                          empty              1.00
+  **warning** For .option genk=1, 0 implicit mutual inductors are generated!
+ Warning:'1 connection nodes' occurs 3 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |t1        |0         |
+ |t2        |0         |
+ |t3        |0         |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      =   0.      0:t2      =   0.
+ +0:t3      =   0.      0:t4      = 666.6681m 0:t5      = 800.0000m
+ +4:n1      =   1.0000  4:n2      = 333.3319m 4:n3      = 333.3319m
+ +4:n4      = 500.0000m 4:n5      =   1.0000  4:n6      = 666.6724m
+ +4:n7      =   0.      4:n8      =  -1.0000  4:n9      = -50.0000m
+ +5:n1      =   1.0000  5:n2      = 200.0000m 5:n3      = 200.0000m
+ +5:n4      = 500.0000m 5:n5      =   1.0000  5:n6      = 800.0000m
+ +5:n7      =   0.      5:n8      =  -1.0000  5:n9      =-100.0000m
+ **** voltage sources
+ subckt              x4         x5
+ element  0:v1       4:vk       5:vk
+  volts      1.0000   500.0000m  500.0000m
+  current   -1.4667m -500.0000u   -1.0000m
+ **** current sources
+ subckt   x4         x5
+ element  4:ik       5:ik
+  volts     -1.0000    -1.0000
+  current    1.0000m    2.0000m
+     total current source power dissipation=   3.0000m       watts
+ **** resistors
+ subckt                                                          x4
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       4:rk
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         0.       666.6681m  800.0000m  333.3319m
+  current    0.         0.         0.       666.6681u  800.0000u  333.3319u
+ subckt   x4         x4         x4         x4         x4         x4
+ element  4:rl       4:rn7      4:rd       4:re       4:rg       4:rv
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   333.3319m    0.         4.3112u  333.3319m  333.3319m  500.0000m
+  current  333.3319u    0.         4.3112n  333.3319u  333.3319u  500.0000u
+ subckt   x4         x4         x4         x5         x5         x5
+ element  4:ri       4:rf       4:rh       5:rk       5:rl       5:rn7
+  r value    1.0000k    1.0000k    1.0000k  500.0000   500.0000   500.0000
+  v drop     1.0000    -1.0000   -50.0000m  200.0000m  200.0000m    0.
+  current    1.0000m   -1.0000m  -50.0000u  400.0000u  400.0000u    0.
+ subckt   x5         x5         x5         x5         x5         x5
+ element  5:rd       5:re       5:rg       5:rv       5:ri       5:rf
+  r value  500.0000   500.0000   500.0000   500.0000   500.0000   500.0000
+  v drop    24.2223n  200.0000m  200.0000m  500.0000m    1.0000    -1.0000
+  current   48.4447p  400.0000u  400.0000u    1.0000m    2.0000m   -2.0000m
+ subckt   x5
+ element  5:rh
+  r value  500.0000
+  v drop  -100.0000m
+  current -200.0000u
+ **** inductors
+ subckt   x4.        x4.        x5.        x5.
+ element  4:lk       4:lk2      5:lk       5:lk2
+  l value    1.0000n    1.0000n  500.0000p  500.0000p
+  v drop     0.         0.         0.         0.
+  current    0.         0.         0.         0.
+ **** voltage-controlled current sources
+ subckt     x4         x5
+ element  4:gk       5:gk
+  v drop  -333.3319m -200.0000m
+  current  333.3319u  400.0000u
+ **** voltage-controlled voltage sources
+ subckt     x4         x5
+ element  4:ek       5:ek
+  volts    333.3319m  200.0000m
+  current -333.3319u -400.0000u
+ **** current-controlled current sources
+   subckt   x4         x5
+ element  4:fk       5:fk
+  current   -1.0000m   -2.0000m
+ **** current-controlled voltage sources
+ subckt     x4         x5
+ element  4:hk       5:hk
+  volts    -50.0000m -100.0000m
+  current   50.0000u  200.0000u
+ **** diodes
+ subckt     x4         x5
+ element  4:dk       5:dk
+ model    0:dm       0:dm
+  id         4.3108n   48.0447p
+  vd       333.3276m  200.0000m
+  req        5.9598x  534.5268x
+  cap        0.         0.
+  # nodes = 25 # elements = 48 # resistors = 25 # capacitors = 2 # inductors = 4 # mutual_inds = 2 # vccs = 2 # vcvs = 2 # cccs = 2 # ccvs = 2 # volt_srcs = 3 # curr_srcs = 2 # diodes = 2
+
+=== hier_m_negative
+--- deck.sp
+* hier_m_negative: an X line with a negative m
+.subckt cell a b
+rc a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell m=-1
+v2 2 0 2
+x2 2 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Multiplication factor(M) for the element x1.x1 cannot be < or = zero. Enter a valid M value.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell              -1.00
+        2 x2.                             cell               1.00
+          ***** job aborted
+  # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== hier_m_zero
+--- deck.sp
+* hier_m_zero: an X line with m=0 and a resistor with m=0
+.subckt cell a b
+rc a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell m=0
+v2 2 0 2
+x2 2 0 cell
+r3 2 0 2k m=0
+r4 2 0 4k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Multiplication factor(M) for the element x1.x1 cannot be < or = zero. Enter a valid M value.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               0.
+        2 x2.                             cell               1.00
+          ***** job aborted
+  # elements = 6 # resistors = 4 # volt_srcs = 2
+
+=== hier_model_callee
+--- deck.sp
+* hier_model_callee: an X line whose callee is the name of an R model card; no .hdl line
+.model rmod r
+v1 1 0 1
+x1 1 t1 rmod
+rt1 t1 0 1
+r2 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Definition of model/subckt "rmod" is not found for the element "x1". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== hier_port_dynamic
+--- deck.sp
+* hier_port_dynamic: one X line binds to nested definitions with different port counts on two instance paths
+.subckt t a b
+xn a b only
+.ends
+.subckt outer a b
+.subckt only a b
+ro a b 5
+.ends
+xt a b t
+.ends
+.subckt outer2 a b
+.subckt only a b c
+ro a c 6
+rq c b 1
+.ends
+xt a b t
+.ends
+v1 1 0 1
+x1 1 t1 outer
+rt1 t1 0 1
+x2 1 t2 outer2
+rt2 t2 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Number of nodes mismatch between instance "xn" and subcircuit "only". Subcircuit definition has    3 node(s) whereas subckt instance has    2 node(s). Please specify same number of nodes.
+          ***** job aborted
+  # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== hier_port_fewer
+--- deck.sp
+* hier_port_fewer: an X line in a used subckt with fewer nodes than the called subckt has ports
+.subckt cell a b c
+rc a b 2
+rd b c 3
+.ends
+.subckt wrap a b
+xc a b cell
+.ends
+v1 1 0 1
+x1 1 t1 wrap
+rt1 t1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Number of nodes mismatch between instance "xc" and subcircuit "cell". Subcircuit definition has    3 node(s) whereas subckt instance has    2 node(s). Please specify same number of nodes.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_port_forms
+--- deck.sp
+* hier_port_forms: X lines whose node count equals the port count in other written forms; params: is a port
+.subckt cell a b params: w=1
+rc a b w
+.ends
+.subckt cell2 a b w=1
+rc a b w
+.ends
+.subckt cell3 a
++ b c
+rc a b 1
+rd b c 1
+.ends
+.macro mac a b
+rm a b 4
+.eom
+v1 1 0 1
+x1 1 t1 0 cell w=2
+rt1 t1 0 1
+x2 1 t2 cell2 w=3 m=2
+rt2 t2 0 1
+x3 1 t3 cell2 $ inline comment
+rt3 t3 0 1
+x4 1
++ t4 0 cell3
+rt4 t4 0 1
+x5 1 t5 mac
+rt5 t5 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             cell2              2.00
+        3 x3.                             cell2              1.00
+        4 x4.                             cell3              1.00
+        5 x5.                             mac                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 333.3333m 0:t2      = 400.0000m
+ +0:t3      = 500.0000m 0:t4      = 333.3333m 0:t5      = 200.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.1000
+ **** resistors
+ subckt                                                          x1
+ element  0:rt1      0:rt2      0:rt3      0:rt4      0:rt5      1:rc
+  r value    1.0000     1.0000     1.0000     1.0000     1.0000     2.0000
+  v drop   333.3333m  400.0000m  500.0000m  333.3333m  200.0000m  666.6667m
+  current  333.3333m  400.0000m  500.0000m  333.3333m  200.0000m  333.3333m
+ subckt   x2         x3         x4         x4         x5
+ element  2:rc       3:rc       4:rc       4:rd       5:rm
+  r value    1.5000     1.0000     1.0000     1.0000     4.0000
+  v drop   600.0000m  500.0000m  666.6667m  333.3333m  800.0000m
+  current  400.0000m  500.0000m  666.6667m  333.3333m  200.0000m
+  # nodes = 7 # elements = 12 # resistors = 11 # volt_srcs = 1
+
+=== hier_port_more
+--- deck.sp
+* hier_port_more: a top-level X line with more nodes than the subckt has ports
+.subckt cell a b
+rc a b 2
+.ends
+v1 1 0 1
+x1 1 t1 t3 cell
+rt1 t1 0 1
+rt3 t3 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Number of nodes mismatch between instance "x1" and subcircuit "cell". Subcircuit definition has    2 node(s) whereas subckt instance has    3 node(s). Please specify same number of nodes.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== hier_port_params_colon
+--- deck.sp
+* hier_port_forms: X lines whose node count equals the port count in several written forms
+.subckt cell a b params: w=1
+rc a b w
+.ends
+.subckt cell2 a b w=1
+rc a b w
+.ends
+.subckt cell3 a
++ b c
+rc a b 1
+rd b c 1
+.ends
+.macro mac a b
+rm a b 4
+.eom
+v1 1 0 1
+x1 1 t1 cell w=2
+rt1 t1 0 1
+x2 1 t2 cell2 w=3 m=2
+rt2 t2 0 1
+x3 1 t3 cell2 $ inline comment
+rt3 t3 0 1
+x4 1
++ t4 0 cell3
+rt4 t4 0 1
+x5 1 t5 mac
+rt5 t5 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:17) Number of nodes mismatch between instance "x1" and subcircuit "cell". Subcircuit definition has    3 node(s) whereas subckt instance has    2 node(s). Please specify same number of nodes.
+          ***** job aborted
+  # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== hier_port_unused
+--- deck.sp
+* hier_port_unused: an unused subckt holds X lines whose node counts differ from the port count of the called subckt
+.subckt cell a b
+rc a b 2
+.ends
+.subckt spare a b
+xm a b n3 cell
+xf a cell
+.ends
+v1 1 0 1
+x1 1 t1 cell
+rt1 t1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:t1      = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333m
+ **** resistors
+ subckt              x1
+ element  0:rt1      1:rc
+  r value    1.0000     2.0000
+  v drop   333.3333m  666.6667m
+  current  333.3333m  333.3333m
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== hier_reentry
+--- deck.sp
+* hier_reentry: a definition re-entered on one instance path; dynamic binding ends the recursion
+.subckt aa p q
+.subckt zz p q
+rz p q 9
+.ends
+ra p q 1
+xb p q bb
+.ends
+.subckt bb p q
+.subckt bb p q
+rn p q 3
+.ends
+rb p q 2
+xa p q aa
+.ends
+v1 1 0 1
+x1 1 0 aa
+.op
+.end
+--- hspice
+ **error**  subcircuit aa               is defined recursively
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== hier_reentry_unscoped
+--- deck.sp
+* hier_reentry_unscoped: a subckt with no nested definitions re-entered on one instance path
+.subckt a p q
+ra p q 1
+xs p q s
+.ends
+.subckt s p q
+.subckt s p q
+rn p q 3
+.ends
+rs p q 2
+xa p q a
+.ends
+v1 1 0 1
+x1 1 0 a
+.op
+.end
+--- hspice
+ **error**  subcircuit a                is defined recursively
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== hier_same_name_nested
+--- deck.sp
+* hier_same_name_nested: X lines that call the name of a definition on their own instance path
+.subckt cell a b
+.subckt cell a b
+rin a b 2
+.ends
+rout a b 1
+xc a b cell
+.ends
+.subckt top2 a b
+.subckt top2 a b
+rt2 a b 4
+.ends
+xw a b wrap
+.ends
+.subckt wrap a b
+rw a b 3
+xt a b top2
+.ends
+v1 1 0 1
+x1 1 0 cell
+v2 2 0 2
+x2 2 0 top2
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             top2               1.00
+        3 x1.xc.                          cell               1.00
+        4 x2.xw.                          wrap               1.00
+        5 x2.xw.xt.                       top2               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   2.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current   -1.5000    -1.1667
+ **** resistors
+ subckt   x1         x1.xc      x2.xw      x2.xw.xt
+ element  1:rout     3:rin      4:rw       5:rt2
+  r value    1.0000     2.0000     3.0000     4.0000
+  v drop     1.0000     1.0000     2.0000     2.0000
+  current    1.0000   500.0000m  666.6667m  500.0000m
+  # nodes = 3 # elements = 6 # resistors = 4 # volt_srcs = 2
+
+=== hier_shadow_own
+--- deck.sp
+* hier_shadow_own: a name nested in P's own def and in an ancestor's def
+.subckt cell a b
+rc a b 1
+.ends
+.subckt outer a b c
+.subckt cell a b
+rc a b 2
+.ends
+xm a c mid
+xd b c deep
+xn a c mid2
+.ends
+.subckt mid a b
+.subckt cell a b
+rc a b 3
+.ends
+xc a b cell
+.ends
+.subckt mid2 a b
+.subckt cell a b
+rc a b 4
+.ends
+xd a b deep
+.ends
+.subckt deep a b
+xc a b cell
+.ends
+v1 1 0 1
+v2 2 0 2
+x1 1 2 0 outer
+v3 3 0 3
+x2 3 0 mid
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x2.                             mid                1.00
+        3 x1.xm.                          mid                1.00
+        4 x1.xd.                          deep               1.00
+        5 x1.xn.                          mid2               1.00
+        6 x2.xc.                          cell               1.00
+        7 x1.xm.xc.                       cell               1.00
+        8 x1.xd.xc.                       cell               1.00
+        9 x1.xn.xd.                       deep               1.00
+       10 x1.xn.xd.xc.                    cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:1       =   1.0000   0:2       =   2.0000   0:3       =   3.0000
+ **** voltage sources
+ element   0:v1        0:v2        0:v3
+  volts       1.0000      2.0000      3.0000
+  current  -583.3333m    -1.0000     -1.0000
+ **** resistors
+ subckt    x2.xc       x1.xm.xc    x1.xd.xc    x1.xn.xd.x
+ element   6:rc        7:rc        8:rc       10:rc
+  r value     3.0000      3.0000      2.0000      4.0000
+  v drop      3.0000      1.0000      2.0000      1.0000
+  current     1.0000    333.3333m     1.0000    250.0000m
+  # nodes = 4 # elements = 7 # resistors = 4 # volt_srcs = 3
+
+=== hier_top_nested_only
+--- deck.sp
+* hier_top_nested_only: a top-level X line calls a name that is defined only nested in outer
+.subckt outer a b
+.subckt only a b
+ro a b 5
+.ends
+xo a b only
+.ends
+v1 1 0 1
+x1 1 0 outer
+v2 2 0 2
+x2 2 0 only
+.op
+.end
+--- hspice
+  **error** (deck.sp:11) Definition of model/subckt "only" is not found for the element "x2". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # volt_srcs = 2
+
+=== hier_unres_in_subckt
+--- deck.sp
+* hier_unres_in_subckt: an X line inside a subckt calls a name with no visible definition on one instance path
+.subckt t a b
+rt a b 1
+xn a b only
+.ends
+.subckt outer a b
+.subckt only a b
+ro a b 5
+.ends
+xt a b t
+.ends
+v1 1 0 1
+x1 1 0 outer
+v2 2 0 2
+x2 2 0 t
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Definition of model/subckt "only" is not found for the element "x2.xn". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== hier_unused_caller_reach
+--- deck.sp
+* hier_unused_caller_reach: an unused subckt calls t, whose X line resolves only under outer
+.subckt t a b
+xn a b only
+.ends
+.subckt outer a b
+.subckt only a b
+ro a b 5
+.ends
+xt a b t
+.ends
+.subckt spare a b
+xs a b t
+.ends
+v1 1 0 1
+x1 1 0 outer
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.xt.                          t                  1.00
+        3 x1.xt.xn.                       only               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000m
+ **** resistors
+ subckt   x1.xt.xn
+ element  3:ro
+  r value    5.0000
+  v drop     1.0000
+  current  200.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_unused_cycle_unres
+--- deck.sp
+* hier_unused_cycle_unres: a call cycle and an undefined subckt name, both in unused definitions
+.subckt loop a b
+rl a b 1
+xl a b loop
+.ends
+.subckt orphan a b
+xq a b nosuch
+.ends
+.subckt used a b
+ru a b 2
+.ends
+v1 1 0 1
+x1 1 0 used
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             used               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ subckt   x1
+ element  1:ru
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_unused_nested_cycle
+--- deck.sp
+* hier_unused_nested_cycle: a used subckt nests an unused definition that calls itself
+.subckt outer a b
+.subckt loop a b
+rl a b 1
+xl a b loop
+.ends
+ro a b 5
+.ends
+v1 1 0 1
+x1 1 0 outer
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000m
+ **** resistors
+ subckt   x1
+ element  1:ro
+  r value    5.0000
+  v drop     1.0000
+  current  200.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== hier_unused_nested_unres
+--- deck.sp
+* hier_unused_nested_unres: a used subckt nests an unused definition that calls an undefined name
+.subckt outer a b
+.subckt helper a b
+xq a b nosuch
+.ends
+ro a b 5
+.ends
+v1 1 0 1
+x1 1 0 outer
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000m
+ **** resistors
+ subckt   x1
+ element  1:ro
+  r value    5.0000
+  v drop     1.0000
+  current  200.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== long_defs_mult
+--- deck.sp
+* long_defs_mult: m= with engineering suffixes, long definition names, 3-digit circuit numbers
+v1 1 0 1
+.subckt c a b
+rc a b 1k
+.ends
+.subckt very_long_definition_name_abcdef a b
+rverylongname_x a b 7
+.ends
+xc0 1 n1 c
+xc1 n1 n2 c
+xc2 n2 n3 c
+xc3 n3 n4 c
+xc4 n4 n5 c
+xc5 n5 n6 c
+xc6 n6 n7 c
+xc7 n7 n8 c
+xc8 n8 n9 c
+xc9 n9 n10 c
+xc10 n10 n11 c
+xc11 n11 n12 c
+xc12 n12 n13 c
+xc13 n13 n14 c
+xc14 n14 n15 c
+xc15 n15 n16 c
+xc16 n16 n17 c
+xc17 n17 n18 c
+xc18 n18 n19 c
+xc19 n19 n20 c
+xc20 n20 n21 c
+xc21 n21 n22 c
+xc22 n22 n23 c
+xc23 n23 n24 c
+xc24 n24 n25 c
+xc25 n25 n26 c
+xc26 n26 n27 c
+xc27 n27 n28 c
+xc28 n28 n29 c
+xc29 n29 n30 c
+xc30 n30 n31 c
+xc31 n31 n32 c
+xc32 n32 n33 c
+xc33 n33 n34 c
+xc34 n34 n35 c
+xc35 n35 n36 c
+xc36 n36 n37 c
+xc37 n37 n38 c
+xc38 n38 n39 c
+xc39 n39 n40 c
+xc40 n40 n41 c
+xc41 n41 n42 c
+xc42 n42 n43 c
+xc43 n43 n44 c
+xc44 n44 n45 c
+xc45 n45 n46 c
+xc46 n46 n47 c
+xc47 n47 n48 c
+xc48 n48 n49 c
+xc49 n49 n50 c
+xc50 n50 n51 c
+xc51 n51 n52 c
+xc52 n52 n53 c
+xc53 n53 n54 c
+xc54 n54 n55 c
+xc55 n55 n56 c
+xc56 n56 n57 c
+xc57 n57 n58 c
+xc58 n58 n59 c
+xc59 n59 n60 c
+xc60 n60 n61 c
+xc61 n61 n62 c
+xc62 n62 n63 c
+xc63 n63 n64 c
+xc64 n64 n65 c
+xc65 n65 n66 c
+xc66 n66 n67 c
+xc67 n67 n68 c
+xc68 n68 n69 c
+xc69 n69 n70 c
+xc70 n70 n71 c
+xc71 n71 n72 c
+xc72 n72 n73 c
+xc73 n73 n74 c
+xc74 n74 n75 c
+xc75 n75 n76 c
+xc76 n76 n77 c
+xc77 n77 n78 c
+xc78 n78 n79 c
+xc79 n79 n80 c
+xc80 n80 n81 c
+xc81 n81 n82 c
+xc82 n82 n83 c
+xc83 n83 n84 c
+xc84 n84 n85 c
+xc85 n85 n86 c
+xc86 n86 n87 c
+xc87 n87 n88 c
+xc88 n88 n89 c
+xc89 n89 n90 c
+xc90 n90 n91 c
+xc91 n91 n92 c
+xc92 n92 n93 c
+xc93 n93 n94 c
+xc94 n94 n95 c
+xc95 n95 n96 c
+xc96 n96 n97 c
+xc97 n97 n98 c
+xc98 n98 n99 c
+xc99 n99 0 c
+xk 1 nk c m=1000
+rk nk 0 1k
+xh 1 nh c m=0.5
+rh nh 0 1k
+xmeg 1 nmeg c m=1meg
+rmeg nmeg 0 1k
+xd 1 nd very_long_definition_name_abcdef
+rd nd 0 1k
+xdk 1 ndk very_long_definition_name_abcdef m=1000
+rdk ndk 0 1k
+xtop_instance_name_very_long_123456789 1 nt very_long_definition_name_abcdef m=0.5
+rt nt 0 1k
+xtop_instance_name_very_long_12345678b 1 nb c m=2k
+rb nb 0 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 xc0.                            c                  1.00
+        2 xc1.                            c                  1.00
+        3 xc2.                            c                  1.00
+        4 xc3.                            c                  1.00
+        5 xc4.                            c                  1.00
+        6 xc5.                            c                  1.00
+        7 xc6.                            c                  1.00
+        8 xc7.                            c                  1.00
+        9 xc8.                            c                  1.00
+       10 xc9.                            c                  1.00
+       11 xc10.                           c                  1.00
+       12 xc11.                           c                  1.00
+       13 xc12.                           c                  1.00
+       14 xc13.                           c                  1.00
+       15 xc14.                           c                  1.00
+       16 xc15.                           c                  1.00
+       17 xc16.                           c                  1.00
+       18 xc17.                           c                  1.00
+       19 xc18.                           c                  1.00
+       20 xc19.                           c                  1.00
+       21 xc20.                           c                  1.00
+       22 xc21.                           c                  1.00
+       23 xc22.                           c                  1.00
+       24 xc23.                           c                  1.00
+       25 xc24.                           c                  1.00
+       26 xc25.                           c                  1.00
+       27 xc26.                           c                  1.00
+       28 xc27.                           c                  1.00
+       29 xc28.                           c                  1.00
+       30 xc29.                           c                  1.00
+       31 xc30.                           c                  1.00
+       32 xc31.                           c                  1.00
+       33 xc32.                           c                  1.00
+       34 xc33.                           c                  1.00
+       35 xc34.                           c                  1.00
+       36 xc35.                           c                  1.00
+       37 xc36.                           c                  1.00
+       38 xc37.                           c                  1.00
+       39 xc38.                           c                  1.00
+       40 xc39.                           c                  1.00
+       41 xc40.                           c                  1.00
+       42 xc41.                           c                  1.00
+       43 xc42.                           c                  1.00
+       44 xc43.                           c                  1.00
+       45 xc44.                           c                  1.00
+       46 xc45.                           c                  1.00
+       47 xc46.                           c                  1.00
+       48 xc47.                           c                  1.00
+       49 xc48.                           c                  1.00
+       50 xc49.                           c                  1.00
+       51 xc50.                           c                  1.00
+       52 xc51.                           c                  1.00
+       53 xc52.                           c                  1.00
+       54 xc53.                           c                  1.00
+       55 xc54.                           c                  1.00
+       56 xc55.                           c                  1.00
+       57 xc56.                           c                  1.00
+       58 xc57.                           c                  1.00
+       59 xc58.                           c                  1.00
+       60 xc59.                           c                  1.00
+       61 xc60.                           c                  1.00
+       62 xc61.                           c                  1.00
+       63 xc62.                           c                  1.00
+       64 xc63.                           c                  1.00
+       65 xc64.                           c                  1.00
+       66 xc65.                           c                  1.00
+       67 xc66.                           c                  1.00
+       68 xc67.                           c                  1.00
+       69 xc68.                           c                  1.00
+       70 xc69.                           c                  1.00
+       71 xc70.                           c                  1.00
+       72 xc71.                           c                  1.00
+       73 xc72.                           c                  1.00
+       74 xc73.                           c                  1.00
+       75 xc74.                           c                  1.00
+       76 xc75.                           c                  1.00
+       77 xc76.                           c                  1.00
+       78 xc77.                           c                  1.00
+       79 xc78.                           c                  1.00
+       80 xc79.                           c                  1.00
+       81 xc80.                           c                  1.00
+       82 xc81.                           c                  1.00
+       83 xc82.                           c                  1.00
+       84 xc83.                           c                  1.00
+       85 xc84.                           c                  1.00
+       86 xc85.                           c                  1.00
+       87 xc86.                           c                  1.00
+       88 xc87.                           c                  1.00
+       89 xc88.                           c                  1.00
+       90 xc89.                           c                  1.00
+       91 xc90.                           c                  1.00
+       92 xc91.                           c                  1.00
+       93 xc92.                           c                  1.00
+       94 xc93.                           c                  1.00
+       95 xc94.                           c                  1.00
+       96 xc95.                           c                  1.00
+       97 xc96.                           c                  1.00
+       98 xc97.                           c                  1.00
+       99 xc98.                           c                  1.00
+      100 xc99.                           c                  1.00
+      101 xk.                             c                  1.00k
+      102 xh.                             c                500.00m
+      103 xmeg.                           c                  1.00x
+      104 xd.                             very_long_definition_name_abcdef
+                                                                 1.00
+      105 xdk.                            very_long_definition_name_abcdef
+                                                                 1.00k
+      106 xtop_instance_name_very_long_123456789.
+                                            very_long_definition_name_abcdef
+                                                               500.00m
+      107 xtop_instance_name_very_long_12345678b.
+                                            c                  2.00k
+ Summary of Linear Res Distribution Info
+ -----------------------------------------------------
+ |Range                        |Total     |Percent(%)|
+ |-----------------------------+----------+----------|
+ |1.000000e-04  ~  1.000000e-03|1         |0.8772    |
+ |1.000000e-03  ~  1.000000e-02|1         |0.8772    |
+ |1.000000e-01  ~  1.000000e+00|2         |1.7544    |
+ |1.000000e+00  ~  1.000000e+03|109       |95.6140   |
+ |1.000000e+03  ~  1.000000e+05|1         |0.8772    |
+ -----------------------------------------------------
+ Summary of Linear Cap Distribution Info
+ Summary of Detailed RC Type Statistics
+ -------------------------
+ |Element Type|Number    |
+ |------------+----------|
+ |Constant Res|114       |
+ |            |          |
+ -------------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +  0:1       =   1.0000    0:n1      = 990.0000m   0:n10     = 900.0000m
+ +  0:n11     = 890.0000m   0:n12     = 880.0000m   0:n13     = 870.0000m
+ +  0:n14     = 860.0000m   0:n15     = 850.0000m   0:n16     = 840.0000m
+ +  0:n17     = 830.0000m   0:n18     = 820.0000m   0:n19     = 810.0000m
+ +  0:n2      = 980.0000m   0:n20     = 800.0000m   0:n21     = 790.0000m
+ +  0:n22     = 780.0000m   0:n23     = 770.0000m   0:n24     = 760.0000m
+ +  0:n25     = 750.0000m   0:n26     = 740.0000m   0:n27     = 730.0000m
+ +  0:n28     = 720.0000m   0:n29     = 710.0000m   0:n3      = 970.0000m
+ +  0:n30     = 700.0000m   0:n31     = 690.0000m   0:n32     = 680.0000m
+ +  0:n33     = 670.0000m   0:n34     = 660.0000m   0:n35     = 650.0000m
+ +  0:n36     = 640.0000m   0:n37     = 630.0000m   0:n38     = 620.0000m
+ +  0:n39     = 610.0000m   0:n4      = 960.0000m   0:n40     = 600.0000m
+ +  0:n41     = 590.0000m   0:n42     = 580.0000m   0:n43     = 570.0000m
+ +  0:n44     = 560.0000m   0:n45     = 550.0000m   0:n46     = 540.0000m
+ +  0:n47     = 530.0000m   0:n48     = 520.0000m   0:n49     = 510.0000m
+ +  0:n5      = 950.0000m   0:n50     = 500.0000m   0:n51     = 490.0000m
+ +  0:n52     = 480.0000m   0:n53     = 470.0000m   0:n54     = 460.0000m
+ +  0:n55     = 450.0000m   0:n56     = 440.0000m   0:n57     = 430.0000m
+ +  0:n58     = 420.0000m   0:n59     = 410.0000m   0:n6      = 940.0000m
+ +  0:n60     = 400.0000m   0:n61     = 390.0000m   0:n62     = 380.0000m
+ +  0:n63     = 370.0000m   0:n64     = 360.0000m   0:n65     = 350.0000m
+ +  0:n66     = 340.0000m   0:n67     = 330.0000m   0:n68     = 320.0000m
+ +  0:n69     = 310.0000m   0:n7      = 930.0000m   0:n70     = 300.0000m
+ +  0:n71     = 290.0000m   0:n72     = 280.0000m   0:n73     = 270.0000m
+ +  0:n74     = 260.0000m   0:n75     = 250.0000m   0:n76     = 240.0000m
+ +  0:n77     = 230.0000m   0:n78     = 220.0000m   0:n79     = 210.0000m
+ +  0:n8      = 920.0000m   0:n80     = 200.0000m   0:n81     = 190.0000m
+ +  0:n82     = 180.0000m   0:n83     = 170.0000m   0:n84     = 160.0000m
+ +  0:n85     = 150.0000m   0:n86     = 140.0000m   0:n87     = 130.0000m
+ +  0:n88     = 120.0000m   0:n89     = 110.0000m   0:n9      = 910.0000m
+ +  0:n90     = 100.0000m   0:n91     =  90.0000m   0:n92     =  80.0000m
+ +  0:n93     =  70.0000m   0:n94     =  60.0000m   0:n95     =  50.0000m
+ +  0:n96     =  40.0000m   0:n97     =  30.0000m   0:n98     =  20.0000m
+ +  0:n99     =  10.0000m   0:nb      = 999.5002m   0:nd      = 993.0487m
+ +  0:ndk     = 999.9930m   0:nh      = 333.3333m   0:nk      = 999.0010m
+ +  0:nmeg    = 999.9990m   0:nt      = 986.1933m
+ **** voltage sources
+ element    0:v1
+  volts        1.0000
+  current     -6.3211m
+ **** resistors
+ element    0:rk         0:rh         0:rmeg       0:rd         0:rdk
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop     999.0010m    333.3333m    999.9990m    993.0487m    999.9930m
+  current    999.0010u    333.3333u    999.9990u    993.0487u    999.9930u
+ subckt                               xc0          xc1          xc2
+ element    0:rt         0:rb         1:rc         2:rc         3:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop     986.1933m    999.5002m     10.0000m     10.0000m     10.0000m
+  current    986.1933u    999.5002u     10.0000u     10.0000u     10.0000u
+ subckt     xc3          xc4          xc5          xc6          xc7
+ element    4:rc         5:rc         6:rc         7:rc         8:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc8          xc9          xc10         xc11         xc12
+ element    9:rc        10:rc        11:rc        12:rc        13:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc13         xc14         xc15         xc16         xc17
+ element   14:rc        15:rc        16:rc        17:rc        18:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc18         xc19         xc20         xc21         xc22
+ element   19:rc        20:rc        21:rc        22:rc        23:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc23         xc24         xc25         xc26         xc27
+ element   24:rc        25:rc        26:rc        27:rc        28:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc28         xc29         xc30         xc31         xc32
+ element   29:rc        30:rc        31:rc        32:rc        33:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc33         xc34         xc35         xc36         xc37
+ element   34:rc        35:rc        36:rc        37:rc        38:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc38         xc39         xc40         xc41         xc42
+ element   39:rc        40:rc        41:rc        42:rc        43:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc43         xc44         xc45         xc46         xc47
+ element   44:rc        45:rc        46:rc        47:rc        48:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc48         xc49         xc50         xc51         xc52
+ element   49:rc        50:rc        51:rc        52:rc        53:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc53         xc54         xc55         xc56         xc57
+ element   54:rc        55:rc        56:rc        57:rc        58:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc58         xc59         xc60         xc61         xc62
+ element   59:rc        60:rc        61:rc        62:rc        63:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc63         xc64         xc65         xc66         xc67
+ element   64:rc        65:rc        66:rc        67:rc        68:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc68         xc69         xc70         xc71         xc72
+ element   69:rc        70:rc        71:rc        72:rc        73:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc73         xc74         xc75         xc76         xc77
+ element   74:rc        75:rc        76:rc        77:rc        78:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc78         xc79         xc80         xc81         xc82
+ element   79:rc        80:rc        81:rc        82:rc        83:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc83         xc84         xc85         xc86         xc87
+ element   84:rc        85:rc        86:rc        87:rc        88:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc88         xc89         xc90         xc91         xc92
+ element   89:rc        90:rc        91:rc        92:rc        93:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc93         xc94         xc95         xc96         xc97
+ element   94:rc        95:rc        96:rc        97:rc        98:rc
+  r value      1.0000k      1.0000k      1.0000k      1.0000k      1.0000k
+  v drop      10.0000m     10.0000m     10.0000m     10.0000m     10.0000m
+  current     10.0000u     10.0000u     10.0000u     10.0000u     10.0000u
+ subckt     xc98         xc99         xk           xh           xmeg
+ element   99:rc       100:rc       101:rc       102:rc       103:rc
+  r value      1.0000k      1.0000k      1.0000       2.0000k      1.0000m
+  v drop      10.0000m     10.0000m    999.0010u    666.6667m    999.9990n
+  current     10.0000u     10.0000u    999.0010u    333.3333u    999.9990u
+ subckt     xd           xdk          xtop_insta   xtop_insta
+ element  104:rverylon 105:rverylon 106:rverylon 107:rc
+  r value      7.0000       7.0000m     14.0000     500.0000m
+  v drop       6.9513m      7.0000u     13.8067m    499.7501u
+  current    993.0487u    999.9930u    986.1933u    999.5002u
+  # nodes = 108 # elements = 115 # resistors = 114 # volt_srcs = 1
+
+=== m_expr_zero
+--- deck.sp
+* m_expr_zero: m given by an expression that is 0, on an X line
+.param mz=0
+.subckt t a b
+r2 a b 1k
+.ends
+.subckt s a b
+xq a b t m=mz
+.ends
+x1 1 0 s
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Multiplication factor(M) for the element x1.xq.xq cannot be < or = zero. Enter a valid M value.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x1.xq.                          t                  0.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== macro_eom
+--- deck.sp
+* macro_eom: .macro/.eom used as .subckt/.ends
+.macro inv a b rv=3
+r1 a b rv
+.eom
+v1 1 0 1
+v2 2 0 1
+x1 1 0 inv
+x2 2 0 inv rv=4
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             inv                1.00
+        2 x2.                             inv                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -333.3333m -250.0000m
+ **** resistors
+ subckt   x1         x2
+ element  1:r1       2:r1
+  r value    3.0000     4.0000
+  v drop     1.0000     1.0000
+  current  333.3333m  250.0000m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== nested_def
+--- deck.sp
+* nested_def: a .subckt defined inside a .subckt; which definition an X line uses
+.subckt cell a b
+rc a b 1
+.ends
+.subckt outer a b
+.subckt cell a b
+rc a b 2
+.ends
+.subckt deep a b
+xc a b cell
+.ends
+xc a b cell
+xd a b deep
+.ends
+v1 1 0 1
+x1 1 0 outer
+x2 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x2.                             cell               1.00
+        3 x1.xc.                          cell               1.00
+        4 x1.xd.                          deep               1.00
+        5 x1.xd.xc.                       cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000
+ **** resistors
+ subckt   x2         x1.xc      x1.xd.xc
+ element  2:rc       3:rc       5:rc
+  r value    1.0000     2.0000     2.0000
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000   500.0000m  500.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== nested_def_dynamic
+--- deck.sp
+* nested_def_dynamic: X lookup of a nested .subckt name follows the instance path, not the text
+.subckt cell a b
+rc a b 1
+.ends
+.subckt deep2 a b
+xc a b cell
+.ends
+.subckt mid a b
+xd a b deep2
+.ends
+.subckt outer a b c
+.subckt cell a b
+rc a b 2
+.ends
+xd a c deep2
+xm b c mid
+.ends
+v1 1 0 1
+v2 2 0 2
+x1 1 2 0 outer
+v3 3 0 3
+x2 3 0 deep2
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x2.                             deep2              1.00
+        3 x1.xd.                          deep2              1.00
+        4 x1.xm.                          mid                1.00
+        5 x2.xc.                          cell               1.00
+        6 x1.xd.xc.                       cell               1.00
+        7 x1.xm.xd.                       deep2              1.00
+        8 x1.xm.xd.xc.                    cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   2.0000  0:3       =   3.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3
+  volts      1.0000     2.0000     3.0000
+  current -500.0000m   -1.0000    -3.0000
+ **** resistors
+ subckt   x2.xc      x1.xd.xc   x1.xm.xd.x
+ element  5:rc       6:rc       8:rc
+  r value    1.0000     2.0000     2.0000
+  v drop     3.0000     1.0000     2.0000
+  current    3.0000   500.0000m    1.0000
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== nested_def_reach
+--- deck.sp
+* nested_def_reach: a top-level def calls names that exist only nested in outer
+.subckt t a b
+xn a b only
+.ends
+.subckt u a b
+.subckt cell a b
+rc a b 3
+.ends
+xd a b deep
+.ends
+.subckt outer a b c
+.subckt only a b
+ro a b 5
+.ends
+.subckt cell a b
+rc a b 2
+.ends
+.subckt deep a b
+xc a b cell
+.ends
+xt a c t
+xu b c u
+.ends
+v1 1 0 1
+v2 2 0 2
+x1 1 2 0 outer
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.xt.                          t                  1.00
+        3 x1.xu.                          u                  1.00
+        4 x1.xt.xn.                       only               1.00
+        5 x1.xu.xd.                       deep               1.00
+        6 x1.xu.xd.xc.                    cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   2.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current -200.0000m -666.6667m
+ **** resistors
+ subckt   x1.xt.xn   x1.xu.xd.x
+ element  4:ro       6:rc
+  r value    5.0000     3.0000
+  v drop     1.0000     2.0000
+  current  200.0000m  666.6667m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== nested_global
+--- deck.sp
+* nested_global: nested overrides and defaults under .option parhier=global
+.option parhier=global
+* example 6: override on a top-level X line vs override on an inner X line
+.subckt in6 a b p=1
+r6 a b p
+.ends
+.subckt out6 a b p=2
+xi a b in6 p=5
+.ends
+x6 1 0 out6 p=3
+* example 7: subckt default at a higher level vs an inner X-line override
+.subckt in7 a b q=1
+r7 a b q
+.ends
+.subckt out7 a b q=2
+xi a b in7 q=5
+.ends
+x7 1 0 out7
+* example 8: local .param at a higher level vs an inner X-line override
+.subckt in8 a b s=1
+r8 a b s
+.ends
+.subckt out8 a b
+.param s=6
+xi a b in8 s=7
+.ends
+x8 1 0 out8
+* example 9: three levels, override on the top X line only
+.subckt in9 a b t=1
+r9 a b t
+.ends
+.subckt mid9 a b t=2
+xi a b in9 t=8
+.ends
+.subckt out9 a b t=3
+xm a b mid9
+.ends
+x9 1 0 out9 t=4
+* example 10: inner override text uses a name that is also a top-level .param
+.param w=9
+.subckt in10 a b u=1
+r10 a b u
+.ends
+.subckt out10 a b w=2
+xi a b in10 u='w*5'
+.ends
+x10 1 0 out10 w=3
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x6.                             out6               1.00
+        2 x7.                             out7               1.00
+        3 x8.                             out8               1.00
+        4 x9.                             out9               1.00
+        5 x10.                            out10              1.00
+        6 x6.xi.                          in6                1.00
+        7 x7.xi.                          in7                1.00
+        8 x8.xi.                          in8                1.00
+        9 x9.xm.                          mid9               1.00
+       10 x10.xi.                         in10               1.00
+       11 x9.xm.xi.                       in9                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:1       =   1.0000
+ **** voltage sources
+ element   0:v1
+  volts       1.0000
+  current    -1.2722
+ **** resistors
+ subckt    x6.xi       x7.xi       x8.xi       x10.xi      x9.xm.xi
+ element   6:r6        7:r7        8:r8       10:r10      11:r9
+  r value     3.0000      2.0000      6.0000     45.0000      4.0000
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   333.3333m   500.0000m   166.6667m    22.2222m   250.0000m
+  # nodes = 2 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== nested_local
+--- deck.sp
+* nested_local: nested overrides and defaults under .option parhier=local
+.option parhier=local
+* example 6: override on a top-level X line vs override on an inner X line
+.subckt in6 a b p=1
+r6 a b p
+.ends
+.subckt out6 a b p=2
+xi a b in6 p=5
+.ends
+x6 1 0 out6 p=3
+* example 7: subckt default at a higher level vs an inner X-line override
+.subckt in7 a b q=1
+r7 a b q
+.ends
+.subckt out7 a b q=2
+xi a b in7 q=5
+.ends
+x7 1 0 out7
+* example 8: local .param at a higher level vs an inner X-line override
+.subckt in8 a b s=1
+r8 a b s
+.ends
+.subckt out8 a b
+.param s=6
+xi a b in8 s=7
+.ends
+x8 1 0 out8
+* example 9: three levels, override on the top X line only
+.subckt in9 a b t=1
+r9 a b t
+.ends
+.subckt mid9 a b t=2
+xi a b in9 t=8
+.ends
+.subckt out9 a b t=3
+xm a b mid9
+.ends
+x9 1 0 out9 t=4
+* example 10: inner override text uses a name that is also a top-level .param
+.param w=9
+.subckt in10 a b u=1
+r10 a b u
+.ends
+.subckt out10 a b w=2
+xi a b in10 u='w*5'
+.ends
+x10 1 0 out10 w=3
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x6.                             out6               1.00
+        2 x7.                             out7               1.00
+        3 x8.                             out8               1.00
+        4 x9.                             out9               1.00
+        5 x10.                            out10              1.00
+        6 x6.xi.                          in6                1.00
+        7 x7.xi.                          in7                1.00
+        8 x8.xi.                          in8                1.00
+        9 x9.xm.                          mid9               1.00
+       10 x10.xi.                         in10               1.00
+       11 x9.xm.xi.                       in9                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:1       =   1.0000
+ **** voltage sources
+ element   0:v1
+  volts       1.0000
+  current  -734.5238m
+ **** resistors
+ subckt    x6.xi       x7.xi       x8.xi       x10.xi      x9.xm.xi
+ element   6:r6        7:r7        8:r8       10:r10      11:r9
+  r value     5.0000      5.0000      7.0000     15.0000      8.0000
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   200.0000m   200.0000m   142.8571m    66.6667m   125.0000m
+  # nodes = 2 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== subckt_unused
+--- deck.sp
+* subckt_unused: a subckt with no instance: are its lines in the circuit
+.subckt s p
+r1 p n 1k
+r2 n 0 1k
+.ends
+.subckt t p
+r1 p n 1k
+r2 n 0 1k
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  1:n       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== x_caret
+--- deck.sp
+* x_caret: a power with no quotes in a value of an X line: `k=2^3`
+v1 a 0 1
+.subckt cell a b k=1
+r1 a b k
+.ends
+x1 a 0 cell k=2^3
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== x_digits_after
+--- deck.sp
+* x_digits_after: digits after the scale in a value of an X line: `k=4k7`
+v1 a 0 1
+.subckt cell a b k=1
+r1 a b k
+.ends
+x1 a 0 cell k=4k7
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1

@@ -1,6 +1,6 @@
 // What the output lines and the measures of a deck read (spice/output_plan.h): the analysis
 // that each belongs to, the names that HSPICE finds, and the numbers. The names in the comments
-// are decks of scripts/hspice_kit/outputs.
+// are decks of tests/hspice.
 #include <gtest/gtest.h>
 
 #include <cstdio>

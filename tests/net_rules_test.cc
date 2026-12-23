@@ -1,6 +1,6 @@
 // What net a node name is: the elaborator, the queries and the language
-// server read the decks of scripts/hspice_kit/net_rules, and each gives the
-// net that HSPICE gives (the listings in that folder).
+// server read decks of tests/hspice, and each gives the net that HSPICE
+// gives.
 #include <gtest/gtest.h>
 
 #include <string>
@@ -66,10 +66,6 @@ const Case kCases[] = {
     {"nr_top_chain_globals", "x1", "x1.r1", 1, "g1"},
     {"nr_top_chain_globals", "x1", "x1.r2", 1, "g2"},
 };
-
-string deck_path(const char* deck) {
-    return repo("scripts/hspice_kit/net_rules/" + string(deck) + "/deck.sp");
-}
 
 string query_net(const Net& net, string scope, string node) {
     for (int step = 0; step < 5; ++step) {

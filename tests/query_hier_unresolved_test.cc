@@ -29,10 +29,7 @@ const DiagnosticRow* saying(const std::vector<DiagnosticRow>& diags, const strin
 TEST(HierUnresolved, GoldenHierTopNestedOnly) {
     // a top-level `X` line calls a name defined only nested in `outer`:
     // HSPICE rejects the deck
-    Net net = load(repo("golden/cases/hier_top_nested_only/deck.sp"));
-    EXPECT_TRUE(
-        contains(string_of(expected("hier_top_nested_only")["extra"]["rejected"]),
-                 "is not found for the element \"x2\""));
+    Net net = load(deck_path("hier_top_nested_only"));
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
     EXPECT_EQ(unres[0].level, "error");
@@ -47,10 +44,7 @@ TEST(HierUnresolved, GoldenHierTopNestedOnly) {
 TEST(HierUnresolved, GoldenHierUnresInSubckt) {
     // `xn` in `t` resolves under x1 (an `outer`), not under x2: HSPICE
     // rejects the deck
-    Net net = load(repo("golden/cases/hier_unres_in_subckt/deck.sp"));
-    EXPECT_TRUE(
-        contains(string_of(expected("hier_unres_in_subckt")["extra"]["rejected"]),
-                 "for the element \"x2.xn\""));
+    Net net = load(deck_path("hier_unres_in_subckt"));
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
     EXPECT_EQ(unres[0].level, "error");
@@ -223,10 +217,7 @@ TEST(HierUnresolved, GoldenHierModelCallee) {
     // an `X` line that calls the name of an R model card, with no `.hdl`
     // line: HSPICE rejects the deck ("Definition of model/subckt "rmod" is
     // not found for the element "x1"")
-    const string rejected =
-        string_of(expected("hier_model_callee")["extra"]["rejected"]);
-    EXPECT_TRUE(contains(rejected, "(deck.sp:4)")) << rejected;
-    Net net = load(repo("golden/cases/hier_model_callee/deck.sp"));
+    Net net = load(deck_path("hier_model_callee"));
     const std::vector<DiagnosticRow> u = with_code(net, "unresolved_subckt");
     EXPECT_EQ(levels_and_lines(u), (std::vector<std::pair<string, std::uint32_t>>{{"error", 4}}))
         << shown(u);

@@ -133,7 +133,7 @@ TEST(LibFile, Sections) {
     EXPECT_EQ(body, "\n.param a=2\n");
     EXPECT_EQ(lines_before, 5u);
     // Of two sections with one name, HSPICE reads the first (decks `lib_two_sections*` of
-    // scripts/hspice_kit/choices)
+    // tests/hspice)
     EXPECT_TRUE(lib.section("tt", body, lines_before));
     EXPECT_EQ(body, "\n.param a=1\n");
     EXPECT_EQ(lines_before, 1u);
@@ -500,7 +500,7 @@ TEST(Loader, AControlBlockIsKeptAsText) {
 }
 
 // HSPICE ignores `.control`, `.endc` and each line with one word, with a warning, and reads the
-// other lines between them (decks `control_*` of scripts/hspice_kit/choices)
+// other lines between them (decks `control_*` of tests/hspice)
 TEST(Loader, AControlBlockThatHspiceIgnores) {
     auto severity = [](const std::string& lines) {
         TempFolder folder;
@@ -691,7 +691,7 @@ TEST(Decode, ASemicolonStartsAComment) {
 }
 
 // HSPICE has no `;` comment (decks `pf_semicolon`, `pf2_semicolon_tail` of
-// `scripts/hspice_kit/path_forms`): the lines are read without it, and one error
+// `tests/hspice`): the lines are read without it, and one error
 // of the file says so. HSPICE does not read the title line, nor the lines after
 // `.end`.
 TEST(Loader, SemicolonCommentsAreOneErrorOfTheFile) {

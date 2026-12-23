@@ -3,12 +3,19 @@
 import asyncio
 import json
 import pathlib
+import sys
+import tempfile
 
 import netlist_db
 from netlist_mcp import server
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-CASES = ROOT / "golden" / "cases"
+sys.path.append(str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
+from hspice import unpack
+
+# (a deck of tests/hspice/ is DECKS/NAME/deck.sp)
+FOLDER = tempfile.TemporaryDirectory()
+DECKS = pathlib.Path(FOLDER.name)
+unpack(DECKS)
 
 
 def call(tool: str, /, **args) -> dict:
@@ -17,8 +24,8 @@ def call(tool: str, /, **args) -> dict:
     return json.loads(result.content[0].text)
 
 
-def load(case: str, **args) -> dict:
-    return call("load_netlist", path=str(CASES / case / "deck.sp"), **args)
+def load(name: str, **args) -> dict:
+    return call("load_netlist", path=str(DECKS / name / "deck.sp"), **args)
 
 
 def test_load_then_list():
@@ -44,7 +51,7 @@ def test_load_then_list():
 def test_handle_reuse():
     a = load("hier_counts")
     # another spelling of the same file
-    other = str(CASES / "hier_counts" / ".." / "hier_counts" / "deck.sp")
+    other = str(DECKS / "hier_counts" / ".." / "hier_counts" / "deck.sp")
     b = call("load_netlist", path=other)
     assert (b["handle"], b["reused"]) == (a["handle"], True)
     # other options: another netlist
@@ -63,23 +70,23 @@ def test_unknown_handle_error():
     assert call("net_info", handle=h, scope_path="", net="1")["error"]["kind"] == "unknown_handle"
     assert call("unload_netlist", handle=h)["error"]["kind"] == "unknown_handle"
     # a load error and a query error are errors too, not exceptions
-    assert call("load_netlist", path=str(CASES / "nope.sp"))["error"]["kind"] == "load_failed"
+    assert call("load_netlist", path=str(DECKS / "nope.sp"))["error"]["kind"] == "load_failed"
     h = load("hier_counts")["handle"]
     q = call("subckt_info", handle=h, name="lef")
     assert q["error"]["kind"] == "not_found" and "leaf" in q["error"]["suggestions"]
-    bad = call("load_netlist", path=str(CASES / "hier_counts" / "deck.sp"), lib_override=[["a", "b"]])
+    bad = call("load_netlist", path=str(DECKS / "hier_counts" / "deck.sp"), lib_override=[["a", "b"]])
     assert bad["error"]["kind"] == "bad_argument"
 
 
 def test_resolve_tool_matches_library():
     h = load("parhier_global")["handle"]
-    lib = netlist_db.load(CASES / "parhier_global" / "deck.sp")
+    lib = netlist_db.load(DECKS / "parhier_global" / "deck.sp")
     assert call("resolve_element", handle=h, path="x1.r1") == lib.resolve_element("x1.r1")
     assert call("resolve_param", handle=h, scope_path="x1", name="whowins") == lib.resolve_param(
         "x1", "whowins"
     )
     h = load("dspf_included")["handle"]
-    lib = netlist_db.load(CASES / "dspf_included" / "deck.sp")
+    lib = netlist_db.load(DECKS / "dspf_included" / "deck.sp")
     for view in ("logical", "physical"):
         assert call("net_info", handle=h, scope_path="xi", net="A", view=view) == lib.net_info(
             "xi", "A", view=view
@@ -91,7 +98,7 @@ def test_resolve_tool_matches_library():
 
 def test_analyses():
     h = load("sweep_op")["handle"]
-    lib = netlist_db.load(CASES / "sweep_op" / "deck.sp")
+    lib = netlist_db.load(DECKS / "sweep_op" / "deck.sp")
     lines = call("analyses", handle=h)
     assert lines == lib.analyses()
     assert call("summary", handle=h)["analyses"] == {"dc": 1, "op": 1, "tran": 1}
@@ -105,7 +112,7 @@ def test_analyses():
 
 def test_devices():
     h = load("hier_counts")["handle"]
-    lib = netlist_db.load(CASES / "hier_counts" / "deck.sp")
+    lib = netlist_db.load(DECKS / "hier_counts" / "deck.sp")
     assert call("devices", handle=h, path="x1", kind="resistor") == lib.devices("x1", "resistor")
     page = call("devices", handle=h, limit=3)["devices"]
     assert (len(page["items"]), page["next_cursor"]) == (3, "3")

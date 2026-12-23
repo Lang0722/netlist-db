@@ -1,5 +1,0 @@
-* lib
-.lib tt
-.lib 'n.lib'
-+ inner
-.endl

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks what the tools tell their user: the messages on stderr and the exit status.
 
-expected.py keeps the rows that the tools print for every deck of the
+expected.py checks what the tools print on stdout for every deck of the
 repository. This script checks the rest on small decks made here, most of
 them with `spice_models`: that a problem of the netlist is shown with its
 file and line, that a count that can be too low says so, the exit status of

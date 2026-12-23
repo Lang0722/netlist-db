@@ -1,5 +1,5 @@
 // What a deck asks of a simulator, in the Circuit: the voltages of `.ic` and `.nodeset`.
-// The rules are those of the decks of scripts/hspice_kit/analyses.
+// The rules are those of the decks of tests/hspice.
 #include <gtest/gtest.h>
 
 #include <memory>
