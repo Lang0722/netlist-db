@@ -345,6 +345,7 @@ string shadowed(const Resolved& used, string_view name, const string& instance) 
     string what;
     switch (winner.kind) {
     case StepKind::GlobalParam: what = "the top-level `.param`"; break;
+    case StepKind::Sweep: what = "the value of the sweep"; break;
     case StepKind::LocalParam: what = "the body `.param` of " + ticked(winner.scope); break;
     case StepKind::SubcktDefault: what = "the `.subckt` default of " + ticked(winner.scope); break;
     default: what = "the `X`-line override of " + ticked(winner.scope); break;

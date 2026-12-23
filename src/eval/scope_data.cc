@@ -60,10 +60,10 @@ void Session::note_read(const std::string& name, std::size_t levels) {
     far_reads_.push_back(FarRead{name, levels});
 }
 
-Binding find_param(const ScopeData& reader, const std::string& key) {
+Binding find_param(const ScopeData& reader, const std::string& key, Mode mode) {
     Binding found;
     for (const ScopeData* level = &reader; level != nullptr; level = level->parent) {
-        const Params::value_type* def = level->param(key);
+        const Params::value_type* def = level->param(key, mode);
         if (def == nullptr) continue;
         found = Binding{level, def};
         if (reader.parhier == ParHier::Local) break; // closest to the reader

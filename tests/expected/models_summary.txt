@@ -2080,6 +2080,238 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_alter/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_back/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_before/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_branch/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_chain/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_if/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_dc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_data/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_second/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec_down/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_function/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_lin/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_no_op/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_op_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_outer/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_poi/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_second_column/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_back/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_blocks/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_in_body/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. x1.if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_passed/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. x1.if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_through_param/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_source_as_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_card/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_ic/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_if/deck.sp
+model	MOSFETs	share
+error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted	1	-	e.g. if
+total	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_other/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_passed/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 model	MOSFETs	share
 total	0

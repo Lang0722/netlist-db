@@ -52,7 +52,9 @@ std::vector<const T*> in_order(const Level& level, const std::vector<const Level
 
 struct TopLevel {
     // The `.param` statements of the top level and its active branches, with
-    // the last `.option parhier` (`parhier` alone means `local`). `temper` is
+    // the last `.option parhier` (`parhier` alone means `local`). A name that
+    // only a sweep or a `.data` block has is a parameter with their first value
+    // (Origin::Kind::Sweep), which no condition reads. `temper` is
     // the first `.temp` value, else the last `.option tnom` number, else 25.
     ParamScope scope;
     ActiveBranches active;

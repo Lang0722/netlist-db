@@ -317,6 +317,18 @@ TEST(LanguageDefinition, ANameWithADotOrADollarIsOneName) {
     EXPECT_EQ(d.wheres(language::references({d.at(1, "a")}, true).uses), (Places{"4:a"}));
 }
 
+// A parameter that no `.param` defines is defined where a sweep names it (deck
+// `point_first_dc`); a `.param` after the sweep defines it (`point_first_before`).
+TEST(LanguageDefinition, ANameOfASweepAloneIsDefinedThere) {
+    const string lines = "r1 a 0 'k*1k'\nr2 a 0 'q*1k'\nv1 a 0 1\n.dc k 3 5 1 sweep data=d1\n"
+                         ".data d1 q\n4\n.enddata\n";
+    Opened alone(lines);
+    EXPECT_EQ(alone.definition(1, "k"), (Places{"4:k"}));
+    EXPECT_EQ(alone.definition(2, "q"), (Places{"5:q"}));
+    Opened defined(lines + ".param k=9\n");
+    EXPECT_EQ(defined.definition(1, "k"), (Places{"8:k"}));
+}
+
 // The uses of a name are the words whose definition is it.
 TEST(LanguageReferences, AreTheInverseOfTheDefinition) {
     Opened d(".option parhier=local\n"

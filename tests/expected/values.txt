@@ -2844,6 +2844,296 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_alter/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_back/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_before/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 9e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_branch/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_chain/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_param/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+p = 3e0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_dc/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+p = 3e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_second/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec_down/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default_local/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_function/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_lin/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_no_op/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_op_only/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_outer/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_passed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_poi/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_second_column/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_back/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_blocks/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_in_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_passed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_through_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 6e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_source_as_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_body/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_card/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_unused/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_ic/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_local/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_other/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_param/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 2e0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_passed/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 errors = false
 parhier = global

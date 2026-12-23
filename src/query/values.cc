@@ -35,6 +35,7 @@ StepKind step_kind(const TraceStep& step) {
     case Origin::Kind::Default: return StepKind::SubcktDefault;
     case Origin::Kind::Override: return StepKind::InstanceOverride;
     case Origin::Kind::Function: return StepKind::ParamFunction;
+    case Origin::Kind::Sweep: return StepKind::Sweep;
     case Origin::Kind::Element: return StepKind::ElementParam;
     case Origin::Kind::Card: return StepKind::ModelParam;
     case Origin::Kind::Temp:
@@ -244,8 +245,10 @@ ChainStep Values::step_of(const TraceStep& step) const {
     } else if (origin.kind == Origin::Kind::Engine) {
         out.text = plain_text(step.value.ok ? step.value.value : 0.0) +
                    " (no `.temp` line in the first run: HSPICE's default)";
-    } else if (origin.file != nullptr) {
+    } else if (origin.file != nullptr && origin.value.is_set()) {
         out.text = written(*origin.file, origin.value);
+    } else if (step.value.ok) {
+        out.text = plain_text(step.value.value); // (of a row of numbers)
     }
     out.has_value = step.value.ok;
     out.value = step.value.ok ? step.value.value : 0.0;
@@ -285,6 +288,13 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
     case Origin::Kind::Param:
     case Origin::Kind::Default:
     case Origin::Kind::Override:
+    case Origin::Kind::Sweep:
+        if (origin.kind == Origin::Kind::Sweep) {
+            caveats.push_back("no `.param` defines " + ticked(name) + ": HSPICE gives it the " +
+                              "first value of the sweep or of the `.data` block at " +
+                              loc_text(session_, origin.file, origin.key.line) +
+                              " (decks `point_first_dc`, `point_first_data`)");
+        }
         // A `.param` of a later run is at the top level: under GLOBAL it wins
         // over every definition below it. A sweep is the same (`dc_local_param`,
         // `dc_param_same_name_global`, `dc_param_same_name`).

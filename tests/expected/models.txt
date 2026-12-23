@@ -1595,6 +1595,181 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/op_word/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_alter/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_before/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_branch/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_chain/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_if/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_dc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_data/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_second/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec_down/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default_local/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_function/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_lin/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_no_op/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_op_only/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_outer/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_passed/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_poi/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_second_column/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_back/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_blocks/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_in_body/deck.sp
+path	model name	L	W	NF	model
+x1.if					error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_passed/deck.sp
+path	model name	L	W	NF	model
+x1.if					error: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the block is not counted
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_through_param/deck.sp
+path	model name	L	W	NF	model
+if					error: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the block is not counted
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_source_as_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_card/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_unused/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_ic/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_if/deck.sp
+path	model name	L	W	NF	model
+if					error: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the block is not counted
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_local/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_other/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_passed/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

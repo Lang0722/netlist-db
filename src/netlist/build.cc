@@ -355,6 +355,7 @@ class Builder {
         at.connects = level.connects.size();
         at.initial_conditions = level.initial_conditions.size();
         at.nodesets = level.nodesets.size();
+        at.data = level.data.size();
         return at;
     }
 

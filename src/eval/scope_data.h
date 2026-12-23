@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "eval/expr.h"
+#include "eval/math.h"
 #include "spice/eval.h"
 
 namespace spice {
@@ -105,6 +106,7 @@ struct ScopeData {
     const Statements* shared = nullptr;
     Statements own;
     Params passed; // the values of the instance line: they hide the statements
+    Params swept;  // the values of a sweep: they hide both, but in a condition
     Session* session = nullptr;
     std::unique_ptr<Session> top_session; // of the top level: `session`
 
@@ -112,8 +114,9 @@ struct ScopeData {
     mutable std::unordered_map<std::string, Kept> caches[2];
 
     // The definitions of this level, not one above. Null: none.
-    const Params::value_type* param(const std::string& key) const {
-        const Params::value_type* found = find_in(passed, key);
+    const Params::value_type* param(const std::string& key, Mode mode) const {
+        const Params::value_type* found = mode == Mode::Value ? find_in(swept, key) : nullptr;
+        if (found == nullptr) found = find_in(passed, key);
         return found != nullptr ? found : declared(key);
     }
     const Params::value_type* declared(const std::string& key) const {
@@ -142,7 +145,7 @@ struct Binding {
 };
 
 // The definition of `key` that `reader` uses: the `parhier` rule.
-Binding find_param(const ScopeData& reader, const std::string& key);
+Binding find_param(const ScopeData& reader, const std::string& key, Mode mode);
 
 // The function `name` used at `reader`, and the level that holds it.
 const Function* find_function(const ScopeData& reader, const std::string& name,

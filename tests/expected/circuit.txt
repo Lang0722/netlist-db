@@ -12021,6 +12021,1379 @@ error: `.op foo`: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.ac lin 1 1k 1k sweep k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_alter/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_back/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 5 3 -1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_before/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_branch/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_chain/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	3
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc q 'k*2' 8 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.tran 1n 2n sweep k 3 4 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_if/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_data_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_dc/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_data/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 'p*2' 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_second/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc v1 0 1 1 k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k dec 1 10 1000`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec_down/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k dec 2 100 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default_local/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_function/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_lin/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k lin 3 4 6`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_no_op/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_op_only/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_outer/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_passed/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_poi/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k poi 3 5 1 2`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_second_column/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	3
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_back/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	3
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_blocks/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_in_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x1.if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_passed/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x1.if: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_through_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: if: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_source_as_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `v1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `temp`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_card/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_unused/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_ic/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.tran 0.1n 0.2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_if/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_local/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1 sweep q 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 1 2 1 sweep q 1 2 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_other/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: value: undefined parameter `q`
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_passed/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc r1 1 2 1`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.tran 1n 2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	2.5e1
+nominal temperature	2.5e1
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 cells	1
 instances	1

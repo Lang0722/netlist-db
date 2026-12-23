@@ -125,6 +125,73 @@ void set_temper(ParamScope& scope, const Item<Option>* tnom,
     scope.define("temper", ValueRef::of_number(value.as_number()), origin);
 }
 
+// Whether `name` is a V or I line of the top level, or in an instance (`x1.v1`)
+bool names_source(std::string_view name, const Level& level,
+                  const std::vector<const Level*>& active) {
+    if (name.find('.') != std::string_view::npos) return true;
+    for (const ElementLine* line : in_order(level, active, &Level::elements,
+                                            &BlockPlace::elements)) {
+        const RecordKind kind = line->kind();
+        const bool is_source =
+            kind == RecordKind::VoltageSource || kind == RecordKind::CurrentSource;
+        if (is_source && equals_ignore_case(line->name(), name)) return true;
+    }
+    return false;
+}
+
+// Where a sweep of one name starts, as its line writes it: `dec 2 100 1` at 100
+// (`point_first_dec_down`). Null for one that has no name.
+const Value* start_of(const Sweep& sweep) {
+    if (!sweep.name.is_set()) return nullptr;
+    switch (sweep.kind) {
+    case Sweep::Kind::Step:
+    case Sweep::Kind::Points: return &sweep.values.front();
+    case Sweep::Kind::Lin:
+    case Sweep::Kind::Dec:
+    case Sweep::Kind::Oct: return &sweep.values[1]; // (after the count)
+    case Sweep::Kind::Data:
+    case Sweep::Kind::Monte:
+    case Sweep::Kind::Runs:
+    case Sweep::Kind::Optimize: break;
+    }
+    return nullptr;
+}
+
+// HSPICE takes a name that a sweep or a `.data` block has, and no `.param`, for
+// a parameter with the first value that they give it. Of several the last one
+// counts, but a sweep before a block, also a block that no line uses (decks
+// `point_first_*` of scripts/hspice_kit/analyses).
+void define_swept(ParamScope& scope, const Level& level,
+                  const std::vector<const Level*>& active) {
+    auto define = [&](const SourceFile& file, Span name, ValueRef value, Span text) {
+        const std::string_view key = text_of(file.text, name);
+        Origin function;
+        if (scope.defines(key) || scope.origin_of(key, true, function)) return;
+        scope.sweep(key, value, Origin{Origin::Kind::Sweep, &file, name, text});
+    };
+    for (const Item<Data>* block : in_order(level, active, &Level::data, &BlockPlace::data)) {
+        const Data& data = **block;
+        for (std::size_t k = 0; k < data.params.size(); ++k) {
+            if (k < data.numbers.size()) {
+                define(*block->file, data.params[k], ValueRef::of_number(data.numbers[k]),
+                       Span::none());
+            } else if (k < data.expressions.size()) {
+                const Value& first = data.expressions[k];
+                define(*block->file, data.params[k], value_ref(*block->file, first), first.text());
+            }
+        }
+    }
+    for (const auto* line : in_order(level, active, &Level::analyses, &BlockPlace::analyses)) {
+        for (const Sweep& sweep : (*line)->sweeps) {
+            const Value* start = start_of(sweep);
+            if (start == nullptr) continue;
+            const std::string_view name = line->text(sweep.name);
+            if (equals_ignore_case(name, "temp") || names_source(name, level, active)) continue;
+            define(*line->file, sweep.name, value_ref(*line->file, *start), start->text());
+        }
+    }
+}
+
 } // namespace
 
 TopLevel top_level(const Netlist& netlist) {
@@ -141,6 +208,7 @@ TopLevel top_level(const Netlist& netlist) {
     scope.set_parhier(parhier_of(options));
     const Item<Option>* tnom = tnom_of(options);
     if (tnom != nullptr) top.tnom = (*tnom)->value.as_number();
+    define_swept(scope, level, active);
     set_temper(scope, tnom, in_order(level, active, &Level::analyses, &BlockPlace::analyses));
     return top;
 }

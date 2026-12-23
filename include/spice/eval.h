@@ -106,6 +106,9 @@ struct Origin {
         Default,  // `name=value` of a `.subckt` line
         Override, // `name=value` of an `X` line
         Function, // `.param f(a, b)=body`
+        // The first value that a sweep or a `.data` block gives to a parameter
+        // that no `.param` defines (`top_level`)
+        Sweep,
         Temp,     // `temper`: the first value of a `.temp` line
         Tnom,     // `temper`: `.option tnom`
         Engine,   // a value of the engine, not written: `temper` 25
@@ -261,6 +264,10 @@ class ParamScope {
     // A value passed by an instance line (`X1 a b inv w='2*p'`), in the order
     // of the line
     void pass(std::string_view key, ValueRef value, const Origin& origin);
+    // The value that a sweep gives to `key`: it hides the `.param` of this
+    // level, and an `.if` condition does not read it (decks `dc_param_if`,
+    // `point_undefined_if`)
+    void sweep(std::string_view key, ValueRef value, const Origin& origin);
 
     // The definitions of a subckt, shared by all its instances; `id` is the
     // address of its definition. False on the first call for an `id`: the
@@ -269,7 +276,7 @@ class ParamScope {
     bool use_shared(const void* id);
     void keep_shared(const void* id);
 
-    // Whether this level (not one above) defines `name`
+    // Whether this level (not one above) defines `name`, but for `sweep`
     bool defines(std::string_view name) const;
     // Where the definition that a read of `name` here finds is written (of
     // a `.param` function with `function`); for a value that an instance

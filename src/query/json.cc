@@ -265,6 +265,7 @@ static const char* kind_name(StepKind kind) {
     case StepKind::LocalParam: return "LocalParam";
     case StepKind::SubcktDefault: return "SubcktDefault";
     case StepKind::GlobalParam: return "GlobalParam";
+    case StepKind::Sweep: return "Sweep";
     case StepKind::ParamFunction: return "ParamFunction";
     case StepKind::ElementParam: return "ElementParam";
     case StepKind::ModelParam: return "ModelParam";

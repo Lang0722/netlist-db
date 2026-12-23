@@ -241,7 +241,7 @@ EvalResult Evaluation::outermost(Compute compute) {
 // `written` is the name as its reader wrote it, for the message.
 bool Evaluation::read(const ScopeData& level, const std::string& key, std::string_view written,
                       double& out) {
-    Binding used = find_param(level, key);
+    Binding used = find_param(level, key, mode_);
     if (used.level == nullptr) {
         if (key == "pi") {
             out = kPi;
@@ -259,7 +259,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
     }
     if (!open_.empty() && open_.back().level == &level && open_.back().def->first == key) {
         // A text that reads its own name takes the name at the level above.
-        used = level.parent != nullptr ? find_param(*level.parent, key) : Binding();
+        used = level.parent != nullptr ? find_param(*level.parent, key, mode_) : Binding();
         if (used.level == nullptr) {
             // An `X`-line value: HSPICE rejects it (golden `ovr_self_global`).
             if (open_.back().def->second.place != 0) {

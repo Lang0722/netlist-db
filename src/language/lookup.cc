@@ -35,7 +35,8 @@ bool value_target(const Reader& reader, const ParamScope& scope, string_view nam
     case Origin::Kind::Param:
     case Origin::Kind::Default:
     case Origin::Kind::Override:
-    case Origin::Kind::Function: break;
+    case Origin::Kind::Function:
+    case Origin::Kind::Sweep: break;
     default: return false; // `temper`: a value of a command or of the engine
     }
     Target::Kind kind = function ? Target::Kind::Function : Target::Kind::Param;

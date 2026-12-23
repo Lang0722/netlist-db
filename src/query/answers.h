@@ -306,6 +306,9 @@ enum class StepKind : std::uint8_t {
     LocalParam,    // a `.param` in the body of the instance's definition
     SubcktDefault, // a default on the `.subckt` line
     GlobalParam,   // a top-level `.param`
+    // The first value that a sweep or a `.data` block gives to a parameter that
+    // no `.param` defines
+    Sweep,
     ParamFunction, // a call of a `.param` function
     ElementParam,  // on the element line itself (R value, `w=`, `dc`, ...)
     ModelParam,    // a `.model` item, evaluated in the card's definition

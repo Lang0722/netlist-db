@@ -6797,6 +6797,739 @@ error: `.op foo`: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	data	frequency	2	4e0 5e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	1	1e3
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.ac lin 1 1k 1k sweep k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_alter/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_back/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	6e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	5e0 4e0 3e0
+analysis	op
+warning: `.dc k 5 3 -1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_before/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_branch/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	7e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter q	3	6e0 7e0 8e0
+analysis	tran	1e-9..2e-9
+loop	step	parameter k	2	3e0 4e0
+analysis	op
+warning: `.dc q 'k*2' 8 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.tran 1n 2n sweep k 3 4 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	4e0 5e0
+analysis	op
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_data_dc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	7e0 8e0
+analysis	op
+warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_data_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_data_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_dc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_data/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	7e0 8e0
+analysis	op
+warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	7e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	6e0 7e0 8e0
+analysis	op
+warning: `.dc k 'p*2' 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dc_second/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	0e0 1e0
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.dc v1 0 1 1 k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.1e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	dec	parameter k	3	1e1 1e2 1e3
+analysis	op
+warning: `.dc k dec 1 10 1000`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_dec_down/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.01e5	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	dec	parameter k	5	1e0 3.16227766017e0 1e1 3.16227766017e1 1e2
+analysis	op
+warning: `.dc k dec 2 100 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	4e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_default_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+error: r1: value: undefined parameter `k`
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_first_lin/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	lin	parameter k	3	4e0 5e0 6e0
+analysis	op
+warning: `.dc k lin 3 4 6`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_no_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	3	0e0 1e0 2e0
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_op_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	4e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_outer/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+loop	step	parameter k	2	7e0 8e0
+analysis	op
+warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	4e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_poi/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	6e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	poi	parameter k	3	5e0 1e0 2e0
+analysis	op
+warning: `.dc k poi 3 5 1 2`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_second_column/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	7e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	8e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	tran	1e-9..2e-9
+loop	step	parameter k	2	7e0 8e0
+analysis	op
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_back/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	4e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+loop	step	parameter k	2	7e0 8e0
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_first_two_blocks/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	7e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_if_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+error: x1.if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+error: x1.if: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_if_through_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+error: if: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_source_as_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	3	3e0 4e0 5e0
+analysis	op
+error: r1: value: undefined parameter `v1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+error: r1: value: undefined parameter `temp`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_alone/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: r1: value: undefined parameter `k`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_card/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	-	m=1e0	 l=1e-5 w=1e-6
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	 rsh=2e2
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_data_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_ic/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+ic	b	1e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10
+loop	step	parameter k	2	1e0 2e0
+warning: `.tran 0.1n 0.2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+error: if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	tran	1e-9..2e-9
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	3e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+loop	step	parameter q	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1 sweep q 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: `.dc k 1 2 1 sweep q 1 2 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	2
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_other/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+error: r1: value: undefined parameter `q`
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	1
+warnings	1
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_undefined_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	3e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter r1	2	1e0 2e0
+analysis	op
+warning: `.dc r1 1 2 1`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	tran	1e-9..2e-9
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+loop	step	parameter k	2	1e0 2e0
+warning: `.tran 1n 2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+analysis	dc
+loop	step	source v1	3	0e0 1e0 2e0
+warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	5e3	m=1e0	

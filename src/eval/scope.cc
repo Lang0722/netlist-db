@@ -64,6 +64,11 @@ void ParamScope::pass(std::string_view key, ValueRef value, const Origin& origin
     data_->forget_values();
 }
 
+void ParamScope::sweep(std::string_view key, ValueRef value, const Origin& origin) {
+    data_->swept[ascii_lower(key)] = Def::of(value, origin);
+    data_->forget_values();
+}
+
 bool ParamScope::use_shared(const void* id) {
     auto& shared = data_->session->shared;
     auto known = shared.find(id);
@@ -78,7 +83,7 @@ void ParamScope::keep_shared(const void* id) {
 }
 
 bool ParamScope::defines(std::string_view name) const {
-    return data_->param(ascii_lower(name)) != nullptr;
+    return data_->param(ascii_lower(name), Mode::Condition) != nullptr;
 }
 
 bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin) const {
@@ -90,7 +95,7 @@ bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin)
         origin = found->body.origin;
         return true;
     }
-    const Binding used = find_param(*data_, key);
+    const Binding used = find_param(*data_, key, Mode::Value);
     if (used.level == nullptr) return false;
     const auto* declared = used.level->declared(key);
     origin = (declared != nullptr ? declared : used.def)->second.origin;
@@ -123,9 +128,9 @@ EvalResult ParamScope::eval_for_simulator(ValueRef value, std::string& expressio
 }
 
 bool ParamScope::binding(std::string_view name, bool in_condition, EvalResult& value) const {
-    const Binding used = find_param(*data_, ascii_lower(name));
+    const Mode mode = in_condition ? Mode::Condition : Mode::Value;
+    const Binding used = find_param(*data_, ascii_lower(name), mode);
     if (used.level == nullptr) return false;
-    Mode mode = in_condition ? Mode::Condition : Mode::Value;
     value = Evaluation(mode, nullptr).get(*used.level, name);
     return true;
 }

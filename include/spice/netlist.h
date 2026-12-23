@@ -72,6 +72,7 @@ struct BlockPlace {
     std::size_t connects = 0;
     std::size_t initial_conditions = 0;
     std::size_t nodesets = 0;
+    std::size_t data = 0;
 };
 
 // The statements of one level: the top level, the body of a `.subckt`, or
