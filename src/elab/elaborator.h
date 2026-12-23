@@ -44,12 +44,23 @@ class Elaborator : public CellWalk {
         ConnectJoins joins;
         std::vector<ElabProblem> problems;
     };
+    // The places in Cell::nodes and Cell::calls, by `node_key` and by the name
+    // in lower case
+    struct CellNames {
+        std::unordered_map<std::string, std::uint32_t> nodes;
+        std::unordered_map<std::string, std::uint32_t> calls;
+    };
 
     bool one_more_line();
 
     // Nodes
     void add_shared_nodes();
     NodeId node(std::string_view name);
+    void place_nodes(Cell& cell);
+    void take_inner_nodes(Cell& cell);
+    bool find_node(CellId id, std::string_view name, FlatNode& place);
+    bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view name,
+                         FlatNode& place);
     void connect();
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement);
 
@@ -92,6 +103,7 @@ class Elaborator : public CellWalk {
 
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
+    std::unordered_map<CellId, CellNames> names_in_; // of the cells that `find_node` read
     CardFinder finder_;
     // For each level of `path()`, the ModelCard of each card computed there
     std::vector<std::unordered_map<const Item<Model>*, ModelId>> cards_;

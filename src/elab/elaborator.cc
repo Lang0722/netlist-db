@@ -1,5 +1,7 @@
 #include "elab/elaborator.h"
 
+#include <algorithm>
+
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
@@ -94,7 +96,7 @@ Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
         digest.add(bits_of(call.m));
         add(digest, call.nodes);
     }
-    cell.for_each_list([&](const auto& list) {
+    for_each_list(cell, [&](const auto& list) {
         digest.add(list.size());
         for (const auto& device : list) add(digest, device);
     });
@@ -185,11 +187,7 @@ void Elaborator::leave() {
     bind_names(cell);
     if (new_cell(contents(cell, frame.problems))) {
         check_lines(cell);
-        cell.all_nodes = cell.nodes.size();
-        for (Call& call : cell.calls) {
-            call.first_node = cell.all_nodes;
-            cell.all_nodes = add_counts(cell.all_nodes, circuit_.cells[call.cell].all_nodes);
-        }
+        place_nodes(cell);
         for (ElabProblem& problem : frame.problems) {
             (problem.is_error ? cell.errors : cell.warnings) += 1;
             problem.path.insert(0, prefix());
@@ -271,6 +269,94 @@ NodeId Elaborator::node(string_view name) {
         break;
     }
     return known->second;
+}
+
+// Numbers the nodes of `cell` and of the instances in it: its own nodes, then
+// those of each call.
+void Elaborator::place_nodes(Cell& cell) {
+    // First counted from the end of its own nodes
+    FlatNode inside = 0;
+    for (Call& call : cell.calls) {
+        call.first_node = inside;
+        inside = add_counts(inside, circuit_.cells[call.cell].all_nodes);
+    }
+    take_inner_nodes(cell);
+    const std::size_t own = cell.nodes.size();
+    for (Call& call : cell.calls) call.first_node = add_counts(call.first_node, own);
+    for (FlatNode& node : cell.inner_nodes) node = add_counts(node, own);
+    cell.all_nodes = add_counts(inside, own);
+}
+
+// HSPICE has one node for each full name: a line that names `Xb.vreg` is on
+// the node `vreg` of the instance `Xb` (golden `node_dotted_collision`). The
+// nodes of `cell` that have such a name become its `inner_nodes`.
+void Elaborator::take_inner_nodes(Cell& cell) {
+    const auto has_dot = [](string_view name) { return name.find('.') != string_view::npos; };
+    if (cell.calls.empty() || std::none_of(cell.nodes.begin(), cell.nodes.end(), has_dot)) return;
+    CellNames names;
+    names.calls = places(cell.calls);
+    std::vector<string_view> own;
+    std::vector<std::size_t> inner; // in `cell.nodes`
+    std::vector<NodeId> number(cell.nodes.size());
+    const std::size_t first = circuit_.shared_nodes.size() + cell.ports;
+    for (std::size_t k = 0; k < cell.nodes.size(); ++k) {
+        FlatNode place = 0;
+        if (find_inner_node(cell, names, cell.nodes[k], place)) {
+            inner.push_back(k);
+            cell.inner_nodes.push_back(place);
+        } else {
+            number[k] = static_cast<NodeId>(first + own.size());
+            own.push_back(cell.nodes[k]);
+        }
+    }
+    if (inner.empty()) return;
+    for (std::size_t k = 0; k < inner.size(); ++k) {
+        number[inner[k]] = static_cast<NodeId>(first + own.size() + k);
+    }
+
+    const auto renumber = [&](std::vector<NodeId>& nodes) {
+        for (NodeId& node : nodes) {
+            if (node >= first) node = number[node - first];
+        }
+    };
+    for (Call& call : cell.calls) renumber(call.nodes);
+    for_each_list(cell, [&](auto& list) {
+        for (auto& device : list) renumber(device.nodes);
+    });
+    cell.nodes = std::move(own);
+}
+
+// The place of the node with the full name `name` in an instance of the cell
+// `id`, counted from the first node of the instance; false without one.
+bool Elaborator::find_node(CellId id, string_view name, FlatNode& place) {
+    const Cell& cell = circuit_.cells[id];
+    const auto [known, is_new] = names_in_.try_emplace(id);
+    CellNames& names = known->second;
+    if (is_new) {
+        for (std::size_t k = 0; k < cell.nodes.size(); ++k) {
+            names.nodes.emplace(node_key(cell.nodes[k]), static_cast<std::uint32_t>(k));
+        }
+        names.calls = places(cell.calls);
+    }
+    const auto own = names.nodes.find(node_key(name));
+    if (own == names.nodes.end()) return find_inner_node(cell, names, name, place);
+    place = own->second;
+    return true;
+}
+
+// The same for a node of an instance in `cell`. The name of the instance ends
+// at any `.`, since it can hold one.
+bool Elaborator::find_inner_node(const Cell& cell, const CellNames& names, string_view name,
+                                 FlatNode& place) {
+    for (std::size_t dot = 0; (dot = name.find('.', dot)) != string_view::npos; ++dot) {
+        const auto found = names.calls.find(ascii_lower(name.substr(0, dot)));
+        if (found == names.calls.end()) continue;
+        const Call& call = cell.calls[found->second];
+        if (!find_node(call.cell, name.substr(dot + 1), place)) continue;
+        place = add_counts(place, call.first_node);
+        return true;
+    }
+    return false;
 }
 
 // The joins of the `.connect` statements of the level just entered, with their
@@ -360,7 +446,7 @@ void Elaborator::check_lines(const Cell& cell) {
             error(line, "it has the name of an earlier line of its level: HSPICE rejects the deck");
         }
     };
-    cell.for_each_list([&](const auto& list) {
+    for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) check(*device.line, device.m);
     });
     for (const Call& call : cell.calls) check(*call.line, call.m);

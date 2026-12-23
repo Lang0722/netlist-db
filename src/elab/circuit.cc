@@ -46,7 +46,7 @@ Count Circuit::device_count() const {
     Count n = 0;
     for (const Cell& cell : cells) {
         std::size_t devices = 0;
-        cell.for_each_list([&](const auto& list) { devices += list.size(); });
+        for_each_list(cell, [&](const auto& list) { devices += list.size(); });
         n = add_counts(n, multiply_counts(cell.copies, devices));
     }
     return n;
@@ -113,7 +113,9 @@ FlatNode Circuit::node(const Instance& instance, NodeId node) const {
     if (place < shared_nodes.size()) return place;
     place -= shared_nodes.size();
     if (place < instance.ports.size()) return instance.ports[place];
-    return instance.first_node + (place - instance.ports.size());
+    place -= instance.ports.size();
+    const std::size_t own = instance.cell->nodes.size();
+    return instance.first_node + (place < own ? place : instance.cell->inner_nodes[place - own]);
 }
 
 std::string Circuit::node_name(FlatNode node) const {

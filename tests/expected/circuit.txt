@@ -3351,7 +3351,7 @@ warnings	0
 === golden/cases/node_dotted_collision/deck.sp
 cells	2
 instances	2
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0

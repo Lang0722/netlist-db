@@ -222,6 +222,41 @@ TEST(Elaborate, FlatNodes) {
     EXPECT_EQ(b->r_node("X3.X3.R3", 1), "vdd");
 }
 
+// HSPICE has one node for each full name: a line that names `Xb.vreg` is on the
+// node `vreg` of the instance `Xb` (golden `node_dotted_collision`).
+TEST(Elaborate, ANodeInAnInstance) {
+    auto b = build(".global vdd\n"
+                   ".subckt leaf a\nR1 a n 1\nR2 n vdd 1\n.ends\n"
+                   ".subckt block a y\n"
+                   "R1 a vreg 1\nC1 X1.N 0 1p\nX1 vreg leaf\nR2 vreg y 1\n"
+                   ".ends\n"
+                   "V1 xb.VREG 0 1.2\n"
+                   "Xb a y block\nXc a y block\n"
+                   "R1 Xb.X1.n Xc.X1.n 1\n"
+                   "R2 Xb.a Xd.n 1\n" // a port of Xb; no such instance
+                   "Xe Xb.vreg leaf\n");
+    const Circuit& c = b->circuit;
+    // each node once, and none without a line
+    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "a", "y", "Xb.a", "Xd.n", "Xb.vreg", "Xb.X1.n",
+                                 "Xc.vreg", "Xc.X1.n", "Xe.n"}));
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "Xb.vreg");
+    EXPECT_EQ(b->r_node("Xb.R1", 1), "Xb.vreg");
+    EXPECT_EQ(b->node(&Cell::capacitors, "Xb.C1", 0), "Xb.X1.n");
+    EXPECT_EQ(b->node(&Cell::capacitors, "Xc.C1", 0), "Xc.X1.n");
+    EXPECT_EQ(b->r_node("R1", 0), "Xb.X1.n");
+    EXPECT_EQ(b->r_node("R1", 1), "Xc.X1.n");
+    EXPECT_EQ(b->r_node("R2", 0), "Xb.a");
+    EXPECT_EQ(b->r_node("R2", 1), "Xd.n");
+    EXPECT_EQ(b->r_node("Xe.R1", 0), "Xb.vreg");
+    EXPECT_EQ(c.errors + c.warnings, 0u);
+    EXPECT_EQ(c.cells.size(), 3u);
+
+    // the name of an instance or of a node can hold a `.`
+    b = build(".subckt s a\nR1 a n.1 1\nR2 n.1 0 1\n.ends\nX.1 p s\nV1 X.1.n.1 0 1\n");
+    EXPECT_EQ(b->nodes(), (Names{"0", "p", "X.1.n.1"}));
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "X.1.n.1");
+}
+
 TEST(Elaborate, FindInstance) {
     // (HSPICE reads a `.` in the name of an X line)
     auto b = build(".subckt leaf a\nR1 a 0 1\n.ends\n"
@@ -884,7 +919,7 @@ std::string text(const MutualInductorDevice& d) {
 // The devices of a cell, all that an instance has but its place
 std::vector<std::string> devices(const Cell& cell) {
     std::vector<std::string> all;
-    cell.for_each_list([&](const auto& list) {
+    for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) all.push_back(text(device));
         all.push_back("");
     });

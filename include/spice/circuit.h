@@ -40,7 +40,8 @@ using ModelId = std::uint32_t; // in Circuit::models
 
 // A node of a cell. First come the nodes of the whole circuit, the same in
 // every cell (Circuit::shared_nodes), then the ports of the cell in the order
-// of its `.subckt` line, then its own nodes (Cell::nodes).
+// of its `.subckt` line, then its own nodes (Cell::nodes), then the nodes of
+// its instances that its lines name (Cell::inner_nodes).
 using NodeId = std::uint32_t;
 constexpr NodeId kGround = 0;
 
@@ -196,7 +197,10 @@ struct Cell {
     // None where the elaboration starts: the ports of a subckt are own nodes there
     std::uint32_t ports = 0;
     std::vector<std::string_view> nodes; // the names of its own nodes, as first written
-    std::vector<Call> calls;             // in line order
+    // The nodes in its instances that its lines name: `V1 Xb.vreg 0 1` is on
+    // the node `vreg` of `Xb`. Counted as Call::first_node.
+    std::vector<FlatNode> inner_nodes;
+    std::vector<Call> calls; // in line order
 
     // Its devices by type, each list in line order
     std::vector<PassiveDevice> resistors;
@@ -218,15 +222,16 @@ struct Cell {
     FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
     std::uint32_t errors = 0; // the problems of its lines
     std::uint32_t warnings = 0;
-
-    // Calls `f` with each list of devices.
-    template <class F>
-    void for_each_list(F f) const {
-        f(resistors), f(capacitors), f(inductors), f(voltage_sources), f(current_sources);
-        f(mosfets), f(bjts), f(diodes), f(controlled_sources), f(mutual_inductors);
-        f(other_devices);
-    }
 };
+
+// Calls `f` with each list of devices of `cell`, a `Cell` or a `const Cell`.
+template <class C, class F>
+void for_each_list(C& cell, F f) {
+    f(cell.resistors), f(cell.capacitors), f(cell.inductors);
+    f(cell.voltage_sources), f(cell.current_sources);
+    f(cell.mosfets), f(cell.bjts), f(cell.diodes);
+    f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.other_devices);
+}
 
 // An instance of a cell in the flat circuit
 struct Instance {
