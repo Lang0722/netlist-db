@@ -19,11 +19,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 #include "hier/lists.h"
 #include "hier/reads.h"
+#include "hier/reentrant.h"
 #include "hier/walk.h"
 #include "spice/circuit.h"
 #include "spice/count.h"
@@ -82,12 +82,15 @@ class CellWalk : public HierarchyWalk {
         CellId cell = 0;         // once the level ended
     };
 
-    // How often the key of an instance of a definition was known: looking for
-    // the keys of one whose instances seldom repeat only takes time.
+    // How the instances of a definition repeat
     struct Repeats {
+        // The contents depend on the path above: no key finds them
+        bool reentrant = false;
+        // How often the key of an instance was known: looking for the keys of
+        // a definition whose instances seldom repeat only takes time.
         std::size_t found = 0;
         std::size_t missed = 0;
-        bool seldom() const { return missed >= 4096 && found < missed / 16; }
+        bool by_key() const { return !reentrant && (missed < 4096 || found >= missed / 16); }
     };
 
     void follow(const ElementLine* line, const SubcktDef& def) override;
@@ -96,8 +99,7 @@ class CellWalk : public HierarchyWalk {
     Digest::Value key_of(const ElementLine& line, const SubcktDef& def, const ParamScope& child);
 
     const bool share_;
-    // Not found by a key: their contents depend on the path above them
-    const std::unordered_set<const SubcktDef*> reentrant_;
+    Reentrant reentrant_;
     std::unordered_map<const SubcktDef*, Repeats> repeats_;
     ReadFinder reads_;
     Lists models_; // the levels with models

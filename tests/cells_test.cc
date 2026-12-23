@@ -190,3 +190,28 @@ TEST(Cells, EachInstanceACell) {
     EXPECT_EQ(reader.cells(), 3u);
     EXPECT_EQ(reader.of("r1k"), (Cells{{"R1=1000.000000 ", 2}}));
 }
+
+// The definitions that an instance path can re-enter (hier/reentrant.h)
+TEST(Reentrant, ACycleAndWhatLeadsToIt) {
+    std::string text = ".subckt a p\nx1 p b\n.ends\n.subckt b p\nx1 p a\n.ends\n"
+                       ".subckt above p\nr1 p 0 1\nx1 p leaf\nx2 p A\n.ends\n"
+                       ".subckt leaf p\nr1 p 0 1\n.ends\n"
+                       ".subckt own p\nx1 p own\n.ends\n"
+                       // a nested `leaf2` calls `other`, so each `leaf2` leads there
+                       ".subckt other p\n.subckt leaf2 p\nx1 p other\n.ends\nx1 p leaf2\n.ends\n"
+                       ".subckt leaf2 p\nr1 p 0 1\n.ends\n"
+                       ".subckt missing p\nx1 p nowhere\n.ends\n";
+    // a chain of calls is searched with no recursion
+    const int n = 50000;
+    for (int k = 0; k < n; ++k) {
+        text += ".subckt c" + std::to_string(k) + " p\nx1 p c" + std::to_string(k + 1) +
+                "\n.ends\n";
+    }
+    const auto built = build(text);
+    Reentrant reentrant(built->netlist);
+    std::string found;
+    for (const SubcktDef& def : built->netlist.top.subckts) {
+        if (reentrant.holds(def)) found += std::string(def.name()) + " ";
+    }
+    EXPECT_EQ(found, "a b above own other leaf2 ");
+}

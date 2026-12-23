@@ -1,82 +1,72 @@
-// The subckts that an instance path can re-enter, by the names they call.
 #include "hier/reentrant.h"
 
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include <unordered_set>
+#include <utility>
 
-#include "hier/roots.h"
 #include "netlist/level_walk.h"
 
 namespace spice {
 
-namespace {
-
-// By subckt: the subckts its lines call, both as `subckt_key` gives them.
-using Callees = std::unordered_set<std::string>;
-using Calls = std::unordered_map<std::string, Callees>;
-
-Calls calls_of(const std::vector<const SubcktDef*>& defs) {
-    Calls calls;
-    for (const SubcktDef* def : defs) {
-        Callees& called = calls[subckt_key(def->name())];
-        for_each_branch(def->body, [&](const Level& level) {
-            for (const ElementLine& line : level.elements) {
-                if (line.kind() != RecordKind::SubcktCall) continue;
-                called.insert(subckt_key(line.text(line.subckt_call().subckt)));
-            }
-        });
-    }
-    return calls;
+Reentrant::Reentrant(const Netlist& netlist) : netlist_(netlist) {
+    auto add = [&](const Level& level) {
+        if (&level == &netlist.top) return;
+        for (const SubcktDef& def : level.subckts) inside_[subckt_key(def.name())].push_back(&def);
+    };
+    for_each_level(netlist.top, add);
 }
 
-// The names on a cycle or leading to one. The search keeps its own stack,
-// because a chain of calls can be long.
-std::unordered_set<std::string> names_that_reach_a_cycle(const Calls& calls) {
-    struct Visit {
-        const std::string* name;
-        Callees::const_iterator next, end;
+// The names that the definitions of `name` call, each once
+std::vector<std::string> Reentrant::callees_of(const std::string& name) const {
+    std::unordered_set<std::string> callees;
+    auto add = [&](const Level& level) {
+        for (const ElementLine& line : level.elements) {
+            if (line.kind() != RecordKind::SubcktCall) continue;
+            callees.insert(subckt_key(line.text(line.subckt_call().subckt)));
+        }
     };
-    std::unordered_set<std::string> open, done, reaching;
-    for (const auto& start : calls) {
-        if (done.count(start.first) != 0) continue;
-        open.insert(start.first);
-        std::vector<Visit> stack{Visit{&start.first, start.second.begin(), start.second.end()}};
-        while (!stack.empty()) {
-            Visit& visit = stack.back();
-            const std::string& name = *visit.name;
-            if (visit.next == visit.end) {
-                open.erase(name);
-                done.insert(name);
-                bool reaches = reaching.count(name) != 0;
-                stack.pop_back();
-                if (reaches && !stack.empty()) reaching.insert(*stack.back().name);
-                continue;
-            }
-            const std::string& callee = *visit.next++;
-            if (open.count(callee) != 0 || reaching.count(callee) != 0) {
-                reaching.insert(name);
-            } else if (done.count(callee) == 0) {
-                auto found = calls.find(callee);
-                if (found == calls.end()) continue;
-                open.insert(callee);
-                stack.push_back(Visit{&found->first, found->second.begin(), found->second.end()});
-            }
+    if (const SubcktDef* def = netlist_.top.find_subckt_key(name)) for_each_branch(def->body, add);
+    const auto inside = inside_.find(name);
+    if (inside != inside_.end()) {
+        for (const SubcktDef* def : inside->second) for_each_branch(def->body, add);
+    }
+    return {callees.begin(), callees.end()};
+}
+
+// The search keeps its own stack, because a chain of calls can be long.
+bool Reentrant::holds(const SubcktDef& def) {
+    struct Visit {
+        std::string name;
+        std::vector<std::string> callees;
+        std::size_t next = 0;
+        bool leads = false; // to a cycle
+    };
+    std::vector<Visit> stack;
+    // A name that is met again while it is open is on a cycle, so it is true
+    // until its visit ends.
+    auto open = [&](const std::string& name) {
+        known_[name] = true;
+        stack.push_back(Visit{name, callees_of(name)});
+    };
+    const std::string asked = subckt_key(def.name());
+    if (known_.count(asked) == 0) open(asked);
+    while (!stack.empty()) {
+        Visit& visit = stack.back();
+        if (visit.leads || visit.next == visit.callees.size()) {
+            const bool leads = visit.leads;
+            known_[visit.name] = leads;
+            stack.pop_back();
+            if (leads && !stack.empty()) stack.back().leads = true;
+            continue;
+        }
+        const std::string callee = visit.callees[visit.next++];
+        const auto known = known_.find(callee);
+        if (known == known_.end()) {
+            open(callee);
+        } else if (known->second) {
+            visit.leads = true;
         }
     }
-    return reaching;
-}
-
-} // namespace
-
-std::unordered_set<const SubcktDef*> reentrant_subckts(const Netlist& netlist) {
-    const std::vector<const SubcktDef*> defs = all_definitions(netlist);
-    std::unordered_set<std::string> reaching = names_that_reach_a_cycle(calls_of(defs));
-    std::unordered_set<const SubcktDef*> reentrant;
-    for (const SubcktDef* def : defs) {
-        if (reaching.count(subckt_key(def->name())) != 0) reentrant.insert(def);
-    }
-    return reentrant;
+    return known_[asked];
 }
 
 } // namespace spice

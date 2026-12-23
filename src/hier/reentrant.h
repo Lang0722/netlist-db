@@ -1,16 +1,33 @@
 // The subckts that an instance path can re-enter: those on a cycle of
-// calls, and those whose lines lead to one.
+// calls, and those whose lines lead to one. Only under these subckts do the
+// counts of an instance depend on the path above it.
 #pragma once
 
-#include <unordered_set>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 #include "spice/netlist.h"
 
 namespace spice {
 
-// A call goes by name, so this also holds every subckt with the name of one.
-// Only under these subckts do the counts of an instance depend on the path
-// above it.
-std::unordered_set<const SubcktDef*> reentrant_subckts(const Netlist& netlist);
+// Answers for the definitions that are asked for, and reads no others. A call
+// goes by name, so a definition counts as every definition of its name.
+class Reentrant {
+  public:
+    // `netlist` must outlive it.
+    explicit Reentrant(const Netlist& netlist);
+
+    bool holds(const SubcktDef& def);
+
+  private:
+    std::vector<std::string> callees_of(const std::string& name) const;
+
+    const Netlist& netlist_;
+    // By name, those that are not in `netlist_.top.subckts`: in an `.if`
+    // branch of the top level, or inside another definition
+    std::unordered_map<std::string, std::vector<const SubcktDef*>> inside_;
+    std::unordered_map<std::string, bool> known_; // by name
+};
 
 } // namespace spice

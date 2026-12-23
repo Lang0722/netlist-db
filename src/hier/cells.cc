@@ -32,7 +32,6 @@
 #include <string>
 #include <utility>
 
-#include "hier/reentrant.h"
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -67,7 +66,7 @@ void add_value(Digest& key, const EvalResult& value) {
 } // namespace
 
 CellWalk::CellWalk(const Netlist& netlist, bool values, bool share)
-    : HierarchyWalk(netlist), share_(share), reentrant_(reentrant_subckts(netlist)),
+    : HierarchyWalk(netlist), share_(share), reentrant_(netlist),
       reads_(netlist.top, top().scope.parhier(), values), models_(false) {}
 
 CellWalk::~CellWalk() = default;
@@ -85,9 +84,10 @@ void CellWalk::follow(const ElementLine* line, const SubcktDef& def) {
     const std::uint64_t asked = order().asked();
     const LevelScope made = instance_scope(scope(), def, line);
     if (line != nullptr) passed(*line, made.scope);
-    Repeats& repeats = repeats_[&def];
-    const bool by_key =
-        share_ && line != nullptr && !repeats.seldom() && reentrant_.count(&def) == 0;
+    const auto [known_def, first] = repeats_.try_emplace(&def);
+    Repeats& repeats = known_def->second;
+    if (first) repeats.reentrant = reentrant_.holds(def);
+    const bool by_key = share_ && line != nullptr && repeats.by_key();
     Digest::Value key;
     if (by_key) {
         key = key_of(*line, def, made.scope);
