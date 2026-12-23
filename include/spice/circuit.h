@@ -305,7 +305,8 @@ struct Circuit {
     double temperature = 25;
     double nominal_temperature = 25;
     // The deck runs each of `analyses` (in netlist order), once at each of `temperatures`, whose
-    // first is `temperature`. Those of the `.alter` runs are not here, and a circuit of
+    // first is `temperature`; the circuit at a point of a sweep (ElabOptions::point) has only
+    // that one. The analyses of the `.alter` runs are not here, and a circuit of
     // ElabOptions::subckt has none.
     std::vector<double> temperatures;
     std::vector<AnalysisPlan> analyses;
@@ -362,6 +363,13 @@ struct ElabOptions {
     // Not empty: elaborate one instance of this top-level subckt, with its
     // default parameters.
     std::string_view subckt;
+    // The values at one point of a sweep, in place of those of the netlist:
+    //     circuit.analyses[0].loops[0].set(2, options.point);
+    //     elaborate(netlist, options, at_point);
+    // The errors are those of the point: HSPICE stops there (`point_m_zero`). With two loops
+    // the outer one comes first: the numbers of the inner one are those of the circuit at
+    // the point of the outer one (`point_dc_stop`, `point_inner_param_stop`).
+    SweepPoint point;
     // False: each instance is a cell of its own, to check the cells against.
     bool share_cells = true;
     // The elaboration stops with an error after reading this many element and X

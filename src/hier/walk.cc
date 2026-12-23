@@ -10,8 +10,8 @@ namespace spice {
 
 using std::string_view;
 
-HierarchyWalk::HierarchyWalk(const Netlist& netlist)
-    : netlist_(netlist), top_(top_level(netlist)), order_(netlist, top_.scope.parhier()),
+HierarchyWalk::HierarchyWalk(const Netlist& netlist, const SweepPoint& point)
+    : netlist_(netlist), top_(top_level(netlist, point)), order_(netlist, top_.scope.parhier()),
       selector_(netlist.top, top_.active.branches) {
     if (order_.any()) top_.scope.set_creation_order(&order_);
 }

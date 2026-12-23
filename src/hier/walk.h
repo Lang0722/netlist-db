@@ -19,8 +19,9 @@ namespace spice {
 
 class HierarchyWalk {
   public:
-    // `netlist` must outlive the walk.
-    explicit HierarchyWalk(const Netlist& netlist);
+    // `netlist` must outlive the walk. `point`: the values at one point of a
+    // sweep, in place of those of the netlist.
+    explicit HierarchyWalk(const Netlist& netlist, const SweepPoint& point = SweepPoint());
     virtual ~HierarchyWalk();
     HierarchyWalk(const HierarchyWalk&) = delete;
     HierarchyWalk& operator=(const HierarchyWalk&) = delete;

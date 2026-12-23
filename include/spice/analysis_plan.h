@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "spice/count.h"
+#include "spice/levels.h"
 #include "spice/netlist.h"
 
 namespace spice {
@@ -27,7 +28,7 @@ struct LoopVariable {
     enum class Kind : std::uint8_t {
         Parameter,   // `name`, a parameter of the top level
         Source,      // the DC value of a V or an I line
-        Temperature, // of the circuit
+        Temperature, // of the circuit; of a `.data` block, the parameter `name` too
         Frequency,   // of an `.ac`
         Time,        // of a `.tran data=`: the results are at these times
         Run,         // the number of a Monte Carlo run: run 1 has the nominal values
@@ -53,6 +54,10 @@ struct Loop {
 
     // The value of `variables[variable]` at a point, from 0 on
     double value(Count point, std::size_t variable = 0) const;
+    // Gives `values` what the loop changes in the circuit at a point: parameters and the
+    // temperature (see ElabOptions::point). The value of a source, a frequency, a time and the
+    // number of a run change no other value of the circuit.
+    void set(Count point, SweepPoint& values) const;
 
     // What `value` reads. The rows of `data=`, `poi` and `monte=list(...)`, one after the other:
     std::vector<double> rows;
@@ -73,7 +78,8 @@ struct AnalysisPlan {
     };
 
     const Item<Analysis>* line = nullptr; // it has the kind and `uic`
-    // The first one is the inner loop. Ac: the first one has the frequencies.
+    // The first one is the inner loop. Ac: the first one has the frequencies. Its numbers can
+    // read what the next one changes: the circuit at a point of that loop has them there.
     std::vector<Loop> loops;
     // Tran without `data=`: the results are at 0, then each time one `step` later (that of the
     // interval that the time is in), and at the last `stop`. Those before `start` are left out.

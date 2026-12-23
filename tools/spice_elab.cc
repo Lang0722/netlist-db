@@ -1,5 +1,5 @@
-// spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--no-share] deck.sp
-//            [more files...]
+// spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--temp T]
+//            [--at K:P[,P]] [--no-share] deck.sp [more files...]
 //
 // Expands the hierarchy of a netlist and prints the circuit: its counts of
 // cells, instances, nodes and devices, then its problems.
@@ -12,6 +12,10 @@
 //   --nodes        every node instead: its number and full name
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
+//   --temp T       at the temperature T, in degrees Celsius
+//   --at K:P,P     at one point of a sweep: the point P of each loop of the
+//                  analysis K, both from 0 and in the order of `--list`;
+//                  `0:-,2` for the outer loop alone
 //   --no-share     a cell for each instance: the same circuit, to check the
 //                  cells against (tests/fuzz.py cells)
 //
@@ -39,7 +43,7 @@ using std::string_view;
 
 [[noreturn]] void exit_with_usage() {
     std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --mosfets] [--subckt NAME] "
-                         "[--no-share] deck.sp [more files...]\n");
+                         "[--temp T] [--at K:P[,P]] [--no-share] deck.sp [more files...]\n");
     std::exit(2);
 }
 
@@ -276,6 +280,50 @@ void problems(const Circuit& circuit) {
     print("warnings\t" + std::to_string(circuit.warnings) + "\n");
 }
 
+// One point of a sweep (`--at 0:2,1`)
+struct At {
+    spice::Count analysis = 0;
+    std::vector<spice::Count> points; // of each loop; kNoPoint: as in the netlist
+};
+constexpr spice::Count kNoPoint = ~spice::Count{0};
+
+bool read_at(const char* text, At& at) {
+    auto read_count = [&](spice::Count& out) {
+        char* end = nullptr;
+        if (*text < '0' || *text > '9') return false;
+        out = std::strtoull(text, &end, 10);
+        text = end;
+        return true;
+    };
+    if (!read_count(at.analysis) || *text != ':') return false;
+    do {
+        ++text;
+        spice::Count point = kNoPoint;
+        if (*text == '-') {
+            ++text;
+        } else if (!read_count(point)) {
+            return false;
+        }
+        at.points.push_back(point);
+    } while (*text == ',');
+    return *text == '\0';
+}
+
+// Makes `circuit` that of the point `at`, from the outer loop in. False when it has no such
+// point.
+bool go_to(const At& at, const spice::Netlist& netlist, spice::ElabOptions& options,
+           Circuit& circuit) {
+    for (std::size_t k = at.points.size(); k-- > 0;) {
+        if (at.points[k] == kNoPoint) continue;
+        if (at.analysis >= circuit.analyses.size()) return false;
+        const std::vector<spice::Loop>& loops = circuit.analyses[at.analysis].loops;
+        if (loops.size() != at.points.size() || at.points[k] >= loops[k].points) return false;
+        loops[k].set(at.points[k], options.point);
+        spice::elaborate(netlist, options, circuit);
+    }
+    return true;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -283,6 +331,7 @@ int main(int argc, char** argv) {
     Show show = Show::Summary;
     std::string subckt;
     spice::ElabOptions options;
+    At at;
     std::vector<std::string> files;
     for (int k = 1; k < argc; ++k) {
         std::string arg = argv[k];
@@ -297,6 +346,13 @@ int main(int argc, char** argv) {
         } else if (arg == "--subckt") {
             if (++k >= argc) exit_with_usage();
             subckt = argv[k];
+        } else if (arg == "--temp") {
+            if (++k >= argc) exit_with_usage();
+            char* end = nullptr;
+            options.point.temperature = std::strtod(argv[k], &end);
+            if (end == argv[k] || *end != '\0') exit_with_usage();
+        } else if (arg == "--at") {
+            if (++k >= argc || !read_at(argv[k], at)) exit_with_usage();
         } else if (argv[k][0] == '-') {
             exit_with_usage();
         } else {
@@ -316,6 +372,10 @@ int main(int argc, char** argv) {
     Circuit circuit;
     if (!spice::elaborate(netlist, options, circuit)) {
         std::fprintf(stderr, "no subckt `%s` at the top level\n", subckt.c_str());
+        return 1;
+    }
+    if (!go_to(at, netlist, options, circuit)) {
+        std::fprintf(stderr, "`--at`: the analyses of the deck have no such point\n");
         return 1;
     }
     double elaborated_in = seconds_since(start);

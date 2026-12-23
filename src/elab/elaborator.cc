@@ -157,7 +157,7 @@ bool in_an_instance(const Cell& cell, const std::unordered_map<std::string, std:
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
-    : CellWalk(netlist, /*values=*/true, options.share_cells), netlist_(netlist),
+    : CellWalk(netlist, /*values=*/true, options.share_cells, options.point), netlist_(netlist),
       circuit_(circuit), max_lines_(options.max_lines) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
@@ -231,7 +231,7 @@ void Elaborator::leave() {
     cards_.pop_back();
 }
 
-void Elaborator::finish(const Netlist& netlist) {
+void Elaborator::finish(const Netlist& netlist, const ElabOptions& options) {
     const std::vector<Count> copies = this->copies({root()});
     for (std::size_t id = 0; id < copies.size(); ++id) {
         Cell& cell = circuit_.cells[id];
@@ -259,7 +259,8 @@ void Elaborator::finish(const Netlist& netlist) {
     circuit_.temperatures.push_back(circuit_.temperature);
     if (circuit_.cells.back().def != nullptr) return; // ElabOptions::subckt
     AnalysisPlans planned = analysis_plans(netlist, top());
-    circuit_.temperatures = std::move(planned.temperatures);
+    // (`temp_with_dc_temp`: a sweep of the temperature hides the `.temp` lines)
+    if (!options.point.temperature) circuit_.temperatures = std::move(planned.temperatures);
     circuit_.analyses = std::move(planned.plans);
     for (AnalysisProblem& problem : planned.problems) {
         circuit_problem(problem.kind != AnalysisProblem::Kind::Warning, "",
@@ -775,7 +776,7 @@ ModelId Elaborator::no_card(const ElementLine& line, string_view name) {
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
     if (!elaborator.run(options.subckt)) return false;
-    elaborator.finish(netlist);
+    elaborator.finish(netlist, options);
     return true;
 }
 

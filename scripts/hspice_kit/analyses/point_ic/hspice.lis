@@ -1,0 +1,98 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Wed Dec 23 16:44:49 2026
+  
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ **info** dc convergence successful at Newton-Raphson method 
+
+   *** parameter k =    2.000E-01 ***
+
+ ******
+ * point_ic: an `.ic` value that reads the parameter of the sweep
+
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+
+ time         voltage   
+             b          
+    0.        200.0080m 
+  100.00000p  275.1640m 
+  200.00000p  342.8971m 
+  300.00000p  407.1799m 
+y
+
+          ***** job concluded
+ **info** dc convergence successful at Newton-Raphson method 
+
+   *** parameter k =    6.000E-01 ***
+
+ ******
+ * point_ic: an `.ic` value that reads the parameter of the sweep
+
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+
+ time         voltage   
+             b          
+    0.        600.0040m 
+  100.00000p  637.5820m 
+  200.00000p  671.4485m 
+  300.00000p  703.5900m 
+y
+
+          ***** job concluded
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * point_ic: an `.ic` value that reads the parameter of the sweep
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       3 # elements   =       3
+  # resistors   =       1 # capacitors =       1 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.01           1           2
+  transient          0.00           8          20          10 rev=         0
+  readin             0.08
+  errchk             0.02
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         84.98 megabytes
+           total cpu time            0.15 seconds
+           total elapsed time        2.40 seconds
+           job started at     16:44:49 12/23/2026
+           job ended   at     16:44:51 12/23/2026
+           job total runtime         2.40 seconds
+
+

@@ -78,7 +78,9 @@ What a rule checker or a simulator needs and does not have yet
   `.data` block of 60,572 real netlists is in a body.
 - **`runlvl=(t1 r1 ...)` and `tempvec=(t1 temp1 ...)` of a `.tran` line stay
   text**: they are in `Analysis::params`, and an `AnalysisPlan` does not have
-  them.
+  them (`tran_tempvec`).
+- **The circuit at a point of a sweep is made from the start** (`elaborate` with
+  `ElabOptions::point`), also where the loop changes only a few of its values.
 - **The `scale=` of an R, C or L line is not applied to its value**:
   `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside it,
   as a simulator takes it. `resolve_element` answers the effective value, 2e3

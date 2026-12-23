@@ -194,7 +194,7 @@ void define_swept(ParamScope& scope, const Level& level,
 
 } // namespace
 
-TopLevel top_level(const Netlist& netlist) {
+TopLevel top_level(const Netlist& netlist, const SweepPoint& point) {
     const Level& level = netlist.top;
     TopLevel top{ParamScope(ParHier::Global), {}, kDefaultTemper};
     ParamScope& scope = top.scope;
@@ -210,6 +210,14 @@ TopLevel top_level(const Netlist& netlist) {
     if (tnom != nullptr) top.tnom = (*tnom)->value.as_number();
     define_swept(scope, level, active);
     set_temper(scope, tnom, in_order(level, active, &Level::analyses, &BlockPlace::analyses));
+
+    const Origin sweep{Origin::Kind::Sweep};
+    for (const SweepPoint::Parameter& p : point.parameters) {
+        scope.sweep(p.name, ValueRef::of_number(p.value), sweep);
+    }
+    if (point.temperature) {
+        scope.sweep("temper", ValueRef::of_number(*point.temperature), sweep);
+    }
     return top;
 }
 

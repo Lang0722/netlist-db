@@ -536,6 +536,20 @@ double Loop::value(Count point, std::size_t variable) const {
     return base == 0 ? first + step * k : first * std::pow(base, k / per_base);
 }
 
+void Loop::set(Count point, SweepPoint& values) const {
+    using Kind = LoopVariable::Kind;
+    for (std::size_t k = 0; k < variables.size(); ++k) {
+        const LoopVariable& v = variables[k];
+        if (v.kind == Kind::Temperature) values.temperature = value(point, k);
+        // A column `temp` is a parameter too (`point_data_temp_of_param`), and `temper` is none
+        // (`point_dc_temper_read`)
+        const bool is_column = v.kind == Kind::Temperature && block != nullptr;
+        if ((v.kind == Kind::Parameter || is_column) && !equals_ignore_case(v.name, "temper")) {
+            values.parameters.push_back({v.name, value(point, k)});
+        }
+    }
+}
+
 AnalysisPlans analysis_plans(const Netlist& netlist, const TopLevel& top) {
     return Planner(netlist, top).run();
 }

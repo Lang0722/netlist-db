@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -50,6 +51,19 @@ template <class T>
 std::vector<const T*> in_order(const Level& level, const std::vector<const Level*>& active,
                                std::vector<T> Level::*list, std::size_t BlockPlace::*place);
 
+// The values at one point of a sweep, in place of those of the netlist (see Loop::set)
+struct SweepPoint {
+    struct Parameter {
+        std::string_view name;
+        double value = 0;
+    };
+    // Of the top level. They hide its `.param` statements, but not in an `.if`
+    // condition (decks `dc_param_if`, `dc_param_if_passed` of
+    // scripts/hspice_kit/analyses). Of two with one name the last one counts.
+    std::vector<Parameter> parameters;
+    std::optional<double> temperature; // the value of `temper`
+};
+
 struct TopLevel {
     // The `.param` statements of the top level and its active branches, with
     // the last `.option parhier` (`parhier` alone means `local`). A name that
@@ -62,7 +76,7 @@ struct TopLevel {
     // values of the lines are given for
     double tnom = 25;
 };
-TopLevel top_level(const Netlist& netlist);
+TopLevel top_level(const Netlist& netlist, const SweepPoint& point = SweepPoint());
 
 // ---------------------------------------------------------------- inline
 

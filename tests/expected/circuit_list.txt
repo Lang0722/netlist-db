@@ -6663,6 +6663,97 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_after_data_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_after_dc_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	3e0 4e0 5e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_after_dc_sweep_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	1e0 2e0
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_after_dc_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_after_tran_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_before_dc_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/op_dc_temp_no_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.25e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/op_format/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -6741,6 +6832,19 @@ analysis	tran	1e-9..3e-9
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/op_temp_line_dc_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1.5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/op_time/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
@@ -6797,6 +6901,215 @@ error: `.op foo`: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_ac_data_first_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	data	frequency, parameter q	2	1e1,2e0 2e1,4e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_ac_inner_stop/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	2	1e1 2e1
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_ac_sweep_data_first_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	1	1e3
+loop	data	parameter k, parameter q	2	1e1,2e0 2e1,4e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_bin/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=5e-1	m=1e0	
+M	m1	d g 0 0	nch.1#0	l=5e-7 w=1e-5 nf=1e0	m=1e0	 w=1e-5 l=5e-7
+model	nch.1#0	nmos	 level=5.4e1 version=4.7e0 vth0=2.5e-1 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	5e-7 1.5e-6 2.5e-6
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_bin_back/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=5e-1	m=1e0	
+M	m1	d g 0 0	nch.2#0	l=2.5e-6 w=1e-5 nf=1e0	m=1e0	 w=1e-5 l=2.5e-6
+model	nch.2#0	nmos	 level=5.4e1 version=4.7e0 vth0=7.5e-1 lmin=1e-6 lmax=1e-5 wmin=1e-7 wmax=1e-4
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	5e-7 1.5e-6 2.5e-6
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_bin_none/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=5e-1	m=1e0	
+M	m1	d g 0 0	nch.1#0	l=5e-7 w=1e-5 nf=1e0	m=1e0	 w=1e-5 l=5e-7
+model	nch.1#0	nmos	 level=5.4e1 version=4.7e0 vth0=2.5e-1 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	5e-6 1e-5 1.5e-5
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temp_defined_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temp_of_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temp_outer_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	1e0 2e0
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temp_second_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k, parameter temp	2	1e0,2.5e1 2e0,7.5e1
+analysis	op
+warning: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_of_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_second/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2.5e4	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter k, parameter temper	2	1e0,2.5e1 2e0,7.5e1
+analysis	op
+warning: `.dc data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_dc_stop/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	0e0 1e0
+loop	step	parameter k	3	1e0 2e0 3e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_dc_temp_of_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_dc_temper_read/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2.5e4	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter temper	2	2.5e1 7.5e1
+analysis	op
+warning: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/point_first_ac_column/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	5e3	m=1e0	
@@ -7195,6 +7508,42 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_ic/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+ic	b	2e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..3e-10
+loop	step	parameter k	2	2e-1 6e-1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_ic_element/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	 ic=2e-1
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..3e-10	uic
+loop	step	parameter k	2	2e-1 6e-1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/point_if_in_body/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -7234,6 +7583,218 @@ warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top leve
 errors	1
 warnings	1
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_inner_data_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	parameter q	0	
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/analyses/point_inner_param_start/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter q	3	1e0 2e0 3e0
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_param_stop/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter q	2	0e0 1e0
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_poi/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	poi	parameter q	2	1e0 2e0
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_poi_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	poi	parameter q	3	1e0 2e0 5e0
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_reads_temper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter q	1	1e0
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_source_start/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	3	1e0 2e0 3e0
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_start_down/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter q	2	5e0 1e1
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+loop	step	parameter k	2	1e0 2e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_inner_temp_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+loop	step	parameter k	3	1e0 2e0 3e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_local_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	5e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_loop_own_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	4	1e0 2e0 3e0 4e0
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_m/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 m=1e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	1e0 2e0 3e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_m_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r2	a 0	-	1e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_parameter_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	1e0 2e0
+loop	step	parameter k	2	3e0 4e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_pwl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-9 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..3e-9
+loop	step	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_source/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	1e0 2e0 3e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/point_source_as_param/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	-	m=1e0	
@@ -7247,6 +7808,17 @@ error: r1: value: undefined parameter `v1`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	 tc1=0e0
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	1.25e2
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	2	0e0 1e-2
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/point_temp_as_param/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	-	m=1e0	
@@ -7260,6 +7832,164 @@ error: r1: value: undefined parameter `temp`
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/analyses/point_temp_column_as_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2.6e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature, parameter k	2	2.5e1,1e0 7.5e1,2e0
+analysis	op
+warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temp_line_of_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	7.5e1
+nominal temperature	2.5e1
+analysis	op
+analysis	dc
+loop	step	source v1	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temper_card/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rmod#0	-	m=1e0	 l=1e-5 w=1e-5
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	 rsh=2.5e2
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temper_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	2.5e2	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_temper_passed/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2.5e2	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	temperature	2	2.5e1 7.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_tran_data_first_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran
+loop	data	time	3	0e0 1e-9 2e-9
+analysis	op
+warning: `.tran data=d1`: HSPICE uses the first column alone
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_tran_stop/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+loop	step	parameter k	2	2e-9 4e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_tran_temp_of_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+loop	step	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_uic_data/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10	uic
+loop	data	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_uic_poi/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10	uic
+loop	poi	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_uic_sweep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10	uic
+loop	step	parameter k	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_uic_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	 tc1=1e-2
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10	uic
+loop	step	temperature	2	2.5e1 7.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_uic_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-12	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..2e-10	uic
+loop	step	parameter k	3	1e0 2e0 3e0
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/analyses/point_undefined/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -7529,6 +8259,19 @@ loop	step	source v1	3	0e0 1e0 2e0
 warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
+<exit code 0>
+=== scripts/hspice_kit/analyses/point_vol/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+E	e1	b 0	-	behavioral	m=1e0	 vol={1*v(a)}
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter k	3	1e0 2e0 3e0
+errors	0
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/analyses/sweep_param_temp/deck.sp
 kind	path	nodes	model	values	m	parameters

@@ -42,7 +42,8 @@ class CellWalk : public HierarchyWalk {
     // on all the values of the lines and of the model cards; else only on the
     // choice of a model for each MOSFET. Without `share` each instance is read
     // and is a cell of its own, to check the sharing against.
-    CellWalk(const Netlist& netlist, bool values, bool share = true);
+    CellWalk(const Netlist& netlist, bool values, bool share = true,
+             const SweepPoint& point = SweepPoint());
     ~CellWalk() override;
 
     // The walk can run again from another root: the cells stay valid.

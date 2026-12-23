@@ -383,7 +383,11 @@ hundred cells, so the circuit keeps each different cell once:
   a `Loop`: what it changes (a parameter, a source, the temperature), its number
   of points, and the value at each point, which is computed when it is asked
   for. The first loop is the inner one (`include/spice/analysis_plan.h`). The
-  values of the circuit are those of the netlist: a sweep does not change them;
+  values of the circuit are those of the netlist. For the circuit at a point of
+  a sweep, `Loop::set` writes what the loop changes into `ElabOptions::point`,
+  and `elaborate` reads the hierarchy again with it. All that reads a parameter
+  can change there: a value, the bin of a MOSFET, the numbers of an inner loop.
+  The branch of an `.if` does not change, as in HSPICE;
 - **a deck without its PDK stays whole**, as most decks that people share
   are. Each line that the walk reads is in the circuit. An X line whose subckt
   has no definition (`X1 d g s b nch_lvt w=1u`) is a device of `black_boxes`,
@@ -428,8 +432,6 @@ data, ready for that code. Also not done yet:
 - the nodes in a `v(...)` of an expression are names, not numbers;
 - the points of a `PWLFILE=` are not read, and the pattern of a `pat` source
   is only in its line;
-- a circuit at a point of a sweep: `analyses` says which parameter a loop
-  changes, and the values that read it are those of the netlist;
 - the outputs (`.print`, `.probe`, `.meas`) are text in the netlist, and a node
   cannot be found by its full name yet;
 - an element of another letter (J, T, W, ...) is kept in `other_devices`
@@ -533,6 +535,10 @@ scripts need Python 3.
 | `stack_test.cc` | the stack that the worst decks need, measured on a thread (optimized builds): the deepest hierarchy with the longest names and calls, the longest chain of includes |
 | `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins, a node named from outside its instance, the lines that HSPICE rejects |
+| `analysis_test.cc` | the parse of the analysis lines, their sweeps and the `.data` blocks: each form, and the forms that HSPICE rejects |
+| `analysis_plan_test.cc` | the plan of an analysis: the points of each kind of loop, the times of a `.tran`, the temperatures, and the numbers that HSPICE rejects |
+| `elab_analysis_test.cc` | the analyses and the voltages of `.ic` and `.nodeset` in the circuit |
+| `sweep_point_test.cc` | the values that a sweep gives: to a parameter that no `.param` line defines, and to the circuit at one point |
 | `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` |
 | `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model |
 | `text_test.cc` | the table of names, the hash of a name, the closest names |
@@ -551,7 +557,7 @@ scripts need Python 3.
 | `tests/expected.py` | the output of `spice_dump` (2 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository, and the parse of each text of `tests/snippets.json`, against `tests/expected/` |
 | `tests/layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
 | `tests/lsp_stdio.py` | the frames that `netlist-lsp` writes on standard output while the editor writes to it |
-| `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, and how many nodes, instances and devices of each type there are. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
+| `tests/golden.py` | the circuit against HSPICE, on every deck that has a listing of HSPICE (the cases of `golden/cases` and the probe decks of `scripts/hspice_kit`): the value of each resistor, how many nodes, instances and devices of each type there are, and in the tables of `.print` the points of each sweep and the currents of the resistors there. A deck that HSPICE rejects must have an error. The script lists the known differences by their reason, and a deck that no longer differs fails until it is off the list |
 | `tests/tools_cli.py` | what the tools tell their user (most of it for `spice_models`): the messages on stderr and the exit status, on small decks made in the script |
 | `tests/answers.py` | (by hand, and in CI) the answers of `spice_query` on the questions that `spice_query --explore` finds for every deck, against the kept ones (`tests/expected/answers.txt`: a digest for each deck) |
 | `tests/fuzz.py` | (by hand) many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows. `cells`: the circuit is the one that `spice_elab --no-share` makes with a cell for each instance |

@@ -11,7 +11,9 @@ with the circuit. For a deck that HSPICE rejects, the netlist or the circuit mus
 have an error, and for one that it runs, neither may have one. The voltage of an
 `.ic` must be that of its node in the operating point, where HSPICE holds it, and the
 temperatures must be those of the operating point. The tables that `.print` gives for a
-`.dc`, an `.ac` and a `.tran` must have the points of the analyses.
+`.dc`, an `.ac` and a `.tran` must have the points of the analyses, and the currents of the
+resistors there must be those of the circuit at each point (`--at`). Where HSPICE stops at a
+point of a sweep, the circuit of that point must have an error.
 
     python3 tests/golden.py            # every deck
     python3 tests/golden.py NAME...    # these decks, with their differences in full
@@ -29,6 +31,7 @@ import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from itertools import product
 from pathlib import Path
 
 from repo import ROOT, tool
@@ -65,6 +68,17 @@ KNOWN_BY_REASON = {
     "HSPICE reads the word before the model name of a C line as a node":
         "cap_name_model cap_value_model",
     "HSPICE leaves a time out of its table for the second point of the sweep": "tran_data_sweep",
+    "the heading of the `.op` has the last temperature of a `.data` block, and its values are "
+    "those of the temperature of the deck": """
+        op_after_data_temp point_data_temp_defined_after point_data_temp_of_param
+        point_data_temper_of_param point_temp_column_as_param""",
+    # ---- faults of HSPICE
+    "a sweep with steps and `uic` runs points that the line does not have":
+        "point_ic_element point_uic_sweep point_uic_temp point_uic_three",
+    "the first value of an inner parameter loop is late by one point of the outer loop": """
+        point_inner_param_start point_inner_poi point_inner_poi_three point_inner_start_down""",
+    "the numbers of an inner temperature loop do not follow the outer loop":
+        "point_inner_temp point_inner_temp_three",
     # ---- choices
     "`dec` from a value below 0 gives points in HSPICE that are no decades: an error here":
         "dc_dec_cross dc_dec_negative",
@@ -91,6 +105,7 @@ KNOWN_BY_REASON = {
     "`dmod 2.5.1` on a D line is read as `sub 1n4148` is, the name of a model that starts with a "
     "digit": "d_area_points",
     "nothing checks a P line": "probe_noxref",
+    "`tempvec=` is not in the plan of a `.tran` (docs/KNOWN_ISSUES.md)": "tran_tempvec",
     "a line with one word is a warning in HSPICE, also in a `.control` block, which HSPICE "
     "does not know": """
         control_comments control_display control_elements control_empty control_end control_exit
@@ -143,7 +158,8 @@ def temperatures(listing):
 
 def resistance(fields, temperature, nominal):
     """What HSPICE prints for the row `fields` of a resistor: the `m` resistors in
-    parallel, times the `scale` of the line, at the temperature of the element."""
+    parallel, times the `scale` of the line, at the temperature of the element. None for an
+    `m` of 0, which is an error."""
     params = {}
     for param in fields[6].lower().split():
         name, _, value = param.partition("=")
@@ -151,7 +167,8 @@ def resistance(fields, temperature, nominal):
             params[name] = float(value)
     rise = temperature + params.get("dtemp", 0.0) - nominal
     drift = 1 + params.get("tc1", 0.0) * rise + params.get("tc2", 0.0) * rise * rise
-    return float(fields[4]) * params.get("scale", 1.0) * drift / float(fields[5][2:])
+    m = float(fields[5][2:])
+    return float(fields[4]) * params.get("scale", 1.0) * drift / m if m else None
 
 
 def statistics(listing):
@@ -198,9 +215,9 @@ def couplings(listing):
 TABLES = {"dc transfer curves": "dc", "ac analysis": "ac", "transient analysis": "tran"}
 
 
-def printed_points(listing):
-    """What the tables of the first run have in their first column, in the order of the listing:
-    {dc, ac or tran: [(the point of the outer loop, the points of the inner one)]}"""
+def printed_tables(listing):
+    """The tables of the first run, in the order of the listing: {dc, ac or tran: [(the point
+    of the outer loop, the points in the first column, {resistor: its currents there})]}"""
     tables = {}
     kind = outer = None
     lines = iter(listing.split("job statistics summary")[0].splitlines())
@@ -213,9 +230,13 @@ def printed_points(listing):
             outer = lis2json.parse_value(point.group(1))
         if line != "x":
             continue
-        rows = [row.split() for row in iter(lambda: next(lines), "y")]
-        points = [lis2json.parse_value(row[0]) for row in rows[3:] if row]
-        tables.setdefault(kind, []).append((outer, points))
+        _, kinds, names, *rows = [row.split() for row in iter(lambda: next(lines), "y")]
+        columns = [[lis2json.parse_value(word) for word in column]
+                   for column in zip(*filter(None, rows))]
+        currents = {name.lower(): column
+                    for what, name, column in zip(kinds[1:], names, columns[1:])
+                    if what == "current" and re.match(r"(.*\.)?r", name.lower())}
+        tables.setdefault(kind, []).append((outer, columns[0] if columns else [], currents))
     return tables
 
 
@@ -234,45 +255,112 @@ def times_of(row):
     return [time for time in times if time >= start * (1 - 1e-9)]
 
 
-def planned_points(rows):
-    """What `printed_points` must be, by the analyses in the output of `spice_elab --list`"""
+def analyses_in(rows):
+    """The analyses in the output of `spice_elab --list`: [(its row, its loops)], a loop with
+    the kind of its line and its points, each [(what it changes, the value)]"""
+    found = []
+    for row in rows:
+        if row[0] == "analysis":
+            found.append((row, []))
+        if row[0] == "loop":
+            changes = row[2].split(", ")
+            points = [list(zip(changes, map(float, point.split(","))))
+                      for point in row[4].split(" ... ")[0].split()]
+            found[-1][1].append((row[1], points))
+    return found
+
+
+def planned_tables(circuit_at, rows):
+    """What `printed_tables` must give, for each line of a kind: {kind: [tables]}. `rows`: the
+    output of `spice_elab`; `circuit_at(temperature, analysis, points)`: that at a point"""
     temperatures = next(row[1:] for row in rows if row[0] == "temperature")
+    if len(temperatures) == 1:
+        temperatures = [None]
     planned = {}
-    for k, row in enumerate(rows):
-        if row[0] != "analysis" or row[1] not in TABLES.values():
+    for number, (line, loops) in enumerate(analyses_in(rows)):
+        # (the times of a `.tran` without `data=` are no loop)
+        has_times = line[1] == "tran" and len(line) > 2
+        if line[1] not in TABLES.values() or not (has_times or loops):
             continue
-        loops = [times_of(row)] if row[1] == "tran" and len(row) > 2 else []
-        for loop in rows[k + 1:]:
-            if loop[0] != "loop":
-                break
-            points = [float(point.split(",")[0]) for point in loop[4].split()]
-            if loop[2] == "time" and points[0] > 0:
-                points.insert(0, 0.0)
-            if loops and loop[1] == "data":  # (the listing has the number of the row)
-                points = list(range(1, len(points) + 1))
-            loops.append(points)
-        inner, outer = (loops + [[None]])[:2]
-        planned.setdefault(row[1], []).append([(point, inner) for _ in temperatures
-                                               for point in outer])
+        kind, outer = (loops[0 if has_times else 1:] + [("", [[]])])[0]
+        tables = []
+        for temperature, (k, changes) in product(temperatures, enumerate(outer)):
+            # (the numbers of the inner loop can read what the outer one changes)
+            ends = [k] if changes else []
+            at_outer = circuit_at(temperature, number, ends if has_times else ["-", *ends])
+            row, loops_here = analyses_in(at_outer)[number]
+            if has_times:
+                points = times_of(row)
+                currents = [currents_in(at_outer, line[1], changes)] * len(points)
+            else:
+                points = [point[0][1] for point in loops_here[0][1]]
+                currents = [currents_in(circuit_at(temperature, number, [p, *ends]), line[1],
+                                        changes + point)
+                            for p, point in enumerate(loops_here[0][1])]
+                if line[1] == "tran" and points[0] > 0:  # (`.tran data=` starts at 0)
+                    points.insert(0, 0.0)
+                    currents.insert(0, currents[0])
+            shown = k + 1 if kind == "data" else changes[0][1] if changes else None
+            tables.append((shown, points, currents))
+        planned.setdefault(line[1], []).append(tables)
     return planned
 
 
-def same_points(kind, printed, planned):
-    """Whether the tables `printed` for `kind` are those of `planned`, one or more for each"""
-    def is_near(a, b):
-        return a == b or abs(a - b) <= 1e-4 * abs(b)
+def currents_in(rows, kind, changes):
+    """{resistor: its current in an analysis} for each one between nodes that a V source holds,
+    at a point where the loops change `changes`"""
+    changes = dict(changes)
+    if changes.get("run", 1) != 1:  # (the values of a Monte Carlo run are random)
+        return {}
+    volts = {"0": 0.0}
+    for row in rows:
+        plus, _, minus = row[2].partition(" ") if row[0] == "V" else ("", "", "")
+        if minus != "0":
+            continue
+        values = dict(word.partition("=")[::2] for word in row[4].split())
+        if kind == "ac":
+            size, _, phase = values.get("ac", "0,0").partition(",")
+            if float(phase or 0) == 0:
+                volts[plus] = float(size)
+        elif "dc" in values and (kind == "dc" or len(values) == 1):
+            volts[plus] = changes.get("source " + row[1], float(values["dc"]))
+    values = resistors_in(rows)
+    currents = {}
+    for row in rows:
+        ends = row[2].split() if row[0] == "R" else [""]
+        if all(end in volts for end in ends) and values[plain(row[1])]:
+            currents[plain(row[1])] = (volts[ends[0]] - volts[ends[1]]) / values[plain(row[1])]
+    return currents
 
-    def is_table(a, b):
-        points = b[1]
-        if kind == "tran" and (a[1][-1:] == [0.0] or len(a[1]) < len(points)):
+
+def table_differences(kind, printed, planned):
+    """The differences between the tables `printed` for `kind` and those `planned`. The listing
+    has one table or more for each, with other columns."""
+    def is_near(a, b):
+        return a == b or abs(a - b) <= 2e-4 * abs(b)  # (five digits)
+
+    def has_points(table, plan):
+        shown, points = table[0], plan[1]
+        if kind == "tran" and (table[1][-1:] == [0.0] or len(table[1]) < len(points)):
             # HSPICE can print 0 for the last time, or nothing (`tran_five_past`, `tran_uneven_end`)
-            points = points[:-1] + a[1][len(points) - 1:]
-        return (a[0] is None or b[0] is None or is_near(a[0], b[0])) and len(a[1]) == len(
-            points) and all(map(is_near, a[1], points))
+            points = points[:-1] + table[1][len(points) - 1:]
+        return (shown is None or plan[0] is None or is_near(shown, plan[0])) and len(
+            table[1]) == len(points) and all(map(is_near, table[1], points))
 
     copies, rest = divmod(len(printed), len(planned))
-    return rest == 0 and all(
-        is_table(table, planned[k // copies]) for k, table in enumerate(printed))
+    pairs = [] if rest else [(table, planned[k // copies]) for k, table in enumerate(printed)]
+    if rest or not all(has_points(*pair) for pair in pairs):
+        return [f"points of the .{kind}: HSPICE {[table[:2] for table in printed]}, "
+                f"here {[table[:2] for table in planned]}"[:900]]
+    found = []
+    for (_, points, printed_currents), (shown, _, currents) in pairs:
+        for name, column in printed_currents.items():
+            for point, value, ours in zip(points, column, currents):
+                if name in ours and not is_near(value, ours[name]):
+                    found.append(f"i({name}) of the .{kind} at {point}" +
+                                 (f" and {shown}" if shown is not None else "") +
+                                 f": HSPICE {value}, here {ours[name]:.5g}")
+    return found
 
 
 def plain(name):
@@ -280,13 +368,22 @@ def plain(name):
     return re.sub(r"\\([^A-Za-z0-9\s])", r"\1", name).lower()
 
 
+def temperatures_in(rows):
+    """The temperature of the circuit in `rows`, and the nominal one"""
+    return tuple(next(float(row[1]) for row in rows if row[0] == name)
+                 for name in ("temperature", "nominal temperature"))
+
+
+def resistors_in(rows):
+    """{resistor path: value / m, or None for one that only its model card gives}"""
+    at = temperatures_in(rows)
+    return {plain(row[1]): resistance(row, *at) if row[4] != "-" else None
+            for row in rows if row[0] == "R"}
+
+
 def circuit(rows, counts):
-    """The circuit in the `rows` of `spice_elab --list`: {resistor path: value / m, or None for
-    one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines,
-    {K line: its two inductors}, and the two temperatures. `counts`: what it has on stderr."""
-    temperature, nominal = (next(float(row[1]) for row in rows if row[0] == name)
-                            for name in ("temperature", "nominal temperature"))
-    resistors = {}
+    """The circuit in the `rows` of `spice_elab --list`: the totals, {node: voltage} of the
+    `.ic` lines, and {K line: its two inductors}. `counts`: what it has on stderr."""
     held = {}
     coupled = {}
     totals = dict.fromkeys(KINDS.values(), 0)
@@ -296,17 +393,13 @@ def circuit(rows, counts):
         if len(fields) < 6 or fields[0] not in KINDS:
             continue
         totals[KINDS[fields[0]]] += 1
-        if fields[0] == "R":
-            has_value = fields[4] != "-"
-            resistors[plain(fields[1])] = (
-                resistance(fields, temperature, nominal) if has_value else None)
         if fields[0] == "K":
             coupled[plain(fields[1])] = plain(fields[4]).partition(" k=")[0]
     # (the last line on stderr has the counts; the top level is an instance too)
     counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", counts)
     totals["nodes"] = int(counts.group(1))
     totals["subckt_instances"] = int(counts.group(2)) - 1
-    return resistors, totals, held, coupled, (temperature, nominal)
+    return totals, held, coupled
 
 
 def differences(folder):
@@ -316,16 +409,29 @@ def differences(folder):
         expected = expected_of(folder)
     except ValueError as error:
         return [f"the listing does not read: {error}"[:200]], False
-    deck = os.path.join(folder, "deck.sp")
-    result = subprocess.run([TOOL, "--list", deck], capture_output=True, timeout=120)
-    has_error = result.returncode != 0
+    runs = {}  # {the options of `spice_elab`: its run}
+
+    def circuit_at(temperature=None, analysis=0, points=()):
+        options = ["--temp", str(temperature)] if temperature is not None else []
+        options += ["--at", f"{analysis}:{','.join(map(str, points))}"] if points else []
+        done = runs.get(tuple(options))
+        if done is None:
+            done = subprocess.run([TOOL, "--list", *options, os.path.join(folder, "deck.sp")],
+                                  capture_output=True, timeout=120)
+            runs[tuple(options)] = done
+        lines = done.stdout.decode("utf-8", errors="replace").splitlines()
+        return [line.split("\t") for line in lines]
+
+    rows = circuit_at()
+    has_error = runs[()].returncode != 0
+    planned = {} if has_error else planned_tables(circuit_at, rows)
+    in_error = [" ".join(options) for options, done in runs.items() if done.returncode != 0]
     if "rejected" in expected["extra"]:
-        return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
-    found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
+        return [] if in_error else ["HSPICE rejects the deck, and there is no error here"], True
+    found = [f"HSPICE runs the deck, and there is an error here {options}" for options in in_error]
     listing = listing_of(folder)
-    rows = [line.split("\t") for line in
-            result.stdout.decode("utf-8", errors="replace").splitlines()]
-    resistors, totals, held, coupled, ours_at = circuit(rows, result.stderr)
+    resistors, ours_at = resistors_in(rows), temperatures_in(rows)
+    totals, held, coupled = circuit(rows, runs[()].stderr)
     printed_at = temperatures(listing)
     if printed_at is not None and printed_at != ours_at:
         found.append(f"temp and tnom: HSPICE {printed_at}, here {ours_at}")
@@ -349,11 +455,11 @@ def differences(folder):
         for node, value in held.items():
             if node in voltages and abs(voltages[node] - value) > 1e-3 * abs(value):
                 found.append(f"node {node}: HSPICE {voltages[node]}, the `.ic` here {value}")
-    tables = printed_points(listing)
-    for kind, lines in planned_points(rows).items():
+    tables = printed_tables(listing)
+    for kind, lines in planned.items():
         # (of two lines of one kind the listing has a mix: deck `two_tran_short_long`)
-        if kind in tables and len(lines) == 1 and not same_points(kind, tables[kind], lines[0]):
-            found.append(f"points of the .{kind}: HSPICE {tables[kind]}, here {lines[0]}"[:900])
+        if kind in tables and len(lines) == 1:
+            found += table_differences(kind, tables[kind], lines[0])
     for name, pair in couplings(listing).items():
         if coupled.get(name) != pair:
             found.append(f"{name}: HSPICE couples {pair}, here {coupled.get(name)}")
