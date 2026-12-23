@@ -129,18 +129,19 @@ TEST(StartVoltages, OfNoNode) {
     EXPECT_EQ(b->voltages(), "a=2");
     EXPECT_EQ(b->circuit.node_count(), 2u);
     EXPECT_EQ(b->problems(),
-              (Problems{"warning ic: `.ic v(nosuch)`: no line of its level uses the node",
-                        "warning ic: `.ic v(x1.n)`: no line of its level uses the node",
-                        "warning ic: `.ic v(b)`: no line of its level uses the node",
-                        "warning nodeset: `.nodeset v(gnd)`: the ground has no other voltage"}));
+              (Problems{"warning : `.ic v(nosuch)`: no line of its level uses the node",
+                        "warning : `.ic v(x1.n)`: no line of its level uses the node",
+                        "warning : `.ic v(b)`: no line of its level uses the node",
+                        "warning : `.nodeset v(gnd)`: the ground has no other voltage"}));
     // `ic_named_no_node`, `ic_named_no_instance`, `ic_named_in_body`
     b = build(kCell + ".subckt t p\nx9 p s\n.ic v(n)=0.3 subckt=s\n.ends\nx1 a t\n"
                       ".ic v(zz)=1 subckt=s\n.nodeset v(n)=1 subckt=u");
     EXPECT_EQ(b->voltages(), "");
     EXPECT_EQ(b->problems(),
-              (Problems{"warning : `.nodeset v(n)`: the circuit has no instance of the subckt `u`",
-                        "warning x1.ic: `.ic v(n)`: HSPICE reads `subckt=` at the top level only",
-                        "warning x1.x9.ic: `.ic v(zz)`: no line of its level uses the node"}));
+              (Problems{"warning x1.x9: `.ic v(zz)`: no line of its level uses the node",
+                        "warning x1: `.ic v(n)`: HSPICE reads `subckt=` at the top level only",
+                        "warning : `.nodeset v(n)`: the circuit has no instance of the subckt "
+                        "`u`"}));
 }
 
 // `ic_undefined`, `ic_named`
@@ -149,7 +150,7 @@ TEST(StartVoltages, AValueThatCannotBeComputed) {
     EXPECT_EQ(b->voltages(), "");
     ASSERT_EQ(b->circuit.problems.size(), 1u);
     EXPECT_TRUE(b->circuit.problems[0].is_error);
-    EXPECT_EQ(b->circuit.problems[0].path, "ic");
+    EXPECT_EQ(b->circuit.problems[0].path, "");
     // (one error, for all the instances)
     b = build(kCell + "x1 a s\nx2 b s w=2\n.ic v(n)=w subckt=s");
     EXPECT_EQ(b->voltages(), "");

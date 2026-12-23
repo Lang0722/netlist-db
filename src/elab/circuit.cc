@@ -28,6 +28,39 @@ const Param* Device::param(std::string_view name) const {
     return nullptr;
 }
 
+const char* kind_name(ElabProblem::Kind kind) {
+    using Kind = ElabProblem::Kind;
+    switch (kind) {
+    case Kind::ParserError: return "parser_error";
+    case Kind::UndefinedParam: return "undefined_param";
+    case Kind::UndefinedFunction: return "undefined_function";
+    case Kind::Statistical: return "statistical_in_element";
+    case Kind::StatisticalParam: return "statistical_in_param";
+    case Kind::OverrideSelf: return "override_self";
+    case Kind::BadValue: return "value_error";
+    case Kind::Multiplier: return "m_not_positive";
+    case Kind::MissingModel: return "unresolved_model";
+    case Kind::NoBin: return "no_bin";
+    case Kind::BinLimits: return "bin_limits";
+    case Kind::InductorLevel: return "inductor_model_level";
+    case Kind::ValueThenModel: return "name_then_model";
+    case Kind::NodeCount: return "node_count";
+    case Kind::DuplicateName: return "duplicate_element";
+    case Kind::MissingDevice: return "unresolved_device";
+    case Kind::MissingSubckt: return "unresolved_subckt";
+    case Kind::PortCount: return "port_count_mismatch";
+    case Kind::Cycle: return "subckt_cycle";
+    case Kind::TooDeep: return "hierarchy_too_deep";
+    case Kind::Condition: return "if_condition";
+    case Kind::Connect: return "connect";
+    case Kind::StartVoltage: return "start_voltage";
+    case Kind::Analysis: return "analysis_values";
+    case Kind::NotInCircuit: return "not_in_circuit";
+    case Kind::TooLarge: return "circuit_too_large";
+    }
+    return "?";
+}
+
 std::string Instance::full_name(std::string_view name) const {
     std::string full = path;
     if (!full.empty()) full.push_back('.');

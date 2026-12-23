@@ -282,17 +282,16 @@ void summary(const Circuit& circuit) {
 }
 
 void problems(const Circuit& circuit) {
-    spice::Count shown = 0;
     for (const spice::ElabProblem& p : circuit.problems) {
         std::string line = p.is_error ? "error: " : "warning: ";
-        if (!p.path.empty()) line.append(p.path).append(": ");
-        line.append(p.message);
-        if (p.count > 1) line.append(" (in ").append(std::to_string(p.count)).append(" instances)");
+        line += p.file->path + ":" + std::to_string(p.at.line) + ": ";
+        if (!p.path.empty()) line += p.path + ": ";
+        if (!p.value.empty()) line += p.value + ": ";
+        line += p.message;
+        if (p.lines > 1) line += " (" + std::to_string(p.lines) + " lines)";
+        if (p.count > p.lines) line += " (" + std::to_string(p.count) + " times)";
         print(line + "\n");
-        shown = spice::add_counts(shown, p.count);
     }
-    const spice::Count all = spice::add_counts(circuit.errors, circuit.warnings);
-    if (all > shown) print(std::to_string(all - shown) + " more problem(s) not shown\n");
     print("errors\t" + std::to_string(circuit.errors) + "\n");
     print("warnings\t" + std::to_string(circuit.warnings) + "\n");
 }

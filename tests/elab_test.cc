@@ -76,7 +76,8 @@ struct Built : test_kit::Built {
     const Cell& root() const { return circuit.cells.back(); }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
-            if (p.path == path && test_kit::contains(p.message, part)) return true;
+            const std::string text = p.value + (p.value.empty() ? "" : ": ") + p.message;
+            if (p.path == path && test_kit::contains(text, part)) return true;
         }
         return false;
     }
@@ -489,7 +490,7 @@ TEST(Elaborate, ABackslashInAName) {
 
     // Two lines with one name; and a subckt, whose name keeps the `\`
     b = build("R\\[2\\] a 0 1\nR[2] a 0 2\n");
-    EXPECT_TRUE(b->has_problem("R[2]", "the name of an earlier line"));
+    EXPECT_TRUE(b->has_problem("R[2]", "line 2 has this name already"));
     b = build(".subckt s\\[1\\] p\nR1 p 0 1\n.ends\nX1 a s\\[1\\]\nX2 a s[1]\n");
     EXPECT_EQ(b->circuit.instance_count(), 2u);
     EXPECT_TRUE(b->has_problem("X2", "no definition of subckt `s[1]`"));
@@ -656,8 +657,8 @@ TEST(Elaborate, ALineWithAnError) {
         EXPECT_TRUE(b->has_problem(line, "the parser found an error in the line")) << line;
     }
     EXPECT_TRUE(b->has_problem("X1.R1", "text after it"));
-    // and the `m` of R1, the `w` of X2, no subckt `nch_lvt`, no D card `dio`
-    EXPECT_EQ(c.errors, 10u);
+    // and the value of X1.R1: a line with an error has no other problem
+    EXPECT_EQ(c.errors, 6u);
 }
 
 // An X line whose subckt has no definition is a device with its nodes and its
@@ -771,21 +772,113 @@ TEST(Elaborate, AModelWithoutACard) {
     EXPECT_EQ(c.errors, 6u);
 }
 
-// A problem is there once for a cell, with the first instance that has it, and
-// counts for each instance. The problems of a level come before those of the
-// instances in it.
+// A problem is there once for all the instances, with the first one that has it.
 TEST(Elaborate, AProblemOfManyInstances) {
-    std::string text = ".subckt bad a r=nowhere\nR1 a 0 r\n.ends\n";
+    std::string text = ".subckt bad a r=400\nR1 a 0 '10**r'\n.ends\n";
     for (int k = 0; k < 1500; ++k) text += "X" + std::to_string(k) + " n bad\n";
-    auto b = build(text + "Xx n bad r=elsewhere\nR9 n 0 undefined_name\n");
+    auto b = build(text + "Xx n bad r=500\nXy n bad r=1\nR9 n 0 'max(1)'\n");
     const Circuit& c = b->circuit;
-    EXPECT_EQ(c.errors, 1502u);
-    ASSERT_EQ(c.problems.size(), 3u);
-    EXPECT_EQ(c.problems[0].path, "R9");
-    EXPECT_EQ(c.problems[1].path, "X0.R1");
-    EXPECT_EQ(c.problems[1].count, 1500u);
-    EXPECT_EQ(c.problems[2].count, 1u);
-    EXPECT_EQ(c.count(&Cell::resistors), 1502u);
+    EXPECT_EQ(c.errors, 2u);
+    EXPECT_EQ(c.warnings, 0u);
+    ASSERT_EQ(c.problems.size(), 2u);
+    const ElabProblem& of_cell = c.problems[0];
+    EXPECT_EQ(of_cell.kind, ElabProblem::Kind::BadValue);
+    EXPECT_EQ(of_cell.path, "X0.R1");
+    EXPECT_EQ(of_cell.value, "r");
+    EXPECT_EQ(of_cell.def, c.cells[0].def);
+    EXPECT_EQ(of_cell.at.line, 3u);
+    EXPECT_EQ(of_cell.lines, 1u);
+    EXPECT_EQ(of_cell.count, 1501u);
+    EXPECT_EQ(c.problems[1].path, "R9");
+    EXPECT_EQ(c.problems[1].def, nullptr);
+    EXPECT_EQ(c.problems[1].count, 1u);
+    EXPECT_EQ(c.count(&Cell::resistors), 1503u);
+}
+
+// What the lines name and the deck does not have is one problem for all of them. A line that
+// names it twice is one line.
+TEST(Elaborate, AProblemOfManyLines) {
+    auto b = build(".subckt inv a y\n"
+                   "M1 y a 0 0 nch w='2*wn' l=30n ad='WN*lx'\n"
+                   "M2 y a 0 0 NCH w=wn l=lx\n"
+                   ".ends\n"
+                   "X1 a b inv\nX2 b c inv\nR1 a 0 'wn+1'\n");
+    const Circuit& c = b->circuit;
+    std::vector<std::string> found;
+    for (const ElabProblem& p : c.problems) {
+        found.push_back(std::string(kind_name(p.kind)) + " " + p.path + " " + p.value + ": " +
+                        p.message + " " + std::to_string(p.lines) + " " +
+                        std::to_string(p.count));
+    }
+    EXPECT_EQ(found, (std::vector<std::string>{
+                         "undefined_param X1.M1 W: undefined parameter `wn` 3 5",
+                         "undefined_param X1.M2 L: undefined parameter `lx` 1 2",
+                     }));
+    EXPECT_EQ(c.errors, 2u);
+}
+
+// Each kind of problem, with the line that it is about
+TEST(Elaborate, TheKindsOfTheProblems) {
+    struct Row {
+        const char* text;
+        const char* problem; // its kind, and its line in the deck
+    };
+    const std::string deep = [] {
+        std::string text;
+        for (std::size_t k = 0; k < kMaxHierarchyDepth; ++k) {
+            const std::string n = std::to_string(k);
+            text += ".subckt s" + n + " a\nX1 a s" + std::to_string(k + 1) + "\n.ends\n";
+        }
+        return text + ".subckt s256 a\nR1 a 0 1\n.ends\nX1 a s0\n";
+    }();
+    for (const Row& row : std::vector<Row>{
+             {"R1 a 0 1k m=2 3\n", "parser_error 2"},
+             {"R1 a 0 {2}\n", "parser_error 2"},
+             {"R1 a 0 'nowhere*2'\n", "undefined_param 2"},
+             {"R1 a 0 'nowhere(2)'\n", "undefined_function 2"},
+             {"R1 a 0 'agauss(1k,1,1)'\n", "statistical_in_element 2"},
+             {".param p='agauss(1,1,1)*2'\nR1 a 0 p\n", "statistical_in_param 2"},
+             {".param p='q*2'\n", "undefined_param 2"},
+             {"R1 a 0 'max(1)'\n", "value_error 2"},
+             {"R1 a 0 1 m=0\n", "m_not_positive 2"},
+             {".model n nmos\nM1 a a 0 0 n l=1u w=1u m=0\n", "m_not_positive 3"},
+             {".model n nmos\nM1 a a 0 0 n l=0 w=1u\n", "value_error 3"},
+             {"M1 a a 0 0 nch l=1u w=1u\n", "unresolved_model 2"},
+             {"Q1 a a 0 nmod\n.model nmod nmos\n", "unresolved_model 2"},
+             {".model n.1 nmos lmin=1u lmax=2u wmin=1u wmax=2u\nM1 a a 0 0 n l=1u w=9u\n",
+              "no_bin 3"},
+             {".model n.1 nmos lmin=1u lmax=2u\nM1 a a 0 0 n l=1u w=9u\n", "bin_limits 3"},
+             {".model lm l level=1\nL1 a 0 1n lm\n", "inductor_model_level 3"},
+             {".model rm r\nR1 a 0 1k rm\n", "name_then_model 3"},
+             {".model n nmos\nM1 a b c d e f g h n l=1u w=1u\n", "node_count 3"},
+             {"R1 a 0 1\nr1 a 0 1\n", "duplicate_element 3"},
+             {"K1 L1 L2 0.5\nL1 a 0 1n\n", "unresolved_device 2"},
+             {"F1 a 0 V1 2\n", "unresolved_device 2"},
+             {"X1 a b nowhere\n", "unresolved_subckt 2"},
+             {".subckt s a\nR1 a 0 1\n.ends\nX1 a b s\n", "port_count_mismatch 5"},
+             {".subckt s a\nX1 a s\n.ends\nX1 a s\n", "subckt_cycle 3"},
+             {deep.c_str(), "hierarchy_too_deep 768"},
+             {".if (nowhere)\nR1 a 0 1\n.endif\n", "if_condition 2"},
+             {"R1 a 0 1\n.connect a a\n", "connect 3"},
+             {"R1 a 0 1\n.ic v(z)=1\n", "start_voltage 3"},
+             {".tran 0 1n\n", "analysis_values 2"},
+             {"J1 a b c jm\n", "not_in_circuit 2"},
+         }) {
+        const std::unique_ptr<Built> b = build(row.text);
+        std::string found;
+        for (const ElabProblem& p : b->circuit.problems) {
+            found += (found.empty() ? "" : ", ") + std::string(kind_name(p.kind)) + " " +
+                     std::to_string(p.at.line);
+        }
+        EXPECT_EQ(found, row.problem) << std::string(row.text).substr(0, 200);
+    }
+    ElabOptions options;
+    options.max_lines = 0; // as many as the netlist has
+    const std::unique_ptr<Built> b = build(
+        ".subckt a p k=1\nR1 p 0 k\nR2 p 0 k\n.ends\nX1 1 a\nX2 1 a k=2\n", options);
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::TooLarge);
+    EXPECT_EQ(b->circuit.problems[0].path, "X2.R1");
 }
 
 // HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
@@ -800,11 +893,11 @@ TEST(Elaborate, LinesThatHspiceRejects) {
                    ".if (z)\nr5 1 0 1\n.else\nr5 1 0 2\n.endif\n");
     const Circuit& c = b->circuit;
     EXPECT_TRUE(b->has_problem("x2", "m=0 is a multiplier of zero or less"));
-    EXPECT_TRUE(b->has_problem("X2", "has the name of an earlier line"));
-    EXPECT_TRUE(b->has_problem("x1.R1", "has the name of an earlier line"));
+    EXPECT_TRUE(b->has_problem("X2", "line 13 has this name already"));
+    EXPECT_TRUE(b->has_problem("x1.R1", "line 8 has this name already"));
     EXPECT_TRUE(b->has_problem("x1.c1", "m=-1 is a multiplier of zero or less"));
     EXPECT_EQ(c.problems.size(), 4u);
-    EXPECT_EQ(c.errors, 2u + 3 * 2u);
+    EXPECT_EQ(c.errors, 4u);
     // the devices stay
     EXPECT_EQ(c.count(&Cell::resistors), 3 * 2u + 1);
 }
@@ -818,7 +911,9 @@ TEST(Elaborate, AProblemOfACard) {
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.cells.size(), 3u);
     EXPECT_EQ(c.errors, 1u);
-    EXPECT_TRUE(b->has_problem("X1.M1", "the parameter `vth0` of model `nch`"));
+    EXPECT_TRUE(b->has_problem("X1.M1", "vth0: undefined parameter `nowhere`"));
+    EXPECT_EQ(c.problems[0].at.line, 2u);
+    EXPECT_EQ(c.problems[0].line, nullptr);
     ASSERT_EQ(c.models.size(), 1u);
     EXPECT_EQ(c.models[0].params.size(), 1u);
 }
@@ -827,13 +922,13 @@ TEST(Elaborate, AProblemOfACard) {
 // problem, not another one for its parameter.
 TEST(Elaborate, ASizeThatFailsIsOneProblem) {
     auto b = build(".model nch nmos level=54\n"
-                   "M1 a b 0 0 nch l=1u w=nowhere ad=nowhere\n");
+                   "M1 a b 0 0 nch l=1u w=nowhere ad=none\n");
     EXPECT_TRUE(b->has_problem("M1", "W: undefined parameter"));
     EXPECT_TRUE(b->has_problem("M1", "ad: undefined parameter"));
     EXPECT_EQ(b->circuit.errors, 2u);
     // two values of a line that fail with the same words
     b = build("G1 a 0 poly(2) b 0 c 0 nowhere nowhere\n");
-    EXPECT_TRUE(b->has_problem("G1", "a coefficient: undefined parameter"));
+    EXPECT_TRUE(b->has_problem("G1", "coefficient: undefined parameter"));
     EXPECT_EQ(b->circuit.errors, 1u);
 }
 
@@ -866,7 +961,7 @@ TEST(Elaborate, LineLimit) {
     EXPECT_EQ(b->circuit.errors, 0u);
     b = build(four + "X1 a four r=1\nX2 a four r=2\nX3 a four r=3\nX4 a four r=4\n", options);
     EXPECT_EQ(b->circuit.errors, 1u);
-    EXPECT_TRUE(b->has_problem("", "stops after 10 lines"));
+    EXPECT_TRUE(b->has_problem("X3", "stops here, after 10 lines"));
     // two instances with their X lines
     EXPECT_EQ(b->circuit.device_count(), 8u);
     EXPECT_EQ(b->root().calls.size(), 2u);
@@ -961,7 +1056,7 @@ TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
     b = build("v1 a 0 2\nr1 a n 1k\nr2 n 0 1k\n.connect n 0\n");
     EXPECT_EQ(b->r_node("r1", 1), "0");
     EXPECT_EQ(b->circuit.errors, 1u);
-    EXPECT_TRUE(b->has_problem("connect", "joins the ground to the net `n`"));
+    EXPECT_TRUE(b->has_problem("", "joins the ground to the net `n`"));
 
     // `connect_port_internal`, `connect_subckt_twice`: a net that holds a
     // port is the node of the X line, in each instance
@@ -974,7 +1069,7 @@ TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
     // `connect_two_ports`: joined, and an error
     b = build(".subckt s p q\n.connect p q\nr1 p 0 1k\n.ends\nx1 a b s\nr2 b 0 1k\n");
     EXPECT_EQ(b->circuit.errors, 1u);
-    EXPECT_TRUE(b->has_problem("x1.connect", "joins two ports of subckt `s`"));
+    EXPECT_TRUE(b->has_problem("x1", "joins two ports of subckt `s`"));
 
     // `connect2_global_used`: the `.global` name is the local net
     b = build(".global vdd\n.subckt s out\n.connect n vdd\nr8 n out 1k\nr9 vdd 0 1meg\n"
@@ -1004,9 +1099,9 @@ TEST(Elaborate, ConnectStatementsThatJoinNothing) {
                    ".connect a zz\n.connect a a\n.connect b x1.n\n");
     EXPECT_EQ(b->circuit.errors, 0u);
     EXPECT_EQ(b->circuit.warnings, 3u);
-    EXPECT_TRUE(b->has_problem("connect", "uses the node `zz`"));
-    EXPECT_TRUE(b->has_problem("connect", "names one node twice"));
-    EXPECT_TRUE(b->has_problem("connect", "`x1.n` names a node of another level"));
+    EXPECT_TRUE(b->has_problem("", "uses the node `zz`"));
+    EXPECT_TRUE(b->has_problem("", "names one node twice"));
+    EXPECT_TRUE(b->has_problem("", "`x1.n` names a node of another level"));
     EXPECT_EQ(b->nodes(), (Names{"0", "a", "b"}));
 
     // `connect_if_false`, `connect2_if_false_used`: the statements of the
@@ -1175,8 +1270,8 @@ TEST(Elaborate, ATopLevelParameterThatReadsAnUndefinedOne) {
                    ".subckt s x\n.param d='nowhere'\nR1 x 0 1\n.ends\n"
                    "X1 n s\n");
     ASSERT_EQ(b->circuit.problems.size(), 1u);
-    EXPECT_TRUE(b->has_problem("", "`a`"));
-    EXPECT_TRUE(b->has_problem("", "`nowhere`"));
+    EXPECT_TRUE(b->has_problem("", "a: undefined parameter `nowhere`"));
+    EXPECT_EQ(b->circuit.problems[0].at.line, 2u);
     EXPECT_EQ(b->circuit.errors, 1u);
 }
 

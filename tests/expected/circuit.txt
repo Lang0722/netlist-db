@@ -133,7 +133,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_fn_unquoted/deck.sp:4: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -249,7 +249,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_quoted_elem/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -273,7 +273,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_quoted_fn/deck.sp:4: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -297,7 +297,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_quoted_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -321,7 +321,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.temp '{a}'`: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_quoted_temp/deck.sp:3: `.temp '{a}'`: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -345,7 +345,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.temp {a}`: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/brace_temp/deck.sp:3: `.temp {a}`: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -461,7 +461,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
+warning: golden/cases/cap_name_model/deck.sp:5: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
 warnings	1
 <exit code 0>
@@ -485,7 +485,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: C1: `1p` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
+warning: golden/cases/cap_value_model/deck.sp:5: C1: `1p` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
 warnings	1
 <exit code 0>
@@ -578,7 +578,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/dollar_elem_line/deck.sp:4: r1: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -602,7 +602,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/dollar_func_body/deck.sp:4: r1: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -626,7 +626,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.rc: value: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/dollar_override/deck.sp:4: x1.rc: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -834,9 +834,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R3: the parser found an error in the line: its nodes are read, and a value can be missing
-error: R3: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: golden/cases/elem_dup_kw_order/deck.sp:3: R3: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/elem_dup_name/deck.sp
@@ -859,7 +858,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: golden/cases/elem_dup_name/deck.sp:4: r1: line 3 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -883,7 +882,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.rc: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: golden/cases/elem_dup_name_sub/deck.sp:4: x1.rc: line 3 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -930,8 +929,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
-error: x1.rc: m=-0.5 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_negative/deck.sp:3: x1.rc: m=-0.5 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_negative/deck.sp:8: r3: m=-1 is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -955,8 +954,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
-error: x1.rc: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_zero/deck.sp:3: x1.rc: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/elem_m_zero/deck.sp:8: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -1049,9 +1048,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r7: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r7: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: golden/cases/elem_unquoted_cmtline/deck.sp:5: r7: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/end_in_include/deck.sp
@@ -1212,7 +1210,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: unknown function `hq`
+error: golden/cases/func_body_undef_global/deck.sp:5: x1.r1: r: unknown function `hq`
 errors	1
 warnings	0
 <exit code 1>
@@ -1374,7 +1372,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: unknown function `h`
+error: golden/cases/func_nested_global/deck.sp:5: x1.r1: r: unknown function `h`
 errors	1
 warnings	0
 <exit code 1>
@@ -1490,7 +1488,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+error: golden/cases/func_shadow_more/deck.sp:26: x8.xk.rk2: r: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -1514,7 +1512,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+error: golden/cases/func_shadow_more_local/deck.sp:27: x8.xk.rk2: r: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -2090,8 +2088,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: it has the name of an earlier line of its level: HSPICE rejects the deck
-error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: golden/cases/hier_dup_instance/deck.sp:11: x1.xq: line 9 has this name already: HSPICE rejects the deck
+error: golden/cases/hier_dup_instance/deck.sp:17: x1: line 15 has this name already: HSPICE rejects the deck
 errors	2
 warnings	0
 <exit code 1>
@@ -2115,7 +2113,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xq: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: golden/cases/hier_dup_instance_sub/deck.sp:11: x1.xq: line 9 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -2208,7 +2206,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_negative/deck.sp:6: x1: m=-1 is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2232,8 +2230,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
-error: x1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_zero/deck.sp:9: r3: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/hier_m_zero/deck.sp:6: x1: m=0 is a multiplier of zero or less, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -2257,7 +2255,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `rmod`: the lines that call it are black boxes
+error: golden/cases/hier_model_callee/deck.sp:4: x1: no definition of subckt `rmod`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2281,7 +2279,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_dynamic/deck.sp:3: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2305,7 +2303,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_fewer/deck.sp:7: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2352,7 +2350,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: golden/cases/hier_port_more/deck.sp:6: x1: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2376,7 +2374,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
+error: golden/cases/hier_port_params_colon/deck.sp:17: x1: 2 node(s), and subckt `cell` has 3 port(s): the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2423,7 +2421,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: the line is a black box
+error: golden/cases/hier_reentry/deck.sp:14: x1.xb.xa: inside the definition of subckt `aa`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2447,7 +2445,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xs.xa: inside the definition of subckt `a`, which it calls: the line is a black box
+error: golden/cases/hier_reentry_unscoped/deck.sp:11: x1.xs.xa: inside the definition of subckt `a`, which it calls: the line is a black box
 errors	1
 warnings	0
 <exit code 1>
@@ -2517,7 +2515,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2: no definition of subckt `only`: the lines that call it are black boxes
+error: golden/cases/hier_top_nested_only/deck.sp:11: x2: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2541,7 +2539,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x2.xn: no definition of subckt `only`: the lines that call it are black boxes
+error: golden/cases/hier_unres_in_subckt/deck.sp:4: x2.xn: no definition of subckt `only`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -2864,7 +2862,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rj: value: undefined parameter `pv`
+error: golden/cases/include_in_subckt/inc.sp:3: rj: r: undefined parameter `pv`
 errors	1
 warnings	0
 <exit code 1>
@@ -2888,7 +2886,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+error: golden/cases/ind_level_twice/deck.sp:4: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
 errors	1
 warnings	0
 <exit code 1>
@@ -2912,7 +2910,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+error: golden/cases/ind_model_nolevel/deck.sp:5: L1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
 errors	1
 warnings	0
 <exit code 1>
@@ -3350,7 +3348,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: golden/cases/m_expr_zero/deck.sp:7: x1.xq: m=0 is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -3397,9 +3395,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
-error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+error: golden/cases/mos_digit_model/deck.sp:8: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
@@ -3422,9 +3419,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET
-error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+error: golden/cases/mos_digit_model_33/deck.sp:8: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
@@ -3447,9 +3443,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
-error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+error: golden/cases/mos_digit_model_ref/deck.sp:8: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
@@ -4024,7 +4019,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: the `X`-line value of `w` reads `w`, which no level above the new instance defines
+error: golden/cases/ovr_self_global/deck.sp:3: x1.r1: r: the `X`-line value of `w` reads `w`, which no level above the new instance defines
 errors	1
 warnings	0
 <exit code 1>
@@ -4094,7 +4089,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/param_braces/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4118,7 +4113,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: value: the value has `{` or `}`, which HSPICE rejects
+error: golden/cases/param_braces_param/deck.sp:4: R1: r: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4211,7 +4206,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
+error: golden/cases/param_undef_unused/deck.sp:2: a: undefined parameter `b`
 errors	1
 warnings	0
 <exit code 1>
@@ -4304,7 +4299,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rp: value: the value has a `*` comment line inside parentheses, which HSPICE rejects
+error: golden/cases/paren_cmtline_call/deck.sp:6: rp: r: the value has a `*` comment line inside parentheses, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4489,10 +4484,9 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: undefined parameter `b`
-error: x2.xl.r3: value: undefined parameter `c`
-error: the top-level `.param` `a` reads `b`, which no top-level `.param` defines: HSPICE rejects the deck
-errors	3
+error: golden/cases/pe_scope_global/deck.sp:3: a: undefined parameter `b` (2 lines)
+error: golden/cases/pe_scope_global/deck.sp:14: x2.xl.r3: r: undefined parameter `c`
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/pe_scope_local/deck.sp
@@ -4630,7 +4624,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: PULSE: undefined parameter `r`
+error: golden/cases/pulse_r_noparen/deck.sp:3: V1: PULSE: undefined parameter `r`
 errors	1
 warnings	0
 <exit code 1>
@@ -4930,7 +4924,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_blank_line/deck.sp:4: r7: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4954,7 +4948,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_blank_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4978,7 +4972,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_cmtline/deck.sp:4: r7: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5002,7 +4996,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_dollarline_elem/deck.sp:4: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5026,7 +5020,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_dollarline_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5165,7 +5159,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_spaces_elem/deck.sp:4: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5189,7 +5183,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: golden/cases/quoted_spaces_param/deck.sp:7: r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5305,7 +5299,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/rcl_quoted_dollar/deck.sp:4: r1: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -5329,8 +5323,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
-error: r2: value: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/rcl_quoted_dollar_line/deck.sp:5: r1: r: the value has a `$` inside quotes, which HSPICE rejects
+error: golden/cases/rcl_quoted_dollar_line/deck.sp:6: r2: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -5469,7 +5463,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
+error: golden/cases/res_name_model/deck.sp:4: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -5516,7 +5510,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: `2k` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
+error: golden/cases/res_value_model/deck.sp:5: R1: `2k` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -5632,7 +5626,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: golden/cases/src_fn_dc_more/deck.sp:3: V1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -5656,7 +5650,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: golden/cases/src_fn_dc_more_noparen/deck.sp:3: V1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -5749,7 +5743,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: golden/cases/src_order_fn_first/deck.sp:3: V1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -5796,7 +5790,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rd: value: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+error: golden/cases/stat_direct/deck.sp:3: rd: r: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
 <exit code 1>
@@ -5820,7 +5814,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+error: golden/cases/stat_in_mos/deck.sp:3: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
 <exit code 1>
@@ -6281,7 +6275,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rc2: no R card `c2`, nor a parameter of this name, on the instance path of the line
+error: golden/cases/unquoted_space/deck.sp:10: rc2: no R card `c2`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -6466,7 +6460,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.ac data=d1`: `hertz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/ac_data_second/deck.sp:10: `.ac data=d1`: `hertz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -6513,7 +6507,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.ac data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/ac_data_temp/deck.sp:9: `.ac data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -6606,7 +6600,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.ac dec 1 -100 -1`: `dec` needs a start above 0
+error: scripts/hspice_kit/analyses/ac_dec_negative/deck.sp:5: `.ac dec 1 -100 -1`: `dec` needs a start above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -6975,7 +6969,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.ac dec 0 1k 10k`: fewer than 1 point
+error: scripts/hspice_kit/analyses/ac_points_zero/deck.sp:5: `.ac dec 0 1k 10k`: fewer than 1 point
 errors	1
 warnings	0
 <exit code 1>
@@ -6999,7 +6993,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.ac dec 1 0 1k`: `dec` needs a start above 0
+error: scripts/hspice_kit/analyses/ac_start_zero/deck.sp:5: `.ac dec 1 0 1k`: `dec` needs a start above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -7207,7 +7201,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: undefined parameter `p`
+error: scripts/hspice_kit/analyses/data_body_param/deck.sp:14: `.dc data=d1`: undefined parameter `p`
 errors	1
 warnings	0
 <exit code 1>
@@ -7231,7 +7225,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_brace_row/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7278,7 +7272,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `zz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/data_column_unknown/deck.sp:9: `.dc data=d1`: `zz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -7371,7 +7365,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_element_line/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7395,7 +7389,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_end_same_line/deck.sp:8: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7419,7 +7413,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_expression/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7558,7 +7552,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_in_if_not/deck.sp:11: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7697,7 +7691,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_no_enddata_element/deck.sp:8: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7813,7 +7807,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_paren/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7837,7 +7831,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_plus_enddata/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7884,7 +7878,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_row_param/deck.sp:10: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -7908,7 +7902,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/data_row_undefined/deck.sp:9: `.dc data=d1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -8438,7 +8432,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_data/deck.sp:9: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -8531,7 +8525,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/dc_data_temp_second/deck.sp:9: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -8578,7 +8572,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=nosuch`: no `.data` block has the name `nosuch`
+error: scripts/hspice_kit/analyses/dc_data_unknown/deck.sp:4: `.dc data=nosuch`: no `.data` block has the name `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -8648,7 +8642,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 dec 1 -1 10`: `dec` needs a start above 0
+error: scripts/hspice_kit/analyses/dc_dec_cross/deck.sp:4: `.dc v1 dec 1 -1 10`: `dec` needs a start above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -8764,7 +8758,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 dec 1 -1 -100`: `dec` needs a start above 0
+error: scripts/hspice_kit/analyses/dc_dec_negative/deck.sp:4: `.dc v1 dec 1 -1 -100`: `dec` needs a start above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -8811,7 +8805,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 dec 2 0 1`: `dec` needs a start above 0
+error: scripts/hspice_kit/analyses/dc_dec_zero/deck.sp:4: `.dc v1 dec 2 0 1`: `dec` needs a start above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -9318,7 +9312,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 lin 0 0 1`: fewer than 1 point
+error: scripts/hspice_kit/analyses/dc_lin_zero/deck.sp:4: `.dc v1 lin 0 0 1`: fewer than 1 point
 errors	1
 warnings	0
 <exit code 1>
@@ -9365,7 +9359,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc w 1 2 1`: `w` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_local_param/deck.sp:7: `.dc w 1 2 1`: `w` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -9642,7 +9636,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 oct 0 1 8`: fewer than 1 point
+error: scripts/hspice_kit/analyses/dc_oct_none/deck.sp:4: `.dc v1 oct 0 1 8`: fewer than 1 point
 errors	1
 warnings	0
 <exit code 1>
@@ -9712,7 +9706,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 0`: the step is 0
+error: scripts/hspice_kit/analyses/dc_one_point_zero/deck.sp:4: `.dc v1 1 1 0`: the step is 0
 errors	1
 warnings	0
 <exit code 1>
@@ -9897,7 +9891,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc x1.v9 1 2 1`: `x1.v9` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_path_unknown/deck.sp:7: `.dc x1.v9 1 2 1`: `x1.v9` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -10059,7 +10053,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc r1 1k 2k 1k`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_resistor/deck.sp:4: `.dc r1 1k 2k 1k`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -10244,7 +10238,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc v1 1 1 1 sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/dc_sweep_data_temp/deck.sp:9: `.dc v1 1 1 1 sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -10314,8 +10308,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
-warning: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/dc_temp_data/deck.sp:8: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_temp_data/deck.sp:8: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	2
 <exit code 0>
@@ -10339,7 +10333,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+error: scripts/hspice_kit/analyses/dc_temp_if/deck.sp:3: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
 errors	1
 warnings	0
 <exit code 1>
@@ -10432,7 +10426,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_temper/deck.sp:4: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -10663,7 +10657,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 0 nosuch 0.1`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/dc_undefined/deck.sp:4: `.dc v1 0 nosuch 0.1`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -10710,7 +10704,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc nosuch 0 1 1`: `nosuch` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/dc_unknown/deck.sp:4: `.dc nosuch 0 1 1`: `nosuch` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -10757,7 +10751,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 0 1 0`: the step is 0
+error: scripts/hspice_kit/analyses/dc_zero_step/deck.sp:4: `.dc v1 0 1 0`: the step is 0
 errors	1
 warnings	0
 <exit code 1>
@@ -10896,7 +10890,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ic: `.ic v(n)`: the value has `{` or `}`, which HSPICE rejects
+error: scripts/hspice_kit/analyses/ic_braces/deck.sp:7: `.ic v(n)`: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -10943,7 +10937,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(k)`: no line of its level uses the node
+warning: scripts/hspice_kit/analyses/ic_connect/deck.sp:7: `.ic v(k)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -11036,7 +11030,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(0)`: the ground has no other voltage
+warning: scripts/hspice_kit/analyses/ic_ground/deck.sp:6: `.ic v(0)`: the ground has no other voltage
 errors	0
 warnings	1
 <exit code 0>
@@ -11060,7 +11054,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.ic v(n)`: undefined parameter `w`
+error: scripts/hspice_kit/analyses/ic_named/deck.sp:13: `.ic v(n)`: undefined parameter `w`
 errors	1
 warnings	0
 <exit code 1>
@@ -11107,7 +11101,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: x2.ic: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
+warning: scripts/hspice_kit/analyses/ic_named_in_body/deck.sp:8: x2: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
 errors	0
 warnings	1
 <exit code 0>
@@ -11131,7 +11125,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: x2.ic: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
+warning: scripts/hspice_kit/analyses/ic_named_in_body_value/deck.sp:9: x2: `.ic v(n)`: HSPICE reads `subckt=` at the top level only
 errors	0
 warnings	1
 <exit code 0>
@@ -11155,7 +11149,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.ic v(n)`: the circuit has no instance of the subckt `t`
+warning: scripts/hspice_kit/analyses/ic_named_no_instance/deck.sp:12: `.ic v(n)`: the circuit has no instance of the subckt `t`
 errors	0
 warnings	1
 <exit code 0>
@@ -11179,7 +11173,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: x1.ic: `.ic v(zz)`: no line of its level uses the node
+warning: scripts/hspice_kit/analyses/ic_named_no_node/deck.sp:8: x1: `.ic v(zz)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -11226,7 +11220,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.ic v(n)`: the circuit has no instance of the subckt `nosuch`
+warning: scripts/hspice_kit/analyses/ic_named_unknown/deck.sp:6: `.ic v(n)`: the circuit has no instance of the subckt `nosuch`
 errors	0
 warnings	1
 <exit code 0>
@@ -11572,7 +11566,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ic: `.ic v(n)`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/ic_undefined/deck.sp:6: `.ic v(n)`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -11596,7 +11590,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(nosuch)`: no line of its level uses the node
+warning: scripts/hspice_kit/analyses/ic_unknown/deck.sp:6: `.ic v(nosuch)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -11620,7 +11614,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(n*)`: no line of its level uses the node
+warning: scripts/hspice_kit/analyses/ic_wildcard/deck.sp:8: `.ic v(n*)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -11713,7 +11707,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc v1 1 1 1 sweep monte=2 firstrun=-2`: HSPICE ignores a `firstrun=` below 1
+warning: scripts/hspice_kit/analyses/monte_firstrun_negative/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=-2`: HSPICE ignores a `firstrun=` below 1
 errors	0
 warnings	1
 <exit code 0>
@@ -11737,7 +11731,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=2 firstrun=nosuch`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/monte_firstrun_undefined/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -11761,7 +11755,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc v1 1 1 1 sweep monte=2 firstrun=0`: HSPICE ignores a `firstrun=` below 1
+warning: scripts/hspice_kit/analyses/monte_firstrun_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=2 firstrun=0`: HSPICE ignores a `firstrun=` below 1
 errors	0
 warnings	1
 <exit code 0>
@@ -11808,7 +11802,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=0.5`: no run
+error: scripts/hspice_kit/analyses/monte_half/deck.sp:5: `.dc v1 1 1 1 sweep monte=0.5`: no run
 errors	1
 warnings	0
 <exit code 1>
@@ -11832,7 +11826,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=list(4 2)`: the runs do not go up
+error: scripts/hspice_kit/analyses/monte_list_back/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(4 2)`: the runs do not go up
 errors	1
 warnings	0
 <exit code 1>
@@ -11856,7 +11850,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=list(1:3 2)`: the runs do not go up
+error: scripts/hspice_kit/analyses/monte_list_overlap/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(1:3 2)`: the runs do not go up
 errors	1
 warnings	0
 <exit code 1>
@@ -11903,7 +11897,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=list(4:2)`: the runs do not go up
+error: scripts/hspice_kit/analyses/monte_list_range_back/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(4:2)`: the runs do not go up
 errors	1
 warnings	0
 <exit code 1>
@@ -11950,7 +11944,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=list(0 1)`: the first run is 1
+error: scripts/hspice_kit/analyses/monte_list_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=list(0 1)`: the first run is 1
 errors	1
 warnings	0
 <exit code 1>
@@ -11974,7 +11968,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc v1 1 1 1 sweep monte=-2`: HSPICE ignores a `monte=` below 0
+warning: scripts/hspice_kit/analyses/monte_negative/deck.sp:5: `.dc v1 1 1 1 sweep monte=-2`: HSPICE ignores a `monte=` below 0
 errors	0
 warnings	1
 <exit code 0>
@@ -12021,7 +12015,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=nosuch`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/monte_undefined/deck.sp:5: `.dc v1 1 1 1 sweep monte=nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -12045,7 +12039,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc v1 1 1 1 sweep monte=0`: no run
+error: scripts/hspice_kit/analyses/monte_zero/deck.sp:5: `.dc v1 1 1 1 sweep monte=0`: no run
 errors	1
 warnings	0
 <exit code 1>
@@ -12184,7 +12178,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: nodeset: `.nodeset v(nosuch)`: no line of its level uses the node
+warning: scripts/hspice_kit/analyses/nodeset_unknown/deck.sp:6: `.nodeset v(nosuch)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -12622,7 +12616,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.op 2n`: HSPICE uses the first `.op` line, and ignores this one
+warning: scripts/hspice_kit/analyses/op_two_lines/deck.sp:5: `.op 2n`: HSPICE uses the first `.op` line, and ignores this one
 errors	0
 warnings	1
 <exit code 0>
@@ -12646,7 +12640,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.op 'nosuch*1n'`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/op_undefined/deck.sp:5: `.op 'nosuch*1n'`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -12670,7 +12664,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.op foo`: undefined parameter `foo`
+error: scripts/hspice_kit/analyses/op_word/deck.sp:4: `.op foo`: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
@@ -12901,7 +12895,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/point_data_temp_second_param/deck.sp:10: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -12971,7 +12965,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/point_data_temper_second/deck.sp:10: `.dc data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -13041,7 +13035,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_dc_temper_read/deck.sp:5: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13111,7 +13105,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.ac lin 1 1k 1k sweep k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_ac_sweep/deck.sp:4: `.ac lin 1 1k 1k sweep k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13135,7 +13129,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_alter/deck.sp:3: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -13159,7 +13153,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 5 3 -1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_back/deck.sp:4: `.dc k 5 3 -1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13206,7 +13200,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_branch/deck.sp:3: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -13230,8 +13224,8 @@ models	0
 analyses	3
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc q 'k*2' 8 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
-warning: `.tran 1n 2n sweep k 3 4 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_chain/deck.sp:4: `.dc q 'k*2' 8 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_chain/deck.sp:5: `.tran 1n 2n sweep k 3 4 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	2
 <exit code 0>
@@ -13255,7 +13249,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_data/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13279,7 +13273,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_data_body/deck.sp:3: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -13303,7 +13297,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_data_dc/deck.sp:8: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13327,7 +13321,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_data_if/deck.sp:3: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -13351,7 +13345,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_first_data_param/deck.sp:4: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -13375,7 +13369,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dc/deck.sp:4: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13399,7 +13393,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dc_data/deck.sp:4: `.dc k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13423,7 +13417,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 'p*2' 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dc_param/deck.sp:5: `.dc k 'p*2' 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13447,7 +13441,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc v1 0 1 1 k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dc_second/deck.sp:4: `.dc v1 0 1 1 k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13471,7 +13465,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k dec 1 10 1000`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dec/deck.sp:4: `.dc k dec 1 10 1000`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13495,7 +13489,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k dec 2 100 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_dec_down/deck.sp:4: `.dc k dec 2 100 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13519,7 +13513,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_default/deck.sp:7: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13543,7 +13537,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_default_local/deck.sp:8: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13567,8 +13561,8 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_first_function/deck.sp:4: r1: r: undefined parameter `k`
+warning: scripts/hspice_kit/analyses/point_first_function/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -13592,7 +13586,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k lin 3 4 6`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_lin/deck.sp:4: `.dc k lin 3 4 6`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13616,7 +13610,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_no_op/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13663,10 +13657,9 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
-warning: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_outer/deck.sp:4: `.dc k 3 5 1 sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter (2 lines)
 errors	0
-warnings	2
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/analyses/point_first_passed/deck.sp
 cells	2
@@ -13688,7 +13681,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_passed/deck.sp:7: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13712,7 +13705,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k poi 3 5 1 2`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_poi/deck.sp:4: `.dc k poi 3 5 1 2`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -13759,8 +13752,8 @@ models	0
 analyses	3
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
-warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_two/deck.sp:4: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_two/deck.sp:5: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	2
 <exit code 0>
@@ -13784,8 +13777,8 @@ models	0
 analyses	3
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_two_back/deck.sp:4: `.tran 1n 2n sweep k 7 8 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_first_two_back/deck.sp:5: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	2
 <exit code 0>
@@ -13901,8 +13894,8 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_if_in_body/deck.sp:4: x1: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: scripts/hspice_kit/analyses/point_if_in_body/deck.sp:11: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -13926,8 +13919,8 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.if: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_if_passed/deck.sp:4: x1: the `.if` condition `w > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: scripts/hspice_kit/analyses/point_if_passed/deck.sp:11: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -13951,8 +13944,8 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
-warning: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_if_through_param/deck.sp:4: the `.if` condition `q > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: scripts/hspice_kit/analyses/point_if_through_param/deck.sp:9: `.dc k 3 5 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -13976,7 +13969,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.dc data=d1 sweep k 1 2 1`: no `.data` block has the name `d1`
+error: scripts/hspice_kit/analyses/point_inner_data_param/deck.sp:9: `.dc data=d1 sweep k 1 2 1`: no `.data` block has the name `d1`
 errors	1
 warnings	0
 <exit code 1>
@@ -14368,7 +14361,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `v1`
+error: scripts/hspice_kit/analyses/point_source_as_param/deck.sp:3: r1: r: undefined parameter `v1`
 errors	1
 warnings	0
 <exit code 1>
@@ -14415,7 +14408,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `temp`
+error: scripts/hspice_kit/analyses/point_temp_as_param/deck.sp:3: r1: r: undefined parameter `temp`
 errors	1
 warnings	0
 <exit code 1>
@@ -14439,7 +14432,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_temp_column_as_param/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14555,7 +14548,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran data=d1`: HSPICE uses the first column alone
+warning: scripts/hspice_kit/analyses/point_tran_data_first_param/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
 <exit code 0>
@@ -14740,7 +14733,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14764,7 +14757,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/analyses/point_undefined_alone/deck.sp:3: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -14788,7 +14781,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_body/deck.sp:7: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14812,7 +14805,7 @@ models	1
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_card/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14836,7 +14829,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_data/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14860,7 +14853,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_data_op/deck.sp:8: `.dc data=d1`: `k` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14907,7 +14900,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 0.1n 0.2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_ic/deck.sp:6: `.tran 0.1n 0.2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14931,8 +14924,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_undefined_if/deck.sp:3: the `.if` condition `k > 0` cannot be computed (undefined parameter `k`): the lines of its block are left out
+warning: scripts/hspice_kit/analyses/point_undefined_if/deck.sp:8: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -14956,7 +14949,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_line_number/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -14980,7 +14973,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_local/deck.sp:8: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15004,8 +14997,8 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1 sweep q 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
-warning: `.dc k 1 2 1 sweep q 1 2 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp:4: `.dc k 1 2 1 sweep q 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_named_twice/deck.sp:4: `.dc k 1 2 1 sweep q 1 2 1`: `q` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	2
 <exit code 0>
@@ -15029,7 +15022,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_op/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15053,7 +15046,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_op_first/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15077,8 +15070,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `q`
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+error: scripts/hspice_kit/analyses/point_undefined_other/deck.sp:3: r1: r: undefined parameter `q`
+warning: scripts/hspice_kit/analyses/point_undefined_other/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	1
 warnings	1
 <exit code 1>
@@ -15102,7 +15095,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_param/deck.sp:5: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15126,7 +15119,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_passed/deck.sp:7: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15150,7 +15143,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc r1 1 2 1`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_resistor_name/deck.sp:5: `.dc r1 1 2 1`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15174,7 +15167,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_tran/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15198,7 +15191,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_tran_sweep/deck.sp:4: `.tran 1n 2n sweep k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15222,7 +15215,7 @@ models	0
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
+warning: scripts/hspice_kit/analyses/point_undefined_two_lines/deck.sp:4: `.dc k 1 2 1`: `k` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -15361,7 +15354,7 @@ models	0
 analyses	1
 temperature	2.5e1	7.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+error: scripts/hspice_kit/analyses/temp_if/deck.sp:3: the `.if` condition `temper>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
 errors	1
 warnings	0
 <exit code 1>
@@ -15638,7 +15631,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.temp nosuch`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/temp_undefined/deck.sp:6: `.temp nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -15754,7 +15747,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran data=d1`: HSPICE uses the first column alone
+warning: scripts/hspice_kit/analyses/tran_data/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
 <exit code 0>
@@ -15778,7 +15771,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran data=d1`: the times do not go up from 0
+error: scripts/hspice_kit/analyses/tran_data_back/deck.sp:10: `.tran data=d1`: the times do not go up from 0
 errors	1
 warnings	0
 <exit code 1>
@@ -15848,7 +15841,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran data=d1`: HSPICE uses the first column alone
+warning: scripts/hspice_kit/analyses/tran_data_param/deck.sp:11: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
 <exit code 0>
@@ -15872,7 +15865,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran data=d1`: the times do not go up from 0
+error: scripts/hspice_kit/analyses/tran_data_same/deck.sp:11: `.tran data=d1`: the times do not go up from 0
 errors	1
 warnings	0
 <exit code 1>
@@ -15919,7 +15912,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran data=d1`: HSPICE uses the first column alone
+warning: scripts/hspice_kit/analyses/tran_data_time_second/deck.sp:12: `.tran data=d1`: HSPICE uses the first column alone
 errors	0
 warnings	1
 <exit code 0>
@@ -15943,7 +15936,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n delmax=0.5n`: HSPICE takes the third number for `start=`
+warning: scripts/hspice_kit/analyses/tran_delmax_key/deck.sp:5: `.tran 1n 10n delmax=0.5n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -16013,7 +16006,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 4n 2n 10n 3n start=5n`: the run ends at 3e-9, before its start: no results
+warning: scripts/hspice_kit/analyses/tran_end_start/deck.sp:5: `.tran 1n 4n 2n 10n 3n start=5n`: the run ends at 3e-9, before its start: no results
 errors	0
 warnings	1
 <exit code 0>
@@ -16175,7 +16168,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 10n 4n 10n`: the interval ends at 1e-8, not after 1e-8
+error: scripts/hspice_kit/analyses/tran_four_equal/deck.sp:5: `.tran 1n 10n 4n 10n`: the interval ends at 1e-8, not after 1e-8
 errors	1
 warnings	0
 <exit code 1>
@@ -16199,7 +16192,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 10n 4n 0.5n start=2n`: the interval ends at 5e-10, not after 1e-8
+error: scripts/hspice_kit/analyses/tran_four_start/deck.sp:5: `.tran 1n 10n 4n 0.5n start=2n`: the interval ends at 5e-10, not after 1e-8
 errors	1
 warnings	0
 <exit code 1>
@@ -16269,7 +16262,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n start=2n delmax=0.5n`: HSPICE ignores `delmax=` after `start=`
+warning: scripts/hspice_kit/analyses/tran_key_after_start/deck.sp:4: `.tran 1n 5n start=2n delmax=0.5n`: HSPICE ignores `delmax=` after `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -16293,7 +16286,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 8n start=2n foo=5n`: HSPICE ignores `foo=` after `start=`
+warning: scripts/hspice_kit/analyses/tran_key_after_start_inside/deck.sp:5: `.tran 1n 8n start=2n foo=5n`: HSPICE ignores `foo=` after `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -16317,8 +16310,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n delmax=0.5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
-warning: `.tran 1n 5n delmax=0.5n start=2n`: the run ends at 5e-10, before its start: no results
+warning: scripts/hspice_kit/analyses/tran_key_before_start/deck.sp:5: `.tran 1n 5n delmax=0.5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_key_before_start/deck.sp:5: `.tran 1n 5n delmax=0.5n start=2n`: the run ends at 5e-10, before its start: no results
 errors	0
 warnings	2
 <exit code 0>
@@ -16342,7 +16335,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 8n foo=5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_key_before_start_inside/deck.sp:5: `.tran 1n 8n foo=5n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
 <exit code 0>
@@ -16389,7 +16382,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 5n start=2n method=gear`: undefined parameter `gear`
+error: scripts/hspice_kit/analyses/tran_key_undefined_after_start/deck.sp:5: `.tran 1n 5n start=2n method=gear`: undefined parameter `gear`
 errors	1
 warnings	0
 <exit code 1>
@@ -16413,8 +16406,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ignores `bar=` after `start=`
-warning: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp:5: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ignores `bar=` after `start=`
+warning: scripts/hspice_kit/analyses/tran_keys_around_start/deck.sp:5: `.tran 1n 4n foo=2n start=2n bar=10n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	2
 <exit code 0>
@@ -16461,8 +16454,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `foo=` after `start=`
-warning: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `bar=` after `start=`
+warning: scripts/hspice_kit/analyses/tran_keys_pair_after_start/deck.sp:5: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `foo=` after `start=`
+warning: scripts/hspice_kit/analyses/tran_keys_pair_after_start/deck.sp:5: `.tran 1n 4n start=2n foo=2n bar=10n`: HSPICE ignores `bar=` after `start=`
 errors	0
 warnings	2
 <exit code 0>
@@ -16486,7 +16479,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n foo=4n bar=0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
+warning: scripts/hspice_kit/analyses/tran_keys_two/deck.sp:5: `.tran 1n 10n foo=4n bar=0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
 <exit code 0>
@@ -16556,7 +16549,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 5n 6n 2n`: the interval ends at 2e-9, not after 5e-9
+error: scripts/hspice_kit/analyses/tran_pair_back/deck.sp:5: `.tran 1n 5n 6n 2n`: the interval ends at 2e-9, not after 5e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -16764,7 +16757,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 0 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
+warning: scripts/hspice_kit/analyses/tran_six_dec/deck.sp:4: `.tran 1n 5n 0 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
 <exit code 0>
@@ -16788,7 +16781,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 5n`: HSPICE ignores the third number
+warning: scripts/hspice_kit/analyses/tran_start_equal_third/deck.sp:5: `.tran 1n 5n 5n`: HSPICE ignores the third number
 errors	0
 warnings	1
 <exit code 0>
@@ -16835,7 +16828,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 5n start=5n`: the start 5e-9 is not before the end, 5e-9
+error: scripts/hspice_kit/analyses/tran_start_is_stop/deck.sp:4: `.tran 1n 5n start=5n`: the start 5e-9 is not before the end, 5e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -16882,7 +16875,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 5n start=10n`: the start 1e-8 is not before the end, 5e-9
+error: scripts/hspice_kit/analyses/tran_start_large/deck.sp:5: `.tran 1n 5n start=10n`: the start 1e-8 is not before the end, 5e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -17044,7 +17037,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 10n 1n`: the step 1e-8 is longer than its interval, 1e-9
+error: scripts/hspice_kit/analyses/tran_step_large/deck.sp:5: `.tran 10n 1n`: the step 1e-8 is longer than its interval, 1e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -17068,7 +17061,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1.0000001n 1n`: the step 1e-9 is longer than its interval, 1e-9
+error: scripts/hspice_kit/analyses/tran_step_near/deck.sp:5: `.tran 1.0000001n 1n`: the step 1e-9 is longer than its interval, 1e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -17092,7 +17085,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran -1n 4n`: the step -1e-9 is not above 0
+error: scripts/hspice_kit/analyses/tran_step_negative/deck.sp:5: `.tran -1n 4n`: the step -1e-9 is not above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -17116,7 +17109,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 4n 9n 10n`: the step 9e-9 is longer than its interval, 6e-9
+error: scripts/hspice_kit/analyses/tran_step_second/deck.sp:5: `.tran 1n 4n 9n 10n`: the step 9e-9 is longer than its interval, 6e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -17140,7 +17133,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 4n 0 10n`: the step 0 is not above 0
+error: scripts/hspice_kit/analyses/tran_step_third_zero/deck.sp:5: `.tran 1n 4n 0 10n`: the step 0 is not above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -17164,7 +17157,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 0 10n`: the step 0 is not above 0
+error: scripts/hspice_kit/analyses/tran_step_zero/deck.sp:5: `.tran 0 10n`: the step 0 is not above 0
 errors	1
 warnings	0
 <exit code 1>
@@ -17188,7 +17181,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n -5n`: the interval ends at -5e-9, not after 0
+error: scripts/hspice_kit/analyses/tran_stop_negative/deck.sp:4: `.tran 1n -5n`: the interval ends at -5e-9, not after 0
 errors	1
 warnings	0
 <exit code 1>
@@ -17212,7 +17205,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran stop=10n step=1n`: the step 1e-8 is longer than its interval, 1e-9
+error: scripts/hspice_kit/analyses/tran_stop_step/deck.sp:4: `.tran stop=10n step=1n`: the step 1e-8 is longer than its interval, 1e-9
 errors	1
 warnings	0
 <exit code 1>
@@ -17236,7 +17229,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 1n sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/tran_sweep_data/deck.sp:9: `.tran 1n 1n sweep data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -17283,7 +17276,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 1n sweep data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
+warning: scripts/hspice_kit/analyses/tran_sweep_data_temper/deck.sp:11: `.tran 1n 1n sweep data=d1`: the column `temper` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	1
 <exit code 0>
@@ -17330,7 +17323,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 3n k 1 2 1`: the step 1 is longer than its interval, 1
+error: scripts/hspice_kit/analyses/tran_sweep_no_word/deck.sp:6: `.tran 1n 3n k 1 2 1`: the step 1 is longer than its interval, 1
 errors	1
 warnings	0
 <exit code 1>
@@ -17423,7 +17416,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n -1n`: HSPICE takes the third number for `start=`
+warning: scripts/hspice_kit/analyses/tran_third_negative/deck.sp:5: `.tran 1n 5n -1n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -17447,7 +17440,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 0`: HSPICE takes the third number for `start=`
+warning: scripts/hspice_kit/analyses/tran_third_zero/deck.sp:5: `.tran 1n 5n 0`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -17471,7 +17464,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 10n`: HSPICE ignores the third number
+warning: scripts/hspice_kit/analyses/tran_three_large/deck.sp:5: `.tran 1n 5n 10n`: HSPICE ignores the third number
 errors	0
 warnings	1
 <exit code 0>
@@ -17495,7 +17488,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n 4n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_three_start/deck.sp:5: `.tran 1n 10n 4n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
 <exit code 0>
@@ -17519,8 +17512,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n 4n start=5n`: HSPICE ends the run at the third number, though it says that it ignores the number
-warning: `.tran 1n 10n 4n start=5n`: the run ends at 4e-9, before its start: no results
+warning: scripts/hspice_kit/analyses/tran_three_start_before/deck.sp:5: `.tran 1n 10n 4n start=5n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_three_start_before/deck.sp:5: `.tran 1n 10n 4n start=5n`: the run ends at 4e-9, before its start: no results
 errors	0
 warnings	2
 <exit code 0>
@@ -17544,7 +17537,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n 6n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_three_start_end/deck.sp:5: `.tran 1n 10n 6n start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
 errors	0
 warnings	1
 <exit code 0>
@@ -17568,7 +17561,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 10n start=2n`: HSPICE ignores the third number
+warning: scripts/hspice_kit/analyses/tran_three_start_large/deck.sp:5: `.tran 1n 5n 10n start=2n`: HSPICE ignores the third number
 errors	0
 warnings	1
 <exit code 0>
@@ -17592,8 +17585,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 5n 0 start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
-warning: `.tran 1n 5n 0 start=2n`: the run ends at 0, before its start: no results
+warning: scripts/hspice_kit/analyses/tran_three_start_zero/deck.sp:5: `.tran 1n 5n 0 start=2n`: HSPICE ends the run at the third number, though it says that it ignores the number
+warning: scripts/hspice_kit/analyses/tran_three_start_zero/deck.sp:5: `.tran 1n 5n 0 start=2n`: the run ends at 0, before its start: no results
 errors	0
 warnings	2
 <exit code 0>
@@ -17847,7 +17840,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n nosuch`: undefined parameter `nosuch`
+error: scripts/hspice_kit/analyses/tran_undefined/deck.sp:4: `.tran 1n nosuch`: undefined parameter `nosuch`
 errors	1
 warnings	0
 <exit code 1>
@@ -18009,7 +18002,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n foo=3`: HSPICE ignores the third number
+warning: scripts/hspice_kit/analyses/tran_unknown_key/deck.sp:5: `.tran 1n 10n foo=3`: HSPICE ignores the third number
 errors	0
 warnings	1
 <exit code 0>
@@ -18033,7 +18026,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 3n foo`: undefined parameter `foo`
+error: scripts/hspice_kit/analyses/tran_word_after/deck.sp:4: `.tran 1n 3n foo`: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
@@ -18816,7 +18809,7 @@ models	2
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: the parameter `vth0` of model `ms`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+error: scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp:2: M1: vth0: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
 <exit code 1>
@@ -18909,7 +18902,7 @@ models	2
 analyses	2
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X1.M1: the parameter `vth0` of model `mt`: undefined parameter `dv`
+error: scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp:3: X1.M1: vth0: undefined parameter `dv`
 errors	1
 warnings	0
 <exit code 1>
@@ -19278,7 +19271,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: d1: the parameter `is` of model `dm`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+error: scripts/hspice_kit/choices/card_stat/deck.sp:2: d1: is: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
 <exit code 1>
@@ -19302,7 +19295,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the model `cmod` is of the type `cap`, and the line needs one of the type C
+error: scripts/hspice_kit/choices/card_type_cap/deck.sp:5: c1: the model `cmod` is of the type `cap`, and the line needs one of the type C
 errors	1
 warnings	0
 <exit code 1>
@@ -19326,7 +19319,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the model `rmod` is of the type `res`, and the line needs one of the type R
+error: scripts/hspice_kit/choices/card_type_res/deck.sp:4: r1: the model `rmod` is of the type `res`, and the line needs one of the type R
 errors	1
 warnings	0
 <exit code 1>
@@ -19373,7 +19366,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: m1: no NMOS or PMOS card `foo`, nor bins `foo.N`, on the instance path of the MOSFET
+error: scripts/hspice_kit/choices/card_type_unknown_used/deck.sp:4: m1: no NMOS or PMOS card `foo`, nor bins `foo.N`, on the instance path of the MOSFET
 errors	1
 warnings	0
 <exit code 1>
@@ -19443,7 +19436,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+error: scripts/hspice_kit/choices/comment_in_override/deck.sp:3: x1.r1: r: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -19467,9 +19460,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: c1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/cond_c/deck.sp:5: c1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_c_key/deck.sp
@@ -19492,9 +19484,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: c1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/cond_c_key/deck.sp:5: c1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_i/deck.sp
@@ -19517,9 +19508,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: i1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: i1: DC: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/cond_i/deck.sp:5: i1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_l/deck.sp
@@ -19542,9 +19532,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: l1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: l1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/cond_l/deck.sp:5: l1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/cond_v/deck.sp
@@ -19567,9 +19556,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v2: the parser found an error in the line: its nodes are read, and a value can be missing
-error: v2: DC: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/cond_v/deck.sp:5: v2: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/control_alter/deck.sp
@@ -20075,9 +20063,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: d1: no D card `2.5.1` on the instance path of the line
-error: d1: the parser found an error in the line: its nodes are read, and a value can be missing
-errors	2
+error: scripts/hspice_kit/choices/d_area_points/deck.sp:6: d1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/dollar_default/deck.sp
@@ -20100,7 +20087,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: scripts/hspice_kit/choices/dollar_default/deck.sp:3: x1.r1: r: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -20124,7 +20111,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: pwl: the value has a `$` inside quotes, which HSPICE rejects
+error: scripts/hspice_kit/choices/dollar_pwl/deck.sp:2: v1: pwl: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -20148,7 +20135,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_c/deck.sp:5: c1: line 4 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -20172,7 +20159,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: m1: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_m/deck.sp:5: m1: line 4 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -20196,7 +20183,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v2: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_v/deck.sp:5: v2: line 4 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -20473,7 +20460,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: f1: no voltage source `x1.v1` at its level
+error: scripts/hspice_kit/choices/f_path/deck.sp:8: f1: no voltage source `x1.v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20497,7 +20484,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.f1: no voltage source `x1.v1` at its level
+error: scripts/hspice_kit/choices/f_path_body/deck.sp:8: x5.f1: no voltage source `x1.v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20521,7 +20508,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.f1: no voltage source `x1.v1` at its level
+error: scripts/hspice_kit/choices/f_path_from_top/deck.sp:6: x5.f1: no voltage source `x1.v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20545,7 +20532,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: f1: no voltage source `v1` at its level
+error: scripts/hspice_kit/choices/f_source_below/deck.sp:8: f1: no voltage source `v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20592,7 +20579,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.x1.f1: no voltage source `v1` at its level
+error: scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp:3: x5.x1.f1: no voltage source `v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20616,7 +20603,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.x1.f1: no voltage source `v1` at its level
+error: scripts/hspice_kit/choices/f_source_of_caller/deck.sp:3: x5.x1.f1: no voltage source `v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20640,8 +20627,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.x1.f1: no voltage source `v1` at its level (in 2 instances)
-errors	2
+error: scripts/hspice_kit/choices/f_source_two_callers/deck.sp:3: x5.x1.f1: no voltage source `v1` at its level (2 times)
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
@@ -20664,7 +20651,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.f1: no voltage source `v1` at its level
+error: scripts/hspice_kit/choices/f_top_source_in_body/deck.sp:3: x5.f1: no voltage source `v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20734,7 +20721,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: h1: no voltage source `x1.v1` at its level
+error: scripts/hspice_kit/choices/h_path/deck.sp:8: h1: no voltage source `x1.v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20758,7 +20745,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.h1: no voltage source `v1` at its level
+error: scripts/hspice_kit/choices/h_top_source_in_body/deck.sp:3: x5.h1: no voltage source `v1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -20805,7 +20792,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+error: scripts/hspice_kit/choices/if_temper_param/deck.sp:4: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
 errors	1
 warnings	0
 <exit code 1>
@@ -20829,7 +20816,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.if: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
+error: scripts/hspice_kit/choices/if_temper_param_body/deck.sp:4: x1: the `.if` condition `j>50` cannot be computed (`temper` is only known during a simulation): the lines of its block are left out
 errors	1
 warnings	0
 <exit code 1>
@@ -21060,7 +21047,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.l.1` at its level
+error: scripts/hspice_kit/choices/k_path_element_dot_owner/deck.sp:14: k1: no inductor `x1.l.1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21084,7 +21071,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.k1: no inductor `x1.l1` at its level
+error: scripts/hspice_kit/choices/k_path_from_top/deck.sp:8: x5.k1: no inductor `x1.l1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21131,7 +21118,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.r7` at its level
+error: scripts/hspice_kit/choices/k_path_not_inductor/deck.sp:12: k1: no inductor `x1.r7` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21178,7 +21165,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x2.l9` at its level
+error: scripts/hspice_kit/choices/k_path_unknown/deck.sp:11: k1: no inductor `x2.l9` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21202,7 +21189,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.l9` at its level
+error: scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp:11: k1: no inductor `x1.l9` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21226,7 +21213,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x5.k1: no inductor `l1` at its level
+error: scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp:5: x5.k1: no inductor `l1` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21250,7 +21237,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `l9` at its level
+error: scripts/hspice_kit/choices/k_unknown/deck.sp:5: k1: no inductor `l9` at its level
 errors	1
 warnings	0
 <exit code 1>
@@ -21366,7 +21353,7 @@ models	1
 analyses	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: l1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
+error: scripts/hspice_kit/choices/l_model_numbers/deck.sp:6: l1: the `level` of the model `lmod` is not 3, which HSPICE needs for an inductor
 errors	1
 warnings	0
 <exit code 1>
@@ -21459,7 +21446,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/choices/lib_more_words/deck.sp:4: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -21759,7 +21746,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: undefined parameter `k`
+error: scripts/hspice_kit/choices/lib_quoted_section/deck.sp:4: r1: r: undefined parameter `k`
 errors	1
 warnings	0
 <exit code 1>
@@ -21990,7 +21977,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: c1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: scripts/hspice_kit/choices/m_zero_c/deck.sp:4: c1: m=0 is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -22014,9 +22001,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: m1: M=0: HSPICE stops at this size
-error: m1: m=0 is a multiplier of zero or less, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/m_zero_mos/deck.sp:4: m1: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/m_zero_v/deck.sp
@@ -22039,7 +22025,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: i1: m=0 is a multiplier of zero or less, which HSPICE rejects
+error: scripts/hspice_kit/choices/m_zero_v/deck.sp:4: i1: m=0 is a multiplier of zero or less, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -22063,7 +22049,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 7 in `10 - - - 2`
+error: scripts/hspice_kit/choices/minus_minus/deck.sp:3: r1: r: unexpected `-` at offset 7 in `10 - - - 2`
 errors	1
 warnings	0
 <exit code 1>
@@ -22133,7 +22119,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r[2]: it has the name of an earlier line of its level: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/name_backslash_element/deck.sp:4: r[2]: line 3 has this name already: HSPICE rejects the deck
 errors	1
 warnings	0
 <exit code 1>
@@ -22226,7 +22212,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `s[1]`: the lines that call it are black boxes
+error: scripts/hspice_kit/choices/name_backslash_subckt/deck.sp:6: x1: no definition of subckt `s[1]`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -22319,7 +22305,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `s\[1\]`: the lines that call it are black boxes
+error: scripts/hspice_kit/choices/name_escape_call_back/deck.sp:6: x1: no definition of subckt `s\[1\]`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -22458,7 +22444,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: d1: no D card `d[1]` on the instance path of the line
+error: scripts/hspice_kit/choices/name_escape_model/deck.sp:5: d1: no D card `d[1]` on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -22666,7 +22652,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `w` = `agauss(2,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/override_stat/deck.sp:6: the parameter `w` = `agauss(2,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -22943,7 +22929,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `:1` at offset 2 in `2k:1`
+error: scripts/hspice_kit/choices/param_quoted_colon/deck.sp:4: r1: r: unexpected `:1` at offset 2 in `2k:1`
 errors	1
 warnings	0
 <exit code 1>
@@ -22990,7 +22976,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `#1` at offset 2 in `2k#1`
+error: scripts/hspice_kit/choices/param_quoted_hash/deck.sp:4: r1: r: unexpected `#1` at offset 2 in `2k#1`
 errors	1
 warnings	0
 <exit code 1>
@@ -23014,7 +23000,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `.3` at offset 3 in `1.2.3`
+error: scripts/hspice_kit/choices/param_quoted_points/deck.sp:4: r1: r: unexpected `.3` at offset 3 in `1.2.3`
 errors	1
 warnings	0
 <exit code 1>
@@ -23498,7 +23484,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: px1: an element of this letter is kept as written: it joins no node
+warning: scripts/hspice_kit/choices/probe_noxref/deck.sp:4: px1: an element of the letter `p` is kept as written: it joins no node
 errors	0
 warnings	1
 <exit code 0>
@@ -23545,7 +23531,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/choices/prot_error/deck.sp:4: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -23776,7 +23762,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: pulse: the value has `{` or `}`, which HSPICE rejects
+error: scripts/hspice_kit/choices/pulse_braces/deck.sp:3: v1: pulse: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -23800,7 +23786,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: pulse: undefined parameter `b$c`
+error: scripts/hspice_kit/choices/pulse_dollar/deck.sp:3: v1: pulse: undefined parameter `b$c`
 errors	1
 warnings	0
 <exit code 1>
@@ -23824,7 +23810,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: scripts/hspice_kit/choices/pulse_repeat/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -23917,7 +23903,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: scripts/hspice_kit/choices/pwl_repeat_dc/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -23941,9 +23927,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: v1: r: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/pwl_repeat_delay/deck.sp:2: v1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/pwl_repeat_in_and_after/deck.sp
@@ -24173,7 +24158,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v1: r: undefined parameter `foo`
+error: scripts/hspice_kit/choices/pwl_repeat_word/deck.sp:2: v1: r: undefined parameter `foo`
 errors	1
 warnings	0
 <exit code 1>
@@ -24220,9 +24205,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/quote_open_element/deck.sp:3: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/quote_open_end/deck.sp
@@ -24912,9 +24896,8 @@ models	0
 analyses	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/r_key_then_word/deck.sp:4: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/r_minus_name/deck.sp
@@ -24983,7 +24966,7 @@ models	0
 analyses	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: tc1: expected a value at offset 1 in `-`
+error: scripts/hspice_kit/choices/r_minus_space/deck.sp:4: r1: tc1: expected a value at offset 1 in `-`
 errors	1
 warnings	0
 <exit code 1>
@@ -25030,9 +25013,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/r_model_amp/deck.sp:4: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/r_model_at/deck.sp
@@ -25078,9 +25060,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/r_model_bang/deck.sp:4: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/r_model_dash/deck.sp
@@ -25333,7 +25314,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: the value has `{` or `}`, which HSPICE rejects
+error: scripts/hspice_kit/choices/r_number_brace/deck.sp:3: r1: r: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -25380,7 +25361,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `(3)` at offset 2 in `2k(3)`
+error: scripts/hspice_kit/choices/r_number_paren/deck.sp:3: r1: r: unexpected `(3)` at offset 2 in `2k(3)`
 errors	1
 warnings	0
 <exit code 1>
@@ -25404,7 +25385,7 @@ models	0
 analyses	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: value: unexpected `(0.004)` at offset 2 in `2k(0.004)`
+error: scripts/hspice_kit/choices/r_number_paren_tc/deck.sp:4: r1: r: unexpected `(0.004)` at offset 2 in `2k(0.004)`
 errors	1
 warnings	0
 <exit code 1>
@@ -25474,7 +25455,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/choices/r_number_undefined/deck.sp:3: r1: no R card `nosuch`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -25774,9 +25755,8 @@ models	0
 analyses	1
 temperature	1.25e2
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/choices/r_word_key_word/deck.sp:4: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/reserved_free/deck.sp
@@ -26535,7 +26515,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.ru: value: undefined parameter `w`
+error: scripts/hspice_kit/choices/ring_lead_undefined/deck.sp:7: x1.ru: r: undefined parameter `w`
 errors	1
 warnings	0
 <exit code 1>
@@ -26743,7 +26723,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 7 in `10 * - - 2`
+error: scripts/hspice_kit/choices/signs_after_times/deck.sp:3: r1: r: unexpected `-` at offset 7 in `10 * - - 2`
 errors	1
 warnings	0
 <exit code 1>
@@ -26767,7 +26747,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 7 in `10 * - - - 2 + 100`
+error: scripts/hspice_kit/choices/signs_after_times_three/deck.sp:3: r1: r: unexpected `-` at offset 7 in `10 * - - - 2 + 100`
 errors	1
 warnings	0
 <exit code 1>
@@ -26791,7 +26771,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 6 in `abs(- -2) + 10`
+error: scripts/hspice_kit/choices/signs_call/deck.sp:3: r1: r: unexpected `-` at offset 6 in `abs(- -2) + 10`
 errors	1
 warnings	0
 <exit code 1>
@@ -26815,7 +26795,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 12 in `10 + (1 ? - -2 : 3)`
+error: scripts/hspice_kit/choices/signs_choice/deck.sp:3: r1: r: unexpected `-` at offset 12 in `10 + (1 ? - -2 : 3)`
 errors	1
 warnings	0
 <exit code 1>
@@ -26839,7 +26819,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 2 in `- - - 2 + 10`
+error: scripts/hspice_kit/choices/signs_first_three/deck.sp:3: r1: r: unexpected `-` at offset 2 in `- - - 2 + 10`
 errors	1
 warnings	0
 <exit code 1>
@@ -26863,7 +26843,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 2 in `- - 2 + 10`
+error: scripts/hspice_kit/choices/signs_first_two/deck.sp:3: r1: r: unexpected `-` at offset 2 in `- - 2 + 10`
 errors	1
 warnings	0
 <exit code 1>
@@ -26887,7 +26867,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 8 in `10 - (- - 2)`
+error: scripts/hspice_kit/choices/signs_group/deck.sp:3: r1: r: unexpected `-` at offset 8 in `10 - (- - 2)`
 errors	1
 warnings	0
 <exit code 1>
@@ -26911,7 +26891,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `!` at offset 6 in `10 + -!0`
+error: scripts/hspice_kit/choices/signs_minus_not/deck.sp:3: r1: r: unexpected `!` at offset 6 in `10 + -!0`
 errors	1
 warnings	0
 <exit code 1>
@@ -26958,7 +26938,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 7 in `10 - + - 2`
+error: scripts/hspice_kit/choices/signs_mixed/deck.sp:3: r1: r: unexpected `-` at offset 7 in `10 - + - 2`
 errors	1
 warnings	0
 <exit code 1>
@@ -26982,7 +26962,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 1 in `--2 + 10`
+error: scripts/hspice_kit/choices/signs_no_space/deck.sp:3: r1: r: unexpected `-` at offset 1 in `--2 + 10`
 errors	1
 warnings	0
 <exit code 1>
@@ -27006,7 +26986,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 4 in `10*--2`
+error: scripts/hspice_kit/choices/signs_no_space_times/deck.sp:3: r1: r: unexpected `-` at offset 4 in `10*--2`
 errors	1
 warnings	0
 <exit code 1>
@@ -27076,7 +27056,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 6 in `10 + !-1`
+error: scripts/hspice_kit/choices/signs_not_minus/deck.sp:3: r1: r: unexpected `-` at offset 6 in `10 + !-1`
 errors	1
 warnings	0
 <exit code 1>
@@ -27100,7 +27080,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `!` at offset 6 in `10 + !!1`
+error: scripts/hspice_kit/choices/signs_not_not/deck.sp:3: r1: r: unexpected `!` at offset 6 in `10 + !!1`
 errors	1
 warnings	0
 <exit code 1>
@@ -27124,7 +27104,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 6 in `10 - --2`
+error: scripts/hspice_kit/choices/signs_one_two/deck.sp:3: r1: r: unexpected `-` at offset 6 in `10 - --2`
 errors	1
 warnings	0
 <exit code 1>
@@ -27148,7 +27128,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `+` at offset 7 in `10 + + + 2`
+error: scripts/hspice_kit/choices/signs_plus/deck.sp:3: r1: r: unexpected `+` at offset 7 in `10 + + + 2`
 errors	1
 warnings	0
 <exit code 1>
@@ -27195,7 +27175,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 5 in `2**- -3 + 10`
+error: scripts/hspice_kit/choices/signs_power_two/deck.sp:3: r1: r: unexpected `-` at offset 5 in `2**- -3 + 10`
 errors	1
 warnings	0
 <exit code 1>
@@ -27219,7 +27199,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: value: unexpected `-` at offset 6 in `10 -- - 2`
+error: scripts/hspice_kit/choices/signs_two_one/deck.sp:3: r1: r: unexpected `-` at offset 6 in `10 -- - 2`
 errors	1
 warnings	0
 <exit code 1>
@@ -27289,7 +27269,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_body_quoted/deck.sp:3: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27359,7 +27339,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `1 ? 2 : agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_choice_quoted/deck.sp:2: the parameter `k` = `1 ? 2 : agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27429,7 +27409,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_default_quoted/deck.sp:2: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27453,7 +27433,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_dquoted/deck.sp:2: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27477,7 +27457,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the function `f` = `agauss(x,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_func_bare/deck.sp:2: the function `f` = `agauss(x,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27501,7 +27481,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the function `f` = `agauss(x,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_func_quoted/deck.sp:2: the function `f` = `agauss(x,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27548,7 +27528,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `(agauss(1,0.1,3))` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_group/deck.sp:2: the parameter `k` = `(agauss(1,0.1,3))` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27618,7 +27598,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `-agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_minus/deck.sp:2: the parameter `k` = `-agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27642,7 +27622,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(agauss(1,0.1,3),0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_nested_bare/deck.sp:2: the parameter `k` = `agauss(agauss(1,0.1,3),0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27666,7 +27646,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss('agauss(1,0.1,3)',0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_nested_quoted/deck.sp:2: the parameter `k` = `agauss('agauss(1,0.1,3)',0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27713,7 +27693,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_override_sum/deck.sp:7: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27737,7 +27717,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_quoted/deck.sp:2: the parameter `k` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27761,7 +27741,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_quoted_sum/deck.sp:2: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27785,7 +27765,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `z` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_quoted_unused/deck.sp:2: the parameter `z` = `agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27832,7 +27812,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_sum/deck.sp:2: the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27856,7 +27836,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: the parameter `k` = `agauss(1,0.1,3)*2` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: scripts/hspice_kit/choices/stat_times/deck.sp:2: the parameter `k` = `agauss(1,0.1,3)*2` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	1
 warnings	0
 <exit code 1>
@@ -27949,7 +27929,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran {t} 3n`: the value has `{` or `}`, which HSPICE rejects
+error: scripts/hspice_kit/choices/tran_braces/deck.sp:5: `.tran {t} 3n`: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -28893,7 +28873,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect zz a`: no line of this level uses the node `zz`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect2_unused_first/deck.sp:6: `.connect zz a`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
 warnings	1
 <exit code 0>
@@ -29032,7 +29012,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: connect: `.connect 0 a` joins the ground to the net `a`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
+error: scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp:6: `.connect 0 a` joins the ground to the net `a`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
 errors	1
 warnings	0
 <exit code 1>
@@ -29056,8 +29036,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
-warning: connect: `.connect zz b`: no line of this level uses the node `zz`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect3_through_unused/deck.sp:6: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect3_through_unused/deck.sp:7: `.connect zz b`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
 warnings	2
 <exit code 0>
@@ -29150,7 +29130,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect Nb nb` names one node twice: it joins nothing
+warning: scripts/hspice_kit/connect/connect_case/deck.sp:6: `.connect Nb nb` names one node twice: it joins nothing
 errors	0
 warnings	1
 <exit code 0>
@@ -29266,7 +29246,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: x1.connect: `.connect n vdd`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect_global/deck.sp:6: x1: `.connect n vdd`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
 warnings	1
 <exit code 0>
@@ -29313,7 +29293,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: connect: `.connect n 0` joins the ground to the net `n`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
+error: scripts/hspice_kit/connect/connect_ground_second/deck.sp:6: `.connect n 0` joins the ground to the net `n`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
 errors	1
 warnings	0
 <exit code 1>
@@ -29337,7 +29317,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect m x1.n`: `x1.n` names a node of another level, which HSPICE does not allow; it is read as a node of this level
+warning: scripts/hspice_kit/connect/connect_hier_name/deck.sp:10: `.connect m x1.n`: `x1.n` names a node of another level, which HSPICE does not allow; it is read as a node of this level
 errors	0
 warnings	1
 <exit code 0>
@@ -29499,7 +29479,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect a a` names one node twice: it joins nothing
+warning: scripts/hspice_kit/connect/connect_same_node/deck.sp:7: `.connect a a` names one node twice: it joins nothing
 errors	0
 warnings	1
 <exit code 0>
@@ -29615,7 +29595,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: x1.connect: `.connect vdd vss`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect_two_globals/deck.sp:7: x1: `.connect vdd vss`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
 warnings	1
 <exit code 0>
@@ -29639,7 +29619,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1.connect: `.connect p q` joins two ports of subckt `s`: HSPICE rejects the definition
+error: scripts/hspice_kit/connect/connect_two_ports/deck.sp:4: x1: `.connect p q` joins two ports of subckt `s`: HSPICE rejects the definition
 errors	1
 warnings	0
 <exit code 1>
@@ -29663,7 +29643,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
+warning: scripts/hspice_kit/connect/connect_unused_node/deck.sp:7: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
 warnings	1
 <exit code 0>
@@ -30308,7 +30288,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v0: DC: `max` takes 2 argument(s), but 1 were given
+error: scripts/hspice_kit/engines/eng_max_one/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 1 were given
 errors	1
 warnings	0
 <exit code 1>
@@ -30332,8 +30312,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: v0: DC: `max` takes 2 argument(s), but 3 were given
-error: v1: DC: `min` takes 2 argument(s), but 3 were given
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:4: v0: dc: `max` takes 2 argument(s), but 3 were given
+error: scripts/hspice_kit/engines/eng_max_three/deck.sp:7: v1: dc: `min` takes 2 argument(s), but 3 were given
 errors	2
 warnings	0
 <exit code 1>
@@ -30863,7 +30843,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `0`: the lines that call it are black boxes
+error: scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp:7: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -30979,7 +30959,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `0`: the lines that call it are black boxes
+error: scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp:7: x1: no definition of subckt `0`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -31118,7 +31098,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -31142,7 +31122,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ra: value: undefined parameter `a`
+error: scripts/hspice_kit/param_no_value/pn_used/deck.sp:6: ra: r: undefined parameter `a`
 errors	1
 warnings	0
 <exit code 1>
@@ -31396,7 +31376,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp:3: r1: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	1
 warnings	0
 <exit code 1>
@@ -31443,7 +31423,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: d1: the model `nch` is of the type `nmos`, and the line needs one of the type D
+error: scripts/hspice_kit/real_decks/rn_card_type/deck.sp:5: d1: the model `nch` is of the type `nmos`, and the line needs one of the type D
 errors	1
 warnings	0
 <exit code 1>
@@ -31536,7 +31516,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x1: no definition of subckt `s`: the lines that call it are black boxes
+error: scripts/hspice_kit/real_decks/rn_header_left/deck.sp:6: x1: no definition of subckt `s`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -31560,7 +31540,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: d1: no D card `nosuch` on the instance path of the line
+error: scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp:4: d1: no D card `nosuch` on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -31584,7 +31564,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: m1: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
+error: scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp:4: m1: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
 errors	1
 warnings	0
 <exit code 1>
@@ -31608,7 +31588,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: q1: no NPN or PNP card `nosuch` on the instance path of the line
+error: scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp:4: q1: no NPN or PNP card `nosuch` on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -31724,7 +31704,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n 4n 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
+warning: scripts/hspice_kit/real_decks/rn_tran_four/deck.sp:5: `.tran 1n 10n 4n 0.5n`: HSPICE takes the third number for `start=`, and ignores the fourth
 errors	0
 warnings	1
 <exit code 0>
@@ -31748,7 +31728,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: `.tran 1n 10n method=gear`: undefined parameter `gear`
+error: scripts/hspice_kit/real_decks/rn_tran_key/deck.sp:5: `.tran 1n 10n method=gear`: undefined parameter `gear`
 errors	1
 warnings	0
 <exit code 1>
@@ -31841,7 +31821,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: `.tran 1n 10n 4n`: HSPICE takes the third number for `start=`
+warning: scripts/hspice_kit/real_decks/rn_tran_three/deck.sp:5: `.tran 1n 10n 4n`: HSPICE takes the third number for `start=`
 errors	0
 warnings	1
 <exit code 0>
@@ -31934,9 +31914,8 @@ models	1
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: M1: W: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp:4: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
@@ -31982,7 +31961,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32029,9 +32008,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
-error: M1: W: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp:4: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
@@ -32077,7 +32055,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp:7: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -32147,9 +32125,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: the parser found an error in the line: its nodes are read, and a value can be missing
-error: rx: value: the value has text after it that does not read, which HSPICE rejects
-errors	2
+error: scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp:4: rx: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
@@ -32241,7 +32218,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32265,7 +32242,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32289,7 +32266,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32336,7 +32313,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32360,7 +32337,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp:5: rz: r: undefined parameter `z`
 errors	1
 warnings	0
 <exit code 1>
@@ -32407,7 +32384,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: value: undefined parameter `y`
+error: scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp:5: ry: r: undefined parameter `y`
 errors	1
 warnings	0
 <exit code 1>
@@ -32454,8 +32431,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
-error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+error: scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp:7: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp:4: x3.rc: r: the value has text after it that does not read, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -32479,9 +32456,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -32528,8 +32505,8 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: rz: value: undefined parameter `z`
+error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp:9: rz: r: undefined parameter `z`
 errors	2
 warnings	0
 <exit code 1>
@@ -32553,7 +32530,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp:11: rns: no R card `ns`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -32577,8 +32554,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -32625,7 +32602,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	1
 warnings	0
 <exit code 1>
@@ -32649,8 +32626,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:8: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp:9: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -32674,9 +32651,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -32700,9 +32677,9 @@ models	3
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
-error: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
-error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:7: rx: no R card `x`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:8: ry: no R card `y`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp:9: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
 errors	3
 warnings	0
 <exit code 1>
@@ -32726,9 +32703,9 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: x4: no definition of subckt `cell2`: the lines that call it are black boxes
-error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
-error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:12: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:4: x3.rc: r: the value has text after it that does not read, which HSPICE rejects
+error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:13: x4: no definition of subckt `cell2`: the lines that call it are black boxes
 errors	3
 warnings	0
 <exit code 1>
@@ -32752,8 +32729,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
-error: rw: no R card `w`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:8: rz: no R card `z`, nor a parameter of this name, on the instance path of the line
+error: scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp:9: rw: no R card `w`, nor a parameter of this name, on the instance path of the line
 errors	2
 warnings	0
 <exit code 1>
@@ -32846,15 +32823,15 @@ models	16
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
-error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
-error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
-error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
-error: M8: L: undefined parameter `lx`
-error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
-error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
-error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
+error: tests/decks/bins.sp:28: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
+error: tests/decks/bins.sp:30: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: tests/decks/bins.sp:31: M8: L: undefined parameter `lx`
+error: tests/decks/bins.sp:34: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
+error: tests/decks/bins.sp:35: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
+error: tests/decks/bins.sp:38: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
+error: tests/decks/bins.sp:39: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
+error: tests/decks/bins.sp:41: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+error: tests/decks/bins.sp:46: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 errors	9
 warnings	0
 <exit code 1>
@@ -32878,8 +32855,8 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: the line is a black box
-error: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: the line is a black box
+error: tests/decks/cells.sp:118: Xring1.X1.X1: inside the definition of subckt `ring1`, which it calls: the line is a black box
+error: tests/decks/cells.sp:114: Xring2.X1.X1.X1: inside the definition of subckt `ring2`, which it calls: the line is a black box
 errors	2
 warnings	0
 <exit code 1>
@@ -33018,11 +32995,11 @@ models	13
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: D3: no D card `nomodel` on the instance path of the line
-error: D4: the model `pch` is of the type `pmos`, and the line needs one of the type D
-error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
-error: Q1: the model `res` is of the type `r`, and the line needs one of the type NPN or PNP
-error: C1: the model `res` is of the type `r`, and the line needs one of the type C
+error: tests/decks/elab_cards.sp:45: D3: no D card `nomodel` on the instance path of the line
+error: tests/decks/elab_cards.sp:46: D4: the model `pch` is of the type `pmos`, and the line needs one of the type D
+error: tests/decks/elab_cards.sp:44: D5: is: undefined parameter `nowhere`
+error: tests/decks/elab_cards.sp:48: Q1: the model `res` is of the type `r`, and the line needs one of the type NPN or PNP
+error: tests/decks/elab_cards.sp:49: C1: the model `res` is of the type `r`, and the line needs one of the type C
 errors	5
 warnings	0
 <exit code 1>
@@ -33046,9 +33023,9 @@ models	7
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: J1: an element of this letter is kept as written: it joins no node
-error: H2: no voltage source `Vnone` at its level
-error: K3: no inductor `Lnone` at its level
+warning: tests/decks/elab_devices.sp:64: J1: an element of the letter `j` is kept as written: it joins no node
+error: tests/decks/elab_devices.sp:55: H2: no voltage source `Vnone` at its level
+error: tests/decks/elab_devices.sp:60: K3: no inductor `Lnone` at its level
 errors	2
 warnings	1
 <exit code 1>
@@ -33072,25 +33049,24 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
-error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
-error: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
-error: X7: M: undefined parameter `bad_m`
-error: R1: value: undefined parameter `undefined1`
-error: R2: tc1: undefined parameter `undefined2`
-error: V1: DC: undefined parameter `undefined3`
-error: M1: W: undefined parameter `undefined4`
-error: M3: M=0: HSPICE stops at this size
-error: E1: the gain: undefined parameter `undefined5`
-warning: T1: an element of this letter is kept as written: it joins no node
-error: F1: no voltage source `Vmissing` at its level
-error: K1: no inductor `Lx` at its level
-error: K1: no inductor `Ly` at its level
-error: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
-error: X2.R1: value: undefined parameter `unknown_param`
-error: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
-error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
-errors	17
+error: tests/decks/elab_errors.sp:5: X2.R1: r: undefined parameter `unknown_param`
+error: tests/decks/elab_errors.sp:22: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
+error: tests/decks/elab_errors.sp:23: X4: 1 node(s), and subckt `leaf` has 2 port(s): the line is a black box
+error: tests/decks/elab_errors.sp:8: X5.Xagain: inside the definition of subckt `loop`, which it calls: the line is a black box
+error: tests/decks/elab_errors.sp:12: X6: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
+error: tests/decks/elab_errors.sp:26: X7: m: undefined parameter `bad_m`
+error: tests/decks/elab_errors.sp:27: R1: r: undefined parameter `undefined1`
+error: tests/decks/elab_errors.sp:28: R2: tc1: undefined parameter `undefined2`
+error: tests/decks/elab_errors.sp:30: V1: dc: undefined parameter `undefined3`
+error: tests/decks/elab_errors.sp:31: M1: W: undefined parameter `undefined4`
+error: tests/decks/elab_errors.sp:32: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: tests/decks/elab_errors.sp:36: E1: gain: undefined parameter `undefined5`
+warning: tests/decks/elab_errors.sp:37: T1: an element of the letter `t` is kept as written: it joins no node
+error: tests/decks/elab_errors.sp:34: F1: no voltage source `Vmissing` at its level
+error: tests/decks/elab_errors.sp:35: K1: no inductor `Lx` at its level
+error: tests/decks/elab_errors.sp:35: K1: no inductor `Ly` at its level
+error: tests/decks/elab_errors.sp:33: M3: m=0 is a multiplier of zero or less, which HSPICE rejects
+errors	16
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -33136,12 +33112,12 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
-error: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
-error: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
-error: X8: the parser found an error in the line: its nodes are read, and a value can be missing
-error: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
-error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
+error: tests/decks/errors.sp:28: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: tests/decks/errors.sp:29: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: tests/decks/errors.sp:30: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
+error: tests/decks/errors.sp:17: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
+error: tests/decks/errors.sp:24: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
+error: tests/decks/errors.sp:34: X8: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	6
 warnings	0
 <exit code 1>
@@ -33165,7 +33141,7 @@ models	7
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X8: no definition of subckt `inner`: the lines that call it are black boxes
+error: tests/decks/hierarchy.sp:44: X8: no definition of subckt `inner`: the lines that call it are black boxes
 errors	1
 warnings	0
 <exit code 1>
@@ -33189,7 +33165,7 @@ models	3
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: if: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
+error: tests/decks/if_blocks.sp:42: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
 errors	1
 warnings	0
 <exit code 1>
@@ -33282,8 +33258,8 @@ models	2
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
-error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: tests/decks/liberate.sp:9: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET (14 lines)
+error: tests/decks/liberate.sp:11: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET (14 lines)
 errors	2
 warnings	0
 <exit code 1>
@@ -33330,18 +33306,16 @@ models	3
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: M14: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET
-error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
-error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
-error: M14: the parser found an error in the line: its nodes are read, and a value can be missing
-error: M23: L=0: HSPICE stops at this size
-error: M24: W=-2e-6: HSPICE stops at this size
-error: M25: M=-1: HSPICE stops at this size
-error: M28: L: expected a value at offset 3 in `lg*`
-error: M29: L: undefined parameter `nowhere`
-error: M30: W: unknown function `f`
-error: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
-errors	11
+error: tests/decks/mos_lines.sp:20: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
+error: tests/decks/mos_lines.sp:22: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+error: tests/decks/mos_lines.sp:23: M14: the parser found an error in the line: its nodes are read, and a value can be missing
+error: tests/decks/mos_lines.sp:38: M23: L=0: HSPICE stops at this size
+error: tests/decks/mos_lines.sp:39: M24: W=-2e-6: HSPICE stops at this size
+error: tests/decks/mos_lines.sp:45: M28: L: expected a value at offset 3 in `lg*`
+error: tests/decks/mos_lines.sp:46: M29: L: undefined parameter `nowhere`
+error: tests/decks/mos_lines.sp:47: M30: W: unknown function `f`
+error: tests/decks/mos_lines.sp:40: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
+errors	9
 warnings	0
 <exit code 1>
 === tests/decks/options.sp
@@ -33433,7 +33407,7 @@ models	1
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes
+error: tests/decks/inc/inc1.sp:1: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes (2 lines)
 errors	1
 warnings	0
 <exit code 1>
@@ -33457,7 +33431,7 @@ models	0
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-warning: ic: `.ic v(net61)`: no line of its level uses the node
+warning: tests/decks/tran.sp:2: `.ic v(net61)`: no line of its level uses the node
 errors	0
 warnings	1
 <exit code 0>
@@ -33504,9 +33478,9 @@ models	0
 analyses	0
 temperature	8.5e1	1.25e2
 nominal temperature	2.7e1
-error: the top-level `.param` `e3` reads `nowhere`, which no top-level `.param` defines: HSPICE rejects the deck
-error: the top-level `.param` `t2` reads `tnom`, which no top-level `.param` defines: HSPICE rejects the deck
-error: the parameter `f11` = `agauss(1u,0.1u,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
+error: tests/decks/values.sp:25: e3: undefined parameter `nowhere`
+error: tests/decks/values.sp:28: t2: undefined parameter `tnom`
+error: tests/decks/values.sp:14: the parameter `f11` = `agauss(1u,0.1u,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
 errors	3
 warnings	0
 <exit code 1>

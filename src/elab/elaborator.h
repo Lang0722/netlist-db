@@ -8,13 +8,13 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "elab/card_finder.h"
 #include "elab/circuit_names.h"
 #include "elab/element_values.h"
+#include "elab/problem_list.h"
 #include "hier/cells.h"
 #include "models/instance_nodes.h"
 #include "spice/circuit.h"
@@ -26,7 +26,7 @@ class Elaborator : public CellWalk {
   public:
     // Fills `circuit` as the walk runs, once: from `run` to `finish`.
     Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
-    void finish(const Netlist& netlist, const ElabOptions& options);
+    void finish(const ElabOptions& options);
 
   protected:
     void enter() override;
@@ -40,14 +40,14 @@ class Elaborator : public CellWalk {
     // A level that the walk is reading
     struct Frame {
         Cell cell;
-        std::size_t number = 0; // of the levels read, in order
+        std::vector<const ElementLine*> lines; // in the order read
         // Its ports and the nodes that its lines name, by `node_key`
         std::unordered_map<std::string, NodeId> nodes;
         // What its `.connect` statements join
         ConnectJoins joins;
         // Of the calls, for the names in instances: made at the end of the level
         NameTable calls;
-        std::vector<ElabProblem> problems;
+        ProblemList::OfLevel problems;
     };
     // The voltages of the lines of the top level that name a subckt (`subckt=`)
     struct NamedVoltages {
@@ -61,6 +61,7 @@ class Elaborator : public CellWalk {
         FlatNode place = 0;
     };
 
+    void top_params();
     bool one_more_line(const ElementLine& line);
 
     // Nodes
@@ -79,22 +80,31 @@ class Elaborator : public CellWalk {
     void read_named_voltages();
     void start_voltages();
     void start_voltage(StartVoltage given);
+    void voltage_problem(const StartVoltage& given, bool is_error, const std::string& what);
     void unused_named_voltages();
+
+    void analyses(const ElabOptions& options);
 
     void connect();
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement);
 
-    // Problems, of the level being read or of the whole circuit
-    void add_problem(bool is_error, std::string_view name, std::string message);
-    void error(const ElementLine& line, std::string message);
-    void warning(const ElementLine& line, std::string message);
-    void circuit_problem(bool is_error, std::string path, std::string message);
-    void shared_problem(bool is_error, const ElementLine& line, std::string message);
+    // Problems of a line or a statement of the level being read
+    using Kind = ElabProblem::Kind;
+    void error(Kind kind, const ElementLine& line, std::string message);
+    void warning(Kind kind, const ElementLine& line, std::string message);
+    void value_error(const ElementLine& line, std::string_view value, const EvalError& error);
+    void add_problem(Kind kind, bool is_error, const ElementLine& line, std::string_view value,
+                     std::string message);
+    void statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
+                           std::string message);
     void missing_card(const ElementLine& line, std::string message);
+    // Of the whole circuit: it counts once
+    void circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
+                         std::string message);
 
     // Values, parameters and models
     void start(Device& device, const ElementLine& line);
-    bool compute(Device& device, const ElementValue& value, std::string_view what, double& out);
+    bool compute(Device& device, const ElementValue& value, double& out);
     void add_param(Device& device, const ElementValue& value);
     void add_param_or_word(Device& device, const ElementValue& value);
     double multiplier(const ElementLine& line);
@@ -107,6 +117,7 @@ class Elaborator : public CellWalk {
     void source(const ElementLine& line, std::vector<SourceDevice>& list);
     void dc_at_t0(SourceDevice& device);
     void mosfet(const ElementLine& line);
+    void selection_error(const ElementLine& line, const SelectError& why);
     void bjt_or_diode(const ElementLine& line, std::vector<Device>& list);
     void controlled_source(const ElementLine& line);
     void mutual_inductor(const ElementLine& line);
@@ -117,17 +128,15 @@ class Elaborator : public CellWalk {
     // source that comes later.
     void bind_sources(Cell& cell);
     void bind_inductors(Frame& frame);
-    void check_lines(const Cell& cell);
+    void check_multipliers(const Cell& cell);
+    void check_names(const std::vector<const ElementLine*>& lines);
 
     const Netlist& netlist_;
     Circuit& circuit_;
     std::vector<Frame> frames_; // of the levels being read, the root first
-    std::size_t levels_ = 0;    // read so far
     std::uint64_t lines_ = 0;   // read so far
     std::uint64_t max_lines_;   // to read
-    // The problems of the cells, by the number of the level first read as it
-    std::map<std::size_t, std::pair<CellId, std::vector<ElabProblem>>> problems_;
-    std::size_t kept_problems_ = 0;
+    ProblemList problems_;
 
     std::map<std::string, NamedVoltages> named_voltages_; // by the `subckt_key`
 
@@ -142,7 +151,6 @@ class Elaborator : public CellWalk {
     // The models without a card, by the kind of the lines that name them and by
     // the name in lower case
     std::map<std::pair<RecordKind, std::string>, ModelId> no_cards_;
-    std::unordered_set<std::string> shared_problems_; // the messages, in lower case
 
     // Kept to reuse their memory
     std::string key_;                     // of the name looked up

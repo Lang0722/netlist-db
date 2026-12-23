@@ -1,0 +1,48 @@
+// The problems of a circuit while the walk reads it: each one once, with the lines and the
+// instances that have it. The rule for two problems that are one: ElabProblem.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "spice/circuit.h"
+#include "spice/count.h"
+#include "text/digest.h"
+
+namespace spice {
+
+class ProblemList {
+  public:
+    // The problems of the lines of a level, in the order met: the number of the problem, and the
+    // place of the line
+    using OfLevel = std::vector<std::pair<std::uint32_t, std::uintptr_t>>;
+
+    // A problem of a line or a statement of the level that has the problems `level`
+    void add(ElabProblem problem, OfLevel& level);
+    // One that is of no cell, such as that of a model card: it counts once
+    void add_once(ElabProblem problem);
+    // The problems `level` are those of the new cell `id` of `def`.
+    void add_cell(CellId id, const SubcktDef* def, OfLevel level);
+    // All of them, when each cell has these `copies` in the circuit
+    std::vector<ElabProblem> take(const std::vector<Count>& copies);
+
+  private:
+    struct OfCell {
+        std::uint32_t problem = 0;
+        CellId cell = 0;
+        const SubcktDef* def = nullptr;
+        std::size_t lines = 0;
+    };
+
+    // The number of the known problem that `problem` repeats, or that of a new one
+    std::uint32_t number(ElabProblem problem);
+
+    std::vector<ElabProblem> problems_;
+    std::unordered_map<Digest::Value, std::uint32_t, Digest::Hash> numbers_;
+    std::vector<OfCell> cells_;
+};
+
+} // namespace spice

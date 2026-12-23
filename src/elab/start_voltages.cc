@@ -20,12 +20,10 @@ std::vector<const Item<NodeVoltage>*> voltage_lines(const Level& level,
                    : in_order(level, branches, &Level::nodesets, &BlockPlace::nodesets);
 }
 
-const char* command(const StartVoltage& given) { return given.is_held ? "ic" : "nodeset"; }
-
-// The start of a message: "`.ic v(n)`: "
-std::string of(const StartVoltage& given) {
-    std::string text = std::string("`.") + command(given) + " v(";
-    return text.append(given.line->text((*given.line)->node)).append(")`: ");
+// "`.ic v(n)`: " and `what`
+std::string message(const StartVoltage& given, const std::string& what) {
+    std::string text = given.is_held ? "`.ic v(" : "`.nodeset v(";
+    return text.append(given.line->text((*given.line)->node)).append(")`: ") + what;
 }
 
 } // namespace
@@ -43,10 +41,17 @@ void Elaborator::read_named_voltages() {
                 given.value = value.value;
                 named_voltages_[subckt_key(line->text(written.subckt))].voltages.push_back(given);
             } else {
-                circuit_problem(true, "", of(given) + value.error.message());
+                circuit_problem(Kind::StartVoltage, true, line->file, written.node,
+                                message(given, value.error.message()));
             }
         }
     }
+}
+
+void Elaborator::voltage_problem(const StartVoltage& given, bool is_error,
+                                 const std::string& what) {
+    statement_problem(Kind::StartVoltage, is_error, given.line->file, (*given.line)->node,
+                      message(given, what));
 }
 
 // The voltages of the level that ends: those of its lines, then those of the lines of the top
@@ -59,8 +64,7 @@ void Elaborator::start_voltages() {
             StartVoltage given{line, kGround, 0, is_held};
             if (written.subckt.is_set()) {
                 if (level.def != nullptr) {
-                    add_problem(false, command(given),
-                                of(given) + "HSPICE reads `subckt=` at the top level only");
+                    voltage_problem(given, false, "HSPICE reads `subckt=` at the top level only");
                 }
                 continue;
             }
@@ -69,7 +73,7 @@ void Elaborator::start_voltages() {
                 given.value = value.value;
                 start_voltage(given);
             } else {
-                add_problem(true, command(given), of(given) + value.error.message());
+                voltage_problem(given, true, value.error.message());
             }
         }
     }
@@ -96,11 +100,11 @@ void Elaborator::start_voltage(StartVoltage given) {
     } else if (find_inner_node(frame, name, by_path)) {
         given.node = by_path.node != kNoId ? by_path.node : node(name);
     } else if (kind != NetKind::Ground) {
-        add_problem(false, command(given), of(given) + "no line of its level uses the node");
+        voltage_problem(given, false, "no line of its level uses the node");
         return;
     }
     if (given.node == kGround) {
-        add_problem(false, command(given), of(given) + "the ground has no other voltage");
+        voltage_problem(given, false, "the ground has no other voltage");
         return;
     }
     frame.cell.start_voltages.push_back(given);
@@ -110,9 +114,10 @@ void Elaborator::unused_named_voltages() {
     for (const auto& [subckt, named] : named_voltages_) {
         if (named.has_instance) continue;
         for (const StartVoltage& given : named.voltages) {
-            circuit_problem(false, "",
-                            of(given) + "the circuit has no instance of the subckt `" +
-                                std::string(given.line->text((*given.line)->subckt)) + "`");
+            const Item<NodeVoltage>& line = *given.line;
+            circuit_problem(Kind::StartVoltage, false, line.file, line->node,
+                            message(given, "the circuit has no instance of the subckt `" +
+                                               std::string(line.text(line->subckt)) + "`"));
         }
     }
 }

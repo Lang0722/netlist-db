@@ -254,8 +254,6 @@ struct Cell {
     Count copies = 0;       // its instances in the flat circuit
     FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
     FlatInductor all_inductors = 0;
-    std::uint32_t errors = 0; // the problems of its lines
-    std::uint32_t warnings = 0;
 
     // The call whose instance has the node or the inductor `place`, one that is not its own.
     // Counted as `first`, which is &Call::first_node or &Call::first_inductor.
@@ -289,16 +287,68 @@ struct Instance {
 
 // ---------------------------------------------------------------- circuit
 
-// What is wrong with a line of a cell, or with a model card or the whole circuit
+// What is wrong with the deck where an instance reads it. One problem stands for all the instances
+// that have it. What the lines name and the deck does not have (a parameter, a model, a subckt) is
+// one problem for all the lines that name it.
 struct ElabProblem {
+    enum class Kind : std::uint8_t {
+        ParserError, // the parser found an error in the line: a value can be missing
+
+        // A value of a line or of a model card
+        UndefinedParam,
+        UndefinedFunction,
+        Statistical,      // `agauss(...)` in a line or a card: it belongs in a `.param`
+        StatisticalParam, // the same in an expression of a `.param`
+        OverrideSelf,     // an X line passes `w='2*w'`, and no level above defines `w`
+        BadValue,         // one that cannot be computed, or that HSPICE does not take
+        Multiplier,       // an `m` of zero or less
+
+        // The model of a line
+        MissingModel,   // no card of the name, or one that the line cannot use
+        NoBin,          // none of the bins of the name holds the size
+        BinLimits,      // a bin of the name does not set its limits
+        InductorLevel,  // an `l` card whose `level` is not 3
+        ValueThenModel, // `R1 a b 1k rmod`
+        NodeCount,      // too many words before the model name of an M line
+
+        // What the names of a line stand for
+        DuplicateName, // an earlier line of the level has the name
+        MissingDevice, // the source of an F or H line, the inductor of a K line
+        MissingSubckt, // of an X line
+        PortCount,     // an X line has not as many nodes as its subckt has ports
+        Cycle,         // an X line in an instance of the subckt that it calls
+        TooDeep,       // an X line below kMaxHierarchyDepth levels
+
+        // A statement
+        Condition, // of an `.if` line: it cannot be computed
+        Connect,
+        StartVoltage, // `.ic`, `.nodeset`
+        Analysis,
+
+        NotInCircuit, // what the circuit does not have yet: the nodes of a J line
+        TooLarge,     // the circuit has more lines than ElabOptions::max_lines
+    };
+    Kind kind = Kind::BadValue;
     bool is_error = true; // false: a warning
-    // The line, with the path of the first instance that has the problem
-    // (`Xa.Xb.M1`); `if` for an `.if` block, `connect` for a `.connect`
-    // statement; empty when it is about the whole circuit
-    std::string path;
     std::string message;
-    Count count = 1; // the instances that have it
+    std::string value; // the value that it is about (`W`, `tc1`), when it is about one
+
+    // The first line with the problem; null for a statement and for a model card
+    const ElementLine* line = nullptr;
+    // Where that line, statement or card is written: its name, or its first word
+    const SourceFile* file = nullptr;
+    Span at = Span::none();
+    const SubcktDef* def = nullptr; // that holds it; null: the top level
+    // In the first instance with the problem: the line (`Xa.Xb.M1`), or the instance of a
+    // statement (`Xa.Xb`; empty for the root)
+    std::string path;
+
+    std::size_t lines = 1; // the lines that have it
+    Count count = 1;       // the same in the flat circuit: each line in each of its instances
 };
+
+// `undefined_param`, `unresolved_model`, ...: the codes of the query `diagnostics`
+const char* kind_name(ElabProblem::Kind kind);
 
 struct Circuit {
     // A cell comes after the cells that it calls, so the last one is the
@@ -319,12 +369,10 @@ struct Circuit {
     std::vector<double> temperatures;
     std::vector<AnalysisPlan> analyses;
 
-    // The first problems (at most kMaxProblems). First those of the model cards
-    // and of the whole circuit, then those of the lines, a level before the
-    // instances in it.
+    // In the order that the lines are read
     std::vector<ElabProblem> problems;
-    Count errors = 0; // in the flat circuit, with those not kept
-    Count warnings = 0;
+    std::size_t errors = 0; // of `problems`
+    std::size_t warnings = 0;
     // The reads where HSPICE can use another value (see FarRead)
     std::vector<FarRead> far_reads;
 
@@ -366,9 +414,6 @@ struct Circuit {
     // the last one (decks `ic_*` of scripts/hspice_kit/analyses)
     std::vector<std::pair<FlatNode, const StartVoltage*>> start_voltages() const;
 };
-
-// How many problems a Circuit keeps
-constexpr std::size_t kMaxProblems = 1000;
 
 struct ElabOptions {
     // Not empty: elaborate one instance of this top-level subckt, with its

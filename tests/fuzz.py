@@ -536,27 +536,14 @@ def usage_differs(path):
 
 
 def cells_differ(path):
-    """Whether the circuit of `path` is another one with a cell for each instance."""
-    rows, problems = [], []
+    """Whether the circuit of `path`, or its problems, are others with a cell for each instance."""
+    outputs = []
     for options in (["--list"], ["--list", "--no-share"]):
         lines = run_stage("spice_elab", options, path)
         if lines[-1] not in ("<exit code 0>", "<exit code 1>"):
             return lines[-1]  # a crash, or a timeout
-        tally = {}
-        for line in lines:
-            problem = re.match(
-                r"(?:error|warning): (?:\S+: )?(.*?)(?: \(in (\d+) instances\))?$", line)
-            if problem:
-                text, count = problem.groups()
-                tally[text] = tally.get(text, 0) + int(count or 1)
-        rows.append([line for line in lines
-                     if not line.startswith(("error: ", "warning: ")) and "not shown" not in line])
-        problems.append(tally)
-    if rows[0] != rows[1]:
-        return "other rows"
-    if sum(problems[1].values()) < 1000 and problems[0] != problems[1]:
-        return "other problems"
-    return None
+        outputs.append(lines)
+    return None if outputs[0] == outputs[1] else "another circuit"
 
 
 def _check(job):

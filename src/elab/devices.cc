@@ -50,12 +50,12 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
         const bool is_value = value.form == ElementValue::Form::Place &&
                               (value.name == "r" || value.name == "c" || value.name == "l");
         if (is_value) {
-            device.has_value = compute(device, value, "value", device.value);
+            device.has_value = compute(device, value, device.value);
         } else {
             add_param(device, value);
         }
     }
-    if (!values_.rcl.model_after_value || line.has_error()) return;
+    if (!values_.rcl.model_after_value) return;
     // A value before the model: HSPICE reads an R value as a third node and
     // rejects the line (golden `res_value_model`, `res_name_model`); it does
     // not read a C value and uses 0 (`cap_value_model`, `cap_name_model`).
@@ -63,10 +63,11 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
                              "` is followed by the model name `" + std::string(values_.model) +
                              "`: HSPICE ";
     if (line.kind() == RecordKind::Resistor) {
-        error(line, what + "reads it as a third node and rejects the deck");
+        error(Kind::ValueThenModel, line, what + "reads it as a third node and rejects the deck");
     } else {
         device.has_value = true;
-        warning(line, what + "does not read it and uses a capacitance of 0");
+        warning(Kind::ValueThenModel, line,
+                what + "does not read it and uses a capacitance of 0");
     }
 }
 
@@ -85,21 +86,22 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
             if (has_words && !scope().eval(value.value).ok) {
                 number = std::numeric_limits<double>::quiet_NaN();
             } else {
-                (void)compute(device, value, value.name, number);
+                (void)compute(device, value, number);
             }
             device.function_values.push_back(number);
         } else if (equals_ignore_case(value.name, "pwlfile")) {
-            warning(line, "the points of its `pwl` are in the file `" +
-                              std::string(line.text(value.text)) + "`, which is not read");
+            warning(Kind::NotInCircuit, line,
+                    "the points of a `pwl` are in the file `" +
+                        std::string(line.text(value.text)) + "`, which is not read");
         } else if (value.form != ElementValue::Form::Place) {
             add_param(device, value);
         } else if (value.name == "dc") {
             device.has_dc = true;
-            (void)compute(device, value, "DC", device.dc);
+            (void)compute(device, value, device.dc);
         } else if (value.name == "ac") {
-            device.has_ac = compute(device, value, "AC", device.ac_mag);
+            device.has_ac = compute(device, value, device.ac_mag);
         } else if (value.name == "acphase") {
-            (void)compute(device, value, "AC phase", device.ac_phase);
+            (void)compute(device, value, device.ac_phase);
         }
     }
     if (!device.has_dc && !device.function.empty()) dc_at_t0(device);
@@ -112,8 +114,9 @@ void Elaborator::dc_at_t0(SourceDevice& device) {
     device.dc = at_t0.value;
     if (at_t0.status == SourceT0::Status::Value) return;
     if (at_t0.status == SourceT0::Status::Failed) return; // (the argument has its error)
-    warning(*device.line, "the value of `" + std::string(device.function) +
-                              "` at time 0 is not known, so its DC value is 0 here");
+    warning(Kind::NotInCircuit, *device.line,
+            "the value of `" + std::string(device.function) +
+                "` at time 0 is not known, so its DC value is 0 here");
 }
 
 void Elaborator::mosfet(const ElementLine& line) {
@@ -135,11 +138,7 @@ void Elaborator::mosfet(const ElementLine& line) {
         device.model = card_id(line, *selection.model, selection.level);
     } else {
         device.model = no_card(line, mos.model_name());
-        if (why.kind == SelectError::Kind::NoModel) {
-            missing_card(line, why.message());
-        } else {
-            error(line, why.message());
-        }
+        selection_error(line, why);
     }
     mosfet_values(mos, selector().options().wl, values_);
     device.params.reserve(values_.values.size());
@@ -154,6 +153,21 @@ void Elaborator::mosfet(const ElementLine& line) {
     }
 }
 
+void Elaborator::selection_error(const ElementLine& line, const SelectError& why) {
+    switch (why.kind) {
+    case SelectError::Kind::NoModel: missing_card(line, why.message()); break;
+    case SelectError::Kind::Eval: value_error(line, why.name, why.error); break;
+    case SelectError::Kind::NoBin: error(Kind::NoBin, line, why.message()); break;
+    case SelectError::Kind::MissingLimits: error(Kind::BinLimits, line, why.message()); break;
+    case SelectError::Kind::TooManyNodes:
+    case SelectError::Kind::DigitFifthWord: error(Kind::NodeCount, line, why.message()); break;
+    default:
+        // (`check_multipliers` reports an `m` of zero or less, of any line)
+        if (why.name != "M") error(Kind::BadValue, line, why.message());
+        break;
+    }
+}
+
 void Elaborator::bjt_or_diode(const ElementLine& line, std::vector<Device>& list) {
     Device& device = list.emplace_back();
     start(device, line);
@@ -161,23 +175,19 @@ void Elaborator::bjt_or_diode(const ElementLine& line, std::vector<Device>& list
     for (const ElementValue& value : values_.values) add_param(device, value);
 }
 
-// An E, F, G or H line. `bind_names` finds the voltage sources of an F or H
+// An E, F, G or H line. `bind_sources` finds the voltage sources of an F or H
 // line.
 void Elaborator::controlled_source(const ElementLine& line) {
-    using Form = ControlledSourceDevice::Form;
     ControlledSourceDevice& device = frames_.back().cell.controlled_sources.emplace_back();
     start(device, line);
     device.kind = line.controlled_source().kind;
     device.form = values_.form;
     // A number that cannot be computed is 0, with an error, so that the
     // others keep their places.
-    const char* what = device.form == Form::Pwl    ? "a point"
-                       : device.form == Form::Poly ? "a coefficient"
-                                                   : "the gain";
     for (const ElementValue& value : values_.values) {
         if (value.form != ElementValue::Form::Key) {
             double number = 0;
-            (void)compute(device, value, what, number);
+            (void)compute(device, value, number);
             device.values.push_back(number);
         } else {
             add_param(device, value);
@@ -185,7 +195,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
     }
 }
 
-// A K line. `bind_names` finds its inductors.
+// A K line. `bind_inductors` finds its inductors.
 void Elaborator::mutual_inductor(const ElementLine& line) {
     MutualInductorDevice& device = frames_.back().cell.mutual_inductors.emplace_back();
     start(device, line);
@@ -193,7 +203,7 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
         if (value.form == ElementValue::Form::Key) {
             add_param(device, value);
         } else {
-            (void)compute(device, value, "K", device.coupling);
+            (void)compute(device, value, device.coupling);
         }
     }
 }
@@ -203,7 +213,9 @@ void Elaborator::other(const ElementLine& line) {
     device.line = &line;
     element_values(line, path(), finder_, selector(), values_);
     for (const ElementValue& value : values_.values) add_param_or_word(device, value);
-    warning(line, "an element of this letter is kept as written: it joins no node");
+    warning(Kind::NotInCircuit, line,
+            std::string("an element of the letter `") + line.other_element().letter +
+                "` is kept as written: it joins no node");
 }
 
 // An X line that the walk cannot follow
@@ -219,13 +231,16 @@ void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
     const std::string subckt = "subckt `" + why.name + "`";
     const char* is_kept = ": the line is a black box";
     if (why.kind == SelectError::Kind::NodeCount) {
-        error(line, std::to_string(why.count) + " node(s), and " + subckt + " has " +
-                        std::to_string(why.ports) + " port(s)" + is_kept);
+        error(Kind::PortCount, line,
+              std::to_string(why.count) + " node(s), and " + subckt + " has " +
+                  std::to_string(why.ports) + " port(s)" + is_kept);
     } else if (why.kind == SelectError::Kind::Recursive) {
-        error(line, "inside the definition of " + subckt + ", which it calls" + is_kept);
+        error(Kind::Cycle, line,
+              "inside the definition of " + subckt + ", which it calls" + is_kept);
     } else {
-        error(line, "an instance of " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
-                        " levels" + is_kept);
+        error(Kind::TooDeep, line,
+              "an instance of " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
+                  " levels" + is_kept);
     }
 }
 
@@ -237,16 +252,19 @@ ModelId Elaborator::undefined_callee(const ElementLine& line) {
     const std::string missing = "no definition of subckt `" + std::string(name) + "`";
     const char* is_kept = ": the lines that call it are black boxes";
     if (callee.kind == Callee::Kind::ModelType) {
-        shared_problem(false, line,
-                       "the model `" + std::string(name) + "` can be a Verilog-A module" + is_kept);
+        warning(Kind::MissingSubckt, line,
+                "the model `" + std::string(name) + "` can be a Verilog-A module" + is_kept);
         return card_id(line, *callee.card, callee.level);
     }
-    const char* can_be = callee.kind == Callee::Kind::Hdl
-                             ? ", which can be a Verilog-A module (`.hdl` line)"
-                         : callee.kind == Callee::Kind::Encrypted
-                             ? ", which an encrypted block (`.prot freelib`) can have"
-                             : "";
-    shared_problem(callee.kind == Callee::Kind::None, line, missing + can_be + is_kept);
+    if (callee.kind == Callee::Kind::None) {
+        error(Kind::MissingSubckt, line, missing + is_kept);
+    } else {
+        warning(Kind::MissingSubckt, line,
+                missing + (callee.kind == Callee::Kind::Hdl
+                               ? ", which can be a Verilog-A module (`.hdl` line)"
+                               : ", which an encrypted block (`.prot freelib`) can have") +
+                    is_kept);
+    }
     return no_card(line, name);
 }
 

@@ -9,7 +9,6 @@
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 #include "text/digest.h"
-#include "text/name_set.h"
 #include "text/number_text.h"
 
 namespace spice {
@@ -90,7 +89,7 @@ void add(Digest& digest, const MutualInductorDevice& device) {
     digest.add(bits_of(device.coupling));
 }
 
-Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
+Digest contents(const Cell& cell, const ProblemList::OfLevel& problems) {
     Digest digest;
     for (string_view name : cell.port_names) digest.add(name);
     digest.add(cell.nodes.size());
@@ -110,9 +109,9 @@ Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
         digest.add(given.node);
         digest.add(bits_of(given.value));
     }
-    for (const ElabProblem& problem : problems) {
-        digest.add(problem.path);
-        digest.add(problem.message);
+    for (const auto& [problem, place] : problems) {
+        digest.add(problem);
+        digest.add(place);
     }
     return digest;
 }
@@ -130,6 +129,30 @@ bool takes_expression(RecordKind kind, const ElementValue& value) {
     }
 }
 
+ElabProblem::Kind kind_of(const EvalError& error) {
+    using Kind = ElabProblem::Kind;
+    switch (error.kind) {
+    case EvalError::Kind::Undefined: return Kind::UndefinedParam;
+    case EvalError::Kind::UnknownFunction: return Kind::UndefinedFunction;
+    case EvalError::Kind::Statistical: return Kind::Statistical;
+    case EvalError::Kind::OverrideSelf: return Kind::OverrideSelf;
+    case EvalError::Kind::Fault: return Kind::ParserError; // (the parser gave it a diagnostic)
+    default: return Kind::BadValue;
+    }
+}
+
+// Of what is written at `at` of `file`
+ElabProblem problem_at(ElabProblem::Kind kind, bool is_error, const SourceFile* file, Span at,
+                       std::string message) {
+    ElabProblem problem;
+    problem.kind = kind;
+    problem.is_error = is_error;
+    problem.message = std::move(message);
+    problem.file = file;
+    problem.at = at;
+    return problem;
+}
+
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
@@ -140,7 +163,21 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     EvalResult temper = top().scope.get("temper");
     if (temper.ok) circuit_.temperature = temper.value;
     circuit_.nominal_temperature = top().tnom;
+    top_params();
     read_named_voltages();
+}
+
+// HSPICE evaluates each top-level parameter, read or not (golden `param_undef_unused`). First of
+// all, so that the `.param` line comes before the lines that read it.
+void Elaborator::top_params() {
+    for (const UndefinedTopParam& found : undefined_top_params(netlist_, top())) {
+        const Item<KeyValue>& param = *found.param;
+        const string_view key = param.text(param->key);
+        ElabProblem problem = problem_at(Kind::UndefinedParam, true, param.file, param->key,
+                                         top().scope.get(key).error.message());
+        problem.value = key;
+        problems_.add_once(std::move(problem));
+    }
 }
 
 // ------------------------------------------------------------------- cells
@@ -149,7 +186,6 @@ void Elaborator::enter() {
     const bool is_root = frames_.empty();
     frames_.emplace_back();
     Frame& frame = frames_.back();
-    frame.number = levels_++;
     frame.cell.def = path().back().def;
     cards_.resize(path().size());
     if (is_root) add_shared_nodes();
@@ -193,79 +229,63 @@ void Elaborator::leave() {
     bind_inductors(frame);
     start_voltages();
     if (new_cell(contents(cell, frame.problems))) {
-        check_lines(cell);
+        check_multipliers(cell);
+        check_names(frame.lines);
         place_nodes(frame);
-        for (ElabProblem& problem : frame.problems) {
-            (problem.is_error ? cell.errors : cell.warnings) += 1;
-            problem.path.insert(0, prefix());
-        }
-        if (!frame.problems.empty() && kept_problems_ < kMaxProblems) {
-            kept_problems_ += frame.problems.size();
-            const auto id = static_cast<CellId>(circuit_.cells.size());
-            problems_.emplace(frame.number, std::make_pair(id, std::move(frame.problems)));
-        }
+        problems_.add_cell(static_cast<CellId>(circuit_.cells.size()), cell.def,
+                           std::move(frame.problems));
         circuit_.cells.push_back(std::move(cell));
     }
     frames_.pop_back();
     cards_.pop_back();
 }
 
-void Elaborator::finish(const Netlist& netlist, const ElabOptions& options) {
+void Elaborator::finish(const ElabOptions& options) {
     const std::vector<Count> copies = this->copies({root()});
-    for (std::size_t id = 0; id < copies.size(); ++id) {
-        Cell& cell = circuit_.cells[id];
-        cell.copies = copies[id];
-        circuit_.errors =
-            add_counts(circuit_.errors, multiply_counts(cell.errors, cell.copies));
-        circuit_.warnings =
-            add_counts(circuit_.warnings, multiply_counts(cell.warnings, cell.copies));
-    }
+    for (std::size_t id = 0; id < copies.size(); ++id) circuit_.cells[id].copies = copies[id];
     unused_named_voltages();
-    for (auto& [number, of_cell] : problems_) {
-        for (ElabProblem& problem : of_cell.second) {
-            if (circuit_.problems.size() >= kMaxProblems) break;
-            problem.count = copies[of_cell.first];
-            circuit_.problems.push_back(std::move(problem));
-        }
-    }
     circuit_.far_reads = far_reads();
-    for (const UndefinedTopParam& found : undefined_top_params(netlist, top())) {
-        circuit_problem(true, "",
-                        "the top-level `.param` " + quoted(found.problem.value) + " reads " +
-                            quoted(found.problem.name) +
-                            ", which no top-level `.param` defines: HSPICE rejects the deck");
-    }
-    // (after the check above, which reads each top-level parameter)
     for (const StatisticalCall& call : statistical_calls()) {
-        circuit_problem(true, "", call.message());
+        circuit_problem(Kind::StatisticalParam, true, call.origin.file, call.origin.key,
+                        call.message());
     }
+    analyses(options);
+    circuit_.problems = problems_.take(copies);
+    for (const ElabProblem& problem : circuit_.problems) {
+        ++(problem.is_error ? circuit_.errors : circuit_.warnings);
+    }
+}
+
+void Elaborator::analyses(const ElabOptions& options) {
     circuit_.temperatures.push_back(circuit_.temperature);
     if (circuit_.cells.back().def != nullptr) return; // ElabOptions::subckt
-    AnalysisPlans planned = analysis_plans(netlist, top());
+    AnalysisPlans planned = analysis_plans(netlist_, top());
     // (`temp_with_dc_temp`: a sweep of the temperature hides the `.temp` lines)
     if (!options.point.temperature) circuit_.temperatures = std::move(planned.temperatures);
     circuit_.analyses = std::move(planned.plans);
     for (AnalysisProblem& problem : planned.problems) {
-        circuit_problem(problem.kind != AnalysisProblem::Kind::Warning, "",
-                        std::move(problem.message));
+        circuit_problem(Kind::Analysis, problem.kind != AnalysisProblem::Kind::Warning,
+                        problem.line->file, (*problem.line)->name, std::move(problem.message));
     }
 }
 
 // Counts a line to read. At the limit it stops the walk, with an error.
 bool Elaborator::one_more_line(const ElementLine& line) {
-    if (lines_ < max_lines_) {
-        ++lines_;
-        if (line.has_error()) {
-            error(line, "the parser found an error in the line: its nodes are read, and a value "
-                        "can be missing");
-        }
-        return true;
-    }
-    circuit_problem(true, "",
-                    "the elaboration stops after " + std::to_string(max_lines_) +
+    if (lines_ == max_lines_) {
+        add_problem(Kind::TooLarge, true, line, "",
+                    "the elaboration stops here, after " + std::to_string(max_lines_) +
                         " lines read: the circuit is not complete");
-    stop();
-    return false;
+        stop();
+        return false;
+    }
+    ++lines_;
+    frames_.back().lines.push_back(&line);
+    if (line.has_error()) {
+        add_problem(Kind::ParserError, true, line, "",
+                    "the parser found an error in the line: its nodes are read, and a value can "
+                    "be missing");
+    }
+    return true;
 }
 
 // ------------------------------------------------------------------- nodes
@@ -448,33 +468,33 @@ void Elaborator::connect() {
 }
 
 void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Connect>& statement) {
-    std::string text = "`.connect " + std::string(statement.text(statement->node1)) + " " +
-                       std::string(statement.text(statement->node2)) + "`";
+    const std::string text = "`.connect " + std::string(statement.text(statement->node1)) + " " +
+                             std::string(statement.text(statement->node2)) + "`";
+    const auto add = [&](bool is_error, std::string message) {
+        statement_problem(Kind::Connect, is_error, statement.file, statement->node1,
+                          text + message);
+    };
     switch (problem.kind) {
     case ConnectProblem::Kind::SameNode:
-        add_problem(false, "connect", text + " names one node twice: it joins nothing");
+        add(false, " names one node twice: it joins nothing");
         break;
     case ConnectProblem::Kind::TwoPorts:
-        add_problem(true, "connect",
-                    text + " joins two ports of subckt " + quoted(path().back().def->name()) +
-                        ": HSPICE rejects the definition");
+        add(true, " joins two ports of subckt " + quoted(path().back().def->name()) +
+                      ": HSPICE rejects the definition");
         break;
     case ConnectProblem::Kind::Hierarchical:
-        add_problem(false, "connect",
-                    text + ": " + quoted(problem.node) +
-                        " names a node of another level, which HSPICE does not allow; it is "
-                        "read as a node of this level");
+        add(false, ": " + quoted(problem.node) +
+                       " names a node of another level, which HSPICE does not allow; it is read "
+                       "as a node of this level");
         break;
     case ConnectProblem::Kind::Unused:
-        add_problem(false, "connect",
-                    text + ": no line of this level uses the node " + quoted(problem.node) +
-                        ", so HSPICE ignores the statement");
+        add(false, ": no line of this level uses the node " + quoted(problem.node) +
+                       ", so HSPICE ignores the statement");
         break;
     case ConnectProblem::Kind::GroundReplaced:
-        add_problem(true, "connect",
-                    text + " joins the ground to the net " + quoted(problem.node) +
-                        ", which keeps that name: HSPICE rejects the deck; the net is read as "
-                        "the ground");
+        add(true, " joins the ground to the net " + quoted(problem.node) +
+                      ", which keeps that name: HSPICE rejects the deck; the net is read as the "
+                      "ground");
         break;
     }
 }
@@ -490,7 +510,8 @@ void Elaborator::bind_sources(Cell& cell) {
             const std::uint32_t place = sources.find(name, names);
             device.sources.push_back(place != NameTable::kNone ? place : kNoId);
             if (place == NameTable::kNone) {
-                error(*device.line, "no voltage source " + quoted(name) + " at its level");
+                error(Kind::MissingDevice, *device.line,
+                      "no voltage source " + quoted(name) + " at its level");
             }
         }
     }
@@ -517,100 +538,125 @@ void Elaborator::bind_inductors(Frame& frame) {
             if (place != NameTable::kNone) {
                 *inductor = place;
             } else if (!find_inner_inductor(frame, text, *inductor)) {
-                error(*device.line, "no inductor " + quoted(text) + " at its level");
+                error(Kind::MissingDevice, *device.line,
+                      "no inductor " + quoted(text) + " at its level");
             }
         }
     }
 }
 
-// HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
-// `m_expr_zero`) and a name that an earlier line of the level has
-// (`elem_dup_name`, `hier_dup_instance`), where an instance reads them.
-void Elaborator::check_lines(const Cell& cell) {
-    NameSet names;
-    std::string name;
-    auto check = [&](const ElementLine& line, double m) {
-        if (!(m > 0)) {
-            error(line, "m=" + short_number(m) +
-                            " is a multiplier of zero or less, which HSPICE rejects");
-        }
-        const std::size_t known = names.size();
-        name_key(line.name(), name);
-        names.add(name);
-        if (names.size() == known) {
-            error(line, "it has the name of an earlier line of its level: HSPICE rejects the deck");
+// HSPICE rejects a multiplier of zero or less, where an instance reads it (golden `elem_m_zero`,
+// `m_expr_zero`, `elem_m_zero_unused`).
+void Elaborator::check_multipliers(const Cell& cell) {
+    const auto check = [&](const auto& list) {
+        for (const auto& one : list) {
+            if (one.m > 0) continue;
+            error(Kind::Multiplier, *one.line,
+                  "m=" + short_number(one.m) +
+                      " is a multiplier of zero or less, which HSPICE rejects");
         }
     };
-    for_each_list(cell, [&](const auto& list) {
-        for (const auto& device : list) check(*device.line, device.m);
-    });
-    for (const Call& call : cell.calls) check(*call.line, call.m);
+    for_each_list(cell, check);
+    check(cell.calls);
+}
+
+// HSPICE rejects two lines of one name, where an instance reads both (golden `elem_dup_name`,
+// `hier_dup_instance`, `elem_dup_name_unused`).
+void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
+    const auto name_of = [&](std::size_t place) { return lines[place]->name(); };
+    const NameTable names(lines.size(), name_of);
+    for (std::size_t k = 0; k < lines.size(); ++k) {
+        const std::uint32_t earlier = names.find(name_of(k), name_of);
+        if (earlier == k) continue;
+        const ElementLine& line = *lines[k];
+        const ElementLine& first = *lines[earlier];
+        const Span at = first.name_span();
+        std::string which;
+        if (first.file != line.file) {
+            which = "line " + std::to_string(at.line) + " of " + quoted(first.file->path);
+        } else if (at.start != line.name_span().start) {
+            which = "line " + std::to_string(at.line);
+        } else {
+            which = "the line is read twice, as its file is included twice: the first one";
+        }
+        error(Kind::DuplicateName, line,
+              which + " has this name already: HSPICE rejects the deck");
+    }
 }
 
 // ---------------------------------------------------------------- problems
 
-// Of the line `name` of the level being read; `leave` adds the path.
-void Elaborator::add_problem(bool is_error, string_view name, std::string message) {
-    std::vector<ElabProblem>& problems = frames_.back().problems;
-    // (two values of a line can fail with the same words)
-    if (!problems.empty() && problems.back().path == name && problems.back().message == message) {
-        return;
-    }
-    problems.push_back(ElabProblem{is_error, std::string(name), std::move(message), 1});
+void Elaborator::add_problem(Kind kind, bool is_error, const ElementLine& line,
+                             string_view value, std::string message) {
+    ElabProblem problem =
+        problem_at(kind, is_error, line.file, line.name_span(), std::move(message));
+    problem.value = value;
+    problem.line = &line;
+    problem.def = path().back().def;
+    problem.path = prefix() + std::string(line.name());
+    problems_.add(std::move(problem), frames_.back().problems);
 }
 
-void Elaborator::error(const ElementLine& line, std::string message) {
-    add_problem(true, line.name(), std::move(message));
+// A line that the parser found an error in has no other problem: they can follow from it.
+void Elaborator::error(Kind kind, const ElementLine& line, std::string message) {
+    if (!line.has_error()) add_problem(kind, true, line, "", std::move(message));
 }
 
-void Elaborator::warning(const ElementLine& line, std::string message) {
-    add_problem(false, line.name(), std::move(message));
+void Elaborator::warning(Kind kind, const ElementLine& line, std::string message) {
+    if (!line.has_error()) add_problem(kind, false, line, "", std::move(message));
 }
 
-// Not of a line of a cell: it counts once.
-void Elaborator::circuit_problem(bool is_error, std::string path, std::string message) {
-    Count& count = is_error ? circuit_.errors : circuit_.warnings;
-    count = add_counts(count, 1);
-    if (circuit_.problems.size() >= kMaxProblems) return;
-    circuit_.problems.push_back(ElabProblem{is_error, std::move(path), std::move(message), 1});
+void Elaborator::value_error(const ElementLine& line, string_view value, const EvalError& error) {
+    if (!line.has_error()) add_problem(kind_of(error), true, line, value, error.message());
 }
 
-// Of what many lines name, a missing model or subckt: it counts once, with the
-// first of the lines.
-void Elaborator::shared_problem(bool is_error, const ElementLine& line, std::string message) {
-    if (!shared_problems_.insert(ascii_lower(message)).second) return;
-    circuit_problem(is_error, prefix() + std::string(line.name()), std::move(message));
+void Elaborator::statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
+                                   std::string message) {
+    ElabProblem problem = problem_at(kind, is_error, file, at, std::move(message));
+    problem.def = path().back().def;
+    problem.path = prefix();
+    if (!problem.path.empty()) problem.path.pop_back(); // the `.` at its end
+    problems_.add(std::move(problem), frames_.back().problems);
+}
+
+void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
+                                 std::string message) {
+    problems_.add_once(problem_at(kind, is_error, file, at, std::move(message)));
 }
 
 // HSPICE rejects the deck, unless a block that is not read has the card.
 void Elaborator::missing_card(const ElementLine& line, std::string message) {
-    const bool can_be_there = netlist_.has_encrypted;
-    if (can_be_there) message += "; an encrypted block (`.prot freelib`) can have it";
-    shared_problem(!can_be_there, line, std::move(message));
+    if (netlist_.has_encrypted) {
+        warning(Kind::MissingModel, line,
+                message + "; an encrypted block (`.prot freelib`) can have it");
+    } else {
+        error(Kind::MissingModel, line, std::move(message));
+    }
 }
 
 void Elaborator::problem(const ElementLine* line, SelectError error) {
     if (line != nullptr) {
         black_box(*line, error);
     } else {
-        add_problem(true, "if",
-                    "the `.if` condition " + quoted(error.name) + " cannot be computed (" +
-                        error.error.message() + "): the lines of its block are left out");
+        const Pos at = error.block->pos;
+        statement_problem(Kind::Condition, true, error.block->file,
+                          Span(at.start, at.start, at.line),
+                          "the `.if` condition " + quoted(error.name) + " cannot be computed (" +
+                              error.error.message() + "): the lines of its block are left out");
     }
 }
 
 // ------------------------------------------------- values and parameters
 
 // False when the value is no number: it is then one of the expressions of
-// `device`, or an error that names `what`.
-bool Elaborator::compute(Device& device, const ElementValue& value, string_view what,
-                         double& out) {
+// `device`, or an error.
+bool Elaborator::compute(Device& device, const ElementValue& value, double& out) {
     std::string expression;
     const EvalResult result = takes_expression(device.line->kind(), value)
                                   ? scope().eval_for_simulator(value.value, expression)
                                   : scope().eval(value.value, Origin::Kind::Element);
     if (!result.ok) {
-        error(*device.line, std::string(what) + ": " + result.error.message());
+        value_error(*device.line, value.name, result.error);
         return false;
     }
     if (!expression.empty()) {
@@ -624,7 +670,7 @@ bool Elaborator::compute(Device& device, const ElementValue& value, string_view 
 // A parameter of `device`, unless it cannot be computed. The last `m` counts.
 void Elaborator::add_param(Device& device, const ElementValue& value) {
     double number = 0;
-    if (!compute(device, value, value.name, number)) return;
+    if (!compute(device, value, number)) return;
     device.params.push_back(Param{value.name, number});
     if (is_multiplier(value.name)) device.m = number;
 }
@@ -649,7 +695,7 @@ double Elaborator::multiplier(const ElementLine& line) {
         if (result.ok) {
             m = result.value;
         } else {
-            error(line, "M: " + result.error.message());
+            value_error(line, "m", result.error);
         }
     }
     return m;
@@ -662,8 +708,9 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     const LineCard found = finder_.line_card(path(), line.kind(), name);
     if (found.status == LineCard::Status::Found) {
         if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
-            error(line, "the `level` of the model " + quoted(name) +
-                            " is not 3, which HSPICE needs for an inductor");
+            error(Kind::InductorLevel, line,
+                  "the `level` of the model " + quoted(name) +
+                      " is not 3, which HSPICE needs for an inductor");
         }
         return card_id(line, *found.card, found.level);
     }
@@ -671,7 +718,7 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     if (found.card == nullptr) {
         missing_card(line, missing_card_message(line.kind(), missing));
     } else {
-        shared_problem(true, line, missing_card_message(line.kind(), missing));
+        error(Kind::MissingModel, line, missing_card_message(line.kind(), missing));
     }
     return no_card(line, name);
 }
@@ -685,7 +732,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     ModelCard made;
     made.card = &card;
     made.name = card.text(card->name);
-    std::vector<std::string> problems;
+    std::vector<ElabProblem> problems;
     Digest contents;
     contents.add_pointer(&card);
     for (const KeyValue& kv : card->params) {
@@ -697,17 +744,20 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
             made.params.push_back(Param{key, result.value});
             contents.add(bits_of(result.value));
         } else {
-            problems.push_back("the parameter " + quoted(key) + " of model " +
-                               quoted(made.name) + ": " + result.error.message());
-            contents.add(problems.back());
+            problems.push_back(problem_at(kind_of(result.error), true, card.file, kv.key,
+                                          result.error.message()));
+            problems.back().value = key;
+            contents.add(problems.back().message);
         }
     }
     const auto next = static_cast<ModelId>(circuit_.models.size());
     const ModelId id = shared_cards_.emplace(contents.value(), next).first->second;
     if (id == next) {
         circuit_.models.push_back(std::move(made));
-        for (std::string& message : problems) {
-            circuit_problem(true, prefix() + std::string(line.name()), std::move(message));
+        for (ElabProblem& problem : problems) {
+            problem.def = path()[level].def;
+            problem.path = prefix() + std::string(line.name());
+            problems_.add_once(std::move(problem));
         }
     }
     cards_[level].emplace(&card, id);
@@ -728,7 +778,7 @@ ModelId Elaborator::no_card(const ElementLine& line, string_view name) {
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
     if (!elaborator.run(options.subckt)) return false;
-    elaborator.finish(netlist, options);
+    elaborator.finish(options);
     return true;
 }
 
