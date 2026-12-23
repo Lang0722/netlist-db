@@ -162,10 +162,10 @@ TEST(Netlist, WhatALineWithAnErrorKeeps) {
     const Level& top = b->netlist.top;
     ASSERT_EQ(top.elements.size(), 6u);
     const ElementLine& d1 = top.elements[0];
-    EXPECT_EQ(d1.text(d1.diode().model), "dio");
-    EXPECT_EQ(d1.diode().params.size(), 1u);
+    EXPECT_EQ(d1.text(d1.model_element().model), "dio");
+    EXPECT_EQ(d1.model_element().params.size(), 1u);
     const ElementLine& q1 = top.elements[1];
-    EXPECT_EQ(q1.text(q1.bjt().model), "2N2222");
+    EXPECT_EQ(q1.text(q1.model_element().model), "2N2222");
     const ElementLine& x1 = top.elements[2];
     EXPECT_EQ(x1.text(x1.subckt_call().subckt), "inv");
     EXPECT_EQ(x1.subckt_call().params.size(), 1u);

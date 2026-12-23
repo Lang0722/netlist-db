@@ -77,15 +77,16 @@ void source_values(const ElementLine& line, ElementValues& out) {
     add_keys(line, written.params, out);
 }
 
-// The places after the model name of a Q line, then of a D line.
-void bjt_diode_values(const ElementLine& line, const std::vector<Value>& positional,
-                      std::size_t places, const std::vector<KeyValue>& params,
-                      ElementValues& out) {
+void model_element_values(const ElementLine& line, ElementValues& out) {
+    const ModelElement& written = line.model_element();
+    out.model = line.text(written.model);
+    // The places after the model name: `pj` is of a D line only
     static constexpr string_view kPlaces[] = {"area", "pj"};
-    for (std::size_t k = 0; k < std::min(places, positional.size()); ++k) {
-        add(out, kPlaces[k], *line.file, positional[k]);
+    const std::size_t places = line.kind() == RecordKind::Diode ? 2 : 1;
+    for (std::size_t k = 0; k < std::min(places, written.positional.size()); ++k) {
+        add(out, kPlaces[k], *line.file, written.positional[k]);
     }
-    add_keys(line, params, out);
+    add_keys(line, written.params, out);
 }
 
 void controlled_values(const ElementLine& line, ElementValues& out) {
@@ -189,12 +190,8 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         source_values(line, out);
         break;
     case RecordKind::Bjt:
-        out.model = line.text(line.bjt().model);
-        bjt_diode_values(line, line.bjt().positional, 1, line.bjt().params, out);
-        break;
     case RecordKind::Diode:
-        out.model = line.text(line.diode().model);
-        bjt_diode_values(line, line.diode().positional, 2, line.diode().params, out);
+        model_element_values(line, out);
         break;
     case RecordKind::SubcktCall:
         add_keys(line, line.subckt_call().params, out);

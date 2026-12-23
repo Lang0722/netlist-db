@@ -122,7 +122,7 @@ class Elaborator : public CellWalk {
     void dc_at_t0(SourceDevice& device);
     void mosfet(const ElementLine& line);
     void selection_error(const ElementLine& line, const SelectError& why);
-    void bjt_or_diode(const ElementLine& line, std::vector<Device>& list);
+    void model_element(const ElementLine& line, std::vector<Device>& list);
     void controlled_source(const ElementLine& line);
     void mutual_inductor(const ElementLine& line);
     void other(const ElementLine& line);

@@ -21,9 +21,9 @@ bool read_source(Cursor& c, std::string_view element, Source& source, Failure& f
 // mosfet.cc
 bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure);
 
-// bjt_diode.cc
-bool read_bjt(Cursor& c, Bjt& q, Failure& failure);
-bool read_diode(Cursor& c, Diode& d, Failure& failure);
+// model_element.cc
+bool read_bjt(Cursor& c, ModelElement& q, Failure& failure);
+bool read_diode(Cursor& c, ModelElement& d, Failure& failure);
 
 // subckt_call.cc
 bool read_subckt_call(Cursor& c, SubcktCall& x, Failure& failure);

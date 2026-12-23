@@ -28,16 +28,8 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
         add(line.mosfet().nb);
         break;
     case RecordKind::Bjt:
-        add(line.bjt().nc);
-        add(line.bjt().nb);
-        add(line.bjt().ne);
-        add(line.bjt().ns);
-        for (Span node : line.bjt().extra_nodes) add(node);
-        break;
     case RecordKind::Diode:
-        add(line.diode().nplus);
-        add(line.diode().nminus);
-        for (Span node : line.diode().extra_nodes) add(node);
+        for (Span node : line.model_element().nodes) add(node);
         break;
     case RecordKind::SubcktCall:
         for (Span node : line.subckt_call().nodes) add(node);

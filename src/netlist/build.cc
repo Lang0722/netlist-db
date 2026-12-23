@@ -500,6 +500,11 @@ const Source& ElementLine::source() const {
     return scope->voltage_sources[record.index];
 }
 
+const ModelElement& ElementLine::model_element() const {
+    if (record.kind == RecordKind::Diode) return scope->diodes[record.index];
+    return scope->bjts[record.index];
+}
+
 Span ElementLine::name_span() const {
     switch (record.kind) {
     case RecordKind::Resistor:
@@ -508,8 +513,8 @@ Span ElementLine::name_span() const {
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource: return source().name;
     case RecordKind::Mosfet: return mosfet().name;
-    case RecordKind::Bjt: return bjt().name;
-    case RecordKind::Diode: return diode().name;
+    case RecordKind::Bjt:
+    case RecordKind::Diode: return model_element().name;
     case RecordKind::SubcktCall: return subckt_call().name;
     case RecordKind::ControlledSource: return controlled_source().name;
     case RecordKind::MutualInductor: return mutual_inductor().name;

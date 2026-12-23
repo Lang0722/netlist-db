@@ -34,8 +34,8 @@ void Elaborator::element(const ElementLine& line) {
     case RecordKind::VoltageSource: source(line, cell.voltage_sources); break;
     case RecordKind::CurrentSource: source(line, cell.current_sources); break;
     case RecordKind::Mosfet: mosfet(line); break;
-    case RecordKind::Bjt: bjt_or_diode(line, cell.bjts); break;
-    case RecordKind::Diode: bjt_or_diode(line, cell.diodes); break;
+    case RecordKind::Bjt: model_element(line, cell.bjts); break;
+    case RecordKind::Diode: model_element(line, cell.diodes); break;
     case RecordKind::ControlledSource: controlled_source(line); break;
     case RecordKind::MutualInductor: mutual_inductor(line); break;
     default: other(line); break;
@@ -186,7 +186,7 @@ void Elaborator::selection_error(const ElementLine& line, const SelectError& why
     }
 }
 
-void Elaborator::bjt_or_diode(const ElementLine& line, std::vector<Device>& list) {
+void Elaborator::model_element(const ElementLine& line, std::vector<Device>& list) {
     Device& device = list.emplace_back();
     start(device, line);
     device.model = model(line, values_.model);

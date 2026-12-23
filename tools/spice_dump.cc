@@ -183,15 +183,8 @@ class Dump {
                " pos=" + positional(e.positional) + " params=" + kvs(e.params);
     }
 
-    string bjt(const Bjt& e) const {
-        std::vector<Span> nodes = {e.nc, e.nb, e.ne};
-        if (e.ns.is_set()) nodes.push_back(e.ns);
-        return "elem Q " + span(e.name) + " nodes=" + spans(nodes) + " model=" + span(e.model) +
-               " pos=" + positional(e.positional) + " params=" + kvs(e.params);
-    }
-
-    string diode(const Diode& e) const {
-        return "elem D " + span(e.name) + " nodes=" + spans({e.nplus, e.nminus}) +
+    string model_element(const char* letter, const ModelElement& e) const {
+        return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans(e.nodes) +
                " model=" + span(e.model) + " pos=" + positional(e.positional) +
                " params=" + kvs(e.params);
     }
@@ -366,8 +359,8 @@ class Dump {
             case RecordKind::VoltageSource: line(depth, source("V", s.voltage_sources[k])); break;
             case RecordKind::CurrentSource: line(depth, source("I", s.current_sources[k])); break;
             case RecordKind::Mosfet: line(depth, mosfet(s.mosfets[k])); break;
-            case RecordKind::Bjt: line(depth, bjt(s.bjts[k])); break;
-            case RecordKind::Diode: line(depth, diode(s.diodes[k])); break;
+            case RecordKind::Bjt: line(depth, model_element("Q", s.bjts[k])); break;
+            case RecordKind::Diode: line(depth, model_element("D", s.diodes[k])); break;
             case RecordKind::SubcktCall: line(depth, subckt_call(s.subckt_calls[k])); break;
             case RecordKind::ControlledSource:
                 line(depth, controlled(s.controlled_sources[k]));

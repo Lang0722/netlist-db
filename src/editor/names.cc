@@ -69,8 +69,7 @@ class Names {
     void passive(const Passive& element, std::uint32_t file, std::uint32_t level);
     void source(const Source& element, std::uint32_t file, std::uint32_t level);
     void mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t level);
-    void bjt(const Bjt& element, std::uint32_t file, std::uint32_t level);
-    void diode(const Diode& element, std::uint32_t file, std::uint32_t level);
+    void model_element(const ModelElement& element, std::uint32_t file, std::uint32_t level);
     void call(const SubcktCall& element, std::uint32_t file, std::uint32_t level);
     void controlled(const ControlledSource& element, std::uint32_t file, std::uint32_t level);
     void other(const OtherElement& element, std::uint32_t file, std::uint32_t level);
@@ -299,8 +298,8 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
     case RecordKind::VoltageSource: source(scope.voltage_sources[at], file, level); break;
     case RecordKind::CurrentSource: source(scope.current_sources[at], file, level); break;
     case RecordKind::Mosfet: mosfet(scope.mosfets[at], file, level); break;
-    case RecordKind::Bjt: bjt(scope.bjts[at], file, level); break;
-    case RecordKind::Diode: diode(scope.diodes[at], file, level); break;
+    case RecordKind::Bjt:
+    case RecordKind::Diode: model_element(line.model_element(), file, level); break;
     case RecordKind::SubcktCall: call(scope.subckt_calls[at], file, level); break;
     case RecordKind::ControlledSource: controlled(scope.controlled_sources[at], file, level); break;
     case RecordKind::MutualInductor:
@@ -372,21 +371,9 @@ void Names::mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t leve
     keys(file, element.name, element.params, level);
 }
 
-void Names::bjt(const Bjt& element, std::uint32_t file, std::uint32_t level) {
+void Names::model_element(const ModelElement& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
-    node(file, element.nc, level);
-    node(file, element.nb, level);
-    node(file, element.ne, level);
-    node(file, element.ns, level);
-    site(file, element.model, SiteKind::Model, level);
-    positional(file, element.positional, level);
-    keys(file, element.name, element.params, level);
-}
-
-void Names::diode(const Diode& element, std::uint32_t file, std::uint32_t level) {
-    site(file, element.name, SiteKind::Element, level);
-    node(file, element.nplus, level);
-    node(file, element.nminus, level);
+    for (Span pin : element.nodes) node(file, pin, level);
     site(file, element.model, SiteKind::Model, level);
     positional(file, element.positional, level);
     keys(file, element.name, element.params, level);

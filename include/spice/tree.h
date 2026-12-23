@@ -173,24 +173,14 @@ struct Mosfet {
     std::vector<KeyValue> params;
 };
 
-// A Q line: `Qxxx nc nb ne [ns] model [area] [key=value...]`
-struct Bjt {
+// A D or Q line, an element that a model describes:
+//     Dxxx n+ n- model [area [pj]] [key=value...]
+//     Qxxx nc nb ne [ns] model [area] [key=value...]
+struct ModelElement {
     Span name;
-    Span nc, nb, ne;
-    Span ns = Span::none();
-    std::vector<Span> extra_nodes; // after the 4th: the line has an error
+    std::vector<Span> nodes; // with too many, the line has an error
     Span model;
-    std::vector<Value> positional; // area
-    std::vector<KeyValue> params;
-};
-
-// A D line: `Dxxx n+ n- model [area [pj]] [key=value...]`
-struct Diode {
-    Span name;
-    Span nplus, nminus;
-    std::vector<Span> extra_nodes; // after the 2nd: the line has an error
-    Span model;
-    std::vector<Value> positional; // area, pj
+    std::vector<Value> positional; // the numbers after the model name
     std::vector<KeyValue> params;
 };
 
@@ -464,8 +454,8 @@ struct Scope {
     std::vector<Source> voltage_sources;
     std::vector<Source> current_sources;
     std::vector<Mosfet> mosfets;
-    std::vector<Bjt> bjts;
-    std::vector<Diode> diodes;
+    std::vector<ModelElement> bjts;
+    std::vector<ModelElement> diodes;
     std::vector<SubcktCall> subckt_calls;
     std::vector<ControlledSource> controlled_sources;
     std::vector<MutualInductor> mutual_inductors;

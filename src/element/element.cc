@@ -63,7 +63,7 @@ bool check_values(const Cursor& c, MutualInductor& e, Failure& failure) {
     return check_params(c, e.params, failure) && check_value(c, e.coupling, failure);
 }
 bool check_values(const Cursor&, SubcktCall&, Failure&) { return true; }
-// Mosfet, Bjt, Diode, ControlledSource, OtherElement: only parameters
+// Mosfet, ModelElement, ControlledSource, OtherElement: only parameters
 template <class Element>
 bool check_values(const Cursor& c, Element& e, Failure& failure) {
     return check_params(c, e.params, failure);
@@ -78,7 +78,7 @@ bool has_nodes(const ControlledSource& e) { return e.n2.len > 0; }
 bool has_nodes(const SubcktCall& e) { return e.subckt.len > 0; }
 bool has_nodes(const MutualInductor& e) { return e.coupling.is_set(); }
 bool has_nodes(const OtherElement& e) { return !e.nodes.empty(); }
-// Mosfet, Bjt, Diode: the nodes are those before the model name
+// Mosfet, ModelElement: the nodes are those before the model name
 template <class Element>
 bool has_nodes(const Element& e) {
     return e.model.len > 0;

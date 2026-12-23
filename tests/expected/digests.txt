@@ -178,7 +178,7 @@ control_save/deck.sp dc716a60 70811d4f dcbfb60b 2dc2b0e7 d1866d9e
 control_set/deck.sp 875770a6 70811d4f dcbfb60b 2dc2b0e7 0e20eda9
 control_tran/deck.sp 49ee4de4 70811d4f dcbfb60b 2dc2b0e7 88697f77
 control_write/deck.sp d14ddad8 70811d4f dcbfb60b 2dc2b0e7 60041dc3
-d_area_points/deck.sp 90f63cb2 70811d4f dcbfb60b 7d4faf34 be432f0a
+d_area_points/deck.sp 1e93f962 70811d4f dcbfb60b 7d4faf34 be432f0a
 data_after/deck.sp 2d7fdec8 dd59856f eddec039 99db0963 b2909532
 data_alter/deck.sp 7d8cc0c4 dd59856f eddec039 99db0963 3a04b5e0
 data_alter_only/deck.sp 9f0993f3 dd59856f eddec039 973d3f31 5f030f47
