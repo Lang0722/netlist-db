@@ -398,7 +398,9 @@ TEST(LspSession, TheFaultsOfAFileThatTwoDecksInclude) {
         s.parsed(folder.uri("a.sp"));
         std::vector<std::size_t> counts = s.end().published(bad);
         const auto own = std::remove(counts.begin(), counts.end(), 1u);
-        if (waits) EXPECT_EQ(counts.end() - own, 1);
+        if (waits) {
+            EXPECT_EQ(counts.end() - own, 1);
+        }
         counts.erase(own, counts.end());
         EXPECT_EQ(counts, (std::vector<std::size_t>{2, 0, 2}));
     }
