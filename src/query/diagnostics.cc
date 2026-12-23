@@ -47,7 +47,8 @@ void for_each_scope(const Scope& scope, F& f) {
 class Gather {
   public:
     explicit Gather(const Session& session)
-        : session_(session), order_(session.deck()), paths_(session.netlist(), session.top()) {}
+        : session_(session), order_(session.deck()), top_(top_level(session.netlist())),
+          paths_(session.netlist(), top_) {}
 
     void title_line();
     void netlist();
@@ -117,6 +118,9 @@ class Gather {
 
     const Session& session_;
     const DocOrder order_;
+    // Not that of the session: a level keeps the values that it computes, and another thread
+    // can ask for one at this time
+    const TopLevel top_;
     PathFinder paths_; // for the messages that name what is on a path
     std::vector<Diag> diags_;
     std::vector<DocOrder::Key> keys_; // by diagnostic
@@ -740,8 +744,7 @@ void Gather::rejected_values() {
     // A name is undefined only when every definition was read
     const bool names = !names_may_be_missing(session_);
     if (names) {
-        for (const UndefinedTopParam& found : undefined_top_params(session_.netlist(),
-                                                                   session_.top())) {
+        for (const UndefinedTopParam& found : undefined_top_params(session_.netlist(), top_)) {
             const RejectedValue& p = found.problem;
             add(DiagLevel::Error, "undefined_param",
                 "top-level `.param " + p.value + "` uses " + ticked(p.name) +

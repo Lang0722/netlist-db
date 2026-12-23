@@ -615,3 +615,22 @@ TEST(QueryLoad, ThreadsShareASession) {
     for (std::thread& thread : threads) thread.join();
     for (const std::vector<string>& each : answers) EXPECT_EQ(each, alone);
 }
+
+// The diagnostics evaluate the top level too, while another thread asks for a
+// value of it (found with ThreadSanitizer).
+TEST(QueryLoad, DiagnosticsAndValuesAtTheSameTime) {
+    string deck = "* threads\n.param p0=1\n";
+    for (int k = 1; k < 2000; ++k) {
+        deck += ".param p" + std::to_string(k) + "='p" + std::to_string(k / 2) + "+1'\n";
+    }
+    TempFolder folder;
+    const Net net = load(write_deck(folder, "threads", {{"main.sp", deck + "r1 1 0 p1999\n"}}));
+    std::size_t errors = 1;
+    std::thread other([&] { errors = net.summary().errors; });
+    for (int k = 1999; k > 0; --k) {
+        const string name = "p" + std::to_string(k);
+        EXPECT_TRUE(net.resolve_param("", name).get().has_value) << name;
+    }
+    other.join();
+    EXPECT_EQ(errors, 0u);
+}
