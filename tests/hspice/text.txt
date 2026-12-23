@@ -1,0 +1,2506 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== brace_fn_unquoted
+--- deck.sp
+* brace_fn_unquoted: {...} without quotes in a source-function argument
+.option list
+.param a=0.5
+V1 1 0 PWL(0 {a} 1n 1)
+r1 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "{a}" "1n" "1" ")"
+               ***** job aborted
+
+=== brace_quoted_elem
+--- deck.sp
+* brace_quoted_elem: {...} inside quotes in an element value
+.param a=2k
+v1 1 0 1
+R1 1 0 '{a}'
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "[a]" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== brace_quoted_fn
+--- deck.sp
+* brace_quoted_fn: {...} inside quotes in a source-function argument
+.option list
+.param a=0.5
+V1 1 0 PWL(0 '{a}' 1n 1)
+r1 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "[a]" for v1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== brace_quoted_param
+--- deck.sp
+* brace_quoted_param: {...} inside quotes in a .param value
+.param a=2 p='{a}*2'
+v1 1 0 1
+R1 1 0 p
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined parameter or function definition "[a]" for p. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== cdl_header
+--- deck.sp
+* cdl_header: the head of a CDL netlist: `.param` alone, a comment, and a `+` line
+.PARAM
+
+*.GLOBAL vdd!
++        gnd!
+
+*.PIN vdd!
+*+    gnd!
+v1 a 0 1
+r1 a 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) syntax error at or before "gnd!"
+               ***** job aborted
+
+=== comment_in_override
+--- deck.sp
+* comment_in_override: a `*` line in a quoted override
+.subckt s p w=1
+r1 p 0 'w*1k'
+.ends
+v1 a 0 1
+x1 a s w='2
+* c
++ *2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) string misses dexter quotation mark, error is  before or at "'2"
+               ***** job aborted
+
+=== control_alter
+--- deck.sp
+* control_alter: a `.control` block with `alter r1 2k` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+alter r1 2k
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **error** (deck.sp:6) Unknown element "alter"
+               ***** job aborted
+
+=== control_comments
+--- deck.sp
+* control_comments: a `.control` block with comments only
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+* run
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_dc
+--- deck.sp
+* control_dc: a `.control` block with `dc v1 0 1 0.1` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+dc v1 0 1 0.1
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **error** (deck.sp:6) syntax error at or before "1" "0.1"
+               ***** job aborted
+
+=== control_display
+--- deck.sp
+* control_display: a `.control` block with `display` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+display
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "display" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_echo
+--- deck.sp
+* control_echo: a `.control` block with `echo hello` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+echo hello
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6) syntax error at or before ".endc"
+               ***** job aborted
+
+=== control_elements
+--- deck.sp
+* control_elements: a `.control` block with an element line
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+r2 a 0 1k
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== control_empty
+--- deck.sp
+* control_empty: a `.control` block with no line in it
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_end
+--- deck.sp
+* control_end: a `.control` block with `end` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+end
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "end" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_exit
+--- deck.sp
+* control_exit: a `.control` block with `exit` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+exit
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "exit" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_let
+--- deck.sp
+* control_let: a `.control` block with `let x=1` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+let x=1
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **error** (deck.sp:6) syntax error at or before "x" "1"
+               ***** job aborted
+
+=== control_meas
+--- deck.sp
+* control_meas: a `.control` block with `meas tran t max v(a)` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+meas tran t max v(a)
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6) syntax error at or before ".endc"
+               ***** job aborted
+
+=== control_op
+--- deck.sp
+* control_op: a `.control` block with `op` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+op
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "op" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_plot
+--- deck.sp
+* control_plot: a `.control` block with `plot v(a)` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+plot v(a)
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6)  Negative node number found            token number=   4
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # P elements = 1
+
+=== control_print
+--- deck.sp
+* control_print: a `.control` block with `print v(a)` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+print v(a)
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **warning** (deck.sp:6) print may cause confusion with .print
+  **error** (deck.sp:6)  Negative node number found            token number=   4
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # P elements = 1
+
+=== control_quit
+--- deck.sp
+* control_quit: a `.control` block with `quit` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+quit
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "quit" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_reset
+--- deck.sp
+* control_reset: a `.control` block with `reset` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+reset
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "reset" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_run
+--- deck.sp
+* control_run: a `.control` block with `run` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+run
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "run" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== control_save
+--- deck.sp
+* control_save: a `.control` block with `save all` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+save all
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6) syntax error at or before ".endc"
+               ***** job aborted
+
+=== control_set
+--- deck.sp
+* control_set: a `.control` block with `set x=1` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+set x=1
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **error** (deck.sp:6) syntax error at or before "x" "1"
+               ***** job aborted
+
+=== control_tran
+--- deck.sp
+* control_tran: a `.control` block with `tran 1n 10n` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+tran 1n 10n
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6) syntax error at or before ".endc"
+               ***** job aborted
+
+=== control_write
+--- deck.sp
+* control_write: a `.control` block with `write out.raw` alone
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+write out.raw
+.endc
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:7) unknown command ".endc" is ignored
+  **error** (deck.sp:6) Number of conductors (N) parameter not found, for W element .Please define value of N.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # W elements = 1
+
+=== dollar_default
+--- deck.sp
+* dollar_default: a `$` in quotes in a `.subckt` default
+.subckt s p w='1 $ c'
+r1 p 0 'w*1k'
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Illegal character in statement in column    3 : 1 $ c
+  **error** (deck.sp:2)  Number is improperly formed in column   5 : 1 $ c
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== dollar_elem_line
+--- deck.sp
+* dollar_elem_line: a $ inside a quoted R value on one line
+.param rval=2k
+v1 1 0 1
+r1 1 0 'rval*3 $ c'
+r2 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Illegal character in statement in column    8 : rval*3 $ c
+  **error** (deck.sp:4)  Number is improperly formed in column  10 : rval*3 $ c
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== dollar_func_body
+--- deck.sp
+* dollar_func_body: a $ inside the quoted body of a .param function
+.param f(x)='x*2 $ c'
+v1 1 0 1
+r1 1 0 'f(1)*1k'
+r2 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Illegal character in statement in column    5 : x*2 $ c
+  **error** (deck.sp:2)  Number is improperly formed in column   7 : x*2 $ c
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== dollar_override
+--- deck.sp
+* dollar_override: a $ inside a quoted X-line override
+.param rval=2k
+.subckt cell a b w=1
+rc a b w
+.ends
+v1 1 0 1
+x1 1 0 cell w='rval $ c'
+r2 1 0 3k
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Undefined parameter or function definition "rval $ c" for x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== dollar_pwl
+--- deck.sp
+* dollar_pwl: a `$` in quotes in a PWL
+v1 a 0 pwl(0 '0.3 $ c' 1n 1)
+r1 a 0 1k
+.tran 1n 3n
+.print tran v(a)
+.end
+--- hspice
+  **error** (deck.sp:2) Illegal character in statement in column    5 : 0.3 $ c
+  **error** (deck.sp:2)  Number is improperly formed in column   7 : 0.3 $ c
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== dollar_quote_comment
+--- deck.sp
+* dollar_quote_comment: $ comments that hold quotes, and function names in other letter cases
+.param rval=2k $ don't change
+.param q='rval*2' $ it's doubled
+.param z = 3k $ a 'quoted' word
+.param F2(X)='x*2' $ f2's body
+.param Max(a,b)='a+b'
+v1 1 0 1
+r1 1 0 rval $ the 'r' value
+r2 1 0 q
+r3 1 0 'rval*3' $ it's 'tripled'
+r4 1 0 'rval
++ *4' $ quote's here
+r5 1 0 rval $ it's
++ tc1=0
+r6 1 0 z
+r8 1 0 'f2(1)*1k'
+r9 1 0 'F2(2)*1k' $ 'F2'
+r10 1 0 'MAX(1,2)*1k'
+r11 1 0 'SQRT(4)*1k'
+.subckt cell a b w=1k $ width's default
+rc a b 'w*2' $ it's
+.ends
+x1 1 0 cell w='rval' $ it's
+x2 1 0 cell $ it's
++ w=3k
+.subckt cs a b
+.param SGN(Y)='y*7'
+rs a b 'sgn(1)*1k'
+rt a b 'Sgn(2)*1k'
+.ends
+x3 1 0 CS
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             cell               1.00
+        3 x3.                             cs                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -4.0893m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value    2.0000k    4.0000k    6.0000k    8.0000k    2.0000k    3.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  250.0000u  166.6667u  125.0000u  500.0000u  333.3333u
+ subckt                                               x1         x2
+ element  0:r8       0:r9       0:r10      0:r11      1:rc       2:rc
+  r value    2.0000k    4.0000k    3.0000k    2.0000k    4.0000k    6.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  250.0000u  333.3333u  500.0000u  250.0000u  166.6667u
+ subckt   x3         x3
+ element  3:rs       3:rt
+  r value    7.0000k   14.0000k
+  v drop     1.0000     1.0000
+  current  142.8571u   71.4286u
+  # nodes = 2 # elements = 15 # resistors = 14 # volt_srcs = 1
+
+=== element_alone
+--- deck.sp
+* element_alone: a line with the name of an R alone
+v1 a 0 1
+r1 a 0 1k
+r2
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "r2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== element_alone_m
+--- deck.sp
+* element_alone_m: a line with the name of an M alone
+v1 a 0 1
+r1 a 0 1k
+m2
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "m2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== element_alone_x
+--- deck.sp
+* element_alone_x: a line with the name of an X alone
+v1 a 0 1
+r1 a 0 1k
+x2
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "x2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== element_one_node
+--- deck.sp
+* element_one_node: an R line with one node
+v1 a 0 1
+r1 a 0 1k
+r2 a
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before ".op"
+               ***** job aborted
+
+=== kept_fft_braces
+--- deck.sp
+* kept_fft_braces: `{}` in a command that HSPICE knows
+v1 a 0 sin(0 1 1meg)
+r1 a 0 1k
+.tran 10n 2u
+.fft {v(a)}
+.end
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "{v" "(" "a" ")" "}"
+               ***** job aborted
+
+=== key_next_line
+--- deck.sp
+* key_next_line: `w=` at the end of a line and its value on the next
+.subckt s p w=1
+r1 p 0 'w*1k'
+.ends
+.param a=
++ 5
+v1 a 0 1
+x1 a s w=
++ 5
+r2 a 0 'a*1k'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -400.0000u
+ **** resistors
+ subckt              x1
+ element  0:r2       1:r1
+  r value    5.0000k    5.0000k
+  v drop     1.0000     1.0000
+  current  200.0000u  200.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== kw_value_next_line
+--- deck.sp
+* kw_value_next_line: a key= at the end of a line, with its value on the next + line
+v1 1 0 1
+r1 1 0 r=
++ 5k
+rc 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2000m
+ **** resistors
+ element  0:r1       0:rc
+  r value    5.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  200.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ol2_r_eq
+--- deck.sp
+* ol2_r_eq: the line of ol_plus_eq on one line
+.param b=2k c=3k
+v1 1 0 1
+rb 1 0 b =5
+rc 1 0 c
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) instance parameter b is not supported and ignored
+ Info:'Recovered resistors' occurs 1 times
+ Summary of recovered resistors to avoid V loop:
+ -----------------------
+ |Location  |Resistor  |
+ |----------+----------|
+ |deck.sp:4 |rb        |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -100.0000k
+ **** resistors
+ element  0:rc
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ol2_x_eq
+--- deck.sp
+* ol2_x_eq: the line of ol_x_plus_eq on one line
+.param b=2k c=3k
+.subckt s p q r=1k
+r1 p q r
+.ends
+v1 1 0 1
+x1 1 0 s =5
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before "s" "5"
+               ***** job aborted
+
+=== ol_plus_eq
+--- deck.sp
+* ol_plus_eq: a + line that starts with = after a resistor line
+.param b=2k c=3k
+v1 1 0 1
+rb 1 0 b
++ =5
+rc 1 0 c
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) instance parameter b is not supported and ignored
+ Info:'Recovered resistors' occurs 1 times
+ Summary of recovered resistors to avoid V loop:
+ -----------------------
+ |Location  |Resistor  |
+ |----------+----------|
+ |deck.sp:4 |rb        |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -100.0000k
+ **** resistors
+ element  0:rc
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== ol_x_plus_eq
+--- deck.sp
+* ol_x_plus_eq: a + line that starts with = after an X line
+.param b=2k c=3k
+.subckt s p q r=1k
+r1 p q r
+.ends
+v1 1 0 1
+x1 1 0 s
++ =5
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before "s" "5"
+               ***** job aborted
+
+=== paren_blank_args
+--- deck.sp
+* paren_blank_args: a blank line inside the argument list of a .param function
+.param g(x,
+
++ y)='x+y'
+v1 1 0 1
+r1 1 0 'g(1k,2k)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_blank_call
+--- deck.sp
+* paren_blank_call: a blank line inside the parentheses of an unquoted function call in a .param value
+.param p=max(1k,
+
++ 3k)
+v1 1 0 1
+rp 1 0 p
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:rp
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_blank_pwl
+--- deck.sp
+* paren_blank_pwl: a blank line inside the parentheses of a PWL
+.option list
+v1 1 0 PWL(0 0.3
+
++ 1n 1)
+r1 1 0 1k
+.op
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.3000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:1
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                  300.0000m    0.         0.      pwl
+                time        value
+                   0.         300.0000m
+                   1.0000n      1.0000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       = 300.0000m
+ **** voltage sources
+ element  0:v1
+  volts    300.0000m
+  current -300.0000u
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop   300.0000m
+  current  300.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_cmtline_call
+--- deck.sp
+* paren_cmtline_call: a * comment line inside the parentheses of an unquoted function call in a .param value
+.param p=max(1k,
+* a comment line
++ 3k)
+v1 1 0 1
+rp 1 0 p
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Illegal character in statement in column    8 : max(1k,*acommentline+3k)
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_cmtline_pwl
+--- deck.sp
+* paren_cmtline_pwl: a * comment line inside the parentheses of a PWL
+.option list
+v1 1 0 PWL(0 0.3
+* a comment line
++ 1n 1)
+r1 1 0 1k
+.op
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.3000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:1
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                  300.0000m    0.         0.      pwl
+                time        value
+                   0.         300.0000m
+                   1.0000n      1.0000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       = 300.0000m
+ **** voltage sources
+ element  0:v1
+  volts    300.0000m
+  current -300.0000u
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop   300.0000m
+  current  300.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_plus_call
+--- deck.sp
+* paren_plus_call: an unquoted function call in a .param value that goes on on a + line
+.param p=max(1k,
++ 3k)
+v1 1 0 1
+rp 1 0 p
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:rp
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_plus_override
+--- deck.sp
+* paren_plus_override: an override in parentheses over two lines
+.subckt s p w=1
+r1 p 0 'w*1k'
+.ends
+v1 a 0 1
+x1 a s w=max(1,
++ 2)
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== paren_plus_pwl
+--- deck.sp
+* paren_plus_pwl: PWL values in parentheses that go on on a + line
+.option list
+v1 1 0 PWL(0 0.3
++ 1n 1)
+r1 1 0 1k
+.op
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.3000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:1
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                  300.0000m    0.         0.      pwl
+                time        value
+                   0.         300.0000m
+                   1.0000n      1.0000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       = 300.0000m
+ **** voltage sources
+ element  0:v1
+  volts    300.0000m
+  current -300.0000u
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop   300.0000m
+  current  300.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== plus_after_blank
+--- deck.sp
+* plus_after_blank: + lines after a blank line or a $ line, outside quotes
+.param p=1k
+
++ p=4k
+.subckt cell a b w=1k
+rc a b w
+.ends
+v1 1 0 1
+r2 1 0 1k
+
++ r=5k
+rp 1 0 p
+x1 1 0 cell
+
++ w=3k
+r3 1 0 1k
+$ a dollar comment line
++ r=6k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -950.0000u
+ **** resistors
+ subckt                                    x1
+ element  0:r2       0:rp       0:r3       1:rc
+  r value    5.0000k    4.0000k    6.0000k    3.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  200.0000u  250.0000u  166.6667u  333.3333u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== plus_after_cmtline
+--- deck.sp
+* plus_after_cmtline: + lines after a * comment line, in unquoted statements
+.param p=1k
+* a comment line
++ p=4k
+.subckt cell a b w=1k
+rc a b w
+.ends
+v1 1 0 1
+r2 1 0 1k
+* a comment line
++ r=5k
+rp 1 0 p
+x1 1 0 cell
+* a comment line
++ w=3k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -783.3333u
+ **** resistors
+ subckt                         x1
+ element  0:r2       0:rp       1:rc
+  r value    5.0000k    4.0000k    3.0000k
+  v drop     1.0000     1.0000     1.0000
+  current  200.0000u  250.0000u  333.3333u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== plus_in_line
+--- deck.sp
+* plus_in_line: a `+` before a name in the middle of a line
+v1 n1 0 1
+r1 +n1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n1      =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== probe_noxref
+--- deck.sp
+* probe_noxref: a line of a Calibre netlist: `px1 noxref_1 a a probetype=1`
+v1 a 0 1
+r1 a 0 1k
+px1 noxref_1 a a probetype=1
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "probetype" for px1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 1 # volt_srcs = 1 # P elements = 1
+
+=== quote_open_element
+--- deck.sp
+* quote_open_element: an element line with a `'` alone at its end
+v1 a 0 1
+r1 a 0 1k '
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_open_end
+--- deck.sp
+* quote_open_end: `.end it's`
+v1 a 0 1
+r1 a 0 1k
+.op
+.end it's
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_open_ends
+--- deck.sp
+* quote_open_ends: `.ends 'cell`
+v1 a 0 1
+x1 a 0 cell
+.subckt cell p q
+r1 p q 1k
+.ends 'cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_open_global
+--- deck.sp
+* quote_open_global: `.global 'vdd`
+v1 a 0 1
+r1 a 0 1k
+.global 'vdd
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'vdd"
+               ***** job aborted
+
+=== quote_open_option
+--- deck.sp
+* quote_open_option: `.option foo='1`
+v1 a 0 1
+r1 a 0 1k
+.option foo='1
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'1"
+               ***** job aborted
+
+=== quote_open_title
+--- deck.sp
+* quote_open_title: `.title it's`
+v1 a 0 1
+r1 a 0 1k
+.title it's
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_open_width
+--- deck.sp
+* quote_open_width: `.width out='80`
+v1 a 0 1
+r1 a 0 1k
+.width out='80
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'80"
+               ***** job aborted
+
+=== quote_tail_elem
+--- deck.sp
+* quote_tail_elem: text after the closing quote of an R value
+.option list
+.param a=2k
+v1 1 0 1
+r1 1 0 'a' *2
+rc 1 0 1k
+.op
+.end
+--- hspice
+     0:a                                                       =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:rc
+ node1               0:1        0:1
+ node2               0:0        0:0
+ model
+ res eff             2.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  2.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r1       0:rc
+  r value    2.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== quote_tail_param
+--- deck.sp
+* quote_tail_param: text after the closing quote of a .param value
+.param a=2k
+.param b='a' * 2
+v1 1 0 1
+r1 1 0 b
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quoted_blank_line
+--- deck.sp
+* quoted_blank_line: a blank line inside a quoted R value that goes on on a + line
+.param a=2k
+v1 1 0 1
+r7 1 0 'a
+
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_blank_param
+--- deck.sp
+* quoted_blank_param: a blank line inside a quoted .param value that goes on on a + line
+.param a=2k
+.param q='a
+
++ *2'
+v1 1 0 1
+r1 1 0 q
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_cmtline
+--- deck.sp
+* quoted_cmtline: a comment line inside a quoted R value that goes on on a + line
+.param a=2k
+v1 1 0 1
+r7 1 0 'a
+* a comment line
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_dollarline_elem
+--- deck.sp
+* quoted_dollarline_elem: a $ comment line inside a quoted R value that goes on on a + line
+.param a=2k
+v1 1 0 1
+r1 1 0 'a
+$ a dollar comment line
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_dollarline_param
+--- deck.sp
+* quoted_dollarline_param: a $ comment line inside a quoted .param value that goes on on a + line
+.param a=2k
+.param q='a
+$ a dollar comment line
++ *2'
+v1 1 0 1
+r1 1 0 q
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_plus_empty_elem
+--- deck.sp
+* quoted_plus_empty_elem: a + line with no text inside a quoted R value that goes on on a + line
+.param a=2k
+v1 1 0 1
+r1 1 0 'a
++
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.1000m
+ **** resistors
+ element  0:r1       0:rc
+  r value   10.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  100.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== quoted_plus_empty_param
+--- deck.sp
+* quoted_plus_empty_param: a + line with no text inside a quoted .param value that goes on on a + line
+.param a=2k
+.param q='a
++
++ *2'
+v1 1 0 1
+r1 1 0 q
+rc 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2500m
+ **** resistors
+ element  0:r1       0:rc
+  r value    4.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  250.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== quoted_plus_more
+--- deck.sp
+* quoted_plus_more: quoted texts that go on on + lines, in other places
+.param rval=2k
+.param q='rval
++ *2' $ it's q
+.param f(x)='x*
++ 3k'
+v1 1 0 1
+r1 1 0 q
+r2 1 0 'f(1)'
+r3 1 0 'f(
++ 2)'
+r4 1 0 r='rval
++ *5'
+.subckt cell a b w='1k
++ *3' $ it's w
+rc a b w
+.ends
+x1 1 0 cell
+x2 1 0 cell w='rval
++ *4' $ it's
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+        2 x2.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.3083m
+ **** resistors
+ subckt                                               x1         x2
+ element  0:r1       0:r2       0:r3       0:r4       1:rc       2:rc
+  r value    4.0000k    3.0000k    6.0000k   10.0000k    3.0000k    8.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  250.0000u  333.3333u  166.6667u  100.0000u  333.3333u  125.0000u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== quoted_plus_pwl
+--- deck.sp
+* quoted_plus_pwl: a quoted PWL argument that goes on on a + line
+.option list
+v1 1 0 PWL(0 '0.3
++ *1' 1n 1)
+v2 2 0 PWL(0 '0.3
++ *2' 1n 1)
+r1 1 0 1k
+r2 2 0 1k
+.op
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.3000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:1        0:2
+ node2               0:0        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                  300.0000m    0.         0.      pwl
+                time        value
+                   0.         300.0000m
+                   1.0000n      1.0000
+  v2  2                 0                  600.0000m    0.         0.      pwl
+                time        value
+                   0.         600.0000m
+                   1.0000n      1.0000
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       = 300.0000m 0:2       = 600.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts    300.0000m  600.0000m
+  current -300.0000u -600.0000u
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop   300.0000m  600.0000m
+  current  300.0000u  600.0000u
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== quoted_plus_tc
+--- deck.sp
+* quoted_plus_tc: a quoted positional TC2 that goes on on a + line
+.option list
+.param rval=2k
+v1 1 0 1
+R1 1 0 rval '0.004'
++ '1e-5
++ *1'
+R2 1 0 rval '0.004'
++ '1e-5
++ *2'
+.op
+.end
+--- hspice
+     0:rval                                                    =   2.0000k
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2
+ node1               0:1        0:1
+ node2               0:0        0:0
+ model
+ res eff             2.0000k    2.0000k
+ tc1                 4.0000m    4.0000m
+ tc2                10.0000u   20.0000u
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  2.0000k    2.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise               1.0000     1.0000
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  1                 0                    1.0000     0.         0.      dc
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    2.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  500.0000u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== quoted_spaces_elem
+--- deck.sp
+* quoted_spaces_elem: a line with only spaces and a tab inside a quoted R value that goes on on a + line
+.param a=2k
+v1 1 0 1
+r1 1 0 'a
+   	
++ *5'
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== quoted_spaces_param
+--- deck.sp
+* quoted_spaces_param: a line with only spaces and a tab inside a quoted .param value that goes on on a + line
+.param a=2k
+.param q='a
+   	
++ *2'
+v1 1 0 1
+r1 1 0 q
+rc 1 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) string misses dexter quotation mark, error is  before or at "'a"
+               ***** job aborted
+
+=== rn_apostrophe
+--- deck.sp
+* rn_apostrophe: a `'` in the name of a node, with none to close it on the line
+v1 a 0 1
+r1 a n1' 1k
+r2 n1' 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) string misses dexter quotation mark, error is  before or at "' 1k"
+               ***** job aborted
+
+=== rn_backslash
+--- deck.sp
+* rn_backslash: a `\` in the names of nodes and of an element, as tools write names of Verilog
+.subckt sub a b
+r1 a b 1k
+.ends
+v1 u.gen\[6\].b 0 1
+x1 u.gen\[6\].b out sub
+r\[2\] out 0 1k
+r3 \$93 0 1k
+v2 \$93 0 2
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             sub                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:$93     =   2.0000  0:out     = 500.0000m 0:u.gen[6]=   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current -500.0000u   -2.0000m
+ **** resistors
+ subckt                         x1
+ element  0:r[2]     0:r3       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m    2.0000   500.0000m
+  current  500.0000u    2.0000m  500.0000u
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== rn_control
+--- deck.sp
+* rn_control: a `.control` block of ngspice before the end of the deck
+v1 a 0 1
+r1 a 0 1k
+.op
+.control
+run
+print v(a)
+.endc
+r2 a 0 2k
+.end
+--- hspice
+  **warning** (deck.sp:5) unknown command ".control" is ignored
+  **warning** (deck.sp:6) the element "run" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:8) unknown command ".endc" is ignored
+  **warning** (deck.sp:7) print may cause confusion with .print
+  **error** (deck.sp:7)  Negative node number found            token number=   4
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # P elements = 1
+
+=== rn_header_left
+--- deck.sp
+* rn_header_left: a word after the parameters of a .subckt line
+.subckt s a b w=1 l=2 c
+r1 a b 1k
+.ends
+v1 n 0 1
+x1 n 0 s
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) syntax error at or before "c"
+               ***** job aborted
+
+=== rn_others
+--- deck.sp
+* rn_others: the characters & ? ; inside names of nodes
+v1 a&b 0 1
+r1 a&b c?d 1k
+r2 c?d e;f 1k
+r3 e;f 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a&b     =   1.0000  0:c?d     = 666.6667m 0:e;f     = 333.3333m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   333.3333m  333.3333m  333.3333m
+  current  333.3333u  333.3333u  333.3333u
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== title_braces
+--- deck.sp
+* title_braces: `{}` in a `.title`
+v1 a 0 1
+r1 a 0 1k
+.title {a b}
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== title_dot
+--- deck.sp
+.option parhier=local
+.subckt parvspar a b whowins=1.0
+.param whowins=5.0
+r1 a b whowins
+.ends
+.param whowins=4.0
+v1 1 0 1.0
+x1 1 0 parvspar whowins=3.0
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parvspar           1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    4.0000
+  v drop     1.0000
+  current  250.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== title_line
+--- deck.sp
+R1 1 0 1
+v1 1 0 1
+r2 1 0 2
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ element  0:r2
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== title_plus
+--- deck.sp
+r1 1 0 1
++ r9 1 0 9
+v1 1 0 1
+r2 1 0 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) unable to open file "r1 1 0 1" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== title_plus_comment
+--- deck.sp
+* title_plus_comment: line 1 is a comment, line 2 is a + line
++ r9 1 0 9
+v1 1 0 1
+r2 1 0 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) unable to open file "* title_plus_comment: line 1 is a comment, line 2 is a + line" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== title_plus_gap
+--- deck.sp
+title_plus_gap probe deck
+* a comment line between the title and the + line
++ r9 1 0 9
+v1 1 0 1
+r2 1 0 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) unable to open file "title_plus_gap probe deck" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== title_plus_words
+--- deck.sp
+title_plus_words probe deck
++ more title words
+v1 1 0 1
+r2 1 0 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) unable to open file "title_plus_words probe deck" .Either file doesn't exists or path is wrong. Please enter the correct file location.
+               ***** job aborted
+
+=== unknown_command_apostrophe
+--- deck.sp
+* unknown_command_apostrophe: a word with a `'` in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo it's
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'s"
+               ***** job aborted
+
+=== unknown_command_braces
+--- deck.sp
+* unknown_command_braces: `{}` in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo x={1}
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) unknown command ".foo" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== unknown_command_dquote
+--- deck.sp
+* unknown_command_dquote: a `"` with no end in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo x="1
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at ""1"
+               ***** job aborted
+
+=== unknown_command_quote
+--- deck.sp
+* unknown_command_quote: a `'` with no end in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo x='1
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'1"
+               ***** job aborted
+
+=== unknown_command_quote_comment
+--- deck.sp
+* unknown_command_quote_comment: a `'` after `$`, in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo x=1 $ it's
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) unknown command ".foo" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== unknown_command_quote_line
+--- deck.sp
+* unknown_command_quote_line: a `'` that ends on a `+` line, in a command that HSPICE does not know
+v1 a 0 1
+r1 a 0 1k
+.foo x='1
++ 2'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) unknown command ".foo" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== variation_block
+--- deck.sp
+* variation_block: a `.variation` block
+.model nch nmos level=1 vto=0.5
+v1 a 0 1
+r1 a 0 1k
+.variation
+.global_variation
+parameter p1=n()
+.end_global_variation
+.end_variation
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_at
+--- deck.sp
+* word_alone_at: a line with `@x@` alone
+v1 a 0 1
+r1 a 0 1k
+@x@
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "@x@" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_body
+--- deck.sp
+* word_alone_body: a name alone in a body
+v1 a 0 1
+r1 a 0 1k
+.subckt s p
+r2
+r3 p 0 1k
+.ends
+x1 a s
+.op
+.end
+--- hspice
+  **warning** (deck.sp:5) the element "r2" declared without nodes and value. Please enter valid nodes with corresponding value.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r1       1:r3
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== word_alone_brace
+--- deck.sp
+* word_alone_brace: a line with `}` alone
+v1 a 0 1
+r1 a 0 1k
+}
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "}"
+               ***** job aborted
+
+=== word_alone_bracket
+--- deck.sp
+* word_alone_bracket: a line with `[end]` alone
+v1 a 0 1
+r1 a 0 1k
+[end]
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) unknown word before or at "["
+               ***** job aborted
+
+=== word_alone_comment
+--- deck.sp
+* word_alone_comment: a name alone with a comment
+v1 a 0 1
+r1 a 0 1k
+r2 $ note
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "r2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_digit
+--- deck.sp
+* word_alone_digit: a line with a number alone
+v1 a 0 1
+r1 a 0 1k
+100
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "100" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_dot
+--- deck.sp
+* word_alone_dot: a line with `rmod.x` alone
+v1 a 0 1
+r1 a 0 1k
+rmod.x
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "rmod.x" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_equals
+--- deck.sp
+* word_alone_equals: a line with `====` alone
+v1 a 0 1
+r1 a 0 1k
+====
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) unknown word before or at "="
+               ***** job aborted
+
+=== word_alone_first
+--- deck.sp
+* word_alone_first: a name alone right after the title
+r2
+v1 a 0 1
+r1 a 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) the element "r2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_hash
+--- deck.sp
+* word_alone_hash: a line with `##` alone
+v1 a 0 1
+r1 a 0 1k
+##
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) unexpected symbol #  before or at "##"
+               ***** job aborted
+
+=== word_alone_key
+--- deck.sp
+* word_alone_key: a line with `goal=1` alone
+v1 a 0 1
+r1 a 0 1k
+goal=1
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "=" "1"
+               ***** job aborted
+
+=== word_alone_minus
+--- deck.sp
+* word_alone_minus: a line with `---` alone
+v1 a 0 1
+r1 a 0 1k
+---
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "---" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_paren
+--- deck.sp
+* word_alone_paren: a line with `)` alone
+v1 a 0 1
+r1 a 0 1k
+)
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_percent
+--- deck.sp
+* word_alone_percent: a line with `%` alone
+v1 a 0 1
+r1 a 0 1k
+%
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_plus
+--- deck.sp
+* word_alone_plus: a name alone, and a `+` line with a comment
+v1 a 0 1
+r1 a 0 1k
+r2
++ $ note
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "r2" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_quote
+--- deck.sp
+* word_alone_quote: a line with `"` alone
+v1 a 0 1
+r1 a 0 1k
+"
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element """ declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_twice
+--- deck.sp
+* word_alone_twice: a name alone that another line has
+v1 a 0 1
+r1 a 0 1k
+r1
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "r1" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== word_alone_y
+--- deck.sp
+* word_alone_y: lines with names of no element letter alone
+v1 a 0 1
+r1 a 0 1k
+y1
+z1
+n1
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) the element "y1" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:5) the element "z1" declared without nodes and value. Please enter valid nodes with corresponding value.
+  **warning** (deck.sp:6) the element "n1" declared without nodes and value. Please enter valid nodes with corresponding value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1

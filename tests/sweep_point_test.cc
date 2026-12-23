@@ -1,6 +1,6 @@
 // The values that a sweep gives: to a parameter that no `.param` line defines, and to the
 // circuit at one point (`Loop::set`). The rules are those of the decks of
-// scripts/hspice_kit/analyses.
+// tests/hspice.
 #include <gtest/gtest.h>
 
 #include <cmath>

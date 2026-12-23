@@ -234,7 +234,7 @@ TEST(Paths, TheInstanceCreatedFirstHasTheName) {
           std::make_pair("hier_dotted_collision_order_rev", "cella"),
           std::make_pair("hier_dotted_collision_deep", "leafb"),
           std::make_pair("hier_dotted_collision_xline_order", "cellb")}) {
-        auto built = build_golden(deck);
+        auto built = build_file(deck_path(deck));
         const TopLevel top = top_level(built->netlist);
         PathFinder finder(built->netlist, top);
         FoundPath found;
@@ -253,7 +253,7 @@ TEST(Paths, TheInstanceCreatedFirstHasTheName) {
 }
 
 TEST(Paths, BelowTheLaterInstanceOfAName) {
-    auto built = build_golden("hier_dotted_collision_below");
+    auto built = build_file(deck_path("hier_dotted_collision_below"));
     const TopLevel top = top_level(built->netlist);
     PathFinder finder(built->netlist, top);
     FoundPath found;
@@ -267,7 +267,7 @@ TEST(Paths, BelowTheLaterInstanceOfAName) {
 // (golden `elem_dotted_name_collision`)
 TEST(Paths, AnElementOfTheInstanceWithTheLongestName) {
     for (const char* deck : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
-        auto built = build_golden(deck);
+        auto built = build_file(deck_path(deck));
         const TopLevel top = top_level(built->netlist);
         PathFinder finder(built->netlist, top);
         FoundPath found;
@@ -281,7 +281,7 @@ TEST(Paths, AnElementOfTheInstanceWithTheLongestName) {
 }
 
 TEST(Paths, ADeviceOfALaterInstanceIsHidden) {
-    auto built = build_golden("hier_dotted_collision_hidden");
+    auto built = build_file(deck_path("hier_dotted_collision_hidden"));
     const TopLevel top = top_level(built->netlist);
     PathFinder finder(built->netlist, top);
     FoundPath found;
@@ -297,7 +297,7 @@ TEST(Paths, ADeviceOfALaterInstanceIsHidden) {
 }
 
 TEST(Paths, InstanceNamesWithADot) {
-    auto built = build_golden("hier_dotted_names");
+    auto built = build_file(deck_path("hier_dotted_names"));
     const TopLevel top = top_level(built->netlist);
     PathFinder finder(built->netlist, top);
     FoundPath found;

@@ -17,21 +17,13 @@ def tool(name):
 
 
 def default_decks():
-    """[(folder, deck)]: the netlist files that git knows in the repository, each as a path in a
-    folder. Of a deck NAME/deck.sp with other files, `folder` is where NAME is."""
+    """The netlist files that git knows in the repository. The decks that HSPICE ran are packed
+    in tests/hspice/: see tests/hspice.py."""
     listed = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, check=True)
+    files = listed.stdout.decode().splitlines()
     # (src/ holds no deck, and a `.inc` file of C++ code)
-    files = [file for file in listed.stdout.decode().splitlines()
-             if file.lower().endswith(EXTENSIONS) and not file.startswith("src/")]
-    decks = []
-    for file in files:
-        folder, _, name = file.rpartition("/")
-        if name == "deck.sp":
-            above, _, name = folder.rpartition("/")
-            decks.append((os.path.join(ROOT, above), f"{name}/deck.sp"))
-        elif f"{folder}/deck.sp" not in files:
-            decks.append((ROOT, file))
-    return sorted(decks, key=lambda deck: deck[1])
+    return sorted(
+        f for f in files if f.lower().endswith(EXTENSIONS) and not f.startswith("src/"))
 
 
 def run(name, options, deck, folder=ROOT, asked=()):

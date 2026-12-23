@@ -1,5 +1,6 @@
-// The helpers of the tests of parameter resolution against the HSPICE golden
-// corpus (`golden/cases`), and on small decks.
+// The helpers of the tests of parameter resolution, on the decks that HSPICE
+// ran (tests/hspice/; the comments and the texts of the engine call such a
+// deck golden) and on small ones.
 #pragma once
 
 #include <gtest/gtest.h>
@@ -13,10 +14,8 @@ namespace query_golden {
 
 using namespace query_kit;
 
-// The deck of the golden case `name`
-inline Net golden(const std::string& name) {
-    return load(repo("golden/cases/" + name + "/deck.sp"));
-}
+// The netlist of the deck `name` of tests/hspice/
+inline Net golden(const std::string& name) { return load(deck_path(name)); }
 
 // The parameter `name` (any letter case) of `ep`; a test failure, and an
 // empty parameter, when there is none

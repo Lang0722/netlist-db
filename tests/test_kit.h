@@ -44,19 +44,22 @@ inline std::string read_file(const std::string& path) {
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
-// The names of the cases of the golden corpus (folders of `golden/cases`), sorted
-inline std::vector<std::string> golden_cases() {
-    std::vector<std::string> names;
-    for (const auto& entry : std::filesystem::directory_iterator(repo("golden/cases"))) {
-        if (entry.is_directory()) names.push_back(entry.path().filename().string());
-    }
-    std::sort(names.begin(), names.end());
-    return names;
+// The path of the deck `name` of tests/hspice/, which the build unpacks, or of
+// another `file` of it
+inline std::string deck_path(const std::string& name, const std::string& file = "deck.sp") {
+    return std::string(SPICE_DECKS_DIR) + "/" + name + "/" + file;
 }
 
-// The path of the deck of the golden case `name`
-inline std::string golden_deck(const std::string& name) {
-    return repo("golden/cases/" + name + "/deck.sp");
+// The paths of the decks of tests/hspice/ and tests/decks/, sorted
+inline std::vector<std::string> all_decks() {
+    std::vector<std::string> paths;
+    for (const std::string& root : {std::string(SPICE_DECKS_DIR), repo("tests/decks")}) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
+            if (entry.path().extension() == ".sp") paths.push_back(entry.path().string());
+        }
+    }
+    std::sort(paths.begin(), paths.end());
+    return paths;
 }
 
 // -------------------------------------------------------------- a netlist
@@ -72,11 +75,6 @@ struct Built {
 
 inline std::unique_ptr<Built> build_file(const std::string& path) {
     return std::make_unique<Built>(path);
-}
-
-// The netlist of the golden case `name`
-inline std::unique_ptr<Built> build_golden(const std::string& name) {
-    return build_file(golden_deck(name));
 }
 
 using Files = std::vector<std::pair<std::string, std::string>>; // name, text

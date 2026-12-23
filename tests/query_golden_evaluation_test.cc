@@ -132,7 +132,7 @@ TEST(GoldenEvaluation, CompareWithinTolerance) {
 
 // `asin` and `acos` out of range give 0 with a caveat: HSPICE reads 0 with
 // the warning "Reset value of asin(  2.00) to zero" (decks `eng_asin_range`,
-// `eng_acos_range` of `scripts/hspice_kit/engines`).
+// `eng_acos_range` of `tests/hspice`).
 TEST(GoldenEvaluation, EngAsinRange) {
     TempFolder folder;
     Net net = load_text(folder, "eng_asin_range",
@@ -153,12 +153,10 @@ TEST(GoldenEvaluation, EngAsinRange) {
     EXPECT_TRUE(p.caveats.empty()) << joined(p.caveats);
 }
 
-// The query engine gives HSPICE's value on each deck of the engine kit
-// (`scripts/hspice_kit/engines`, HSPICE P-2019.06-SP1-1). In a deck, the
-// `.op` voltage of node `nN` is the value of `.param pN`. HSPICE rejects
-// `max` and `min` with other than two arguments, and there `pN` has no
-// value.
-TEST(GoldenEvaluation, EngineKitValues) {
+// The query engine gives HSPICE's value on the golden decks `eng_*`. The `.op`
+// voltage of node `nN` is the value of `.param pN`. HSPICE rejects `max` and
+// `min` with other than two arguments, and there `pN` has no value.
+TEST(GoldenEvaluation, EngineValues) {
     using Want = std::vector<std::optional<double>>;
     const std::optional<double> none;
     const std::vector<std::pair<string, Want>> cases = {
@@ -178,7 +176,7 @@ TEST(GoldenEvaluation, EngineKitValues) {
         {"eng_max_one", {none}},
     };
     for (const auto& [deck, want] : cases) {
-        Net net = load(repo("scripts/hspice_kit/engines/" + deck + "/deck.sp"));
+        Net net = load(deck_path(deck));
         for (std::size_t n = 0; n < want.size(); ++n) {
             const std::optional<double> got =
                 value_of(net.resolve_param("", "p" + std::to_string(n)).get());

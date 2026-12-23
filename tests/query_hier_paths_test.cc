@@ -17,8 +17,6 @@ using std::string;
 
 namespace {
 
-string deck_of(const string& name) { return repo("golden/cases/" + name + "/deck.sp"); }
-
 // The `r` text of a resistor answer, as a number; a test failure when it is
 // not one
 std::optional<double> r_value(const ElementInfo& e) {
@@ -103,7 +101,7 @@ TEST(HierPaths, GoldenHierDottedNames) {
     // (wrap), and wrap holds `xm.n` (cell3). HSPICE lists `x0.xm.n` (cell3,
     // x0.xm.n.rc=3): the instance `x0.xm.n` is wrap's `xm.n` under `x0`, as
     // `x0.xm` (cell3) has no `n`
-    Net net = load(deck_of("hier_dotted_names"));
+    Net net = load(deck_path("hier_dotted_names"));
     for (const auto& [path, ohms] : std::vector<std::pair<string, double>>{
              {"rt1", 1},
              {"rt2", 1},
@@ -164,7 +162,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
              // line `xa.xb` comes before mid's first line `xb`
              {"hier_dotted_collision_xline_order", "wrap", "x0.xa.xb", "rc", 3, 5},
          }) {
-        Net net = load(deck_of(want.deck));
+        Net net = load(deck_path(want.deck));
         // the path of the resistor names the one of the first instance
         const ElementInfo e = info(net, want.instance + "." + want.resistor);
         EXPECT_EQ(r_value(e), want.ohms) << want.deck;
@@ -177,7 +175,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
         EXPECT_TRUE(problems(net).empty()) << want.deck << ": " << shown(problems(net));
         EXPECT_EQ(expanded_instances(net.summary()), want.instances) << want.deck;
     }
-    Net net = load(deck_of("hier_dotted_collision_deep"));
+    Net net = load(deck_path("hier_dotted_collision_deep"));
     EXPECT_EQ(info(net, "x0.xa.xb.xc.rl").def, "leafb");
     const ElementInfo xc = info(net, "x0.xa.xb.xc");
     EXPECT_EQ(xc.def, "wrap");
@@ -188,7 +186,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     // shared one: `.print i(x0.xa.xb.xk.rk)` finds the `rk` of mid's `xb`
     // (cella) -> `xk` (leafk), `i(x0.xa.xb.rc)` the `rc` of wrap's `xa.xb`
     // (cellb), and `i(x0.xa.xb.xk.rc)` nothing
-    net = load(deck_of("hier_dotted_collision_below"));
+    net = load(deck_path("hier_dotted_collision_below"));
     const ElementInfo rk = info(net, "x0.xa.xb.xk.rk");
     EXPECT_EQ(rk.def, "leafk");
     EXPECT_EQ(r_value(rk), 5.0);
@@ -223,7 +221,7 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
     // last `.`, takes the first circuit with the full name `x0.ra`, then its
     // `rb`
     for (const string name : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
-        Net net = load(deck_of(name));
+        Net net = load(deck_path(name));
         EXPECT_TRUE(problems(net).empty()) << name << ": " << shown(problems(net));
         const ElementInfo e = info(net, "x0.ra.rb");
         EXPECT_EQ(e.def, "cell") << name;
@@ -242,11 +240,11 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
     }
 }
 
-// Decks of scripts/hspice_kit/choices: an element is in the instance with the longest full name
+// Decks of tests/hspice: an element is in the instance with the longest full name
 // that its path starts with, or nowhere.
 TEST(HierPaths, ADeviceWithADotInItsName) {
     const auto deck = [](const string& name) {
-        return load(test_kit::repo("scripts/hspice_kit/choices/" + name + "/deck.sp"));
+        return load(deck_path(name));
     };
     for (const auto& [name, path, ohms] : std::vector<std::tuple<string, string, double>>{
              {"path_element_dot", "x1.r.1", 1e3},
@@ -278,7 +276,7 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
     // cellb (wrap's `xa.xb` under `x0`) gets `x0.xa.xb`; cella (mid's `xb`
     // under `x0.xa`) is the later instance with that name and the only one
     // with an `rz`: HSPICE does not find `x0.xa.xb.rz`
-    Net net = load(deck_of("hier_dotted_collision_hidden"));
+    Net net = load(deck_path("hier_dotted_collision_hidden"));
     ASSERT_EQ(problems(net).size(), 2u) << shown(problems(net));
     EXPECT_TRUE(contains(problems(net)[0].message, "has no element `x0.xa.xb.rz`"));
     EXPECT_TRUE(contains(problems(net)[1].message, "has no element `x0.xa.xb.rq`"));
@@ -296,7 +294,7 @@ TEST(HierPaths, GoldenHierDottedCollisionShift) {
     // the later `x0.xa.xb` (cella, circuit 5) is not the last circuit: the
     // directory of HSPICE shifts the names of circuits 5 to 7, but its `.print`
     // finds the elements by their own paths
-    Net net = load(deck_of("hier_dotted_collision_shift"));
+    Net net = load(deck_path("hier_dotted_collision_shift"));
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
     for (const auto& [path, def, value] : std::vector<std::tuple<string, string, double>>{
              {"x0.xa.xb.xk.rk", "leafk", 5.0},

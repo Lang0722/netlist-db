@@ -472,6 +472,12 @@ error: L: undefined parameter `nowhere`	1	3.226%	e.g. M29
 error: W: unknown function `f`	1	3.226%	e.g. M30
 total	31
 <exit code 1>
+=== tests/decks/nonutf8_comment.sp
+path	model name	L	W	NF	model
+<exit code 0>
+model	MOSFETs	share
+total	0
+<exit code 0>
 === tests/decks/options.sp
 path	model name	L	W	NF	model
 M1	nch	5e-7	2e-6	1	nch.1

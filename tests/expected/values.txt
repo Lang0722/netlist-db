@@ -147,6 +147,11 @@ temper = 2.5e1
 lg = 5e-7
 wn = 2e-6
 <exit code 1>
+=== tests/decks/nonutf8_comment.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === tests/decks/options.sp
 errors = false
 parhier = global

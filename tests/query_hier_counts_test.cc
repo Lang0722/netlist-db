@@ -15,7 +15,7 @@ using namespace query_hier;
 using std::string;
 
 TEST(HierCounts, GoldenHierCounts) {
-    Net net = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net net = load(deck_path("hier_counts"));
     EXPECT_EQ(copies(net, "blk"), 2u);
     EXPECT_EQ(copies(net, "mid"), 5u);
     EXPECT_EQ(copies(net, "leaf"), 17u);
@@ -47,7 +47,7 @@ TEST(HierCounts, GoldenHierCounts) {
 TEST(HierCounts, GoldenHierEmptyKinds) {
     // empty subckts, a subckt with only a `.param`, and every element type
     // that HSPICE counts, under an `m=2` instance too
-    Net net = load(repo("golden/cases/hier_empty_kinds/deck.sp"));
+    Net net = load(deck_path("hier_empty_kinds"));
     const Summary s = net.summary();
     EXPECT_EQ(s.expanded_devices, (std::map<string, std::uint64_t>{{"resistor", 25},
                                                                    {"capacitor", 2},

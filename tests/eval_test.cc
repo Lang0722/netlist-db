@@ -132,7 +132,7 @@ TEST(Eval, Errors) {
     EXPECT_TRUE(fails(s.eval_text("(1"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text("1 2"), Kind::Syntax));
     // An operand has one sign at most, also with a space after it (decks `signs_*` and
-    // `minus_minus` of scripts/hspice_kit/choices)
+    // `minus_minus` of tests/hspice)
     for (const char* text : {"--2", "- - 2", "10*--2", "10 * - - 2", "10---2", "10 - - - 2",
                              "10 + + + 2", "10 - + - 2", "10 - (- - 2)", "2**- -3", "abs(- -2)",
                              "1 ? - -2 : 3", "!!1", "-!0", "!-1"}) {
@@ -150,7 +150,7 @@ TEST(Eval, Errors) {
 
 // In a value `hertz` is the frequency of the simulation, also where a parameter has this name. A
 // condition reads the parameter. An argument and a function can have the name (decks
-// `reserved_hertz*` of scripts/hspice_kit/choices).
+// `reserved_hertz*` of tests/hspice).
 TEST(Eval, AParameterNamedHertz) {
     ParamScope s(ParHier::Global);
     s.define("hertz", ValueRef::of_number(5), {});
@@ -393,7 +393,7 @@ TEST(Eval, ValuesPassedThatReadEachOther) {
 
 // A value passed that leads to a loop of values after it on the line is read
 // above too: HSPICE has not computed them yet (decks `ring_*` of
-// scripts/hspice_kit/choices).
+// tests/hspice).
 TEST(Eval, ValuesPassedThatLeadToALoop) {
     struct Case {
         std::vector<std::pair<std::string, std::string>> line;
@@ -622,7 +622,7 @@ TEST(Eval, StatisticalFunctions) {
 // The whole value of a parameter, with no quotes: HSPICE reads a call of a
 // statistical function, or of a name that starts with `opt` (the parameter of
 // an optimization), with a rule of its own (decks `stat_args_*` and `opt_*` of
-// scripts/hspice_kit/choices).
+// tests/hspice).
 TEST(Eval, ValuesThatVary) {
     const auto value = [](std::string_view text, bool quoted = false) {
         ParamScope top(ParHier::Global);

@@ -194,8 +194,7 @@ TEST(ParsedAnalysis, Op) {
     for (const auto& [line, want] : cases) EXPECT_EQ(read(line), want) << line;
 }
 
-// Decks `t_*` of golden/NOTES.md, `temp_*` of scripts/hspice_kit/analyses. A word that starts
-// with a number is that number, as on every line.
+// Golden `t_*` and `temp_*`. A word that starts with a number is that number, as on every line.
 TEST(ParsedAnalysis, Temp) {
     const Cases cases = {
         {".temp 85 125", "temp 85 125"},
@@ -223,7 +222,7 @@ TEST(ParsedAnalysis, Temp) {
 }
 
 // HSPICE stops at a line that is none of these forms: an error at the text that does not
-// read. The decks are in scripts/hspice_kit/analyses.
+// read. The decks are in tests/hspice.
 TEST(ParsedAnalysis, ALineThatDoesNotRead) {
     const Cases cases = {
         {".tran", ""},                                    // tran_none

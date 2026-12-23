@@ -1,7 +1,0 @@
-* lib
-.lib tt
-.param k=2
-.endl
-.lib tt
-.param k=3
-.endl

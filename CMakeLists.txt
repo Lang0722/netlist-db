@@ -67,20 +67,42 @@ if(SPICE_PYTHON)
 endif()
 
 # The tests: `ctest --test-dir build`, or `build/spice_tests` for the C++
-# tests alone (GoogleTest, vendored in third_party/).
+# tests alone (GoogleTest, vendored in third_party/). Some of them are scripts,
+# and a script unpacks the decks for the others.
+find_package(Python3 3.8 COMPONENTS Interpreter)
+if(NOT Python3_FOUND)
+  message(NOTICE "No Python 3.8 or later: the library and the tools are built, without the tests")
+  return()
+endif()
 enable_testing()
 set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/googletest EXCLUDE_FROM_ALL)
 include(GoogleTest)
 
+# The decks of tests/hspice/, each in a folder with its name
+set(SPICE_DECKS_DIR "${CMAKE_CURRENT_BINARY_DIR}/decks")
+file(GLOB SPICE_DECK_FILES CONFIGURE_DEPENDS tests/hspice/*.txt)
+add_custom_command(
+  OUTPUT decks.stamp
+  COMMAND ${CMAKE_COMMAND} -E remove_directory ${SPICE_DECKS_DIR}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/hspice.py
+          unpack ${SPICE_DECKS_DIR}
+  COMMAND ${CMAKE_COMMAND} -E touch decks.stamp
+  DEPENDS ${SPICE_DECK_FILES} tests/hspice.py
+  COMMENT "Unpacking the decks of tests/hspice"
+  VERBATIM)
+add_custom_target(spice_decks DEPENDS decks.stamp)
+
 file(GLOB SPICE_TEST_SOURCES CONFIGURE_DEPENDS tests/*_test.cc)
 add_executable(spice_tests ${SPICE_TEST_SOURCES})
 target_link_libraries(spice_tests PRIVATE spice GTest::gtest_main)
 target_include_directories(spice_tests PRIVATE src)
 target_compile_options(spice_tests PRIVATE ${SPICE_WARNINGS})
-# The decks of the repository that the tests read
-target_compile_definitions(spice_tests PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+set(SPICE_TEST_FOLDERS SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+                       SPICE_DECKS_DIR="${SPICE_DECKS_DIR}")
+target_compile_definitions(spice_tests PRIVATE ${SPICE_TEST_FOLDERS})
+add_dependencies(spice_tests spice_decks)
 gtest_discover_tests(spice_tests)
 
 # The speed and memory gate of the queries: `build/spice_perf`, run on
@@ -89,20 +111,17 @@ add_executable(spice_perf tests/perf/perf_gate.cc)
 target_link_libraries(spice_perf PRIVATE spice GTest::gtest_main)
 target_include_directories(spice_perf PRIVATE src tests tools)
 target_compile_options(spice_perf PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_definitions(spice_perf PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+target_compile_definitions(spice_perf PRIVATE ${SPICE_TEST_FOLDERS}
                                               SPICE_PERF_DIR="${CMAKE_CURRENT_BINARY_DIR}/perf")
 
 # The tests that are scripts of tests/. All but layers run the tools of this
 # build. expected: the outputs of the tools on the decks of the repository
-# against tests/expected/. golden: the circuits of the decks of golden/cases
+# against tests/expected/. hspice: the circuits of the decks of tests/hspice/
 # against what HSPICE printed. tools_cli: what the tools tell their user.
 # lsp_stdio: the frames that the language server writes while the editor writes
 # to it. layers: a file of src/ includes only what is above it.
-find_package(Python3 COMPONENTS Interpreter)
-if(Python3_FOUND)
-  foreach(test expected golden tools_cli lsp_stdio layers)
-    add_test(NAME ${test}
-             COMMAND ${CMAKE_COMMAND} -E env SPICE_BUILD=$<TARGET_FILE_DIR:spice_dump>
-                     ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py)
-  endforeach()
-endif()
+foreach(test expected hspice tools_cli lsp_stdio layers)
+  add_test(NAME ${test}
+           COMMAND ${CMAKE_COMMAND} -E env SPICE_BUILD=$<TARGET_FILE_DIR:spice_dump>
+                   ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py)
+endforeach()

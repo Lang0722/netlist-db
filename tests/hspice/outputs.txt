@@ -1,0 +1,1952 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== brace_meas
+--- deck.sp
+* brace_meas: {...} in a .meas argument
+.param a=1
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.meas tran m1 max v({a})
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "{a}" ")"
+               ***** job aborted
+
+=== brace_print
+--- deck.sp
+* brace_print: {...} in a .print argument
+.param a=1
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.print v({a})
+.end
+--- hspice
+  **warning** (deck.sp:6) .print is ignored because of syntax error at or before "{a}"
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== brace_probe
+--- deck.sp
+* brace_probe: {...} in a .probe argument
+.param a=1
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.probe v({a})
+.end
+--- hspice
+  **warning** (deck.sp:6) .probe is ignored because of syntax error at or before "{a}"
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== brace_probe_quoted
+--- deck.sp
+* brace_probe_quoted: {...} inside quotes in a .probe argument
+.param a=1
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.probe v('{a}')
+.end
+--- hspice
+  **warning** (deck.sp:6) Unable to find referenced node [a]; Output variable ignored. Specify a valid node.
+  **warning** (deck.sp:6) .print/.probe statement contains unused output; the unused output is ignored.
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== meas_analysis_words
+--- deck.sp
+* meas_analysis_words: the words that name an analysis in a measure
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas ac m0 max v(a)
+.meas dc m1 max v(a)
+.meas dc_cont m2 max v(a)
+.meas ac_cont m3 max v(a)
+.meas tran_cont m4 max v(a)
+.meas fft m5 max v(a)
+.meas env m6 max v(a)
+.meas hb m7 max v(a)
+.meas hbac m8 max v(a)
+.meas hbnoise m9 max v(a)
+.meas hbtr m10 max v(a)
+.meas sn m11 max v(a)
+.meas snac m12 max v(a)
+.meas snfd m13 max v(a)
+.meas snnoise m14 max v(a)
+.meas phasenoise m15 max v(a)
+.meas trannoise m16 max v(a)
+.meas tran m max v(a)
+.end
+--- hspice
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ m5=   1.0000     at=  10.0000n
+             from=   0.            to=  10.0000n
+ m=   1.0000     at=  10.0000n
+             from=   0.            to=  10.0000n
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_avg_parens
+--- deck.sp
+* meas_avg_parens: avg(i(v1)*-v(a)) from= to=
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 avg(i(v1)*-v(a)) from=0 to=4n
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "i" "v1" ")" "*-v" "(" "a" ")" ")" "from" "=" "0" "to" "=" "4n"
+               ***** job aborted
+
+=== meas_edges
+--- deck.sp
+* meas_edges: the edges of a measure, with a parameter that has the name last
+.param last=2 k=2
+v1 a 0 pulse(0 1 1n 1n 1n 4n 10n)
+r1 a b 1k
+r2 b 0 1k
+.tran 0.1n 40n
+.meas tran w1 when v(a)=0.5 rise=k
+.meas tran w2 when v(a)=0.5 rise=1.5
+.meas tran w3 when v(a)=0.5 rise=0
+.meas tran w4 when v(a)=0.5 rise=last
+.meas tran w5 when v(a)=0.5 rise=-1
+.meas tran w6 when v(a)=0.5 rise=-2
+.meas tran w7 when v(a)=0.5 rise=-3
+.meas tran w8 when v(a)=0.5 rise=1 fall=2
+.meas tran g1 trig v(a) val=0.5 rise=-1 targ v(b) val=0.2 rise=1
+.meas tran g2 trig v(a) val=0.5 rise=-2 targ v(b) val=0.2 rise=1
+.meas tran h1 trig at=0 targ v(a) val=0.5 rise=-1
+.meas tran h2 trig at=0 targ v(a) val=0.5 rise=-2
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **warning** (deck.sp:9) Value of rise   cannot be negative or 0 in .measure, reset to 1.
+  **warning** (deck.sp:12) Value of RISE cannot be negative in .measure of w6 . Reset to default
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ w1=  11.5000n
+ w2=   1.5000n
+ w3=   1.5000n
+ w4=  31.5000n
+ w5=  31.5000n
+ w6=  21.5000n
+ w7=   1.5000n
+ w8=  16.5000n
+ g1= -30.1000n  targ=   1.4000n   trig=  31.5000n
+ g2= -30.1000n  targ=   1.4000n   trig=  31.5000n
+ h1=  31.5000n  targ=  31.5000n   trig=   0.
+ h2=   failed  targ=  31.5000n   trig=   0.
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_find_nothing
+--- deck.sp
+* meas_find_nothing: find v(b) with no at= and no when
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 find v(b)
+.end
+--- hspice
+  **error** (deck.sp:6)  keyword (WHEN or AT) is missing
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== meas_forms
+--- deck.sp
+* meas_forms: the forms of a measure that HSPICE reads
+.param k=0.5
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 trig v(a) val=0.1 rise=1 targ v(b) val='k/2' cross=last
+.MEAS TRAN M2 TRIG AT = 1N TARG V(A) RISE 1 VAL 0.5 TD=0
+.mea tran m3 trig v(a)=0.1 rise=1 targ v(b)=0.25 rise=1 reverse
+.measure tran m4 when v(a)=0.5 cross=1
+.me tran m5 when v(a)=v(b) td=1n
+.meas tran m6 when par('v(a)-v(b)')='k/2' rise=1
+.meas tran m7 find v(b) at=5n
+.meas tran m8 find par('v(a)*2') when v(b) val=0.25 rise=1
+.meas tran m9 deriv v(a) at=5n
+.meas tran m10 derivative v(a) when v(a)=0.5
+.meas tran m11 avg v(a), from=2n, to=4n
+.meas tran m12 integral i(v1)
+.meas tran m13 rms 'v(a)*2' goal=1 weight=2 minval=1n
+.meas tran m14 err1 v(a) v(b) ymin=0.1
+.meas tran m15 param='m7*2'
+.meas tran m16 param = m7*2
+.meas tran m17=param('m7+m9')
+.meas m18 max power print=1
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ m1=   4.0000n  targ=   5.0000n   trig=   1.0000n
+ m2=   4.0000n  targ=   5.0000n   trig=   1.0000n
+ m3=   4.0000n  targ=   5.0000n   trig=   1.0000n
+ m4=   5.0000n
+ m5=   failed
+ m6=   5.0000n
+ m7= 250.0000m
+ m8=   1.0000
+ m9= 100.0000x
+ m10= 100.0000x
+ m11= 300.0000m  from=   2.0000n     to=   4.0000n
+ m12=  -2.5000p  from=   0.             to=  10.0000n
+ m13=   1.1547   from=   0.             to=  10.0000n
+ m14= 500.0000m  from=   0.             to=  10.0000n
+ m15= 500.0000m
+ m16= 500.0000m
+ m17= 100.0000x
+ m18= 500.0000u    at=  10.0000n
+             from=   0.            to=  10.0000n
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_key_last
+--- deck.sp
+* meas_key_last: a key that HSPICE does not know
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a) foo=1
+.end
+--- hspice
+  **error** (deck.sp:6)  could not decode keyword=foo
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== meas_max_negative
+--- deck.sp
+* meas_max_negative: max -v(a)
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max -v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "(" "a" ")"
+               ***** job aborted
+
+=== meas_name_digit
+--- deck.sp
+* meas_name_digit: a result name that starts with a digit
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran 1m max v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error: measure name begins with a number, requires an alphabetic character at beginning, error occurs at or before "1m" "max" "v" "(" "a" ")"
+               ***** job aborted
+
+=== meas_name_twice_case
+--- deck.sp
+* meas_name_twice_case: the same result name in another letter case
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a)
+.meas tran M1 max v(b)
+.end
+--- hspice
+ **error**  above line attempts to redefine m1
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== meas_names
+--- deck.sp
+* meas_names: names of a result: a word of the line, quotes, other characters
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran max max v(a)
+.meas tran dc max v(b)
+.meas tran 'm1' max v(a)
+.meas tran m.1-x[2] max v(b)
+.end
+--- hspice
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ max=   1.0000     at=  10.0000n
+             from=   0.            to=  10.0000n
+ dc= 500.0000m    at=  10.0000n
+             from=   0.            to=  10.0000n
+ m1=   1.0000     at=  10.0000n
+             from=   0.            to=  10.0000n
+ m.1-x[2]= 500.0000m    at=  10.0000n
+             from=   0.            to=  10.0000n
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_noise_word
+--- deck.sp
+* meas_noise_word: .meas noise with a .noise line
+v1 a 0 dc 0 ac 1
+r1 a b 1k
+c1 b 0 1n
+.ac dec 10 1k 1meg
+.noise v(b) v1 10
+.meas noise m1 find onoise at=10k
+.meas ac m2 find vm(b) at=10k
+.print ac vm(b)
+.end
+--- hspice
+  **error** (deck.sp:7)  measure func=m1               not defined
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 1 # capacitors = 1
+
+=== meas_not_found
+--- deck.sp
+* meas_not_found: measures that HSPICE ignores, or that fail
+v1 a 0 pulse(0 1 1n 1n 1n 4n 10n)
+r1 a 0 1k
+.tran 0.1n 15n
+.meas tran m1 max v(a) from=nosuch
+.meas tran m2 when v(a)=nosuch
+.meas tran m3 when v(a)=0.5 rise=first
+.meas tran m4 param='nosuch*2'
+.meas tran m5 max v(nosuch)
+.meas tran m6 max i(nosuch)
+.meas tran m7 max par('v(a)*nosuch')
+.meas tran m8 max a
+.meas tran m9 max vdb(a)
+.meas tran m10 param='v(a)*2'
+.meas tran m11 max v(a)
+.meas tran m11 min v(a)
+.meas tran m12 max v(a)
+.end
+--- hspice
+  **warning** (deck.sp:16) measure result m11 redefined, ignored the previous.
+  **warning** (deck.sp:12) Unrecognized output type for a in .print or .probe; The line is ignored.
+  **warning** (deck.sp:12)  unrecognized output variable=         on above line
+ ac output variable type=vdb    not allowed for transient or dc
+  **warning** (deck.sp:5) Undefined parameter or function definition "nosuch" for "m1". Please enter a defined name. .measure "m1" is ignored.
+  **warning** (deck.sp:14) The equation in .MEASURE cannot be a function of node voltages or branch currents. Unexpected results may incur.
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **warning** (deck.sp:9) Unable to find referenced node nosuch; Output variable ignored. Specify a valid node.
+ **warning** Node specified unrecognized for element 0:nosuch branch; output ignored
+  **warning** (deck.sp:11) The measured variable for m7 is not defined.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ m5=   failed
+ m6=   failed
+ m7=   failed  from=   failed     to=   failed
+ m8=   failed  from=   0.             to=  15.0000n
+ m9=   failed  from=   0.             to=  15.0000n
+ m10=   2.0000
+ m11=   0.            at=  11.0000n
+             from=   0.            to=  15.0000n
+ m12=   1.0000     at=  15.0000n
+             from=   0.            to=  15.0000n
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== meas_numbers
+--- deck.sp
+* meas_numbers: the numbers of measures
+.param vdd=1 k=2
+v1 a 0 pulse(0 1 1n 1n 1n 4n 10n)
+r1 a b 1k
+r2 b 0 1k
+v2 c 0 pulse(-1 1 1n 1n 1n 4n 10n)
+r3 c 0 1k
+.tran 0.1n 40n
+.meas tran t1 trig at=0 targ v(a) val='vdd/2' rise=k
+.meas tran t2 trig at=0 targ v(a) val=0.9 val=0.1 rise=1
+.meas tran t3 trig v(a) val=0.5 rise=2 targ v(b) val=0.25 fall=1 td=trig
+.meas tran t4 trig v(a) at=1n val=0.3 targ v(a) val=0.5 rise=1
+.meas tran t5 trig at=0 targ v(c) rise=2
+.meas tran t6 when v(a)='v(b)+k*0.2' rise=1
+.meas tran m1 max v(a) from=t6 to='t7*k'
+.meas tran t7 when v(a)=0.2 rise=1
+.meas tran k max v(b)
+.meas tran m2 param='k*10'
+.meas tran m3 max v(a) from=3n to=1n
+.probe tran y=par('v(a)*2') z=par('m1*2')
+.meas tran m4 max par('y*2')
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.      0:c       =  -1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ t1=  11.5000n  targ=  11.5000n   trig=   0.
+ t2=   1.1000n  targ=   1.1000n   trig=   0.
+ t3=   5.0000n  targ=  16.5000n   trig=  11.5000n
+ t4= 500.0000p  targ=   1.5000n   trig=   1.0000n
+ t5=  11.5000n  targ=  11.5000n   trig=   0.
+ t6=   1.8000n
+ m1=   1.0000     at=   2.4000n
+             from=   1.8000n    to=   2.4000n
+ t7=   1.2000n
+ k= 500.0000m    at=  36.0000n
+             from=   0.            to=  40.0000n
+ m2=  20.0000
+ m3=   1.0000     at=   3.0000n
+             from=   1.0000n    to=   3.0000n
+ m4=   4.0000     at=  36.0000n
+             from=   0.            to=  40.0000n
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== meas_op
+--- deck.sp
+* meas_op: .meas op
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.op
+.meas op m1 find v(a) at=0
+.end
+--- hspice
+  **error** (deck.sp:7)  op measure only support param func
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== meas_param_parens
+--- deck.sp
+* meas_param_parens: param=(m1*2)
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a)
+.meas tran m2 param=(m1*2)
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before "'m1*2)'"
+               ***** job aborted
+
+=== meas_param_unknown_function
+--- deck.sp
+* meas_param_unknown_function: an undefined function of the result of another measure, in param=
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.meas tran m1 max v(a)
+.meas tran m2 param='nofun(m1)*2'
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined function definition "nofun". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== meas_print_word
+--- deck.sp
+* meas_print_word: print 0 with no =
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a) print 0
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "print" "0"
+               ***** job aborted
+
+=== meas_star_number
+--- deck.sp
+* meas_star_number: max v(a)*2 from=0 to=4n
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a)*2 from=0 to=4n
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "*2" "from" "=" "0" "to" "=" "4n"
+               ***** job aborted
+
+=== meas_star_two
+--- deck.sp
+* meas_star_two: max v(a)*v(b)
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 max v(a)*v(b)
+.end
+--- hspice
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ m1=   1.0000     at=  10.0000n
+             from=   0.            to=  10.0000n
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_targ_only
+--- deck.sp
+* meas_targ_only: targ with no trig
+v1 a 0 pulse(0 1 1n 1n 1n 3n 10n)
+r1 a b 1k
+r2 b 0 1k
+.tran 0.1n 30n
+.meas tran m1 targ v(a) val=0.5 rise=1
+.end
+--- hspice
+  **error** (deck.sp:6)  measure func=targ             not defined
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== meas_trig_only
+--- deck.sp
+* meas_trig_only: trig with no targ
+v1 a 0 pulse(0 1 1n 1n 1n 3n 10n)
+r1 a b 1k
+r2 b 0 1k
+.tran 0.1n 30n
+.meas tran m1 trig v(a) val=0.5 rise=1
+.end
+--- hspice
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **warning** (deck.sp:6) The measured variable for m1 is not defined.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+  **warning** (deck.sp:6) Target event is undefined. Please specify a valid event. Measure failed.
+   m1= failed                          trig= not found
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== meas_unknown_word
+--- deck.sp
+* meas_unknown_word: an analysis word that HSPICE does not have
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas foo m1 max v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "max" "v" "(" "a" ")"
+               ***** job aborted
+
+=== meas_when_find
+--- deck.sp
+* meas_when_find: when v(a)=0.5 find v(b)
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 when v(a)=0.5 find v(b)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "find" "v" "(" "b" ")"
+               ***** job aborted
+
+=== meas_when_no_value_rise
+--- deck.sp
+* meas_when_no_value_rise: when v(a) rise=1, no value
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.meas tran m1 when v(a) rise=1
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "rise" "1"
+               ***** job aborted
+
+=== out_ac_words
+--- deck.sp
+* out_ac_words: the words that are an output of an .ac, in a .print tran
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.print tran v(a) hertz onoise inoise rn y zin zin1 zout yin yout hd2 hd3 sim2 dim2 dim3
++ s11 y12 z21 h22 v(b)
+.end
+--- hspice
+ ac output variable type=hertz  not allowed for transient or dc
+ ac output variable type=onoise not allowed for transient or dc
+ ac output variable type=inoise not allowed for transient or dc
+ ac output variable type=rn     not allowed for transient or dc
+ ac output variable type=y      not allowed for transient or dc
+ ac output variable type=zin    not allowed for transient or dc
+ ac output variable type=zin1   not allowed for transient or dc
+ ac output variable type=zout   not allowed for transient or dc
+ ac output variable type=yin    not allowed for transient or dc
+ ac output variable type=yout   not allowed for transient or dc
+ ac output variable type=hd2    not allowed for transient or dc
+ ac output variable type=hd3    not allowed for transient or dc
+ ac output variable type=sim2   not allowed for transient or dc
+ ac output variable type=dim2   not allowed for transient or dc
+ ac output variable type=dim3   not allowed for transient or dc
+ ac output variable type=s11    not allowed for transient or dc
+ ac output variable type=y12    not allowed for transient or dc
+ ac output variable type=z21    not allowed for transient or dc
+ ac output variable type=h22    not allowed for transient or dc
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    voltage
+             a          b
+    0.          0.         0.
+    1.00000n  100.0000m   50.0000m
+    2.00000n  200.0000m  100.0000m
+    3.00000n  300.0000m  150.0000m
+    4.00000n  400.0000m  200.0000m
+    5.00000n  500.0000m  250.0000m
+    6.00000n  600.0000m  300.0000m
+    7.00000n  700.0000m  350.0000m
+    8.00000n  800.0000m  400.0000m
+    9.00000n  900.0000m  450.0000m
+   10.00000n    1.0000   500.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_analysis_words
+--- deck.sp
+* out_analysis_words: the words that name an analysis in an output line
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.probe dc v(a)
+.probe ac v(a)
+.probe tran v(a)
+.probe op v(a)
+.probe noise v(a)
+.probe disto v(a)
+.probe sp v(a)
+.probe hb v(a)
+.probe hbac v(a)
+.probe hbnoise v(a)
+.probe hbosc v(a)
+.probe hbtr v(a)
+.probe hbtran v(a)
+.probe hbxf v(a)
+.probe hblsp v(a)
+.probe hblin v(a)
+.probe hbfd v(a)
+.probe sn v(a)
+.probe snac v(a)
+.probe snfd v(a)
+.probe sntd v(a)
+.probe snnoise v(a)
+.probe snxf v(a)
+.probe snosc v(a)
+.probe env v(a)
+.probe phasenoise v(a)
+.probe lstb v(a)
+.probe sens v(a)
+.probe stat v(a)
+.probe trannoise v(a)
+.probe dcmatch v(a)
+.print tran v(a)
+.end
+--- hspice
+ ac output variable type=sp     not allowed for transient or dc
+ ac output variable type=hbfd   not allowed for transient or dc
+ ac output variable type=sntd   not allowed for transient or dc
+ ac output variable type=sens   not allowed for transient or dc
+ ac output variable type=stat   not allowed for transient or dc
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+  **warning** No .DCmatch command found, all DCmatch output ignored.
+ **warning** dcmatch output is only valid with dc analysis; it is ignored here.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          0.
+    1.00000n  100.0000m
+    2.00000n  200.0000m
+    3.00000n  300.0000m
+    4.00000n  400.0000m
+    5.00000n  500.0000m
+    6.00000n  600.0000m
+    7.00000n  700.0000m
+    8.00000n  800.0000m
+    9.00000n  900.0000m
+   10.00000n    1.0000
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_bars
+--- deck.sp
+* out_bars: |v(a)|, as ngspice has it
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.print tran v(b) |v(a)|
+.end
+--- hspice
+  **warning** (deck.sp:6) Unrecognized output type for |v in .print or .probe; The line is ignored.
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n   50.0000m
+    2.00000n  100.0000m
+    3.00000n  150.0000m
+    4.00000n  200.0000m
+    5.00000n  250.0000m
+    6.00000n  300.0000m
+    7.00000n  350.0000m
+    8.00000n  400.0000m
+    9.00000n  450.0000m
+   10.00000n  500.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_braces_par
+--- deck.sp
+* out_braces_par: par('{v(b)*2}')
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.print tran v(a) par('{v(b)*2}')
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined function definition "[v". Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_braces_plot
+--- deck.sp
+* out_braces_plot: .plot tran v(a) v({b})
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.plot tran v(a) v({b})
+.print tran v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "{b}" ")"
+               ***** job aborted
+
+=== out_csv
+--- deck.sp
+* out_csv: format=csv file=x.csv, as Xyce has it
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran format=csv file=x.csv v(a) v(b)
+.end
+--- hspice
+  **warning** (deck.sp:6) Unrecognized output type for csv in .print or .probe; The line is ignored.
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_dc_v1
+--- deck.sp
+* out_dc_v1: .print dc v1, the name of the source
+v1 a 0 1
+r1 a 0 1k
+.dc v1 1 2 1
+.print dc v1 v(a)
+.end
+--- hspice
+  **warning** (deck.sp:5) Syntax error for output type v1, the left parenthese is expected. This output is ignored.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage
+             a
+    1.00000     1.0000
+    2.00000     2.0000
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== out_forms
+--- deck.sp
+* out_forms: the forms of an output that HSPICE reads
+.param k=2
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.print tran v ( a , b ),v(a b)v('a') V(B)
++ power, y=par('v(a)*2') z = 'v(b)' w=v(b) par(k)
+* a comment between two + lines
++ -i(v1) deriv('v(a)') integ('v(a)') p(r1)*2 v(b)
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    voltage    voltage    voltage
+             a          a          a          w
+             b          b
+    0.          0.         0.         0.         0.
+    1.00000n   50.0000m   50.0000m  100.0000m   50.0000m
+    2.00000n  100.0000m  100.0000m  200.0000m  100.0000m
+    3.00000n  150.0000m  150.0000m  300.0000m  150.0000m
+    4.00000n  200.0000m  200.0000m  400.0000m  200.0000m
+    5.00000n  250.0000m  250.0000m  500.0000m  250.0000m
+    6.00000n  300.0000m  300.0000m  600.0000m  300.0000m
+    7.00000n  350.0000m  350.0000m  700.0000m  350.0000m
+    8.00000n  400.0000m  400.0000m  800.0000m  400.0000m
+    9.00000n  450.0000m  450.0000m  900.0000m  450.0000m
+   10.00000n  500.0000m  500.0000m    1.0000   500.0000m
+y
+x
+ time         power      param      param      voltage
+              total     y          z          w
+    0.          0.         0.         0.         0.
+    1.00000n    5.7500u  200.0000m   50.0000m   50.0000m
+    2.00000n   26.5100u  400.0000m  100.0000m  100.0000m
+    3.00000n   52.3100u  600.0000m  150.0000m  150.0000m
+    4.00000n   83.4020u  800.0000m  200.0000m  200.0000m
+    5.00000n  147.0020u    1.0000   250.0000m  250.0000m
+    6.00000n  210.6020u    1.2000   300.0000m  300.0000m
+    7.00000n  274.2020u    1.4000   350.0000m  350.0000m
+    8.00000n  337.8020u    1.6000   400.0000m  400.0000m
+    9.00000n  405.7000u    1.8000   450.0000m  450.0000m
+   10.00000n  500.0000u    2.0000   500.0000m  500.0000m
+y
+x
+ time         param      param      deriv      integ
+             k          -i(v1)     v(a)       v(a)
+    0.          2.0000     0.         0.         0.
+    1.00000n    2.0000    50.0000u  100.0000x   57.5000p
+    2.00000n    2.0000   100.0000u  100.0000x  265.1000p
+    3.00000n    2.0000   150.0000u  100.0000x  523.1000p
+    4.00000n    2.0000   200.0000u  100.0000x  834.0200p
+    5.00000n    2.0000   250.0000u  100.0000x    1.4700n
+    6.00000n    2.0000   300.0000u  100.0000x    2.1060n
+    7.00000n    2.0000   350.0000u  100.0000x    2.7420n
+    8.00000n    2.0000   400.0000u  100.0000x    3.3780n
+    9.00000n    2.0000   450.0000u  100.0000x    4.0570n
+   10.00000n    2.0000   500.0000u  100.0000x    5.0000n
+y
+x
+ time         power
+             r1
+    0.          0.
+    1.00000n    2.8750u
+    2.00000n   13.2550u
+    3.00000n   26.1550u
+    4.00000n   41.7010u
+    5.00000n   73.5010u
+    6.00000n  105.3010u
+    7.00000n  137.1010u
+    8.00000n  168.9010u
+    9.00000n  202.8500u
+   10.00000n  250.0000u
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_graph_syntax
+--- deck.sp
+* out_graph_syntax: .graph tran v(a)+v(b), a syntax error
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.graph tran v(a)+v(b)
+.print tran v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "(" "b" ")"
+               ***** job aborted
+
+=== out_i_two
+--- deck.sp
+* out_i_two: i(r1,r2)
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran i(r1,r2) v(a)
+.end
+--- hspice
+  **warning** (deck.sp:6) .print is ignored because of syntax error at or before "r2"
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_in_a_body
+--- deck.sp
+* out_in_a_body: outputs and measures in a body with two instances
+.subckt s p q
+r1 p n 1k
+r2 n q 1k
+.print tran v(n) i(r1)
+.meas tran m1 max v(n)
+.ends
+v1 a 0 1
+v2 b 0 2
+x1 a 0 s
+x2 b 0 s
+.tran 1n 2n
+.print tran v(a)
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x2.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   2.0000  1:n       = 500.0000m
+ +2:n       =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage    current
+             x1.n       x1.r1
+    0.        500.0000m  500.0000u
+    1.00000n  500.0000m  500.0000u
+    2.00000n  500.0000m  500.0000u
+y
+x
+ time         voltage    current
+             x2.n       x2.r1
+    0.          1.0000     1.0000m
+    1.00000n    1.0000     1.0000m
+    2.00000n    1.0000     1.0000m
+y
+ x1.m1= 500.0000m    at=   2.0000n
+             from=   0.            to=   2.0000n
+ x2.m1=   1.0000     at=   2.0000n
+             from=   0.            to=   2.0000n
+  # nodes = 5 # elements = 6 # resistors = 4 # volt_srcs = 2
+
+=== out_mos_gm
+--- deck.sp
+* out_mos_gm: gm(m1)
+.model nch nmos level=1 vto=0.5 kp=1m
+v1 d 0 1
+v2 g 0 1
+m1 d g 0 0 nch w=1u l=1u
+.tran 1n 2n
+.print tran gm(m1) v(d)
+.end
+--- hspice
+  **warning** (deck.sp:7) Unrecognized output type for gm in .print or .probe; The line is ignored.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             d
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== out_names_found
+--- deck.sp
+* out_names_found: names that an output finds: x1.n is a node of the top level too, xz has no ground and no vcc
+.global vcc
+v1 a 0 1
+v2 x1.n 0 3
+r1 a b 1k
+r2 b 0 1k
+r3 vcc a 1k
+r4 vcc 0 1k
+r5 c 0 1k
+.connect b c
+X1 a s
+Xy a s
+Xz a b w
+.subckt s P
+r6 p n 1k
+r7 n gnd 1k
+X2 n t
+.ends
+.subckt t q
+r8 q in 1k
+r9 in 0 1k
+.ends
+.subckt w p r
+r10 p m.k 1k
+r11 m.k r 1k
+.ends
+.tran 1n 2n
+.print tran v(x1.n) v(xy.n) V(XY.X2.IN) v(xy.p) v(xy.x2.q) v(xz.m.k)
+.print tran v(a,xy.n) v(0) v(gnd) v(xy.0) v(xz.0) v(xy.vcc) v(b)
+.print tran i(r1) i(xy.r6) I(XY.X2.R8) isub(xy.p) isub(XY.x2.q) p(xy) p(xy.r6)
+.print tran v(xy.*) i(xy.x?.*)
+.end
+--- hspice
+   **Info** (deck.sp:10) Node c is replaced by node b.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 xy.                             s                  1.00
+        3 xz.                             w                  1.00
+        4 x1.x2.                          t                  1.00
+        5 xy.x2.                          t                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 428.5714m 0:vcc     = 500.0000m
+ +1:n       =   3.0000  4:in      =   1.5000  3:m.k     = 714.2857m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    voltage    voltage    voltage
+             x1.n       xy.n       xy.x2.in   xy.p
+    0.          3.0000     3.0000     1.5000     1.0000
+    1.00000n    3.0000     3.0000     1.5000     1.0000
+    2.00000n    3.0000     3.0000     1.5000     1.0000
+y
+x
+ time         voltage    voltage
+             xy.x2.q    xz.m.k
+    0.          3.0000   714.2857m
+    1.00000n    3.0000   714.2857m
+    2.00000n    3.0000   714.2857m
+y
+x
+ time         voltage    voltage    voltage    voltage
+             a          0          0          xy.0
+             xy.n
+    0.         -2.0000     0.         0.         0.
+    1.00000n   -2.0000     0.         0.         0.
+    2.00000n   -2.0000     0.         0.         0.
+y
+x
+ time         voltage    voltage    voltage
+             xz.0       xy.vcc     b
+    0.          0.       500.0000m  428.5714m
+    1.00000n    0.       500.0000m  428.5714m
+    2.00000n    0.       500.0000m  428.5714m
+y
+x
+ time         current    current    current    i sub pin
+             r1         xy.r6      xy.x2.r8   xy.p
+    0.        571.4286u   -2.0000m    1.5000m   -2.0000m
+    1.00000n  571.4286u   -2.0000m    1.5000m   -2.0000m
+    2.00000n  571.4286u   -2.0000m    1.5000m   -2.0000m
+y
+x
+ time         i sub pin  power      power
+             xy.x2.q    xy         xy.r6
+    0.          1.5000m    0.         4.0000m
+    1.00000n    1.5000m    0.         4.0000m
+    2.00000n    1.5000m    0.         4.0000m
+y
+x
+ time         current    current    voltage    voltage
+             xy.x2.r8   xy.x2.r9   xy.n       xy.x2.in
+    0.          1.5000m    1.5000m    3.0000     1.5000
+    1.00000n    1.5000m    1.5000m    3.0000     1.5000
+    2.00000n    1.5000m    1.5000m    3.0000     1.5000
+y
+  # nodes = 9 # elements = 17 # resistors = 15 # volt_srcs = 2
+
+=== out_names_not_found
+--- deck.sp
+* out_names_not_found: names that an output does not find, each beside v(a)
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+r5 c 0 1k
+.connect b c
+xy a s
+.subckt s P
+r6 p n 1k
+r7 n gnd 1k
+.ends
+.tran 1n 2n
+.print tran v(a) v(nosuch)
+.print tran v(a) v(xy.nosuch)
+.print tran v(a) v(xy:n)
+.print tran v(a) v(xy/n)
+.print tran v(a) v(xy.gnd)
+.print tran v(a) v(c)
+.print tran v(a) v(r1)
+.print tran v(a) v(xy)
+.print tran v(a) v(b,nosuch)
+.print tran v(a) i(nosuch)
+.print tran v(a) i(xy.nosuch)
+.print tran v(a) i(a)
+.print tran v(a) i(xy)
+.print tran v(a) isub(xy)
+.print tran v(a) isub(xy.n)
+.print tran v(a) v(no*)
+.print tran v(a) vm(b)
+.print tran v(a) idb(r1)
+.end
+--- hspice
+   **Info** (deck.sp:6) Node c is replaced by node b.
+ ac output variable type=vm     not allowed for transient or dc
+ ac output variable type=idb    not allowed for transient or dc
+   number circuitname                     definition         multiplier
+        1 xy.                             s                  1.00
+  **warning** (deck.sp:28) Can not find wildcard: v(no*) in .print. Ignore it.
+  **warning** (deck.sp:13) Unable to find referenced node nosuch; Output variable ignored. Specify a valid node.
+ **warning** Node specified unrecognized for element 0:nosuch branch; output ignored
+ **warning** Node specified unrecognized for element 1:nosuch branch; output ignored
+  **warning** (deck.sp:24) Element a in .print, .plot, .probe or .measure statements is invalid. Output is ignored.
+  **warning** (deck.sp:27) ISUB() unsupported for top-level nodes xy ;branch output ignored.
+  **warning** (deck.sp:3) Attempt to reference undefined pin xy.n in isub() ;branch output ignored. Specify a valid pin name.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 333.3333m 1:n       = 500.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== out_no_analysis
+--- deck.sp
+* out_no_analysis: an output and a measure with no analysis word, before the only analysis, an .ac
+v1 a 0 ac 1
+r1 a 0 1k
+.print v(a)
+.meas m1 max v(a)
+.ac lin 1 1k 1k
+.print ac vm(a)
+.end
+--- hspice
+  **warning** (deck.sp:4) No analysis statements before the .print statement, command ignored
+  **info** (deck.sp:5) No analysis statements before the .measure statement that has no analysis type. TRAN type is assigned to it by default.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     0.
+  current    0.
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage m
+             a
+    1.00000k    1.0000
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== out_nothing_at_all
+--- deck.sp
+* out_nothing_at_all: a .print with no word
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.print
+.end
+--- hspice
+  **warning** (deck.sp:5) Syntax error while using .print/.probe, missing output variable. Line ignored.
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== out_par_names
+--- deck.sp
+* out_par_names: names that an expression finds
+.model nch nmos level=1 vto=0.4
+.param k=3 f(x)='x*2'
+v1 d 0 pwl(0 0 10n 1)
+v2 g 0 1
+m1 d g 0 0 nch w=1u l=1u
+x1 g s
+.subckt s p
+r1 p 0 1k
+.ends
+.tran 1n 10n
+.print tran v(d) par('lx7(m1)*2') par('gmo(m1)*2') par('p(x1.r1)+isub(x1.p)')
+.print tran par('y*2') par('f(v(d))+k') par('time*1e9') par('k')
+.print tran y=par('v(d)*3') k=par('v(d)')
+.end
+--- hspice
+ **warning** Variable y referenced before its definition by print/probe/plot variable  --  maybe inaccurate!
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+  **info** (deck.sp:4) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   0.      0:g       =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    param      param      param
+             d          lx7(m1)*2  gmo(m1)*2  p(x1.r1)+isub(x1.p)
+    0.          0.         0.         0.         2.0000m
+    1.00000n  100.0000m    4.1438u    4.1438u    2.0000m
+    2.00000n  200.0000m    8.2875u    8.2875u    2.0000m
+    3.00000n  300.0000m   12.4313u   12.4313u    2.0000m
+    4.00000n  400.0000m   16.2433u   16.2433u    2.0000m
+    5.00000n  500.0000m   18.0168u   18.0168u    2.0000m
+    6.00000n  600.0000m   19.7903u   19.7903u    2.0000m
+    7.00000n  700.0000m   21.5639u   21.5639u    2.0000m
+    8.00000n  800.0000m   23.3374u   23.3374u    2.0000m
+    9.00000n  900.0000m   24.8626u   24.8626u    2.0000m
+   10.00000n    1.0000    24.8626u   24.8626u    2.0000m
+y
+x
+ time         param      param      param      param
+             y*2        f(v(d))+k  time*1e9   k
+    0.          0.         3.0000     0.         3.0000
+    1.00000n  243.7500m    3.2000     1.0000     3.0000
+    2.00000n  431.2500m    3.4000     2.0000     3.0000
+    3.00000n  618.7500m    3.6000     3.0000     3.0000
+    4.00000n  823.0080m    3.8000     4.0000     3.0000
+    5.00000n    1.1302     4.0000     5.0000     3.0000
+    6.00000n    1.4374     4.2000     6.0000     3.0000
+    7.00000n    1.7446     4.4000     7.0000     3.0000
+    8.00000n    2.0518     4.6000     8.0000     3.0000
+    9.00000n    2.6844     4.8000     9.0000     3.0000
+   10.00000n    5.3160     5.0000    10.0000     3.0000
+y
+x
+ time         param      param
+             y          k
+    0.          0.         0.
+    1.00000n  300.0000m  100.0000m
+    2.00000n  600.0000m  200.0000m
+    3.00000n  900.0000m  300.0000m
+    4.00000n    1.2000   400.0000m
+    5.00000n    1.5000   500.0000m
+    6.00000n    1.8000   600.0000m
+    7.00000n    2.1000   700.0000m
+    8.00000n    2.4000   800.0000m
+    9.00000n    2.7000   900.0000m
+   10.00000n    3.0000     1.0000
+y
+  # nodes = 3 # elements = 4 # resistors = 1 # volt_srcs = 2 # mosfets = 1
+
+=== out_par_no_element
+--- deck.sp
+* out_par_no_element: a value of an element, with a name that is no element
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.print tran v(a) par('gmo(nosuch)*2')
+.end
+--- hspice
+  **error** (deck.sp:5) Undefined function definition "gmo". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== out_par_not_found
+--- deck.sp
+* out_par_not_found: names that an expression does not find, each beside v(a)
+v1 a 0 1
+r1 a 0 1k
+.tran 1n 2n
+.print tran v(a) par('v(a)*nosuch')
+.print tran v(a) par('v(nosuch)*2')
+.print tran v(a) par('i(nosuch)*2')
+.print tran v(a) par('v(a)*lx7(nosuch)')
+.print tran v(a) par('power*2')
+.print tran v(a) par('vm(a)*2')
+.print tran v(a) par('p(nosuch)*2')
+.print tran v(a) par('isub(r1.p)*2')
+.print tran v(a) par('gmo(x1)*2')
+x1 a s
+.subckt s p
+r2 p 0 1k
+.ends
+.end
+--- hspice
+  **warning** (deck.sp:5) Undefined parameter or function definition "nosuch" for "par(v(a)*nosuch". Please enter a defined name. .measure "par(v(a)*nosuch" is ignored.
+ ac output variable type=vm     not allowed for transient or dc
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+  **warning** (deck.sp:6) Unable to find referenced node nosuch; Output variable ignored. Specify a valid node.
+ **warning** Node specified unrecognized for element 0:nosuch branch; output ignored
+  **warning** (deck.sp:8) Element nosuch in .print, .plot, .probe or .measure statements is invalid. Output is ignored.
+  **warning** (deck.sp:11) Could not find branch element nosuch ;branch output ignored
+  **warning** (deck.sp:13) ISUB() unsupported for top-level nodes r1.p ;branch output ignored.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **warning** zero value is used for the non-existance
+             output variable in the expression.
+             you may have output variables with
+             a long path name.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_par_unknown_function
+--- deck.sp
+* out_par_unknown_function: par of a function that nothing defines
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran x=par('nosuch(v(a))') v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined function definition "nosuch". Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_plot_syntax
+--- deck.sp
+* out_plot_syntax: .plot tran v(a)+v(b), a syntax error
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.plot tran v(a)+v(b)
+.print tran v(a)
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "(" "b" ")"
+               ***** job aborted
+
+=== out_says_nothing
+--- deck.sp
+* out_says_nothing: what HSPICE passes over in an output line
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.print tran v(a)(0,5) 1 v(b) (0 5) v(a)-v(b)
+.print tran v(b)*v(a) v(a)
+.probe tran v(*) level=1 filter='x*'
+.end
+--- hspice
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    voltage    voltage    param
+             a          b          a          -v(b)
+    0.          0.         0.         0.         0.
+    1.00000n  100.0000m   50.0000m  100.0000m  -50.0000m
+    2.00000n  200.0000m  100.0000m  200.0000m -100.0000m
+    3.00000n  300.0000m  150.0000m  300.0000m -150.0000m
+    4.00000n  400.0000m  200.0000m  400.0000m -200.0000m
+    5.00000n  500.0000m  250.0000m  500.0000m -250.0000m
+    6.00000n  600.0000m  300.0000m  600.0000m -300.0000m
+    7.00000n  700.0000m  350.0000m  700.0000m -350.0000m
+    8.00000n  800.0000m  400.0000m  800.0000m -400.0000m
+    9.00000n  900.0000m  450.0000m  900.0000m -450.0000m
+   10.00000n    1.0000   500.0000m    1.0000  -500.0000m
+y
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n   50.0000m
+    2.00000n  100.0000m
+    3.00000n  150.0000m
+    4.00000n  200.0000m
+    5.00000n  250.0000m
+    6.00000n  300.0000m
+    7.00000n  350.0000m
+    8.00000n  400.0000m
+    9.00000n  450.0000m
+   10.00000n  500.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_short_forms
+--- deck.sp
+* out_short_forms: .pri .prin .pro .prob .pl .gr
+v1 a 0 pwl(0 0 10n 1)
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 10n
+.pri tran v(a)
+.prin tran v(b)
+.pro tran v(a)
+.prob tran v(b)
+.pl tran v(a)
+.gr tran v(b)
+.end
+--- hspice
+  **warning** (deck.sp:10) .PLOT is obsolete and it is replaced by .PROBE.
+  **info** (deck.sp:2) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.      0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          0.
+    1.00000n  100.0000m
+    2.00000n  200.0000m
+    3.00000n  300.0000m
+    4.00000n  400.0000m
+    5.00000n  500.0000m
+    6.00000n  600.0000m
+    7.00000n  700.0000m
+    8.00000n  800.0000m
+    9.00000n  900.0000m
+   10.00000n    1.0000
+y
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n   50.0000m
+    2.00000n  100.0000m
+    3.00000n  150.0000m
+    4.00000n  200.0000m
+    5.00000n  250.0000m
+    6.00000n  300.0000m
+    7.00000n  350.0000m
+    8.00000n  400.0000m
+    9.00000n  450.0000m
+   10.00000n  500.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_start_x3
+--- deck.sp
+* out_start_x3: .print tran x=3 v(a)
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran x=3 v(a)
+.end
+--- hspice
+ **error**  expected a plot output variable after x
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 2 # resistors = 2
+
+=== out_sum
+--- deck.sp
+* out_sum: v(a)+v(b) with no quotes
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran v(a)+v(b)
+.end
+--- hspice
+  **warning** (deck.sp:6) .print is ignored because of syntax error at or before "("
+ **warning** no tran outputs specified, analysis omitted
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_swept
+--- deck.sp
+* out_swept: a parameter that the analysis changes, in an output and in a measure
+.param k=5
+v1 a 0 pulse(0 1 0 10n 1n 10n 30n)
+r1 a 0 1k
+.tran 1n 10n sweep k 1 3 1
+.print tran v(a) par('v(a)*k')
+.meas tran m1 find v(a) at='k*1n'
+.end
+--- hspice
+  **info** (deck.sp:3) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+   *** parameter k =    1.000E+00 ***
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage    param
+             a          v(a)*k
+    0.          0.         0.
+    1.00000n  100.0000m  100.0000m
+    2.00000n  200.0000m  200.0000m
+    3.00000n  300.0000m  300.0000m
+    4.00000n  400.0000m  400.0000m
+    5.00000n  500.0000m  500.0000m
+    6.00000n  600.0000m  600.0000m
+    7.00000n  700.0000m  700.0000m
+    8.00000n  800.0000m  800.0000m
+    9.00000n  900.0000m  900.0000m
+   10.00000n    1.0000     1.0000
+y
+ m1= 100.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+  *** parameter k =     2.0000        ***
+x
+ time         voltage    param
+             a          v(a)*k
+    0.          0.         0.
+    1.00000n  100.0000m  200.0000m
+    2.00000n  200.0000m  400.0000m
+    3.00000n  300.0000m  600.0000m
+    4.00000n  400.0000m  800.0000m
+    5.00000n  500.0000m    1.0000
+    6.00000n  600.0000m    1.2000
+    7.00000n  700.0000m    1.4000
+    8.00000n  800.0000m    1.6000
+    9.00000n  900.0000m    1.8000
+   10.00000n    1.0000     2.0000
+y
+ m1= 200.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+  *** parameter k =     3.0000        ***
+x
+ time         voltage    param
+             a          v(a)*k
+    0.          0.         0.
+    1.00000n  100.0000m  300.0000m
+    2.00000n  200.0000m  600.0000m
+    3.00000n  300.0000m  900.0000m
+    4.00000n  400.0000m    1.2000
+    5.00000n  500.0000m    1.5000
+    6.00000n  600.0000m    1.8000
+    7.00000n  700.0000m    2.1000
+    8.00000n  800.0000m    2.4000
+    9.00000n  900.0000m    2.7000
+   10.00000n    1.0000     3.0000
+y
+ m1= 300.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== out_three_nodes
+--- deck.sp
+* out_three_nodes: v(a,b,c)
+v1 a 0 1
+r1 a b 1k
+r2 b c 1k
+r3 c 0 1k
+.tran 1n 2n
+.print tran v(a,b,c) v(b)
+.end
+--- hspice
+ **warning** existing extra node c
+ in output variable definition
+  **warning** (deck.sp:7) Unrecognized output type for c in .print or .probe; The line is ignored.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 666.6667m 0:c       = 333.3333m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+             b
+    0.        333.3333m
+    1.00000n  333.3333m
+    2.00000n  333.3333m
+y
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== out_which_analysis
+--- deck.sp
+* out_which_analysis: an output with no analysis word, at five places
+.param k=1
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.print v(a)
+.dc v1 1 2 1
+.print v(b)
+.tran 1n 2n
+.op
+.temp 25
+.if (k == 2)
+.dc v1 5 6 1
+.endif
+.print v(a,b)
+.ac lin 1 1k 1k
+.print i(r1)
+.print dc i(r2)
+.end
+--- hspice
+  **info** (deck.sp:6) No analysis statements before the .print statement that has no analysis type. TRAN type is assigned to it by default.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage
+             b
+    1.00000   500.0000m
+    2.00000     1.0000
+y
+x
+ volt         current
+             r2
+    1.00000   500.0000u
+    2.00000     1.0000m
+y
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         current
+             r1
+    1.00000k    0.
+y
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+x
+ time         voltage
+             a
+             b
+    0.        500.0000m
+    1.00000n  500.0000m
+    2.00000n  500.0000m
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== out_word_middle
+--- deck.sp
+* out_word_middle: a word that is no output, between two
+v1 a 0 1
+r1 a b 1k
+r2 b 0 1k
+.tran 1n 2n
+.print tran v(a) k v(b)
+.end
+--- hspice
+  **warning** (deck.sp:6) Unrecognized output type for k in .print or .probe; The line is ignored.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             a
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    1.0000
+y
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== quote_open_meas
+--- deck.sp
+* quote_open_meas: `.meas dc x find 'v(a)' at='1`
+v1 a 0 1
+r1 a 0 1k
+.dc v1 0 1 1
+.meas dc x find v(a) at='1
+.end
+--- hspice
+  **error** (deck.sp:5) string misses dexter quotation mark, error is  before or at "'1"
+               ***** job aborted
+
+=== quote_open_print
+--- deck.sp
+* quote_open_print: `.print dc v(a) '`
+v1 a 0 1
+r1 a 0 1k
+.dc v1 0 1 1
+.print dc v(a) '
+.end
+--- hspice
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage
+             a
+    0.          0.
+    1.00000     1.0000
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_open_probe
+--- deck.sp
+* quote_open_probe: `.probe dc v(a) 'x`
+v1 a 0 1
+r1 a 0 1k
+.dc v1 0 1 1
+.probe dc v(a) 'x
+.end
+--- hspice
+  **error** (deck.sp:5) string misses dexter quotation mark, error is  before or at "'x"
+               ***** job aborted
+
+=== quote_open_save
+--- deck.sp
+* quote_open_save: `.save 'v(a)`
+v1 a 0 1
+r1 a 0 1k
+.save 'v(a)
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'v(a)"
+               ***** job aborted
+
+=== step_lin
+--- deck.sp
+* step_lin: a .step lin line
+.param pv=2k
+v1 1 0 1
+r1 1 0 pv
+r2 1 0 3k
+.step lin pv 1k 3k 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) unknown command ".step" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== step_param
+--- deck.sp
+* step_param: a .step param line
+.param pv=2k
+v1 1 0 1
+r1 1 0 pv
+r2 1 0 3k
+.step param pv 1k 3k 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) unknown command ".step" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== step_plain
+--- deck.sp
+* step_plain: a .step line without param
+.param pv=2k
+v1 1 0 1
+r1 1 0 pv
+r2 1 0 3k
+.step pv 1k 3k 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) unknown command ".step" is ignored
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1

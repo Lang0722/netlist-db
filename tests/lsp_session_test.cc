@@ -163,21 +163,21 @@ TEST(LspSession, TheTextInTheEditorIsReadNotTheFile) {
     EXPECT_EQ(a.diagnostics(top), json_of("[]"));
 }
 
-// Every deck of `golden/cases` opens, and every third column of each of its
-// lines answers the four requests about a position, with no failure of the
-// server.
-TEST(LspSession, TheGoldenDecksAnswerAtEveryPlace) {
+// The decks open, and every third column of each of their lines answers the
+// four requests about a position, with no failure of the server. (Every fifth
+// deck: all of them take half a minute.)
+TEST(LspSession, TheDecksAnswerAtEveryPlace) {
     // (each request waits as long as in the editor: the answers are counted,
     // whatever deck they are of)
     Batch s(spice::lsp::Session::kPatience);
     std::size_t asked = 0;
-    std::size_t decks = 0;
-    for (const std::string& name : golden_cases()) {
-        std::string deck = spice::lsp::canonical(golden_deck(name));
+    const std::vector<std::string> decks = all_decks();
+    EXPECT_GT(decks.size(), 1500u);
+    for (std::size_t k = 0; k < decks.size(); k += 5) {
+        std::string deck = spice::lsp::canonical(decks[k]);
         std::string text = utf8_lossy(read_file(deck));
         std::string uri = spice::lsp::uri_of(deck);
         s.open(uri, text);
-        ++decks;
         std::vector<std::string> lines = lines_of(text);
         for (std::uint32_t line = 0; line < lines.size(); ++line) {
             for (std::uint32_t character = 0; character < lines[line].size() + 1;
@@ -192,7 +192,6 @@ TEST(LspSession, TheGoldenDecksAnswerAtEveryPlace) {
         s.request("textDocument/foldingRange", document(uri));
         asked += 2;
     }
-    EXPECT_GT(decks, 200u);
     Answers a = s.run();
     std::size_t answered = 0;
     for (const Value& message : a.messages()) {

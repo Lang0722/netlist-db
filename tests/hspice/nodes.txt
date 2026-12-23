@@ -1,0 +1,2239 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== connect2_con
+--- deck.sp
+* connect2_con: .con a b: is three letters a short form too?
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.con a b
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect2_connec
+--- deck.sp
+* connect2_connec: .connec a b
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connec a b
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect2_global_used
+--- deck.sp
+* connect2_global_used: .connect n vdd in a subckt whose elements use the .global vdd
+.global vdd
+vsup vdd 0 2
+.subckt s a
+.connect n vdd
+r1 n a 1k
+r9 vdd 0 1meg
+.ends
+x1 out s
+r2 out 0 1k
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node vdd is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:3)vsup                    0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ 0                r2    x1.r9 vsup
+ out              r2    x1.r1
+ vdd              vsup
+ x1.n             x1.r1 x1.r9
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   0.      0:vdd     =   2.0000  1:n       =   0.
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -2.0000u
+ **** resistors
+ subckt              x1         x1
+ element  0:r2       1:r1       1:r9
+  r value    1.0000k    1.0000k    1.0000x
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect2_group_sizes
+--- deck.sp
+* connect2_group_sizes: {a,b} and {c,d,e} joined by .connect a d: does the larger group's name stay (c) or the first name's group (a)?
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 d x 1k
+r4 e x 1k
+r5 x 0 1k
+.connect a b
+.connect c d
+.connect e c
+.connect a d
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:8) Node b is replaced by node a.
+   **Info** (deck.sp:9) Node d is replaced by node c.
+   **Info** (deck.sp:10) Node c is replaced by node e.
+   **Info** (deck.sp:11) Node d is replaced by node a.
+ ****** element node table
+ 0                r5               v1
+ a                r1               r2               r3               r4
+                  v1
+ x                r1               r2               r3               r4
+                  r5
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.6000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.6000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   400.0000m  400.0000m  400.0000m  400.0000m    1.6000
+  current  400.0000u  400.0000u  400.0000u  400.0000u    1.6000m
+  # nodes = 3 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== connect2_groups_rev
+--- deck.sp
+* connect2_groups_rev: {a,b} then {c,d}, joined by .connect d b: does the first name's group stay (c), or the older group (a)?
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 d x 1k
+r4 x 0 1k
+.connect a b
+.connect c d
+.connect d b
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node d is replaced by node c.
+   **Info** (deck.sp:9) Node b is replaced by node d.
+ ****** element node table
+ 0                r4               v1
+ a                r1               r2               r3               v1
+ x                r1               r2               r3               r4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.5000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m    1.5000
+  current  500.0000u  500.0000u  500.0000u    1.5000m
+  # nodes = 3 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect2_if_false_used
+--- deck.sp
+* connect2_if_false_used: .connect in an .else branch that is taken, and in the .if branch that is not
+.param p=0
+.if (p>0)
+.connect a c
+.else
+.connect a b
+.endif
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect2_two_globals_used
+--- deck.sp
+* connect2_two_globals_used: .connect vdd vss in a subckt that uses both: joined at the top?
+.global vdd vss
+vsup vdd 0 2
+rss vss 0 1k
+.subckt s a
+.connect vdd vss
+rv vdd a 1meg
+rs vss a 1meg
+.ends
+x1 out s
+r2 out 0 1k
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node vss is replaced by node vdd.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |vss       |0         |
+ -----------------------
+ 0                rss   r2    vsup
+ out              r2    x1.rv x1.rs
+ vdd              x1.rv x1.rs vsup
+ vss              rss
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   3.9920m 0:vdd     =   2.0000  0:vss     =   0.
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -3.9920u
+ **** resistors
+ subckt                         x1         x1
+ element  0:rss      0:r2       1:rv       1:rs
+  r value    1.0000k    1.0000k    1.0000x    1.0000x
+  v drop     0.         3.9920m    1.9960     1.9960
+  current    0.         3.9920u    1.9960u    1.9960u
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect2_two_groups
+--- deck.sp
+* connect2_two_groups: .connect a b, .connect c d, .connect b d: which name stays?
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 d x 1k
+r4 x 0 1k
+.connect a b
+.connect c d
+.connect b d
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node d is replaced by node c.
+   **Info** (deck.sp:9) Node d is replaced by node b.
+ ****** element node table
+ 0                r4               v1
+ a                r1               r2               r3               v1
+ x                r1               r2               r3               r4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.5000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.5000m
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m    1.5000
+  current  500.0000u  500.0000u  500.0000u    1.5000m
+  # nodes = 3 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect2_unused_first
+--- deck.sp
+* connect2_unused_first: .connect zz a, with zz on no element (the unused name first)
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect zz a
+.option node
+.op
+.end
+--- hspice
+  **warning**  (deck.sp:6) Node zz defined in .connect is invalid, the .connect ignored.
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_co
+--- deck.sp
+* connect3_co: .co a b: is two letters a short form of .connect too?
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.co a b
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_connects
+--- deck.sp
+* connect3_connects: .connects a b: is a longer word .connect too?
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connects a b
+.option node
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) unknown command ".connects" is ignored
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_global_first
+--- deck.sp
+* connect3_global_first: in a subckt, .connect vdd n (the .global name first): is n the .global vdd
+.global vdd
+vsup vdd 0 2
+.subckt s a
+.connect vdd n
+r1 n a 1k
+r9 vdd 0 1meg
+.ends
+x1 out s
+r2 out 0 1k
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node n is replaced by node vdd.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+ 0                r2    x1.r9 vsup
+ out              r2    x1.r1
+ vdd              x1.r1 x1.r9 vsup
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   1.0000  0:vdd     =   2.0000
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -1.0020m
+ **** resistors
+ subckt              x1         x1
+ element  0:r2       1:r1       1:r9
+  r value    1.0000k    1.0000k    1.0000x
+  v drop     1.0000     1.0000     2.0000
+  current    1.0000m    1.0000m    2.0000u
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_global_joins_group
+--- deck.sp
+* connect3_global_joins_group: in a subckt, .connect n m, then .connect vdd n: is the net the local n or the .global vdd
+.global vdd
+vsup vdd 0 2
+.subckt s a
+.connect n m
+.connect vdd n
+r1 n a 1k
+r8 m 0 1meg
+r9 vdd 0 1meg
+.ends
+x1 out s
+r2 out 0 1k
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node m is replaced by node n.
+   **Info** (deck.sp:6) Node n is replaced by node vdd.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:3)vsup                    0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ 0                r2               x1.r8            x1.r9            vsup
+ out              r2               x1.r1
+ vdd              vsup
+ x1.n             x1.r1            x1.r8            x1.r9
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   0.      0:vdd     =   2.0000  1:n       =   0.
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -2.0000u
+ **** resistors
+ subckt              x1         x1         x1
+ element  0:r2       1:r1       1:r8       1:r9
+  r value    1.0000k    1.0000k    1.0000x    1.0000x
+  v drop     0.         0.         0.         0.
+  current    0.         0.         0.         0.
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== connect3_ground_group_second
+--- deck.sp
+* connect3_ground_group_second: .connect 0 a, then .connect b a: b joins the group of ground
+v1 s 0 2
+r1 s a 1k
+r2 s b 1k
+r3 s 0 1k
+.connect 0 a
+.connect b a
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node a is replaced by node 0.
+   **Info** (deck.sp:7) Node a is replaced by node b.
+ ****** element node table
+ 0                r1               r2               r3               v1
+ s                r1               r2               r3               v1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:s       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -6.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     2.0000     2.0000
+  current    2.0000m    2.0000m    2.0000m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_ground_joins_group
+--- deck.sp
+* connect3_ground_joins_group: .connect a b, then .connect 0 a: does the group keep a (ground replaced), or is it ground
+v1 s 0 2
+r1 s a 1k
+r2 b 0 1k
+.connect a b
+.connect 0 a
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node b is replaced by node a.
+   **Info** (deck.sp:6) Node a is replaced by node 0.
+  **warning** (deck.sp:4) Both nodes of element r2 are connected together; Line ignored.
+ ****** element node table
+ 0
+ **error** No connections on ground node.
+ Warning:'No DC path nodes' occurs 2 times
+ No DC path from the following nodes,connected with gdcpath:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |s         |0         |
+ -----------------------
+ Warning:'No Tran path ' occurs 2 times
+ Summary of No Tran path from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |s         |0         |
+ -----------------------
+ a                r1 v1
+ s                r1 v1
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect3_through_unused
+--- deck.sp
+* connect3_through_unused: .connect a zz, then .connect zz b, zz on no element: does a statement make zz a node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a zz
+.connect zz b
+.option node
+.op
+.end
+--- hspice
+  **warning**  (deck.sp:6) Node zz defined in .connect is invalid, the .connect ignored.
+  **warning**  (deck.sp:7) Node zz defined in .connect is invalid, the .connect ignored.
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect3_used_by_x
+--- deck.sp
+* connect3_used_by_x: .connect a b, with b on an X line only: does an X line use a node
+.subckt s p
+r1 p 0 1k
+.ends
+v1 a 0 2
+r0 a 0 1k
+x1 b s
+.connect a b
+.option node
+.op
+.end
+--- hspice
+   **Info** (deck.sp:8) Node b is replaced by node a.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+ 0                r0 x1.r1 v1
+ a                r0 x1.r1 v1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -4.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     2.0000     2.0000
+  current    2.0000m    2.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect_alter
+--- deck.sp
+* connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+.option node
+v1 1 0 2
+r1 1 0 1k
+r2 cc x 1k
+r3 x 0 1k
+.dc v1 2 2 1
+.print dc v(1) v(cc) v(x)
+.alter
+.connect cc 1
+.end
+--- hspice
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |cc        |0         |
+ -----------------------
+ 0                r1 r3 v1
+ 1                r1 v1
+ cc               r2
+ x                r2 r3
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage    voltage    voltage
+             1          cc         x
+    2.00000     2.0000     0.         0.
+y
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+   **Info** (deck.sp:10) Node 1 is replaced by node cc.
+  **warning** (deck.sp:8) Unable to find referenced node 1; Output variable ignored. Specify a valid node.
+ ****** element node table
+ 0                r1 r3 v1
+ cc               r1 r2 v1
+ x                r2 r3
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ volt         voltage    voltage
+             cc         x
+    2.00000     2.0000     1.0000
+y
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_basic
+--- deck.sp
+* connect_basic: does .connect a b join a and b, and which name stays
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a b
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_case
+--- deck.sp
+* connect_case: two names that differ only in letter case (.connect Nb nb)
+.option node
+v1 a 0 2
+r1 a nb 1k
+r2 Nb 0 1k
+.connect Nb nb
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node nb is replaced by node Nb.
+ ****** element node table
+ 0                r2 v1
+ a                r1 v1
+ nb               r1 r2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:nb      =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect_chain
+--- deck.sp
+* connect_chain: a chain .connect a b, .connect b c: which name stays
+.option node
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 x 0 1k
+.connect a b
+.connect b c
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node c is replaced by node b.
+ ****** element node table
+ 0                r3 v1
+ a                r1 r2 v1
+ x                r1 r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.3333m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6667m  666.6667m    1.3333
+  current  666.6667u  666.6667u    1.3333m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_chain_rev
+--- deck.sp
+* connect_chain_rev: the chain in the other order (.connect b c, then .connect a b)
+.option node
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 x 0 1k
+.connect b c
+.connect a b
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node c is replaced by node b.
+   **Info** (deck.sp:8) Node b is replaced by node a.
+ ****** element node table
+ 0                r3 v1
+ b                r1 r2 v1
+ x                r1 r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   2.0000  0:x       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.3333m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6667m  666.6667m    1.3333
+  current  666.6667u  666.6667u    1.3333m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_first_replaced
+--- deck.sp
+* connect_first_replaced: .connect a b, then .connect c a: which name stays
+.option node
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 x 0 1k
+.connect a b
+.connect c a
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node a is replaced by node c.
+ ****** element node table
+ 0                r3 v1
+ a                r1 r2 v1
+ x                r1 r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.3333m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6667m  666.6667m    1.3333
+  current  666.6667u  666.6667u    1.3333m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_global
+--- deck.sp
+* connect_global: a node of a subckt connected to a .global name: is it that net
+.option node
+.global vdd
+vsup vdd 0 2
+.subckt s a
+.connect n vdd
+r1 n a 1k
+.ends
+x1 out s
+r2 out 0 1k
+.op
+.end
+--- hspice
+  **warning**  (deck.sp:6) Node vdd defined in .connect is invalid, the .connect ignored.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:4)vsup                    0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |x1.n      |s         |
+ -----------------------
+ 0                r2    vsup
+ out              r2    x1.r1
+ vdd              vsup
+ x1.n             x1.r1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   0.      0:vdd     =   2.0000  1:n       =   0.
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -2.0000u
+ **** resistors
+ subckt              x1
+ element  0:r2       1:r1
+  r value    1.0000k    1.0000k
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_ground_first
+--- deck.sp
+* connect_ground_first: .connect 0 n: is n ground
+.option node
+v1 a 0 2
+r1 a n 1k
+r2 n 0 1k
+.connect 0 n
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node n is replaced by node 0.
+  **warning** (deck.sp:5) Both nodes of element r2 are connected together; Line ignored.
+ ****** element node table
+ 0                r1 v1
+ a                r1 v1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     2.0000
+  current    2.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect_ground_second
+--- deck.sp
+* connect_ground_second: .connect n 0 (ground second): is n ground, or an error
+.option node
+v1 a 0 2
+r1 a n 1k
+r2 n 0 1k
+.connect n 0
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node 0 is replaced by node n.
+  **warning** (deck.sp:5) Both nodes of element r2 are connected together; Line ignored.
+ ****** element node table
+ 0
+ **error** No connections on ground node.
+ Warning:'No DC path nodes' occurs 2 times
+ No DC path from the following nodes,connected with gdcpath:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |n         |0         |
+ -----------------------
+ Warning:'No Tran path ' occurs 2 times
+ Summary of No Tran path from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ |n         |0         |
+ -----------------------
+ a                r1 v1
+ n                r1 v1
+          ***** job aborted
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect_hier_name
+--- deck.sp
+* connect_hier_name: a hierarchical name (.connect m x1.n), which the manual forbids
+.option node
+.subckt cell a b
+r1 a n 1k
+r2 n b 1k
+.ends
+v1 in 0 2
+x1 in 0 cell
+r3 m 0 1k
+.connect m x1.n
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** node connect table
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |m         |0         |
+ -----------------------
+ 0                r3    x1.r2 v1
+ in               x1.r1 v1
+ m                r3
+ x1.n             x1.r1 x1.r2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   2.0000  0:m       =   0.      1:n       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.0000m
+ **** resistors
+ subckt              x1         x1
+ element  0:r3       1:r1       1:r2
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         1.0000     1.0000
+  current    0.         1.0000m    1.0000m
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_if_false
+--- deck.sp
+* connect_if_false: a .connect in the branch of an .if that is not taken: is it applied
+.option node
+.param p=0
+.if (p>0)
+.connect a b
+.endif
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.op
+.end
+--- hspice
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_if_true
+--- deck.sp
+* connect_if_true: a .connect in the branch of an .if that is taken
+.option node
+.param p=1
+.if (p>0)
+.connect a b
+.endif
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:5) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_key_value
+--- deck.sp
+* connect_key_value: a .connect with a key=value (.connect a=b)
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a=b
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before "a" "b"
+               ***** job aborted
+
+=== connect_one_name
+--- deck.sp
+* connect_one_name: a .connect with one node name
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before ".op"
+               ***** job aborted
+
+=== connect_port_internal
+--- deck.sp
+* connect_port_internal: a port of a subckt connected to an internal node: is the internal node the port's net
+.option node
+.subckt s p q
+.connect n p
+r1 n q 1k
+.ends
+v1 a 0 2
+x1 a b s
+r2 b 0 1k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:4) Node p is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+ 0                r2    v1
+ a                x1.r1 v1
+ b                r2    x1.r1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.0000m
+ **** resistors
+ subckt              x1
+ element  0:r2       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== connect_repeated
+--- deck.sp
+* connect_repeated: a statement written twice: an error, a warning, or nothing
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a b
+.connect a b
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_same_node
+--- deck.sp
+* connect_same_node: .connect a a: an error, a warning, or nothing
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a a
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node a is replaced by node a.
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_second_kept
+--- deck.sp
+* connect_second_kept: .connect a b, then .connect c b: which name stays
+.option node
+v1 a 0 2
+r1 b x 1k
+r2 c x 1k
+r3 x 0 1k
+.connect a b
+.connect c b
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+   **Info** (deck.sp:8) Node b is replaced by node c.
+ ****** element node table
+ 0                r3 v1
+ a                r1 r2 v1
+ x                r1 r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:x       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.3333m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   666.6667m  666.6667m    1.3333
+  current  666.6667u  666.6667u    1.3333m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_short_form
+--- deck.sp
+* connect_short_form: a short form of the command (.conn a b): read as .connect, or an unknown command
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.conn a b
+.op
+.end
+--- hspice
+   **Info** (deck.sp:7) Node b is replaced by node a.
+ ****** element node table
+ 0                r1 r3 v1
+ a                r1 r2 v1
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:c       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -3.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     1.0000     1.0000
+  current    2.0000m    1.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== connect_subckt_twice
+--- deck.sp
+* connect_subckt_twice: a .connect in a subckt that two instances use: each instance joins its own nodes
+.option node
+.subckt s p q
+.connect n p
+r1 n q 1k
+.ends
+v1 a 0 2
+x1 a b s
+x2 a c s
+r2 b 0 1k
+r3 c 0 2k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:4) Node p is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x2.                             s                  1.00
+ ****** element node table
+ 0                r2    r3    v1
+ a                x1.r1 x2.r1 v1
+ b                r2    x1.r1
+ c                r3    x2.r1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   1.0000  0:c       =   1.3333
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -1.6667m
+ **** resistors
+ subckt                         x1         x2
+ element  0:r2       0:r3       1:r1       2:r1
+  r value    1.0000k    2.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.3333     1.0000   666.6667m
+  current    1.0000m  666.6667u    1.0000m  666.6667u
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect_three_names
+--- deck.sp
+* connect_three_names: a .connect with three node names
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a b c
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) syntax error at or before "c"
+               ***** job aborted
+
+=== connect_two_globals
+--- deck.sp
+* connect_two_globals: .connect of two .global names in a subckt: are they one net at every level
+.option node
+.global vdd vss
+vsup vdd 0 2
+rss vss 0 1k
+.subckt s a
+.connect vdd vss
+r1 a 0 1k
+.ends
+x1 out s
+r2 out 0 1k
+.op
+.end
+--- hspice
+  **warning**  (deck.sp:7) Node vdd defined in .connect is invalid, the .connect ignored.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:4)vsup                    0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |vss       |0         |
+ -----------------------
+ 0                rss              r2               x1.r1            vsup
+ out              r2               x1.r1
+ vdd              vsup
+ vss              rss
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   0.      0:vdd     =   2.0000  0:vss     =   0.
+ **** voltage sources
+ element  0:vsup
+  volts      2.0000
+  current   -2.0000u
+ **** resistors
+ subckt                         x1
+ element  0:rss      0:r2       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== connect_two_ports
+--- deck.sp
+* connect_two_ports: two ports of one subckt connected: does HSPICE reject it (subcircuit definition duplicates node)
+.option node
+.subckt s p q
+.connect p q
+r1 p 0 1k
+.ends
+v1 a 0 2
+x1 a b s
+r2 b 0 1k
+.op
+.end
+--- hspice
+   **Info** (deck.sp:4) Node q is replaced by node p.
+  **error** (deck.sp:3) subcircuit definition has duplicate node p
+  **error** (deck.sp:3) difficulty in reading input
+          ***** job aborted
+
+=== connect_unused_node
+--- deck.sp
+* connect_unused_node: a node that no element line uses (.connect a zz)
+.option node
+v1 a 0 2
+r1 a 0 1k
+r2 b c 1k
+r3 c 0 1k
+.connect a zz
+.op
+.end
+--- hspice
+  **warning**  (deck.sp:7) Node zz defined in .connect is invalid, the .connect ignored.
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |b         |0         |
+ -----------------------
+ 0                r1 r3 v1
+ a                r1 v1
+ b                r2
+ c                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   0.      0:c       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     2.0000     0.         0.
+  current    2.0000m    0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== global_net
+--- deck.sp
+* global_net: .global vdd used inside a subckt without a port (vss is not global)
+.global vdd
+vsup vdd 0 2
+v2 vss 0 1
+rvss vss 0 1k
+.subckt load a
+rl vdd a 1k
+rg a 0 1k
+rv vss a 1k
+.ends
+x1 n1 load
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             load               1.00
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |x1.vss    |load      |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:n1      =   1.0000  0:vdd     =   2.0000  0:vss     =   1.0000
+ +1:vss     =   1.0000
+ **** voltage sources
+ element  0:v2       0:vsup
+  volts      1.0000     2.0000
+  current   -1.0000m   -1.0000m
+ **** resistors
+ subckt              x1         x1         x1
+ element  0:rvss     1:rl       1:rg       1:rv
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000     1.0000  -111.0223a
+  current    1.0000m    1.0000m    1.0000m -1.110e-19
+  # nodes = 5 # elements = 6 # resistors = 4 # volt_srcs = 2
+
+=== ground_alias
+--- deck.sp
+* ground_alias: which node names HSPICE treats as ground (see branch currents)
+v1 1 0 1
+r0 1 0 1
+r1 1 gnd 2
+r2 1 gnd! 4
+r3 1 ground 8
+r4 1 GND 16
+.subckt sg a
+rs a gnd 32
+.ends
+xg 1 sg
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 xg.                             sg                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.9688
+ **** resistors
+ subckt                                                          xg
+ element  0:r0       0:r1       0:r2       0:r3       0:r4       1:rs
+  r value    1.0000     2.0000     4.0000     8.0000    16.0000    32.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000   500.0000m  250.0000m  125.0000m   62.5000m   31.2500m
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ground_from_outside
+--- deck.sp
+* ground_from_outside: `x1.0` and `x1.gnd` with no such port
+.subckt s p
+r1 p 0 1k
+.ends
+v1 a 0 1
+x1 a s
+r2 a x1.0 1k
+r3 a x1.gnd 1k
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |x1.0      |s         |
+ |x1.gnd    |s         |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  1:0       =   1.0000  1:gnd     =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt                         x1
+ element  0:r2       0:r3       1:r1
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         1.0000
+  current    0.         0.         1.0000m
+  # nodes = 4 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== node_angle_names
+--- deck.sp
+* node_angle_names: node names with < and > (bus bits from Virtuoso)
+v1 net<3> 0 1
+r1 net<3> a<0> 1k
+r2 a<0> 0 1k
+r3 a<0> b>c 2k
+r4 b>c 0 2k
+.subckt cell d<1> q
+rc d<1> q 4k
+.ends
+x1 a<0> 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a<0>    = 400.0000m 0:b>c     = 200.0000m 0:net<3>  =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -600.0000u
+ **** resistors
+ subckt                                               x1
+ element  0:r1       0:r2       0:r3       0:r4       1:rc
+  r value    1.0000k    1.0000k    2.0000k    2.0000k    4.0000k
+  v drop   600.0000m  400.0000m  200.0000m  200.0000m  400.0000m
+  current  600.0000u  400.0000u  100.0000u  100.0000u  100.0000u
+  # nodes = 4 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== node_dotted_collision
+--- deck.sp
+* node_dotted_collision: a top-level node named x1.n and the node n of instance x1
+.subckt cell a b
+r1 a n 1k
+r2 n b 1k
+.ends
+v1 in 0 2
+x1 in 0 cell
+v2 x1.n 0 5
+r3 x1.n 0 1k
+.tran 1n 2n
+.meas tran vx find v(x1.n) at=1n
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   2.0000  1:n       =   5.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ vx=   5.0000
+  # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== node_dotted_in_subckt
+--- deck.sp
+* node_dotted_in_subckt: v(x1.n.1) names the node n.1 of instance x1 (there is no instance x1.n)
+.subckt cell a b
+r1 a n.1 1k
+r2 n.1 b 1k
+.ends
+v1 in 0 2
+x1 in 0 cell
+.tran 1n 2n
+.meas tran vx find v(x1.n.1) at=1n
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   2.0000  1:n.1     =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ vx=   1.0000
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== node_dotted_two_splits_a
+--- deck.sp
+* node_dotted_two_splits_a: v(x1.n.1) is node 1 of x1.n (2 V) or node n.1 of x1 (3 V); x1 first
+.subckt cella a b
+r1 a 1 1k
+r2 1 b 1k
+.ends
+.subckt cellb a b
+r1 a n.1 1k
+r2 n.1 b 3k
+.ends
+v1 in 0 4
+x1 in 0 cellb
+x1.n in 0 cella
+.tran 1n 2n
+.meas tran vx find v(x1.n.1) at=1n
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cellb              1.00
+        2 x1.n.                           cella              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   4.0000  2:1       =   2.4000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ vx=   2.4000
+  # nodes = 3 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== node_dotted_two_splits_b
+--- deck.sp
+* node_dotted_two_splits_b: v(x1.n.1) is node 1 of x1.n (2 V) or node n.1 of x1 (3 V); x1.n first
+.subckt cella a b
+r1 a 1 1k
+r2 1 b 1k
+.ends
+.subckt cellb a b
+r1 a n.1 1k
+r2 n.1 b 3k
+.ends
+v1 in 0 4
+x1.n in 0 cella
+x1 in 0 cellb
+.tran 1n 2n
+.meas tran vx find v(x1.n.1) at=1n
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.n.                           cella              1.00
+        2 x1.                             cellb              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:in      =   4.0000  1:1       =   2.4000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+ vx=   2.4000
+  # nodes = 3 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== nr_port_0
+--- deck.sp
+* nr_port_0: a port named 0, on a node of the X line that is not ground
+.subckt s a 0
+r1 a 0 1k
+r2 a gnd 2k
+.ends
+v1 p 0 3
+v2 q 0 1
+x1 p q s
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -3.0000m    3.0000m
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    2.0000k
+  v drop     2.0000     2.0000
+  current    2.0000m    1.0000m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== nr_port_gnd
+--- deck.sp
+* nr_port_gnd: a port named gnd, on a node of the X line that is not ground
+.subckt s a gnd
+r1 a gnd 1k
+r2 gnd 0 2k
+r3 a gnd! 4k
+.ends
+v1 p 0 3
+v2 q 0 1
+x1 p q s
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+  **warning** (deck.sp:4) Both nodes of element x1.r2 are connected together; Line ignored.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -2.5000m    2.5000m
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r3
+  r value    1.0000k    4.0000k
+  v drop     2.0000     2.0000
+  current    2.0000m  500.0000u
+  # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== nr_port_gnd_nested
+--- deck.sp
+* nr_port_gnd_nested: an instance inside an instance whose port is named gnd
+.subckt t b
+r3 b 0 4k
+r4 b gnd 8k
+.ends
+.subckt s a gnd
+r1 a gnd 1k
+x2 a t
+x3 gnd t
+.ends
+v1 p 0 3
+v2 q 0 1
+x1 p q s
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x1.x2.                          t                  1.00
+        3 x1.x3.                          t                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -3.1250m    1.6250m
+ **** resistors
+ subckt   x1         x1.x2      x1.x2      x1.x3      x1.x3
+ element  1:r1       2:r3       2:r4       3:r3       3:r4
+  r value    1.0000k    4.0000k    8.0000k    4.0000k    8.0000k
+  v drop     2.0000     3.0000     3.0000     1.0000     1.0000
+  current    2.0000m  750.0000u  375.0000u  250.0000u  125.0000u
+  # nodes = 3 # elements = 7 # resistors = 5 # volt_srcs = 2
+
+=== nr_port_gnd_nested_leaf
+--- deck.sp
+* nr_port_gnd_nested_leaf: nr_port_gnd_nested with the inner subckt named leaf
+.subckt leaf b
+r3 b 0 4k
+r4 b gnd 8k
+.ends
+.subckt outer a gnd
+r1 a gnd 1k
+x2 a leaf
+.ends
+v1 p 0 3
+v2 q 0 1
+x1 p q outer
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.x2.                          leaf               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -3.1250m    2.0000m
+ **** resistors
+ subckt   x1         x1.x2      x1.x2
+ element  1:r1       2:r3       2:r4
+  r value    1.0000k    4.0000k    8.0000k
+  v drop     2.0000     3.0000     3.0000
+  current    2.0000m  750.0000u  375.0000u
+  # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== nr_port_gnd_nested_pass
+--- deck.sp
+* nr_port_gnd_nested_pass: a port named gnd whose net goes to the port of an instance below
+.subckt leaf b c
+r3 b c 4k
+r4 c 0 8k
+.ends
+.subckt outer a gnd
+r1 a gnd 1k
+x2 a gnd leaf
+x3 a 0 leaf
+.ends
+v1 p 0 3
+v2 q 0 1
+x1 p q outer
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.x2.                          leaf               1.00
+        3 x1.x3.                          leaf               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      3.0000     1.0000
+  current   -3.0000m    2.7500m
+ **** resistors
+ subckt   x1         x1.x2      x1.x2
+ element  1:r1       2:r3       2:r4
+  r value    1.0000k    2.0000k    4.0000k
+  v drop     2.0000     2.0000     1.0000
+  current    2.0000m    1.0000m  250.0000u
+  # nodes = 3 # elements = 7 # resistors = 5 # volt_srcs = 2
+
+=== nr_port_gnd_tied
+--- deck.sp
+* nr_port_gnd_tied: a port named gnd that the X line ties to ground
+.global vdd
+.subckt cell a vdd gnd
+r1 a gnd 1k
+r2 vdd 0 2k
+.ends
+v1 p 0 3
+v2 q 0 1
+v3 vdd 0 5
+rl vdd 0 1k
+x1 p q 0 cell
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3) Global net name "vdd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:p       =   3.0000  0:q       =   1.0000  0:vdd     =   5.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3
+  volts      3.0000     1.0000     5.0000
+  current   -3.0000m -500.0000u   -5.0000m
+ **** resistors
+ subckt              x1         x1
+ element  0:rl       1:r1       1:r2
+  r value    1.0000k    1.0000k    2.0000k
+  v drop     5.0000     3.0000     1.0000
+  current    5.0000m    3.0000m  500.0000u
+  # nodes = 4 # elements = 6 # resistors = 3 # volt_srcs = 3
+
+=== nr_port_twice
+--- deck.sp
+* nr_port_twice: a .subckt line that writes one port twice
+.subckt dup p p q
+r1 p q 1k
+.ends
+v1 a 0 1
+v2 b 0 2
+rc c 0 1k
+xd a b c dup
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) subcircuit definition has duplicate node p
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== nr_sub_global_port
+--- deck.sp
+* nr_sub_global_port: .connect of a .global name and a port, the global first
+.global vdd
+.subckt s p
+.connect vdd p
+r1 p 0 1k
+r2 vdd 0 2k
+.ends
+v1 vdd 0 1
+v2 a 0 2
+x1 a s
+.op
+.end
+--- hspice
+   **Info** (deck.sp:4) Node p is replaced by node vdd.
+  **warning** (deck.sp:3) Global net name "vdd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:8)v1                      0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:vdd     =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current   -1.0000u   -3.0000m
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    2.0000k
+  v drop     2.0000     2.0000
+  current    2.0000m    1.0000m
+  # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== nr_sub_ground_port
+--- deck.sp
+* nr_sub_ground_port: .connect of ground and a port, ground first
+.subckt s p
+.connect 0 p
+r1 p x 1k
+r2 x 0 2k
+.ends
+v1 a 0 2
+x1 a s
+.op
+.end
+--- hspice
+   **Info** (deck.sp:3) Node p is replaced by node 0.
+  **warning** (deck.sp:2) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  1:x       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current    0.
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    2.0000k
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== nr_sub_ground_port_float
+--- deck.sp
+* nr_sub_ground_port_float: as nr_sub_ground_port, the node of the X line behind a resistor
+.subckt s p
+.connect 0 p
+r1 p x 1k
+r2 x 0 2k
+v3 x 0 1
+.ends
+v1 b 0 2
+ra b a 1k
+x1 a s
+.op
+.end
+--- hspice
+   **Info** (deck.sp:3) Node p is replaced by node 0.
+  **warning** (deck.sp:2) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:b       =   2.0000  1:x       =   3.0000
+ **** voltage sources
+ subckt              x1
+ element  0:v1       1:v3
+  volts      2.0000     1.0000
+  current    0.        -1.5000m
+ **** resistors
+ subckt              x1         x1
+ element  0:ra       1:r1       1:r2
+  r value    1.0000k    1.0000k    2.0000k
+  v drop     0.        -1.0000     1.0000
+  current    0.        -1.0000m  500.0000u
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== nr_sub_ground_port_nested
+--- deck.sp
+* nr_sub_ground_port_nested: .connect of ground and a port, with an instance below
+.subckt t b
+r3 b 0 4k
+.ends
+.subckt s p
+.connect 0 p
+r1 p x 1k
+r2 x 0 2k
+x2 x t
+.ends
+v1 a 0 2
+x1 a s
+.op
+.end
+--- hspice
+   **Info** (deck.sp:6) Node p is replaced by node 0.
+  **warning** (deck.sp:5) Global net name "gnd" in subckt pin list. The pin will be connected to the local net. Recommend to not use global net names in subckt pin lists.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x1.x2.                          t                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  1:x       =   1.7143
+ **** voltage sources
+ element  0:v1
+  volts      2.0000
+  current -428.5714u
+ **** resistors
+ subckt   x1         x1         x1.x2
+ element  1:r1       1:r2       2:r3
+  r value    1.0000k    2.0000k    4.0000k
+  v drop   285.7143m -285.7143m    1.7143
+  current  285.7143u -142.8571u  428.5714u
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== nr_sub_port_global
+--- deck.sp
+* nr_sub_port_global: .connect of a port and a .global name, the port first
+.global vdd
+.subckt s p
+.connect p vdd
+r1 p 0 1k
+r2 vdd 0 2k
+.ends
+v1 vdd 0 1
+v2 a 0 2
+x1 a s
+.op
+.end
+--- hspice
+   **Info** (deck.sp:4) Node vdd is replaced by node p.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:8)v1                      0:vdd              defined in subckt 0                     0:0                defined in subckt 0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   2.0000  0:vdd     =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current   -1.0000u   -3.0000m
+ **** resistors
+ subckt   x1         x1
+ element  1:r1       1:r2
+  r value    1.0000k    2.0000k
+  v drop     2.0000     2.0000
+  current    2.0000m    1.0000m
+  # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== nr_top_chain_globals
+--- deck.sp
+* nr_top_chain_globals: a local name keeps the net of two .global names
+.global g1 g2
+.subckt s a
+ra a 0 1k
+r1 g1 0 1k
+r2 g2 0 2k
+r3 g1 g2 4k
+.ends
+v1 n 0 1
+rt g1 0 4k
+ru g2 0 8k
+rb b 0 1k
+x1 b s
+v2 b g1x 1
+rx g1x 0 1k
+.connect n g1
+.connect g1 g2
+.op
+.end
+--- hspice
+   **Info** (deck.sp:16) Node g1 is replaced by node n.
+   **Info** (deck.sp:17) Node g2 is replaced by node g1.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       = 333.3333m 0:g1      =   0.      0:g1x     =-666.6667m
+ +0:g2      =   0.      0:n       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -375.0000u -666.6667u
+ **** resistors
+ subckt                                               x1         x1
+ element  0:rt       0:ru       0:rb       0:rx       1:ra       1:r1
+  r value    4.0000k    8.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     1.0000   333.3333m -666.6667m  333.3333m    0.
+  current  250.0000u  125.0000u  333.3333u -666.6667u  333.3333u    0.
+ subckt   x1         x1
+ element  1:r2       1:r3
+  r value    2.0000k    4.0000k
+  v drop     0.         0.
+  current    0.         0.
+  # nodes = 6 # elements = 10 # resistors = 8 # volt_srcs = 2
+
+=== nr_top_ground_global
+--- deck.sp
+* nr_top_ground_global: a top-level .connect of ground and a .global name
+.global g1
+.subckt s a
+r1 a g1 1k
+.ends
+v1 b 0 1
+rt g1 b 4k
+x1 b s
+.connect 0 g1
+.op
+.end
+--- hspice
+   **Info** (deck.sp:9) Node g1 is replaced by node 0.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2500m
+ **** resistors
+ subckt              x1
+ element  0:rt       1:r1
+  r value    4.0000k    1.0000k
+  v drop    -1.0000     1.0000
+  current -250.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== nr_top_local_global
+--- deck.sp
+* nr_top_local_global: a top-level .connect whose kept name is no .global name
+.global g1
+.subckt s a
+ra a 0 1k
+r1 g1 0 1k
+.ends
+v1 n 0 1
+rt g1 0 4k
+rb b 0 1k
+x1 b s
+.connect n g1
+.op
+.end
+--- hspice
+   **Info** (deck.sp:11) Node g1 is replaced by node n.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |g1        |0         |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:g1      =   0.      0:n       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ subckt                         x1         x1
+ element  0:rt       0:rb       1:ra       1:r1
+  r value    4.0000k    1.0000k    1.0000k    1.0000k
+  v drop     1.0000     0.         0.         0.
+  current  250.0000u    0.         0.         0.
+  # nodes = 4 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== nr_top_two_globals
+--- deck.sp
+* nr_top_two_globals: a top-level .connect of two .global names, used in a subckt
+.global g1 g2
+.subckt s a
+ra a 0 1k
+r1 g1 0 1k
+r2 g2 0 2k
+.ends
+v1 g1 0 1
+rt g2 0 4k
+rb b 0 1k
+x1 b s
+.connect g1 g2
+.op
+.end
+--- hspice
+   **Info** (deck.sp:12) Node g2 is replaced by node g1.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:b       =   0.      0:g1      =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.7500m
+ **** resistors
+ subckt                         x1         x1         x1
+ element  0:rt       0:rb       1:ra       1:r1       1:r2
+  r value    4.0000k    1.0000k    1.0000k    1.0000k    2.0000k
+  v drop     1.0000     0.         0.         1.0000     1.0000
+  current  250.0000u    0.         0.         1.0000m  500.0000u
+  # nodes = 3 # elements = 6 # resistors = 5 # volt_srcs = 1
+
+=== rn_node_digits
+--- deck.sp
+* rn_node_digits: is the node 3n5 the node 3 (IBIS-ISS 1.0, section 4.9)
+v1 3 0 1
+r1 3n5 0 1k
+r2 3n5 0 1k
+r3 3 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:3       =   1.0000  0:3n5     =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop     0.         0.         1.0000
+  current    0.         0.         1.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== rn_node_zero
+--- deck.sp
+* rn_node_zero: is the node 0x ground (IBIS-ISS 1.0, section 4.9)
+v1 a 0 1
+r1 a 0x 1k
+r2 0x 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:0x      = 500.0000m 0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m
+  current  500.0000u  500.0000u
+  # nodes = 3 # elements = 3 # resistors = 2 # volt_srcs = 1

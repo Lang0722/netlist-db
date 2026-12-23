@@ -181,7 +181,7 @@ TEST(QueryNets, TraceUpFromPort) {
 
 TEST(QueryNets, GlobalAndGround) {
     // golden `ground_alias`: `0`, `gnd`, `gnd!`, `ground`, `GND` are one net
-    Net net = load(repo("golden/cases/ground_alias/deck.sp"));
+    Net net = load(deck_path("ground_alias"));
     for (const char* name : {"0", "gnd", "GND", "gnd!", "ground"}) {
         const NetInfo g = info(net, "", name);
         EXPECT_TRUE(g.is_ground) << name;
@@ -196,7 +196,7 @@ TEST(QueryNets, GlobalAndGround) {
     EXPECT_TRUE(any_holds(t.caveats, "ground")) << joined(t.caveats);
     // golden `global_net`: `.global vdd` is the same net inside `load`, which
     // has no `vdd` port; `vss` is not global
-    net = load(repo("golden/cases/global_net/deck.sp"));
+    net = load(deck_path("global_net"));
     const NetInfo inside = info(net, "x1", "vdd");
     EXPECT_TRUE(inside.is_global && !inside.is_port);
     EXPECT_EQ(pins(inside), (Pairs{{"rl", "1"}}));
@@ -386,7 +386,7 @@ TEST(QueryNets, TraceStopsAtItsStepLimit) {
 TEST(QueryNets, GoldenAngleNames) {
     // golden `node_angle_names`: HSPICE accepts `<` and `>` in node names and
     // in `.subckt` ports
-    Net net = load(repo("golden/cases/node_angle_names/deck.sp"));
+    Net net = load(deck_path("node_angle_names"));
     EXPECT_EQ(pins(info(net, "", "a<0>")),
               (Pairs{{"r1", "2"}, {"r2", "1"}, {"r3", "1"}, {"x1", "d<1>"}}));
     EXPECT_EQ(pins(info(net, "", "b>c")), (Pairs{{"r3", "2"}, {"r4", "1"}}));
@@ -456,7 +456,7 @@ TEST(QueryNets, PortThatIsGlobal) {
 }
 
 TEST(QueryNets, FullNodeNames) {
-    Net net = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net net = load(deck_path("hier_counts"));
     const NetInfo local = info(net, "x1.xm1", "n1");
     for (const auto& [scope, name] : std::vector<std::pair<string, string>>{
              {"", "x1.xm1.n1"}, {"", " X1.XM1.N1 "}, {"x1", "xm1.n1"}}) {
@@ -498,7 +498,7 @@ TEST(QueryNets, FullNodeNames) {
 TEST(QueryNets, FullNodeNamesWithDottedInstances) {
     // instance names with a `.`: the path is found as HSPICE names the
     // instances (golden `hier_dotted_names`)
-    Net net = load(repo("golden/cases/hier_dotted_names/deck.sp"));
+    Net net = load(deck_path("hier_dotted_names"));
     NetInfo i = info(net, "", "x0.xm.n.a");
     EXPECT_EQ(std::tie(i.scope, i.def), std::make_tuple("x0.xm.n", "cell3"));
     i = info(net, "", "x0.xm.a");
@@ -521,7 +521,7 @@ TEST(QueryNets, FullNodeNamesWithDottedInstances) {
 }
 
 TEST(QueryNets, TraceFromAFullNodeName) {
-    Net net = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net net = load(deck_path("hier_counts"));
     const NetTrace t = net.trace_net("", "x1.xm1.xl1.a", TraceDir::Up, 3, all_page()).get();
     EXPECT_EQ(t.scope, "x1.xm1.xl1");
     EXPECT_EQ(t.net, "a");
@@ -546,7 +546,7 @@ TEST(QueryNets, TraceFromAFullNodeName) {
 
 TEST(QueryNets, FullNodeNameWithADotInTheNet) {
     // `x1.n.1` is the net `n.1` of `x1`: the deck has no instance `x1.n`
-    Net net = load(repo("golden/cases/node_dotted_in_subckt/deck.sp"));
+    Net net = load(deck_path("node_dotted_in_subckt"));
     const NetInfo i = info(net, "", "x1.n.1");
     EXPECT_EQ(i.scope, "x1");
     EXPECT_EQ(i.net, "n.1");
@@ -563,7 +563,7 @@ TEST(QueryNets, FullNodeNameWithADotInTheNet) {
 }
 
 TEST(QueryNets, NetsWithOneFullNameAreJoinedByHspice) {
-    Net net = load(repo("golden/cases/node_dotted_collision/deck.sp"));
+    Net net = load(deck_path("node_dotted_collision"));
     // the top-level net written `x1.n`, and the net `n` of `x1`
     const NetInfo top = info(net, "", "x1.n");
     EXPECT_EQ(top.scope, "");
@@ -577,7 +577,7 @@ TEST(QueryNets, NetsWithOneFullNameAreJoinedByHspice) {
     const NetTrace t = net.trace_net("x1", "n", TraceDir::Up, 1, all_page()).get();
     EXPECT_TRUE(any_holds(t.caveats, "joins")) << joined(t.caveats);
     // two instances: `x1.n` (node `1`) and `x1` (node `n.1`)
-    net = load(repo("golden/cases/node_dotted_two_splits_a/deck.sp"));
+    net = load(deck_path("node_dotted_two_splits_a"));
     const NetInfo i = info(net, "", "x1.n.1");
     EXPECT_EQ(std::tie(i.scope, i.net, i.def), std::make_tuple("x1.n", "1", "cella"));
     ASSERT_GE(i.caveats.size(), 2u);
@@ -587,7 +587,7 @@ TEST(QueryNets, NetsWithOneFullNameAreJoinedByHspice) {
     ASSERT_FALSE(other.caveats.empty());
     EXPECT_TRUE(contains(other.caveats[0], "net `1` of instance `x1.n`")) << joined(other.caveats);
     // a net with no other reading has no such caveat
-    Net plain = load(repo("golden/cases/hier_counts/deck.sp"));
+    Net plain = load(deck_path("hier_counts"));
     EXPECT_TRUE(info(plain, "x1.xm1", "n1").caveats.empty());
 }
 
@@ -595,7 +595,7 @@ TEST(QueryNets, TraceIntoAnInstanceWhoseFullNameIsTaken) {
     // `x0.xq` is the top-level `X` line (cell3), which HSPICE creates first:
     // the `xq` line of `wrap` under `x0` does not get that name (golden
     // `hier_dotted_collision`)
-    Net net = load(repo("golden/cases/hier_dotted_collision/deck.sp"));
+    Net net = load(deck_path("hier_dotted_collision"));
     const NetTrace t = net.trace_net("", "1", TraceDir::Down, 2, all_page()).get();
     EXPECT_EQ(to_scopes(t), (std::vector<string>{"x0", "x0.xq", "x0.xq"}));
     std::vector<string> renamed;

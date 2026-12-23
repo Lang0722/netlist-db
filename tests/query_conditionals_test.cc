@@ -2,7 +2,7 @@
 // a>b?10:20`): the queries give their values and chains with the definition
 // text as written, and no caveat or diagnostic that a quoted value would not
 // have. HSPICE P-2019.06 reads them with no space (decks `ut_*`, `ut2_*` and
-// `ut3_*` of `scripts/hspice_kit/unquoted_ternary/`).
+// `ut3_*` of `tests/hspice`).
 #include <gtest/gtest.h>
 
 #include <string>

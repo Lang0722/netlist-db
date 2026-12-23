@@ -1,5 +1,5 @@
 // What the parser reads of the output lines (`.print`, `.probe`, `.plot`, `.graph`) and of
-// the measures (`.meas`). The names in the comments are decks of scripts/hspice_kit/outputs.
+// the measures (`.meas`). The names in the comments are decks of tests/hspice.
 #include <gtest/gtest.h>
 
 #include <string>

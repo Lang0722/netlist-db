@@ -122,7 +122,7 @@ TEST(ElementValues, RclLine) {
 }
 
 // The numbers after the value have fixed places: TC1, TC2 and the scale, then M on an R line, IC
-// and M on a C line, IC on an L line (decks `r_*`, `c_*` and `l_*` of scripts/hspice_kit/choices).
+// and M on a C line, IC on an L line (decks `r_*`, `c_*` and `l_*` of tests/hspice).
 TEST(ElementValues, NumbersAfterTheValue) {
     auto r = read(".param k=2m rval=1k\n.model rmod r\n"
                   "R1 a b 1k 1 2 3 4 5\nC1 a b 1p 1 2 3 4 5 6\nL1 a b 1n 1 2 3 4 5\n"
@@ -141,7 +141,7 @@ TEST(ElementValues, NumbersAfterTheValue) {
 }
 
 // A word that is the name of a card is that model, also when it reads as an expression
-// (`r_model_*` of scripts/hspice_kit/choices). In quotes it is an expression.
+// (`r_model_*` of tests/hspice). In quotes it is an expression.
 TEST(ElementValues, ACardWhoseNameIsAnExpression) {
     auto r = read(".param k=1001\n.model k-1 r\n.model r*2 r\n.model c+ c\n.model r#1 r\n"
                   "R1 a b k-1 2k\nR2 a b r*2 w=1u\nR3 a b k-2 1m\nR4 a b 'k-1' 1m\n"

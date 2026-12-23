@@ -60,7 +60,7 @@ const TestDeck kDecks[] = {
      ".param wf=0.12u nf=3 wt='nf*wf'\n"
      "M1 d g 0 0 n l='wt>=0.36u?1u:2u' w='wt==0.36u?1u:2u'\n"},
     // the arithmetic at its limits, as HSPICE gives it in both engines
-    // (decks of `scripts/hspice_kit/engines`)
+    // (decks of `tests/hspice`)
     {"engine_limits",
      ".model n nmos level=54\n"
      ".param z=0\n"

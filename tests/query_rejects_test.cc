@@ -40,8 +40,7 @@ TEST(Rejects, LoadChecksNameTheirForm) {
              {"ind_level_twice", "inductor_model_level", 4},
              {"func_zero_args", "func_no_args", 2},
          }) {
-        const std::vector<DiagnosticRow> errs =
-            errors(repo("golden/cases/" + string(c.name) + "/deck.sp"));
+        const std::vector<DiagnosticRow> errs = errors(deck_path(c.name));
         ASSERT_EQ(errs.size(), 1u) << c.name << ": " << shown(errs);
         const DiagnosticRow& e = errs[0];
         EXPECT_EQ(e.code, c.code) << c.name;
@@ -49,15 +48,14 @@ TEST(Rejects, LoadChecksNameTheirForm) {
         EXPECT_EQ(e.loc.line, c.line) << c.name;
     }
     // one name of a lower instance is read at the top level, another in a subckt
-    const std::vector<DiagnosticRow> scopes = errors(repo("golden/cases/pe_scope_global/deck.sp"));
+    const std::vector<DiagnosticRow> scopes = errors(deck_path("pe_scope_global"));
     EXPECT_EQ(lines_of(scopes), (std::vector<std::uint32_t>{3, 10})) << shown(scopes);
-    const string body = "scripts/hspice_kit/choices/stat_body_quoted/deck.sp";
-    const std::vector<DiagnosticRow> in_param = errors(repo(body));
+    const std::vector<DiagnosticRow> in_param = errors(deck_path("stat_body_quoted"));
     ASSERT_EQ(in_param.size(), 1u) << shown(in_param);
     EXPECT_EQ(in_param[0].code, "statistical_in_param");
     EXPECT_EQ(in_param[0].loc.line, 3u);
     // the summary note of the expanded totals says so
-    const string note = load(repo("golden/cases/stat_direct/deck.sp")).summary().expanded_note;
+    const string note = load(deck_path("stat_direct")).summary().expanded_note;
     EXPECT_TRUE(contains(note, "diagnostics `statistical_in_element` 1")) << note;
 }
 
@@ -81,7 +79,7 @@ TEST(Rejects, LoadChecksScope) {
                         "rw a b w\nrq a b q\n.ends\nx1 1 0 s q=2\nrt 1 0 'hertz+time+1'\n"
                         "la 1 0 1n l3\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{});
-    // a level that is a name (kit `mdl_level_l`)
+    // a level that is a name (golden `mdl_level_l`)
     net = load_text(folder, "level",
                     "* t\n.param lv=3\n.model lx l level=lv\nlb 1 0 1n lx\nv1 1 0 1\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{"value_error"});
@@ -114,7 +112,7 @@ TEST(Rejects, LoadChecksScope) {
 TEST(Rejects, ResolverReasonsOfAcceptedForms) {
     auto reason = [](const string& name, const string& path) {
         const ElementParams ep =
-            load(repo("golden/cases/" + name + "/deck.sp")).resolve_element(path).get();
+            load(deck_path(name)).resolve_element(path).get();
         const Resolved& r = named(ep.params, "r");
         return std::make_pair(value_of(r), r.unresolved);
     };

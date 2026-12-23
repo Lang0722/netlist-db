@@ -1,12 +1,10 @@
 // `.connect`: the statements in `subckt_info` and `summary`, and the nets
 // that they join in `net_info`, `trace_net` and `element_info`. HSPICE ran
-// the decks of `scripts/hspice_kit/connect` that the tests name (see
-// `golden/NOTES.md`, "Nodes and nets"); the rest are the choices of
-// "Choices not probed", `.connect`.
+// the decks that the tests name (`golden/NOTES.md`, "Nodes and nets"); the
+// rest are the choices of "Choices not probed", `.connect`.
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -97,7 +95,7 @@ Pairs sorted(Pairs pairs) {
     return pairs;
 }
 
-string dspf_included_deck() { return read_file(repo("golden/cases/dspf_included/deck.sp")); }
+string dspf_included_deck() { return read_file(deck_path("dspf_included")); }
 
 // `text` with its first `.ENDS` replaced by `with`
 string at_first_ends(string text, const string& with) {
@@ -174,7 +172,7 @@ TEST(Connect, JoinedNodesAreOneNet) {
 
 TEST(Connect, KeptNodeByStatementOrder) {
     // the nodes that statements join make groups, and a group keeps the name
-    // of its oldest part (decks of `scripts/hspice_kit/connect`)
+    // of its oldest part (decks of `tests/hspice`)
     TempFolder folder;
     auto deck = [&](const string& name, const string& stmts) {
         return load_text(folder, name, "* t\n" + stmts + "R1 a 0 1\nR2 b 0 1\nR3 c 0 1\n");
@@ -748,11 +746,9 @@ TEST(Connect, DenseAndSparseIndexJoinAlike) {
     EXPECT_EQ(info(sparse, "", "c").total, 2u);
 }
 
-// The probe decks of `scripts/hspice_kit/connect` load, and give the answers
-// that its README lists under "netlist-db": those of HSPICE.
-TEST(Connect, ProbeKitAnswers) {
-    const string kit = repo("scripts/hspice_kit/connect");
-    auto deck = [&](const string& name) { return load(kit + "/" + name + "/deck.sp"); };
+// The nets of the decks that HSPICE ran
+TEST(Connect, GoldenDecks) {
+    auto deck = [](const string& name) { return load(deck_path(name)); };
     auto codes = [](const Net& net) {
         std::vector<string> out;
         for (const DiagnosticRow& d : all_diags(net)) {
@@ -762,14 +758,6 @@ TEST(Connect, ProbeKitAnswers) {
         }
         return out;
     };
-    std::size_t decks = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(kit)) {
-        if (!entry.is_directory()) continue;
-        ++decks;
-        EXPECT_TRUE(std::filesystem::is_regular_file(entry.path() / "deck.sp"))
-            << entry.path().string();
-    }
-    EXPECT_EQ(decks, 42u);
     for (const auto& [name, asked, kept] : std::vector<std::tuple<string, string, string>>{
              {"connect_basic", "b", "a"},
              {"connect_chain", "c", "a"},

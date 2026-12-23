@@ -34,16 +34,17 @@ import re
 import subprocess
 import tempfile
 
-from repo import default_decks, run, tool
+from hspice import all_decks
+from repo import ROOT, default_decks, run, tool
 
 
 def corpus_lines():
     """The lines that the mutations are made of."""
-    lines = set()
-    for folder, deck in default_decks():
-        with open(os.path.join(folder, deck), encoding="utf-8", errors="replace") as source:
-            lines.update(source.read().split("\n"))
-    return sorted(line for line in lines if line.strip())
+    texts = [files["deck.sp"] for files in all_decks().values()]
+    for deck in default_decks():
+        with open(os.path.join(ROOT, deck), encoding="utf-8", errors="replace") as source:
+            texts.append(source.read())
+    return sorted({line for text in texts for line in text.split("\n") if line.strip()})
 
 
 ODD = list("()'\"=,$*+{}<>?:!|&.\\/ \t") + ["\n", "\n+ ", " = ", "\r\n", "µ", "'", "("]

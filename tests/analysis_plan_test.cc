@@ -1,6 +1,6 @@
 // What the analysis lines of a deck run (spice/analysis_plan.h): the points of the loops, what
 // each loop changes, and the numbers that HSPICE rejects. The names in the comments are
-// decks of scripts/hspice_kit/analyses.
+// decks of tests/hspice.
 #include <gtest/gtest.h>
 
 #include <cstdio>

@@ -1,45 +1,43 @@
-"""The Python API, on the golden cases."""
+"""The Python API, on the decks that HSPICE ran."""
 
-import json
 import os
 import pathlib
+import sys
+import tempfile
 
 import pytest
 
 import netlist_db
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-CASES = ROOT / "golden" / "cases"
+sys.path.append(str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
+from hspice import unpack
+
+# (a deck of tests/hspice/ is DECKS/NAME/deck.sp)
+FOLDER = tempfile.TemporaryDirectory()
+DECKS = pathlib.Path(FOLDER.name)
+unpack(DECKS)
 
 
-def golden(case: str) -> netlist_db.Netlist:
-    return netlist_db.load(CASES / case / "deck.sp")
-
-
-def expected(case: str) -> dict:
-    return json.loads((CASES / case / "expected.json").read_text())
+def golden(name: str) -> netlist_db.Netlist:
+    return netlist_db.load(DECKS / name / "deck.sp")
 
 
 def test_load_and_summary():
     s = golden("hier_counts").summary()
-    want = expected("hier_counts")["totals"]
     assert s["root"] == "top-level"
     assert s["parhier"] == "global"
-    assert s["expanded_instances"] == want["subckt_instances"]
-    assert s["expanded_devices"]["resistor"] == want["resistors"]
-    assert s["expanded_devices"]["capacitor"] == want["capacitors"]
-    assert s["expanded_devices"]["mosfet"] == want["mosfets"]
+    assert s["expanded_instances"] == 24
+    assert s["expanded_devices"] == {"resistor": 48, "capacitor": 5, "mosfet": 17, "vsource": 1}
     assert s["errors"] == 0
     # a pathlib path and a str path load the same deck
-    assert netlist_db.load(str(CASES / "hier_counts" / "deck.sp")).summary() == s
+    assert netlist_db.load(str(DECKS / "hier_counts" / "deck.sp")).summary() == s
 
 
-def test_counts_match_the_golden_case():
+def test_the_copies_of_each_subckt():
     net = golden("hier_counts")
     rows = net.list_subckts(limit=500)
     copies = {r["name"]: r["copies"] for r in rows["items"]}
-    for name, n in expected("hier_counts")["extra"]["marker_counts"].items():
-        assert copies[name] == n, name
+    assert copies == {"blk": 2, "mid": 5, "leaf": 17, "unused": 0}
     by_copies = net.list_subckts(sort="copies")["items"]
     assert by_copies[0]["name"] == "leaf"
     info = net.subckt_info("leaf")
@@ -147,11 +145,11 @@ def test_error_is_dict():
     ):
         assert bad["error"]["kind"] == "bad_argument", bad
     with pytest.raises(OSError):
-        netlist_db.load(CASES / "no_such_case" / "deck.sp")
+        netlist_db.load(DECKS / "no_such_case" / "deck.sp")
     with pytest.raises(ValueError):
-        netlist_db.load(CASES / "hier_counts" / "deck.sp", title_line="maybe")
+        netlist_db.load(DECKS / "hier_counts" / "deck.sp", title_line="maybe")
     with pytest.raises(ValueError):
-        netlist_db.load(CASES / "hier_counts" / "deck.sp", top="nosuch")
+        netlist_db.load(DECKS / "hier_counts" / "deck.sp", top="nosuch")
 
 
 def test_a_wrong_type_raises():
@@ -166,8 +164,8 @@ def test_a_wrong_type_raises():
         lambda: net.net_info("", "n1", view=None),
         lambda: net.resolve_model("x1.xl0.mn", names=5),
         lambda: netlist_db.load(5),
-        lambda: netlist_db.load(CASES / "hier_counts" / "deck.sp", top=5),
-        lambda: netlist_db.load(CASES / "hier_counts" / "deck.sp", lib_override=[("a", 1, "b")]),
+        lambda: netlist_db.load(DECKS / "hier_counts" / "deck.sp", top=5),
+        lambda: netlist_db.load(DECKS / "hier_counts" / "deck.sp", lib_override=[("a", 1, "b")]),
     ):
         with pytest.raises(TypeError):
             ask()

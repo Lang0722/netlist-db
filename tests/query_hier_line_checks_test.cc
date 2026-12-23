@@ -17,8 +17,6 @@ using LevelLines = std::vector<std::pair<string, std::uint32_t>>;
 
 namespace {
 
-string deck_of(const string& name) { return repo("golden/cases/" + name + "/deck.sp"); }
-
 bool all_level(const std::vector<DiagnosticRow>& diags, const string& level) {
     return std::all_of(diags.begin(), diags.end(),
                        [&](const DiagnosticRow& d) { return d.level == level; });
@@ -48,7 +46,7 @@ TEST(HierLineChecks, GoldenMNotPositive) {
              {"elem_m_zero", {3, 8}},
              {"elem_m_negative", {3, 8}},
          }) {
-        Net net = load(deck_of(name));
+        Net net = load(deck_path(name));
         const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
         EXPECT_EQ(lines_of(ms), lines) << name << ": " << shown(ms);
         EXPECT_TRUE(all_level(ms, "error")) << name;
@@ -57,7 +55,7 @@ TEST(HierLineChecks, GoldenMNotPositive) {
         EXPECT_EQ(s.errors, lines.size()) << name << ": " << shown(all_diags(net));
         EXPECT_TRUE(contains(s.expanded_note, "m_not_positive")) << name << ": " << s.expanded_note;
     }
-    Net net = load(deck_of("hier_m_zero"));
+    Net net = load(deck_path("hier_m_zero"));
     const std::vector<InstanceRef> refs = net.instances_of("cell", all_page()).get().items;
     const InstanceRef* x1 = line_named(refs, "x1");
     ASSERT_NE(x1, nullptr);
@@ -69,7 +67,7 @@ TEST(HierLineChecks, GoldenMNotPositive) {
     const std::vector<string> rc = info(net, "x1.rc").caveats;
     EXPECT_TRUE(any_holds(rc, "`x1` has `m=0`")) << joined(rc);
     // the sign stays in the message
-    net = load(deck_of("elem_m_negative"));
+    net = load(deck_path("elem_m_negative"));
     const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
     ASSERT_GE(ms.size(), 2u);
     EXPECT_TRUE(contains(ms[0].message, "`m=-0.5`")) << ms[0].message;
@@ -80,7 +78,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
     // `m=0` on lines of a subckt with no instances: HSPICE runs the deck,
     // so the loader gives Warnings only
     TempFolder folder;
-    Net net = load(deck_of("elem_m_zero_unused"));
+    Net net = load(deck_path("elem_m_zero_unused"));
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u) << shown(all_diags(net));
     const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
@@ -153,7 +151,7 @@ TEST(HierLineChecks, GoldenDuplicateElement) {
              {"elem_dup_name", {4}},
              {"elem_dup_name_sub", {4}},
          }) {
-        Net net = load(deck_of(name));
+        Net net = load(deck_path(name));
         const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
         EXPECT_EQ(lines_of(ds), lines) << name << ": " << shown(ds);
         EXPECT_TRUE(all_level(ds, "error")) << name;
@@ -164,7 +162,7 @@ TEST(HierLineChecks, GoldenDuplicateElement) {
             << name << ": " << s.expanded_note;
     }
     // the first line is used, with a caveat
-    Net net = load(deck_of("hier_dup_instance"));
+    Net net = load(deck_path("hier_dup_instance"));
     const ElementInfo x1 = info(net, "x1");
     EXPECT_EQ(x1.binds_to, "wrap");
     EXPECT_TRUE(any_holds(x1.caveats, "duplicate_element")) << joined(x1.caveats);
@@ -202,7 +200,7 @@ TEST(HierLineChecks, GoldenDuplicateElementUnused) {
     // the same lines in a subckt with no instances: HSPICE runs the deck,
     // so the loader gives Warnings only
     for (const string name : {"hier_dup_instance_unused", "elem_dup_name_unused"}) {
-        Net net = load(deck_of(name));
+        Net net = load(deck_path(name));
         const Summary s = net.summary();
         EXPECT_EQ(s.errors, 0u) << name << ": " << shown(all_diags(net));
         const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
@@ -229,7 +227,7 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
              // `params:` is a port: `cell a b params: w=1` has 3
              {"hier_port_params_colon", 17, "x1.rc"},
          }) {
-        Net net = load(deck_of(name));
+        Net net = load(deck_path(name));
         const std::vector<DiagnosticRow> ds = with_code(net, "port_count_mismatch");
         EXPECT_EQ(levels_and_lines(ds), (LevelLines{{"error", line}})) << name << ": " << shown(ds);
         ASSERT_FALSE(ds.empty()) << name;
@@ -257,7 +255,7 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
     }
     // in a subckt that no instance path reaches, HSPICE runs the deck with
     // no warning (`hier_port_unused`): a Warning for each line
-    Net net = load(deck_of("hier_port_unused"));
+    Net net = load(deck_path("hier_port_unused"));
     const std::vector<DiagnosticRow> ds = with_code(net, "port_count_mismatch");
     EXPECT_EQ(levels_and_lines(ds), (LevelLines{{"warning", 6}, {"warning", 7}})) << shown(ds);
     const Summary s = net.summary();
@@ -271,7 +269,7 @@ TEST(HierLineChecks, GoldenHierPortForms) {
     // runs the deck. `params:` in a `.subckt` header is a port: `cell a b
     // params: w=1` has 3 ports (with 2 nodes, `hier_port_params_colon` is
     // rejected)
-    Net net = load(deck_of("hier_port_forms"));
+    Net net = load(deck_path("hier_port_forms"));
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
     EXPECT_TRUE(with_code(net, "port_count_mismatch").empty());
     const SubcktInfo cell = net.subckt_info("cell").get();

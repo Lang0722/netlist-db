@@ -1,0 +1,4166 @@
+Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
+
+=== default_undef_replaced
+--- deck.sp
+* default_undef_replaced
+.subckt cell a b w='nope*2'
+r1 a b 'w*1k'
+.ends
+v1 1 0 1
+x1 1 0 cell w=3
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== default_undef_unread
+--- deck.sp
+* default_undef_unread
+.subckt cell a b w='nope*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined parameter or function definition "nope" for x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_body_div_zero
+--- deck.sp
+* eff_body_div_zero: a body `.param` with 1/0 that no line reads
+.subckt cell a b w=2
+.param z='1/0'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_false_if
+--- deck.sp
+* eff_body_false_if: a body `.param` with an undefined name in a branch that is not taken
+.subckt cell a b w=2
+.if (0)
+.param z='nope*2'
+.endif
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_func_undef
+--- deck.sp
+* eff_body_func_undef: a body `.param` with an undefined function that no line reads
+.subckt cell a b w=2
+.param z='nofunc(2)'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined function definition "nofunc". Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_if_then_plain
+--- deck.sp
+* eff_body_if_then_plain: a branch that is taken has the bad text, and a later plain `.param` has the name
+.subckt cell a b w=2
+.if (1)
+.param z='nope*2'
+.endif
+.param z=1
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_passed
+--- deck.sp
+* eff_body_passed: a body `.param` that reads an undefined name, and the X line passes a value for it
+.subckt cell a b w=2
+.param z='nope*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell z=3
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_ring
+--- deck.sp
+* eff_body_ring: two body `.param`s that read each other, and that no line reads
+.subckt cell a b w=2
+.param z='y' y='z'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+ **error** There is loop reference when define parameter      1:z
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_self
+--- deck.sp
+* eff_body_self: a body `.param` that reads itself, and that no line reads
+.subckt cell a b w=2
+.param z='z*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) cannot redefine parameter to itself=x1.z
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_stat_unused_cell
+--- deck.sp
+* eff_body_stat_unused_cell: a statistical function in an expression in a subckt that nothing calls
+.subckt other a b
+.param z='2*agauss(1,0.1,3)'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_body_time
+--- deck.sp
+* eff_body_time: a body `.param` with `time` that no line reads
+.subckt cell a b w=2
+.param z='time*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3) Parameter z is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_true_if
+--- deck.sp
+* eff_body_true_if: a body `.param` with an undefined name in a branch that is taken
+.subckt cell a b w=2
+.if (1)
+.param z='nope*2'
+.endif
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "nope" for x1.z. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_twice_first_bad
+--- deck.sp
+* eff_body_twice_first_bad: the first of two body `.param`s of one name reads an undefined name
+.subckt cell a b w=2
+.param z='nope*2'
+.param z=1
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_body_unused_cell
+--- deck.sp
+* eff_body_unused_cell: a body `.param` with an undefined name in a subckt that nothing calls
+.subckt other a b
+.param z='nope*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_card_undef_top
+--- deck.sp
+* eff_card_undef_top: a top-level card that no line uses reads an undefined name
+v1 1 0 1
+r0 1 0 1k
+.model dx d is='nope*2'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_default_then_body
+--- deck.sp
+* eff_default_then_body: a default that reads an undefined name, and a body `.param` of the same name
+.subckt cell a b w='nope*2'
+.param w=3
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_func_stat_body
+--- deck.sp
+* eff_func_stat_body: a function with a statistical function in a body, and that no text calls
+.subckt cell a b w=2
+.param f(x)='agauss(x,0.1,3)'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt              x1
+ element  0:r0       1:r1
+  r value    1.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current    1.0000m    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_func_undef_name
+--- deck.sp
+* eff_func_undef_name: a function that reads an undefined name, and that no text calls
+v1 1 0 1
+r0 1 0 1k
+.param f(x)='nope*x'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_ic_undef_body
+--- deck.sp
+* eff_ic_undef_body: an `.ic` in a body with an undefined name
+.subckt cell a b w=2
+.ic v(a)='nope*2'
+r1 a b 1k
+.ends
+v1 1 0 1
+r0 1 0 1k
+x1 1 0 cell
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "nope" for x1.ic1. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== eff_top_alter_defines
+--- deck.sp
+* eff_top_alter_defines: a top-level `.param` reads a name that only the `.alter` run defines
+v1 1 0 1
+r0 1 0 1k
+.param z='k*2'
+.op
+.alter
+.param k=3
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "k" for z. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_args
+--- deck.sp
+* eff_top_args: a top-level `.param` with too few arguments that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='max(1)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Too few arguments in function call
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_div_zero
+--- deck.sp
+* eff_top_div_zero: a top-level `.param` with 1/0 that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='1/0'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_func_undef
+--- deck.sp
+* eff_top_func_undef: a top-level `.param` with an undefined function that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='nofunc(2)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined function definition "nofunc". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_ring
+--- deck.sp
+* eff_top_ring: two top-level `.param`s that read each other, and that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='y' y='z'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_self
+--- deck.sp
+* eff_top_self: a top-level `.param` that reads itself, and that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='z*2'
+.op
+.end
+--- hspice
+  **error**  cannot redefine parameter to itself=z
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_time
+--- deck.sp
+* eff_top_time: a top-level `.param` with `time` that no line reads
+v1 1 0 1
+r0 1 0 1k
+.param z='time*2'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) Parameter z is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== eff_top_twice_first_bad
+--- deck.sp
+* eff_top_twice_first_bad: the first of two top-level `.param`s of one name reads an undefined name
+v1 1 0 1
+r0 1 0 1k
+.param z='nope*2'
+.param z=1
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r0
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== if_param_passed
+--- deck.sp
+* if_param_passed: an `.if` condition in a body that reads a value of the X line
+.subckt s p w=1
+.if (w>1)
+r1 p 0 1k
+.else
+r1 p 0 5k
+.endif
+.ends
+v1 a 0 1
+x1 a s
+x2 a s w=2
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x2.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2000m
+ **** resistors
+ subckt   x1         x2
+ element  1:r1       2:r1
+  r value    5.0000k    1.0000k
+  v drop     1.0000     1.0000
+  current  200.0000u    1.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== if_temper_param
+--- deck.sp
+* if_temper_param: a parameter that reads `temper`, in an `.if` condition
+.param j=temper
+v1 a 0 1
+.if (j>50)
+r1 a 0 1k
+.else
+r1 a 0 5k
+.endif
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Unresolved condition for parameter  in .if
+               ***** job aborted
+
+=== if_temper_param_body
+--- deck.sp
+* if_temper_param_body: the same in a body
+.subckt s p
+.param j=temper
+.if (j>50)
+r1 p 0 1k
+.else
+r1 p 0 5k
+.endif
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Unresolved condition for parameter  in .if
+               ***** job aborted
+
+=== inherit
+--- deck.sp
+* inherit: names a nested subckt does not define (parent scope vs global), default parhier
+.param k=4
+.subckt child a b
+r1 a b kk
+r2 a b k
+r3 a b jj
+.ends
+.subckt parent a b kk=2 k=2 jj=6
+xc a b child
+.ends
+x1 1 0 parent kk=3 k=3
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parent             1.00
+        2 x1.xc.                          child              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -750.0000m
+ **** resistors
+ subckt   x1.xc      x1.xc      x1.xc
+ element  2:r1       2:r2       2:r3
+  r value    3.0000     4.0000     6.0000
+  v drop     1.0000     1.0000     1.0000
+  current  333.3333m  250.0000m  166.6667m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== inherit_local
+--- deck.sp
+* inherit_local: names a nested subckt does not define, .option parhier=local
+.option parhier=local
+.param k=4
+.subckt child a b
+r1 a b kk
+r2 a b k
+r3 a b jj
+.ends
+.subckt parent a b kk=2 k=2 jj=6
+xc a b child
+.ends
+x1 1 0 parent kk=3 k=3
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parent             1.00
+        2 x1.xc.                          child              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333m
+ **** resistors
+ subckt   x1.xc      x1.xc      x1.xc
+ element  2:r1       2:r2       2:r3
+  r value    3.0000     3.0000     6.0000
+  v drop     1.0000     1.0000     1.0000
+  current  333.3333m  333.3333m  166.6667m
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== opt_blanks
+--- deck.sp
+* opt_blanks: with blanks between the values and no commas
+.param w=opt1(2k 1k 3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_default
+--- deck.sp
+* opt_default: as a default of a `.subckt` line
+.subckt cell a b w=opt1(2k,1k,3k)
+r1 a b w
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_element
+--- deck.sp
+* opt_element: as the value of a resistor
+* no param
+v1 1 0 1
+r1 1 0 opt1(2k,1k,3k)
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) Undefined parameter or function definition "opt1" for r1. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_expressions
+--- deck.sp
+* opt_expressions: with expressions as values
+.param q=2k
+.param w=opt1('q*2','q/2','q*3')
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_five
+--- deck.sp
+* opt_five: with five values
+.param w=opt1(2k,1k,3k,100,5)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Too many parameters provided to parsing function.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== opt_four
+--- deck.sp
+* opt_four: the same with an increment
+.param w=opt1(2k,1k,3k,100)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_in_body
+--- deck.sp
+* opt_in_body: in a subckt
+.subckt cell a b
+.param w=opt1(2k,1k,3k)
+r1 a b w
+.ends
+v1 1 0 1
+x1 1 0 cell
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_lines
+--- deck.sp
+* opt_lines: over two lines
+.param w=opt1(2k,
++ 1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_longer_name
+--- deck.sp
+* opt_longer_name: a name that only starts with `opt`
+.param w=optical(2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_names
+--- deck.sp
+* opt_names: with names as values
+.param q=2k
+.param w=opt1(q,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_only
+--- deck.sp
+* opt_only: the name `opt` alone
+.param w=opt(2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_other_name
+--- deck.sp
+* opt_other_name: another name of the function
+.param w=foo(2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined function definition "foo". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_quoted
+--- deck.sp
+* opt_quoted: in quotes
+.param w='opt1(2k,1k,3k)'
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined function definition "opt1". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_space_before
+--- deck.sp
+* opt_space_before: with a blank before the bracket
+.param w=opt1 (2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_start_outside
+--- deck.sp
+* opt_start_outside: a start value out of its limits
+.param w=opt1(5k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:r1
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_three
+--- deck.sp
+* opt_three: an optimization parameter with a start and two limits, and no optimization
+.param w=opt1(2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_times
+--- deck.sp
+* opt_times: in an expression
+.param w=opt1(2k,1k,3k)*2
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) syntax error at or before "*2"
+               ***** job aborted
+
+=== opt_two
+--- deck.sp
+* opt_two: with two values
+.param w=opt1(2k,1k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Invalid number of parametric entry for optimization. Syntax is: .PARAM ParamName=OptParFun (Initial, Lower, Upper).
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== opt_undefined_limit
+--- deck.sp
+* opt_undefined_limit: a limit reads an undefined name
+.param w=opt1(2k,nope,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined parameter or function definition "nope" for w. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_unread
+--- deck.sp
+* opt_unread: that no line reads
+.param w=opt1(2k,1k,3k)
+v1 1 0 1
+r1 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_upper
+--- deck.sp
+* opt_upper: the name in capitals
+.param w=OPTIM(2k,1k,3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_user_function
+--- deck.sp
+* opt_user_function: a `.param` function `optimum` with one argument
+.param optimum(a)='a*2'
+.param w=optimum(3k)
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Invalid number of parametric entry for optimization. Syntax is: .PARAM ParamName=OptParFun (Initial, Lower, Upper).
+  **error** (deck.sp:3) difficulty in reading input
+          ***** job aborted
+
+=== opt_user_function_quoted
+--- deck.sp
+* opt_user_function_quoted: the same with quotes
+.param optimum(a)='a*2'
+.param w='optimum(3k)'
+v1 1 0 1
+r1 1 0 w
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -166.6667u
+ **** resistors
+ element  0:r1
+  r value    6.0000k
+  v drop     1.0000
+  current  166.6667u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_x_line
+--- deck.sp
+* opt_x_line: on an X line
+.subckt cell a b w=1k
+r1 a b w
+.ends
+v1 1 0 1
+x1 1 0 cell w=opt1(2k,1k,3k)
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) opt1             not a valid Monte Carlo, distribution, parameter will default to the nominal value. If not used for Monte Carlo, please ignore this warning.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== opt_x_line_two
+--- deck.sp
+* opt_x_line_two: an optimization function with two values on an X line
+.subckt cell a b w=1k
+r1 a b w
+.ends
+v1 1 0 1
+x1 1 0 cell w=opt1(2k,1k)
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) opt1             not a valid Monte Carlo, distribution, parameter will default to the nominal value. If not used for Monte Carlo, please ignore this warning.
+  **error** (deck.sp:6) Invalid number of parametric entry for optimization. Syntax is: .PARAM ParamName=OptParFun (Initial, Lower, Upper).
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+
+=== override_ring
+--- deck.sp
+* override_ring: overrides that lead back to one another, not to the first one
+.param w=1 l=2 u=7
+.option parhier=local
+.subckt s p u=1 w=3 l=4
+r1 p 0 'u*1k'
+r2 p 0 'w*1k'
+r3 p 0 'l*1k'
+.ends
+v1 a 0 1
+x1 a s u='w' w='l' l='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt   x1         x1         x1
+ element  1:r1       1:r2       1:r3
+  r value    1.0000k    2.0000k    2.0000k
+  v drop     1.0000     1.0000     1.0000
+  current    1.0000m  500.0000u  500.0000u
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== override_stat
+--- deck.sp
+* override_stat: a statistical function in an override
+.subckt s p w=1
+r1 p 0 'w*1k'
+.ends
+v1 a 0 1
+x1 a s w='agauss(2,0.1,3)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) "agauss" function cannot be defined in expressions directly. Please pre-define a parameter for it , then use the parameter in expressions.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ovr_body_global
+--- deck.sp
+* ovr_body_global: an X-line override, a body .param and a header default of one name in one instance (default parhier)
+* (1) an X-line override and a body .param of the new instance
+.subckt cb a b
+.param w=2
+r1 a b w
+.ends
+x1 1 0 cb w=7
+* (2) a header default and a body .param of one name
+.subckt cd a b w=1
+.param w=5
+r2 a b w
+.ends
+x2 2 0 cd
+* (3) all three: an X-line override, a body .param and a header default
+x3 3 0 cd w=8
+* (4) override text names k: the parent's body defines k=6, the new instance's header k=1
+.subckt cq a b k=1 w=1
+r4 a b w
+.ends
+.subckt mq a b
+.param k=6
+xi a b cq w='k'
+.ends
+x4 4 0 mq
+* (5) a body .param that names a header default overridden on the X line; a child uses the body .param
+.subckt ce a b u=1
+.param z='u*3'
+r5 a b z
+xc a b ce2
+.ends
+.subckt ce2 a b
+r6 a b z
+.ends
+x5 5 0 ce u=4
+* (6) one level down: the parent's override and the child's body .param of one name
+.subckt cin a b
+.param t=2
+r7 a b t
+.ends
+.subckt cmid a b
+xi a b cin t=9
+.ends
+x6 6 0 cmid
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+v4 4 0 1
+v5 5 0 1
+v6 6 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cb                 1.00
+        2 x2.                             cd                 1.00
+        3 x3.                             cd                 1.00
+        4 x4.                             mq                 1.00
+        5 x5.                             ce                 1.00
+        6 x6.                             cmid               1.00
+        7 x4.xi.                          cq                 1.00
+        8 x5.xc.                          ce2                1.00
+        9 x6.xi.                          cin                1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000  0:5       =   1.0000  0:6       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4       0:v5       0:v6
+  volts      1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current -142.8571m -200.0000m -125.0000m -166.6667m -166.6667m -111.1111m
+ **** resistors
+ subckt   x1         x2         x3         x5         x4.xi      x5.xc
+ element  1:r1       2:r2       3:r2       5:r5       7:r4       8:r6
+  r value    7.0000     5.0000     8.0000    12.0000     6.0000    12.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  142.8571m  200.0000m  125.0000m   83.3333m  166.6667m   83.3333m
+ subckt   x6.xi
+ element  9:r7
+  r value    9.0000
+  v drop     1.0000
+  current  111.1111m
+  # nodes = 7 # elements = 13 # resistors = 7 # volt_srcs = 6
+
+=== ovr_scope_child_global
+--- deck.sp
+* ovr_scope_child_global: X-line override text names a name that only the new instance defines (default parhier)
+.subckt cc a b w=2 l=1
+r1 a b l
+.ends
+x1 1 0 cc l='w*3'
+.subckt cb a b l=1
+.param v=2
+r2 a b l
+.ends
+x2 2 0 cb l='v*3'
+v1 1 0 1
+v2 2 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cc                 1.00
+        2 x2.                             cb                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -166.6667m -166.6667m
+ **** resistors
+ subckt   x1         x2
+ element  1:r1       2:r2
+  r value    6.0000     6.0000
+  v drop     1.0000     1.0000
+  current  166.6667m  166.6667m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== ovr_scope_local
+--- deck.sp
+* p8_ovr_scope_local: override scope, same-level order, .param redefinition order (parhier=local)
+.option parhier=local
+.param w=4
+* (1) override text names w, which the child also defines (default w=2)
+.subckt cc a b w=2 l=1
+r1 a b l
+.ends
+x1 1 0 cc l='w*3'
+* (2) the same X line also overrides w
+x2 2 0 cc w=5 l='w*3'
+* (3) body .param vs header default of one name, no override
+.subckt cd a b v=1
+.param v=2
+r3 a b v
+.ends
+x3 3 0 cd
+* (4) a header default that uses another header name, which the X line overrides
+.subckt ce a b w=2 l='w*3'
+r4 a b l
+.ends
+x4 4 0 ce w=5
+* (5) a top-level .param that uses a name defined again after it
+.param a=1
+.param b='a*2'
+.param a=5
+r5 5 0 b
+* (6) the same inside a subckt body
+.subckt cf a b
+.param c=1
+.param e='c*2'
+.param c=5
+r6 a b e
+.ends
+x6 6 0 cf
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+v4 4 0 1
+v5 5 0 1
+v6 6 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cc                 1.00
+        2 x2.                             cc                 1.00
+        3 x3.                             cd                 1.00
+        4 x4.                             ce                 1.00
+        5 x6.                             cf                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000  0:5       =   1.0000  0:6       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4       0:v5       0:v6
+  volts      1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current -166.6667m  -66.6667m -500.0000m  -66.6667m -100.0000m -100.0000m
+ **** resistors
+ subckt              x1         x2         x3         x4         x6
+ element  0:r5       1:r1       2:r1       3:r3       4:r4       5:r6
+  r value   10.0000     6.0000    15.0000     2.0000    15.0000    10.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  100.0000m  166.6667m   66.6667m  500.0000m   66.6667m  100.0000m
+  # nodes = 7 # elements = 12 # resistors = 6 # volt_srcs = 6
+
+=== ovr_scope_more_local
+--- deck.sp
+* ovr_scope_more_local: X-line override text and m in the scope of the new instance (parhier=local)
+.option parhier=local
+.param k=2 v=9
+.subckt cb a b l=1
+.param v=2
+r1 a b l
+.ends
+x1 1 0 cb l='v*3'
+.subckt cm a b k=1
+r2 a b 1k
+.ends
+x2 2 0 cm m='k'
+v1 1 0 1
+v2 2 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cb                 1.00
+        2 x2.                             cm                 2.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -166.6667m   -2.0000m
+ **** resistors
+ subckt   x1         x2
+ element  1:r1       2:r2
+  r value    6.0000   500.0000
+  v drop     1.0000     1.0000
+  current  166.6667m    2.0000m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== ovr_self_combo
+--- deck.sp
+* ovr_self_combo: overrides that name the overridden name, functions in two instance levels (parhier=local)
+.option parhier=local
+.param w=4
+.subckt cc a b w=2 l=1
+r1 a b l
+r2 a b w
+.ends
+* (1) a self-reference and a use of the same name on one line
+x1 1 0 cc w='w*2' l='w*3'
+* (2) a self-reference one level down, where the parent instance defines w
+.subckt mid a b w=3
+xc a b cc w='w*2'
+.ends
+x2 2 0 mid
+* (3) a self-reference where the new instance has a body .param of the name
+.subckt cb a b
+.param w=2
+r3 a b w
+.ends
+x3 3 0 cb w='w*3'
+* (4) a header default that names the overridden name
+.subckt ce a b w=2 l='w*3'
+r4 a b l
+.ends
+x4 4 0 ce w='w*2'
+* (5) a function in two instance levels above the call, none at the top level
+.subckt fo a b
+.param fn(x)='x*5'
+xm a b fm
+.ends
+.subckt fm a b
+.param fn(x)='x*7'
+xl a b fl
+r6 a b 'fn(1)*1k'
+.ends
+.subckt fl a b
+r5 a b 'fn(1)*1k'
+.ends
+x5 5 0 fo
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+v4 4 0 1
+v5 5 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cc                 1.00
+        2 x2.                             mid                1.00
+        3 x3.                             cb                 1.00
+        4 x4.                             ce                 1.00
+        5 x5.                             fo                 1.00
+        6 x2.xc.                          cc                 1.00
+        7 x5.xm.                          fm                 1.00
+        8 x5.xm.xl.                       fl                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000  0:5       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4       0:v5
+  volts      1.0000     1.0000     1.0000     1.0000     1.0000
+  current -166.6667m   -1.1667   -83.3333m  -41.6667m -285.7143u
+ **** resistors
+ subckt   x1         x1         x3         x4         x2.xc      x2.xc
+ element  1:r1       1:r2       3:r3       4:r4       6:r1       6:r2
+  r value   24.0000     8.0000    12.0000    24.0000     1.0000     6.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   41.6667m  125.0000m   83.3333m   41.6667m    1.0000   166.6667m
+ subckt   x5.xm      x5.xm.xl
+ element  7:r6       8:r5
+  r value    7.0000k    7.0000k
+  v drop     1.0000     1.0000
+  current  142.8571u  142.8571u
+  # nodes = 6 # elements = 13 # resistors = 8 # volt_srcs = 5
+
+=== ovr_self_global
+--- deck.sp
+* ovr_self_global: an X-line override whose text names the overridden name (default parhier, no top-level w)
+.subckt cc a b w=2
+r1 a b w
+.ends
+x1 1 0 cc w='w*3'
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) cannot redefine parameter to itself=x1.w
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ovr_self_local
+--- deck.sp
+* ovr_self_local: an X-line override whose text names the overridden name (parhier=local)
+.option parhier=local
+.param w=4
+.subckt cc a b w=2
+r1 a b w
+.ends
+x1 1 0 cc w='w*3'
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cc                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -83.3333m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value   12.0000
+  v drop     1.0000
+  current   83.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== ovr_undeclared
+--- deck.sp
+* p8_ovr_undeclared: X-line overrides of names the .subckt line does not declare (parhier=local)
+.option parhier=local
+.param q=2
+.subckt cu a b w=1
+r1 a b q
+.ends
+x1 1 0 cu q=5
+.subckt cb a b
+.param w=2
+r2 a b w
+.ends
+x2 2 0 cb w=7
+v1 1 0 1
+v2 2 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cu                 1.00
+        2 x2.                             cb                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -200.0000m -142.8571m
+ **** resistors
+ subckt   x1         x2
+ element  1:r1       2:r2
+  r value    5.0000     7.0000
+  v drop     1.0000     1.0000
+  current  200.0000m  142.8571m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
+=== param_after_if
+--- deck.sp
+* param_after_if: a `.param` after an `.if` block that defines the name
+.if (1)
+.param k=1
+.endif
+.param k=2
+v1 a 0 1
+r1 a 0 'k*1k'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_alone
+--- deck.sp
+* param_alone: `.param` with no words
+.param
+v1 a 0 1
+r1 a 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:1) Parameter name is not defined in .param. Please enter parameter variable with their respective value/expression.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_braces
+--- deck.sp
+* param_braces: {...} in a .param value and in an element value
+.param a=2 c={3*a}
+v1 1 0 1
+R1 1 0 {c}
+.op
+.end
+--- hspice
+  **error** (deck.sp:4) syntax error at or before "{c}"
+               ***** job aborted
+
+=== param_braces_param
+--- deck.sp
+* param_braces_param: {...} in a .param value only
+.param a=2 c={3*a}
+v1 1 0 1
+R1 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined parameter or function definition "[3" for c. Please enter a defined name.
+  **error** (deck.sp:2) Undefined parameter or function definition "a]" for c. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_caret
+--- deck.sp
+* param_caret: a power with no quotes in a `.param`: `.param rx=2^3`
+v1 a 0 1
+.param rx=2^3
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000m
+ **** resistors
+ element  0:r1
+  r value    2.0000
+  v drop     1.0000
+  current  500.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_caret_name
+--- deck.sp
+* param_caret_name: a power that starts with a name: `.param rx=two^3`
+v1 a 0 1
+.param two=2 rx=two^3
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000m
+ **** resistors
+ element  0:r1
+  r value    8.0000
+  v drop     1.0000
+  current  125.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_caret_sum
+--- deck.sp
+* param_caret_sum: a sum, then a power, with no quotes: `1+2^3`
+v1 a 0 1
+.param rx=1+2^3
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -111.1111m
+ **** resistors
+ element  0:r1
+  r value    9.0000
+  v drop     1.0000
+  current  111.1111m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_caret_times
+--- deck.sp
+* param_caret_times: a power, then a product, with no quotes: `2^3*2`
+v1 a 0 1
+.param rx=2^3*2
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -62.5000m
+ **** resistors
+ element  0:r1
+  r value   16.0000
+  v drop     1.0000
+  current   62.5000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_digits_after
+--- deck.sp
+* param_digits_after: the same in a `.param`: `.param rx=4k7`
+v1 a 0 1
+.param rx=4k7
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_digits_minus
+--- deck.sp
+* param_digits_minus: a minus after such a word: `.param rx=4k7-1k`
+v1 a 0 1
+.param rx=4k7-1k
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_digits_times
+--- deck.sp
+* param_digits_times: the same in a `.param`: `.param rx=4k7*2`
+v1 a 0 1
+.param rx=4k7*2
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -125.0000u
+ **** resistors
+ element  0:r1
+  r value    8.0000k
+  v drop     1.0000
+  current  125.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_hash
+--- deck.sp
+* param_hash: a `#` after a number in a `.param`: `.param rx=2k#1`
+v1 a 0 1
+.param rx=2k#1
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_output_var
+--- deck.sp
+* probe_param_vnode: an unused top-level .param whose text is an output variable
+.param p='v(out)*2'
+v1 out 0 1
+r1 out 0 1k
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) Parameter p is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:out     =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_points
+--- deck.sp
+* param_points: two points in a number in a `.param`: `.param rx=1.2.3`
+v1 a 0 1
+.param rx=1.2.3
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333m
+ **** resistors
+ element  0:r1
+  r value    1.2000
+  v drop     1.0000
+  current  833.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_quoted_colon
+--- deck.sp
+* param_quoted_colon: a `:` after a number in quotes: `'2k:1'`
+v1 a 0 1
+.param rx='2k:1'
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_quoted_digits
+--- deck.sp
+* param_quoted_digits: such a word in quotes: `.param rx='4k7'`
+v1 a 0 1
+.param rx='4k7'
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000u
+ **** resistors
+ element  0:r1
+  r value    4.0000k
+  v drop     1.0000
+  current  250.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_quoted_hash
+--- deck.sp
+* param_quoted_hash: a `#` after a number in quotes: `'2k#1'`
+v1 a 0 1
+.param rx='2k#1'
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_quoted_points
+--- deck.sp
+* param_quoted_points: two points in a number in quotes: `'1.2.3'`
+v1 a 0 1
+.param rx='1.2.3'
+r1 a 0 rx
+.op
+.end
+--- hspice
+ **error**  illegal number -- scan stopped at column   4
+  **error** (deck.sp:3)  Number is improperly formed in column   0 : 1.2.3
+  **error** (deck.sp:3) Illegal character in statement in column    4 : 1.2.3
+  **error** (deck.sp:3)  Number is improperly formed in column   5 : 1.2.3
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_quoted_underscore
+--- deck.sp
+* param_quoted_underscore: a `_` in a number in quotes: `'1_000'`
+v1 a 0 1
+.param rx='1_000'
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000
+ **** resistors
+ element  0:r1
+  r value    1.0000
+  v drop     1.0000
+  current    1.0000
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_redefined_text
+--- deck.sp
+* probe_param_redefined: a top-level .param whose first text names b (defined nowhere), then defined again with a number
+.param a='b*2'
+.param a=5k
+v1 1 0 1
+r1 1 0 a
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:r1
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_semicolon
+--- deck.sp
+* param_semicolon: a `;` after a number in a `.param`: `.param rx=2k; ry=3k`
+v1 a 0 1
+.param rx=2k; ry=3k
+r1 a 0 rx
+r2 a 0 ry
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -833.3333u
+ **** resistors
+ element  0:r1       0:r2
+  r value    2.0000k    3.0000k
+  v drop     1.0000     1.0000
+  current  500.0000u  333.3333u
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== param_sticky_local
+--- deck.sp
+* param_sticky_local: one definition that uses a .param name, with an earlier instance that finds the name only at the top level (parhier=local)
+.option parhier=local
+* (1) a body .param in the later parent
+.param p=2k
+.subckt w a b
+xl a b leafp
+.ends
+.subckt cp a b
+.param p=3k
+xl a b leafp
+.ends
+.subckt leafp a b
+rp a b p
+.ends
+x0 10 0 w
+x1 11 0 cp
+* (2) a header default in the later parent
+.param q=2k
+.subckt wq a b
+xl a b leafq
+.ends
+.subckt cq a b q=3k
+xl a b leafq
+.ends
+.subckt leafq a b
+rq a b q
+.ends
+x2 12 0 wq
+x3 13 0 cq
+* (3) an expression that names the parameter
+.param s=2k
+.subckt ws a b
+xl a b leafs
+.ends
+.subckt cs a b
+.param s=3k
+xl a b leafs
+.ends
+.subckt leafs a b
+rs a b 's*1'
+.ends
+x4 14 0 ws
+x5 15 0 cs
+v10 10 0 1
+v11 11 0 1
+v12 12 0 1
+v13 13 0 1
+v14 14 0 1
+v15 15 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             w                  1.00
+        2 x1.                             cp                 1.00
+        3 x2.                             wq                 1.00
+        4 x3.                             cq                 1.00
+        5 x4.                             ws                 1.00
+        6 x5.                             cs                 1.00
+        7 x0.xl.                          leafp              1.00
+        8 x1.xl.                          leafp              1.00
+        9 x2.xl.                          leafq              1.00
+       10 x3.xl.                          leafq              1.00
+       11 x4.xl.                          leafs              1.00
+       12 x5.xl.                          leafs              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:10      =   1.0000   0:11      =   1.0000   0:12      =   1.0000
+ + 0:13      =   1.0000   0:14      =   1.0000   0:15      =   1.0000
+ **** voltage sources
+ element   0:v10       0:v11       0:v12       0:v13       0:v14
+  volts       1.0000      1.0000      1.0000      1.0000      1.0000
+  current  -500.0000u  -333.3333u  -500.0000u  -333.3333u  -500.0000u
+ element   0:v15
+  volts       1.0000
+  current  -333.3333u
+ **** resistors
+ subckt    x0.xl       x1.xl       x2.xl       x3.xl       x4.xl
+ element   7:rp        8:rp        9:rq       10:rq       11:rs
+  r value     2.0000k     3.0000k     2.0000k     3.0000k     2.0000k
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   500.0000u   333.3333u   500.0000u   333.3333u   500.0000u
+ subckt    x5.xl
+ element  12:rs
+  r value     3.0000k
+  v drop      1.0000
+  current   333.3333u
+  # nodes = 7 # elements = 12 # resistors = 6 # volt_srcs = 6
+
+=== param_sum_digits
+--- deck.sp
+* param_sum_digits: such a word after an operator: `.param rx=1k+4k7`
+v1 a 0 1
+.param rx=1k+4k7
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -200.0000u
+ **** resistors
+ element  0:r1
+  r value    5.0000k
+  v drop     1.0000
+  current  200.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_undef_body_unread
+--- deck.sp
+* param_undef_body_unread: a body `.param` that reads an undefined name, and that no line reads
+.subckt s p
+.param z='nowhere*2'
+r1 p 0 1k
+.ends
+v1 a 0 1
+r0 a 0 1k
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "nowhere" for x1.z. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== param_undef_unused
+--- deck.sp
+* param_undef_unused: an unused top-level .param that names a parameter defined nowhere
+.param a='b*2'
+r1 1 0 1k
+v1 1 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Undefined parameter or function definition "b" for a. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== param_underscore
+--- deck.sp
+* param_underscore: a `_` in a number: `1_000`
+v1 a 0 1
+.param rx=1_000
+r1 a 0 rx
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000
+ **** resistors
+ element  0:r1
+  r value    1.0000
+  v drop     1.0000
+  current    1.0000
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== parhier_default
+--- deck.sp
+* parhier_default: whowins with no parhier option (expect x1.r1 = 4)
+.subckt parvspar a b whowins=1.0
+.param whowins=5.0
+r1 a b whowins
+.ends
+.param whowins=4.0
+v1 1 0 1.0
+x1 1 0 parvspar whowins=3.0
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parvspar           1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    4.0000
+  v drop     1.0000
+  current  250.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== parhier_dup
+--- deck.sp
+* parhier_dup: two .option parhier lines, local first, then global
+.option parhier=local
+.param w=4
+.subckt cc a b w=2
+r1 a b w
+.ends
+x1 1 0 cc
+.option parhier=global
+v1 1 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cc                 1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    4.0000
+  v drop     1.0000
+  current  250.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== parhier_global
+--- deck.sp
+* parhier_global: whowins under .option parhier=global (expect x1.r1 = 4)
+.option parhier=global
+.subckt parvspar a b whowins=1.0
+.param whowins=5.0
+r1 a b whowins
+.ends
+.param whowins=4.0
+v1 1 0 1.0
+x1 1 0 parvspar whowins=3.0
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parvspar           1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -250.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    4.0000
+  v drop     1.0000
+  current  250.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== parhier_local
+--- deck.sp
+* parhier_local: whowins under .option parhier=local (expect x1.r1 = 3)
+.option parhier=local
+.subckt parvspar a b whowins=1.0
+.param whowins=5.0
+r1 a b whowins
+.ends
+.param whowins=4.0
+v1 1 0 1.0
+x1 1 0 parvspar whowins=3.0
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             parvspar           1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    3.0000
+  v drop     1.0000
+  current  333.3333m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_args_unread
+--- deck.sp
+* pass_args_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='max(1)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Too few arguments in function call
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_div_zero_unread
+--- deck.sp
+* pass_div_zero_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='1/0'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_func_undef_unread
+--- deck.sp
+* pass_func_undef_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='nofunc(2)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined function definition "nofunc". Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_ring_unread
+--- deck.sp
+* pass_ring_unread
+.option parhier=local
+.subckt cell a b w=2 l=3
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='l' l='w'
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Undefined parameter or function definition "l" for x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_self_unread
+--- deck.sp
+* pass_self_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='w*2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) cannot redefine parameter to itself=x1.w
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_stat_unread
+--- deck.sp
+* pass_stat_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='2*agauss(1,0.1,3)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) "agauss" function cannot be defined in expressions directly. Please pre-define a parameter for it , then use the parameter in expressions.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_syntax_unread
+--- deck.sp
+* pass_syntax_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='2*'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Illegal character in statement in column    3 : 2*
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_time_unread
+--- deck.sp
+* pass_time_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='time*2'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:6) Parameter w is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_two_paths
+--- deck.sp
+* pass_two_paths
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+.subckt mid a b
+x1 a b cell w='k*2'
+.ends
+v1 1 0 1
+x1 1 0 mid k=3
+x2 1 0 mid
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "k" for x2.x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== pass_undef_global_wins
+--- deck.sp
+* pass_undef_global_wins
+.param w=5
+.subckt cell a b w=2
+r1 a b 'w*1k'
+.ends
+v1 1 0 1
+x1 1 0 cell w='nope*2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) Undefined parameter or function definition "nope" for x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_undef_m
+--- deck.sp
+* pass_undef_m
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell m='nope*2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "nope" for x1. Please enter a defined name.
+          ***** job aborted
+  # elements = 1 # volt_srcs = 1
+
+=== pass_undef_unknown_name
+--- deck.sp
+* pass_undef_unknown_name
+.subckt cell a b w=2
+r1 a b 'w*1k'
+.ends
+v1 1 0 1
+x1 1 0 cell q='nope*2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "nope" for x1.q. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_undef_unread
+--- deck.sp
+* pass_undef_unread
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w='nope*2'
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Undefined parameter or function definition "nope" for x1.w. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_undef_unused_cell
+--- deck.sp
+* pass_undef_unused_cell
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+.subckt out a b
+x1 a b cell w='nope*2'
+r2 a b 1k
+.ends
+v1 1 0 1
+r3 1 0 1k
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r3
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pass_word_string
+--- deck.sp
+* pass_word_string
+.subckt cell a b w=2
+r1 a b 1k
+.ends
+v1 1 0 1
+x1 1 0 cell w=str('nope')
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== pe_scope_global
+--- deck.sp
+* pe_scope_global: .param texts that name a name only a lower instance defines (default parhier)
+* (1) a top-level .param text names b, which only the subckt defines
+.param a='b*2'
+.subckt s x y b=5
+r1 x y a
+.ends
+x1 1 0 s
+* (2) a body .param text names c, which only a child instance defines
+.subckt mid x y
+.param ee='c*3'
+xl x y leaf
+.ends
+.subckt leaf x y c=7
+r3 x y ee
+.ends
+x2 2 0 mid
+v1 1 0 1
+v2 2 0 1
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) Undefined parameter or function definition "b" for a. Please enter a defined name.
+          ***** job aborted
+  # elements = 2 # volt_srcs = 2
+
+=== pe_scope_local
+--- deck.sp
+* pe_scope_local: where the text of a winning definition is evaluated (parhier=local)
+.option parhier=local
+* (1) a top-level .param text names b; the instance that uses it defines b again
+.param b=1
+.param a='b*2'
+.subckt s x y b=5
+r1 x y a
+.ends
+x1 1 0 s
+* (2) a body .param text names c; a child instance that uses it defines c again
+.subckt mid x y c=1
+.param ee='c*3'
+r2 x y ee
+xl x y leaf
+.ends
+.subckt leaf x y c=7
+r3 x y ee
+.ends
+x2 2 0 mid
+* (3) a header default text names g; a child instance that uses it defines g again
+.subckt mid2 x y g=1 h='g*4'
+xl x y leaf2
+.ends
+.subckt leaf2 x y g=9
+r4 x y h
+.ends
+x3 3 0 mid2
+* (4) an X-line override text names q; a child of the new instance uses the result and defines q again
+.param q=1
+.subckt mid3 x y
+xl x y leaf3
+.ends
+.subckt leaf3 x y q=6
+r5 x y p
+.ends
+x4 4 0 mid3 p='q*2'
+v1 1 0 1
+v2 2 0 1
+v3 3 0 1
+v4 4 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+        2 x2.                             mid                1.00
+        3 x3.                             mid2               1.00
+        4 x4.                             mid3               1.00
+        5 x2.xl.                          leaf               1.00
+        6 x3.xl.                          leaf2              1.00
+        7 x4.xl.                          leaf3              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000  0:2       =   1.0000  0:3       =   1.0000
+ +0:4       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2       0:v3       0:v4
+  volts      1.0000     1.0000     1.0000     1.0000
+  current -500.0000m -666.6667m -250.0000m -500.0000m
+ **** resistors
+ subckt   x1         x2         x2.xl      x3.xl      x4.xl
+ element  1:r1       2:r2       5:r3       6:r4       7:r5
+  r value    2.0000     3.0000     3.0000     4.0000     2.0000
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000m  333.3333m  333.3333m  250.0000m  500.0000m
+  # nodes = 5 # elements = 9 # resistors = 5 # volt_srcs = 4
+
+=== pn_alone
+--- deck.sp
+* pn_alone: a .param line with a name alone, no value
+.param b=2k
+.param a
+.param c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "a"
+               ***** job aborted
+
+=== pn_between
+--- deck.sp
+* pn_between: a name alone between two items of one .param line
+.param b=2k a c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) syntax error at or before "a" "c" "=" "3k"
+               ***** job aborted
+
+=== pn_eq_end
+--- deck.sp
+* pn_eq_end: a .param line with a name and = and nothing after it
+.param b=2k
+.param a=
+.param c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before ".param" "c" "=" "3k"
+               ***** job aborted
+
+=== pn_eq_next
+--- deck.sp
+* pn_eq_next: a name and = before the next item of the line
+.param b=2k a= c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) Illegal character in statement in column    2 : c=3k
+          ***** job aborted
+  # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== pn_plus_line
+--- deck.sp
+* pn_plus_line: a name alone on the + line of a .param statement
+.param b=2k
++ a c=3k
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "a" "c" "=" "3k"
+               ***** job aborted
+
+=== pn_plus_mid
+--- deck.sp
+* pn_plus_mid: a + in the middle of a .param line, before a name
+.param b=2k c=3k
+.param x = b + c
+v1 1 0 1
+rb 1 0 b
+rc 1 0 c
+rx 1 0 x
+.op
+.end
+--- hspice
+  **warning** (deck.sp:3)  extra '+' found is ignored
+  **error** (deck.sp:3) syntax error at or before "c"
+               ***** job aborted
+
+=== pn_used
+--- deck.sp
+* pn_used: a resistor that reads a .param name with no value
+.param b=2k
+.param a
+v1 1 0 1
+rb 1 0 b
+ra 1 0 'a+1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) syntax error at or before "a"
+               ***** job aborted
+
+=== reserved_free
+--- deck.sp
+* reserved_free: parameters with names that a function, an option or an output has too
+.param freq=2 temp=3 tnom=4 pi=5 boltz=6 echarge=7 lx1=8 v=9
++ i=10 par=11 gmin=12 inf=13 nan=14 true=15 int=16 max=17
++ abs=18 yes=19 m=20 tempk=21 kelvin=22 sweep=23 hz=24 tstop=25
++ tstep=26 trnoise=27 gauss=28 agauss=29 defad=30
+v1 a 0 1
+r_freq a 0 'freq*1k'
+r_temp a 0 'temp*1k'
+r_tnom a 0 'tnom*1k'
+r_pi a 0 'pi*1k'
+r_boltz a 0 'boltz*1k'
+r_echarge a 0 'echarge*1k'
+r_lx1 a 0 'lx1*1k'
+r_v a 0 'v*1k'
+r_i a 0 'i*1k'
+r_par a 0 'par*1k'
+r_gmin a 0 'gmin*1k'
+r_inf a 0 'inf*1k'
+r_nan a 0 'nan*1k'
+r_true a 0 'true*1k'
+r_int a 0 'int*1k'
+r_max a 0 'max*1k'
+r_abs a 0 'abs*1k'
+r_yes a 0 'yes*1k'
+r_m a 0 'm*1k'
+r_tempk a 0 'tempk*1k'
+r_kelvin a 0 'kelvin*1k'
+r_sweep a 0 'sweep*1k'
+r_hz a 0 'hz*1k'
+r_tstop a 0 'tstop*1k'
+r_tstep a 0 'tstep*1k'
+r_trnoise a 0 'trnoise*1k'
+r_gauss a 0 'gauss*1k'
+r_agauss a 0 'agauss*1k'
+r_defad a 0 'defad*1k'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.9950m
+ **** resistors
+ element  0:r_freq   0:r_temp   0:r_tnom   0:r_pi     0:r_boltz  0:r_echarg
+  r value    2.0000k    3.0000k    4.0000k    5.0000k    6.0000k    7.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  333.3333u  250.0000u  200.0000u  166.6667u  142.8571u
+ element  0:r_lx1    0:r_v      0:r_i      0:r_par    0:r_gmin   0:r_inf
+  r value    8.0000k    9.0000k   10.0000k   11.0000k   12.0000k   13.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  125.0000u  111.1111u  100.0000u   90.9091u   83.3333u   76.9231u
+ element  0:r_nan    0:r_true   0:r_int    0:r_max    0:r_abs    0:r_yes
+  r value   14.0000k   15.0000k   16.0000k   17.0000k   18.0000k   19.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   71.4286u   66.6667u   62.5000u   58.8235u   55.5556u   52.6316u
+ element  0:r_m      0:r_tempk  0:r_kelvin 0:r_sweep  0:r_hz     0:r_tstop
+  r value   20.0000k   21.0000k   22.0000k   23.0000k   24.0000k   25.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   50.0000u   47.6190u   45.4545u   43.4783u   41.6667u   40.0000u
+ element  0:r_tstep  0:r_trnois 0:r_gauss  0:r_agauss 0:r_defad
+  r value   26.0000k   27.0000k   28.0000k   29.0000k   30.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000
+  current   38.4615u   37.0370u   35.7143u   34.4828u   33.3333u
+  # nodes = 2 # elements = 30 # resistors = 29 # volt_srcs = 1
+
+=== reserved_hertz
+--- deck.sp
+* reserved_hertz: a parameter with the name `hertz`
+.param hertz=5
+v1 a 0 1
+r1 a 0 'hertz*1k'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:4) Value of resistance 0:r1 defined is limited to 0.000010 (RESMIN). Please specify a resistor value larger than the value of option RESMIN or set option RESMIN to a smaller value.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -100.0000k
+ **** resistors
+ element  0:r1
+  r value   10.0000u
+  v drop     1.0000
+  current  100.0000k
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_ac
+--- deck.sp
+* reserved_hertz_ac: a parameter `hertz` in an `.ac`
+.param hertz=5
+v1 a 0 1 ac 1
+r1 a 0 'hertz+1k'
+.ac lin 2 1k 2k
+.print ac i(r1)
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         current
+             r1
+    1.00000k  500.0000u
+    2.00000k  333.3333u
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_argument
+--- deck.sp
+* reserved_hertz_argument: the argument of a function has the name `hertz`
+.param f(hertz)='hertz*2'
+v1 a 0 1
+r1 a 0 'f(500)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_as_function
+--- deck.sp
+* reserved_hertz_as_function: a function with the name `hertz`
+.param hertz(x)='x*2'
+v1 a 0 1
+r1 a 0 'hertz(500)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_chain
+--- deck.sp
+* reserved_hertz_chain: a parameter reads a parameter `hertz`
+.param hertz=5 q='hertz*2'
+v1 a 0 1
+r1 a 0 'q*1k+1k'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:2) Parameter q is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_default
+--- deck.sp
+* reserved_hertz_default: a subckt has a parameter `hertz`
+.subckt s p hertz=2
+r1 p 0 'hertz*1k+1k'
+.ends
+v1 a 0 1
+x1 a s hertz=3
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_free_ac
+--- deck.sp
+* reserved_hertz_free_ac: a value reads `hertz`, which no line defines, in an `.ac`
+v1 a 0 1 ac 1
+r1 a 0 'hertz+1k'
+.ac lin 2 1k 2k
+.print ac i(r1)
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         current
+             r1
+    1.00000k  500.0000u
+    2.00000k  333.3333u
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_free_chain
+--- deck.sp
+* reserved_hertz_free_chain: a parameter reads `hertz`, which no line defines, in an `.ac`
+.param q='hertz*2'
+v1 a 0 1 ac 1
+r1 a 0 'q+1k'
+.ac lin 2 1k 2k
+.print ac i(r1)
+.end
+--- hspice
+  **warning** (deck.sp:2) Parameter q is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         current
+             r1
+    1.00000k    1.0000m
+    2.00000k    1.0000m
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_function
+--- deck.sp
+* reserved_hertz_function: the text of a function reads a parameter `hertz`
+.param hertz=5 f(x)='x*hertz+x'
+v1 a 0 1
+r1 a 0 'f(1k)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_if
+--- deck.sp
+* reserved_hertz_if: a condition reads a parameter `hertz`
+.param hertz=5
+v1 a 0 1
+.if (hertz==5)
+r1 a 0 1k
+.else
+r1 a 0 2k
+.endif
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_passed_on
+--- deck.sp
+* reserved_hertz_passed_on: an X line passes a value that reads a parameter `hertz`
+.param hertz=5
+.subckt s p k=1
+r1 p 0 'k*1k+1k'
+.ends
+v1 a 0 1
+x1 a s k='hertz+1'
+.op
+.end
+--- hspice
+  **warning** (deck.sp:7) Parameter k is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ subckt   x1
+ element  1:r1
+  r value    2.0000k
+  v drop     1.0000
+  current  500.0000u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_hertz_sweep
+--- deck.sp
+* reserved_hertz_sweep: a loop sweeps a parameter `hertz`
+.param hertz=5
+v1 a 0 1
+r1 a 0 'hertz*1k+1k'
+.dc hertz 1 3 1
+.print dc i(r1)
+.end
+--- hspice
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+ freq         current
+             r1
+    1.00000     1.0000m
+    2.00000     1.0000m
+    3.00000     1.0000m
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_temper
+--- deck.sp
+* reserved_temper: a parameter with the name `temper`
+.param temper=5
+v1 a 0 1
+r1 a 0 'temper*1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== reserved_temper_argument
+--- deck.sp
+* reserved_temper_argument: the argument of a function has the name `temper`
+.param f(temper)='temper*2'
+v1 a 0 1
+r1 a 0 'f(500)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_temper_body
+--- deck.sp
+* reserved_temper_body: a `.param temper` in the body of a subckt
+.subckt s p
+.param temper=2
+r1 p 0 'temper*1k'
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:3) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:3) difficulty in reading input
+          ***** job aborted
+
+=== reserved_temper_default
+--- deck.sp
+* reserved_temper_default: a subckt has a parameter with the name `temper`
+.subckt s p temper=2
+r1 p 0 'temper*1k'
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== reserved_temper_function
+--- deck.sp
+* reserved_temper_function: a function with the name `temper`
+.param temper(x)='x*2'
+v1 a 0 1
+r1 a 0 'temper(500)'
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== reserved_temper_on_card
+--- deck.sp
+* reserved_temper_on_card: a `.model` card has a parameter `temper`
+.model rm r rsh=1 temper=5
+v1 a 0 1
+r1 a 0 rm l=1u w=1u
+.op
+.end
+--- hspice
+ **warning**  unknown model parameter:  temper
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000
+ **** resistors
+ element  0:r1
+  r value    1.0000
+  v drop     1.0000
+  current    1.0000
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_temper_x_line
+--- deck.sp
+* reserved_temper_x_line: an X line passes `temper`, which the subckt does not have
+.subckt s p
+r1 p 0 'temper*1k+1k'
+.ends
+v1 a 0 1
+x1 a s temper=5
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+
+=== reserved_time
+--- deck.sp
+* reserved_time: a parameter with the name `time`
+.param time=5
+v1 a 0 1
+r1 a 0 'time*1k'
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) time     is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== reserved_time_argument
+--- deck.sp
+* reserved_time_argument: the argument of a function has the name `time`
+.param f(time)='time*2'
+v1 a 0 1
+r1 a 0 'f(500)'
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000m
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     1.0000
+  current    1.0000m
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_time_default
+--- deck.sp
+* reserved_time_default: a subckt has a parameter `time`
+.subckt s p time=2
+r1 p 0 'time*1k+1k'
+.ends
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) time     is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== reserved_time_free_chain
+--- deck.sp
+* reserved_time_free_chain: a parameter reads `time`, which no line defines, in a `.tran`
+.param q='time*1e12'
+v1 a 0 1
+r1 a 0 'q+1k'
+.tran 1n 2n
+.print tran i(r1)
+.end
+--- hspice
+  **warning** (deck.sp:2) Parameter q is defined as an expression containing output signals, which may cause incorrect result. Recommend replacing output signals with user-defined functions.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         current
+             r1
+    0.          1.0000m
+    1.00000n    1.0000m
+    2.00000n    1.0000m
+y
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== reserved_time_x_line
+--- deck.sp
+* reserved_time_x_line: an X line passes `time`, which the subckt does not have
+.subckt s p
+r1 p 0 'time*1k+1k'
+.ends
+v1 a 0 1
+x1 a s time=5
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) time     is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+
+=== reserved_upper
+--- deck.sp
+* reserved_upper: a parameter with the name `TEMPER`
+.param TEMPER=5
+v1 a 0 1
+r1 a 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:2) temper   is a reserved parameter name, please change the parameter name and rerun, if this is an initialization for a data statement, it can be removed.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== ring_between
+--- deck.sp
+* ring_between: a value of an X line between the two of a ring
+.option parhier=local
+.param w=1 l=2 u=7 t=9
+.subckt s a b w=10 l=20 u=30 t=40
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+.ends
+v1 a 0 1
+x1 a 0 s w='l' u='l' l='w' t='u'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    2.0000k    2.0000k    2.0000k    2.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  500.0000u  500.0000u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_chain
+--- deck.sp
+* ring_chain: two values of an X line that lead to a ring after them
+.option parhier=local
+.param w=1 l=2 u=7 t=9
+.subckt s a b w=10 l=20 u=30 t=40
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+.ends
+v1 a 0 1
+x1 a 0 s t='u' u='w' w='l' l='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.1429m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    2.0000k    2.0000k    1.0000k    7.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    1.0000m  142.8571u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_f_in_ring_twice
+--- deck.sp
+* ring_f_in_ring_twice
+.option parhier=local
+.param f(x)='x*2' g(x)='x+w'
+.param w=1 l=2 u=7 t=9 q=100
+.subckt cell a b w=11 l=12 u=13 t=14 q=15
+rw a b w
+rl a b l
+ru a b u
+rt a b t
+.ends
+v1 1 0 1
+x1 1 0 cell u='f(w)+w+f(w)' w='f(l)+f(l)' l='f(w)+f(w)'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -427.6786m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    8.0000    32.0000     5.0000    14.0000
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  125.0000m   31.2500m  200.0000m   71.4286m
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_f_same_arg
+--- deck.sp
+* ring_f_same_arg
+.option parhier=local
+.param f(x)='x*2' g(x)='x+w'
+.param w=1 l=2 u=7 t=9 q=100
+.subckt cell a b w=11 l=12 u=13 t=14 q=15
+rw a b w
+rl a b l
+ru a b u
+rt a b t
+.ends
+v1 1 0 1
+x1 1 0 cell u='f(l)+f(w)' w='f(l)' l='f(w)' t='f(l)+f(w)+f(u)'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             cell               1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -569.4444m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    4.0000     8.0000     6.0000    36.0000
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  250.0000m  125.0000m  166.6667m   27.7778m
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_known_first
+--- deck.sp
+* ring_known_first: a ring that is computed before its reader: `u` after `w` and `l`
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s w='l' l='w' u='w+q' q=5
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.3845m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k    7.0000k   40.0000k    5.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  142.8571u   25.0000u  200.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_late
+--- deck.sp
+* ring_late: a value of an X line that reads a ring before it
+.option parhier=local
+.param w=1 l=2 u=7 t=9
+.subckt s a b w=10 l=20 u=30 t=40
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+.ends
+v1 a 0 1
+x1 a 0 s w='l' l='w' u='w' t='l'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -2.0000m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    2.0000k    2.0000k    2.0000k    2.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  500.0000u  500.0000u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_lead_undefined
+--- deck.sp
+* ring_lead_undefined: a value that leads to a ring and has no value above
+.option parhier=local
+.param l=2
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='w' w='l' l='w'
+.op
+.end
+--- hspice
+  **error** (deck.sp:13) Undefined parameter or function definition "w" for x1.u. Please enter a defined name.
+          ***** job aborted
+  # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_long_lead
+--- deck.sp
+* ring_long_lead: a value that leads to the ring through a later one
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s t='u' w='l' l='w' u='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.6795m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k    2.0000k    7.0000k   50.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  500.0000u  142.8571u   20.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_middle_reader
+--- deck.sp
+* ring_middle_reader: a reader between the two of a ring
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s l='w' u='l' w='l'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -3.0617m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    1.0000k    1.0000k    1.0000k   40.0000k   50.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current    1.0000m    1.0000m    1.0000m   25.0000u   20.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_three_reader
+--- deck.sp
+* ring_three_reader: a value before a ring of three that reads its last
+.option parhier=local
+.param w=1 l=2 u=7 t=9
+.subckt s a b w=10 l=20 u=30 t=40
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='t' w='l' l='t' t='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.6111m
+ **** resistors
+ subckt   x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt
+  r value    2.0000k    2.0000k    9.0000k    2.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  111.1111u  500.0000u
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== ring_through_body
+--- deck.sp
+* ring_through_body: a value that leads to the ring through a `.param` of the body
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200 z=70
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+.param z='w*3'
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='z' w='l' l='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0760m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k   70.0000k   40.0000k   50.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u   14.2857u   25.0000u   20.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_through_default
+--- deck.sp
+* ring_through_default: a value that leads to the ring through a default of the header
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t='w*3' q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='t' w='l' l='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.3144m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k    9.0000k    6.0000k   50.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u  111.1111u  166.6667u   20.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_two_rings
+--- deck.sp
+* ring_two_rings: a value that leads to two rings
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='w+p' w='l' l='w' p='q' q='p'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0500m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k  201.0000k   40.0000k  100.0000k  100.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    4.9751u   25.0000u   10.0000u   10.0000u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_two_rings_split
+--- deck.sp
+* ring_two_rings_split: a value between two rings: the first ring is computed, the second not
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s w='l' l='w' u='w+p' p='q' q='p'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0500m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k  201.0000k   40.0000k  100.0000k  100.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    4.9751u   25.0000u   10.0000u   10.0000u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== ring_whole_text
+--- deck.sp
+* ring_whole_text: whether the whole text is read above, or only the name that leads to the ring
+.option parhier=local
+.param w=1 l=2 u=7 t=9 q=100 p=200
+.subckt s a b w=10 l=20 u=30 t=40 q=50 p=60
+rw a b 'w*1k'
+rl a b 'l*1k'
+ru a b 'u*1k'
+rt a b 't*1k'
+rq a b 'q*1k'
+rp a b 'p*1k'
+.ends
+v1 a 0 1
+x1 a 0 s u='w+q' q=5 w='l' l='w'
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s                  1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.2516m
+ **** resistors
+ subckt   x1         x1         x1         x1         x1         x1
+ element  1:rw       1:rl       1:ru       1:rt       1:rq       1:rp
+  r value    2.0000k    2.0000k  101.0000k   40.0000k    5.0000k   60.0000k
+  v drop     1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  current  500.0000u  500.0000u    9.9010u   25.0000u  200.0000u   16.6667u
+  # nodes = 2 # elements = 7 # resistors = 6 # volt_srcs = 1
+
+=== sticky_lazy_local
+--- deck.sp
+* sticky_lazy_local: texts that an earlier instance does not evaluate, and function bodies (parhier=local)
+.option parhier=local
+.param f(x)='x*2'
+* (1) leafp calls f in a body .param; the X line of its first instance (under w1) overrides it, the later one (under cf1, f = x*3) does not
+.subckt leafp a b
+.param p='f(1)*1k'
+rp a b p
+.ends
+.subckt w1 a b
+xl a b leafp p=5k
+.ends
+.subckt cf1 a b
+.param f(x)='x*3'
+xl a b leafp
+.ends
+x0 10 0 w1
+x1 11 0 cf1
+* (2) leafq calls f only in the false branch of a ternary; its first instance (under w2, s=1) does not take it, the later one (under cf2, s=0) does
+.subckt leafq a b s=1
+rq a b 's>0 ? 5k : f(1)*1k'
+.ends
+.subckt w2 a b
+xl a b leafq s=1
+.ends
+.subckt cf2 a b
+.param f(x)='x*3'
+xl a b leafq s=0
+.ends
+x2 12 0 w2
+x3 13 0 cf2
+* (3) ch defines h, whose body calls f, and calls h in an element line; ch's first instance is under w3 (no f), the later one under cf3 (f = x*3)
+.subckt ch a b
+.param h(x)='f(x)*1k'
+rh a b 'h(1)'
+.ends
+.subckt w3 a b
+xc a b ch
+.ends
+.subckt cf3 a b
+.param f(x)='x*3'
+xc a b ch
+.ends
+x4 14 0 w3
+x5 15 0 cf3
+* (4) ck defines hk, whose body calls f, and calls hk only in a body .param pk; the X line of ck's first instance (under w4) overrides pk
+.subckt ck a b
+.param hk(x)='f(x)*1k'
+.param pk='hk(1)'
+rk a b pk
+.ends
+.subckt w4 a b
+xc a b ck pk=5k
+.ends
+.subckt cf4 a b
+.param f(x)='x*3'
+xc a b ck
+.ends
+x6 16 0 w4
+x7 17 0 cf4
+* (5) leafu has a body .param u that calls f, used only in the false branch of a ternary; its first instance (under w5, s=1) does not use u
+.subckt leafu a b s=1
+.param u='f(1)*1k'
+ru a b 's>0 ? 5k : u'
+.ends
+.subckt w5 a b
+xl a b leafu s=1
+.ends
+.subckt cf5 a b
+.param f(x)='x*3'
+xl a b leafu s=0
+.ends
+x8 18 0 w5
+x9 19 0 cf5
+* (6) a function argument with the name of a parameter of the calling scope
+.param y=10
+.param g2(y)='y*3'
+.subckt cy a b y=7
+ry a b 'g2(1)*1k'
+.ends
+x10 20 0 cy
+r11 21 0 'g2(1)*1k'
+.subckt cz a b z=7
+.param g3(z)='z*5'
+rz a b 'g3(1)*1k'
+.ends
+x12 22 0 cz z=9
+v10 10 0 1
+v11 11 0 1
+v12 12 0 1
+v13 13 0 1
+v14 14 0 1
+v15 15 0 1
+v16 16 0 1
+v17 17 0 1
+v18 18 0 1
+v19 19 0 1
+v20 20 0 1
+v21 21 0 1
+v22 22 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x0.                             w1                 1.00
+        2 x1.                             cf1                1.00
+        3 x2.                             w2                 1.00
+        4 x3.                             cf2                1.00
+        5 x4.                             w3                 1.00
+        6 x5.                             cf3                1.00
+        7 x6.                             w4                 1.00
+        8 x7.                             cf4                1.00
+        9 x8.                             w5                 1.00
+       10 x9.                             cf5                1.00
+       11 x10.                            cy                 1.00
+       12 x12.                            cz                 1.00
+       13 x0.xl.                          leafp              1.00
+       14 x1.xl.                          leafp              1.00
+       15 x2.xl.                          leafq              1.00
+       16 x3.xl.                          leafq              1.00
+       17 x4.xc.                          ch                 1.00
+       18 x5.xc.                          ch                 1.00
+       19 x6.xc.                          ck                 1.00
+       20 x7.xc.                          ck                 1.00
+       21 x8.xl.                          leafu              1.00
+       22 x9.xl.                          leafu              1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ + 0:10      =   1.0000   0:11      =   1.0000   0:12      =   1.0000
+ + 0:13      =   1.0000   0:14      =   1.0000   0:15      =   1.0000
+ + 0:16      =   1.0000   0:17      =   1.0000   0:18      =   1.0000
+ + 0:19      =   1.0000   0:20      =   1.0000   0:21      =   1.0000
+ + 0:22      =   1.0000
+ **** voltage sources
+ element   0:v10       0:v11       0:v12       0:v13       0:v14
+  volts       1.0000      1.0000      1.0000      1.0000      1.0000
+  current  -200.0000u  -333.3333u  -200.0000u  -500.0000u  -500.0000u
+ element   0:v15       0:v16       0:v17       0:v18       0:v19
+  volts       1.0000      1.0000      1.0000      1.0000      1.0000
+  current  -333.3333u  -200.0000u  -333.3333u  -200.0000u  -500.0000u
+ element   0:v20       0:v21       0:v22
+  volts       1.0000      1.0000      1.0000
+  current  -333.3333u  -333.3333u  -200.0000u
+ **** resistors
+ subckt                x10         x12         x0.xl       x1.xl
+ element   0:r11      11:ry       12:rz       13:rp       14:rp
+  r value     3.0000k     3.0000k     5.0000k     5.0000k     3.0000k
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   333.3333u   333.3333u   200.0000u   200.0000u   333.3333u
+ subckt    x2.xl       x3.xl       x4.xc       x5.xc       x6.xc
+ element  15:rq       16:rq       17:rh       18:rh       19:rk
+  r value     5.0000k     2.0000k     2.0000k     3.0000k     5.0000k
+  v drop      1.0000      1.0000      1.0000      1.0000      1.0000
+  current   200.0000u   500.0000u   500.0000u   333.3333u   200.0000u
+ subckt    x7.xc       x8.xl       x9.xl
+ element  20:rk       21:ru       22:ru
+  r value     3.0000k     5.0000k     2.0000k
+  v drop      1.0000      1.0000      1.0000
+  current   333.3333u   200.0000u   500.0000u
+  # nodes = 14 # elements = 26 # resistors = 13 # volt_srcs = 13
+
+=== temper
+--- deck.sp
+* temper: temper in expressions with .temp 50
+.temp 50
+.param pt='100+temper'
+v1 1 0 1
+r1 1 0 '100+temper'
+r2 1 0 pt
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  50.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -13.3333m
+ **** resistors
+ element  0:r1       0:r2
+  r value  150.0000   150.0000
+  v drop     1.0000     1.0000
+  current    6.6667m    6.6667m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1
+
+=== temper_default
+--- deck.sp
+* temper_default: temper in expressions with no .temp
+.param pt='100+temper'
+v1 1 0 1
+r1 1 0 '100+temper'
+r2 1 0 pt
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -16.0000m
+ **** resistors
+ element  0:r1       0:r2
+  r value  125.0000   125.0000
+  v drop     1.0000     1.0000
+  current    8.0000m    8.0000m
+  # nodes = 2 # elements = 3 # resistors = 2 # volt_srcs = 1

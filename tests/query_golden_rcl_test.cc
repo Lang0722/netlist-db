@@ -155,7 +155,7 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
     EXPECT_TRUE(caveats_hold(param(ep, "r"), "`r=3k`"));
     // the numbers after the name are TC1, TC2 (golden `rcl_tc_kw_after`) and
-    // the scale (kit `r_third_number`), a keyword wins over the number in its
+    // the scale (golden `r_third_number`), a keyword wins over the number in its
     // place
     ep = net.resolve_element("r9").get();
     const Resolved r = param(ep, "r");
@@ -166,7 +166,7 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "tc2")), 2e-5);
     EXPECT_EQ(value_of(param(ep, "scale")), 3.0);
     EXPECT_EQ(ep.params.size(), 4u) << joined(names_of(ep.params));
-    // four numbers have a place on an R line (kit `r_five_numbers`)
+    // four numbers have a place on an R line (golden `r_five_numbers`)
     ep = net.resolve_element("r10").get();
     EXPECT_EQ(value_of(param(ep, "m")), 2.0);
     EXPECT_EQ(ep.params.size(), 5u) << joined(names_of(ep.params));
@@ -298,7 +298,7 @@ TEST(GoldenRcl, RclQuotedValue) {
 
 // The element `scale=` multiplies the R, C and L value (golden
 // `src_delay_scale`, `elem_scale_cl`); `.option scale` multiplies the sizes of
-// a line with a card (kit `scale_rc`), not an inductor's inductance.
+// a line with a card (golden `scale_rc`), not an inductor's inductance.
 TEST(GoldenRcl, ElementScale) {
     Net net = golden("elem_scale_cl");
     for (const auto& [name, key, want] : std::vector<std::tuple<string, string, double>>{
@@ -341,10 +341,10 @@ TEST(GoldenRcl, ElementScale) {
     EXPECT_TRUE(caveats_hold(param(ep, "l"), "option scale"));
 }
 
-// `.option scale` multiplies the sizes of a MOSFET, an area by its square (kit
+// `.option scale` multiplies the sizes of a MOSFET, an area by its square (golden
 // `scale_mosfet`); `dtemp=` on a line with TC1 gives the TC caveat at TNOM too;
-// a duplicate `.subckt` on the
-// path gives a caveat (HSPICE rejects the deck, golden `dup_subckt`).
+// a duplicate `.subckt` on the path gives a caveat (HSPICE rejects the deck,
+// golden `dup_subckt`).
 TEST(GoldenRcl, ScaleDtempAndDuplicateCaveats) {
     TempFolder folder;
     Net net = load_text(folder, "scale",

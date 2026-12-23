@@ -692,7 +692,6 @@ nodeset_top/deck.sp 078de59b 6a2d87e6 eddec039 128dcf28 e88d9097
 nodeset_top_other/deck.sp 299a34f2 6a2d87e6 eddec039 a2d1fa84 06f60e86
 nodeset_unknown/deck.sp 7f03e4ec 6a2d87e6 eddec039 6e96ee9a 4eb20f5d
 nodeset_words/deck.sp 67bb090a 6a2d87e6 eddec039 a2d1fa84 97d81558
-nonutf8_comment/deck.sp 05bbe0b0 6a2d87e6 eddec039 4ceda316 c0796831
 nr_port_0/deck.sp 5c6f89c9 6a2d87e6 eddec039 22b32140 f99025eb
 nr_port_gnd/deck.sp c24c9f54 6a2d87e6 eddec039 7fae7deb 89c44564
 nr_port_gnd_nested/deck.sp 09c73237 6a2d87e6 eddec039 53719e87 a5b3e77e
@@ -1232,8 +1231,6 @@ scripts/hspice_kit/cards/kit/decks/c_temper.sp 53e98a73 243779ca cb0d8ce9 a9e645
 scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp 4f869ed9 a680e300 3ce0550f 3d5fb892 bda73e60
 scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp 31d26bdd 6a2d87e6 3ce0550f 997ee532 897fea07
 scripts/hspice_kit/cards/kit/decks/cards_pdk.lib 48fbbbbc 6a2d87e6 210df371 146f1fc9 50066d86
-scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc 1b0bfbdd 6a2d87e6 210df371 146f1fc9 6ff228b5
-scripts/hspice_kit/path_forms/pf_dollar_lib/$pf_dir/pf.lib 858ac4ea 6a2d87e6 210df371 146f1fc9 1eaf01d8
 scripts/parhier_probe.sp 490f94f9 c9f65de3 c0837c68 8e141cc3 4d1ce976
 sffm_phase/deck.sp 162549a8 6a2d87e6 eddec039 0a05453d 3d4025f5
 signs_after_times/deck.sp c9ff30b6 6a2d87e6 eddec039 c0b0934d 2890c33e
@@ -1370,6 +1367,7 @@ tests/decks/lib.sp 4663fe0f 6a2d87e6 210df371 146f1fc9 26243095
 tests/decks/liberate.sp c932abbc 35acc9a9 75f64146 edfb4776 f42a8420
 tests/decks/library.sp bccf5534 30165480 a0c7ac1d 146f1fc9 5ce2febb
 tests/decks/mos_lines.sp 11e77c68 a9995619 cff49276 977e6887 8f955f0c
+tests/decks/nonutf8_comment.sp 8d4de674 6a2d87e6 eddec039 4ceda316 29836d23
 tests/decks/options.sp f7302d97 6a2d87e6 4bae5122 fdb6bb59 7bb57501
 tests/decks/parhier_global.sp 93d692b0 e4e40906 540e824a 7e4723f8 147dc494
 tests/decks/parhier_local.sp 2e2b38e0 d411e901 a89175c6 ea682bd0 16e26df9

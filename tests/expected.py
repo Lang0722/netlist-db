@@ -20,9 +20,11 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 
+from hspice import all_decks, unpack
 from repo import ROOT, default_decks, run
 
 EXPECTED = os.path.join(ROOT, "tests", "expected")
@@ -49,9 +51,8 @@ def answers(folder, deck, options=()):
     return lines
 
 
-def outputs(place):
-    """{stage: its output} for a deck"""
-    folder, deck = place
+def outputs(folder, deck):
+    """{stage: its output} for `deck`, a path in `folder`"""
     found = {stage: [line for options in runs for line in run(tool, options, deck, folder)]
              for stage, (tool, *runs) in STAGES.items()}
     found["answers"] = answers(folder, deck)
@@ -95,9 +96,12 @@ def main():
     parser.add_argument("--update", action="store_true", help="keep the new outputs")
     parser.add_argument("--write", metavar="DIR", help="write each output to DIR/STAGE/DECK.txt")
     args = parser.parse_args()
-    decks = default_decks()
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        found = {deck: result for (_, deck), result in zip(decks, pool.map(outputs, decks))}
+    decks = {deck: ROOT for deck in default_decks()}
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(os.cpu_count()) as pool:
+        unpack(folder)
+        decks.update((f"{name}/deck.sp", folder) for name in all_decks())
+        names = sorted(decks)
+        found = dict(zip(names, pool.map(lambda deck: outputs(decks[deck], deck), names)))
     if args.write:
         for deck, result in found.items():
             for stage, text in result.items():

@@ -197,7 +197,7 @@ TEST(SourceFunction, WordThatIsNoValueHasItsText) {
 
 // The repeat of a PWL is `R=1n` or `R 1n`, and a bare `R` is `R=0`: in its
 // parentheses, after them, and twice (decks `pwl_repeat_*` of
-// scripts/hspice_kit/choices)
+// tests/hspice)
 TEST(SourceFunction, TheRepeatOfAPwl) {
     const auto repeats = [](const std::string& function) {
         Parsed p = parse(".param q=1n\nV1 a 0 " + function + "\n");
@@ -427,7 +427,7 @@ TEST(KeptForms, AFunctionWithNoArguments) {
     EXPECT_EQ(d.pos.line, 2u);
 }
 
-// Decks `reserved_*` of scripts/hspice_kit/choices: `temper` and `time` name no parameter
+// Decks `reserved_*` of tests/hspice: `temper` and `time` name no parameter
 TEST(KeptForms, AParameterWithAReservedName) {
     for (const std::string line :
          {".param temper=5", ".param a=1 TIME=2", ".param temper(x)='x*2'", "x1 a s temper=5",
@@ -449,7 +449,7 @@ TEST(KeptForms, AParameterWithAReservedName) {
                     .diagnostics.empty());
 }
 
-// Decks `data_short_row` and `data_no_rows` of scripts/hspice_kit/analyses. Rows can be on
+// Decks `data_short_row` and `data_no_rows` of tests/hspice. Rows can be on
 // any lines (`dc_data_two`).
 TEST(KeptForms, TheRowsOfADataBlock) {
     Parsed p = parse(".data d1 a b\n1 2 3\n4\n.enddata\n.data d2 a b\n1 2\n3\n.enddata\n"
@@ -525,7 +525,7 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
 }
 
 // HSPICE rejects a port that is written twice (deck `nr_port_twice` of
-// scripts/hspice_kit/net_rules). The definition stays, so its lines are read.
+// tests/hspice). The definition stays, so its lines are read.
 TEST(SubcktLine, APortWrittenTwice) {
     Parsed p = parse(".subckt s p q P r q\nr1 p q 1\n.ends\n.subckt t p q\n.ends\n");
     ASSERT_EQ(p.root().diagnostics.size(), 1u);
@@ -540,7 +540,7 @@ TEST(SubcktLine, APortWrittenTwice) {
 }
 
 // HSPICE ignores a line with one word, with a warning (decks `element_alone*` and
-// `word_alone_*` of scripts/hspice_kit/choices), and stops at two words (`element_one_node`).
+// `word_alone_*` of tests/hspice), and stops at two words (`element_one_node`).
 TEST(ElementLine, WithOneWord) {
     for (const char* line : {"r2", "x2", "m2 $ note", "run\n+ $ note", "y1", "100", "---", "@x@",
                              "rmod.x", ")", "\""}) {
@@ -696,7 +696,7 @@ TEST(FailedBlock, SectionWithTextAfterItsEndl) {
 }
 
 // HSPICE stops at a quote with text after it and no end, but in a `.title` (decks
-// `unknown_command_quote*` and `quote_open_*` of scripts/hspice_kit/choices)
+// `unknown_command_quote*` and `quote_open_*` of tests/hspice)
 TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
     for (const char* line : {".foo x='1", ".foo x=\"1", ".foo it's", ".width out='80",
                              ".save 'v(a)", ".probe dc v(a) 'x", ".probe dc par('v(a)*2)",
@@ -724,7 +724,7 @@ TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
 
 // HSPICE stops at braces too, but in a `.title`, and in a command that it does not know (decks
 // `kept_fft_braces`, `title_braces`, `unknown_command_braces` and `func_command_braces` of
-// scripts/hspice_kit/choices)
+// tests/hspice)
 TEST(KeptCommand, WithBraces) {
     const auto kinds = [](const char* line) {
         Parsed p = parse(line);
@@ -744,7 +744,7 @@ TEST(KeptCommand, WithBraces) {
 }
 
 // HSPICE uses what is in a plain `.prot` region, and only leaves it out of its listing (decks
-// `prot_*` of scripts/hspice_kit/choices).
+// `prot_*` of tests/hspice).
 TEST(Protected, APlainRegionIsRead) {
     Parsed p = parse(".prot\nr1 a 0 1\n.prot $ note\n.param w=2\n.unprot\n.unprotect\n"
                      ".protect\nr2 a 0 w\n.end\n.unprot\nr3 a 0 1\n");
@@ -777,7 +777,7 @@ TEST(Protected, AnEncryptedBlockIsSkipped) {
 }
 
 // The rows go up to the next command. `.enddata` is one, and does nothing more (decks
-// `data_no_enddata*`, `data_unknown_command`, `enddata_*` of scripts/hspice_kit/analyses).
+// `data_no_enddata*`, `data_unknown_command`, `enddata_*` of tests/hspice).
 TEST(DataBlock, EndsAtTheNextCommand) {
     for (const std::string end :
          {".enddata", "  .endd d x", ".option post", ".daa foo", ".end", ""}) {

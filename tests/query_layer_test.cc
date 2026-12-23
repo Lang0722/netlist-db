@@ -103,11 +103,10 @@ TEST(Diagnostics, DuplicateModel) {
 }
 
 // The names of a back-annotated DSPF that miss the netlist: one diagnostic
-// for each reason, at the file (kit `dspf_hier`)
+// for each reason, at the file (golden `hier_missing_instance`)
 TEST(Diagnostics, DspfNamesThatMissOncePerReason) {
-    const std::vector<Diag> missing = diagnostics_of(
-        repo("scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp"),
-        "dspf_path_instance_missing");
+    const std::vector<Diag> missing =
+        diagnostics_of(deck_path("hier_missing_instance"), "dspf_path_instance_missing");
     ASSERT_EQ(missing.size(), 1u);
     EXPECT_NE(missing[0].message.find("HSPICE: \"netlist missing instance\""), std::string::npos);
 }
