@@ -4,6 +4,7 @@ tmp
 __pycache__/
 .venv/
 *.egg-info/
+.DS_Store
 
 # the build of the C++ engine
 /build*/

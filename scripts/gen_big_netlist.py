@@ -879,7 +879,7 @@ def main():
     chip = Chip(rng, cells, args)
     o = chip.out
     o.add(
-        "* chip_top: synthetic hierarchical HSPICE netlist (gen_bignet.py)",
+        "* chip_top: synthetic hierarchical HSPICE netlist (gen_big_netlist.py)",
         "* nearly all MOSFETs use the bins of a binned model library",
         "",
         ".option post=2 probe=1 ingold=2 numdgt=7 measdgt=7",
@@ -976,10 +976,7 @@ def main():
     llc_n = 0
     if args.mos:
         per = sum(du(llc).values())
-        llc_n = max(0, (args.mos - fixed_total) // per - (0 if small else 0))
-        # leave room for the fillers
-        while llc_n > 0 and args.mos - fixed_total - llc_n * per < 0:
-            llc_n -= 1
+        llc_n = max(0, (args.mos - fixed_total) // per)
     top += [(f"XLLC{i}", llc, "", du(llc)) for i in range(llc_n)]
     chip_u = container("CHIP_TOP", top)
 

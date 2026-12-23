@@ -55,7 +55,6 @@ mcp = MCPServer("netlist-db", instructions=INSTRUCTIONS)
 _lock = threading.Lock()
 _nets: dict[str, netlist_db.Netlist] = {}
 _handle_of: dict[tuple, str] = {}
-_key_of: dict[str, tuple] = {}
 _count = 0
 
 
@@ -166,7 +165,6 @@ def _load(
             _count += 1
             handle = f"n{_count}"
             _handle_of[key] = handle
-            _key_of[handle] = key
         _nets[handle] = net
     return _dump({"handle": handle, "summary": _answer(net, "summary"), "reused": False})
 
@@ -176,9 +174,8 @@ def unload_netlist(handle: str) -> str:
     """Free the memory of a loaded netlist. Its handle is no longer valid."""
     with _lock:
         net = _nets.pop(handle, None)
-        key = _key_of.pop(handle, None)
-        if key is not None:
-            _handle_of.pop(key, None)
+        for key in [key for key, its in _handle_of.items() if its == handle]:
+            del _handle_of[key]
         known = sorted(_nets)
     if net is None:
         return _error("unknown_handle", f"no loaded netlist has the handle `{handle}`", known)
