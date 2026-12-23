@@ -2,6 +2,7 @@
 #include "dspf/files.h"
 
 #include <algorithm>
+#include <unordered_set>
 
 #include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
@@ -13,9 +14,10 @@ namespace {
 // The files included at `level`, its branches and the bodies it holds, in
 // netlist order, each once
 void included_at(const Level& level, std::vector<const SourceFile*>& out) {
+    std::unordered_set<const SourceFile*> seen;
     for_each_level(level, [&](const Level& at) {
         for (const SourceFile* file : at.files) {
-            if (std::find(out.begin(), out.end(), file) == out.end()) out.push_back(file);
+            if (seen.insert(file).second) out.push_back(file);
         }
     });
 }

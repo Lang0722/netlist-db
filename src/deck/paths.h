@@ -17,14 +17,8 @@ std::string_view file_name(std::string_view path);
 // The file name in lower case, or "" when the path has none (`..`, `/`)
 std::string file_name_lowercase(const std::string& path);
 
-bool file_exists(const std::string& path);
-
 // An absolute `name` stays as it is
 std::string join_path(const std::string& folder, const std::string& name);
-
-// A Windows path (`.\models\nmos.sp`) not found as written is also tried with
-// `/`
-std::string name_in(const std::string& folder, const std::string& file_name);
 
 // Where an include line finds its file
 struct IncludePath {
@@ -35,13 +29,18 @@ struct IncludePath {
     std::string name;
 };
 
-// In `folder` (of the including file), else in the first of `roots` that has
-// it, else in `folder`. HSPICE looks in the file's folder, then in its
-// working folder: here the folders of the top files stand for the working
-// folder, so the result does not depend on where this program runs. As in
-// HSPICE, `$name` and `~` in the name are read as written (`pf_dollar_dir`).
-IncludePath include_path(const std::vector<std::string>& roots, const std::string& folder,
-                         const std::string& file_name);
+// Looks for `file_name` in `folder` (of the including file), then in `roots`;
+// false when none has it, and `where` is then its path in `folder`. HSPICE
+// looks in the file's folder, then in its working folder: here the folders of
+// the top files stand for the working folder, so the result does not depend on
+// where this program runs. As in HSPICE, `$name` and `~` in the name are read
+// as written (`pf_dollar_dir`).
+bool find_include(const std::vector<std::string>& roots, const std::string& folder,
+                  const std::string& file_name, IncludePath& where);
+
+// Looks in `folder` alone, which is not that of the including file; false, and
+// `where` as it was, when the file is not there
+bool find_in_folder(const std::string& folder, const std::string& file_name, IncludePath& where);
 
 // A name that does not depend on how the folder is spelled (`..` and links
 // resolved): `sub/../a.sp` and `a.sp` give the same. "" when the folder is

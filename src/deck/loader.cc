@@ -87,8 +87,8 @@ class Loader {
     // A file that cannot be read goes to `failed_` with the reason
     void read_and_parse(std::uint32_t index, bool top);
     bool read_whole_text(SourceFile& file, bool top, std::string& error);
-    bool read_section_text(SourceFile& file, ReadFailure& failure);
-    const LibFile* library(const std::string& path, std::string& error);
+    bool read_section_text(SourceFile& file, const std::string& key, ReadFailure& failure);
+    const LibFile* library(const std::string& path, const std::string& key, std::string& error);
 
     // --- `.lib` overrides and `.option search`
     std::string overridden_section(const std::string& file_name, std::string section);
@@ -109,6 +109,7 @@ class Loader {
 
     std::mutex mutex_; // guards every member below
     std::vector<std::unique_ptr<SourceFile>> files_;
+    std::vector<std::string> keys_; // of `files_`: file_key
     std::unordered_map<std::string, std::uint32_t> file_by_key_; // with its section
     std::unordered_map<std::uint32_t, ReadFailure> failed_;
     std::vector<std::uint32_t> top_files_;
@@ -199,8 +200,7 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
     if (!section.empty()) {
         request.section = overridden_section(request.file_name, std::move(section));
     }
-    request.where = include_path(roots_, folder, request.file_name);
-    bool found = file_exists(request.where.path);
+    const bool found = find_include(roots_, folder, request.file_name, request.where);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         request.line = static_cast<std::uint32_t>(includes_.size());
@@ -219,12 +219,13 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
 // --------------------------------------------------------------- one file
 
 std::uint32_t Loader::claim(const std::string& path, const std::string& section, bool& is_new) {
-    std::string key = file_key(path) + '\0' + section; // no path holds a NUL
+    std::string key = file_key(path);
     std::lock_guard<std::mutex> lock(mutex_);
     const auto index = static_cast<std::uint32_t>(files_.size());
-    const auto claimed = file_by_key_.emplace(std::move(key), index);
+    const auto claimed = file_by_key_.emplace(key + '\0' + section, index); // no path has a NUL
     is_new = claimed.second;
     if (is_new) {
+        keys_.push_back(std::move(key));
         files_.push_back(std::make_unique<SourceFile>());
         files_.back()->path = path;
         files_.back()->section = section;
@@ -234,14 +235,16 @@ std::uint32_t Loader::claim(const std::string& path, const std::string& section,
 
 void Loader::read_and_parse(std::uint32_t index, bool top) {
     SourceFile* file = nullptr;
+    std::string key;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         file = files_[index].get();
+        key = keys_[index];
     }
     // From here on only this task uses `*file`, until the deck is loaded
     ReadFailure failure;
     const bool read = file->section.empty() ? read_whole_text(*file, top, failure.reason)
-                                            : read_section_text(*file, failure);
+                                            : read_section_text(*file, key, failure);
     if (!read) {
         std::lock_guard<std::mutex> lock(mutex_);
         failed_.emplace(index, std::move(failure));
@@ -284,8 +287,8 @@ bool Loader::read_whole_text(SourceFile& file, bool top, std::string& error) {
 
 // Lines are counted in the file, and only what is inside the section is
 // reported
-bool Loader::read_section_text(SourceFile& file, ReadFailure& failure) {
-    const LibFile* lib = library(file.path, failure.reason);
+bool Loader::read_section_text(SourceFile& file, const std::string& key, ReadFailure& failure) {
+    const LibFile* lib = library(file.path, key, failure.reason);
     if (lib == nullptr) return false;
     std::string text;
     std::uint32_t lines_before = 0;
@@ -312,8 +315,8 @@ bool Loader::read_section_text(SourceFile& file, ReadFailure& failure) {
     return true;
 }
 
-const LibFile* Loader::library(const std::string& path, std::string& error) {
-    std::string key = file_key(path);
+const LibFile* Loader::library(const std::string& path, const std::string& key,
+                               std::string& error) {
     Library* library = nullptr;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -413,12 +416,7 @@ bool Loader::find_in_search_folders(const std::vector<std::string>& folders,
                                     const std::string& file_name, IncludePath& where) {
     for (const std::string& folder : folders) {
         for (const std::string& root : roots_) {
-            std::string search_folder = join_path(root, folder);
-            std::string path = join_path(search_folder, name_in(search_folder, file_name));
-            if (!file_exists(path)) continue;
-            where.path = std::move(path);
-            where.in_including_folder = false;
-            return true;
+            if (find_in_folder(join_path(root, folder), file_name, where)) return true;
         }
     }
     return false;
