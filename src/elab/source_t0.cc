@@ -2,7 +2,6 @@
 #include "elab/source_t0.h"
 
 #include <cmath>
-#include <string>
 #include <vector>
 
 #include "element/source_function.h"

@@ -3,7 +3,6 @@
 //
 // The language server for HSPICE netlists on standard input and output; or,
 // as `netlist-lsp split`, the copy of a long file in parts (lsp/split.h).
-#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <vector>

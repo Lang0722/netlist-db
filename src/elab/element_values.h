@@ -8,7 +8,6 @@
 #include <string_view>
 #include <vector>
 
-#include "elab/card_finder.h"
 #include "elab/rcl_line.h"
 #include "models/mos_line.h"
 #include "models/selector.h"

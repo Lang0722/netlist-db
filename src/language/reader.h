@@ -14,7 +14,6 @@
 #include <vector>
 
 #include "elab/card_finder.h"
-#include "elab/rcl_line.h"
 #include "language/contexts.h"
 #include "language/deck.h"
 #include "models/selector.h"

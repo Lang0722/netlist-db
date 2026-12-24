@@ -1,5 +1,6 @@
 #include "elab/rcl_line.h"
 
+#include "elab/card_finder.h"
 #include "element/shared.h"
 #include "text/chars.h"
 

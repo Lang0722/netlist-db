@@ -5,7 +5,6 @@
 #include <string>
 
 #include "netlist/level_walk.h"
-#include "text/chars.h"
 
 namespace spice {
 

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "elab/card_finder.h"
 #include "elab/source_t0.h"
 #include "spice/levels.h"
 #include "text/chars.h"

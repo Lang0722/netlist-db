@@ -3,7 +3,6 @@
 // it as written; the hierarchy facts read the active branches only.
 #pragma once
 
-#include <cstddef>
 #include <vector>
 
 #include "netlist/level_walk.h"

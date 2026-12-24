@@ -7,7 +7,6 @@
 #include "element/families.h"
 #include "element/shared.h"
 #include "element/split_model.h"
-#include "scan/items.h"
 
 namespace spice {
 

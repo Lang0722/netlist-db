@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "element/families.h"
-#include "element/shared.h"
 #include "scan/items.h"
 #include "scan/lines.h"
 #include "scan/number.h"

@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "elab/card_finder.h"
 #include "elab/element_values.h"
 #include "elab/source_t0.h"
 #include "hier/walk.h"

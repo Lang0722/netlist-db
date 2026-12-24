@@ -4,7 +4,6 @@
 
 #include "messages.h"
 #include "scan/lines.h"
-#include "scan/separators.h"
 #include "text/chars.h"
 #include "text/command_names.h"
 

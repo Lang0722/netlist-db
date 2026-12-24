@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "elab/rcl_line.h"
 #include "hier/instance.h"
 #include "netlist/connect.h"
 #include "text/chars.h"

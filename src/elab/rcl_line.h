@@ -26,7 +26,7 @@
 #include <cstddef>
 #include <string_view>
 
-#include "elab/card_finder.h"
+#include "models/selector.h"
 #include "spice/netlist.h"
 
 namespace spice {
