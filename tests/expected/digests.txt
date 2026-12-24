@@ -37,7 +37,7 @@ ac_two_lines/deck.sp 2dd00626 6a2d87e6 eddec039 084bfc98 3599f95d
 ac_uic/deck.sp d7957251 70811d4f dcbfb60b 2af7be71 4a36b90c
 after_end/deck.sp 3d684139 5bb47b54 eddec039 310f19ea ab8ab5d9
 after_end_second_deck/deck.sp 4cef9572 6a2d87e6 eddec039 310f19ea d42064e3
-alter/deck.sp bb2de896 5bb47b54 eddec039 28e2bda1 bb075b47
+alter/deck.sp ac3e9eff 5bb47b54 eddec039 28e2bda1 bb075b47
 args_blanks_builtin/deck.sp 9c78a14a 35f9c099 dcbfb60b 055b7a36 7fed8c14
 args_blanks_user_function/deck.sp 5e0a6d3d 3f957a2e dcbfb60b 63b38547 fa7f68dc
 bin_level72_l_w/deck.sp 89918f0f 6a2d87e6 476542c7 410580e1 c69b0914
@@ -137,7 +137,7 @@ connect3_ground_group_second/deck.sp b9c318d0 6a2d87e6 eddec039 aea6a50f 687906a
 connect3_ground_joins_group/deck.sp 4d90fc6a 6a2d87e6 dcbfb60b 2b0a82d1 26d10d4c
 connect3_through_unused/deck.sp de4a0754 6a2d87e6 eddec039 57711d73 64bd99ed
 connect3_used_by_x/deck.sp 6383c3d6 6a2d87e6 eddec039 0cea6161 e04b8a15
-connect_alter/deck.sp 2db57a88 6a2d87e6 eddec039 d4c55dd4 8ed53dd7
+connect_alter/deck.sp 8d5bbf58 6a2d87e6 eddec039 d4c55dd4 8ed53dd7
 connect_basic/deck.sp 01d7f1d9 6a2d87e6 eddec039 2fd11349 83458604
 connect_case/deck.sp e8f602fc 6a2d87e6 eddec039 87f91ac4 eb843401
 connect_chain/deck.sp 7859bf21 6a2d87e6 eddec039 f7e6e9be 34a8501a
@@ -185,8 +185,8 @@ control_tran/deck.sp 49ee4de4 70811d4f dcbfb60b 97fc7daa e304542e
 control_write/deck.sp d14ddad8 70811d4f dcbfb60b 97fc7daa 771222d9
 d_area_points/deck.sp 1e93f962 70811d4f dcbfb60b d643587e 4abe2e52
 data_after/deck.sp 2d7fdec8 dd59856f eddec039 02094cbf a979b019
-data_alter/deck.sp 7d8cc0c4 dd59856f eddec039 02094cbf 47c6ffbb
-data_alter_only/deck.sp 9f0993f3 dd59856f eddec039 ff62ecbd fd4f9494
+data_alter/deck.sp 35af2b68 dd59856f eddec039 02094cbf 47c6ffbb
+data_alter_only/deck.sp abfed989 dd59856f eddec039 ff62ecbd fd4f9494
 data_body_param/deck.sp 1e265eed dd59856f dcbfb60b 113dc201 2d7cdb12
 data_brace_row/deck.sp 7fade944 52f36bd0 dcbfb60b 86d41156 f7808185
 data_column_same/deck.sp 4bad5838 dd59856f eddec039 340b2cb0 9cb48a21
@@ -397,7 +397,7 @@ eff_default_then_body/deck.sp f2e39f5b 6a2d87e6 eddec039 5a7ee64d 679ace7b
 eff_func_stat_body/deck.sp 55122a71 6a2d87e6 eddec039 5a7ee64d 11e9c49a
 eff_func_undef_name/deck.sp 7411cdc8 6a2d87e6 eddec039 419e038d d07f84e3
 eff_ic_undef_body/deck.sp 1ea19857 6a2d87e6 dcbfb60b 9a3fae41 b0c00db3
-eff_top_alter_defines/deck.sp 7e207a51 2f7e15e4 dcbfb60b ff89177a db1c50f9
+eff_top_alter_defines/deck.sp 113553dc 2f7e15e4 dcbfb60b ff89177a db1c50f9
 eff_top_args/deck.sp 2c3869c6 1633c274 dcbfb60b 2a580c27 f17254e4
 eff_top_div_zero/deck.sp 2f03d9ac 9d98972e eddec039 419e038d 631ce41e
 eff_top_func_undef/deck.sp 0a44ca50 b47d07fa dcbfb60b e2ad8d3a dffc289c
@@ -1029,7 +1029,7 @@ point_dc_temper_read/deck.sp 1c87b158 6a2d87e6 eddec039 a64410fc 6dc9dd91
 point_default/deck.sp 5f6b2ba0 dd59856f eddec039 79edb01d 1807fa40
 point_first_ac_column/deck.sp 3ec2a21f 6a2d87e6 eddec039 2ba6849b fd7fa803
 point_first_ac_sweep/deck.sp 502b0a3f 6a2d87e6 eddec039 fc236471 be5b2195
-point_first_alter/deck.sp 21e50a67 6a2d87e6 dcbfb60b 6bd7bb07 7f03a9a2
+point_first_alter/deck.sp f763d9c7 6a2d87e6 dcbfb60b 6bd7bb07 7f03a9a2
 point_first_back/deck.sp 7d5bf88e 6a2d87e6 eddec039 6e7542bb 501a9e5e
 point_first_before/deck.sp 8b7118b4 8347461c eddec039 3dde0602 ccdc02e4
 point_first_branch/deck.sp 9172cabb 6a2d87e6 dcbfb60b 071029bb 36a84ff6
@@ -1632,15 +1632,15 @@ two_ac/deck.sp 8fe74977 6a2d87e6 eddec039 a44e8239 288d2840
 two_ac_back/deck.sp 67dc4eba 6a2d87e6 eddec039 6e135757 f4a014e2
 two_ac_sweep/deck.sp aec62631 dd59856f eddec039 4ec22dc4 fb5cfa86
 two_cards/deck.sp d2ba0eba 70811d4f dcbfb60b d167a138 2f1800c5
-two_dc_alter/deck.sp d89b79e2 dd59856f eddec039 76be39d6 0b9a52c7
+two_dc_alter/deck.sp a0715584 dd59856f eddec039 76be39d6 0b9a52c7
 two_dc_param/deck.sp 39d26794 dd59856f eddec039 b8ba5983 94ed5ad5
 two_dc_param_last/deck.sp b0ae5a8c dd59856f eddec039 2cbf0bb3 e8d81c90
 two_dc_same_source/deck.sp f3c3d4e5 dd59856f eddec039 8f642ef2 1cfb2f13
 two_dc_sources/deck.sp f42dca0d dd59856f eddec039 a02cb5b3 d5761020
 two_dc_sweeps/deck.sp 841a8e48 dd59856f eddec039 d82a4f06 ee88cda9
 two_dc_sweeps_last/deck.sp 34f1d07c dd59856f eddec039 a07cb97f 16fe3b7a
-two_op_alter/deck.sp 153f311e dd59856f eddec039 ff62ecbd 0a7ec530
-two_tran_alter/deck.sp c8064a71 6a2d87e6 eddec039 363523d7 dcbe03db
+two_op_alter/deck.sp c60ef0fd dd59856f eddec039 ff62ecbd 0a7ec530
+two_tran_alter/deck.sp 8fe04525 6a2d87e6 eddec039 363523d7 dcbe03db
 two_tran_if/deck.sp 69901131 dd59856f eddec039 8203a250 46d303ed
 two_tran_long_short/deck.sp 3d083ac5 6a2d87e6 eddec039 5443a1f0 eaa324b5
 two_tran_same/deck.sp 47eca81a 6a2d87e6 eddec039 f0136a64 d64b97aa

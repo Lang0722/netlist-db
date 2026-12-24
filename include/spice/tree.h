@@ -446,10 +446,7 @@ struct CondLine {
 // An `.alter` line. The records after it, up to the next Alter, are those
 // of that run.
 struct Alter {
-    std::size_t index = 0; // from 1: `.alter` #1 describes the second run
     Pos pos;
-    Span name; // `alter`
-    Span raw;  // from this line to the end of the file
 };
 
 struct Subckt;

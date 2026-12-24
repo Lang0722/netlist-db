@@ -397,12 +397,9 @@ class Dump {
                 break;
             case RecordKind::Include: line(depth, include(s.includes[k])); break;
             case RecordKind::CondLine: line(depth, cond_line(s.cond_lines[k])); break;
-            case RecordKind::Alter: {
-                const Alter& a = s.alters[k];
-                line(depth, "alter " + std::to_string(a.index) + " pos=" + pos(a.pos) + " " +
-                                command(a.name, a.raw));
+            case RecordKind::Alter:
+                line(depth, "alter " + std::to_string(k + 1) + " pos=" + pos(s.alters[k].pos));
                 break;
-            }
             case RecordKind::Subckt: {
                 const Subckt& sub = s.subckts[k];
                 line(depth, "subckt " + span(sub.name) + " ports=" + spans(sub.ports) +

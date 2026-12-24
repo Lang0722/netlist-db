@@ -102,7 +102,7 @@ class FileParser {
     bool dot_global(Cursor& c);
     bool dot_connect(Cursor& c);
     bool dot_protect(const Cursor& start, Cursor& c);
-    bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
+    bool dot_alter(const Cursor& start, Cursor& c);
     bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_output(const Cursor& start, Cursor& c, string_view command, Span cmd);
@@ -298,7 +298,7 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "connect") return dot_connect(c);
     if (command == "protect") return dot_protect(start, c);
     if (command == "unprot") return end_statement(c);
-    if (command == "alter") return dot_alter(start, c, cmd);
+    if (command == "alter") return dot_alter(start, c);
     if (opens_unread_block(command)) return dot_unread_block(start, c, command, cmd);
     if (command == "if") return dot_if(start, c, CondLine::Kind::If);
     if (command == "elseif") return dot_if(start, c, CondLine::Kind::ElseIf);
@@ -519,18 +519,10 @@ bool FileParser::dot_protect(const Cursor& start, Cursor& c) {
 }
 
 // The statements after `.alter` belong to its run
-bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
+bool FileParser::dot_alter(const Cursor& start, Cursor& c) {
     if (!bodies_.empty()) return failure_.set(messages::alter_in_subckt());
-    Alter alter;
-    alter.index = scope_->alters.size() + 1;
-    alter.pos = start.pos();
-    alter.name = cmd;
-    Cursor end_of_text = c;
-    end_of_text.skip(c.rest().size());
-    alter.raw = trimmed_span_between(c, end_of_text);
-    // The rest of the line is the title of the run
-    skip_statement(c);
-    scope_->add(RecordKind::Alter, scope_->alters, alter);
+    skip_statement(c); // (the rest of the line is the title of the run)
+    scope_->add(RecordKind::Alter, scope_->alters, Alter{start.pos()});
     return true;
 }
 

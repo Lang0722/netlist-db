@@ -30,10 +30,6 @@ HSPICE and netlist-db differ, by the reason.
   M, V or I line and a `.model` line (`group_len`, `src/scan/values.cc`): each
   one is looked for to the end of the statement. A line with 10,000 of them
   takes 0.5 s. Only a damaged line has this form.
-- **`spice_dump` writes a very long output for a deck with thousands of
-  `.alter` lines**: it prints `Alter::raw`, which goes to the end of the file,
-  for each one (`tools/spice_dump.cc`): 255 MB for 4,000 lines. The parse
-  itself is linear.
 
 ## Expressions and model selection
 
