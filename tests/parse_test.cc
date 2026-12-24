@@ -674,6 +674,13 @@ TEST(Source, ManyWordsOfHarmonicBalance) {
     }
 }
 
+TEST(Multiport, ANumberOfLinesThatNoIntegerHolds) {
+    Parsed p = parse("w1 a 0 b 0 n=1e300 l=1 rlgcmodel=x\n");
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    EXPECT_NE(p.root().diagnostics[0].message.find(" 2e300 "), std::string::npos)
+        << p.root().diagnostics[0].message;
+}
+
 // Decks `e_*`, `f_delay`, `g_forms`: the form of a line, its numbers and the place of the
 // first one after the `/`
 TEST(ControlledSource, Forms) {

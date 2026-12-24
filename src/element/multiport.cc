@@ -10,7 +10,8 @@
 //     L1 a 0 b 0 transformer_nt=(1,2)               an ideal transformer
 #include <algorithm>
 #include <initializer_list>
-#include <string>
+#include <string_view>
+#include <vector>
 
 #include "element/families.h"
 #include "element/shared.h"
@@ -18,6 +19,7 @@
 #include "scan/separators.h"
 #include "scan/words.h"
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice {
 
@@ -125,9 +127,8 @@ bool read_w_line(Cursor& c, Multiport& w, Failure& failure) {
     }
     const double want = 2 * (n->value.as_number() + 1);
     if (static_cast<double>(w.nodes.size()) == want) return true;
-    return failure.set(messages::node_count("a W line with this `n`",
-                                            std::to_string(static_cast<std::size_t>(want)),
-                                            w.nodes.size()));
+    return failure.set(
+        messages::node_count("a W line with this `n`", exact_text(want), w.nodes.size()));
 }
 
 // (decks `sline_*`)
