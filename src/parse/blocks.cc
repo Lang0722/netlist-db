@@ -78,7 +78,7 @@ void Blocks::scan() {
             }
             Line line;
             Span name;
-            if (read_spaces(after) && read_name(after, name)) line.name = text_at(start, name);
+            if (read_node_sep(after) && read_name(after, name)) line.name = text_at(start, name);
             line.start = start.offset;
             line.after = at;
             line.level = level;

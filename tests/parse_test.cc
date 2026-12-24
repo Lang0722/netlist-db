@@ -539,6 +539,9 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
         EXPECT_EQ(shape("E1 (o 0) " + form), shape("E1 o 0 " + form)) << form;
         EXPECT_EQ(shape("E1 (o,0) " + form), shape("E1 o 0 " + form)) << form;
     }
+    // (2^63 inputs need more nodes than the line has)
+    const std::string many = "E1 o 0 POLY(9223372036854775808) 1 2\n";
+    EXPECT_EQ(parse(many).root().diagnostics.size(), 1u);
     for (const std::string form : {"vs 2", "CCCS vs 2", "POLY(1) vs 0 1"}) {
         EXPECT_NE(shape("F1 o 0 " + form), "not read") << form;
         EXPECT_EQ(shape("F1 (o 0) " + form), shape("F1 o 0 " + form)) << form;
@@ -813,6 +816,16 @@ TEST(FailedBlock, IsSkippedWhole) {
             EXPECT_EQ(resistors_and_faults(first + "\nR1 a b 1\n" + last + "\nR2 a b 2\n"), "R2 1")
                 << first << " " << last;
         }
+    }
+}
+
+// A comma before the name of an `.ends` line is a space, also where a block is skipped. (The fault
+// is in the body of `out`.)
+TEST(FailedBlock, EndsAtTheNameOfItsEnds) {
+    for (const std::string ends : {".ends out", ".ends,out"}) {
+        const std::string text = ".subckt out a\n.subckt in a w=1 c\nR1 a 0 1\n" + ends +
+                                 "\nR2 a 0 2\nX1 a out\n";
+        EXPECT_EQ(resistors_and_faults(text), "R2 0") << ends;
     }
 }
 

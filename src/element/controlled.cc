@@ -200,11 +200,13 @@ bool read_controlled_source(Cursor& c, ControlledSource& source, Failure& failur
         source.form = Form::Behavioral;
         inputs = 0;
     }
-    // (E, G: two nodes for each input)
-    for (std::size_t k = 0; k < (source.by_nodes() ? 2 * inputs : inputs); ++k) {
-        Span input;
-        if (!read_node(c, input, failure)) return false;
-        source.inputs.push_back(input);
+    for (std::size_t k = 0; k < inputs; ++k) {
+        Span first, second;
+        if (!read_node(c, first, failure)) return false;
+        source.inputs.push_back(first);
+        if (!source.by_nodes()) continue; // (E, G: two nodes for each input)
+        if (!read_node(c, second, failure)) return false;
+        source.inputs.push_back(second);
     }
     if (source.form == Form::Behavioral) {
         read_keys(c, source.params);
