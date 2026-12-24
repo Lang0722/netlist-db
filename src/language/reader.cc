@@ -98,6 +98,24 @@ std::uint32_t Reader::def_at(std::uint32_t file, std::size_t offset) {
     return offset <= found.name.start + found.name.len ? *(after - 1) : editor::kNone;
 }
 
+const std::vector<SiteRun>& Reader::sites_of(std::uint32_t cell) {
+    const editor::Document& document = this->document();
+    if (sites_by_cell_.empty()) {
+        sites_by_cell_.resize(document.levels.size());
+        for (std::uint32_t file = 0; file < document.files.size(); ++file) {
+            const std::vector<editor::Site>& sites = document.files[file].sites;
+            const editor::Site* const end = sites.data() + sites.size();
+            for (SiteRun run{file, sites.data(), sites.data()}; run.first != end;) {
+                const std::uint32_t of = cell_of(run.first->level);
+                while (run.last != end && cell_of(run.last->level) == of) ++run.last;
+                sites_by_cell_[of].push_back(run);
+                run.first = run.last;
+            }
+        }
+    }
+    return sites_by_cell_[cell];
+}
+
 std::uint32_t Reader::file_of(const SourceFile* file) const { return files_.at(file); }
 
 // ---------------------------------------------------------------- contexts

@@ -61,22 +61,30 @@ std::vector<FilePlace> net_places(Reader& reader, const Net& net,
         }
         return false;
     };
-    auto read = [&](std::uint32_t file) {
-        for (const editor::Site& site : document.files[file].sites) {
-            auto kind = site.kind();
-            if (kind != editor::SiteKind::Node && kind != editor::SiteKind::Pin) continue;
-            std::uint32_t cell = reader.cell_of(site.level);
-            if (!net.global && cell != net.cell) continue;
-            Span span = span_at(site.start, site.len);
-            string_view name = reader.text(file, span);
-            if (!may_name(site.level, name) && reader.joins(cell).joined.empty()) continue;
-            if (net_of(reader, site.level, name) == net) found.push_back(FilePlace{file, span});
+    auto read = [&](std::uint32_t file, const editor::Site& site) {
+        const auto kind = site.kind();
+        if (kind != editor::SiteKind::Node && kind != editor::SiteKind::Pin) return;
+        const Span span = span_at(site.start, site.len);
+        const string_view name = reader.text(file, span);
+        if (!may_name(site.level, name) &&
+            reader.joins(reader.cell_of(site.level)).joined.empty()) {
+            return;
         }
+        if (net_of(reader, site.level, name) == net) found.push_back(FilePlace{file, span});
     };
-    if (files != nullptr) {
-        for (std::uint32_t file : *files) read(file);
-    } else {
-        for (std::uint32_t file = 0; file < document.files.size(); ++file) read(file);
+    auto asked = [&](std::uint32_t file) {
+        return files == nullptr || std::find(files->begin(), files->end(), file) != files->end();
+    };
+    if (net.global) {
+        for (std::uint32_t file = 0; file < document.files.size(); ++file) {
+            if (!asked(file)) continue;
+            for (const editor::Site& site : document.files[file].sites) read(file, site);
+        }
+        return found;
+    }
+    for (const SiteRun& run : reader.sites_of(net.cell)) {
+        if (!asked(run.file)) continue;
+        for (const editor::Site& site : run) read(run.file, site);
     }
     return found;
 }
@@ -86,13 +94,12 @@ std::vector<Hop> down(Reader& reader, const Net& net, std::size_t& more) {
     more = 0;
     if (net.global) return hops;
     const editor::Document& document = reader.document();
-    for (std::uint32_t file = 0; file < document.files.size(); ++file) {
-        for (const editor::Site& site : document.files[file].sites) {
+    for (const SiteRun& run : reader.sites_of(net.cell)) {
+        for (const editor::Site& site : run) {
             if (site.kind() != editor::SiteKind::Pin) continue;
-            if (reader.cell_of(site.level) != net.cell) continue;
-            string_view node = reader.text(file, span_at(site.start, site.len));
+            string_view node = reader.text(run.file, span_at(site.start, site.len));
             if (!(net_of(reader, site.level, node) == net)) continue;
-            const ElementLine* line = document.files[file].elements[site.of];
+            const ElementLine* line = document.files[run.file].elements[site.of];
             std::size_t pin = site.pin();
             for (const SubcktDef* def : callees(reader, site.level, *line)) {
                 const std::vector<Span>& ports = def->def->ports;

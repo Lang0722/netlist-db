@@ -37,6 +37,16 @@ struct Target {
     }
 };
 
+// Words of a file that follow each other in `File::sites`
+struct SiteRun {
+    std::uint32_t file = 0;
+    const editor::Site* first = nullptr;
+    const editor::Site* last = nullptr; // after the last one
+
+    const editor::Site* begin() const { return first; }
+    const editor::Site* end() const { return last; }
+};
+
 class Reader {
   public:
     explicit Reader(const LanguageDeck& deck);
@@ -65,6 +75,8 @@ class Reader {
     // The definition whose name holds byte `offset` of `file` (its end
     // too); editor::kNone if none
     std::uint32_t def_at(std::uint32_t file, std::size_t offset);
+    // The words of the lines of `cell`, in the order of the files and their texts
+    const std::vector<SiteRun>& sites_of(std::uint32_t cell);
     // The index of `file` in the deck
     std::uint32_t file_of(const SourceFile* file) const;
 
@@ -109,6 +121,7 @@ class Reader {
     std::unordered_map<std::uint32_t, Contexts> contexts_;
     // By file: the definitions in the order of their names
     std::vector<std::vector<std::uint32_t>> defs_by_file_;
+    std::vector<std::vector<SiteRun>> sites_by_cell_; // by level
     std::unordered_map<std::uint32_t, ConnectJoins> joins_;
     std::vector<std::pair<std::pair<std::size_t, std::size_t>, std::unique_ptr<Run>>> runs_;
     // By netlist, for the `.lib` sections; the session has the one of the deck
