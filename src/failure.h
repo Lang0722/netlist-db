@@ -6,6 +6,7 @@
 
 #include "messages.h"
 #include "scan/cursor.h"
+#include "scan/lines.h"
 #include "spice/diagnostic.h"
 
 namespace spice {
@@ -41,5 +42,13 @@ struct Failure {
         return false;
     }
 };
+
+// Moves `c` to the next statement, or fails with TrailingText
+inline bool end_statement(Cursor& c, Failure& failure) {
+    Cursor next;
+    if (!statement_ends(c, next)) return failure.at_place(messages::trailing_text(), next);
+    c = next;
+    return true;
+}
 
 } // namespace spice

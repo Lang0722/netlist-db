@@ -43,6 +43,10 @@ bool read_key_value(Cursor& c, KeyValue& kv);
 // `key=value`, where the key can be any name
 bool read_name_value(Cursor& c, KeyValue& kv);
 
+// The first item of `params` with the key `key`, or null
+const KeyValue* find_key(const Cursor& c, const std::vector<KeyValue>& params,
+                         std::string_view key);
+
 struct ParamItem {
     enum class Kind {
         Function, // `f(a,b)='a*b'`: see `function`

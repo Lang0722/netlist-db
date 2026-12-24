@@ -85,13 +85,6 @@ bool has_nodes(const Element& e) {
     return e.model.len > 0;
 }
 
-bool end_line(Cursor& c, Failure& failure) {
-    Cursor next;
-    if (!statement_ends(c, next)) return failure.at_place(messages::trailing_text(), next);
-    c = next;
-    return true;
-}
-
 // Reads the element `name` with `read`, the reader of its family, checks its values and
 // that the statement ends with it, and adds it to `list` of `scope`.
 template <class Element, class Reader>
@@ -100,7 +93,7 @@ bool read_element(Cursor& c, Scope& scope, Span name, RecordKind kind, std::vect
     Element element;
     element.name = name;
     const bool good = read(c, element, failure) && check_values(c, element, failure) &&
-                      end_line(c, failure);
+                      end_statement(c, failure);
     if (good || has_nodes(element)) scope.add(kind, list, std::move(element), !good);
     return good;
 }
@@ -140,7 +133,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
         if (!has_more_inductors(c)) {
             return read(RecordKind::Inductor, scope.inductors, read_inductor);
         }
-        return read(RecordKind::Multiport, scope.multiports, read_multiport);
+        return read(RecordKind::Multiport, scope.multiports, read_inductors);
     case 'v': return read(RecordKind::VoltageSource, scope.voltage_sources, read_voltage_source);
     case 'i': return read(RecordKind::CurrentSource, scope.current_sources, read_current_source);
     case 'p': return read(RecordKind::Port, scope.port_elements, read_port);
@@ -160,12 +153,12 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
                         source.kind = static_cast<char>(letter - 'a' + 'A');
                         return read_controlled_source(at, source, why);
                     });
-    case 't':
-    case 'u':
-    case 'w':
-    case 's':
-    case 'b':
-    case 'n': return read(RecordKind::Multiport, scope.multiports, read_multiport);
+    case 't': return read(RecordKind::Multiport, scope.multiports, read_t_line);
+    case 'u': return read(RecordKind::Multiport, scope.multiports, read_u_line);
+    case 'w': return read(RecordKind::Multiport, scope.multiports, read_w_line);
+    case 's': return read(RecordKind::Multiport, scope.multiports, read_s_line);
+    case 'b': return read(RecordKind::Multiport, scope.multiports, read_b_line);
+    case 'n': return read(RecordKind::Multiport, scope.multiports, read_n_line);
     default: return failure.at_word(messages::unknown_element(text_at(c, name)), name);
     }
 }

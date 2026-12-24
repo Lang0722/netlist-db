@@ -84,9 +84,8 @@ bool read_rcl(Cursor& c, const RclForm& form, Passive& out, Failure& failure) {
         word = value_of(at, form, word);
         return true;
     };
-    if (form.key != "r" && read_poly(c, out.params)) {
-        // no word is left
-    } else if (read_after_sep(c, read_word)) {
+    const bool is_poly = form.key != "r" && read_poly(c, out.params);
+    if (!is_poly && read_after_sep(c, read_word)) {
         out.word = word;
         while (read_after_sep(c, read_word)) out.more_words.push_back(word);
     }

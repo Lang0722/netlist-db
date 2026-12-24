@@ -24,6 +24,10 @@ void for_each_value(S& scope, Record record, F f) {
     auto values = [&](auto& list) {
         for (auto& value : list) f(value);
     };
+    auto model_line = [&](auto& e) {
+        values(e.positional);
+        key_values(e.params);
+    };
     std::uint32_t i = record.index;
     switch (record.kind) {
     case RecordKind::Resistor:
@@ -52,22 +56,10 @@ void for_each_value(S& scope, Record record, F f) {
         key_values(e.params);
         return;
     }
-    case RecordKind::Mosfet:
-        values(scope.mosfets[i].positional);
-        key_values(scope.mosfets[i].params);
-        return;
-    case RecordKind::Bjt:
-        values(scope.bjts[i].positional);
-        key_values(scope.bjts[i].params);
-        return;
-    case RecordKind::Jfet:
-        values(scope.jfets[i].positional);
-        key_values(scope.jfets[i].params);
-        return;
-    case RecordKind::Diode:
-        values(scope.diodes[i].positional);
-        key_values(scope.diodes[i].params);
-        return;
+    case RecordKind::Mosfet: model_line(scope.mosfets[i]); return;
+    case RecordKind::Bjt: model_line(scope.bjts[i]); return;
+    case RecordKind::Jfet: model_line(scope.jfets[i]); return;
+    case RecordKind::Diode: model_line(scope.diodes[i]); return;
     case RecordKind::SubcktCall: key_values(scope.subckt_calls[i].params); return;
     case RecordKind::ControlledSource: {
         auto& e = scope.controlled_sources[i];

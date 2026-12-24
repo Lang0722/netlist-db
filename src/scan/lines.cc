@@ -97,34 +97,22 @@ void skip_statement(Cursor& c) {
 }
 
 void skip_comment_lines(Cursor& c) {
-    string_view s = c.rest();
+    const string_view s = c.rest();
     std::size_t at = 0;
-    for (;;) {
-        at = after_spaces(s, at);
-        bool skip_line = at < s.size() && (s[at] == '*' || s[at] == '$' || s[at] == '\n');
-        if (!skip_line) break;
-        std::size_t newline = s.find('\n', at);
-        if (newline == kNotFound) {
-            at = s.size();
-            break;
-        }
-        at = newline + 1;
+    while (at < s.size()) {
+        const LineKind kind = line_kind(s.substr(at));
+        if (kind != LineKind::Blank && kind != LineKind::Comment) break;
+        at = std::min(at + line_len(s.substr(at)) + 1, s.size());
     }
-    c.skip_lines(at);
+    c.skip_lines(after_spaces(s, at));
 }
 
 std::size_t plus_line_after(string_view s) {
-    std::size_t at = 0;
-    while (at < s.size() && s[at] == '\n') {
-        at = after_spaces(s, at + 1);
-        if (at >= s.size()) return kNotFound;
-        if (s[at] == '+') return after_spaces(s, at + 1);
-        if (s[at] == '*' || s[at] == '$') {
-            at = s.find('\n', at);
-            if (at == kNotFound) return kNotFound;
-        } else if (s[at] != '\n') {
-            return kNotFound;
-        }
+    for (std::size_t at = 0; at < s.size(); at += line_len(s.substr(at))) {
+        ++at; // the line end
+        const LineKind kind = line_kind(s.substr(at));
+        if (kind == LineKind::Plus) return after_spaces(s, after_spaces(s, at) + 1);
+        if (kind == LineKind::Statement) return kNotFound;
     }
     return kNotFound;
 }

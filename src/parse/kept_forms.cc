@@ -11,16 +11,23 @@ namespace spice {
 
 using std::string_view;
 
+namespace {
+
+void add(std::vector<Diagnostic>& out, Diagnostic d, Span at, Pos pos) {
+    d.at = at;
+    d.pos = pos;
+    out.push_back(std::move(d));
+}
+
+} // namespace
+
 // Decks `reserved_*` of decks `time` and `temper` in any letter case. `freq`, `temp`,
 // `hertz` and the names of functions and options are free.
 void name_check(string_view text, Span name, Pos pos, std::vector<Diagnostic>& out) {
     if (name.len != 4 && name.len != 6) return; // (each parameter of each X line comes here)
     const string_view word = text_of(text, name);
     if (!equals_ignore_case(word, "time") && !equals_ignore_case(word, "temper")) return;
-    Diagnostic d = messages::reserved_name(word);
-    d.at = name;
-    d.pos = pos;
-    out.push_back(std::move(d));
+    add(out, messages::reserved_name(word), name, pos);
 }
 
 // A `.param` function with no arguments: HSPICE P-2019.06 gives a syntax error
@@ -28,10 +35,7 @@ void name_check(string_view text, Span name, Pos pos, std::vector<Diagnostic>& o
 void function_checks(string_view text, const ParamFunction& function, Pos pos,
                      std::vector<Diagnostic>& out) {
     if (!function.args.empty()) return;
-    Diagnostic d = messages::func_no_args(text_of(text, function.name));
-    d.at = function.name;
-    d.pos = pos;
-    out.push_back(std::move(d));
+    add(out, messages::func_no_args(text_of(text, function.name)), function.name, pos);
 }
 
 // HSPICE P-2019.06 rejects a row with a value too few, and a block with no rows
@@ -40,10 +44,8 @@ void data_checks(string_view text, const Data& data, Pos pos, std::vector<Diagno
     if (!data.files.empty()) return; // the rows are in files
     const std::size_t values = data.numbers.size() + data.expressions.size();
     if (values > 0 && values % data.params.size() == 0) return;
-    Diagnostic d = messages::data_rows(text_of(text, data.name), values, data.params.size());
-    d.at = data.name;
-    d.pos = pos;
-    out.push_back(std::move(d));
+    add(out, messages::data_rows(text_of(text, data.name), values, data.params.size()), data.name,
+        pos);
 }
 
 // HSPICE warns on an odd number of PWL values (deck `pwl_r_param_last`), and
@@ -60,10 +62,8 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
     const std::size_t count = source.func_values;
     const bool odd = count % 2 == 1;
     if (odd) {
-        Diagnostic d = messages::pwl_odd_values(count, word(count - 1), value_first);
-        d.at = source.func_name;
-        d.pos = pos;
-        out.push_back(std::move(d));
+        add(out, messages::pwl_odd_values(count, word(count - 1), value_first), source.func_name,
+            pos);
     }
     const KeyValue* repeat = nullptr;
     for (const auto* params : {&source.func_params, &source.params}) {
@@ -79,10 +79,7 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
     bool r_is_number = value.is_number() ||
                        (value.is_expr() && exact_number(text_of(text, value.text()), r));
     if (!r_is_number || !exact_number(last_time, last) || !(r >= last)) return;
-    Diagnostic d = messages::pwl_repeat_dropped(exp_text(r), last_time);
-    d.at = source.func_name;
-    d.pos = pos;
-    out.push_back(std::move(d));
+    add(out, messages::pwl_repeat_dropped(exp_text(r), last_time), source.func_name, pos);
 }
 
 } // namespace spice

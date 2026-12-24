@@ -78,8 +78,9 @@ class FileParser {
     void check_values(Scope& scope, const Value& faulty, const Cursor& start, const Cursor& end);
 
     // True: `c` is at the next statement (after an include line: at the end
-    // of its line). False: `failure_` says why, nothing was added, and `c` is
-    // not to be used.
+    // of its line). False: `failure_` says why, and `c` is where the reading
+    // stopped. Then nothing was added, but an element whose nodes were read
+    // (Record::has_error).
     bool read_statement(Cursor& c);
     bool read_element(Cursor& c);
     bool read_dot_command(Cursor& c);
@@ -111,11 +112,12 @@ class FileParser {
     // `.lib <section>` definition, which a call can read
     std::uint32_t unread_lines(Cursor c);
 
-    // Moves `c` to the next statement, or fails with TrailingText
-    bool end_statement(Cursor& c);
+    bool end_statement(Cursor& c) { return spice::end_statement(c, failure_); }
     // The same for a line that closes a block (`start`: the statement): the
     // block is closed also with an error in the rest of the line
     void end_block(const Cursor& start, Cursor& c);
+    // For a statement that does not read and has braces: they are the error
+    void blame_braces(const Cursor& start);
 
     // Where to go on after the statement at `start` failed: after its lines,
     // or after its whole block when it opens one
@@ -246,17 +248,15 @@ void FileParser::close_body(std::size_t end) {
     scope_ = bodies_.empty() ? &file_.root : &bodies_.back().subckt->body;
 }
 
-bool FileParser::end_statement(Cursor& c) {
-    Cursor next;
-    if (!statement_ends(c, next)) return failure_.at_place(messages::trailing_text(), next);
-    c = next;
-    return true;
-}
-
 void FileParser::end_block(const Cursor& start, Cursor& c) {
     if (end_statement(c)) return;
     add_diagnostic(*scope_, std::move(failure_.diagnostic), start.pos());
     skip_statement(c);
+}
+
+void FileParser::blame_braces(const Cursor& start) {
+    if (!has_braces(statement_text(start))) return;
+    failure_.set(messages::value_fault(Value::Fault::Braces, false));
 }
 
 // ------------------------------------------------------------ statements
@@ -567,8 +567,8 @@ bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view comman
     analysis.name = cmd;
     analysis.raw = raw_text(c);
     if (!read_analysis(c, command, analysis, failure_)) {
-        const bool braces = has_braces(statement_text(start));
-        return braces && failure_.set(messages::value_fault(Value::Fault::Braces, false));
+        blame_braces(start);
+        return false;
     }
     scope_->add(RecordKind::Analysis, scope_->analyses, std::move(analysis));
     return true;
@@ -591,8 +591,8 @@ bool FileParser::dot_measure(const Cursor& start, Cursor& c, Span cmd) {
     measure.name = cmd;
     measure.raw = raw_text(c);
     if (!read_measure(c, measure, failure_)) {
-        const bool braces = has_braces(statement_text(start));
-        return braces && failure_.set(messages::value_fault(Value::Fault::Braces, false));
+        blame_braces(start);
+        return false;
     }
     scope_->add(RecordKind::Measure, scope_->measures, std::move(measure));
     return true;

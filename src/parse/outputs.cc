@@ -320,17 +320,12 @@ bool read_part(Cursor& c, bool after_equal, MeasurePart& part) {
     return true;
 }
 
-bool has_key(const Cursor& c, const MeasurePart& part, string_view key) {
-    return std::any_of(part.params.begin(), part.params.end(), [&](const KeyValue& kv) {
-        return kv.key.is_set() && equals_ignore_case(text_at(c, kv.key), key);
-    });
-}
-
 // Whether a `when` has what its variable is compared with: `v(b)`, a value after the `=`, or
 // `val=` (`meas_when_no_value_rise`)
 bool has_comparison(const Cursor& c, const MeasurePart& part) {
     return part.kind != MeasurePart::Kind::When || part.variables.size() == 2 ||
-           (!part.params.empty() && !part.params[0].key.is_set()) || has_key(c, part, "val");
+           (!part.params.empty() && !part.params[0].key.is_set()) ||
+           find_key(c, part.params, "val") != nullptr;
 }
 
 // `trig ... targ ...`, `find ... when ...`, `deriv ... when ...`, or one part alone. (A `trig`
@@ -341,7 +336,7 @@ bool read_parts(Cursor& c, bool after_equal, std::vector<MeasurePart>& parts) {
     MeasurePart first, second;
     if (!read_part(at, after_equal, first) || first.kind == Kind::Targ) return false;
     const bool needs_when = (first.kind == Kind::Find || first.kind == Kind::Deriv) &&
-                            !has_key(at, first, "at");
+                            find_key(at, first.params, "at") == nullptr;
     const Kind wanted = needs_when ? Kind::When : Kind::Targ;
     Cursor after = at;
     const bool has_second = (needs_when || first.kind == Kind::Trig) &&

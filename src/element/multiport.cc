@@ -53,16 +53,10 @@ bool read_items(Cursor& c, bool words_after_keys, std::initializer_list<ListKey>
     return !e.nodes.empty() || failure.syntax(c);
 }
 
-const KeyValue* find_key(const Cursor& c, const Multiport& e, string_view name) {
-    for (const KeyValue& kv : e.params) {
-        if (equals_ignore_case(text_at(c, kv.key), name)) return &kv;
-    }
-    return nullptr;
-}
-
 bool needs(const Cursor& c, const Multiport& e, string_view element, string_view key,
            Failure& failure) {
-    return find_key(c, e, key) != nullptr || failure.set(messages::missing_key(element, key));
+    return find_key(c, e.params, key) != nullptr ||
+           failure.set(messages::missing_key(element, key));
 }
 
 // The last word is the model name
@@ -84,20 +78,26 @@ void take_model_key(const Cursor& c, string_view name, Multiport& e) {
     }
 }
 
+constexpr string_view kReluctance = "reluctance", kTurns = "transformer_nt";
+
+} // namespace
+
 // (decks `tline_*`)
-bool check_t(const Cursor& c, Multiport& t, Failure& failure) {
+bool read_t_line(Cursor& c, Multiport& t, Failure& failure) {
+    if (!read_items(c, false, {{"ic", 4}}, t, failure)) return false;
     if (t.nodes.size() == 5) take_model_word(t);
     if (t.nodes.size() != 4) {
         return failure.set(messages::node_count("a T line", "4", t.nodes.size()));
     }
     if (t.model.len > 0) return true;
     return needs(c, t, "a T line with no model", "z0", failure) &&
-           (find_key(c, t, "td") != nullptr || find_key(c, t, "f") != nullptr ||
+           (find_key(c, t.params, "td") != nullptr || find_key(c, t.params, "f") != nullptr ||
             failure.set(messages::missing_key("a T line with no model", "td` or `f")));
 }
 
 // (decks `uline_*`; the elaborator compares the nodes with those of the card)
-bool check_u(const Cursor& c, Multiport& u, Failure& failure) {
+bool read_u_line(Cursor& c, Multiport& u, Failure& failure) {
+    if (!read_items(c, false, {}, u, failure)) return false;
     if (u.nodes.size() < 5) {
         return failure.set(messages::node_count("a U line with a model name", "4 or more",
                                                 u.nodes.size() - 1));
@@ -107,10 +107,11 @@ bool check_u(const Cursor& c, Multiport& u, Failure& failure) {
 }
 
 // (decks `wline_*`)
-bool check_w(const Cursor& c, Multiport& w, Failure& failure) {
-    std::size_t models = find_key(c, w, "rlgcfile") != nullptr ? 1 : 0;
+bool read_w_line(Cursor& c, Multiport& w, Failure& failure) {
+    if (!read_items(c, true, {}, w, failure)) return false;
+    std::size_t models = find_key(c, w.params, "rlgcfile") != nullptr ? 1 : 0;
     for (const char* key : {"rlgcmodel", "umodel", "fsmodel", "tablemodel", "smodel"}) {
-        if (find_key(c, w, key) == nullptr) continue;
+        if (find_key(c, w.params, key) == nullptr) continue;
         ++models;
         take_model_key(c, key, w);
     }
@@ -118,7 +119,7 @@ bool check_w(const Cursor& c, Multiport& w, Failure& failure) {
         return failure.set(messages::missing_key(
             "a W line", "rlgcmodel`, `umodel`, `fsmodel`, `tablemodel`, `smodel` or `rlgcfile"));
     }
-    const KeyValue* n = find_key(c, w, "n");
+    const KeyValue* n = find_key(c, w.params, "n");
     if (n == nullptr || !n->value.is_number() || !(n->value.as_number() >= 1)) {
         return failure.set(messages::missing_key("a W line", "n=<number of signal lines>"));
     }
@@ -129,10 +130,37 @@ bool check_w(const Cursor& c, Multiport& w, Failure& failure) {
                                             w.nodes.size()));
 }
 
-constexpr string_view kReluctance = "reluctance", kTurns = "transformer_nt";
+// (decks `sline_*`)
+bool read_s_line(Cursor& c, Multiport& s, Failure& failure) {
+    if (!read_items(c, false, {}, s, failure)) return false;
+    const string_view model = find_key(c, s.params, "fqmodel") != nullptr ? "fqmodel" : "mname";
+    if (!needs(c, s, "an S line", model, failure)) return false;
+    take_model_key(c, "mname", s);
+    return true;
+}
+
+bool read_b_line(Cursor& c, Multiport& b, Failure& failure) {
+    return read_items(c, false, {}, b, failure) && needs(c, b, "a B line", "file", failure);
+}
+
+bool read_n_line(Cursor& c, Multiport& n, Failure& failure) {
+    return read_items(c, false, {}, n, failure);
+}
+
+bool has_more_inductors(Cursor c) {
+    Span word;
+    while (read_node_sep(c) && read_name(c, word)) {
+        if (is_one_of(text_at(c, word), {kReluctance, kTurns})) return true;
+        if (eq_follows(c)) return false;
+    }
+    return false;
+}
 
 // (decks `l_reluctance*`, `l_nt_*`)
-bool check_l(const Cursor& c, Multiport& l, Failure& failure) {
+bool read_inductors(Cursor& c, Multiport& l, Failure& failure) {
+    if (!read_items(c, false, {{kReluctance, kNoLimit}, {kTurns, kNoLimit}}, l, failure)) {
+        return false;
+    }
     // The keyword before `file=` is no node
     const bool has_file = equals_ignore_case(text_at(c, l.nodes.back()), kReluctance);
     if (has_file) l.nodes.pop_back();
@@ -150,7 +178,7 @@ bool check_l(const Cursor& c, Multiport& l, Failure& failure) {
         const string_view key = text_at(c, kv.key);
         if (is_one_of(key, {kReluctance, kTurns})) numbers.push_back(kv.value);
     }
-    if (find_key(c, l, kTurns) != nullptr) {
+    if (find_key(c, l.params, kTurns) != nullptr) {
         return numbers.size() == inductors || bad("it needs one ratio for each two nodes");
     }
     if (numbers.size() % 3 != 0) return bad("its matrix needs a row, a column and a value each");
@@ -162,42 +190,6 @@ bool check_l(const Cursor& c, Multiport& l, Failure& failure) {
         }
     }
     return true;
-}
-
-} // namespace
-
-bool has_more_inductors(Cursor c) {
-    Span word;
-    while (read_node_sep(c) && read_name(c, word)) {
-        if (is_one_of(text_at(c, word), {kReluctance, kTurns})) return true;
-        if (eq_follows(c)) return false;
-    }
-    return false;
-}
-
-bool read_multiport(Cursor& c, Multiport& e, Failure& failure) {
-    const char letter = ascii_lower(text_at(c, e.name).front());
-    const bool good = letter == 't'   ? read_items(c, false, {{"ic", 4}}, e, failure)
-                      : letter == 'l' ? read_items(c, false,
-                                                   {{kReluctance, kNoLimit}, {kTurns, kNoLimit}},
-                                                   e, failure)
-                                      : read_items(c, letter == 'w', {}, e, failure);
-    if (!good) return false;
-    switch (letter) {
-    case 'l': return check_l(c, e, failure);
-    case 't': return check_t(c, e, failure);
-    case 'u': return check_u(c, e, failure);
-    case 'w': return check_w(c, e, failure);
-    case 'b': return needs(c, e, "a B line", "file", failure);
-    case 's':
-        // (decks `sline_*`)
-        if (!needs(c, e, "an S line", find_key(c, e, "fqmodel") ? "fqmodel" : "mname", failure)) {
-            return false;
-        }
-        take_model_key(c, "mname", e);
-        return true;
-    default: return true;
-    }
 }
 
 } // namespace spice

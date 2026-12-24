@@ -162,22 +162,13 @@ KeyValue read_repeat(Cursor& c, Span key) {
     return KeyValue{key, value};
 }
 
-// `DC`, `AC`, `HB`, a function name, or the `R` of a PWL. (`inline` here and on
-// `read_key_item`: tried at each item, they cost 1% of a parse out of line.)
+// `DC`, `AC`, `HB`, a function name, or the `R` of a PWL. (`inline`: tried at each item, it
+// costs 1% of a parse out of line.)
 inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
     Cursor at = c;
     if (!read_name(at, word)) return false;
     string_view text = text_at(c, word);
     if (!is_keyword(text) && !is_repeat(after_pwl, text) && !is_rf_keyword(at, text)) return false;
-    c = at;
-    return true;
-}
-
-// `key=value`, where a comma ends the value (`AC=1,90`)
-inline bool read_key_item(Cursor& c, KeyValue& kv) {
-    Cursor at = c;
-    if (!read_name(at, kv.key)) return false;
-    if (!read_equal(at, [&](Cursor& v) { return read_assigned_value(v, kv.value); })) return false;
     c = at;
     return true;
 }
@@ -247,7 +238,7 @@ void read_args_inside(Cursor inside, bool pwl, Source& source) {
                 arg = Value::word(span_between(start, inside));
                 in_values = false;
             }
-        } else if (at = start; read_key_item(at, kv) && ends_argument(at)) {
+        } else if (at = start; read_name_value(at, kv) && ends_argument(at)) {
             arg = Value::word(span_between(start, at));
             source.func_params.push_back(kv);
             inside = at;
@@ -326,51 +317,48 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
     bool after_pwl = false; // `R` is the repeat of the PWL
     std::size_t items = 0;
     for (;; ++items) {
-        KeyValue kv;
-        Value value;
-        Span word;
-        if (read_after_sep(c, [&](Cursor& at) { return read_key_item(at, kv); })) {
-            string_view key = text_at(c, kv.key);
-            if (equals_ignore_case(key, "dc")) {
-                if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
-                source.dc = kv.value;
-            } else if (equals_ignore_case(key, "ac")) {
-                source.ac_mag = kv.value;
-                if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
-            } else {
-                source.params.push_back(kv);
-                if (is_rf_word(key)) read_rf_numbers(c, kv.key, source.params);
+        // `key=value`, or a keyword with its values after it
+        KeyValue item;
+        const bool keyed =
+            read_after_sep(c, [&](Cursor& at) { return read_name_value(at, item); });
+        if (!keyed && !read_after_sep(c, [&](Cursor& at) {
+                return read_keyword(at, after_pwl, item.key);
+            })) {
+            // A value with no keyword can be the first item
+            if (items > 0 || !read_operand(c, item.value)) break;
+            source.dc = item.value;
+            continue;
+        }
+        const string_view word = text_at(c, item.key);
+        if (equals_ignore_case(word, "dc")) {
+            if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
+            if (!keyed && !read_operand(c, item.value)) return bad("`DC` has no value after it");
+            source.dc = item.value;
+        } else if (equals_ignore_case(word, "ac")) {
+            if (!keyed && !read_operand(c, item.value)) {
+                return bad("`AC` has no magnitude after it");
             }
-        } else if (read_after_sep(c,
-                                  [&](Cursor& at) { return read_keyword(at, after_pwl, word); })) {
-            string_view keyword = text_at(c, word);
-            if (equals_ignore_case(keyword, "r")) {
-                source.params.push_back(read_repeat(c, word));
-            } else if (equals_ignore_case(keyword, "dc")) {
-                if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
-                if (!read_operand(c, source.dc)) return bad("`DC` has no value after it");
-            } else if (equals_ignore_case(keyword, "ac")) {
-                if (!read_operand(c, source.ac_mag)) return bad("`AC` has no magnitude after it");
-                if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
-            } else if (!is_source_function(keyword)) {
-                if (!read_rf_numbers(c, word, source.params)) return bad(kNoRfNumber);
-            } else {
-                if (source.func_name.is_set()) return bad("two transient functions. Write one");
-                after_pwl = is_pwl_function(keyword);
-                if (read_function_args(c, after_pwl, element, source, failure)) {
-                    source.func_name = word;
-                    continue;
-                }
-                // A function name with no arguments, alone: a parameter as the
-                // value (`V1 a 0 exp`)
-                Cursor next;
-                if (items > 0 || !statement_ends(c, next)) return false;
-                source.dc = Value::expr(word);
-            }
-        } else if (items == 0 && read_operand(c, value)) {
-            source.dc = value; // a value with no keyword, as the first item
+            source.ac_mag = item.value;
+            if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
+        } else if (keyed) {
+            source.params.push_back(item);
+            if (is_rf_word(word)) read_rf_numbers(c, item.key, source.params);
+        } else if (is_rf_word(word)) {
+            if (!read_rf_numbers(c, item.key, source.params)) return bad(kNoRfNumber);
+        } else if (!is_source_function(word)) {
+            source.params.push_back(read_repeat(c, item.key));
         } else {
-            break;
+            if (source.func_name.is_set()) return bad("two transient functions. Write one");
+            after_pwl = is_pwl_function(word);
+            if (read_function_args(c, after_pwl, element, source, failure)) {
+                source.func_name = item.key;
+                continue;
+            }
+            // A function name with no arguments, alone: a parameter as the
+            // value (`V1 a 0 exp`)
+            Cursor next;
+            if (items > 0 || !statement_ends(c, next)) return false;
+            source.dc = Value::expr(item.key);
         }
     }
     Cursor next;

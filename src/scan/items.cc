@@ -158,6 +158,13 @@ bool read_key_value(Cursor& c, KeyValue& kv) {
     return !starts_comparison(c) && read_name_value(c, kv);
 }
 
+const KeyValue* find_key(const Cursor& c, const std::vector<KeyValue>& params, string_view key) {
+    for (const KeyValue& kv : params) {
+        if (kv.key.is_set() && equals_ignore_case(text_at(c, kv.key), key)) return &kv;
+    }
+    return nullptr;
+}
+
 bool read_param_item(Cursor& c, ParamItem& item) {
     if (read_param_function(c, item.function)) {
         item.kind = ParamItem::Kind::Function;
