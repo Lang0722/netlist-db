@@ -47,7 +47,7 @@ def mutate(rng, lines):
         k = rng.randrange(len(deck))
         line = deck[k]
         words = re.split(r"(\s+)", line)
-        choice = rng.randrange(7)
+        choice = rng.randrange(8)
         if choice == 0 and len(words) > 1:  # drop a word
             del words[rng.randrange(len(words))]
             line = "".join(words)
@@ -69,6 +69,10 @@ def mutate(rng, lines):
             other = re.split(r"\s+", rng.choice(lines))
             words[rng.randrange(len(words))] = rng.choice(other)
             line = "".join(words)
+        elif choice == 6 and len(words) > 1:  # one word many times
+            at = rng.randrange(0, len(words), 2)
+            words[at] = rng.choice([" ", ", ", "(", "="]).join([words[at]] * 300)
+            line = "".join(words)
         else:  # break the line
             at = rng.randint(0, len(line))
             line = line[:at] + "\n+" + line[at:]
@@ -79,7 +83,7 @@ def mutate(rng, lines):
 def parse_breaks(path):
     """Whether `spice_dump` does not end as it should on the deck `path`."""
     try:
-        result = subprocess.run([tool("spice_dump"), path], capture_output=True, timeout=120)
+        result = subprocess.run([tool("spice_dump"), path], capture_output=True, timeout=20)
     except subprocess.TimeoutExpired:
         return "timeout"
     return None if result.returncode == 0 else f"exit code {result.returncode}"

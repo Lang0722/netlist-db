@@ -135,7 +135,7 @@ it in this table (`tests/layers.py` checks this).
 | Folder | What it holds |
 | --- | --- |
 | `include/spice/` | The public API: `design.h` (all the stages with one owner), then one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. |
-| `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
+| `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters, the quotes of a text and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
@@ -583,7 +583,7 @@ The scripts are in `tests/`:
 | `tools_cli.py` | the messages and the exit status of the tools |
 | `lsp_stdio.py` | the frames that `netlist-lsp` writes while the editor writes to it |
 | `layers.py` | a file of `src/` includes only its own folder and the folders above it in the table of "Where things are" |
-| `fuzz.py` | (by hand) small random decks: `spice_dump` ends with no crash and in time (`mutations`), and the circuit is the one that `spice_elab --no-share` makes with a cell for each instance (`cells`) |
+| `fuzz.py` | (by hand) small random decks, also with a word many times: `spice_dump` ends with no crash and in time (`mutations`), and the circuit is the one that `spice_elab --no-share` makes with a cell for each instance (`cells`) |
 | `hspice/test_run_hspice.sh` | (by hand) `run_hspice.sh`, which runs a deck with HSPICE, with a program in the place of the virtual machine |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
