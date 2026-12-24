@@ -12,20 +12,15 @@ namespace {
 
 // Sorted, for the binary search of `is_known_command`.
 constexpr std::string_view kKnownCommands[] = {
-    "ac", "acphasenoise", "alias", "alter", "appendmodel", "biaschk", "check",
-    "dc", "dcmatch", "dcvolt", "del", "dellib", "design_exploration", "disto",
-    "dout", "ebd", "element_variation", "end_element_variation",
-    "end_global_variation", "end_local_variation", "end_variation", "envelope",
-    "fft", "four", "fsoptions", "global", "global_variation", "graph",
-    "hb", "hbac", "hblin", "hblsp", "hbnoise", "hbosc", "hbxf", "hdl", "ibis",
-    "icm", "if", "layerstack", "lin", "load", "local_variation", "lprint",
-    "lstb", "malias", "material", "mea", "meas", "measure", "mosra",
-    "mosraprint", "noise", "op", "pat", "pkg", "plot", "power", "powerdc",
-    "print", "probe", "prot", "protect", "pz", "sample", "save", "sens",
-    "shape", "sn", "snac", "snft", "snnoise", "snosc", "snxf", "stateye",
-    "stim", "surge", "sweepblock", "temp", "temperature", "tf", "title",
-    "tran", "trannoise", "unpr", "unprot", "unprotect", "variation", "vec",
-    "verilog", "width",
+    "acphasenoise", "alias", "appendmodel", "biaschk", "check", "dcmatch", "del", "dellib",
+    "disto", "dout", "ebd", "element_variation", "end_element_variation",
+    "end_global_variation", "end_local_variation", "end_variation", "envelope", "fft", "four",
+    "fsoptions", "global_variation", "hb", "hbac", "hblin", "hblsp", "hbnoise", "hbosc", "hbxf",
+    "hdl", "ibis", "icm", "layerstack", "lin", "load", "local_variation", "lprint", "lstb",
+    "malias", "material", "mosra", "mosraprint", "noise", "pat", "pkg", "power", "powerdc",
+    "pz", "sample", "save", "sens", "shape", "sn", "snac", "snft", "snnoise", "snosc", "snxf",
+    "stateye", "stim", "surge", "sweepblock", "tf", "title", "trannoise", "vec", "verilog",
+    "width",
 };
 
 // A command whose short forms HSPICE reads: the word, the length of the

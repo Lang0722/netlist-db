@@ -29,7 +29,6 @@ Diagnostic syntax();
 Diagnostic unknown_command(std::string_view command);
 Diagnostic orphan_continuation();
 Diagnostic unsupported(std::string message);
-// `form`: the keyword of an E, F, G or H line that is not read (`LAPLACE`)
 Diagnostic non_hspice(std::string message);
 Diagnostic encrypted(std::size_t lines);
 // Of the text of a whole file: the place is the first line it is about
@@ -50,7 +49,7 @@ Diagnostic missing_unprot();
 // command), the rest of the file. `is_ignored`: HSPICE reads none of its lines
 Diagnostic unread_block(std::string_view command, std::size_t lines, bool is_ignored);
 Diagnostic unread_block_no_end(std::string_view command, std::string_view closing);
-// `command`: `tran`, `dc`, `ac` or `op`
+// `command`: `tran`, `dc`, `ac`, `op` or `temp`
 Diagnostic unread_analysis(std::string_view command);
 // An output line that HSPICE ignores: all of it, from `word` on, or the one output
 // `function`, a word with no parentheses
@@ -78,9 +77,8 @@ Diagnostic no_subckt_name();
 Diagnostic missing_key(std::string_view element, std::string_view key);
 // A line of the letter A, O, Y or Z
 Diagnostic unknown_element(std::string_view name);
-// `after`: `its model name` or `its value`
-Diagnostic too_many_values(std::string_view element, std::size_t found, Names names,
-                           std::string_view after);
+// The numbers after the model name
+Diagnostic too_many_values(std::string_view element, std::size_t found, Names names);
 // `or_number`: the place can also hold a number
 Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number);
 Diagnostic bad_source(std::string_view element, std::string_view what);

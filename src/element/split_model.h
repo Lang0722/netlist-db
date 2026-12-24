@@ -17,9 +17,9 @@ struct ModelSplit {
     std::vector<Value> positional; // the numbers after the model name
 };
 
-// Splits `words`, the words before the parameters of an M, Q or D line.
+// Splits `words`, the words before the parameters of an M, Q, J or D line.
 //
-//   line        the start of the line, for the text of the words
+//   c           a cursor on the line, for the text of the words
 //   element     names the element in an error: `a MOSFET`
 //   full_nodes  the largest usual node count: 4 for M and Q, 2 for D
 //
@@ -29,9 +29,8 @@ struct ModelSplit {
 // other letters (`2umos`, letters ignored). Any other word (`2n7002`, `5vnmos`
 // before `full_nodes`) is a model name that starts with a digit: an error. On a
 // MOSFET line `OFF` and a lone `+` take a place, `2u*1` is an expression, and
-// after `full_nodes` nodes a word that starts with a number is that number
-// (`plain_word`). Rules measured on HSPICE: docs/HSPICE.md, "Elements: MOSFET,
-// diode and BJT".
+// after `full_nodes` nodes a word that starts with a number is that number.
+// Rules measured on HSPICE: docs/HSPICE.md, "Elements: MOSFET, diode and BJT".
 //
 // False with the error in `failure`. `out` has the nodes and the model name then
 // too, unless no word can be the model name.

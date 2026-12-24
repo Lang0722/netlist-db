@@ -20,8 +20,8 @@ std::string_view canonical_command(std::string&&) = delete;
 // its dot, stands for, in lower case: `INC` is `include`.
 std::string command_of(std::string_view written);
 
-// Whether `cmd` (in lower case) is a command of HSPICE that the parser
-// keeps as written without a warning (`tran`, `print`, `meas`, ...).
+// Whether `cmd` (in lower case) is a command of HSPICE that the parser has no
+// reader for, and keeps as written (`fft`, `noise`, `save`, ...).
 bool is_known_command(std::string_view cmd);
 
 } // namespace spice

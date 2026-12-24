@@ -6,6 +6,7 @@
 #include "scan/words.h"
 #include "text/chars.h"
 #include "text/command_names.h"
+#include "text/decode.h"
 
 namespace spice {
 
@@ -38,11 +39,7 @@ bool skip_encrypted_block(Cursor& c, Diagnostic& report) {
     } else {
         // Stop at the line break before `.unprot`, which is parsed as usual
         std::size_t end = line - 1;
-        std::size_t lines = 0;
-        for (char ch : at.rest().substr(0, end)) {
-            if (ch == '\n') ++lines;
-        }
-        report = messages::encrypted(lines);
+        report = messages::encrypted(count_lines(at.rest().substr(0, end)));
         at.skip_lines(end);
     }
     report.pos = c.pos();

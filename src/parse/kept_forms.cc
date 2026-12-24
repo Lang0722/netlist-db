@@ -21,7 +21,7 @@ void add(std::vector<Diagnostic>& out, Diagnostic d, Span at, Pos pos) {
 
 } // namespace
 
-// Decks `reserved_*` of decks `time` and `temper` in any letter case. `freq`, `temp`,
+// `time` and `temper` in any letter case (decks `reserved_*`). `freq`, `temp`,
 // `hertz` and the names of functions and options are free.
 void name_check(string_view text, Span name, Pos pos, std::vector<Diagnostic>& out) {
     if (name.len != 4 && name.len != 6) return; // (each parameter of each X line comes here)

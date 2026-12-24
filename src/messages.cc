@@ -355,12 +355,11 @@ Diagnostic unknown_element(string_view name) {
                 join({"`", name, "`: HSPICE has no element with this first letter"}));
 }
 
-Diagnostic too_many_values(string_view element, std::size_t found, Names names,
-                           string_view after) {
+Diagnostic too_many_values(string_view element, std::size_t found, Names names) {
     return make(DiagnosticKind::TooManyValues,
-                join({element, " line has ", std::to_string(found), " numbers after ", after,
-                      ", but at most ", std::to_string(names.count), " ",
-                      names.count == 1 ? "is" : "are", " read (", names.text, ")"}));
+                join({element, " line has ", std::to_string(found),
+                      " numbers after its model name, but at most ", std::to_string(names.count),
+                      names.count == 1 ? " is" : " are", " read (", names.text, ")"}));
 }
 
 Diagnostic digit_first_model(string_view element, string_view name, bool or_number) {

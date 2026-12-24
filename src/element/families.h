@@ -1,7 +1,6 @@
 // The readers of the element families: each reads the line after the element
-// name and fills the element but its name. `line` is the start of the line,
-// for the text of its words. On false, `failure` says why and `c` is not at a
-// useful place.
+// name and fills the element but its name. On false, `failure` says why and `c`
+// is not at a useful place.
 #pragma once
 
 #include "failure.h"

@@ -2,10 +2,12 @@
 //     K1 L1 L2 0.9              also K=0.9
 //     K1 L1 L2 IDEAL            the coupling 1, also K=IDEAL
 //     K1 L1 [L2 L3 ...] core    `core` is a card of the type CORE
+#include <algorithm>
 #include <vector>
 
 #include "element/families.h"
 #include "element/shared.h"
+#include "scan/items.h"
 #include "scan/separators.h"
 #include "scan/words.h"
 #include "text/chars.h"
@@ -24,38 +26,32 @@ Value coupling_of(const Cursor& c, const Value& value) {
 
 bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure) {
     const Cursor after_name = c;
-    const auto read_inductor = [&](Cursor& at) {
+    Cursor before_last = c; // before the last name
+    for (Cursor at = c;; c = at) {
         Span name;
         const bool good = read_after_sep(at, [&](Cursor& text) { return read_name(text, name); });
-        if (!good || eq_follows(at)) return false;
+        if (!good || eq_follows(at)) break;
         k.inductors.push_back(name);
-        return true;
-    };
-    Cursor last = c; // before the last name
-    for (Cursor at = c; read_inductor(at); c = at) last = c;
-
+        before_last = c;
+    }
     std::vector<Value> words;
-    std::vector<KeyValue> keys;
-    const auto read_rest = [&] {
-        words.clear();
-        keys.clear();
-        read_args(c, {}, words, keys);
-        k.params.clear();
-        for (const KeyValue& kv : keys) {
-            if (equals_ignore_case(text_at(c, kv.key), "k")) {
-                k.key = coupling_of(c, kv.value); // the last one counts
-            } else {
-                k.params.push_back(kv);
-            }
-        }
-    };
-    read_rest();
-    if (!k.key.is_set() && words.empty() && !k.inductors.empty()) {
+    Cursor end = c;
+    read_args(end, {}, words, k.params);
+    if (words.empty() && find_key(c, k.params, "k") == nullptr && !k.inductors.empty()) {
         // the last name is not an inductor
         k.inductors.pop_back();
-        c = last;
-        read_rest();
+        k.params.clear();
+        end = before_last;
+        read_args(end, {}, words, k.params);
     }
+    c = end;
+    const auto is_coupling = [&](const KeyValue& kv) {
+        return equals_ignore_case(text_at(c, kv.key), "k");
+    };
+    for (const KeyValue& kv : k.params) {
+        if (is_coupling(kv)) k.key = coupling_of(c, kv.value); // the last one counts
+    }
+    k.params.erase(std::remove_if(k.params.begin(), k.params.end(), is_coupling), k.params.end());
     // The coupling is given once: as `K=` or as one word
     if (words.size() != (k.key.is_set() ? 0u : 1u)) return failure.syntax(after_name);
     if (!words.empty()) k.word = coupling_of(c, words[0]);

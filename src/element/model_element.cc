@@ -52,7 +52,7 @@ bool read_line(Cursor& c, const Form& form, ModelElement& e, Failure& failure) {
     e.positional.insert(e.positional.end(), expressions.begin(), expressions.end());
     if (e.positional.size() > form.numbers.count) {
         return failure.at_word(messages::too_many_values(form.element, e.positional.size(),
-                                                         form.numbers, "its model name"),
+                                                         form.numbers),
                                e.positional[form.numbers.count].text());
     }
     if (nodes >= form.min_nodes && nodes <= form.max_nodes) return true;

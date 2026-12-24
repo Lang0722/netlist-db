@@ -39,6 +39,17 @@ ModelType model_type_of(string_view word) {
     return ModelType::Unknown;
 }
 
+// One more value of the list that the last item of `params` starts
+bool read_list_value(Cursor& c, std::vector<KeyValue>& params) {
+    if (params.empty()) return false;
+    KeyValue item = params.back();
+    Cursor at = c;
+    if (!read_node_sep(at) || !read_assigned_value(at, item.value)) return false;
+    params.push_back(item);
+    c = at;
+    return true;
+}
+
 // ------------------------------------------------------------------- data
 
 // Whether `line` starts with a command: a number can start with a `.` too
@@ -189,17 +200,6 @@ bool read_subckt_name(Cursor& c, Span& name) {
 
 bool takes_lists_and_words(ModelType type) {
     return type == ModelType::W || type == ModelType::S || type == ModelType::Sp;
-}
-
-// One more value of the list that the last item of `params` starts
-bool read_list_value(Cursor& c, std::vector<KeyValue>& params) {
-    if (params.empty()) return false;
-    KeyValue item = params.back();
-    Cursor at = c;
-    if (!read_node_sep(at) || !read_assigned_value(at, item.value)) return false;
-    params.push_back(item);
-    c = at;
-    return true;
 }
 
 bool read_model(Cursor& c, Model& model, Failure& failure) {

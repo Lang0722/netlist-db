@@ -27,6 +27,7 @@
 #include "scan/words.h"
 #include "text/chars.h"
 #include "text/command_names.h"
+#include "text/decode.h"
 #include "text/name_set.h"
 
 namespace spice {
@@ -68,10 +69,13 @@ std::size_t closing_paren(string_view line) {
 
 class FileParser {
   public:
-    FileParser(SourceFile& file, const FileParseOptions& options, IncludeSink& includes)
-        : file_(file), options_(options), includes_(includes), scope_(&file.root) {}
+    // `c`: after the title line
+    FileParser(const Cursor& c, SourceFile& file, const FileParseOptions& options,
+               IncludeSink& includes)
+        : file_(file), options_(options), includes_(includes), blocks_(c, options.top),
+          scope_(&file.root) {}
 
-    void run();
+    void run(const Cursor& c);
 
   private:
     void read_statements(Cursor c);
@@ -131,7 +135,7 @@ class FileParser {
     SourceFile& file_;
     const FileParseOptions& options_;
     IncludeSink& includes_;
-    Blocks* blocks_ = nullptr;
+    Blocks blocks_;
 
     // The open `.subckt` bodies, innermost last: a list, not the call stack,
     // so deep nesting uses no stack space
@@ -145,13 +149,7 @@ class FileParser {
     Failure failure_;
 };
 
-void FileParser::run() {
-    Cursor c;
-    c.text = file_.text;
-    c.line = options_.first_line;
-    read_title(c, options_.title_line, file_);
-    Blocks blocks(c, options_.top);
-    blocks_ = &blocks;
+void FileParser::run(const Cursor& c) {
     read_statements(c);
 
     // A body with no `.ends` keeps the rest of the text, with an error at its
@@ -220,7 +218,7 @@ Cursor FileParser::recover(const Cursor& start) {
     Cursor next = start;
     std::string command;
     read_command(next, command);
-    if (command == "subckt" || command == "macro") return blocks_->skip(start, bodies_);
+    if (command == "subckt" || command == "macro") return blocks_.skip(start, bodies_);
     if (command == "data") {
         next.skip_lines(data_end(next.rest()));
     } else {
@@ -391,7 +389,7 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     if (bodies_.size() == kMaxNesting) {
         add_diagnostic(*scope_, messages::nesting_too_deep(keyword, name, kMaxNesting),
                        start.pos());
-        c = blocks_->skip_nested(start);
+        c = blocks_.skip_nested(start);
         return true;
     }
 
@@ -551,8 +549,8 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     kept.name = cmd;
     kept.raw = trimmed_span_between(c, end);
     scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
-    std::size_t lines = 1;
-    for (char ch : trim_end(start.rest().substr(0, end.offset - start.offset))) lines += ch == '\n';
+    const std::size_t lines =
+        1 + count_lines(trim_end(start.rest().substr(0, end.offset - start.offset)));
     add_diagnostic(*scope_,
                    closed ? messages::unread_block(command, lines, has_lone_words_only(c, end))
                           : messages::unread_block_no_end(command, closing_command(command)),
@@ -686,7 +684,11 @@ bool FileParser::dot_end(const Cursor& start, Cursor& c) {
 } // namespace
 
 void parse_file(SourceFile& file, const FileParseOptions& options, IncludeSink& includes) {
-    FileParser(file, options, includes).run();
+    Cursor c;
+    c.text = file.text;
+    c.line = options.first_line;
+    read_title(c, options.title_line, file);
+    FileParser(c, file, options, includes).run(c);
 }
 
 } // namespace spice
