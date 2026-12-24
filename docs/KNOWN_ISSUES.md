@@ -46,6 +46,11 @@ HSPICE and netlist-db differ, by the reason.
 - **The cards of the bins that no line uses are not checked.** HSPICE rejects a
   `level` that is no plain number in each bin `n.N` of a name `n` that a line
   uses. The circuit has the cards in use only.
+- **The editor takes the model of an M line from the parser alone**
+  (`Names::mosfet`, `src/editor/names.cc`). The parser cannot see which words
+  name a model, so on `m1 d g 0 0 a b w=1u` with a card `a` and a card `b` it
+  marks `b`, and the circuit takes `a` (deck `mos_two_models`). The references
+  on the card `a` do not give the line.
 
 ## The circuit
 

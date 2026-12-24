@@ -212,9 +212,9 @@ editor takes what it needs from the parse tree. When a reader must look at
 the text (to show a statement, or to find a section before the parse), it
 calls the function that the parser calls: `line_kind`, `statement_start` and
 `statement_end` (`src/scan/lines.h`) for the lines of a statement,
-`dollar_comment` (`src/text/chars.h`) for a `$` comment, `block_at` and
-`ends_section` (`src/parse/`) for a `.lib` section, `command_of` for a short
-form of a command. When the tree does not hold a fact, add it to the tree.
+`dollar_comment` (`src/text/chars.h`) for a `$` comment, `read_command`
+(`src/scan/words.h`) and `ends_section` (`src/parse/`) for a `.lib` section,
+`command_of` for a short form of a command. When the tree does not hold a fact, add it to the tree.
 Two readers have words of their own: `src/language/asked.cc`, for the word
 under the cursor where the parse holds nothing (a line half typed), and
 `src/dspf/format/`, because DSPF is another format.
