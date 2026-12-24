@@ -58,6 +58,7 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
             if (value.is_number() && is_named(*option, number.name)) {
                 const double given = value.as_number();
                 *number.value = given > 0.0 ? given : number.otherwise;
+                if (number.value == &out.scale) out.scale_option = option;
             }
         }
         if (is_named(*option, "wnflag")) {

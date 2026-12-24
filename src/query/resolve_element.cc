@@ -496,17 +496,9 @@ void Items::tc_caveats() {
 // `.option scale` multiplies the sizes of a device (`scale_factor`)
 void Items::option_scale(Readers& readers) {
     const double scale = readers.models.options().scale;
-    if (scale == 1) return;
+    const Item<Option>* option = readers.models.options().scale_option;
+    if (scale == 1 || option == nullptr) return;
     const Session& session = values_.session();
-    const Item<Option>* option = nullptr; // the last one that sets it
-    for (const Item<Option>* item :
-         in_order(session.netlist().top, session.top().active.branches, &Level::options,
-                  &BlockPlace::options)) {
-        if (equals_ignore_case(item->text((*item)->name), "scale") && (*item)->value.is_number()) {
-            option = item;
-        }
-    }
-    if (option == nullptr) return;
     const string_view model = element_.values.model;
     LineCard card; // (the sizes of a MOSFET are scaled with any card)
     if (!model.empty() && line_.kind() != RecordKind::Mosfet) {

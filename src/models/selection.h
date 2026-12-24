@@ -43,7 +43,8 @@ struct Selection {
     // The level that defines it, as a depth in the MOSFET's instance path
     // (0: the top level); its parameters are computed there
     std::size_t level = 0;
-    // The length and width it was chosen for (after `.option scale`)
+    // The length and width it was chosen for (after `.option scale`). These and `nf` are set
+    // also when no model is chosen: `l` is 0 only when a size cannot be computed or is refused.
     double l = 0;
     double w = 0;
     double nf = 1; // the number of fingers (`NF`, 1 if not given)

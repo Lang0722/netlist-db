@@ -3,7 +3,6 @@
 #include "query/resolve_model.h"
 
 #include <algorithm>
-#include <cmath>
 
 #include "eval/expr.h"
 #include "parse/records.h"
@@ -211,14 +210,15 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     const MosLine mos = selector.read(*element.line, element.path);
     Selection chosen;
     SelectError error;
-    if (selector.select(mos, element.path, chosen, error)) {
+    const bool selected = selector.select(mos, element.path, chosen, error);
+    selection.has_size = chosen.l > 0;
+    selection.l = chosen.l;
+    selection.w = chosen.w;
+    selection.nf = chosen.nf;
+    if (selected) {
         choice.card = chosen.model;
         choice.level = chosen.level;
         selection.by = chosen.binned ? "bin" : "exact";
-        selection.has_size = true;
-        selection.l = chosen.l;
-        selection.w = chosen.w;
-        selection.nf = chosen.nf;
         selection.bins_passed = chosen.bins_passed;
         for (const spice::BinRange& range : selector.ranges(mos, element.path, chosen)) {
             selection.ranges.push_back({string(range.name), range.value, range.min, range.max});
@@ -231,14 +231,6 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
                      ? error.name + ": " +
                            why_no_value(error.error, values.session().netlist().has_encrypted)
                      : error.message();
-    Size size;
-    SelectError unread;
-    if (mos.size(*element.path.back().scope, selector.options(), size, unread)) {
-        selection.has_size = true;
-        selection.l = size.l;
-        selection.w = size.w;
-        selection.nf = std::fmax(size.nf, 1.0); // as Selection::nf
-    }
     if (error.kind == SelectError::Kind::NoBin) {
         selection.bins_passed = error.count;
         gap_caveat(values, element, mos.model_name(), 0, nullptr, choice.caveats);
@@ -364,11 +356,6 @@ Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_l
     step.has_loc = true;
     step.loc = values.session().loc(card.file, item.value.text().line);
     Resolved out = values.value(choice.level, value, Origin::Kind::Card, step);
-    if (out.has_value && !std::isfinite(out.value)) {
-        out.has_value = false;
-        out.unresolved =
-            "the value is out of the range of a 64-bit float (an overflow): not resolved";
-    }
     if (lines.size() > 1) out.caveats.push_back(set_twice(name, lines));
     if (limit) {
         for (const BoundBelow& found : bound_below(values, value, choice.level, mos_level)) {

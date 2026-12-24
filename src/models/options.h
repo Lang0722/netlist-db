@@ -10,6 +10,7 @@ namespace spice {
 
 struct ModelOptions {
     double scale = 1.0;
+    const Item<Option>* scale_option = nullptr; // the one that sets `scale`; null: none
     double scalm = 1.0;
     double defl = 1e-4;
     double defw = 1e-4;
