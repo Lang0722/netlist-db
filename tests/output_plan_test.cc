@@ -193,6 +193,7 @@ TEST(OutputPlan, NamesThatHspiceDoesNotFind) {
         {".print par('gmo(x1)*2')", "", "warning: `.print par('gmo(x1)*2')`: `x1` is an instance"},
         {".print isub(x1)", "", "warning: `.print isub(x1)`: `x1` is no port of an instance"},
         {".print isub(x1.n)", "", "warning: `.print isub(x1.n)`: `x1.n` is no port of an instance"},
+        {".print isub(.p)", "", "warning: `.print isub(.p)`: `.p` is no port of an instance"},
         {".print v(a) vm(a)", "tran: v(a)", "warning: `.print v(a) vm(a)`: `vm` is an output of an "
                                             "`.ac`: HSPICE leaves the output out"},
         {".print power hertz", "tran: power", "warning: `.print power hertz`: `hertz` is an output "

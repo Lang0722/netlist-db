@@ -114,7 +114,7 @@ bool Planner::number(const SourceFile& file, const Value& value, double& x) {
     if (result.ok) return true;
     using Kind = AnalysisProblem::Kind;
     const EvalError& e = result.error;
-    if (e.kind == EvalError::Kind::Undefined) {
+    if (e.kind == EvalError::Kind::Undefined || e.kind == EvalError::Kind::UnknownFunction) {
         return add(netlist_.has_encrypted ? Kind::Warning : Kind::Rejected,
                    e.message() + can_define_it(netlist_));
     }
@@ -432,7 +432,8 @@ bool Planner::listed_runs(const Sweep& sweep, Loop& loop) {
             return error("more than " + short_number(kMaxListedRuns) + " runs in a list");
         }
         if (run == before) run += 1;
-        for (; run <= last; run += 1) loop.rows.push_back(run);
+        // (from the end: a large `run + 1` can be `run`)
+        for (double left = last - run; left >= 0; left -= 1) loop.rows.push_back(last - left);
         before = last;
     }
     loop.points = loop.rows.size();

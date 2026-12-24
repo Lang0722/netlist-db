@@ -82,7 +82,7 @@ bool NameFinder::has_node(string_view name) {
 
 bool NameFinder::has_port(string_view name) {
     const std::size_t dot = name.rfind('.');
-    if (dot == string_view::npos) return false;
+    if (dot == string_view::npos || dot == 0) return false; // no instance before it
     if (!names_.find_instance(top_, name.substr(0, dot), way_)) return is_in_black_box(name);
     const std::vector<string_view> ports = port_names(circuit_.cells[way_.back()->cell].def);
     return std::any_of(ports.begin(), ports.end(), [&](string_view port) {
@@ -144,7 +144,7 @@ class Planner {
         const RunLine* last = nullptr; // with the name
     };
     std::unordered_map<string, Unknown> unknown_; // by the message in lower case
-    string last_;                                          // see `analysis`
+    string last_; // the analysis of a line that names none (see `analysis`)
     // Of the line being read
     const RunLine* line_ = nullptr;
     string analysis_;
@@ -156,6 +156,11 @@ OutputPlans Planner::run() {
     const std::vector<const RunLine*> lines =
         in_order(netlist_.top, top_.active.branches, &Level::run_lines, &BlockPlace::run_lines);
     results(lines);
+    const bool has_tran = std::any_of(lines.begin(), lines.end(), [](const RunLine* line) {
+        return line->kind() == RecordKind::Analysis &&
+               line->analysis().kind == Analysis::Kind::Tran;
+    });
+    if (has_tran) last_ = "tran"; // (see `analysis`)
     for (const RunLine* line : lines) {
         line_ = line;
         if (line->kind() == RecordKind::Output) {
@@ -220,8 +225,6 @@ void Planner::results(const std::vector<const RunLine*>& lines) {
                                        ": HSPICE ignores this one");
             }
             last = line;
-        } else if (line->analysis().kind == Analysis::Kind::Tran) {
-            last_ = "tran";
         }
     }
 }

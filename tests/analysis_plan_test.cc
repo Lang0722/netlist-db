@@ -173,6 +173,8 @@ TEST(AnalysisPlan, WhatALoopChanges) {
         {".dc v1 1 1 1 sweep monte=2 firstrun=n", "dc source v1: 1 | run: 3 4"},
         {".dc v1 1 1 1 sweep monte=list(1:2 4)", "dc source v1: 1 | run: 1 2 4"},
         {".dc v1 1 1 1 sweep monte=list(1:3 3)", "dc source v1: 1 | run: 1 2 3"},
+        // (from here on `run + 1` is `run`)
+        {".dc v1 1 1 1 sweep monte=list(9007199254740992)", "dc source v1: 1 | run: 9.0072e+15"},
         {".dc v1 1 1 1 sweep monte=2.7 firstrun=2.7", "dc source v1: 1 | run: 2 3"},
         {".dc monte=n", "dc run: 1 2 3"},                       // dc_monte_first
         // The number of points is not known before the run
@@ -198,6 +200,14 @@ TEST(AnalysisPlan, TheRunsThatHspiceIgnoresOrRejects) {
             {".dc monte=list(1:99999999999)", "error: `.dc monte=list(1:99999999999)`: more than"},
         },
         0);
+}
+
+// An encrypted block can define a function as well as a parameter
+TEST(AnalysisPlan, ANameThatAnEncryptedBlockCanDefine) {
+    const string block = ".prot freelib\nx1234\n.unprot\n";
+    check_problem({{block + ".tran 1n nosuch", "warning: `.tran 1n nosuch`: "},
+                   {block + ".tran 1n 'nofun(1)'", "warning: `.tran 1n 'nofun(1)'`: "}},
+                  0);
 }
 
 // The first column of a `.data` block can be the temperature, the frequency or the time. The
