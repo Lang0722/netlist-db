@@ -23,13 +23,14 @@ namespace {
 
 using std::string_view;
 
-// Whether HSPICE reads voltages and currents in the value (deck
-// `rcl_output_var`)
+// Whether HSPICE reads voltages and currents in the value (decks
+// `rcl_output_var`, `p_z0_voltage`)
 bool takes_expression(RecordKind kind, const ElementValue& value) {
     switch (kind) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor:
+    case RecordKind::Port:
     case RecordKind::Multiport: return true;
     case RecordKind::ControlledSource: return value.form == ElementValue::Form::Key;
     default: return false;

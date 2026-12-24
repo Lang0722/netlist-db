@@ -7737,6 +7737,38 @@ Port Number     Mode        Zo       DC bias
   current  500.0000u  500.0000u   13.4687m    0.
   # nodes = 5 # elements = 6 # resistors = 4 # volt_srcs = 1 # P elements = 1
 
+=== p_z0_voltage
+--- deck.sp
+* p_z0_voltage: the impedance of a port reads a voltage
+.option post=0
+v1 a 0 1
+r1 a 0 1
+p1 b 0 port=1 z0='v(a)*50' dc 1
+r2 b 0 50
+.op
+.end
+--- hspice
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+     1         single    ( 0.00    ,0.0)    1.00
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.0000
+ ****  port elements
+ element  0:p1
+  volts      1.0000
+  current  -20.0000m
+     total port element power dissipation=   20.0000m       watts
+ **** resistors
+ element  0:r1       0:r2
+  r value    1.0000    50.0000
+  v drop     1.0000     1.0000
+  current    1.0000    20.0000m
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 1 # P elements = 1
+
 === poly_one
 --- deck.sp
 * poly_one: one coefficient in a `poly` and more in a linear source
