@@ -159,8 +159,7 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     if (temper.ok) circuit_.temperature = temper.value;
     circuit_.nominal_temperature = top().tnom;
     // Whatever the root: HSPICE evaluates the parameters of the top level.
-    const PathLevel level{&top().scope, &netlist.top, &top().active.branches};
-    for (ElabProblem& problem : statement_problems(level)) {
+    for (ElabProblem& problem : statement_problems(level_of(top(), netlist))) {
         problems_.add_once(std::move(problem), true);
     }
     read_named_voltages();

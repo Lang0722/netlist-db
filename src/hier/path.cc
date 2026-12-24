@@ -114,10 +114,8 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
 
 PathLevel PathSearch::level_at(size_t k) const {
     const PathInstance& it = insts_[k];
-    if (it.scope == nullptr) {
-        return PathLevel{&finder_.top_.scope, &finder_.netlist_.top, &finder_.top_.active.branches};
-    }
-    return level_of(*it.scope, *it.def);
+    return it.scope == nullptr ? level_of(finder_.top_, finder_.netlist_)
+                               : level_of(*it.scope, *it.def);
 }
 
 // The instances from the root to `k`.
@@ -129,8 +127,7 @@ std::vector<size_t> PathSearch::chain(size_t k) const {
 }
 
 InstancePath PathSearch::path_of(size_t k) const {
-    const TopLevel& top = finder_.top_;
-    InstancePath path{PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches}};
+    InstancePath path{level_of(finder_.top_, finder_.netlist_)};
     for (size_t p = 0; p < root_scopes_.size(); ++p) {
         path.push_back(level_of(*root_scopes_[p], *root_defs_[p]));
     }

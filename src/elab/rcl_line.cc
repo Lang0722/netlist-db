@@ -46,13 +46,10 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path) {
         reading.value = written.params.front().value;
         return reading;
     }
-    std::size_t next = 0;
-    auto take_model = [&] {
-        reading.model_undefined = !is_card(next) && is_undefined(next);
-        reading.model = text(next++);
-    };
     // A model first. (Of two words that are not defined the second is the model.)
-    if (is_card(0) || (is_undefined(0) && !is_card(1) && !is_undefined(1))) take_model();
+    const bool model_first =
+        is_card(0) || (is_undefined(0) && !is_card(1) && !is_undefined(1));
+    std::size_t next = model_first ? 1 : 0;
     // The value: a word, or the parameter of the letter (`r=`). A number
     // gives way to the parameter; a name or an expression does not.
     if (next < count) {
@@ -63,10 +60,13 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path) {
     }
     // A model after the value: an inductor reads it; R and C do not read
     // their value in this order.
-    const bool card = is_card(next);
-    if (reading.model.empty() && (card || is_undefined(next))) {
-        take_model();
-        reading.model_after_value = card && line.kind() != RecordKind::Inductor;
+    const bool model_after = !model_first && (is_card(next) || is_undefined(next));
+    if (model_first || model_after) {
+        const std::size_t at = model_first ? 0 : next++;
+        reading.model = text(at);
+        reading.model_undefined = !is_card(at);
+        reading.model_after_value =
+            model_after && !reading.model_undefined && line.kind() != RecordKind::Inductor;
     }
     reading.first_number = next == 0 ? 0 : next - 1;
     return reading;

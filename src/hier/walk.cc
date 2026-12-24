@@ -24,7 +24,7 @@ void HierarchyWalk::not_followed(const ElementLine&, const CallError&) {}
 void HierarchyWalk::failed_condition(const ConditionError&) {}
 
 const SubcktDef* HierarchyWalk::top_subckt(string_view name) const {
-    return find_subckt({PathLevel{&top_.scope, &netlist_.top, &top_.active.branches}}, name);
+    return find_subckt({level_of(top_, netlist_)}, name);
 }
 
 bool HierarchyWalk::run(string_view subckt) {
@@ -35,7 +35,7 @@ bool HierarchyWalk::run(string_view subckt) {
 }
 
 void HierarchyWalk::run(const SubcktDef* root) {
-    PathLevel top{&top_.scope, &netlist_.top, &top_.active.branches};
+    PathLevel top = level_of(top_, netlist_);
     selector_.enter(top);
     path_.assign(1, top);
     prefix_.clear();

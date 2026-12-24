@@ -126,7 +126,7 @@ void InstanceOrder::run(Search& search) {
     };
     std::deque<Entered> entered;
     entered.push_back(
-        {kNone, {PathLevel{&top_->scope, &netlist_.top, &top_->active.branches}}, kTopList});
+        {kNone, {level_of(*top_, netlist_)}, kTopList});
     std::deque<LevelScope> scopes; // of the paths
     std::set<std::pair<const SubcktDef*, ListNumber>> seen;
     std::size_t lines = 0;

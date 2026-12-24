@@ -73,6 +73,10 @@ struct LevelScope {
 // Those of the instance of `def` that `line` makes below the level `above`
 // (null `line`: an instance with its defaults).
 LevelScope instance_scope(const ParamScope& above, const SubcktDef& def, const ElementLine* line);
+// The level of `netlist` with the parameters `top`, which must stay where it is
+inline PathLevel level_of(const TopLevel& top, const Netlist& netlist) {
+    return PathLevel{&top.scope, &netlist.top, &top.active.branches};
+}
 // The level of an instance of `def`; `made` must stay where it is.
 inline PathLevel level_of(const LevelScope& made, const SubcktDef& def) {
     return PathLevel{&made.scope, &def.body, &made.active.branches, &def};

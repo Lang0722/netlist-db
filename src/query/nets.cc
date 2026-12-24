@@ -31,7 +31,7 @@ string instance_at(string_view path) { return path.empty() ? "the top level" : t
 
 NetQuestion::NetQuestion(const Session& session, Readers& readers)
     : session_(session), readers_(readers) {
-    PathLevel top{&session.top().scope, &session.netlist().top, &session.top().active.branches};
+    PathLevel top = level_of(session.top(), session.netlist());
     readers.models.enter(top);
     globals_ = global_nets(top, readers.models);
 }
