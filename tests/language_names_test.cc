@@ -299,6 +299,13 @@ TEST(LanguageDefinition, ANodeFindsItsPortInEverySpelling) {
     EXPECT_EQ(names.names[0].label, "GND:");
 }
 
+// The suffix of a bin is any text (`bin_base` in models/bin_rules.h).
+TEST(LanguageReferences, OfABinAreTheLinesOfItsBaseName) {
+    Opened d(".model nch.a nmos level=54 lmin=0 lmax=1u\n"
+             "m1 d g 0 0 nch l=0.5u w=1u\n");
+    EXPECT_EQ(d.wheres(language::references({d.at(1, "nch.a")}, true).uses), (Places{"2:nch"}));
+}
+
 // The callee of an X line is the subckt that the engine finds from its level:
 // a nested definition first.
 TEST(LanguageDefinition, ACalleeIsTheSubcktTheEngineFinds) {

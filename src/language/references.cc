@@ -5,6 +5,7 @@
 #include <string>
 
 #include "language/lookup.h"
+#include "models/bin_rules.h"
 #include "text/chars.h"
 
 namespace spice::language {
@@ -19,16 +20,6 @@ bool names(Reader& reader, std::uint32_t file, std::size_t offset, const Target&
     if (!asked_at(reader, file, offset, asked)) return false;
     std::vector<Target> found = definitions(reader, asked);
     return std::find(found.begin(), found.end(), target) != found.end();
-}
-
-// The name that a device writes for a card of a bin: `nch` for `nch.1`
-string_view base_name(string_view name) {
-    std::size_t dot = name.rfind('.');
-    if (dot == string_view::npos || dot + 1 == name.size()) return name;
-    for (char c : name.substr(dot + 1)) {
-        if (c < '0' || c > '9') return name;
-    }
-    return name.substr(0, dot);
 }
 
 // The sites of `kinds` in `files` whose text is `name` or `other`, that name
@@ -134,10 +125,12 @@ std::vector<FilePlace> uses_of(Reader& reader, const Target& target,
     switch (target.kind) {
     case Target::Kind::Subckt:
         return sites_naming(reader, target, *files, {editor::SiteKind::Callee}, name, name);
-    case Target::Kind::Model:
+    case Target::Kind::Model: {
+        string_view base = name; // (a device writes `nch` for the bin `nch.1`)
+        bin_base(name, base);
         return sites_naming(reader, target, *files,
-                            {editor::SiteKind::Model, editor::SiteKind::ModelOrValue}, name,
-                            base_name(name));
+                            {editor::SiteKind::Model, editor::SiteKind::ModelOrValue}, name, base);
+    }
     case Target::Kind::Param:
     case Target::Kind::Function: return words_naming(reader, target, *files, name);
     case Target::Kind::Argument:

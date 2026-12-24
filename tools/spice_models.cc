@@ -20,6 +20,7 @@
 #include <utility>
 #include <vector>
 
+#include "models/bin_rules.h"
 #include "spice/circuit.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
@@ -50,7 +51,9 @@ struct Totals {
 
 // The name on the line: for a bin `nch.3` it is `nch`.
 string_view name_on_line(const spice::ModelCard& model) {
-    return model.card == nullptr ? model.name : model.name.substr(0, model.name.find('.'));
+    string_view name = model.name;
+    if (model.card != nullptr) spice::bin_base(model.name, name);
+    return name;
 }
 
 void list(const Circuit& circuit, const std::string& prefix) {
