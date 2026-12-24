@@ -157,6 +157,22 @@ TEST(Stack, TheLongestChainOfIncludesNeedsAPartOfASmallStack) {
     EXPECT_EQ(level->elements.size(), kMaxIncludeDepth - kBodies);
 }
 
+// The search for `.option search` lines goes into the bodies of each file too.
+TEST(Stack, IncludesInNestedBodiesNeedAPartOfASmallStack) {
+    TempFolder folder;
+    std::string open, close;
+    for (std::size_t k = 0; k < 100; ++k) {
+        open += ".subckt s" + std::to_string(k) + " a\n";
+        close += ".ends\n";
+    }
+    for (std::size_t k = 0; k < 100; ++k) { // (the last file is not there)
+        const std::string next = ".include 'f" + std::to_string(k + 1) + ".inc'\n";
+        folder.write("f" + std::to_string(k) + ".inc", open + next + close);
+    }
+    const std::string path = folder.write("deck.sp", "* t\n.include 'f0.inc'\n").string();
+    EXPECT_LT(stack_used([&] { parse_deck({path}); }), kLimit);
+}
+
 } // namespace
 } // namespace spice
 

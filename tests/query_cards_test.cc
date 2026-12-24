@@ -129,15 +129,17 @@ TEST(Cards, MacroModelPerInstanceAndCorner) {
     EXPECT_TRUE(m2.has_selection);
     EXPECT_EQ(m2.selection.bins_passed, 1u);
     EXPECT_TRUE(close(value(m2, "vth0"), 0.40));
-    // another corner, with the same circuit
-    LoadOptions corner = options_for(main);
-    corner.lib_overrides.push_back({"pdk.lib", "tt", "ff"});
-    Net ff = load(corner);
-    const ModelParams f = ff.resolve_model("xamp.x1.m0", {"vth0", "u0"}).get();
-    EXPECT_TRUE(close(value(f, "vth0"), 0.35 - 0.03 + 5e-9 / 60e-9));
-    EXPECT_TRUE(close(value(f, "u0"), 0.03 * 1.1));
-    const ModelParams f2 = ff.resolve_model("xamp.x2.m0", {"vth0"}).get();
-    EXPECT_TRUE(close(value(f2, "vth0"), 0.40 - 0.03));
+    // another corner, with the same circuit; the last part of a path names the file
+    for (const char* file : {"pdk.lib", "/models/PDK.lib", "C:\\models\\pdk.lib"}) {
+        LoadOptions corner = options_for(main);
+        corner.lib_overrides.push_back({file, "tt", "ff"});
+        Net ff = load(corner);
+        const ModelParams f = ff.resolve_model("xamp.x1.m0", {"vth0", "u0"}).get();
+        EXPECT_TRUE(close(value(f, "vth0"), 0.35 - 0.03 + 5e-9 / 60e-9)) << file;
+        EXPECT_TRUE(close(value(f, "u0"), 0.03 * 1.1)) << file;
+        const ModelParams f2 = ff.resolve_model("xamp.x2.m0", {"vth0"}).get();
+        EXPECT_TRUE(close(value(f2, "vth0"), 0.40 - 0.03)) << file;
+    }
 }
 
 TEST(Cards, NamesAndPages) {

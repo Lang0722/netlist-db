@@ -20,12 +20,6 @@ std::string_view file_name(std::string_view path) {
     return slash == std::string_view::npos ? path : path.substr(slash + 1);
 }
 
-std::string file_name_lowercase(const std::string& path) {
-    std::string name = fs::path(path).filename().string();
-    if (name == "." || name == "..") return "";
-    return ascii_lower(name);
-}
-
 std::string join_path(const std::string& folder, const std::string& name) {
     return (fs::path(folder) / name).string();
 }

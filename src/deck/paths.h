@@ -14,9 +14,6 @@ std::string folder_of(const std::string& path);
 // The last part of a path as written: `deck.sp` of `/a/deck.sp`
 std::string_view file_name(std::string_view path);
 
-// The file name in lower case, or "" when the path has none (`..`, `/`)
-std::string file_name_lowercase(const std::string& path);
-
 // An absolute `name` stays as it is
 std::string join_path(const std::string& folder, const std::string& name);
 

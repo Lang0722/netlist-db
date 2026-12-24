@@ -131,8 +131,6 @@ class Loader {
     std::string overridden_section(const std::string& file_name, std::string section);
     void search_includes();
     std::vector<std::string> search_folders();
-    void add_search_folders(const Scope& scope, const SourceFile& file, std::size_t depth,
-                            std::vector<bool>& seen, std::vector<std::string>& folders);
     bool find_in_search_folders(const std::vector<std::string>& folders,
                                 const std::string& file_name, IncludePath& where);
 
@@ -382,12 +380,12 @@ const LibFile* Loader::library(const std::string& path, const std::string& key,
 // case): the `to` of the first matching override, else `section`
 std::string Loader::overridden_section(const std::string& file_name, std::string section) {
     if (options_.lib_overrides.empty()) return section;
-    std::string name = file_name_lowercase(file_name);
-    if (name.empty()) return section;
     for (std::size_t k = 0; k < options_.lib_overrides.size(); ++k) {
         const LibOverride& override = options_.lib_overrides[k];
-        if (file_name_lowercase(override.file) != name) continue;
-        if (!equals_ignore_case(override.from, section) || override.to.empty()) continue;
+        if (!equals_ignore_case(spice::file_name(override.file), spice::file_name(file_name)) ||
+            !equals_ignore_case(override.from, section) || override.to.empty()) {
+            continue;
+        }
         std::lock_guard<std::mutex> lock(mutex_);
         override_matched_[k] = true;
         return ascii_lower(override.to);
@@ -422,35 +420,45 @@ void Loader::search_includes() {
 // HSPICE takes the first that has the file, and an item counts in any file
 // and in a subckt. No task runs during this call, so there is no lock.
 std::vector<std::string> Loader::search_folders() {
+    struct Open {
+        const Scope* scope;
+        const SourceFile* file;
+        std::size_t next = 0; // the record to read next
+    };
     std::vector<std::string> folders;
     std::vector<bool> seen(files_.size(), false);
+    // The open files and bodies: a list, not the call stack, as a chain of
+    // includes can be very long
+    std::vector<Open> open;
+    const auto open_file = [&](std::uint32_t index) {
+        if (index == kNoFile || seen[index]) return;
+        seen[index] = true;
+        open.push_back({&files_[index]->root, files_[index].get()});
+    };
     for (std::uint32_t top : top_files_) {
-        if (seen[top]) continue;
-        seen[top] = true;
-        add_search_folders(files_[top]->root, *files_[top], 0, seen, folders);
-    }
-    return folders;
-}
-
-void Loader::add_search_folders(const Scope& scope, const SourceFile& file, std::size_t depth,
-                                std::vector<bool>& seen, std::vector<std::string>& folders) {
-    for (Record record : scope.order) {
-        if (record.kind == RecordKind::Option) {
-            const Option& option = scope.options[record.index];
-            if (equals_ignore_case(text_of(file.text, option.name), "search") &&
-                option.value.is_expr()) {
-                folders.emplace_back(text_of(file.text, option.value.text()));
+        open_file(top);
+        while (!open.empty()) {
+            const auto [scope, file, next] = open.back();
+            if (next == scope->order.size()) {
+                open.pop_back();
+                continue;
             }
-        } else if (record.kind == RecordKind::Subckt) {
-            add_search_folders(scope.subckts[record.index].body, file, depth, seen, folders);
-        } else if (record.kind == RecordKind::Include) {
-            std::uint32_t included = includes_[scope.includes[record.index].request].file;
-            if (included == kNoFile || seen[included] || depth >= kMaxIncludeDepth) continue;
-            seen[included] = true;
-            add_search_folders(files_[included]->root, *files_[included], depth + 1, seen,
-                               folders);
+            ++open.back().next;
+            const Record record = scope->order[next];
+            if (record.kind == RecordKind::Option) {
+                const Option& option = scope->options[record.index];
+                if (equals_ignore_case(text_of(file->text, option.name), "search") &&
+                    option.value.is_expr()) {
+                    folders.emplace_back(text_of(file->text, option.value.text()));
+                }
+            } else if (record.kind == RecordKind::Subckt) {
+                open.push_back({&scope->subckts[record.index].body, file});
+            } else if (record.kind == RecordKind::Include) {
+                open_file(includes_[scope->includes[record.index].request].file);
+            }
         }
     }
+    return folders;
 }
 
 // The first of `folders` that has the file; false when none has it
