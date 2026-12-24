@@ -61,7 +61,6 @@ class Names {
     void model(const Model& model, std::uint32_t file, std::uint32_t level);
     void param(const KeyValue& param, std::uint32_t file, std::uint32_t level);
     void function(const ParamFunction& function, std::uint32_t file, std::uint32_t level);
-    void global(Span name, std::uint32_t file, std::uint32_t level);
     void includes(const Scope& scope, std::uint32_t file);
 
     // The element lines: each notes its words in the order of the line.
@@ -163,7 +162,7 @@ std::uint32_t Names::define(DefKind kind, std::uint32_t file, Span name,
 
 void Names::site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
                  std::size_t pin) {
-    if (pin > kMaxPin) return;
+    if (span.len == 0 || pin > kMaxPin) return; // (a T line can name no model)
     Site site = {};
     site.start = static_cast<std::uint32_t>(span.start);
     site.len = span.len;
@@ -174,9 +173,7 @@ void Names::site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t lev
 }
 
 void Names::expr(std::uint32_t file, const Value& value, std::uint32_t level) {
-    if (value.is_expr() && value.text().len > 0) {
-        site(file, value.text(), SiteKind::Expr, level);
-    }
+    if (value.is_expr()) site(file, value.text(), SiteKind::Expr, level);
 }
 
 // An expression, where an editor shows what it evaluates to.
@@ -199,7 +196,7 @@ void Names::level(const Level& level, std::uint32_t at) {
         function(*item, file_of(item.file), at);
     }
     for (const Item<Model>& item : level.models) model(*item, file_of(item.file), at);
-    for (const Item<Span>& item : level.globals) global(*item, file_of(item.file), at);
+    for (const Item<Span>& item : level.globals) node(file_of(item.file), *item, at);
     for (const ElementLine& line : level.elements) element(line, at);
     for (const SubcktDef& def : level.subckts) subckt(def, at);
     NameLevel around = at_;
@@ -253,13 +250,8 @@ void Names::function(const ParamFunction& function, std::uint32_t file, std::uin
     of_ = static_cast<std::uint32_t>(document_.functions.size());
     document_.functions.push_back(&function);
     for (Span argument : function.args) site(file, argument, SiteKind::Function, level);
-    Span body = function.body.text();
-    if (body.len > 0) site(file, body, SiteKind::Function, level);
+    site(file, function.body.text(), SiteKind::Function, level);
     of_ = kNone;
-}
-
-void Names::global(Span name, std::uint32_t file, std::uint32_t level) {
-    site(file, name, SiteKind::Node, level);
 }
 
 // The include lines of `scope` and of the bodies in it, and the text of each
@@ -319,7 +311,7 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
 }
 
 void Names::node(std::uint32_t file, Span node, std::uint32_t level) {
-    if (node.is_set()) site(file, node, SiteKind::Node, level);
+    site(file, node, SiteKind::Node, level);
 }
 
 void Names::positional(std::uint32_t file, const std::vector<Value>& values, std::uint32_t level) {
@@ -340,9 +332,7 @@ void Names::keys(std::uint32_t file, Span element, const std::vector<KeyValue>& 
 
 // A word that can be a model name or a value (elab/rcl_line.h)
 void Names::model_or_value(std::uint32_t file, const Value& word, std::uint32_t level) {
-    if (word.is_expr() && word.text().len > 0) {
-        site(file, word.text(), SiteKind::ModelOrValue, level);
-    }
+    if (word.is_expr()) site(file, word.text(), SiteKind::ModelOrValue, level);
 }
 
 void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t level) {

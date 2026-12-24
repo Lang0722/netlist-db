@@ -262,6 +262,8 @@ TEST(EditorDocument, ATransmissionLine) {
     EXPECT_NE(loaded.site(0, "t1", SiteKind::Element), nullptr);
     EXPECT_NE(loaded.site(0, "out", SiteKind::Node), nullptr);
     EXPECT_NE(loaded.site(0, "td", SiteKind::Key), nullptr);
+    // the line names no model
+    EXPECT_EQ(loaded.site(0, "", SiteKind::Model), nullptr);
     ASSERT_EQ(loaded.tables.outline.size(), 1u);
     EXPECT_EQ(loaded.tables.outline[0].kind, SymbolKind::Device);
     EXPECT_EQ(loaded.tables.outline[0].name, "t1");
