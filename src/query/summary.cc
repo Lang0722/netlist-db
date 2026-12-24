@@ -111,7 +111,7 @@ void add_left_out(const Session& session, std::vector<string>& notes) {
 // What the errors that `add_left_out` does not have mean for the totals: those of the load, and
 // the others by code
 void add_errors(const Session& session, std::vector<string>& notes) {
-    std::set<string> of_load = {"file_unreadable"};
+    std::set<string> of_load;
     for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
         of_load.insert(kind_name(nd.diagnostic.kind));
     }
@@ -121,11 +121,16 @@ void add_errors(const Session& session, std::vector<string>& notes) {
     std::map<string, std::size_t> errors;
     for (const Diag& d : session.diagnostics()) {
         if (d.code == "encrypted_block") ++encrypted;
-        if (d.level != DiagLevel::Error) continue;
-        ++(d.code == "file_unreadable" ? files : of_load.count(d.code) ? load : errors[d.code]);
-    }
-    for (const char* code : {"unresolved_subckt", "port_count_mismatch", "if_condition"}) {
-        errors.erase(code);
+        const bool is_left_out =
+            is_one_of(d.code, {"unresolved_subckt", "port_count_mismatch", "if_condition"});
+        if (d.level != DiagLevel::Error || is_left_out) continue;
+        if (d.code == "file_unreadable") {
+            ++files;
+        } else if (of_load.count(d.code) != 0) {
+            ++load;
+        } else {
+            ++errors[d.code];
+        }
     }
     if (const std::size_t n = files) {
         notes.push_back("lower bound: " + counted(n, "line names", "lines name") +

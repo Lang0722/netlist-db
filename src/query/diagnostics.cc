@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <set>
+#include <tuple>
 #include <utility>
 
 #include "hier/roots.h"
@@ -303,28 +304,17 @@ void Gather::alter_blocks() {
 }
 
 void Gather::sort_read() {
-    std::vector<std::size_t> by(diags_.size());
-    for (std::size_t k = 0; k < by.size(); ++k) by[k] = k;
-    std::stable_sort(by.begin(), by.end(),
+    std::set<std::tuple<DocOrder::Key, string_view, string_view, string_view>> seen;
+    std::vector<std::size_t> kept; // the first of each
+    for (std::size_t k = 0; k < diags_.size(); ++k) {
+        const Diag& d = diags_[k];
+        if (seen.insert({keys_[k], d.code, d.message, d.loc.file}).second) kept.push_back(k);
+    }
+    std::stable_sort(kept.begin(), kept.end(),
                      [&](std::size_t a, std::size_t b) { return keys_[a] < keys_[b]; });
     std::vector<Diag> sorted;
-    std::vector<DocOrder::Key> keys;
-    std::size_t line_from = 0; // the first of `sorted` with the key of the last
-    for (std::size_t k : by) {
-        const Diag& d = diags_[k];
-        if (keys.empty() || keys.back() != keys_[k]) line_from = sorted.size();
-        auto same = [&](const Diag& e) {
-            return e.code == d.code && e.message == d.message && e.loc.file == d.loc.file;
-        };
-        if (std::any_of(sorted.begin() + static_cast<std::ptrdiff_t>(line_from), sorted.end(),
-                        same)) {
-            continue;
-        }
-        sorted.push_back(std::move(diags_[k]));
-        keys.push_back(keys_[k]);
-    }
+    for (std::size_t k : kept) sorted.push_back(std::move(diags_[k]));
     diags_ = std::move(sorted);
-    keys_ = std::move(keys);
 }
 
 // The problems of the `.connect` statements of each level, with all the
