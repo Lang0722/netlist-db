@@ -191,13 +191,13 @@ std::string_view trim_end(std::string_view s) {
 }
 
 std::string line_at(std::string_view text, std::size_t at) {
-    constexpr std::size_t kLineMax = 120;
+    constexpr std::size_t kLineMax = 120;  // characters
+    constexpr std::size_t kReadMax = 4096; // bytes of a long line that can have them
     if (at > text.size()) at = text.size();
     std::size_t start = at == 0 ? std::string_view::npos : text.rfind('\n', at - 1);
     start = start == std::string_view::npos ? 0 : start + 1;
-    std::size_t end = text.find('\n', at);
-    if (end == std::string_view::npos) end = text.size();
-    std::string_view line = trim(text.substr(start, end - start));
+    const std::string_view read = text.substr(start, kReadMax);
+    const std::string_view line = trim(read.substr(0, read.find('\n')));
     std::size_t cut = 0;
     std::size_t characters = 0;
     while (cut < line.size() && characters < kLineMax) {
