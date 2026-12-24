@@ -28,10 +28,9 @@ void for_each_line(string_view text, Visit visit) {
     }
 }
 
-// The start of the run of blank lines that ends at `at` (a line start), not
-// before `floor` (an earlier line start)
-std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t floor) {
-    while (at > floor) {
+// The start of the run of blank lines that ends at `at` (a line start)
+std::size_t blank_lines_before(string_view text, std::size_t at) {
+    while (at > 0) {
         // The line before `at` starts after the line break before its own
         std::size_t newline = text.substr(0, at - 1).rfind('\n');
         std::size_t line = newline == kNotFound ? 0 : newline + 1;
@@ -61,10 +60,9 @@ bool read_lib_keyword(Cursor& c) {
 
 LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
     std::uint32_t number = 0;
-    for_each_line(text_.text, [&](std::size_t start, string_view line) {
+    for_each_line(text_.text, [&](std::size_t start, string_view) {
         SectionLine found;
         found.start = start;
-        found.end = start + line.size();
         found.number = number++;
         Cursor name = cursor_at(text_.text, start);
         if (ends_section(name.rest())) {
@@ -93,8 +91,9 @@ void LibFile::index_sections() {
             open.emplace(ascii_lower(text_of(text, line.name)), &line);
             continue;
         }
+        // (not past the last `.lib` line, which is not blank)
+        const std::size_t end = open.empty() ? 0 : blank_lines_before(text, line.start);
         for (const auto& [name, first] : open) {
-            const std::size_t end = blank_lines_before(text, line.start, first->end);
             sections_.emplace(name, Section{first->text, end, first->number});
         }
         open.clear();

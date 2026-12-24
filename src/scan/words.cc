@@ -72,9 +72,9 @@ bool read_quoted(Cursor& c, char q, Span& inside) {
     start.skip(1);
     string_view s = start.rest();
     const char stops[] = {q, '\n', '\0'};
-    std::size_t from = 0;
-    for (;;) {
-        std::size_t at = s.find_first_of(stops, from);
+    std::size_t plus_text = 0; // the text of the next `+` line starts here
+    for (std::size_t from = 0;;) {
+        const std::size_t at = s.find_first_of(stops, from);
         if (at == kNotFound) return false;
         if (s[at] == q) {
             inside = span_at(start, at);
@@ -83,7 +83,11 @@ bool read_quoted(Cursor& c, char q, Span& inside) {
             return true;
         }
         // a line end: the text goes on only on a `+` line
-        if (plus_line_after(s.substr(at)) == kNotFound) return false;
+        if (at >= plus_text) {
+            const std::size_t next = plus_line_after(s.substr(at));
+            if (next == kNotFound) return false;
+            plus_text = at + next;
+        }
         from = at + 1;
     }
 }

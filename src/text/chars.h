@@ -138,12 +138,10 @@ std::size_t name_run_len(std::string_view s, bool with_dollar);
 
 // -------------------------------------------------------------- comments
 
-// Whether a `$` at `end` of `s`, outside quotes, is in a name: the word before
-// it starts with a letter or a `\` (`\$93`). After a number, a `$` starts a
-// comment (`l=1u$ w=9u`). `named` is 0, or the offset after an earlier `$` that is in a name:
-// the search for the start of the word stops there, so that many `$` in a
-// word take linear time.
-bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end);
+// Whether a `$` after `before`, outside quotes, is in a name: the word before
+// it starts with a letter or a `\` (`\$93`), or has a `$`, which was in the name then.
+// After a number, a `$` starts a comment (`l=1u$ w=9u`).
+bool dollar_in_name(std::string_view before);
 
 // Follows the quotes of a text, one character after the other. HSPICE reads `"` as `'` (decks
 // `pulse_quotes_star`, `quotes_dollar_double`).

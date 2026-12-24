@@ -50,13 +50,12 @@ enum class Colon {
 // characters, a `$` in a name, and groups in parentheses or braces
 std::size_t unquoted_len(string_view s, Colon colon, Group holds) {
     std::size_t end = 0;
-    std::size_t named = 0;
     for (;;) {
         string_view run = s.substr(end, formula_run_len(s.substr(end)));
         if (colon == Colon::Ends) run = run.substr(0, run.find(':'));
         end += run.size();
-        if (end < s.size() && s[end] == '$' && dollar_in_name(s, named, end)) {
-            named = ++end;
+        if (end < s.size() && s[end] == '$' && dollar_in_name(s.substr(0, end))) {
+            ++end;
             continue;
         }
         std::size_t group = group_len(s.substr(end), holds);
@@ -279,7 +278,7 @@ std::size_t group_len(string_view s, Group holds) {
             const bool argument = holds == Group::Quotes && depth == 1;
             if (!argument || close == kNotFound || s[close] == '\n') return kNotFound;
             at = close;
-        } else if (is_space(c) || c == '\n' || (c == '$' && !dollar_in_name(s, 0, at))) {
+        } else if (is_space(c) || c == '\n' || (c == '$' && !dollar_in_name(s.substr(0, at)))) {
             // spaces, or the end of the line after a `$` comment
             at = after_spaces(s, at);
             if (at < s.size() && s[at] == '$') at = s.find('\n', at);

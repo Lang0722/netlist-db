@@ -115,7 +115,6 @@ bool read_rf_numbers(Cursor& c, Span key, std::vector<KeyValue>& params) {
 std::size_t arguments_len(string_view s) {
     std::size_t depth = 1;
     Quotes quotes;
-    std::size_t named = 0; // after a `$` of a name
     std::size_t k = 0;
     while (k < s.size()) {
         char ch = s[k];
@@ -127,15 +126,12 @@ std::size_t arguments_len(string_view s) {
             k += next;
             continue;
         }
-        const bool dollar = ch == '$' && quotes.open == 0;
-        const bool in_name = dollar && dollar_in_name(s, named, k);
-        const bool star = ch == '*' && quotes.open == 0 && depth == 1 && k > 0 &&
-                          is_space(s[k - 1]);
-        if (star || (dollar && !in_name)) {
+        const bool star = ch == '*' && depth == 1 && k > 0 && is_space(s[k - 1]);
+        const bool dollar = ch == '$' && !dollar_in_name(s.substr(0, k));
+        if (quotes.open == 0 && (star || dollar)) {
             k += line_len(s.substr(k)); // a comment
             continue;
         }
-        if (in_name) named = k + 1;
         if (!quotes.hold(ch)) {
             if (ch == '(') ++depth;
             if (ch == ')' && --depth == 0) return k;

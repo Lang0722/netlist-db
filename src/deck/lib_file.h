@@ -40,7 +40,6 @@ class LibFile {
     // A line that opens or closes a section
     struct SectionLine {
         std::size_t start = 0;    // where the line starts in the text
-        std::size_t end = 0;      // where it ends, after its line break
         std::uint32_t number = 0; // the number of the line, from 0
         bool opens = false;       // `.lib <name>`; else `.endl`
         Span name;                // when `opens`

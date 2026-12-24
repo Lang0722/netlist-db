@@ -26,6 +26,10 @@ HSPICE and netlist-db differ, by the reason.
 - **A span longer than 4 GiB is cut** (`Span::len` has 32 bits: the text of a
   `.subckt` body over 4 GiB), and line numbers wrap after 2^32 lines. Read in
   the code only.
+- **Many `(` or `{` that do not close take the square of the line length** on an
+  M, V or I line and a `.model` line (`group_len`, `src/scan/values.cc`): each
+  one is looked for to the end of the statement. A line with 10,000 of them
+  takes 0.5 s. Only a damaged line has this form.
 - **`spice_dump` writes a very long output for a deck with thousands of
   `.alter` lines**: it prints `Alter::raw`, which goes to the end of the file,
   for each one (`tools/spice_dump.cc`): 255 MB for 4,000 lines. The parse

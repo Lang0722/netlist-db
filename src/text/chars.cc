@@ -225,26 +225,23 @@ std::size_t name_run_len(std::string_view s, bool with_dollar) {
     return len;
 }
 
-bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {
-    const std::string_view text = s.substr(named, end - named);
-    // The word: the letters, digits, `_`, `.`, `$` and `\` at the end of `text`
-    std::size_t word_start = text.size();
+bool dollar_in_name(std::string_view before) {
+    // The word: the letters, digits, `_`, `.` and `\` at the end
+    std::size_t word_start = before.size();
     while (word_start > 0) {
-        Char c = last_char(text.substr(0, word_start));
-        if (word_char_len(text.substr(word_start - c.len)) == 0) break;
+        if (before[word_start - 1] == '$') return true;
+        Char c = last_char(before.substr(0, word_start));
+        if (word_char_len(before.substr(word_start - c.len)) == 0) break;
         word_start -= c.len;
     }
-    const std::string_view word = text.substr(word_start);
-    return (named > 0 && word.size() == text.size()) || starts_with(word, '\\') ||
-           starts_with_letter_or_underscore(word);
+    const std::string_view word = before.substr(word_start);
+    return starts_with(word, '\\') || starts_with_letter_or_underscore(word);
 }
 
 std::size_t dollar_comment(std::string_view line, Quotes& quotes) {
-    std::size_t named = 0;
     for (std::size_t at = 0; at < line.size(); ++at) {
         if (quotes.hold(line[at]) || line[at] != '$') continue;
-        if (!dollar_in_name(line, named, at)) return at;
-        named = at + 1;
+        if (!dollar_in_name(line.substr(0, at))) return at;
     }
     return kNotFound;
 }
