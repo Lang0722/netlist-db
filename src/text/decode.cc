@@ -140,13 +140,13 @@ bool names_a_file(string_view line) {
 // becomes `$ `, which keeps the positions. A word that starts with `;` is a
 // comment of other simulators, and no name of HSPICE starts so: it becomes `$`.
 // Whether the line has a `;` comment.
-bool other_comment_of_line(char* line, std::size_t len) {
+bool other_comment_of_line(char* line, std::size_t len, Quotes& quotes) {
     string_view text(line, len);
     string_view body = text.substr(after_spaces(text, 0));
     if (starts_with(body, '*')) return false;
     const bool slashes = !names_a_file(body);
+    if (!starts_with(body, '+')) quotes = Quotes(); // a new statement
 
-    Quotes quotes;
     bool word_start = true;
     for (std::size_t k = 0; k < len; ++k) {
         char c = line[k];
@@ -173,11 +173,12 @@ bool other_comment_of_line(char* line, std::size_t len) {
 std::vector<std::uint32_t> other_comments(std::string& text) {
     std::vector<std::uint32_t> lines;
     if (text.find("//") == kNotFound && text.find(';') == kNotFound) return lines;
+    Quotes quotes; // of the statement
     std::size_t line_start = 0;
     for (std::uint32_t number = 1; line_start <= text.size(); ++number) {
         std::size_t line_end = text.find('\n', line_start);
         if (line_end == kNotFound) line_end = text.size();
-        if (other_comment_of_line(&text[line_start], line_end - line_start)) {
+        if (other_comment_of_line(&text[line_start], line_end - line_start, quotes)) {
             lines.push_back(number);
         }
         line_start = line_end + 1;
@@ -230,13 +231,13 @@ std::string join_continued_lines(std::string text, TextJoins& joins) {
         bool comment_line = !continuing && starts_with(trim_start(body), '*');
         if (continuing) {
             body = continued_body(body, squeeze, quotes.open != 0);
-        } else {
-            quotes = Quotes();
+        } else if (!starts_with(trim_start(body), '+')) {
+            quotes = Quotes(); // a new statement
         }
-        const bool has_comment = dollar_comment(body, quotes) != kNotFound;
+        const bool has_comment = comment_line || dollar_comment(body, quotes) != kNotFound;
         string_view trimmed = trim_end(body);
         std::size_t backslashes = 0;
-        if (!comment_line && !has_comment) {
+        if (!has_comment) {
             if (trimmed.size() >= 2 && trimmed.substr(trimmed.size() - 2) == "\\\\") {
                 backslashes = 2;
             } else if (!trimmed.empty() && trimmed.back() == '\\') {

@@ -1184,6 +1184,8 @@ quote_open_save/deck.sp f9dc4d10 70811d4f dcbfb60b 97fc7daa 675bf621
 quote_open_title/deck.sp c0c1e0ef 6a2d87e6 eddec039 ff62ecbd 5e5c1ebb
 quote_open_tran/deck.sp e549fe94 70811d4f dcbfb60b a895b3ee c7e4dfe2
 quote_open_width/deck.sp 5901cbc8 70811d4f dcbfb60b 97fc7daa a10bf611
+quote_plus_dollar/deck.sp fcf57a29 a8ee7dba eddec039 b514083b f4e220b9
+quote_plus_slashes/deck.sp 5fe754a8 a8ee7dba eddec039 b514083b 56ec4f6a
 quote_tail_elem/deck.sp d77d84ac fa98e4e9 eddec039 2832302d f116495f
 quote_tail_param/deck.sp f88a1a66 cb38f82c eddec039 fe2d50ef ccb162a8
 quoted_blank_line/deck.sp 5fe648dd 07fba14e dcbfb60b 813fb28e 5feb7c69

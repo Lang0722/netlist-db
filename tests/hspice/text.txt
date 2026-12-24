@@ -1408,6 +1408,52 @@ r1 a 0 1k
   **error** (deck.sp:4) string misses dexter quotation mark, error is  before or at "'80"
                ***** job aborted
 
+=== quote_plus_dollar
+--- deck.sp
+* quote_plus_dollar: a $ comment that ends with \ after a quote over two lines
+.param x='1
++ +2' $ note \
+r1 a 0 'x*1k'
+v1 a 0 1
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quote_plus_slashes
+--- deck.sp
+* quote_plus_slashes: a // comment after a quote over two lines
+.param x='1
++ +2' // note
+r1 a 0 'x*1k'
+v1 a 0 1
+.op
+.end
+--- hspice
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -333.3333u
+ **** resistors
+ element  0:r1
+  r value    3.0000k
+  v drop     1.0000
+  current  333.3333u
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
 === quote_tail_elem
 --- deck.sp
 * quote_tail_elem: text after the closing quote of an R value
