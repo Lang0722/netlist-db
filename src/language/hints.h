@@ -1,8 +1,5 @@
-// The answer `hints`: what an editor shows in the text of some lines of a
-// document, between its words. Before a node of an X line, the name of the
-// port it connects (pin_names.h). After a value written as an expression,
-// what it evaluates to (`= 1.5k`), where it is one value: at the top level,
-// and in a subckt that the decks instantiate once.
+// The answers `pin hints` and `value hints`: what an editor shows in the text
+// of some lines of a document, between its words.
 #pragma once
 
 #include <cstddef>
@@ -15,6 +12,9 @@
 #include "language/answers.h"
 
 namespace spice::language {
+
+// The most hints that one answer gives
+constexpr std::size_t kMaxHints = 400;
 
 struct Hint {
     enum class Kind { Value, PinName };
@@ -29,11 +29,19 @@ struct Hints {
     std::vector<Hint> hints;
 };
 
-// From `from` to `to` (places as written) of the document of `places[0]`:
-// the place of the document in each deck that holds it (a file of it, any
-// offset), its own deck first. `values` and `pins` choose the kinds; each
-// kind has at most kMaxHints.
-Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::TextPlace to,
-            bool values, bool pins, bool wait);
+// Both are from `from` to `to` (places as written) of a document, given by any
+// place of it.
+
+// Before each node of an X line, the name of the port it connects (`a:`), so
+// that a line of many nodes reads without its `.subckt` line. A node with the
+// name of its port has none, and a node of a line that connects no subckt.
+Hints pin_hints(const Place& document, editor::TextPlace from, editor::TextPlace to, bool wait);
+
+// After a value written as an expression, what it evaluates to (`= 1.5k`),
+// where it is one value: at the top level, and in a subckt that the decks
+// instantiate once. `documents`: the document in each deck that holds it, its
+// own deck first.
+Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from,
+                  editor::TextPlace to, bool wait);
 
 } // namespace spice::language

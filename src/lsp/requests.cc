@@ -417,16 +417,23 @@ bool Session::inlay_hints(const Value& params, Patience patience, JsonWriter& js
         json.end_array();
         return true;
     }
-    language::Hints found =
-        language::hints(places_of(holders), deck->text_place(path, from),
-                        deck->text_place(path, to), inlay_hints_, pin_names_,
-                        patience == Patience::Waits);
-    if (found.waits) {
-        wait = wait_for_facts(holders, *found.waits);
+    const std::vector<language::Place> places = places_of(holders);
+    const editor::TextPlace first = deck->text_place(path, from);
+    const editor::TextPlace last = deck->text_place(path, to);
+    const bool may_wait = patience == Patience::Waits;
+    language::Hints pins;
+    language::Hints values;
+    if (pin_names_) pins = language::pin_hints(places[0], first, last, may_wait);
+    if (inlay_hints_) values = language::value_hints(places, first, last, may_wait);
+    for (const language::Hints* found : {&pins, &values}) {
+        if (!found->waits) continue;
+        wait = wait_for_facts(holders, *found->waits);
         return false;
     }
     json.begin_array();
-    for (const language::Hint& hint : found.hints) write_inlay_hint(json, *deck, hint);
+    for (const language::Hints* found : {&pins, &values}) {
+        for (const language::Hint& hint : found->hints) write_inlay_hint(json, *deck, hint);
+    }
     json.end_array();
     return true;
 }

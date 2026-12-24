@@ -56,11 +56,16 @@ struct Opened {
     }
 
     // The hints of the whole document, each as `line:column label`
-    vector<string> hints(bool values, bool pins) const {
+    vector<string> value_hints() const {
         deck->reader().begin_answer();
-        language::Hints found =
-            language::hints({language::Place{deck.get(), 0, 0}}, {0, 0}, {1000, 0}, values,
-                            pins, true);
+        return shown(language::value_hints({{deck.get(), 0, 0}}, {0, 0}, {1000, 0}, true));
+    }
+    vector<string> pin_hints() const {
+        deck->reader().begin_answer();
+        return shown(language::pin_hints({deck.get(), 0, 0}, {0, 0}, {1000, 0}, true));
+    }
+
+    vector<string> shown(const language::Hints& found) const {
         EXPECT_FALSE(found.waits.has_value());
         vector<string> shown;
         const spice::editor::File& file = deck->document().files[0];
@@ -208,8 +213,8 @@ TEST(LanguageHints, AreTheValuesAndThePortNames) {
              "x1 n1 out inv\n"
              "x2 n2 out two\n"
              "x3 n3 out two\n");
-    EXPECT_EQ(d.hints(true, false), (vector<string>{"1:14 = 2", "3:15 = 4"}));
-    EXPECT_EQ(d.hints(false, true), (vector<string>{"8:3 in:", "9:3 in:", "10:3 in:"}));
+    EXPECT_EQ(d.value_hints(), (vector<string>{"1:14 = 2", "3:15 = 4"}));
+    EXPECT_EQ(d.pin_hints(), (vector<string>{"8:3 in:", "9:3 in:", "10:3 in:"}));
 }
 
 // A section that several sections call is read once for each of them: its
@@ -229,8 +234,8 @@ TEST(LanguageHints, ASectionThatSeveralCallHasThemOnce) {
              ".lib ff\n"
              ".lib 'deck.sp' core\n"
              ".endl\n");
-    EXPECT_EQ(d.hints(true, false).size(), 2u);
-    EXPECT_EQ(d.hints(false, true).size(), 2u);
+    EXPECT_EQ(d.value_hints().size(), 2u);
+    EXPECT_EQ(d.pin_hints().size(), 2u);
 }
 
 // A name can be written in more than one place, and one value counts: the last
@@ -240,7 +245,7 @@ TEST(LanguageHints, AValueIsThatOfItsOwnText) {
     Opened twice(".param v='1+1' v='1+2'\n"
                  ".param v='1+3'\n"
                  "r1 1 0 r='v*2' r='v*3' tc1='v/8'\n");
-    EXPECT_EQ(twice.hints(true, false), (vector<string>{"2:14 = 4", "3:22 = 12", "3:32 = 500m"}));
+    EXPECT_EQ(twice.value_hints(), (vector<string>{"2:14 = 4", "3:22 = 12", "3:32 = 500m"}));
 
     Opened branch(".param sel=0 a='1+1'\n"
                   ".if (sel==1)\n"
@@ -249,7 +254,7 @@ TEST(LanguageHints, AValueIsThatOfItsOwnText) {
                   ".else\n"
                   "r1 1 0 'a*2'\n"
                   ".endif\n");
-    EXPECT_EQ(branch.hints(true, false), (vector<string>{"1:20 = 2", "6:12 = 4"}));
+    EXPECT_EQ(branch.value_hints(), (vector<string>{"1:20 = 2", "6:12 = 4"}));
 
     Opened runs(".param a='1+1'\n"
                 "r1 1 0 'a*2'\n"
@@ -257,5 +262,5 @@ TEST(LanguageHints, AValueIsThatOfItsOwnText) {
                 ".param a='2+3' b='a+1'\n"
                 "r1 1 0 'a*7'\n"
                 "r2 1 0 'a*3'\n");
-    EXPECT_EQ(runs.hints(true, false), (vector<string>{"1:14 = 2", "2:12 = 4"}));
+    EXPECT_EQ(runs.value_hints(), (vector<string>{"1:14 = 2", "2:12 = 4"}));
 }

@@ -16,8 +16,8 @@
 #include "language/deck.h"
 #include "language/definition.h"
 #include "language/highlights.h"
+#include "language/hints.h"
 #include "language/nets.h"
-#include "language/pin_names.h"
 #include "language/reader.h"
 #include "language/references.h"
 #include "language/values.h"
@@ -136,7 +136,7 @@ TEST(LanguageSections, APlaceOfASectionThatSeveralCallIsGivenOnce) {
     ASSERT_TRUE(language::locate({d.deck.get(), 0, 0},
                                  spice::editor::place_of(whole, d.at(2, "inv").offset), inv));
     EXPECT_EQ(language::highlights(inv, true).marks.size(), 2u);
-    EXPECT_EQ(language::pin_names(inv, {0, 0}, {100, 0}, true).names.size(), 2u);
+    EXPECT_EQ(language::pin_hints(inv, {0, 0}, {100, 0}, true).hints.size(), 2u);
     language::Calls top =
         language::calls({d.deck.get(), inv.file, 0}, language::Stands::TopLevel, true,
                         language::Listing::ByLine, true);
@@ -287,10 +287,10 @@ TEST(LanguageDefinition, APinNamesAPortWhenTheNodesMatch) {
     EXPECT_EQ(d.definition(4, "n2"), (Places{"1:y"}));
     EXPECT_EQ(d.definition(5, "n2"), Places{});
     EXPECT_EQ(d.definition(5, "inv"), (Places{"1:inv"}));
-    language::PinNames names = language::pin_names(d.at(1, "inv"), {0, 0}, {9, 0}, true);
-    ASSERT_EQ(names.names.size(), 2u);
-    EXPECT_EQ(names.names[0].label, "a:");
-    EXPECT_EQ(names.names[1].label, "y:");
+    language::Hints names = language::pin_hints(d.at(1, "inv"), {0, 0}, {9, 0}, true);
+    ASSERT_EQ(names.hints.size(), 2u);
+    EXPECT_EQ(names.hints[0].label, "a:");
+    EXPECT_EQ(names.hints[1].label, "y:");
 }
 
 // A node is on the port of its net name: a `\` that HSPICE takes out of a name (deck
@@ -306,9 +306,9 @@ TEST(LanguageDefinition, ANodeFindsItsPortInEverySpelling) {
     EXPECT_EQ(d.definition(2, "0 1k"), (Places{"1:GND"}));
     EXPECT_EQ(language::references({d.at(2, "A")}, true).declarations.size(), 1u);
     // the first node of the X line has the name of its port: no hint
-    language::PinNames names = language::pin_names(d.at(1, "inv"), {0, 0}, {9, 0}, true);
-    ASSERT_EQ(names.names.size(), 1u);
-    EXPECT_EQ(names.names[0].label, "GND:");
+    language::Hints names = language::pin_hints(d.at(1, "inv"), {0, 0}, {9, 0}, true);
+    ASSERT_EQ(names.hints.size(), 1u);
+    EXPECT_EQ(names.hints[0].label, "GND:");
 }
 
 // The suffix of a bin is any text (`bin_base` in models/bin_rules.h).

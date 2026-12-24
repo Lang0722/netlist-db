@@ -6,11 +6,12 @@
 #include <optional>
 #include <unordered_map>
 
-#include "language/pin_names.h"
+#include "language/lookup.h"
 #include "language/values.h"
 #include "query/resolve_element.h"
 #include "query/resolve_param.h"
 #include "query/values.h"
+#include "text/chars.h"
 
 namespace spice::language {
 
@@ -55,27 +56,48 @@ bool value_of(const Reader& reader, std::uint32_t file, const editor::ValueSite&
 
 } // namespace
 
-Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::TextPlace to,
-            bool values, bool pins, bool wait) {
+Hints pin_hints(const Place& document, editor::TextPlace from, editor::TextPlace to, bool wait) {
     Hints answer;
-    if (pins) {
-        PinNames names = pin_names(places[0], from, to, wait);
-        if (names.waits) {
-            answer.waits = names.waits;
-            return answer;
-        }
-        for (PinName& name : names.names) {
+    answer.waits = waits_for_deck(document, wait);
+    if (answer.waits) return answer;
+    Reader& reader = document.deck->reader();
+    for (std::uint32_t file : files_of_document(document)) {
+        const editor::File& f = reader.document().files[file];
+        std::size_t start = 0;
+        std::size_t stop = 0;
+        if (!editor::byte_range(f, from, to, start, stop)) continue;
+        auto first = std::lower_bound(
+            f.sites.begin(), f.sites.end(), start,
+            [](const editor::Site& site, std::size_t at) { return site.start < at; });
+        for (auto site = first; site != f.sites.end() && site->start < stop; ++site) {
+            if (site->kind() != editor::SiteKind::Pin) continue;
+            // (a section that several sections call is read once for each)
+            if (!answer.hints.empty() && answer.hints.back().file == file &&
+                answer.hints.back().offset == site->start) {
+                continue;
+            }
+            if (answer.hints.size() >= kMaxHints) return answer;
+            Asked asked;
+            if (!asked_at(reader, file, site->start, asked)) continue;
+            std::vector<Target> ports = definitions(reader, asked);
+            if (ports.empty()) continue;
+            std::string_view port = reader.text(ports.front().file, ports.front().name);
+            if (same_name(port, reader.text(file, asked.word))) continue;
             answer.hints.push_back(
-                Hint{Hint::Kind::PinName, name.file, name.offset, std::move(name.label)});
+                Hint{Hint::Kind::PinName, file, site->start, std::string(port) + ":"});
         }
     }
-    if (!values) return answer;
-    Reader& reader = places[0].deck->reader();
+    return answer;
+}
+
+Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from,
+                  editor::TextPlace to, bool wait) {
+    Hints answer;
+    Reader& reader = documents[0].deck->reader();
     // the one scope of each level that has one
     std::unordered_map<std::uint32_t, std::optional<Scoped>> scopes;
     LastElement last;
-    std::size_t count = 0;
-    for (std::uint32_t file : files_of_document(places[0])) {
+    for (std::uint32_t file : files_of_document(documents[0])) {
         const editor::File& f = reader.document().files[file];
         std::size_t start = 0;
         std::size_t stop = 0;
@@ -85,16 +107,16 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
             [](const editor::ValueSite& value, std::size_t at) { return value.end() < at; });
         for (; site != f.values.end() && site->end() < stop; ++site) {
             // (a section that several sections call is read once for each)
-            if (count > 0 && answer.hints.back().file == file &&
+            if (!answer.hints.empty() && answer.hints.back().file == file &&
                 answer.hints.back().offset == site->end()) {
                 continue;
             }
-            if (count >= kMaxHints) return answer;
+            if (answer.hints.size() >= kMaxHints) return answer;
             auto known = scopes.find(site->level);
             if (known == scopes.end()) {
                 // the place in each deck that holds it
                 editor::TextPlace at = editor::place_of(f, site->owner.start);
-                ScopeAnswer scope = scope_at(places_at(places, at), false, wait);
+                ScopeAnswer scope = scope_at(places_at(documents, at), false, wait);
                 if (scope.result == ScopeAnswer::Result::Waits) {
                     answer.waits = scope.waits;
                     return answer;
@@ -111,7 +133,6 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
             }
             answer.hints.push_back(
                 Hint{Hint::Kind::Value, file, site->end(), "= " + engineering(value)});
-            ++count;
         }
     }
     return answer;
