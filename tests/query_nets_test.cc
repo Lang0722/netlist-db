@@ -413,6 +413,18 @@ TEST(QueryNets, LinesWithoutTheirNodesMakeNetsIncomplete) {
     EXPECT_FALSE(info(net, "", "a").connectivity_incomplete);
 }
 
+TEST(QueryNets, ATraceNamesALineWithoutItsNodesOnce) {
+    // two ports of `x1` on one net: the trace reaches two nets of one instance
+    TempFolder folder;
+    Net net = load_text(folder, "two_ports",
+                        "* t\n.subckt inv a b\nr1 a b 1k\nc9 {a} b 1p\n.ends\nx1 n n inv\n"
+                        "x2 n m inv\nr2 n 0 1\n.end\n");
+    const NetTrace down = net.trace_net("", "n", TraceDir::Down, 3, all_page()).get();
+    EXPECT_EQ(down.hops.total, 3u);
+    EXPECT_EQ(down.incomplete_due_to, (std::vector<string>{"x1.c9", "x2.c9"}));
+    for (const Hop& hop : down.hops.items) EXPECT_TRUE(hop.connectivity_incomplete);
+}
+
 // An `X` line whose node count is not the port count makes no instance
 // (deck `hier_port_dynamic`): its path is no scope.
 TEST(QueryNets, MismatchedXLineIsNoScope) {

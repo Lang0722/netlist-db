@@ -104,7 +104,8 @@ class Trace {
     std::deque<Reached> reached_;
     std::set<std::pair<std::size_t, string>> seen_; // (instance, key)
     std::map<const SubcktDef*, std::vector<string>> without_nodes_; // of each reached
-    // Full names of elements with no reader and of lines a load error skipped
+    std::set<std::size_t> incomplete_in_; // the instances with their lines in `incomplete_`
+    // Full names of the lines whose nodes a load error hides
     std::vector<string> incomplete_;
     bool full_ = false; // it stopped at `kMaxHops` steps
     // Where the trace stops, one caveat of each kind
@@ -144,14 +145,14 @@ Trace::Trace(NetQuestion& question, NetChain& chain, const string& key, const st
 void Trace::note(Reached& net, const InstanceView& view, const dspf::LogicalNet& logical) {
     const NetInstance& at = instances_[net.instance];
     const string& path = at.name;
-    auto full = [&](const string& name) { return path.empty() ? name : path + "." + name; };
-    const std::size_t before = incomplete_.size();
-    const std::vector<LinePin> pins = view.pins_on(logical);
-    const auto known = without_nodes_.try_emplace(at.def);
-    if (known.second) known.first->second = lines_without_nodes(question_.session(), at.def);
-    for (const string& line : known.first->second) incomplete_.push_back(full(line));
-    net.incomplete = incomplete_.size() > before;
-    for (const LinePin& pin : pins) {
+    const auto [lines, is_new] = without_nodes_.try_emplace(at.def);
+    if (is_new) lines->second = lines_without_nodes(question_.session(), at.def);
+    net.incomplete = !lines->second.empty();
+    if (net.incomplete && incomplete_in_.insert(net.instance).second) {
+        const string prefix = path.empty() ? string() : path + ".";
+        for (const string& line : lines->second) incomplete_.push_back(prefix + line);
+    }
+    for (const LinePin& pin : view.pins_on(logical)) {
         const ElementLine* line = view.nets().elements()[pin.element];
         if (line->kind() == RecordKind::SubcktCall) net.x_pins.emplace_back(line, pin.pin);
     }
