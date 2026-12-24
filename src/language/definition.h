@@ -3,6 +3,7 @@
 // the definitions that different contexts find, the first context first.
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "language/answers.h"
@@ -11,7 +12,7 @@
 namespace spice::language {
 
 struct Definition {
-    Waits waits;
+    std::optional<Waits> waits;
     bool asks = false; // the word at the place asks for something
     Asked asked;       // in the deck that answers
     const LanguageDeck* deck = nullptr;

@@ -10,10 +10,8 @@ namespace spice::language {
 
 PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace to, bool wait) {
     PinNames answer;
-    if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, place.deck, ""};
-        return answer;
-    }
+    answer.waits = waits_for_deck(place, wait);
+    if (answer.waits) return answer;
     Reader& reader = place.deck->reader();
     for (std::uint32_t file : files_of_document(place)) {
         const editor::File& f = reader.document().files[file];

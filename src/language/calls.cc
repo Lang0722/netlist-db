@@ -250,10 +250,8 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
         std::uint32_t level = reader.level_at(place.file, place.offset);
         Asked asked;
         bool asks = asked_at(reader, place.file, place.offset, asked);
-        if (asks && waits_for_facts(place, asked.level, wait)) {
-            answer.waits = Waits{true, place.deck, ""};
-            return answer;
-        }
+        if (asks) answer.waits = waits_for_facts(place, asked.level, wait);
+        if (answer.waits) return answer;
         Cell cell;
         bool found = false;
         bool names_subckt = asked.kind == Asked::Kind::Callee ||
@@ -284,10 +282,8 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
 
 Calls calls(const Place& place, Stands stands, bool outgoing_calls, Listing listing, bool wait) {
     Calls answer;
-    if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, place.deck, ""};
-        return answer;
-    }
+    answer.waits = waits_for_deck(place, wait);
+    if (answer.waits) return answer;
     Reader& reader = place.deck->reader();
     Cell cell;
     bool has_cell = true;

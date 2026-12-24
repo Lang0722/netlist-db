@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -48,16 +49,15 @@ struct Found {
 // yet. With `top`: the session of that deck with the subckt `top` as its root
 // (LanguageDeck::evaluate_as_top).
 struct Waits {
-    bool waits = false;
     const LanguageDeck* deck = nullptr;
     std::string top;
 };
 
-// Whether an answer that reads the contexts of `level` of `place` waits for
-// its facts (`wait`: it can wait)
-bool waits_for_facts(const Place& place, std::uint32_t level, bool wait);
-// Whether an answer that reads every level of the deck of `place` waits
-bool waits_for_deck(const Place& place, bool wait);
+// What an answer that reads the contexts of `level` of `place` waits for
+// (`wait`: it can wait); none when it can be given now
+std::optional<Waits> waits_for_facts(const Place& place, std::uint32_t level, bool wait);
+// The same for an answer that reads every level of the deck of `place`
+std::optional<Waits> waits_for_deck(const Place& place, bool wait);
 
 // The files of the deck of `place` that are of its document: the whole file
 // and its sections

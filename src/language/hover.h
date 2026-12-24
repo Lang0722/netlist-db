@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +28,7 @@ constexpr std::size_t kMaxCaveats = 2;
 constexpr std::size_t kMaxSource = 60;
 
 struct Hover {
-    Waits waits;
+    std::optional<Waits> waits;
     bool found = false;
     std::string text;
 };

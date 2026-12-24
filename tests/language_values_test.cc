@@ -51,7 +51,7 @@ struct Opened {
 
     string hover(std::uint32_t line, string_view word) const {
         language::Hover found = hover_at(line, word);
-        EXPECT_FALSE(found.waits.waits);
+        EXPECT_FALSE(found.waits.has_value());
         return found.text;
     }
 
@@ -61,7 +61,7 @@ struct Opened {
         language::Hints found =
             language::hints({language::Place{deck.get(), 0, 0}}, {0, 0}, {1000, 0}, values,
                             pins, true);
-        EXPECT_FALSE(found.waits.waits);
+        EXPECT_FALSE(found.waits.has_value());
         vector<string> shown;
         const spice::editor::File& file = deck->document().files[0];
         for (const language::Hint& hint : found.hints) {
@@ -153,11 +153,11 @@ TEST(LanguageHover, ASubcktWithNoInstanceIsTheTopCell) {
              "r1 a b 'w*3'\n"
              ".ends\n");
     language::Hover waits = d.hover_at(2, "r1");
-    ASSERT_TRUE(waits.waits.waits);
-    EXPECT_EQ(waits.waits.top, "spare");
+    ASSERT_TRUE(waits.waits.has_value());
+    EXPECT_EQ(waits.waits->top, "spare");
     EXPECT_TRUE(contains(d.hover_at(2, "r1", false).text,
                          "_No values: the values are still being computed._"));
-    d.deck->evaluate_as_top(waits.waits.top);
+    d.deck->evaluate_as_top(waits.waits->top);
     string text = d.hover(2, "r1");
     EXPECT_TRUE(contains(text, "_No open deck instantiates `spare`: these are its values as the "
                                "top cell, with its defaults._\n\n**r1** \u2014 resistor\n"

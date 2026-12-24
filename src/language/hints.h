@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,7 +25,7 @@ struct Hint {
 };
 
 struct Hints {
-    Waits waits;
+    std::optional<Waits> waits;
     std::vector<Hint> hints;
 };
 

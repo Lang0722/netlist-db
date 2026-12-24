@@ -12,10 +12,8 @@ namespace spice::language {
 
 Highlights highlights(const Place& place, bool wait) {
     Highlights answer;
-    if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, place.deck, ""};
-        return answer;
-    }
+    answer.waits = waits_for_deck(place, wait);
+    if (answer.waits) return answer;
     Reader& reader = place.deck->reader();
     std::vector<std::uint32_t> files = files_of_document(place);
     auto in_document = [&](std::uint32_t file) {

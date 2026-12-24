@@ -180,8 +180,8 @@ bool Session::definition(const Value&, const Cursor& cursor, Patience patience,
                          JsonWriter& json, Wait& wait) const {
     language::Definition found = language::definition(places_of(cursor.documents, cursor.at),
                                                       patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(cursor.documents, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(cursor.documents, *found.waits);
         return false;
     }
     if (found.found.empty()) {
@@ -202,8 +202,8 @@ bool Session::references(const Value& params, const Cursor& cursor, Patience pat
                          JsonWriter& json, Wait& wait) const {
     language::References found = language::references(others_first(cursor.documents, cursor.at),
                                                       patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(cursor.documents, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(cursor.documents, *found.waits);
         return false;
     }
     if (params["context"]["includeDeclaration"].boolean() != true) found.declarations.clear();
@@ -232,8 +232,8 @@ bool Session::highlights(const Value&, const Cursor& cursor, Patience patience,
     std::vector<language::Place> places = places_of({cursor.documents[0]}, cursor.at);
     language::Highlights found;
     if (!places.empty()) found = language::highlights(places[0], patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(cursor.documents, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(cursor.documents, *found.waits);
         return false;
     }
     if (found.marks.empty()) {
@@ -250,8 +250,8 @@ bool Session::hover(const Value&, const Cursor& cursor, Patience patience,
                     JsonWriter& json, Wait& wait) const {
     language::Hover found = language::hover(places_of(cursor.documents), cursor.at,
                                             patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(cursor.documents, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(cursor.documents, *found.waits);
         return false;
     }
     if (found.found) {
@@ -266,8 +266,8 @@ bool Session::call_item(const Value&, const Cursor& cursor, Patience patience,
                         JsonWriter& json, Wait& wait) const {
     language::CallItemAnswer found = language::call_item(others_first(cursor.documents, cursor.at),
                                                          patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(cursor.documents, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(cursor.documents, *found.waits);
         return false;
     }
     if (!found.found) {
@@ -299,8 +299,8 @@ bool Session::calls(const Value& params, bool outgoing, Patience patience, JsonW
     if (!places.empty()) {
         found = language::calls(places[0], cell, outgoing, listing, patience == Patience::Waits);
     }
-    if (found.waits.waits) {
-        wait = wait_for_facts({place->document}, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts({place->document}, *found.waits);
         return false;
     }
     if (!found.known) {
@@ -325,9 +325,10 @@ bool Session::net_item(const Value&, const Cursor& cursor, Patience patience,
                        JsonWriter& json, Wait& wait) const {
     std::vector<language::Place> places = others_first(cursor.documents, cursor.at);
     for (const language::Place& place : places) {
-        if (!language::waits_for_deck(place, patience == Patience::Waits)) continue;
-        wait = wait_for_facts(cursor.documents, language::Waits{true, place.deck, ""});
-        return false;
+        if (auto waits = language::waits_for_deck(place, patience == Patience::Waits)) {
+            wait = wait_for_facts(cursor.documents, *waits);
+            return false;
+        }
     }
     // of the first deck that names a net there
     for (const language::Place& place : places) {
@@ -366,8 +367,8 @@ bool Session::net_steps(const Value& params, bool up, Patience patience, JsonWri
         return true;
     }
     const language::Place& asked = places[0];
-    if (language::waits_for_deck(asked, patience == Patience::Waits)) {
-        wait = wait_for_facts({place->document}, language::Waits{true, asked.deck, ""});
+    if (auto waits = language::waits_for_deck(asked, patience == Patience::Waits)) {
+        wait = wait_for_facts({place->document}, *waits);
         return false;
     }
     language::Reader& reader = asked.deck->reader();
@@ -420,8 +421,8 @@ bool Session::inlay_hints(const Value& params, Patience patience, JsonWriter& js
         language::hints(places_of(holders), deck->text_place(path, from),
                         deck->text_place(path, to), inlay_hints_, pin_names_,
                         patience == Patience::Waits);
-    if (found.waits.waits) {
-        wait = wait_for_facts(holders, found.waits);
+    if (found.waits) {
+        wait = wait_for_facts(holders, *found.waits);
         return false;
     }
     json.begin_array();

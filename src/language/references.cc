@@ -145,10 +145,8 @@ std::vector<FilePlace> uses_of(Reader& reader, const Target& target,
 References references(const std::vector<Place>& places, bool wait) {
     References answer;
     for (const Place& place : places) {
-        if (waits_for_deck(place, wait)) {
-            answer.waits = Waits{true, place.deck, ""};
-            return answer;
-        }
+        answer.waits = waits_for_deck(place, wait);
+        if (answer.waits) return answer;
     }
     for (const Place& place : places) {
         Reader& reader = place.deck->reader();

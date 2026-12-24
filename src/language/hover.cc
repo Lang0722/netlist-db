@@ -268,7 +268,7 @@ Hover hover(const std::vector<Place>& documents, editor::TextPlace at, bool wait
     std::vector<Place> places = places_at(documents, at);
     if (places.empty()) return parasitic_hover(documents.front(), at, wait);
     Definition found = definition(places, wait);
-    if (found.waits.waits) {
+    if (found.waits) {
         answer.waits = found.waits;
         return answer;
     }

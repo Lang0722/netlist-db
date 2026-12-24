@@ -5,6 +5,7 @@
 // connect the port, and the nets below them.
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "language/answers.h"
@@ -13,7 +14,7 @@
 namespace spice::language {
 
 struct References {
-    Waits waits;
+    std::optional<Waits> waits;
     std::vector<Found> declarations;
     std::vector<Found> uses;
 };

@@ -2,22 +2,21 @@
 // document, and a place of it in a deck.
 #include "language/answers.h"
 
-#include <optional>
-
 namespace spice::language {
 
-bool waits_for_facts(const Place& place, std::uint32_t level, bool wait) {
+std::optional<Waits> waits_for_facts(const Place& place, std::uint32_t level, bool wait) {
     Reader& reader = place.deck->reader();
-    return wait && level != editor::kNone && reader.facts() == nullptr && reader.needs_facts(level);
+    if (!wait || level == editor::kNone || reader.facts() != nullptr) return std::nullopt;
+    if (!reader.needs_facts(level)) return std::nullopt;
+    return Waits{place.deck, ""};
 }
 
-bool waits_for_deck(const Place& place, bool wait) {
-    Reader& reader = place.deck->reader();
-    if (!wait || reader.facts() != nullptr || place.deck->session() == nullptr) return false;
-    for (const editor::NameLevel& source : reader.document().levels) {
-        if (source.subckt != nullptr && source.netlist == 0 && source.alter == 0) return true;
+std::optional<Waits> waits_for_deck(const Place& place, bool wait) {
+    const auto levels = static_cast<std::uint32_t>(place.deck->document().levels.size());
+    for (std::uint32_t level = 0; level < levels; ++level) {
+        if (std::optional<Waits> waits = waits_for_facts(place, level, wait)) return waits;
     }
-    return false;
+    return std::nullopt;
 }
 
 std::vector<std::uint32_t> files_of_document(const Place& place) {

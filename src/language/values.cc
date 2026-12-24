@@ -91,7 +91,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         if (reader.facts() == nullptr) {
             if (wait) {
                 answer.result = ScopeAnswer::Result::Waits;
-                answer.waits = Waits{true, place.deck, ""};
+                answer.waits = Waits{place.deck, ""};
                 return answer;
             }
             answer.why = std::string(kStillComputing);
@@ -125,7 +125,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         answer.why = std::string(kStillComputing);
         if (wait) {
             answer.result = ScopeAnswer::Result::Waits;
-            answer.waits = Waits{true, unused, subckt};
+            answer.waits = Waits{unused, subckt};
         }
         return answer;
     }

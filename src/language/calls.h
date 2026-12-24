@@ -4,6 +4,7 @@
 // facts bind it to, else the subckt it calls in the contexts of its level.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -52,7 +53,7 @@ enum class Listing {
 };
 
 struct CallItemAnswer {
-    Waits waits;
+    std::optional<Waits> waits;
     bool found = false;
     const LanguageDeck* deck = nullptr; // that has the entry
     CallItem item;
@@ -64,7 +65,7 @@ struct CallItemAnswer {
 CallItemAnswer call_item(const std::vector<Place>& places, bool wait);
 
 struct Calls {
-    Waits waits;
+    std::optional<Waits> waits;
     bool known = false; // the text still has the entry
     std::vector<Call> calls;
 };

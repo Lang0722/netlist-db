@@ -6,6 +6,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -41,7 +42,7 @@ struct Scoped {
 struct ScopeAnswer {
     enum class Result { Found, Waits, Failed, NoInstance };
     Result result = Result::Failed;
-    Waits waits;
+    std::optional<Waits> waits;
     std::string why; // Failed
     Scoped scoped;
 };

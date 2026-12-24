@@ -60,7 +60,7 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
     Hints answer;
     if (pins) {
         PinNames names = pin_names(places[0], from, to, wait);
-        if (names.waits.waits) {
+        if (names.waits) {
             answer.waits = names.waits;
             return answer;
         }

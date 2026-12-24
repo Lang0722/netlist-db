@@ -187,7 +187,7 @@ TEST(LanguageContexts, AnUninstantiatedSubcktIsReadAsWritten) {
     // its values are those of a deck with it as the top cell, which is not there yet
     language::ScopeAnswer scope = language::scope_at({d.at(3, "r1")}, true, true);
     ASSERT_EQ(scope.result, language::ScopeAnswer::Result::Waits);
-    EXPECT_EQ(scope.waits.top, "spare");
+    EXPECT_EQ(scope.waits->top, "spare");
     EXPECT_EQ(d.definition(3, "w"), (Places{"1:w"}));
 }
 
@@ -227,7 +227,7 @@ TEST(LanguageContexts, AnAnswerWaitsForTheFactsOfASubckt) {
                        ".ends\n"
                        "x1 1 0 cell\n";
     Opened d(text, false);
-    EXPECT_TRUE(language::definition({d.at(3, "w")}, true).waits.waits);
+    EXPECT_TRUE(language::definition({d.at(3, "w")}, true).waits.has_value());
     // without waiting, it is read as written
     EXPECT_EQ(language::definition({d.at(3, "w")}, false).found.size(), 1u);
 }

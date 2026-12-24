@@ -3,6 +3,7 @@
 // the document) and its uses; for a net, its nodes in its cell.
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "language/answers.h"
@@ -16,7 +17,7 @@ struct Highlight {
 };
 
 struct Highlights {
-    Waits waits;
+    std::optional<Waits> waits;
     std::vector<Highlight> marks;
 };
 

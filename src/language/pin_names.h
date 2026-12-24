@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ struct PinName {
 };
 
 struct PinNames {
-    Waits waits;
+    std::optional<Waits> waits;
     std::vector<PinName> names;
 };
 
