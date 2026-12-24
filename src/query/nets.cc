@@ -237,33 +237,29 @@ struct NodeFacts {
     std::vector<string> close;
 };
 
-// The block `k` of `dspf` for the block `index` of its file
-bool local_block(const dspf::IncludedDspf& dspf, std::uint32_t index, std::uint32_t& k) {
-    for (std::uint32_t b = 0; b < dspf.blocks(); ++b) {
-        if (dspf.file_block(b) == index) {
-            k = b;
-            return true;
-        }
+// Sets `facts.block` to the first block of `dspf` that holds the node `asked` by its records, or
+// that is the block `with_pin` of the file
+void find_block(const dspf::IncludedDspf& dspf, string_view asked, std::uint32_t with_pin,
+                NodeFacts& facts) {
+    for (std::uint32_t k = 0; k < dspf.blocks(); ++k) {
+        const std::vector<string_view> nodes = dspf.nodes_of(k);
+        const bool has_record = std::any_of(nodes.begin(), nodes.end(), [&](string_view node) {
+            return equals_ignore_case(node, asked);
+        });
+        if (!has_record && dspf.file_block(k) != with_pin) continue;
+        facts.has_block = true;
+        facts.block = k;
+        return;
     }
-    return false;
 }
 
 bool node_facts(NetQuestion& question, const InstanceView& view, string_view asked,
                 NodeFacts& facts, QueryError& error) {
     NameSet close;
-    bool is_first = true;
     for (const dspf::IncludedDspf* dspf : view.all_dspf()) {
         const dspf::ParasiticLines* lines = question.parasitic_lines(*dspf, error);
         if (lines == nullptr) return false;
-        // the first block that holds the node, by its records or its pins
-        std::uint32_t first = UINT32_MAX;
-        if (is_first) {
-            for (std::uint32_t k = 0; k < dspf->blocks() && first == UINT32_MAX; ++k) {
-                for (string_view node : dspf->nodes_of(k)) {
-                    if (equals_ignore_case(node, asked)) first = k;
-                }
-            }
-        }
+        std::uint32_t with_pin = UINT32_MAX; // the first block of the file with a pin on the node
         for (const dspf::ParasiticLine& line : lines->lines) {
             if (line.pin == dspf::Pin::None || !dspf->holds_file_block(line.block)) continue;
             const dspf::RcWords words = lines->words(line);
@@ -275,18 +271,10 @@ bool node_facts(NetQuestion& question, const InstanceView& view, string_view ask
                 }
                 facts.touched = true;
                 if (facts.spelled.empty()) facts.spelled = string(node);
-                std::uint32_t k = 0;
-                if (is_first && dspf::pin_holds(line.pin, n) &&
-                    local_block(*dspf, line.block, k) && k < first) {
-                    first = k;
-                }
+                if (dspf::pin_holds(line.pin, n)) with_pin = std::min(with_pin, line.block);
             }
         }
-        if (first != UINT32_MAX) {
-            facts.has_block = true;
-            facts.block = first;
-        }
-        is_first = false;
+        if (dspf == view.all_dspf().front()) find_block(*dspf, asked, with_pin, facts);
     }
     std::vector<NameChoice> choices;
     for (std::size_t k = 0; k < close.size(); ++k) {
