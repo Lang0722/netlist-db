@@ -252,6 +252,10 @@ TEST(Connect, GroundAndGlobalKeepTheirNames) {
     EXPECT_TRUE(n.is_global);
     EXPECT_EQ(n.net, "vdd");
     EXPECT_EQ(pins(n), (Pairs{{"r1", "1"}, {"r9", "1"}}));
+    EXPECT_TRUE(ends_with(connect_caveats(n.caveats).back(),
+                          ". The kept name `vdd` is a `.global` name, so the joined net is that "
+                          "`.global` net"))
+        << joined(n.caveats);
     const NetTrace t = net.trace_net("x1", "n", TraceDir::Both, 5, all_page()).get();
     EXPECT_TRUE(t.hops.items.empty());
     EXPECT_EQ(t.net, "vdd");
@@ -269,8 +273,7 @@ TEST(Connect, GroundAndGlobalKeepTheirNames) {
     ASSERT_GE(replaced.size(), 2u);
     EXPECT_TRUE(ends_with(replaced[1],
                           ". The `.global` name `vdd` is this net in `s` only: the `.global` net "
-                          "of the other levels does not change (decks `connect2_global_used`, "
-                          "`connect2_two_globals_used`)"))
+                          "of the other levels does not change"))
         << joined(v.caveats);
     const NetInfo top = info(net, "", "vdd");
     EXPECT_TRUE(top.is_global);

@@ -175,12 +175,12 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
             text += ", but ground is not the first node of the first statement of this net, so "
                     "HSPICE replaces ground and rejects the deck (diagnostic `connect_ground`)";
         }
-    } else if (found.is_global) {
+    } else if (found.is_global) { // `connect3_global_first`
         text += ". The kept name " + ticked(shown) +
-                " is a `.global` name, so the joined net is that `.global` net (deck "
-                "`connect3_global_first`)";
+                " is a `.global` name, so the joined net is that `.global` net";
     }
-    // The `.global` names that are another net at the other levels. A top-level
+    // The `.global` names that are another net at the other levels (decks `nr_top_local_global`,
+    // `nr_top_chain_globals`, `connect2_global_used`, `connect2_two_globals_used`). A top-level
     // join of a `.global` name to another one, or to ground, is for every level.
     const bool every_level = def == nullptr && (found.is_global || found.is_ground);
     std::vector<string> replaced;
@@ -194,10 +194,7 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
     if (!replaced.empty() && !found.is_ground) {
         text += ". The `.global` name " + capped_list(replaced, kMaxListed) + " is this net " +
                 (def == nullptr ? string("at the top level") : "in " + ticked(def_name(def))) +
-                " only: the `.global` net of the other levels does not change (decks " +
-                (def == nullptr ? "`nr_top_local_global`, `nr_top_chain_globals`"
-                                : "`connect2_global_used`, `connect2_two_globals_used`") +
-                ")";
+                " only: the `.global` net of the other levels does not change";
     }
     std::size_t ports = 0;
     for (string_view port : view.nets().ports()) {
