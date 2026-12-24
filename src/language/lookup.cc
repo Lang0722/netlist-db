@@ -2,9 +2,11 @@
 #include "language/lookup.h"
 
 #include <algorithm>
+#include <string>
 #include <string_view>
 
 #include "hier/instance.h"
+#include "netlist/connect.h"
 #include "text/chars.h"
 
 namespace spice::language {
@@ -129,8 +131,9 @@ bool port_named(Reader& reader, std::uint32_t level, string_view name, Target& p
     if (level == editor::kNone) return false;
     const SubcktDef* def = reader.document().levels[reader.cell_of(level)].subckt;
     if (def == nullptr) return false;
+    const std::string key = node_key(name);
     for (Span written : def->def->ports) {
-        if (equals_ignore_case(text_of(def->file->text, written), name)) {
+        if (node_key(text_of(def->file->text, written)) == key) {
             port = Target{Target::Kind::Port, reader.file_of(def->file), written};
             return true;
         }

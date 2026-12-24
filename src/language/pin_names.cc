@@ -36,7 +36,7 @@ PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace
             std::vector<Target> ports = definitions(reader, asked);
             if (ports.empty()) continue;
             std::string_view port = reader.text(ports.front().file, ports.front().name);
-            if (equals_ignore_case(port, reader.text(file, asked.word))) continue;
+            if (same_name(port, reader.text(file, asked.word))) continue;
             answer.names.push_back(PinName{file, site->start, std::string(port) + ":"});
         }
     }

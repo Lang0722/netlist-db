@@ -281,6 +281,24 @@ TEST(LanguageDefinition, APinNamesAPortWhenTheNodesMatch) {
     EXPECT_EQ(names.names[1].label, "y:");
 }
 
+// A node is on the port of its net name: a `\` that HSPICE takes out of a name (deck
+// `name_backslash`) and the other names of ground (deck `nr_port_gnd`) make no other name.
+TEST(LanguageDefinition, ANodeFindsItsPortInEverySpelling) {
+    Opened d(".subckt inv a\\[0\\] GND\n"
+             "r1 A[0] 0 1k\n"
+             ".ends\n"
+             ".subckt top a[0] y\n"
+             "x1 a[0] y inv\n"
+             ".ends\n");
+    EXPECT_EQ(d.definition(2, "A"), (Places{"1:a\\[0\\]"}));
+    EXPECT_EQ(d.definition(2, "0 1k"), (Places{"1:GND"}));
+    EXPECT_EQ(language::references({d.at(2, "A")}, true).declarations.size(), 1u);
+    // the first node of the X line has the name of its port: no hint
+    language::PinNames names = language::pin_names(d.at(1, "inv"), {0, 0}, {9, 0}, true);
+    ASSERT_EQ(names.names.size(), 1u);
+    EXPECT_EQ(names.names[0].label, "GND:");
+}
+
 // The callee of an X line is the subckt that the engine finds from its level:
 // a nested definition first.
 TEST(LanguageDefinition, ACalleeIsTheSubcktTheEngineFinds) {

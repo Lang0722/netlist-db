@@ -30,7 +30,8 @@ std::vector<Target> definitions(Reader& reader, const Asked& asked);
 // The definition `def` of the tables
 Target target_of(const Reader& reader, std::uint32_t def);
 
-// The port of the cell of `level` that is named `name`; false if none
+// The port of the cell of `level` that the node `name` is (by `node_key`);
+// false if none
 bool port_named(Reader& reader, std::uint32_t level, std::string_view name, Target& port);
 
 // The subckt that the X line `line` calls in `context`, when it calls one
