@@ -203,7 +203,7 @@ class Evaluation {
     };
     Overflow overflow_;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
-    std::size_t reduced_calls_ = 0;
+    std::size_t written_steps_ = 0; // see kMaxWrittenSteps
     // Those of `for_output`, else null
     const SimulatedNames* simulated_names_ = nullptr;
     std::vector<std::string>* outputs_ = nullptr;

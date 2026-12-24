@@ -14,6 +14,12 @@ namespace {
 
 bool is_number(const Expr& expr) { return expr.kind == Expr::Kind::Number; }
 
+std::size_t parts_of(const Expr& expr) {
+    std::size_t count = 1;
+    for (const Expr& part : expr.parts) count += parts_of(part);
+    return count;
+}
+
 void set_number(double number, Expr& out) {
     out = Expr();
     out.number = number;
@@ -50,6 +56,10 @@ bool Evaluation::reduce_name(const ScopeData& level, const Expr& expr, const Fra
                              const std::vector<Expr>& args, Expr& out) {
     for (std::size_t k = 0; k < args.size(); ++k) {
         if (frame.function->args[k] == expr.name) {
+            written_steps_ += parts_of(args[k]);
+            if (written_steps_ > kMaxWrittenSteps) {
+                return fail_too_many_calls(expr.name, kMaxWrittenSteps);
+            }
             out = args[k];
             return true;
         }
@@ -116,8 +126,8 @@ bool Evaluation::reduce_call(const ScopeData& level, const Expr& call, const Fra
         all_numbers = all_numbers && is_number(values[k]);
     }
     if (function != nullptr) {
-        if (++reduced_calls_ > kMaxWrittenCalls) {
-            return fail_too_many_calls(call.name, kMaxWrittenCalls);
+        if (++written_steps_ > kMaxWrittenSteps) {
+            return fail_too_many_calls(call.name, kMaxWrittenSteps);
         }
         if (function->body.is_number) {
             set_number(function->body.number, out);

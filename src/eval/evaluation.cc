@@ -199,7 +199,7 @@ EvalResult Evaluation::reduced_text(const ScopeData& level, std::string_view exp
     Expr reduced;
     EvalResult value = outermost([&](double& number) {
         reduced = Expr();
-        reduced_calls_ = 0;
+        written_steps_ = 0;
         if (outputs_ != nullptr) outputs_->clear();
         const bool ok = reduce(level, parsed->tree, frame, {}, reduced);
         number = reduced.number;
@@ -276,7 +276,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
         // Variables of a simulation: 0 in a value, an error in a condition.
         if (key == "time" || key == "hertz") {
             if (mode_ == Mode::Condition) return fail(EvalError::Kind::NotStatic, key);
-            simulated_ = simulated_ || open_.empty();
+            simulated_ = true;
             if (traced_ != nullptr) note(TraceStep::Kind::Zero, key);
             out = 0;
             return true;
@@ -437,7 +437,7 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
     }
     if (expr.kind == Expr::Kind::Name) return eval_name(level, expr.name, frame, out);
     if (expr.kind == Expr::Kind::Output) {
-        simulated_ = simulated_ || open_.empty();
+        simulated_ = true;
         return fail(EvalError::Kind::NotStatic, expr.name);
     }
     ++depth_;

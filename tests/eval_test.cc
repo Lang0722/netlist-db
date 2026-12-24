@@ -190,7 +190,12 @@ TEST(Eval, ExpressionsOfASimulation) {
         const std::string below = "two" + std::to_string(k - 1) + "(x)";
         top.define_function("two" + std::to_string(k), {"x"},
                             ValueRef::of_expr(below + "+" + below), {});
+        // the argument doubles at each call
+        top.define_function("wide" + std::to_string(k), {"x"},
+                            ValueRef::of_expr("wide" + std::to_string(k - 1) + "(x+x)"), {});
     }
+    top.define_function("wide0", {"x"}, ValueRef::of_expr("x"), {});
+    top.define("late_ramp", ValueRef::of_expr("ramp(r0)"), {});
     // `=` and the number, `!` and the message, or the expression
     auto text = [&](const std::string& value) {
         std::string expression;
@@ -212,6 +217,9 @@ TEST(Eval, ExpressionsOfASimulation) {
     // The `time` of a `.param` is 0 (deck `eff_top_time`)
     EXPECT_EQ(text("late"), "=1");
     EXPECT_EQ(text("late*hertz"), "1*hertz");
+    // (also of a call that the expression has too)
+    EXPECT_EQ(text("late_ramp + ramp(r0)"), "0+(1000*time/1000)");
+    EXPECT_EQ(text("ramp(r0) + late_ramp"), "(1000*time/1000)+0");
     // Errors: the nodes of another text are not those of the line
     EXPECT_EQ(text("out*2"), "!`v(a)` is only known during a simulation");
     EXPECT_EQ(text("bias(2)"), "!`v(a)` is only known during a simulation");
@@ -220,7 +228,8 @@ TEST(Eval, ExpressionsOfASimulation) {
     EXPECT_EQ(text("max(v(a))"), "!`max` takes 2 argument(s), but 1 were given");
     EXPECT_EQ(text("v(a)*(huge*huge)"), "!`1e300*1e300` is not a finite number");
     EXPECT_EQ(text("again(v(a))").substr(0, 11), "!calls of t");
-    EXPECT_EQ(text("two39(v(a))").substr(0, 11), "!too many c");
+    EXPECT_EQ(text("two39(v(a))").substr(0, 11), "!the calls ");
+    EXPECT_EQ(text("wide39(v(a))").substr(0, 11), "!the calls ");
     EXPECT_EQ(text("v(a"), "!`(` without `)` at offset 3 in `v(a`");
 }
 
