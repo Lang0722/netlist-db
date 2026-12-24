@@ -1225,9 +1225,9 @@ r_minus_name/deck.sp 5e5cc9b6 766a7e21 eddec039 f8eda178 57f15667
 r_minus_number/deck.sp b7e624c3 a25ceed8 eddec039 f8eda178 b0bfc478
 r_minus_space/deck.sp 8c7da3c8 a25ceed8 dcbfb60b d2e3695c 673654ad
 r_minus_tc/deck.sp 33e4a427 92bb9d64 eddec039 598534bc 0711cf77
-r_model_amp/deck.sp 2ecdeda5 70811d4f dcbfb60b b351cbbb 544fbffe
+r_model_amp/deck.sp 2ba27b2b 70811d4f dcbfb60b 89da9ffc 4c9cc827
 r_model_at/deck.sp 19537e5a 6a2d87e6 eddec039 86af480c 70e3595f
-r_model_bang/deck.sp c57a7dfa 70811d4f dcbfb60b e6036437 49c14ea2
+r_model_bang/deck.sp 4275c1ec 70811d4f dcbfb60b 14672226 e853f8d4
 r_model_dash/deck.sp 48728e22 6a2d87e6 eddec039 c0251e06 e21ab506
 r_model_dash_alone/deck.sp 78517bc9 6a2d87e6 eddec039 350c4cf8 1e85f8c3
 r_model_hash/deck.sp 3b26b4a8 6a2d87e6 eddec039 7fe5b4c3 922c743d

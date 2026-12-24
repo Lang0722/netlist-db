@@ -173,18 +173,21 @@ TEST(Conditionals, TextsThatStayErrors) {
                         ".ends\n"
                         "x3 1 0 cell k = a > b ? 7k : 8k\n"
                         ".param ne = c != d\n"
+                        "r4 n1 n2 r=a<b?1k:2k tc1=0.1\n"
                         ".end\n");
-    EXPECT_EQ(trailing_text_lines(net), (std::vector<std::uint32_t>{3, 4, 6, 7, 8, 9, 13}));
+    EXPECT_EQ(trailing_text_lines(net), (std::vector<std::uint32_t>{3, 4, 6, 7, 8, 9, 13, 15}));
     for (const char* name : {"e1", "e2", "e3", "e4", "e5", "e6"}) {
         EXPECT_FALSE(net.resolve_param("", name).ok) << name;
     }
     // (not the `a` before the ` > b`, and not the default of `k`)
-    for (const auto& [path, name] : {std::pair{"x3", "k"}, std::pair{"x3.rc", "r"}}) {
+    for (const auto& [path, name] :
+         {std::pair{"x3", "k"}, std::pair{"x3.rc", "r"}, std::pair{"r4", "r"}}) {
         const Resolved value = named(net.resolve_element(path).get().params, name);
         EXPECT_FALSE(value.has_value) << path;
         EXPECT_TRUE(contains(value.unresolved, "the text after it does not read"))
             << path << ": " << value.unresolved;
     }
+    EXPECT_EQ(named(net.resolve_element("r4").get().params, "tc1").value, 0.1);
     EXPECT_EQ(param(net, "", "ne"), Plain(3.0, {"c", "3"}));
 }
 

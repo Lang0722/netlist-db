@@ -37,7 +37,7 @@ bool check_value(const Cursor& c, Value& value, Failure& failure) {
         return true;
     }
     Span from_operator(span.start + at, span.end(), span.line);
-    return failure.at_word(messages::trailing_text(), from_operator);
+    return failure.trailing_text(span.end(), from_operator);
 }
 
 bool check_params(const Cursor& c, std::vector<KeyValue>& params, Failure& failure) {

@@ -54,7 +54,7 @@ bool words_end(const Cursor& c, Failure& failure) {
     Cursor after = next;
     Span key;
     if (after.eat('=') || (read_name(after, key) && eq_follows(after))) return true;
-    return failure.at_place(messages::trailing_text(), next);
+    return failure.trailing_text(c.offset, span_at(next, 0));
 }
 
 bool eq_follows(const Cursor& c) {

@@ -185,7 +185,7 @@ void FileParser::read_statements(Cursor c) {
             for (std::size_t k = first_record; k < scope.order.size(); ++k) {
                 mark_value_faults(file_.text, scope, scope.order[k]);
                 if (failure_.diagnostic.kind == DiagnosticKind::TrailingText) {
-                    mark_cut_value(scope, scope.order[k], c.offset);
+                    mark_cut_value(scope, scope.order[k], failure_.cut);
                 }
             }
             failure_.diagnostic.kept = scope.order.size() > first_record

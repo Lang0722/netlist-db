@@ -47,7 +47,7 @@ bool read_line(Cursor& c, const Form& form, ModelElement& e, Failure& failure) {
     // (HSPICE rejects a number after a key on a D line, and uses it for nothing on the others)
     if (!expressions.empty() && !e.params.empty() &&
         expressions.back().text().start > e.params.front().key.start) {
-        return failure.at_word(messages::trailing_text(), expressions.back().text());
+        return failure.trailing_text(c.offset, expressions.back().text());
     }
     e.positional.insert(e.positional.end(), expressions.begin(), expressions.end());
     if (e.positional.size() > form.numbers.count) {

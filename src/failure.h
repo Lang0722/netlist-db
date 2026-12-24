@@ -13,6 +13,8 @@ namespace spice {
 
 struct Failure {
     Diagnostic diagnostic;
+    // For TrailingText: where the value that has text after it ends
+    std::size_t cut = 0;
 
     // Each setter returns false: `return failure.syntax(c);`.
 
@@ -41,12 +43,18 @@ struct Failure {
         diagnostic.at = span_at(at, 0);
         return false;
     }
+
+    // Text at `at`, after a value that ends at byte `value_end`
+    bool trailing_text(std::size_t value_end, Span at) {
+        cut = value_end;
+        return at_word(messages::trailing_text(), at);
+    }
 };
 
 // Moves `c` to the next statement, or fails with TrailingText
 inline bool end_statement(Cursor& c, Failure& failure) {
     Cursor next;
-    if (!statement_ends(c, next)) return failure.at_place(messages::trailing_text(), next);
+    if (!statement_ends(c, next)) return failure.trailing_text(c.offset, span_at(next, 0));
     c = next;
     return true;
 }
