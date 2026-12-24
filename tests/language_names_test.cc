@@ -20,7 +20,7 @@
 #include "language/pin_names.h"
 #include "language/reader.h"
 #include "language/references.h"
-#include "language/scopes.h"
+#include "language/values.h"
 #include "temp_folder.h"
 #include "text/decode.h"
 
@@ -161,10 +161,10 @@ TEST(LanguageContexts, ANameIsDefinedInEachInstancePath) {
     Places found = d.definition(4, "w");
     std::sort(found.begin(), found.end());
     EXPECT_EQ(found, (Places{"2:w", "7:w"}));
-    language::Scopes scopes = language::scopes_at(d.at(5, "r1"), true);
-    ASSERT_TRUE(scopes.found);
-    EXPECT_EQ(scopes.how, language::How::Instances);
-    Places paths = scopes.paths;
+    language::ScopeAnswer scope = language::scope_at({d.at(5, "r1")}, false, true);
+    ASSERT_EQ(scope.result, language::ScopeAnswer::Result::Found);
+    EXPECT_EQ(scope.scoped.how, language::How::Instances);
+    Places paths = scope.scoped.paths;
     std::sort(paths.begin(), paths.end());
     EXPECT_EQ(paths, (Places{"x1", "x2.xo"}));
 }
@@ -184,10 +184,10 @@ TEST(LanguageContexts, AnUninstantiatedSubcktIsReadAsWritten) {
              ".subckt spare a b\n"
              "r1 a b w\n"
              ".ends\n");
-    language::Scopes scopes = language::scopes_at(d.at(3, "r1"), true);
-    ASSERT_TRUE(scopes.found);
-    EXPECT_EQ(scopes.how, language::How::Written);
-    EXPECT_EQ(scopes.subckt, "spare");
+    // its values are those of a deck with it as the top cell, which is not there yet
+    language::ScopeAnswer scope = language::scope_at({d.at(3, "r1")}, true, true);
+    ASSERT_EQ(scope.result, language::ScopeAnswer::Result::Waits);
+    EXPECT_EQ(scope.waits.top, "spare");
     EXPECT_EQ(d.definition(3, "w"), (Places{"1:w"}));
 }
 
@@ -206,6 +206,18 @@ TEST(LanguageContexts, ABranchNotTakenIsReadAsTaken) {
     EXPECT_EQ(d.definition(4, "v"), (Places{"3:v"}));
     EXPECT_EQ(d.definition(7, "v"), (Places{"6:v"}));
     EXPECT_EQ(d.definition(9, "v"), (Places{"6:v"}));
+}
+
+// The facts of an answer are those that were there when it started.
+TEST(LanguageContexts, AScopeWaitsForFactsThatArriveDuringTheAnswer) {
+    Opened d(".subckt cell a b\n"
+             "r1 a b 1\n"
+             ".ends\n"
+             "x1 1 0 cell\n",
+             false);
+    d.deck->evaluate();
+    EXPECT_EQ(language::scope_at({d.at(2, "r1")}, false, true).result,
+              language::ScopeAnswer::Result::Waits);
 }
 
 TEST(LanguageContexts, AnAnswerWaitsForTheFactsOfASubckt) {

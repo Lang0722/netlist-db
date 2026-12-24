@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "language/scopes.h"
+#include "hier/roots.h"
 #include "query/paths.h"
 #include "query/resolve_element.h"
 #include "text/chars.h"
@@ -25,22 +25,6 @@ constexpr Scale kScales[] = {
     {1e12, "t"}, {1e9, "g"},   {1e6, "meg"}, {1e3, "k"},   {1.0, ""},    {1e-3, "m"},
     {1e-6, "u"}, {1e-9, "n"},  {1e-12, "p"}, {1e-15, "f"}, {1e-18, "a"},
 };
-
-// Whether the facts of the deck of `place` are there; else `failed` says why
-// not, or `waits` that the answer waits for them
-bool evaluated(const Place& place, bool wait, std::string& failed, bool& waits) {
-    if (place.deck->session() == nullptr) {
-        failed = "the document cannot be read";
-        return false;
-    }
-    if (place.deck->facts() != nullptr) return true;
-    if (wait) {
-        waits = true;
-    } else {
-        failed = std::string(kStillComputing);
-    }
-    return false;
-}
 
 // The `m` of the X line `instance` as the query session gives it; false when
 // it has none
@@ -93,50 +77,55 @@ std::string shown(double value) {
 
 ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wait) {
     ScopeAnswer answer;
-    std::string failed;
-    bool unused = false; // a deck reads the place in a subckt that it does not instantiate
-    const LanguageDeck* last = nullptr;
+    answer.why = "the place is in no level of the deck";
+    // The last deck that reads the place in a subckt that it does not instantiate
+    const LanguageDeck* unused = nullptr;
     std::string subckt;
     for (std::size_t n = 1; n <= places.size(); ++n) {
         const Place& place = places[n % places.size()]; // the own deck last
-        bool waits = false;
-        if (!evaluated(place, wait, failed, waits)) {
-            if (!waits) continue;
-            answer.result = ScopeAnswer::Result::Waits;
-            answer.waits = Waits{true, place.deck, ""};
-            return answer;
+        if (place.deck->session() == nullptr) {
+            answer.why = "the document cannot be read";
+            continue;
         }
-        Scopes scopes = scopes_at(place, wait);
-        if (!scopes.found) continue;
-        if (scopes.how == How::Written) {
-            unused = true;
-            last = place.deck;
-            subckt = scopes.subckt;
+        Reader& reader = place.deck->reader();
+        if (reader.facts() == nullptr) {
+            if (wait) {
+                answer.result = ScopeAnswer::Result::Waits;
+                answer.waits = Waits{true, place.deck, ""};
+                return answer;
+            }
+            answer.why = std::string(kStillComputing);
+            continue;
+        }
+        const std::uint32_t level = reader.level_at(place.file, place.offset);
+        if (level == editor::kNone) continue;
+        const Contexts& contexts = reader.contexts(level);
+        if (contexts.how == How::Written) {
+            unused = place.deck;
+            subckt = qualified_name(*reader.document().levels[reader.cell_of(level)].subckt);
             continue;
         }
         answer.result = ScopeAnswer::Result::Found;
         answer.scoped.deck = place.deck;
-        answer.scoped.how = scopes.how;
-        answer.scoped.more = scopes.more;
-        answer.scoped.paths = std::move(scopes.paths);
+        answer.scoped.how = contexts.how;
+        answer.scoped.more = contexts.more;
+        for (const std::unique_ptr<Context>& context : contexts.list) {
+            answer.scoped.paths.push_back(context->instance);
+        }
         answer.scoped.session = place.deck->session();
         return answer;
     }
-    if (unused && !as_top_cell) {
+    if (unused == nullptr) return answer;
+    if (!as_top_cell) {
         answer.result = ScopeAnswer::Result::NoInstance;
         return answer;
     }
-    if (!unused) {
-        answer.why = failed.empty() ? "the place is in no level of the deck" : failed;
-        return answer;
-    }
-    std::shared_ptr<const Rooted> rooted = last->as_top(subckt);
+    std::shared_ptr<const Rooted> rooted = unused->as_top(subckt);
     if (rooted == nullptr) {
+        answer.why = std::string(kStillComputing);
         if (wait) {
             answer.result = ScopeAnswer::Result::Waits;
-            answer.waits = Waits{true, last, subckt};
-        } else {
-            answer.why = std::string(kStillComputing);
+            answer.waits = Waits{true, unused, subckt};
         }
         return answer;
     }
@@ -145,7 +134,7 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
         return answer;
     }
     answer.result = ScopeAnswer::Result::Found;
-    answer.scoped.deck = last;
+    answer.scoped.deck = unused;
     answer.scoped.how = How::Written;
     answer.scoped.paths = {""};
     answer.scoped.subckt = subckt;
