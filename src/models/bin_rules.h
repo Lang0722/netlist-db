@@ -39,7 +39,7 @@ inline bool within(double x, double min, double max) {
 }
 
 struct Range {
-    bool set = false;
+    bool set = false; // else it holds every size
     double min = 0;
     double max = 0;
 };
@@ -58,8 +58,7 @@ struct Size {
 
 // The ranges of a bin.
 struct Limits {
-    double lmin = 0;
-    double lmax = 0;
+    Range length;
     Range width;
     Range fins;
     Range sheet;
@@ -67,7 +66,7 @@ struct Limits {
     // All the ranges count; the fin count and the sheet width must be
     // above 0.
     bool hold(const Size& size) const {
-        if (!within(size.l, lmin, lmax)) return false;
+        if (!within(size.l, length.min, length.max)) return false;
         if (width.set && !within(size.bin_w, width.min, width.max)) return false;
         if (fins.set && !(size.nfin > 0.0 && within(size.nfin, fins.min, fins.max))) return false;
         if (sheet.set && !(size.wsheet > 0.0 && within(size.wsheet, sheet.min, sheet.max))) {

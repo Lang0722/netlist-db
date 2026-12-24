@@ -39,10 +39,28 @@ struct BinRange {
     double max = 0;
 };
 
+// Where the card of a bin sets its ranges
+struct CardLimits {
+    struct Range {
+        const KeyValue* min = nullptr;
+        const KeyValue* max = nullptr;
+        bool is_set() const { return min != nullptr && max != nullptr; }
+    };
+    Range length;
+    Range width;
+    Range fins;
+    Range sheet;
+
+    // Whether the card has the limits that a bin of its level needs
+    bool are_complete() const {
+        return length.is_set() && (width.is_set() || fins.is_set() || sheet.is_set());
+    }
+};
+
 // A bin `name.N` of a binned model.
 struct Bin {
     const Item<Model>* model = nullptr;
-    bool complete = false; // it sets the limits of its level (`bin_ranges`)
+    CardLimits card;
     // A bin of the top level keeps its ranges once computed: the top-level
     // parameters are the same for every MOSFET.
     bool known = false;

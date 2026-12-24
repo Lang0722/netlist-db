@@ -24,21 +24,26 @@ bool is_mosfet(const Item<Model>& model) {
     return model->type == ModelType::Nmos || model->type == ModelType::Pmos;
 }
 
-// The ranges that the card of a bin sets, with no values. False when it lacks
-// the limits of its level: LMIN, LMAX and WMIN, WMAX; at level 72 LMIN, LMAX
+// The ranges of the card of a bin: LMIN, LMAX and WMIN, WMAX; at level 72 LMIN, LMAX
 // and NFINMIN, NFINMAX or WSHEETMIN, WSHEETMAX. A bin of level 72 reads no
 // WMIN and WMAX (decks `bin_level72_l_w`, `bin_level72_w_out`). The level is the first `level`
 // of the card, as a plain number.
-bool bin_ranges(const Item<Model>& model, Limits& out) {
-    auto sets = [&](string_view min, string_view max) {
-        return model_param(model, min) != nullptr && model_param(model, max) != nullptr;
+CardLimits card_limits(const Item<Model>& model) {
+    const auto range = [&](string_view min, string_view max) {
+        return CardLimits::Range{model_param(model, min), model_param(model, max)};
     };
     const KeyValue* level = model_param(model, "level");
-    bool finfet = level != nullptr && level->value.is_number() && level->value.as_number() == 72.0;
-    out.width.set = !finfet && sets("wmin", "wmax");
-    out.fins.set = finfet && sets("nfinmin", "nfinmax");
-    out.sheet.set = finfet && sets("wsheetmin", "wsheetmax");
-    return sets("lmin", "lmax") && (out.width.set || out.fins.set || out.sheet.set);
+    const bool finfet =
+        level != nullptr && level->value.is_number() && level->value.as_number() == 72.0;
+    CardLimits limits;
+    limits.length = range("lmin", "lmax");
+    if (finfet) {
+        limits.fins = range("nfinmin", "nfinmax");
+        limits.sheet = range("wsheetmin", "wsheetmax");
+    } else {
+        limits.width = range("wmin", "wmax");
+    }
+    return limits;
 }
 
 SelectError missing_limits(const Item<Model>& model) {
@@ -48,32 +53,33 @@ SelectError missing_limits(const Item<Model>& model) {
     return error;
 }
 
-// The ranges of a complete bin. The lengths are times `scalm`. The keys are in
-// upper case for the error.
-bool compute_limits(const Item<Model>& model, const ParamScope& scope, double scalm, Limits& out,
-                    SelectError& error) {
-    bin_ranges(model, out);
-    auto limit = [&](const char* key, double factor, double& value) {
-        const KeyValue* kv = model_param(model, key);
-        EvalResult result = scope.eval(value_ref(*model.file, kv->value));
+// The ranges that `card` sets, of the complete bin `model`. The lengths are times `scalm`. The
+// names are for the error.
+bool compute_limits(const Item<Model>& model, const CardLimits& card, const ParamScope& scope,
+                    double scalm, Limits& out, SelectError& error) {
+    const auto limit = [&](const char* name, const KeyValue& kv, double factor, double& value) {
+        EvalResult result = scope.eval(value_ref(*model.file, kv.value));
         if (!result.ok) {
-            std::string name(model.text(model->name));
             error = SelectError();
             error.kind = SelectError::Kind::Eval;
-            error.name = std::string(key) + " of model `" + name + "`";
+            error.name = std::string(name) + " of model `" +
+                         std::string(model.text(model->name)) + "`";
             error.error = std::move(result.error);
             return false;
         }
         value = result.value * factor;
         return true;
     };
-    auto range = [&](const char* min, const char* max, double factor, Range& r) {
-        return !r.set || (limit(min, factor, r.min) && limit(max, factor, r.max));
+    const auto range = [&](const char* min, const char* max, const CardLimits::Range& written,
+                           double factor, Range& r) {
+        r.set = written.is_set();
+        return !r.set || (limit(min, *written.min, factor, r.min) &&
+                          limit(max, *written.max, factor, r.max));
     };
-    return limit("LMIN", scalm, out.lmin) && limit("LMAX", scalm, out.lmax) &&
-           range("WMIN", "WMAX", scalm, out.width) &&
-           range("NFINMIN", "NFINMAX", 1.0, out.fins) &&
-           range("WSHEETMIN", "WSHEETMAX", scalm, out.sheet);
+    return range("LMIN", "LMAX", card.length, scalm, out.length) &&
+           range("WMIN", "WMAX", card.width, scalm, out.width) &&
+           range("NFINMIN", "NFINMAX", card.fins, 1.0, out.fins) &&
+           range("WSHEETMIN", "WSHEETMAX", card.sheet, scalm, out.sheet);
 }
 
 } // namespace
@@ -85,7 +91,7 @@ ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
         if (is_mosfet(*model) && bin_base(name, base)) {
             Bin bin;
             bin.model = model;
-            bin.complete = bin_ranges(*model, bin.limits);
+            bin.card = card_limits(*model);
             bins[std::string(base)].push_back(std::move(bin));
         }
         cards[std::move(name)] = model;
@@ -115,11 +121,11 @@ void Selector::enter(PathLevel& level) {
 
 bool Selector::bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits& out,
                           SelectError& error) const {
-    if (!at_top) return compute_limits(*bin.model, scope, options_.scalm, out, error);
+    if (!at_top) return compute_limits(*bin.model, bin.card, scope, options_.scalm, out, error);
     if (!bin.known) {
         bin.known = true;
         SelectError why;
-        if (!compute_limits(*bin.model, scope, options_.scalm, bin.limits, why)) {
+        if (!compute_limits(*bin.model, bin.card, scope, options_.scalm, bin.limits, why)) {
             bin.error = std::make_unique<SelectError>(std::move(why));
         }
     }
@@ -154,7 +160,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         if (found == index.bins.end()) continue;
         std::vector<Bin>& bins = found->second;
         for (const Bin& bin : bins) {
-            if (!bin.complete) {
+            if (!bin.card.are_complete()) {
                 error = missing_limits(*bin.model);
                 return false;
             }
@@ -212,10 +218,10 @@ std::vector<BinRange> Selector::ranges(const MosLine& mos, const InstancePath& p
     Limits limits;
     SelectError error;
     bool known = selection.binned && mos.size(*path.back().scope, options_, size, error) &&
-                 compute_limits(*selection.model, *path[selection.level].scope, options_.scalm,
-                                limits, error);
+                 compute_limits(*selection.model, card_limits(*selection.model),
+                                *path[selection.level].scope, options_.scalm, limits, error);
     if (!known) return out;
-    out.push_back(BinRange{"l", size.l, limits.lmin, limits.lmax});
+    out.push_back(BinRange{"l", size.l, limits.length.min, limits.length.max});
     auto add = [&](std::string_view name, double value, const Range& range) {
         if (range.set) out.push_back(BinRange{name, value, range.min, range.max});
     };
