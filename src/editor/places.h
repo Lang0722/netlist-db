@@ -39,6 +39,9 @@ bool byte_range(const File& file, TextPlace from, TextPlace to, std::size_t& sta
 // The line after the last line the text covers
 std::uint32_t end_line(const File& file);
 
+// The line of the text that holds byte `offset`, without its line break
+ByteSpan line_around(const File& file, std::size_t offset);
+
 // Written line `line`, without its line break, or none for a line the text
 // does not cover
 std::optional<std::string_view> written_line(const File& file, std::uint32_t line);

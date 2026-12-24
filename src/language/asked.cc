@@ -69,35 +69,23 @@ bool is_output_variable(string_view name) {
 }
 
 // Whether the word at byte `at` of `line` is the argument of an output
-// variable (`a` of `v(a)`, also in an expression): a node, not a parameter
+// variable (`a` of `v(a)`, also in an expression): a node, not a parameter.
+// It has at most two (`v(a, b)`): what is before a third word is not read.
 bool in_output_variable(string_view line, std::size_t at) {
-    std::size_t closed = 0;
-    std::size_t open = at;
-    while (open > 0) {
-        char c = line[--open];
-        if (c == ')') {
-            ++closed;
-        } else if (c == '(' && closed > 0) {
-            --closed;
-        } else if (c == '(') {
-            std::size_t start = open;
+    auto separates = [](char c) { return is_space(c) || c == ','; };
+    std::size_t words = 0;
+    for (std::size_t k = at; k-- > 0;) {
+        if (line[k] == ')') return false;
+        if (line[k] == '(') {
+            std::size_t start = k;
             while (start > 0 && std::isalnum(static_cast<unsigned char>(line[start - 1])) != 0) {
                 --start;
             }
-            return is_output_variable(line.substr(start, open - start));
+            return is_output_variable(line.substr(start, k - start));
         }
+        if (separates(line[k]) && !separates(line[k + 1]) && ++words > 2) return false;
     }
     return false;
-}
-
-// The line of `text` that holds byte `offset`: its start and its end, before
-// its line break
-void line_around(string_view text, std::size_t offset, std::size_t& start, std::size_t& end) {
-    std::size_t at = std::min(offset, text.size());
-    start = at == 0 ? 0 : text.rfind('\n', at - 1);
-    start = start == string_view::npos || at == 0 ? 0 : start + 1;
-    end = text.find('\n', at);
-    if (end == string_view::npos) end = text.size();
 }
 
 // The dot command of the statement of the line at `line_start` (in lower
@@ -154,11 +142,6 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
                    Asked& asked) {
     const editor::Document& document = reader.document();
     string_view text = document.files[file].text;
-    string_view line = text;
-    std::size_t line_start = 0;
-    std::size_t line_end = 0;
-    line_around(text, offset, line_start, line_end);
-    line = text.substr(line_start, line_end - line_start);
     asked.word = span_at(site.start, site.len);
     asked.level = site.level;
     if (site.kind() != editor::SiteKind::Function && site.of != editor::kNone) {
@@ -168,7 +151,10 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
     auto probed = [&] {
         Span word;
         if (!word_at(text, offset, in_wide_name, word)) return false;
-        if (!in_output_variable(line, word.start - line_start)) return false;
+        const editor::ByteSpan line = editor::line_around(document.files[file], word.start);
+        if (!in_output_variable(text.substr(line.start, line.len), word.start - line.start)) {
+            return false;
+        }
         asked.kind = Asked::Kind::Node;
         asked.word = word;
         return true;
@@ -229,10 +215,9 @@ bool asked_by_line(Reader& reader, std::uint32_t file, std::size_t offset, Asked
     const editor::Document& document = reader.document();
     const editor::File& f = document.files[file];
     const string_view text = f.text;
-    std::size_t line_start = 0;
-    std::size_t line_end = 0;
-    line_around(text, offset, line_start, line_end);
-    string_view line = text.substr(line_start, line_end - line_start);
+    const editor::ByteSpan around = editor::line_around(f, offset);
+    const std::size_t line_start = around.start;
+    const string_view line = text.substr(around.start, around.len);
     bool in_title = f.has_title && offset >= f.title.start && offset <= f.title.start + f.title.len;
     string_view words = trim_start(line);
     Quotes quotes;

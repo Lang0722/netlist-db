@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "editor/places.h"
 #include "scan/lines.h"
 #include "text/chars.h"
 
@@ -13,14 +14,6 @@ namespace spice::editor {
 namespace {
 
 using std::string_view;
-
-// The line that holds byte `offset`, without its line break.
-ByteSpan line_at(string_view text, std::size_t offset) {
-    std::size_t before = offset == 0 ? string_view::npos : text.rfind('\n', offset - 1);
-    std::size_t start = before == string_view::npos ? 0 : before + 1;
-    std::size_t end = std::min(text.find('\n', offset), text.size());
-    return {start, end - start};
-}
 
 // A statement that has an entry.
 struct Named {
@@ -170,7 +163,7 @@ void Outline::subckt(const Subckt& subckt, std::uint32_t parent) {
 // `+` lines of the statement (a parameter is one of several of its statement).
 OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
     string_view file_text = deck_.files[file_]->text;
-    ByteSpan line = line_at(file_text, named.name.start);
+    ByteSpan line = line_around(document_.files[file_], named.name.start);
     std::size_t end = line.start + line.len;
     bool one_of_several = named.kind == SymbolKind::Param || named.kind == SymbolKind::Func;
     if (!one_of_several) end = statement_end(file_text, line.start);

@@ -21,11 +21,8 @@ const Piece* piece_on_line(const File& file, std::uint32_t line) {
 
 // Line `line` (from 0 in the text) of the joined text, without its line break
 string_view text_line(const File& file, std::size_t line) {
-    string_view text = file.text;
-    std::size_t start = file.line_starts[line];
-    std::size_t end = line + 1 < file.line_starts.size() ? file.line_starts[line + 1] - 1
-                                                         : text.size();
-    string_view found = text.substr(start, end - start);
+    ByteSpan span = line_around(file, file.line_starts[line]);
+    string_view found = string_view(file.text).substr(span.start, span.len);
     if (!found.empty() && found.back() == '\r') found.remove_suffix(1);
     return found;
 }
@@ -54,6 +51,13 @@ std::vector<std::size_t> line_starts(string_view text) {
         starts.push_back(at + 1);
     }
     return starts;
+}
+
+ByteSpan line_around(const File& file, std::size_t offset) {
+    auto next = std::upper_bound(file.line_starts.begin(), file.line_starts.end(), offset);
+    std::size_t start = *(next - 1);
+    std::size_t end = next == file.line_starts.end() ? file.text.size() : *next - 1;
+    return {start, end - start};
 }
 
 TextPlace place_of(const File& file, std::size_t offset) {
