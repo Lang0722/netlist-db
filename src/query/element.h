@@ -20,7 +20,7 @@ struct PathElement {
     std::size_t level = 0;             // the level of the path that holds it
     const SubcktDef* holder = nullptr; // null: the top level
     InstancePath path;                 // the levels down to the holder
-    // Of a name given twice, the later value, in the place of the later one
+    // Of a name given twice, the last value, in the place of the first one
     // (deck `elem_dup_kw`); the arguments of a function and the points and
     // coefficients of a controlled source are all kept.
     ElementValues values;

@@ -1,7 +1,8 @@
 // The element at the end of a path: its nodes, pins, model and values.
 #include "query/element.h"
 
-#include <algorithm>
+#include <unordered_map>
+#include <utility>
 
 #include "models/instance_nodes.h"
 #include "query/show.h"
@@ -21,38 +22,20 @@ bool is_repeated(const ElementValue& value) {
             is_one_of(value.name, {"point", "coefficient", "numerator", "denominator"}));
 }
 
-// The value of an R, C or L line is its place `r`, `c` or `l`: the reader
-// chose it over the key of its letter (elab/rcl_line.h).
-bool is_rcl_value_key(const ElementLine& line, const ElementValue& value) {
-    const RecordKind kind = line.kind();
-    const char* letter = kind == RecordKind::Resistor    ? "r"
-                         : kind == RecordKind::Capacitor ? "c"
-                         : kind == RecordKind::Inductor  ? "l"
-                                                         : nullptr;
-    return letter != nullptr && value.form == ElementValue::Form::Key &&
-           equals_ignore_case(value.name, letter);
-}
-
 // Of the values of one name, the last one (HSPICE uses it), at the place of
 // the first: `r1 1 0 2k 0.004 1e-5 tc1=3e-3` gives r, tc1 = 3e-3, tc2.
-void keep_last(const ElementLine& line, std::vector<ElementValue>& values) {
+void keep_last(std::vector<ElementValue>& values) {
     std::vector<ElementValue> kept;
-    for (std::size_t k = 0; k < values.size(); ++k) {
-        const ElementValue& value = values[k];
-        if (is_rcl_value_key(line, value)) continue;
-        if (is_repeated(value)) {
-            kept.push_back(value);
-            continue;
+    std::unordered_map<string, std::size_t> places; // in `kept`, by name in lower case
+    for (const ElementValue& value : values) {
+        if (!is_repeated(value)) {
+            const auto [place, is_new] = places.emplace(ascii_lower(value.name), kept.size());
+            if (!is_new) {
+                kept[place->second] = value;
+                continue;
+            }
         }
-        auto same = [&](const ElementValue& other) {
-            return !is_repeated(other) && !is_rcl_value_key(line, other) &&
-                   equals_ignore_case(other.name, value.name);
-        };
-        const auto first = values.begin() + static_cast<std::ptrdiff_t>(k);
-        if (std::any_of(values.begin(), first, same)) continue; // kept at its first place
-        // the last value of the name, at the place of the first
-        const auto last = std::find_if(values.rbegin(), values.rend(), same);
-        kept.push_back(*last);
+        kept.push_back(value);
     }
     values = std::move(kept);
 }
@@ -132,7 +115,7 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     out.path.assign(found.levels.begin(), end);
     for (PathLevel& level : out.path) readers.models.enter(level);
     element_values(line, out.path, readers.models, out.values);
-    keep_last(line, out.values.values);
+    keep_last(out.values.values);
     out.nodes.clear();
     instance_nodes(line, out.path, readers.models, out.nodes);
     out.roles.clear();
