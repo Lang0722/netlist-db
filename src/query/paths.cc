@@ -161,11 +161,25 @@ bool find_path(const Session& session, Readers& readers, string_view path, PathW
     return true;
 }
 
+string device_named(const FoundPath& found, string_view asked, const char* tool) {
+    string shown = found.path;
+    string kind;
+    if (found.parasitic != nullptr) { // (`path` is that of its instance)
+        shown = ascii_lower(trim(asked));
+        kind = kind_name(found.parasitic->letter);
+    } else if (found.element != nullptr && found.element->kind() != RecordKind::SubcktCall) {
+        kind = kind_name(found.element->kind(), found.element->name());
+    } else {
+        return string();
+    }
+    return ticked(shown) + " is a " + kind +
+           ", not a subckt instance: give the path of the instance that holds it (or use " + tool +
+           ")";
+}
+
 bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
-    const string lower = ascii_lower(trim(asked));
-    const string give = ", not a subckt instance: give the path of the instance that holds it (or "
-                        "use resolve_element for its parameters)";
     if (found.flat.kind == FlatReading::Kind::Names) {
+        const string lower = ascii_lower(trim(asked));
         const dspf::IncludedDspf& dspf = *found.flat.dspf;
         const string at = found.flat.at == 0 ? string("the top level")
                                              : ticked(lower.substr(0, found.flat.at - 1));
@@ -181,17 +195,11 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
                                 "those of " +
                                 at);
     }
-    if (found.parasitic != nullptr) {
-        return bad_argument(error,
-                            ticked(lower) + " is a " + kind_name(found.parasitic->letter) + give);
-    }
+    const string device = device_named(found, asked, "resolve_element for its parameters");
+    if (!device.empty()) return bad_argument(error, device);
     if (found.element == nullptr || found.makes_instance) return true;
-    const ElementLine& line = *found.element;
-    if (line.kind() != RecordKind::SubcktCall) {
-        return bad_argument(error, ticked(found.path) + " is a " +
-                                       kind_name(line.kind(), line.name()) + give);
-    }
     if (found.binds_to == nullptr) {
+        const ElementLine& line = *found.element;
         return bad_argument(error, ticked(found.path) + " calls subckt " +
                                        ticked(line.text(line.subckt_call().subckt)) +
                                        ", which has no visible definition on this path "

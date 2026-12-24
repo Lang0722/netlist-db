@@ -155,6 +155,11 @@ TEST(IncludedDspf, AParasiticElement) {
     EXPECT_FALSE(element_info(*session, "x1.r3.m1", info, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
     EXPECT_NE(error.message.find("is a resistor, not a subckt instance"), string::npos);
+    // where a path must be an instance
+    NetInfo net;
+    EXPECT_FALSE(net_info(*session, "X1.R3", "a", NetView::Logical, Page(), net, error));
+    EXPECT_EQ(error.message.rfind("`x1.r3` is a resistor, not a subckt instance", 0), 0u)
+        << error.message;
     EXPECT_FALSE(element_info(*session, "x1.r9", info, error));
     EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
     EXPECT_EQ(error.suggestions.size(), 4u);

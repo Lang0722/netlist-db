@@ -24,6 +24,10 @@ bool has_root(const Session& session, std::string_view path, PathWant want, Quer
 bool find_path(const Session& session, Readers& readers, std::string_view path, PathWant want,
                FoundPath& found, QueryError& error);
 
+// What is wrong with `asked` where a path must name an instance, when `found` is a device, a
+// parasitic one too; else empty. `tool` says what answers for a device.
+std::string device_named(const FoundPath& found, std::string_view asked, const char* tool);
+
 // Whether `found`, read from `asked`, is an instance with a scope of its own. False with `error`
 // for a device, an X line that makes no instance, and the names that an included DSPF flattens.
 bool is_scope(const FoundPath& found, std::string_view asked, QueryError& error);

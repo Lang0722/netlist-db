@@ -87,29 +87,13 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
     if (!question.find_path(asked, found, failed)) {
         return path_error(question.dspf(), failed, asked, error);
     }
-    const bool flat = found.flat.kind == FlatReading::Kind::Names;
-    if (found.element != nullptr && !flat) {
-        const ElementLine& end = *found.element;
-        if (end.kind() != RecordKind::SubcktCall) {
-            return bad_argument(error, ticked(found.path) + " is a " +
-                                           kind_name(end.kind(), end.name()) +
-                                           ", not a subckt instance: give the path of the "
-                                           "instance that holds it (or use element_info for its "
-                                           "nets)");
-        }
-        if (!found.makes_instance) {
-            return bad_argument(error, no_instance(ticked(found.path), end, found.binds_to,
-                                                   found.not_followed) +
-                                           ": it has no nets");
-        }
-    }
-    if (found.parasitic != nullptr) {
-        return bad_argument(error, ticked(found.path) + " is a " +
-                                       kind_name(found.parasitic->letter) +
-                                       ", not a subckt instance: give the path of the instance "
-                                       "that holds it (or use element_info for its nets)");
-    }
-    return true;
+    if (found.flat.kind == FlatReading::Kind::Names) return true;
+    const string device = device_named(found, asked, "element_info for its nets");
+    if (!device.empty()) return bad_argument(error, device);
+    if (found.element == nullptr || found.makes_instance) return true;
+    return bad_argument(error, no_instance(ticked(found.path), *found.element, found.binds_to,
+                                           found.not_followed) +
+                                   ": it has no nets");
 }
 
 NetInstance instance_of(const FoundPath& found, std::size_t k) {
