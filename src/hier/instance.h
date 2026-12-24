@@ -40,6 +40,11 @@ struct CallError {
 // one of its level. Null when none is visible.
 const SubcktDef* find_subckt(const InstancePath& path, std::string_view name);
 
+// The same for the X line `line` at the end of `path`
+inline const SubcktDef* binding(const InstancePath& path, const ElementLine& line) {
+    return find_subckt(path, line.text(line.subckt_call().subckt));
+}
+
 // False with the error of an X line that makes no instance on any path: no
 // definition (`def` null), or another node count.
 bool fits_ports(const ElementLine& line, const SubcktDef* def, CallError& error);

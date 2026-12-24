@@ -262,7 +262,7 @@ void Elaborator::not_followed(const ElementLine& line, const CallError& why) {
         device.model = undefined_callee(line);
         return;
     }
-    device.def = find_subckt(path(), line.text(line.subckt_call().subckt));
+    device.def = binding(path(), line);
     device.model = no_card(line, line.text(line.subckt_call().subckt));
     const std::string subckt = "subckt `" + qualified_name(*device.def) + "`";
     const char* no_instance = ", which HSPICE rejects: the line makes no instance";

@@ -299,11 +299,12 @@ class ParamScope {
 
     // Whether this level (not one above) defines `name`, but for `sweep`
     bool defines(std::string_view name) const;
-    // Where the definition that a read of `name` here finds is written (of
-    // a `.param` function with `function`); for a value that an instance
-    // line passes, the declaration of its level when it has one. False when
-    // no level defines it.
-    bool origin_of(std::string_view name, bool function, Origin& origin) const;
+    // Where the definition that a read of the parameter `name` here finds is
+    // written; for a value that an instance line passes, the declaration of its
+    // level when it has one. False when no level defines it.
+    bool origin_of(std::string_view name, Origin& origin) const;
+    // The same of a `.param` function; null when no level defines it
+    const Origin* function_origin(std::string_view name) const;
     // The definition of `name` at this level, also where a read of `name` finds that of another
     // level (`parhier`): its value, and where it is written. A value passed hides a statement.
     // False when this level has none.

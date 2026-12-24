@@ -1,6 +1,5 @@
 // The public ParamScope: the definitions of one level, and the entry
 // points of an evaluation.
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -86,15 +85,14 @@ bool ParamScope::defines(std::string_view name) const {
     return data_->param(ascii_lower(name), Mode::Condition) != nullptr;
 }
 
-bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin) const {
-    std::string key = ascii_lower(name);
-    if (function) {
-        const ScopeData* holder = nullptr;
-        const Function* found = find_function(*data_, key, holder);
-        if (found == nullptr) return false;
-        origin = found->body.origin;
-        return true;
-    }
+const Origin* ParamScope::function_origin(std::string_view name) const {
+    const ScopeData* holder = nullptr;
+    const Function* found = find_function(*data_, ascii_lower(name), holder);
+    return found == nullptr ? nullptr : &found->body.origin;
+}
+
+bool ParamScope::origin_of(std::string_view name, Origin& origin) const {
+    const std::string key = ascii_lower(name);
     const Binding used = find_param(*data_, key, Mode::Value);
     if (used.level == nullptr) return false;
     const auto* declared = used.level->declared(key);
@@ -167,9 +165,8 @@ bool ParamScope::condition(std::string_view text, bool& holds, EvalError& error)
 }
 
 std::vector<FarRead> ParamScope::far_reads() const {
-    std::vector<FarRead> far = data_->session->far_reads();
-    std::sort(far.begin(), far.end(),
-              [](const FarRead& a, const FarRead& b) { return a.name < b.name; });
+    std::vector<FarRead> far;
+    for (const auto& [name, levels] : data_->session->far_reads()) far.push_back({name, levels});
     return far;
 }
 

@@ -189,7 +189,4 @@ std::vector<std::string> connect_alter_caveats(const Session& session, const Ins
 // "`.connect` joins nodes of the DSPF nets ...", when it joins blocks
 std::string joined_blocks_caveat(const dspf::LogicalNet& net);
 
-// The definition that an X line at the end of `path` binds to (null: none)
-const SubcktDef* binding(const InstancePath& path, const ElementLine& line);
-
 } // namespace spice::query

@@ -54,13 +54,8 @@ const Parsed* Session::parse(std::string_view text, EvalError& error, bool can_v
 }
 
 void Session::note_read(const std::string& name, std::size_t levels) {
-    for (FarRead& far : far_reads_) {
-        if (far.name == name) {
-            far.levels = std::max(far.levels, levels);
-            return;
-        }
-    }
-    far_reads_.push_back(FarRead{name, levels});
+    std::size_t& most = far_reads_[name];
+    most = std::max(most, levels);
 }
 
 void Session::note_statistical(const Origin& origin, const std::string& function) {

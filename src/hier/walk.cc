@@ -97,7 +97,7 @@ void HierarchyWalk::read_line(const ElementLine& line) {
 // The definition that the walk follows the X line `line` into. Null when it
 // cannot, which `not_followed` is told, or when the walk stopped.
 const SubcktDef* HierarchyWalk::followed(const ElementLine& line) {
-    const SubcktDef* def = find_subckt(path_, line.text(line.subckt_call().subckt));
+    const SubcktDef* def = binding(path_, line);
     subckt_line(line, def);
     if (stopped_) return nullptr;
     CallError why;

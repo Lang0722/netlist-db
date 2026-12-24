@@ -17,15 +17,13 @@ namespace {
 
 using std::string_view;
 
-// Each name once. False on a call of one of `functions`: a function body
+// A name for each time it is read. False on a call of one of `functions`: a function body
 // reads the parameters of the level that holds it, which depends on the
 // levels above.
 bool add_names_read(const Expr& expr, const std::unordered_set<std::string>& functions,
                     std::vector<std::string>& names) {
     if (expr.kind == Expr::Kind::Name) {
-        if (std::find(names.begin(), names.end(), expr.name) == names.end()) {
-            names.push_back(expr.name);
-        }
+        names.push_back(expr.name);
         return true;
     }
     if (expr.kind == Expr::Kind::Call && functions.count(expr.name) != 0) return false;

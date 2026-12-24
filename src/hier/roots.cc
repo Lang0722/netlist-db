@@ -1,6 +1,9 @@
 // The definitions of a netlist by name.
 #include "hier/roots.h"
 
+#include <set>
+#include <utility>
+
 #include "text/chars.h"
 #include "text/close_names.h"
 
@@ -37,9 +40,9 @@ void add_definitions(const Level& level, std::vector<const SubcktDef*>& defs) {
 // a level, the one `written_at` gives.
 std::vector<const SubcktDef*> named_definitions(const Netlist& netlist) {
     std::vector<const SubcktDef*> named;
-    for (const SubcktDef* def : all_definitions(netlist)) {
-        const Level& level = def->parent != nullptr ? def->parent->body : netlist.top;
-        if (written_at(level, subckt_key(def->name())) == def) named.push_back(def);
+    std::set<std::pair<const SubcktDef*, std::string>> seen; // the parent and the name
+    for (const SubcktDef* def : all_definitions(netlist)) { // (in the order of `written_at`)
+        if (seen.emplace(def->parent, subckt_key(def->name())).second) named.push_back(def);
     }
     return named;
 }

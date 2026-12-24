@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "text/chars.h"
+#include "text/name_set.h"
 
 namespace spice {
 
@@ -30,17 +31,16 @@ void define(ParamScope& scope, const Item<ParamFunction>& function) {
     scope.define_function(name_of(function), args, value_ref(*function.file, body), origin);
 }
 
-// Of each name that the branch `set` of a block defines, the last of the
-// statements `plain` after the block, from `after` on, wins.
+// Of a name that the branch `set` of a block defines, the statements `plain` after the block,
+// from `after` on, win.
 template <class T>
 void define_later(ParamScope& scope, const std::vector<T>& plain, std::size_t after,
                   const std::vector<T>& set) {
-    for (const T& item : set) {
-        for (std::size_t k = plain.size(); k-- > after;) {
-            if (!equals_ignore_case(name_of(plain[k]), name_of(item))) continue;
-            define(scope, plain[k]);
-            break;
-        }
+    if (set.empty() || after == plain.size()) return;
+    NameSet names;
+    for (const T& item : set) names.add(name_of(item));
+    for (std::size_t k = after; k < plain.size(); ++k) {
+        if (names.has(name_of(plain[k]))) define(scope, plain[k]);
     }
 }
 
@@ -123,18 +123,17 @@ void set_temper(ParamScope& scope, const Item<Option>* tnom,
     scope.define("temper", ValueRef::of_number(value.as_number()), origin);
 }
 
-// Whether `name` is a V or I line of the top level, or in an instance (`x1.v1`)
-bool names_source(std::string_view name, const Level& level,
-                  const std::vector<const Level*>& active) {
-    if (name.find('.') != std::string_view::npos) return true;
-    for (const ElementLine* line : in_order(level, active, &Level::elements,
-                                            &BlockPlace::elements)) {
+// The names of the V and I lines of `level` and its active branches
+NameSet sources_of(const Level& level, const std::vector<const Level*>& active) {
+    NameSet names;
+    for (const ElementLine* line :
+         in_order(level, active, &Level::elements, &BlockPlace::elements)) {
         const RecordKind kind = line->kind();
-        const bool is_source =
-            kind == RecordKind::VoltageSource || kind == RecordKind::CurrentSource;
-        if (is_source && equals_ignore_case(line->name(), name)) return true;
+        if (kind == RecordKind::VoltageSource || kind == RecordKind::CurrentSource) {
+            names.add(line->name());
+        }
     }
-    return false;
+    return names;
 }
 
 // Where a sweep of one name starts, as its line writes it: `dec 2 100 1` at 100
@@ -163,8 +162,7 @@ void define_swept(ParamScope& scope, const Level& level,
                   const std::vector<const Level*>& active) {
     auto define = [&](const SourceFile& file, Span name, ValueRef value, Span text) {
         const std::string_view key = text_of(file.text, name);
-        Origin function;
-        if (scope.defines(key) || scope.origin_of(key, true, function)) return;
+        if (scope.defines(key) || scope.function_origin(key) != nullptr) return;
         scope.sweep(key, value, Origin{Origin::Kind::Sweep, &file, name, text});
     };
     for (const Item<Data>* block : in_order(level, active, &Level::data, &BlockPlace::data)) {
@@ -179,12 +177,19 @@ void define_swept(ParamScope& scope, const Level& level,
             }
         }
     }
-    for (const auto* line : in_order(level, active, &Level::analyses, &BlockPlace::analyses)) {
+    const auto lines = in_order(level, active, &Level::analyses, &BlockPlace::analyses);
+    if (lines.empty()) return;
+    const NameSet sources = sources_of(level, active);
+    for (const Item<Analysis>* line : lines) {
         for (const Sweep& sweep : (*line)->sweeps) {
             const Value* start = start_of(sweep);
             if (start == nullptr) continue;
             const std::string_view name = line->text(sweep.name);
-            if (equals_ignore_case(name, "temp") || names_source(name, level, active)) continue;
+            // (`x1.v1` is a source in an instance)
+            if (equals_ignore_case(name, "temp") || name.find('.') != std::string_view::npos ||
+                sources.has(name)) {
+                continue;
+            }
             define(*line->file, sweep.name, value_ref(*line->file, *start), start->text());
         }
     }

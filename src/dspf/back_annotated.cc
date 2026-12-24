@@ -265,7 +265,7 @@ bool pin_fits(const ElementLine& line, const InstancePath& path, string_view pin
         std::size_t terminal = 0;
         return terminal_of(line.kind(), nodes.size(), pin, terminal);
     }
-    binds_to = find_subckt(path, line.text(line.subckt_call().subckt));
+    binds_to = binding(path, line);
     if (binds_to == nullptr) return false;
     const std::vector<Span>& ports = binds_to->def->ports;
     std::size_t number = 0;

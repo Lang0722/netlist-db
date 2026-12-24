@@ -579,10 +579,4 @@ string joined_blocks_caveat(const dspf::LogicalNet& net) {
            first + " only; the others have their own parasitics (not probed)";
 }
 
-// ------------------------------------------------------------------ text
-
-const SubcktDef* binding(const InstancePath& path, const ElementLine& line) {
-    return find_subckt(path, line.text(line.subckt_call().subckt));
-}
-
 } // namespace spice::query

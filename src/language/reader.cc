@@ -237,7 +237,7 @@ const ConnectJoins& Reader::joins(std::uint32_t cell) {
     const editor::NameLevel& source = document().levels[cell];
     std::vector<const Item<Connect>*> statements;
     auto add = [&](const Item<Connect>& item, bool) { statements.push_back(&item); };
-    query::for_each_written(*source.level, &Level::connects, &BlockPlace::connects, add);
+    for_each_written(*source.level, &Level::connects, &BlockPlace::connects, add);
     std::vector<std::string_view> used;
     // A node that no line uses has no place to answer for: every name is used.
     for (const Item<Connect>* statement : statements) {

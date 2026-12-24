@@ -29,15 +29,6 @@ std::unordered_set<std::string> functions_of(const Level& level) {
     return names;
 }
 
-// The branches of every `.if` block of `level`, in the order of `in_order`
-std::vector<const Level*> branches_of(const Level& level) {
-    std::vector<const Level*> branches;
-    for_each_branch(level, [&](const Level& at) {
-        if (&at != &level) branches.push_back(&at);
-    });
-    return branches;
-}
-
 bool overrides(const ElementLine& line, std::string_view name) {
     for (const KeyValue& kv : line.subckt_call().params) {
         if (equals_ignore_case(line.text(kv.key), name)) return true;
@@ -147,7 +138,7 @@ void InstanceOrder::run(Search& search) {
                 search.over = true;
                 return;
             }
-            const SubcktDef* def = find_subckt(here.path, line->text(line->subckt_call().subckt));
+            const SubcktDef* def = binding(here.path, *line);
             CallError error;
             if (!can_follow(*line, def, here.path, error) || search.hidden.count(def) != 0) {
                 continue;
@@ -220,10 +211,8 @@ std::uint32_t InstanceOrder::rank(const Level& level, const ElementLine* line) {
     auto& ranks = ranks_[&level];
     if (ranks.empty()) {
         std::uint32_t next = 0;
-        for (const ElementLine* each :
-             in_order(level, branches_of(level), &Level::elements, &BlockPlace::elements)) {
-            ranks.emplace(each, next++);
-        }
+        auto add = [&](const ElementLine& each, bool) { ranks.emplace(&each, next++); };
+        for_each_written(level, &Level::elements, &BlockPlace::elements, add);
     }
     auto found = ranks.find(line);
     return found == ranks.end() ? kNone : found->second;

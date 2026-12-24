@@ -184,7 +184,7 @@ bool PathSearch::expand(PathError& error) {
             }
             if (!is_x) continue;
             const InstancePath path = path_of(k);
-            const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
+            const SubcktDef* def = binding(path, *c.line);
             CallError not_followed;
             if (!can_follow(*c.line, def, path, not_followed)) continue;
             if (insts_.size() >= kMaxPathInstances) {
@@ -235,23 +235,16 @@ bool PathSearch::pick(PathWant want, FoundPath& found, PathError& error) {
 // The levels from the top to the instance `k`.
 void PathSearch::levels_to(size_t k, FoundPath& found) {
     found = FoundPath{};
-    const TopLevel& top = finder_.top_;
-    found.levels.push_back(PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches});
-    found.steps.emplace_back();
-    for (size_t p = 0; p < root_scopes_.size(); ++p) {
-        found.levels.push_back(level_of(*root_scopes_[p], *root_defs_[p]));
-        found.steps.push_back(PathStep{nullptr, root_defs_[p], 0, 1});
-    }
-    for (std::unique_ptr<LevelScope>& scope : root_scopes_)
-        found.scopes.push_back(std::move(scope));
+    found.levels = path_of(k);
+    found.steps.emplace_back(); // the top level
+    for (const SubcktDef* def : root_defs_) found.steps.push_back(PathStep{nullptr, def, 0, 1});
+    found.scopes = std::move(root_scopes_);
     for (size_t at : chain(k)) {
         PathInstance& it = insts_[at];
-        if (it.scope == nullptr) continue; // the top level
-        found.levels.push_back(level_at(at));
-        size_t name_length = at == 0 ? 0 : it.pos - 1;
-        size_t sharing = at == 0 ? 1 : sharing_[it.pos];
-        found.steps.push_back(PathStep{it.line, it.def, name_length, sharing});
-        found.scopes.push_back(std::move(it.scope));
+        if (at != 0) {
+            found.steps.push_back(PathStep{it.line, it.def, it.pos - 1, sharing_[it.pos]});
+        }
+        if (it.scope != nullptr) found.scopes.push_back(std::move(it.scope));
     }
     found.root_levels = 1 + root_defs_.size();
     found.path = ascii_lower(full_);
@@ -263,7 +256,7 @@ void PathSearch::found_path(Found end, PathPick pick, FoundPath& found) {
     found.pick = pick;
     found.named = found_x_.size() + found_dev_.size();
     if (end.line->kind() != RecordKind::SubcktCall) return;
-    found.binds_to = find_subckt(found.levels, end.line->text(end.line->subckt_call().subckt));
+    found.binds_to = binding(found.levels, *end.line);
     if (!can_follow(*end.line, found.binds_to, found.levels, found.not_followed)) return;
     found.scopes.push_back(std::make_unique<LevelScope>(
         instance_scope(*found.levels.back().scope, *found.binds_to, end.line)));
@@ -299,7 +292,7 @@ bool PathSearch::no_element(PathError& error) {
             continue;
         }
         const InstancePath path = path_of(k);
-        const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
+        const SubcktDef* def = binding(path, *c.line);
         if (!can_follow(*c.line, def, path, error.error)) {
             error.kind = PathError::Kind::NotFollowed;
             error.line = c.line;

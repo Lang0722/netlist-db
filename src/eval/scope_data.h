@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -89,7 +90,8 @@ class Session {
     // Keeps a read of `name`, `levels` above its reader, past
     // kHspiceReadReach.
     void note_read(const std::string& name, std::size_t levels);
-    const std::vector<FarRead>& far_reads() const { return far_reads_; }
+    // By name: how many levels above its reader, at most
+    const std::map<std::string, std::size_t>& far_reads() const { return far_reads_; }
 
     // Keeps a call of the statistical `function` in an expression.
     void note_statistical(const Origin& origin, const std::string& function);
@@ -98,7 +100,7 @@ class Session {
   private:
     // By `can_vary`. The key views the `text` of its value.
     std::unordered_map<std::string_view, std::unique_ptr<Parsed>> parsed_[2];
-    std::vector<FarRead> far_reads_;
+    std::map<std::string, std::size_t> far_reads_;
     std::vector<StatisticalCall> statistical_;
     std::unordered_set<const char*> statistical_keys_; // where they are written
 };

@@ -26,8 +26,10 @@ bool value_target(const Reader& reader, const ParamScope& scope, string_view nam
                   Target& found) {
     Origin origin;
     bool function = false;
-    if (!scope.origin_of(name, false, origin)) {
-        if (!scope.origin_of(name, true, origin)) return false;
+    if (!scope.origin_of(name, origin)) {
+        const Origin* found_function = scope.function_origin(name);
+        if (found_function == nullptr) return false;
+        origin = *found_function;
         function = true;
     }
     if (origin.file == nullptr || !origin.key.is_set()) return false;
@@ -137,7 +139,7 @@ bool port_named(Reader& reader, std::uint32_t level, string_view name, Target& p
 }
 
 const SubcktDef* callee_in(Context& context, const ElementLine& line) {
-    const SubcktDef* def = find_subckt(context.path, line.text(line.subckt_call().subckt));
+    const SubcktDef* def = binding(context.path, line);
     CallError error;
     return can_follow(line, def, context.path, error) ? def : nullptr;
 }
