@@ -84,7 +84,6 @@ struct BlockPlace {
     std::size_t options = 0;
     std::size_t analyses = 0;
     std::size_t run_lines = 0;
-    std::size_t commands = 0;
     std::size_t connects = 0;
     std::size_t initial_conditions = 0;
     std::size_t nodesets = 0;

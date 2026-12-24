@@ -252,7 +252,7 @@ struct Cell {
     std::vector<Device> diodes;
     std::vector<ControlledSourceDevice> controlled_sources;
     std::vector<MutualInductorDevice> mutual_inductors;
-    std::vector<Device> multiports; // T, U, W, S, B and N lines
+    std::vector<Device> multiports; // T, U, W, S, B and N lines, and L lines with a matrix
     // X lines whose instance cannot be made, each a problem of the circuit: most
     // often no definition of the subckt is there (a transistor of a PDK that the
     // deck does not hold). `model` has the name of the subckt; with a card, it is
@@ -344,7 +344,7 @@ struct ElabProblem {
         Analysis,
         Output, // an output line or a measure
 
-        NotInCircuit, // what the circuit does not have yet: the nodes of a T line
+        NotInCircuit, // a `pwlfile=`, or a source function whose value at t=0 is not known
         TooLarge,     // the circuit has more lines than ElabOptions::max_lines
     };
     Kind kind = Kind::BadValue;
@@ -432,7 +432,7 @@ struct Circuit {
     // `X1.X2.n`; `0` for the ground. (The node, the instance or the device of a
     // name, and what is on a node: circuit_index.h.)
     std::string node_name(FlatNode node) const;
-    // `X1.X2.L1`: MutualInductorDevice::l1 is counted from Instance::first_inductor
+    // `X1.X2.L1`: MutualInductorDevice::inductors is counted from Instance::first_inductor
     std::string inductor_name(FlatInductor inductor) const;
 
     // The nodes with a voltage of an `.ic` or a `.nodeset`, by their numbers, each with the one

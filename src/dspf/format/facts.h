@@ -16,9 +16,8 @@
 namespace spice::dspf {
 
 struct FileFacts {
-    Chars chars;        // the last `*|DIVIDER` and `*|DELIMITER`
-    std::string subckt; // the first `.SUBCKT` or `.MACRO`; empty: none
-    // The blocks, the ports of the first definition (also on its `+` lines),
+    Chars chars; // the last `*|DIVIDER` and `*|DELIMITER`
+    // The blocks, the ports of the first `.SUBCKT` or `.MACRO` (also on its `+` lines),
     // ground
     NameSet nets;
 };

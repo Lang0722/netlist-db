@@ -41,7 +41,7 @@ struct IncludedRead {
     std::vector<IncludedBlock> blocks;
     Stray stray;
     // By definition: the name prefixes of its parasitic lines that end at
-    // the divider (paths/flattened.h)
+    // the divider (flat_path.h)
     std::unordered_map<DefLine, NameSet> prefixes;
     LineMap lines; // text line -> file line
 };

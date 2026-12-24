@@ -415,7 +415,6 @@ TEST(DspfScanner, ScanOfOneBlock) {
     string error;
     EXPECT_TRUE(read_facts(path, WantWords::Yes, heads, error));
     EXPECT_EQ(heads.names, (std::vector<string>{"A", "B"}));
-    EXPECT_EQ(heads.facts.subckt, "t");
     EXPECT_TRUE(heads.facts.nets.has("a"));
     EXPECT_TRUE(heads.facts.nets.has("GND"));
     EXPECT_FALSE(heads.facts.nets.has("a:1"));

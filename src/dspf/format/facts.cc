@@ -94,6 +94,7 @@ bool read_facts(const string& path, WantWords want, Heads& heads, string& error)
     FileFacts& facts = heads.facts;
     std::vector<string> ports;
     BlockEdges edges;
+    bool has_subckt = false;
     // the ports of the first definition go on on its `+` lines
     bool more_ports = false;
     // the words of a `+` line go with the statement before it
@@ -112,11 +113,11 @@ bool read_facts(const string& path, WantWords want, Heads& heads, string& error)
             break;
         case Kind::Type::Dot:
             more_ports = false;
-            if (is_subckt(kind.word) && facts.subckt.empty()) {
+            if (is_subckt(kind.word) && !has_subckt) {
                 string_view words = kind.text;
                 string_view word;
                 next_word(words, word); // `.SUBCKT`
-                if (next_word(words, word)) facts.subckt = string(word);
+                has_subckt = next_word(words, word);
                 more_ports = ports_in(words, ports);
             }
             plus = PlusOf::Statement;

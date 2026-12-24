@@ -41,18 +41,23 @@ bool option_wl(const Level& top) {
 
 ModelOptions model_options(const Level& top, const std::vector<const Level*>& active) {
     ModelOptions out;
+    const ModelOptions defaults;
     struct Number {
         string_view name;
         double* value;
+        double otherwise; // for a number that is not above 0
     };
-    const Number numbers[] = {
-        {"scale", &out.scale}, {"scalm", &out.scalm}, {"defl", &out.defl}, {"defw", &out.defw}};
+    const Number numbers[] = {{"scale", &out.scale, defaults.scale},
+                              {"scalm", &out.scalm, defaults.scalm},
+                              {"defl", &out.defl, defaults.defl},
+                              {"defw", &out.defw, defaults.defw}};
     auto options = in_order(top, active, &Level::options, &BlockPlace::options);
     for (const Item<Option>* option : options) {
         const Value& value = (*option)->value;
         for (const Number& number : numbers) {
             if (value.is_number() && is_named(*option, number.name)) {
-                *number.value = value.as_number();
+                const double given = value.as_number();
+                *number.value = given > 0.0 ? given : number.otherwise;
             }
         }
         if (is_named(*option, "wnflag")) {
@@ -64,11 +69,6 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
             }
         }
     }
-    ModelOptions defaults;
-    if (!(out.scale > 0.0)) out.scale = defaults.scale;
-    if (!(out.scalm > 0.0)) out.scalm = defaults.scalm;
-    if (!(out.defl > 0.0)) out.defl = defaults.defl;
-    if (!(out.defw > 0.0)) out.defw = defaults.defw;
     out.wl = option_wl(top);
     return out;
 }

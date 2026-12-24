@@ -51,7 +51,7 @@ struct ElementValues {
     //   K           `k`; the keys
     //   other       the keys
     std::vector<ElementValue> values;
-    // R, C, L, M, D, Q, J: the model name; empty when the line has none
+    // The model name, or the core of a K line; empty when the line has none
     std::string_view model;
     // R, C, L: its words as HSPICE reads them. No `r` (`c`) in `values` with
     // `rcl.model_after_value`.
@@ -62,7 +62,7 @@ struct ElementValues {
     // E, F, G, H
     ControlledSourceDevice::Form form = ControlledSourceDevice::Form::Linear;
     // E, G: the controlling nodes, by pairs. F, H: the controlling voltage
-    // sources. K: its two inductors
+    // sources. K: its inductors
     std::vector<Span> controls;
 };
 
