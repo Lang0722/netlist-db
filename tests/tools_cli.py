@@ -205,6 +205,28 @@ def one_question():
     query.wait()
 
 
+def numbers_of_a_question():
+    """A LIMIT or a DEPTH that is no number of its type is an error, not another number."""
+    path = os.path.join(FOLDER.name, "tools_cli_numbers.sp")
+    with open(path, "w", encoding="utf-8") as out:
+        out.write("top\nr1 a 0 1\nr2 a 0 1\n.end\n")
+    for question, wanted in [
+        ("devices\t\t\t1\t", '"next_cursor":"1"'),
+        ("devices\t\t\t18446744073709551615\t", '"next_cursor":null'),
+        ("devices\t\t\t18446744073709551617\t", "limit `18446744073709551617` is not a number"),
+        ("devices\t\t\t\t", "limit `` is not a number"),
+        ("devices\t\t\t-1\t", "limit `-1` is not a number"),
+        ("trace_net\t\ta\tdown\t4294967295\t9\t", '"net":"a"'),
+        ("trace_net\t\ta\tdown\t4294967296\t9\t", "depth `4294967296` is not a number"),
+        ("trace_net\t\ta\tdown\t\t9\t", "depth `` is not a number"),
+        ("trace_net\t\ta\tdown\t1x\t9\t", "depth `1x` is not a number"),
+    ]:
+        result = subprocess.run([tool("spice_query"), path], input=question.encode(),
+                                capture_output=True, timeout=120)
+        answer = result.stdout.decode()
+        check(question.replace("\t", " "), wanted in answer, answer)
+
+
 def closed_stdout():
     # (`spice_models deck.sp | head`: the tool ends, or the system ends it
     # at its next write, and neither is a crash)
@@ -265,8 +287,8 @@ def connect_changes_no_choice():
 def main():
     cases = [clean_deck, text_error, x_line_with_no_definition, mosfet_with_no_model, warning,
              param_without_value, far_read, lines_left_out, missing_endif, bad_arguments,
-             unknown_option, errors_of_eval, pins_of_a_node, one_question, closed_stdout,
-             parhier_note, connect_changes_no_choice]
+             unknown_option, errors_of_eval, pins_of_a_node, one_question,
+             numbers_of_a_question, closed_stdout, parhier_note, connect_changes_no_choice]
     for case in cases:
         case()
     for failure in FAILED:

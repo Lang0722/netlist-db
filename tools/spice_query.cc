@@ -28,6 +28,7 @@
 // `load` answers `{"ok": true}` or the error of the load; after a failed
 // load, every question gets that error.
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
@@ -36,6 +37,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include "query/analyses.h"
@@ -71,32 +73,19 @@ std::vector<string_view> fields_of(string_view line) {
     }
 }
 
-bool read_page(string_view limit, string_view cursor, Page& page, QueryError& error) {
-    page.limit = 0;
-    if (limit.empty()) return bad_argument(error, "limit `` is not a number");
-    for (char c : limit) {
-        if (c < '0' || c > '9') {
-            return bad_argument(error, "limit `" + string(limit) + "` is not a number");
-        }
-        page.limit = page.limit * 10 + static_cast<std::size_t>(c - '0');
-    }
-    page.has_cursor = !cursor.empty();
-    page.cursor = string(cursor);
-    return true;
+// The argument `text`, the `name` of a question: digits, and no more than a `T` holds
+template <class T>
+bool read_number(const char* name, string_view text, T& number, QueryError& error) {
+    const char* end = text.data() + text.size();
+    const auto [stop, failed] = std::from_chars(text.data(), end, number);
+    if (failed == std::errc() && stop == end) return true;
+    return bad_argument(error, string(name) + " `" + string(text) + "` is not a number");
 }
 
-bool read_depth(string_view text, std::uint32_t& depth, QueryError& error) {
-    std::uint64_t value = 0;
-    bool is_number = !text.empty();
-    for (char c : text) {
-        is_number = is_number && c >= '0' && c <= '9' && value <= UINT32_MAX;
-        if (is_number) value = value * 10 + static_cast<std::uint64_t>(c - '0');
-    }
-    if (!is_number || value > UINT32_MAX) {
-        return bad_argument(error, "depth `" + string(text) + "` is not a number");
-    }
-    depth = static_cast<std::uint32_t>(value);
-    return true;
+bool read_page(string_view limit, string_view cursor, Page& page, QueryError& error) {
+    page.has_cursor = !cursor.empty();
+    page.cursor = string(cursor);
+    return read_number("limit", limit, page.limit, error);
 }
 
 // Separated by `,`.
@@ -195,8 +184,8 @@ string answer(const Session& deck, string_view line) {
         std::uint32_t depth = 0;
         TraceDir way;
         NetTrace trace;
-        return reply(read_depth(f[4], depth, error) && read_page(f[5], f[6], page, error) &&
-                         read_trace_dir(f[3], way, error) &&
+        return reply(read_number("depth", f[4], depth, error) &&
+                         read_page(f[5], f[6], page, error) && read_trace_dir(f[3], way, error) &&
                          trace_net(deck, f[1], f[2], way, depth, page, trace, error),
                      trace, error);
     }
