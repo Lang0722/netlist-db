@@ -30,11 +30,6 @@ struct Net {
 // The net of a node named `name` in `level`
 Net net_of(Reader& reader, std::uint32_t level, std::string_view name);
 
-// The net that the word at a place names: a node, a node of an X line, or a
-// port on its `.subckt` line. `word`: the word; `name`: as it is written.
-bool net_at(Reader& reader, std::uint32_t file, std::size_t offset, Net& net, Span& word,
-            std::string& name);
-
 // A place of a file
 struct FilePlace {
     std::uint32_t file = 0;
@@ -64,9 +59,9 @@ std::vector<Hop> down(Reader& reader, const Net& net, std::size_t& more);
 // that instantiates the subckt, the net of its node on the port
 std::vector<Hop> up(Reader& reader, const Net& net, std::size_t& more);
 
-// The places of `net` and of the nets below it, at most kMaxPlaces of at
-// most kMaxNets nets
-std::vector<FilePlace> places_below(Reader& reader, const Net& net);
+// Adds the places of the nets below `net` (kMaxNets with it) to `found`, those
+// of `net`: at most kMaxPlaces in all
+void add_places_below(Reader& reader, const Net& net, std::vector<FilePlace>& found);
 
 // What the cell of `net` is, for a reader: `in inv`, `top level of top.sp`,
 // `global net`

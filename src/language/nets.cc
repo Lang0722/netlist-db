@@ -2,6 +2,8 @@
 // X lines.
 #include "language/nets.h"
 
+#include <algorithm>
+#include <optional>
 #include <utility>
 
 #include "deck/paths.h"
@@ -21,15 +23,14 @@ bool has_key(string_view name, const std::string& key) {
     return key == "0" ? is_ground_name(name) : same_name(name, key);
 }
 
-// The ports of `cell` on the net `key`, by its `.connect` joins
-std::vector<std::size_t> ports_on(Reader& reader, std::uint32_t cell, const std::string& key) {
+// The first port of `cell` on the net `key`, by its `.connect` joins
+std::optional<std::size_t> port_on(Reader& reader, std::uint32_t cell, const std::string& key) {
     const ConnectJoins& joins = reader.joins(cell);
     const std::vector<string_view> ports = port_names(reader.document().levels[cell].subckt);
-    std::vector<std::size_t> on;
     for (std::size_t k = 0; k < ports.size(); ++k) {
-        if (joins.net_of(ports[k]) == key) on.push_back(k);
+        if (joins.net_of(ports[k]) == key) return k;
     }
-    return on;
+    return std::nullopt;
 }
 
 } // namespace
@@ -40,29 +41,10 @@ Net net_of(Reader& reader, std::uint32_t level, string_view name) {
     const GlobalNets& globals = reader.globals(level);
     const NetKind kind = net_kind(key, false, globals);
     // (a port hides the global net of its name)
-    if (is_shared(kind) && ports_on(reader, cell, key).empty()) {
+    if (is_shared(kind) && !port_on(reader, cell, key)) {
         return Net{true, editor::kNone, kind == NetKind::Ground ? "0" : globals.net_of.at(key)};
     }
     return Net{false, cell, key};
-}
-
-bool net_at(Reader& reader, std::uint32_t file, std::size_t offset, Net& net, Span& word,
-            std::string& name) {
-    Asked asked;
-    if (!asked_at(reader, file, offset, asked)) return false;
-    std::uint32_t level = asked.level;
-    word = asked.word;
-    if (asked.kind == Asked::Kind::Definition) {
-        const editor::NameDef& def = reader.document().defs[asked.target];
-        if (def.kind != editor::DefKind::Port) return false;
-        level = def.level;
-    } else if (asked.kind != Asked::Kind::Node && asked.kind != Asked::Kind::Pin) {
-        return false;
-    }
-    if (level == editor::kNone) return false;
-    name = std::string(reader.text(file, word));
-    net = net_of(reader, level, name);
-    return true;
 }
 
 std::vector<FilePlace> net_places(Reader& reader, const Net& net,
@@ -141,9 +123,8 @@ std::vector<Hop> up(Reader& reader, const Net& net, std::size_t& more) {
     const SubcktDef* def = reader.document().levels[net.cell].subckt;
     if (def == nullptr) return hops;
     const std::vector<Span>& ports = def->def->ports;
-    const std::vector<std::size_t> on = ports_on(reader, net.cell, net.key);
-    if (on.empty()) return hops;
-    const std::size_t pin = on.front();
+    const std::optional<std::size_t> pin = port_on(reader, net.cell, net.key);
+    if (!pin) return hops;
     for (const LineAt& at : lines_calling(reader, *def)) {
         const std::vector<Span>& nodes = at.line->subckt_call().nodes;
         if (nodes.size() != ports.size()) continue;
@@ -152,39 +133,34 @@ std::vector<Hop> up(Reader& reader, const Net& net, std::size_t& more) {
             continue;
         }
         Hop hop;
-        hop.name = std::string(at.line->text(nodes[pin]));
+        hop.name = std::string(at.line->text(nodes[*pin]));
         hop.net = net_of(reader, at.level, hop.name);
         hop.instance = std::string(at.line->name());
         hop.cell = cell_name(reader, at.level);
-        hop.at = FilePlace{at.file, nodes[pin]};
+        hop.at = FilePlace{at.file, nodes[*pin]};
         hops.push_back(std::move(hop));
     }
     return hops;
 }
 
-std::vector<FilePlace> places_below(Reader& reader, const Net& net) {
+void add_places_below(Reader& reader, const Net& net, std::vector<FilePlace>& found) {
     std::vector<Net> seen = {net};
     std::vector<Net> todo = {net};
-    std::vector<FilePlace> found;
-    while (!todo.empty()) {
-        Net next = std::move(todo.back());
+    while (!todo.empty() && found.size() < kMaxPlaces) {
+        const Net next = std::move(todo.back());
         todo.pop_back();
-        for (const FilePlace& place : net_places(reader, next)) found.push_back(place);
-        if (found.size() >= kMaxPlaces) {
-            found.resize(kMaxPlaces);
-            break;
+        if (!(next == net)) {
+            for (const FilePlace& place : net_places(reader, next)) found.push_back(place);
         }
         std::size_t more = 0;
-        for (Hop& hop : down(reader, next, more)) {
-            bool known = false;
-            for (const Net& old : seen) known = known || old == hop.net;
-            if (!known && seen.size() < kMaxNets) {
-                seen.push_back(hop.net);
-                todo.push_back(std::move(hop.net));
-            }
+        for (const Hop& hop : down(reader, next, more)) {
+            if (seen.size() == kMaxNets) break;
+            if (std::find(seen.begin(), seen.end(), hop.net) != seen.end()) continue;
+            seen.push_back(hop.net);
+            todo.push_back(hop.net);
         }
     }
-    return found;
+    if (found.size() > kMaxPlaces) found.resize(kMaxPlaces);
 }
 
 std::string cell_name(Reader& reader, std::uint32_t level) {

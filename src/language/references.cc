@@ -95,6 +95,18 @@ std::vector<FilePlace> argument_uses(Reader& reader, const Target& target, strin
     return found;
 }
 
+// Adds the nodes of the X lines that connect the port that `net` is
+void add_pins(Reader& reader, const NetAt& net, std::vector<FilePlace>& found) {
+    const SubcktDef& def = *reader.document().levels[net.net.cell].subckt;
+    const std::vector<Span>& ports = def.def->ports;
+    std::size_t pin = 0;
+    while (pin < ports.size() && ports[pin].start != net.port.name.start) ++pin;
+    for (const LineAt& at : lines_calling(reader, def)) {
+        const std::vector<Span>& nodes = at.line->subckt_call().nodes;
+        if (pin < nodes.size()) found.push_back(FilePlace{at.file, nodes[pin]});
+    }
+}
+
 void add(std::vector<Found>& to, const LanguageDeck* deck, const std::vector<FilePlace>& places) {
     for (const FilePlace& place : places) to.push_back(Found{deck, place.file, place.span});
 }
@@ -102,15 +114,21 @@ void add(std::vector<Found>& to, const LanguageDeck* deck, const std::vector<Fil
 } // namespace
 
 bool net_named(Reader& reader, std::uint32_t file, std::size_t offset, NetAt& found) {
-    if (!net_at(reader, file, offset, found.net, found.word, found.name)) return false;
     Asked asked;
-    asked_at(reader, file, offset, asked);
+    if (!asked_at(reader, file, offset, asked)) return false;
+    std::uint32_t level = asked.level;
     if (asked.kind == Asked::Kind::Definition) {
-        found.is_port = true;
-        found.port = target_of(reader, asked.target);
-    } else {
-        found.is_port = port_named(reader, asked.level, found.name, found.port);
+        const editor::NameDef& def = reader.document().defs[asked.target];
+        if (def.kind != editor::DefKind::Port) return false;
+        level = def.level;
+    } else if (asked.kind != Asked::Kind::Node && asked.kind != Asked::Kind::Pin) {
+        return false;
     }
+    if (level == editor::kNone) return false;
+    found.word = asked.word;
+    found.name = std::string(reader.text(file, asked.word));
+    found.net = net_of(reader, level, found.name);
+    found.is_port = port_named(reader, level, found.name, found.port);
     return true;
 }
 
@@ -152,24 +170,14 @@ References references(const std::vector<Place>& places, bool wait) {
         Reader& reader = place.deck->reader();
         NetAt net;
         if (net_named(reader, place.file, place.offset, net)) {
-            if (!net.is_port) {
-                add(answer.uses, place.deck, places_below(reader, net.net));
-                continue;
-            }
-            answer.declarations.push_back(Found{place.deck, net.port.file, net.port.name});
-            // The net of the port in its subckt, the pins that connect it,
-            // then what is below it
+            // its nodes in its cell, the pins that connect it, then what is below it
             std::vector<FilePlace> found = net_places(reader, net.net);
-            const SubcktDef* def = reader.document().levels[net.net.cell].subckt;
-            const std::vector<Span>& ports = def->def->ports;
-            std::size_t pin = 0;
-            while (pin < ports.size() && ports[pin].start != net.port.name.start) ++pin;
-            for (const LineAt& at : lines_calling(reader, *def)) {
-                const std::vector<Span>& nodes = at.line->subckt_call().nodes;
-                if (pin < nodes.size()) found.push_back(FilePlace{at.file, nodes[pin]});
+            if (net.is_port) {
+                answer.declarations.push_back(Found{place.deck, net.port.file, net.port.name});
+                add_pins(reader, net, found);
             }
+            add_places_below(reader, net.net, found);
             add(answer.uses, place.deck, found);
-            add(answer.uses, place.deck, places_below(reader, net.net));
             continue;
         }
         Asked asked;
