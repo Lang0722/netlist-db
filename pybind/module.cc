@@ -10,7 +10,7 @@
 // bad option and `RuntimeError` for an exception of the engine; an argument of
 // the wrong type raises `TypeError`. The engine runs without the GIL. This file
 // is a boundary between C++ and a C caller: it catches the exceptions of the
-// standard library there, as c_api.cc does.
+// standard library there.
 //
 // The module uses the limited API of CPython 3.10 (CMake defines
 // Py_LIMITED_API), so one build serves CPython 3.10 and later.

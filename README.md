@@ -38,7 +38,7 @@ it.
   once: a chip of 300 million MOSFETs takes a quarter of a second and 120 MB.
 - **Reads the parasitics** of a DSPF, included or back-annotated.
 - **Answers small questions** about a large deck, in JSON: on the command line,
-  in Python, for an LLM (MCP) and in C.
+  in Python and for an LLM (MCP).
 - **Serves an editor**: a language server, and an extension for VS Code.
 
 ## Build
@@ -105,9 +105,8 @@ target_link_libraries(my_tool PRIVATE spice::spice)
 
 The public headers are in `include/spice/`: `design.h` (all the stages
 together), `parser.h` (a deck), `netlist.h` (one netlist of it), `eval.h`
-(parameters), `circuit.h` (the circuit), `circuit_index.h` (a node or a device
-by its name, and what is on a node), and `query.h`, the C header of the query
-engine.
+(parameters), `circuit.h` (the circuit) and `circuit_index.h` (a node or a device
+by its name, and what is on a node).
 
 ## The tools
 
@@ -173,9 +172,8 @@ in JSON:
 - what is wrong in it: `diagnostics`.
 
 The queries are the same on the command line (`spice_query`), in Python
-(`pybind/`, module `netlist_db`), in an MCP server (`mcp_server/`) and in C
-(`include/spice/query.h`). `docs/QUERIES.md` says how to read an answer, and what
-the limits are.
+(`pybind/`, module `netlist_db`) and in an MCP server (`mcp_server/`).
+`docs/QUERIES.md` says how to read an answer, and what the limits are.
 
 ### Python
 

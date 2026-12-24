@@ -1,5 +1,5 @@
 // The answer `scopes`: the instance paths in which a place is read, for the
-// values that a hover or the hints of a document show (spice/query.h answers
+// values that a hover or the hints of a document show (src/query/ answers
 // them by path).
 #pragma once
 

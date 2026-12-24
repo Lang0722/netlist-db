@@ -97,9 +97,8 @@ Rules for all tools:
   `cursor`, and a `next_cursor` for the items after them, until
   `next_cursor` is `null`. An item of such a page can hold a long list of
   its own; the page then has its own `more`.
-- These limits are the server's, for the room of an LLM. The library
-  (`netlist_db` in Python, `include/spice/query.h` in C) gives whole lists, and
-  pages as long as they are asked for. A cursor of `more` holds the query
+- These limits are the server's, for the room of an LLM. The Python module
+  `netlist_db` gives whole lists, and pages as long as they are asked for. A cursor of `more` holds the query
   and the place in its answer, so the server keeps nothing between two
   calls; each call runs the query again.
 - An error is a JSON object with one key, `error`, that holds `kind`,

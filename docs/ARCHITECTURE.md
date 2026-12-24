@@ -20,8 +20,7 @@ server, the Python module and the command-line tools are built on it.
 
 Dependencies point one way: a part never reaches into the internals of
 the part it uses. The language server and the Python module are built
-with the engine and call its C++; another language reaches the query
-engine through its C header `include/spice/query.h`.
+with the engine and call its C++.
 
 ## From a file to an answer
 
@@ -44,9 +43,9 @@ engine through its C header `include/spice/query.h`.
                            │
            src/query: the answers about a deck
             │                             │
-  include/spice/query.h        src/editor, src/language:
-  pybind → mcp_server          the answers about a text
-  spice_query                             │
+  pybind → mcp_server          src/editor, src/language:
+  spice_query                  the answers about a text
+                                          │
                                src/lsp: the protocol
                                     netlist-lsp
 ```
@@ -135,10 +134,10 @@ it in this table (`tests/layers.py` checks this).
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API: `design.h` (all the stages with one owner), then one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
+| `include/spice/` | The public API: `design.h` (all the stages with one owner), then one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs), `output_plan.h` (what an output line or a measure reads); `diagnostic.h`, `span.h`. |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
-| `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |
+| `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
 | `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
@@ -172,9 +171,8 @@ it in this table (`tests/layers.py` checks this).
 - **No exceptions, no globals.** One parse of one file uses one thread
   and touches only its own `SourceFile`. An exception of the standard
   library (out of memory) is caught only where the C++ meets a caller
-  outside it: the C header (`src/query/c_api.cc`), the Python module
-  (`pybind/module.cc`), and the language server around one message or one
-  parse, so that the server goes on.
+  outside it: the Python module (`pybind/module.cc`), and the language
+  server around one message or one parse, so that the server goes on.
 
 ### The stages after the parse
 
@@ -573,7 +571,7 @@ a text, a folder that goes away.
 | `elab`, `elab_analysis`, `analysis_plan`, `output_plan`, `sweep_point`, `circuit_index`, `design` | the circuit: its devices, nodes, models and problems; its analyses, outputs and measures; the circuit at a point of a sweep; the look-ups by a full name and by a node; its owner |
 | `net_rules`, `selector` | one rule with several readers: what net a name is, and the model of a MOSFET, are the same in the circuit, the queries and the editor |
 | `dspf`, `dspf_engine`, `included` | the DSPF format, the DSPF files of a netlist, and a DSPF that the deck includes |
-| `query_*`, `c_api` | the answers of the query engine, one file for each subject, and its C header |
+| `query_*` | the answers of the query engine, one file for each subject |
 | `editor`, `language*`, `lsp_*` | the tables of a document, the answers about the names and the values in a text, and sessions of the language server |
 
 The scripts are in `tests/`:

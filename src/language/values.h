@@ -1,6 +1,6 @@
 // The values of a place for a hover and the hints of a document: the
 // instance paths that the place is read in, in the decks of the open
-// documents, and what the query session gives on each path (spice/query.h:
+// documents, and what the query session gives on each path (src/query/:
 // `resolve_param`, `resolve_element`). A value is written as a netlist
 // writes it, with a scale letter.
 #pragma once
