@@ -1297,6 +1297,8 @@ rf_e_vmrf_bare/deck.sp 891e3bc5 5fd7f0c4 eddec039 8aff293d e56aec23
 rf_equal/deck.sp fc11e75f 5fd7f0c4 eddec039 bdc25c07 6b2a53f0
 rf_hb/deck.sp eeb90dbf 5fd7f0c4 eddec039 1f3ae8aa 3a62d853
 rf_hb_ac_run/deck.sp 79fa6a80 5fd7f0c4 eddec039 56649cea 01ecad2c
+rf_hb_hb/deck.sp f0ec41f0 f8c1d980 dcbfb60b 7613bde6 c060e872
+rf_hb_hbac/deck.sp d4a9f78c f8c1d980 dcbfb60b e3ac3f7a 7cb72dcf
 rf_hb_pulse/deck.sp 4b6fd0a7 5fd7f0c4 eddec039 3634874e 4cab89a8
 rf_hb_two/deck.sp e0255f68 5fd7f0c4 eddec039 dcdfb56c 8576478f
 rf_hbac_bare/deck.sp bd564a31 7ce082e0 dcbfb60b 97104c27 bb2ce724

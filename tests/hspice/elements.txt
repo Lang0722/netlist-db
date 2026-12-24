@@ -9964,6 +9964,45 @@ x
 y
   # nodes = 5 # elements = 7 # resistors = 4 # volt_srcs = 3
 
+=== rf_hb_hb
+--- deck.sp
+* rf_hb_hb: two words hb, then numbers
+.option list node
+.param p=1 k=2
+.param hb=3
+v1 a 0 1 hb hb 1
+r1 a 0 1k
+.op
+.end
+--- run.txt
+[rf_hb_hb] upload 2 file(s) and run HSPICE
+[rf_hb_hb] listing not complete (attempt 1)
+[rf_hb_hb] listing not complete (attempt 2)
+[rf_hb_hb] listing not complete (attempt 3)
+[rf_hb_hb] listing not complete (attempt 4)
+[rf_hb_hb] listing not complete (attempt 5)
+[rf_hb_hb] error: listing not complete; hspice.lis is not changed
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "hb" "1"
+               ***** job aborted
+
+=== rf_hb_hbac
+--- deck.sp
+* rf_hb_hbac: hb with no number, then hbac
+.option list node
+.param p=1 k=2
+.param hb=3
+v1 a 0 hb hbac 1 0
+r1 a 0 1k
+.op
+.end
+--- run.txt
+[rf_hb_hbac] upload 2 file(s) and run HSPICE
+[rf_hb_hbac] job ABORTED (see /Users/langhuo/.claude/jobs/fdd080d3/tmp/hsp/rf_hb_hbac/hspice.lis)
+--- hspice
+  **error** (deck.sp:5) syntax error at or before "hbac" "1" "0"
+               ***** job aborted
+
 === rf_hb_pulse
 --- deck.sp
 * rf_hb_pulse: a function after `hb`

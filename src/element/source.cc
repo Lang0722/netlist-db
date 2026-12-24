@@ -31,16 +31,28 @@ bool is_keyword(string_view word) {
            is_source_function(word);
 }
 
-bool is_rf_keyword(const Cursor& after, string_view word);
+// `SIN(0,1,1meg)` reads as one word: the name before the `(`
+bool starts_with_keyword(string_view word) { return is_keyword(word.substr(0, word.find('('))); }
 
-// A value that is not a keyword. `SIN(0,1,1meg)` reads as one word, so the
-// name before the `(` is tested too.
+bool is_rf_word(string_view word) { return is_one_of(word, {"hb", "hbac", "snac"}); }
+
+// `HB`, `HBAC` or `SNAC` before another word, when it ends at `after`. The last word of a line
+// is the name of a parameter (deck `rf_param`).
+bool is_rf_keyword(const Cursor& after, string_view word) {
+    if (!is_rf_word(word)) return false;
+    Cursor at = after;
+    Value next;
+    return read_list_sep(at) && read_value(at, next) && !eq_follows(at) &&
+           !starts_with_keyword(text_at(at, next.written()));
+}
+
+// A value that is not a keyword
 bool read_source_value(Cursor& c, Value& out) {
     Cursor at = c;
     if (!read_value(at, out)) return false;
     if (out.is_expr()) {
-        string_view text = text_at(c, out.written());
-        if (is_keyword(text.substr(0, text.find('('))) || is_rf_keyword(at, text)) return false;
+        const string_view word = text_at(c, out.written());
+        if (starts_with_keyword(word) || is_rf_keyword(at, word)) return false;
     }
     c = at;
     return true;
@@ -83,20 +95,17 @@ bool read_argument(Cursor& c, Value& out) {
     return true;
 }
 
-// `HB`, `HBAC` or `SNAC` before a number, which ends at `after`. With no number it is the name
-// of a parameter (deck `rf_param`).
-bool is_rf_keyword(const Cursor& after, string_view word) {
-    if (!is_one_of(word, {"hb", "hbac", "snac"})) return false;
-    Cursor at = after;
-    Value number;
-    return read_argument(at, number);
-}
-
-// The numbers after `key`, one item for each
-void read_rf_numbers(Cursor& c, Span key, std::vector<KeyValue>& params) {
+// The numbers after `key`, one item for each; false with none. (`HB` and the others are no
+// numbers there, also when a parameter has the name: deck `rf_hb_hbac`.)
+bool read_rf_numbers(Cursor& c, Span key, std::vector<KeyValue>& params) {
+    const std::size_t before = params.size();
     KeyValue item;
     item.key = key;
-    while (read_argument(c, item.value)) params.push_back(item);
+    for (Cursor at = c; read_argument(at, item.value); c = at) {
+        if (is_rf_word(text_at(at, item.value.written()))) break;
+        params.push_back(item);
+    }
+    return params.size() > before;
 }
 
 // The length after the `(` of a function up to its closing `)`, with nested
@@ -316,6 +325,7 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
     constexpr string_view kFunctionBeforeDc =
         "a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter "
         "name and rejects the line. Write `DC` first";
+    constexpr string_view kNoRfNumber = "its `HB`, `HBAC` or `SNAC` has no number after it";
     constexpr string_view kNoPhase = "the `,` after the AC magnitude has no AC phase after it";
 
     bool after_pwl = false; // `R` is the repeat of the PWL
@@ -334,7 +344,7 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
             } else {
                 source.params.push_back(kv);
-                if (is_rf_keyword(c, key)) read_rf_numbers(c, kv.key, source.params);
+                if (is_rf_word(key)) read_rf_numbers(c, kv.key, source.params);
             }
         } else if (read_after_sep(c,
                                   [&](Cursor& at) { return read_keyword(at, after_pwl, word); })) {
@@ -348,7 +358,7 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
                 if (!read_operand(c, source.ac_mag)) return bad("`AC` has no magnitude after it");
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
             } else if (!is_source_function(keyword)) {
-                read_rf_numbers(c, word, source.params);
+                if (!read_rf_numbers(c, word, source.params)) return bad(kNoRfNumber);
             } else {
                 if (source.func_name.is_set()) return bad("two transient functions. Write one");
                 after_pwl = is_pwl_function(keyword);

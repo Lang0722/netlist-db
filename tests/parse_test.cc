@@ -664,6 +664,16 @@ TEST(Inductor, MoreThanOne) {
     }
 }
 
+// The time is linear in the number of words, and the stack does not grow with it
+TEST(Source, ManyWordsOfHarmonicBalance) {
+    for (const char* word : {"hb ", "hb, ", "hbac=snac ", "r "}) {
+        std::string line = "v1 a 0 pwl 0 0 ";
+        for (int k = 0; k < 100000; ++k) line += word;
+        Parsed p = parse(line + "1\nr1 a 0 1k\n");
+        EXPECT_EQ(p.root().resistors.size(), 1u) << word;
+    }
+}
+
 // Decks `e_*`, `f_delay`, `g_forms`: the form of a line, its numbers and the place of the
 // first one after the `/`
 TEST(ControlledSource, Forms) {
