@@ -1,6 +1,7 @@
 // The range of a page: the cursor read as a decimal offset.
 #include "query/page.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string_view>
 
@@ -36,9 +37,8 @@ bool page_range(std::size_t total, const Page& page, PageRange& range, QueryErro
                                        "` is not a decimal offset: pass the `next_cursor` of "
                                        "the previous page");
     }
-    std::size_t left = offset < total ? total - offset : 0;
-    range.first = offset;
-    range.last = offset + (left < page.limit ? left : page.limit);
+    range.first = std::min(offset, total);
+    range.last = range.first + std::min(page.limit, total - range.first);
     range.total = total;
     return true;
 }

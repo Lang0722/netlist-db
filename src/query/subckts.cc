@@ -245,24 +245,13 @@ std::size_t includes_in(const Scope& scope) {
     return count;
 }
 
-// Without its line end; `at` moves to the next line. False at the end.
-bool next_line(string_view text, std::size_t& at, string_view& line) {
-    if (at > text.size()) return false;
-    std::size_t end = text.find('\n', at);
-    if (end == string_view::npos) end = text.size();
-    line = text.substr(at, end - at);
-    at = end + 1;
-    return true;
-}
-
 bool text_lines(string_view text, const Page& page, PageRange& range, Paged<string>& lines,
                 QueryError& error) {
     const auto total = static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')) + 1;
     if (!page_range(total, page, range, error)) return false;
     lines = paged<string>(range, page);
-    std::size_t at = 0;
-    string_view line;
-    for (std::size_t k = 0; k < range.last && next_line(text, at, line); ++k) {
+    for (std::size_t k = 0; k < range.last; ++k) {
+        string_view line = take_line(text);
         if (k < range.first) continue;
         if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
         lines.items.emplace_back(line);
@@ -392,9 +381,7 @@ bool list_subckts(const Session& session, string_view filter, SubcktSort sort, c
     auto before = [&](const ListedDef* a, const ListedDef* b) {
         return listed_before(sort, *a, *b);
     };
-    // A cursor past the end gives an empty page
-    const std::size_t last = std::min(range.last, sorted.size());
-    const auto end = sorted.begin() + static_cast<std::ptrdiff_t>(last);
+    const auto end = sorted.begin() + static_cast<std::ptrdiff_t>(range.last);
     std::nth_element(sorted.begin(), end, sorted.end(), before);
     std::sort(sorted.begin(), end, before);
     answer = paged<SubcktRow>(range, page);
@@ -551,9 +538,7 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
 
     answer.name = qualified_name(def);
     answer.loc = session.loc(def.file, written.line);
-    const std::size_t first_line = text_line + range.first;
-    answer.first_line =
-        first_line > UINT32_MAX ? UINT32_MAX : static_cast<std::uint32_t>(first_line);
+    answer.first_line = static_cast<std::uint32_t>(text_line + range.first);
 
     answer.caveats.clear();
     if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));

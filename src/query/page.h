@@ -30,7 +30,7 @@ struct Paged {
     std::string next_cursor;
 };
 
-// The items [first, last) of a list
+// The items [first, last) of a list; none, at its end, for a cursor past it
 struct PageRange {
     std::size_t first = 0;
     std::size_t last = 0;

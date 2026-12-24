@@ -164,9 +164,15 @@ TEST(HierSubcktText, SubcktTextOfADuplicateDefinition) {
     EXPECT_EQ(t.caveats, net.subckt_info("inv", all_page()).get().caveats);
 }
 
-TEST(HierSubcktText, SubcktTextCursorPastI32) {
+TEST(HierSubcktText, SubcktTextCursorPastTheEnd) {
+    // an empty page after the last line
     Net net = load(deck_path("hier_counts"));
-    const SubcktText t = net.subckt_text("leaf", page_after(5, "3000000000")).get();
-    EXPECT_TRUE(t.lines.items.empty());
-    EXPECT_EQ(t.first_line, 5u + 3000000000u);
+    const SubcktText all = net.subckt_text("leaf", all_page()).get();
+    for (const char* cursor : {"100", "3000000000", "18446744073709551615"}) {
+        const SubcktText t = net.subckt_text("leaf", page_after(5, cursor)).get();
+        EXPECT_TRUE(t.lines.items.empty()) << cursor;
+        EXPECT_EQ(t.lines.total, all.lines.total) << cursor;
+        EXPECT_FALSE(t.lines.has_next) << cursor;
+        EXPECT_EQ(t.first_line, all.first_line + all.lines.total) << cursor;
+    }
 }
