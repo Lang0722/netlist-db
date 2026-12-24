@@ -43,7 +43,7 @@ class Items {
     ChainStep step(string_view name, Span text) const;
     Resolved value(const ElementValue& value) const;
     Resolved builtin_zero(const char* name, const char* text) const;
-    void rcl(Readers& readers);
+    void rcl();
     std::string word_reading() const;
     std::string more_places() const;
     // Why a value of a line with an error is not known
@@ -106,7 +106,7 @@ void Items::read(Readers& readers) {
     switch (line_.kind()) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor: rcl(readers); break;
+    case RecordKind::Inductor: rcl(); break;
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
     case RecordKind::Port: source(); break;
@@ -137,11 +137,11 @@ string card_place(const Session& session, const Item<Model>& card) {
     return "`.model` at " + loc_text(session, card.file, card->name.line);
 }
 
-void Items::rcl(Readers& readers) {
+void Items::rcl() {
     const Session& session = values_.session();
     const string_view model = element_.values.model;
     LineCard card;
-    if (!model.empty()) card = readers.cards.line_card(element_.path, line_, model);
+    if (!model.empty()) card = line_card(element_.path, line_, model);
     const bool has_card = card.status == LineCard::Status::Found;
     if (!model.empty() && !has_card) {
         string caveat = "no `.model " + string(model) + "` card is visible from the line";
@@ -182,7 +182,7 @@ void Items::rcl(Readers& readers) {
                               Values::failed(value_name(), unread_value(element_), &own));
         return;
     }
-    string why = value_of_card(readers, session, element_);
+    string why = value_of_card(session, element_);
     if (why.empty() && element_.values.rcl.model_undefined) {
         EvalError undefined;
         undefined.name = string(model);
@@ -510,7 +510,7 @@ void Items::option_scale(Readers& readers) {
     const string_view model = element_.values.model;
     LineCard card; // (the sizes of a MOSFET are scaled with any card)
     if (!model.empty() && line_.kind() != RecordKind::Mosfet) {
-        card = readers.cards.line_card(element_.path, line_, model);
+        card = line_card(element_.path, line_, model);
     }
     if (card.status != LineCard::Status::Found) card.card = nullptr;
     for (Resolved& size : answer_.params) {

@@ -62,23 +62,31 @@ bool param_of(const Reader& reader, const SubcktDef& def, string_view name, Targ
     return false;
 }
 
-// The card of the type of `line` named `name` in `context`
-bool line_card(Reader& reader, Context& context, const ElementLine& line, string_view name,
-               Target& found) {
-    LineCard card = reader.line_card(context.path, line, name);
-    if (card.status != LineCard::Status::Found) return false;
-    found = card_target(reader, *card.card);
-    return true;
+// The cards that a MOSFET at the end of `path` can use for the model `name`: the bins of the
+// name in each level, the nearest one first, up to a card of the name itself
+// (Selector::select chooses by the size)
+std::vector<const Item<Model>*> mosfet_cards(const InstancePath& path, string_view name) {
+    const std::string key = ascii_lower(name);
+    std::vector<const Item<Model>*> cards;
+    for (auto level = path.rbegin(); level != path.rend(); ++level) {
+        if (const Item<Model>* card = level->models->mosfet(key)) {
+            cards.push_back(card);
+            break;
+        }
+        const auto bins = level->models->bins.find(key);
+        if (bins == level->models->bins.end()) continue;
+        for (const Bin& bin : bins->second) cards.push_back(bin.model);
+    }
+    return cards;
 }
 
-void model_targets(Reader& reader, Context& context, const Asked& asked, const ElementLine& line,
-                   std::vector<Target>& found) {
-    string_view name = reader.text(asked.file, asked.word);
-    Target card;
+// The cards that `line` at the end of `path` can use for the model `name`
+void model_targets(const Reader& reader, const InstancePath& path, const ElementLine& line,
+                   string_view name, std::vector<Target>& found) {
     switch (line.kind()) {
     case RecordKind::Mosfet:
-        for (const Item<Model>* bin : reader.mos_cards(context, asked.level, name)) {
-            found.push_back(card_target(reader, *bin));
+        for (const Item<Model>* card : mosfet_cards(path, name)) {
+            found.push_back(card_target(reader, *card));
         }
         return;
     case RecordKind::Resistor:
@@ -87,9 +95,13 @@ void model_targets(Reader& reader, Context& context, const Asked& asked, const E
     case RecordKind::Diode:
     case RecordKind::Bjt:
     case RecordKind::Jfet:
-    case RecordKind::Multiport:
-        if (line_card(reader, context, line, name, card)) found.push_back(card);
+    case RecordKind::Multiport: {
+        const LineCard found_card = line_card(path, line, name);
+        if (found_card.status == LineCard::Status::Found) {
+            found.push_back(card_target(reader, *found_card.card));
+        }
         return;
+    }
     default: return;
     }
 }
@@ -155,12 +167,14 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
         if (def != nullptr && param_of(reader, *def, name, one)) found.push_back(one);
         break;
     }
-    case Asked::Kind::Model: model_targets(reader, context, asked, *asked.line, found); break;
+    case Asked::Kind::Model:
+        model_targets(reader, reader.model_path(context), *asked.line, name, found);
+        break;
     case Asked::Kind::ModelOrValue: {
-        const RclReading reading = reader.rcl_line(context.path, *asked.line);
+        const InstancePath& path = reader.model_path(context);
         // (by its place in the text: `r1 a b rx rx` has one model name)
-        if (reading.model.data() == name.data()) {
-            if (line_card(reader, context, *asked.line, name, one)) found.push_back(one);
+        if (read_rcl_line(*asked.line, path).model.data() == name.data()) {
+            model_targets(reader, path, *asked.line, name, found);
         } else if (value_target(reader, context.scope(), name, one)) {
             found.push_back(one);
         }
@@ -176,7 +190,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
             found.push_back(one);
         } else if (const SubcktDef* def = find_subckt(context.path, name)) {
             found.push_back(subckt_target(reader, *def));
-        } else if (const Item<Model>* card = reader.find_card(context.path, name, level)) {
+        } else if (const Item<Model>* card = find_card(reader.model_path(context), name, level)) {
             found.push_back(card_target(reader, *card));
         }
         break;

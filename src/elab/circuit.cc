@@ -48,6 +48,9 @@ const char* kind_name(ElabProblem::Kind kind) {
     case Kind::NodeCount: return "node_count";
     case Kind::DuplicateName: return "duplicate_element";
     case Kind::FileTwice: return "file_included_twice";
+    case Kind::DuplicateModel: return "duplicate_model";
+    case Kind::DuplicateSubckt: return "duplicate_subckt";
+    case Kind::DuplicateData: return "duplicate_data";
     case Kind::MissingDevice: return "unresolved_device";
     case Kind::MissingSubckt: return "unresolved_subckt";
     case Kind::PortCount: return "port_count_mismatch";

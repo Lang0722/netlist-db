@@ -200,52 +200,13 @@ Run& Reader::run(std::size_t netlist, std::size_t alter) {
 
 // ------------------------------------------------------------ what is read
 
-std::vector<const Item<Model>*> Reader::mos_cards(Context& context, std::uint32_t level,
-                                                  std::string_view name) {
-    std::string key = ascii_lower(name);
-    auto cards_in = [&](Selector& models) -> std::vector<const Item<Model>*> {
-        for (std::size_t k = context.path.size(); k-- > 0;) {
-            PathLevel& at = context.path[k];
-            if (at.models == nullptr) models.enter(at);
-            auto exact = at.models->exact.find(key);
-            if (exact != at.models->exact.end()) return {exact->second};
-            auto bins = at.models->bins.find(key);
-            if (bins == at.models->bins.end()) continue;
-            std::vector<const Item<Model>*> cards;
-            for (const Bin& bin : bins->second) cards.push_back(bin.model);
-            return cards;
+const InstancePath& Reader::model_path(Context& context) {
+    session().with_readers([&](query::Readers& readers) {
+        for (PathLevel& level : context.path) {
+            if (level.models == nullptr) readers.models.enter(level);
         }
-        return {};
-    };
-    std::size_t netlist = document().levels[level].netlist;
-    if (netlist == 0) {
-        return session().with_readers(
-            [&](query::Readers& readers) { return cards_in(readers.models); });
-    }
-    if (selectors_.size() <= netlist) selectors_.resize(netlist + 1);
-    if (selectors_[netlist] == nullptr) {
-        const Run& first = run(netlist, 0);
-        selectors_[netlist] =
-            std::make_unique<Selector>(deck_.netlist(netlist).top, first.top.active.branches);
-    }
-    return cards_in(*selectors_[netlist]);
-}
-
-LineCard Reader::line_card(const InstancePath& path, const ElementLine& line,
-                           std::string_view name) {
-    return session().with_readers(
-        [&](query::Readers& readers) { return readers.cards.line_card(path, line, name); });
-}
-
-RclReading Reader::rcl_line(const InstancePath& path, const ElementLine& line) {
-    return session().with_readers(
-        [&](query::Readers& readers) { return read_rcl_line(line, path, readers.cards); });
-}
-
-const Item<Model>* Reader::find_card(const InstancePath& path, std::string_view name,
-                                     std::size_t& level) {
-    return session().with_readers(
-        [&](query::Readers& readers) { return readers.cards.find(path, name, level); });
+    });
+    return context.path;
 }
 
 bool Reader::parasitic_at(std::uint32_t file, std::uint32_t line, std::string& name,

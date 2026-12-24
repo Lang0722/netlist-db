@@ -103,7 +103,7 @@ KNOWN_BY_REASON = {
     # ---- to correct
     "the `.data` blocks of all levels have one list of names in HSPICE, without those of a "
     "subckt that no line calls (docs/KNOWN_ISSUES.md)": """
-        data_body_param data_if_twice data_in_unused_body data_twice_bodies data_twice_body
+        data_body_param data_in_unused_body data_twice_bodies data_twice_body
         data_twice_body_first""",
     "a card name with `&` or `!`: these are operators of a condition too, and the parser rejects a "
     "condition with no quotes before the cards are known": "r_model_amp r_model_bang",

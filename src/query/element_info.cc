@@ -141,7 +141,7 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
             answer.model = string(element.values.model);
         }
         answer.params = written_params(element);
-        string from_card = value_of_card(readers, session, element);
+        string from_card = value_of_card(session, element);
         if (!from_card.empty()) {
             const char* letter = line.kind() == RecordKind::Resistor    ? "r"
                                  : line.kind() == RecordKind::Capacitor ? "c"

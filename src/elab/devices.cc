@@ -53,7 +53,7 @@ void Elaborator::start(Device& device, const ElementLine& line) {
     line_nodes(line, names_);
     device.nodes.reserve(names_.size());
     for (string_view name : names_) device.nodes.push_back(node(name));
-    element_values(line, path(), finder_, selector(), values_);
+    element_values(line, path(), selector(), values_);
 }
 
 void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& list) {
@@ -284,7 +284,7 @@ void Elaborator::not_followed(const ElementLine& line, const CallError& why) {
 // deck when it can be nothing.
 ModelId Elaborator::undefined_callee(const ElementLine& line) {
     const string_view name = line.text(line.subckt_call().subckt);
-    const Callee callee = finder_.callee(netlist_, path(), line);
+    const Callee callee = unresolved_callee(netlist_, path(), line);
     const std::string missing = "no visible definition of subckt `" + std::string(name) + "`";
     const char* no_instance = ": the lines that call it make no instance";
     if (callee.kind == Callee::Kind::ModelType) {

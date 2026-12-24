@@ -1,5 +1,5 @@
 // The values of each kind of element line (`element_values`), the card of a
-// line that is not a MOSFET (`CardFinder::line_card`), and what the choice of
+// line that is not a MOSFET (`line_card`), and what the choice of
 // a MOSFET's model looked at (`Selection`).
 #include <gtest/gtest.h>
 
@@ -32,7 +32,6 @@ struct Read {
     std::unique_ptr<TopLevel> top;
     std::unique_ptr<Selector> selector;
     InstancePath path;
-    CardFinder cards;
 
     const ElementLine& line(std::string_view name) const {
         for (const ElementLine& line : netlist.top.elements) {
@@ -44,7 +43,7 @@ struct Read {
 
     ElementValues values(std::string_view name) {
         ElementValues out;
-        element_values(line(name), path, cards, *selector, out);
+        element_values(line(name), path, *selector, out);
         return out;
     }
 
@@ -69,7 +68,7 @@ struct Read {
 
     // The card `name` for the line `of`
     LineCard card(std::string_view of, std::string_view name) {
-        return cards.line_card(path, line(of), name);
+        return line_card(path, line(of), name);
     }
 };
 

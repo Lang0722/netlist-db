@@ -454,8 +454,8 @@ of each definition, the bindings of each X line, the devices by kind.
 one is short: find the nodes, compute the values that `element_values`
 reads, find the model, add the device. `element_values` is the one reader
 of the values of a line (each with its name and where it is written), and
-`CardFinder::line_card` the one choice of the card of an R, C, L, D, Q or J
-line; the answers about an element use them too.
+`line_card` (`card_finder.h`) the one choice of the card of a line that is no
+M line; the answers about an element use them too.
 
 What is **not** there, by decision: nothing computes a current, a charge
 or a derivative, and nothing knows a matrix. The device structs are plain

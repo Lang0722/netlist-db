@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 
 #include "models/selector.h"
 #include "spice/netlist.h"
@@ -54,28 +53,21 @@ struct Callee {
     std::size_t level = 0;
 };
 
-class CardFinder {
-  public:
-    // The card of the nearest level that has one named `name` (of any type),
-    // seen from the end of `path`, so also a card of the subckt that calls the one
-    // of the line (decks `card_r_dynamic`, `card_of_caller`). `level` gets the index
-    // of that level.
-    const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
+// `path` below: Selector::enter was called for each of its levels.
 
-    // The card `name` of `line`, no MOSFET, at the end of `path`: the nearest card of
-    // the name, of a type that the line can use (card_finder.cc).
-    LineCard line_card(const InstancePath& path, const ElementLine& line, std::string_view name);
+// The card of the nearest level that has one named `name` (of any type), seen
+// from the end of `path`, so also a card of the subckt that calls the one of
+// the line (decks `card_r_dynamic`, `card_of_caller`). `level` gets the index of
+// that level.
+const Item<Model>* find_card(const InstancePath& path, std::string_view name, std::size_t& level);
 
-    // What the X line `line` of `netlist` at the end of `path` calls. No
-    // definition of such a subckt is visible from it.
-    Callee callee(const Netlist& netlist, const InstancePath& path, const ElementLine& line);
+// The card `name` of `line`, no MOSFET, at the end of `path`: the nearest card of
+// the name, of a type that the line can use (card_finder.cc).
+LineCard line_card(const InstancePath& path, const ElementLine& line, std::string_view name);
 
-  private:
-    // By name in lower case; of a name defined twice, the last.
-    using Cards = std::unordered_map<std::string, const Item<Model>*>;
-    const Cards& cards_of(const Level& level);
-
-    std::unordered_map<const Level*, Cards> by_level_;
-};
+// What the X line `line` of `netlist` at the end of `path` calls. No
+// definition of such a subckt is visible from it.
+Callee unresolved_callee(const Netlist& netlist, const InstancePath& path,
+                         const ElementLine& line);
 
 } // namespace spice

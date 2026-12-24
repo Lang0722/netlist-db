@@ -53,6 +53,6 @@ struct RclReading {
 };
 
 // Of `line` at the end of `path`, whose cards `cards` finds.
-RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, CardFinder& cards);
+RclReading read_rcl_line(const ElementLine& line, const InstancePath& path);
 
 } // namespace spice

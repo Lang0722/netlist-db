@@ -50,17 +50,17 @@ struct Bin {
     std::unique_ptr<SelectError> error; // why the ranges cannot be computed
 };
 
-// The MOSFET models of one level, by name in lower case.
+// The model cards of a level and its active branches, by name in lower case.
 struct ModelIndex {
-    // The names without a dot; of a name defined twice, the last.
-    std::unordered_map<std::string, const Item<Model>*> exact;
-    // The bins `name.suffix` of each `name`, in netlist order (`bin_base`).
+    // Of every type; of a name defined twice, the last.
+    std::unordered_map<std::string, const Item<Model>*> cards;
+    // The MOSFET bins `name.suffix` of each `name`, in netlist order (`bin_base`).
     std::unordered_map<std::string, std::vector<Bin>> bins;
 
     explicit ModelIndex(const std::vector<const Item<Model>*>& models);
-    bool names(const std::string& key) const {
-        return exact.count(key) != 0 || bins.count(key) != 0;
-    }
+    // The card that an M line can name `key`: an NMOS or PMOS card with no dot in its name. No
+    // other card serves an M line, and it hides nothing. Null for none
+    const Item<Model>* mosfet(const std::string& key) const;
 };
 
 // The top level, or an instance of a subckt.
@@ -69,8 +69,7 @@ struct PathLevel {
     const Level* level = nullptr;                        // its lines and definitions
     const std::vector<const Level*>* branches = nullptr; // its active `.if` branches
     const SubcktDef* def = nullptr; // null: a top level
-    // With those of the branches; set by Selector::enter.
-    ModelIndex* models = nullptr;
+    ModelIndex* models = nullptr; // set by Selector::enter
 };
 // The top level first.
 using InstancePath = std::vector<PathLevel>;
@@ -81,12 +80,8 @@ class Selector {
 
     const ModelOptions& options() const { return options_; }
 
-    // Without the models of its `.if` blocks.
-    ModelIndex& index(const Level& level);
-
-    // Once for each level of a path, before `select` gets the path: one
-    // lookup per instance, not per MOSFET.
-    void enter(PathLevel& level) { level.models = &level_index(level); }
+    // Once for each level of a path, before a look-up of a model gets the path
+    void enter(PathLevel& level);
 
     // `line` and `path` must outlive the result.
     MosLine read(const ElementLine& line, const InstancePath& path) const;
@@ -107,14 +102,12 @@ class Selector {
   private:
     bool choose(std::string_view name, const Size& size, const InstancePath& path,
                 Selection& out, SelectError& error);
-    ModelIndex& level_index(const PathLevel& level);
     bool bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits& out,
                     SelectError& error) const;
 
     ModelOptions options_;
-    // By definition; and by a definition followed by its active branches.
-    std::unordered_map<const Level*, std::unique_ptr<ModelIndex>> index_;
-    std::map<std::vector<const Level*>, std::unique_ptr<ModelIndex>> merged_;
+    // By the level followed by its active branches
+    std::map<std::vector<const Level*>, std::unique_ptr<ModelIndex>> indexes_;
 };
 
 } // namespace spice

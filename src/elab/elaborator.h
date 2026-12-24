@@ -150,7 +150,6 @@ class Elaborator : public CellWalk {
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
     CircuitNames cell_names_;
-    CardFinder finder_;
     // For each level of `path()`, the ModelCard of each card computed there
     std::vector<std::unordered_map<const Item<Model>*, ModelId>> cards_;
     // The cards by their contents: instances with the same values share one.

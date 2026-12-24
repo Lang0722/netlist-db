@@ -240,6 +240,17 @@ TEST(LanguageDefinition, AModelWordNamesTheCardsOfItsDevice) {
     EXPECT_EQ(d.definition(10, "rv"), (Places{"5:rv"}));
 }
 
+// Where no bin of a level holds the device, HSPICE takes a card of a level above
+TEST(LanguageDefinition, TheBinsOfALevelDoNotHideTheCardAboveThem) {
+    Opened d(".model nch nmos level=1\n"
+             ".subckt cell d\n"
+             ".model nch.1 nmos level=1 lmin=1u lmax=2u wmin=1u wmax=2u\n"
+             "m1 d d 0 0 nch w=5u l=5u\n"
+             ".ends\n"
+             "x1 a cell\n");
+    EXPECT_EQ(d.definition(4, "nch"), (Places{"3:nch.1", "1:nch"}));
+}
+
 // The line of a word is the one of its level: a line of the top level after
 // a subckt is not one of the body before it.
 TEST(LanguageDefinition, ALineAfterASubcktIsOfItsOwnLevel) {

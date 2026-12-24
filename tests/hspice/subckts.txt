@@ -1830,6 +1830,26 @@ v1 1 0 1
   current   200.0000m   200.0000m   142.8571m    66.6667m   125.0000m
   # nodes = 2 # elements = 6 # resistors = 5 # volt_srcs = 1
 
+=== subckt_if_twice
+--- deck.sp
+* subckt_if_twice: a subckt, and one in an if block after it
+.option post=0
+.subckt s p
+r1 p 0 2
+.ends
+.if (1)
+.subckt s p
+r1 p 0 1
+.ends
+.endif
+v1 a 0 1
+x1 a s
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) duplicated subckt definition 's'
+               ***** job aborted
+
 === subckt_unused
 --- deck.sp
 * subckt_unused: a subckt with no instance: are its lines in the circuit

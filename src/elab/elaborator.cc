@@ -14,6 +14,7 @@
 #include "parse/records.h"
 #include "text/chars.h"
 #include "text/digest.h"
+#include "text/name_set.h"
 #include "text/number_text.h"
 
 namespace spice {
@@ -105,6 +106,46 @@ std::vector<ElabProblem> param_problems(const PathLevel& level) {
     return problems;
 }
 
+// What a level and its active `.if` branches define twice, which HSPICE rejects (decks
+// `model_if_twice`, `model_two_ifs`, `subckt_if_twice`, `data_if_twice`). Two in the same list of
+// statements are for the netlist (`duplicate_model`, ...).
+void add_defined_twice(const PathLevel& level, std::vector<ElabProblem>& problems) {
+    using Kind = ElabProblem::Kind;
+    NameSet models, subckts, data;
+    const auto define = [&](NameSet& known, Kind kind, const char* command, const SourceFile* file,
+                            Span name, bool is_new_list) {
+        const string_view text = text_of(file->text, name);
+        if (is_new_list && known.has(text)) {
+            problems.push_back(problem_at(
+                kind, true, file, name,
+                std::string("another ") + command +
+                    " of this name is read at the same level, which HSPICE rejects"));
+            problems.back().value = text;
+        }
+        known.add(text);
+    };
+    const auto read = [&](const Level& list, bool is_branch) {
+        for (const Item<Model>& card : list.models) {
+            define(models, Kind::DuplicateModel, "`.model`", card.file, card->name, is_branch);
+        }
+        for (const SubcktDef& def : list.subckts) {
+            define(subckts, Kind::DuplicateSubckt, "`.subckt`", def.file, def.def->name, is_branch);
+        }
+        for (const Item<Data>& block : list.data) {
+            define(data, Kind::DuplicateData, "`.data`", block.file, block->name, is_branch);
+        }
+    };
+    read(*level.level, false);
+    for (const Level* branch : *level.branches) read(*branch, true);
+}
+
+// What is wrong with the statements of `level`, whatever its lines read
+std::vector<ElabProblem> statement_problems(const PathLevel& level) {
+    std::vector<ElabProblem> problems = param_problems(level);
+    if (!level.branches->empty()) add_defined_twice(level, problems);
+    return problems;
+}
+
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
@@ -118,7 +159,7 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     circuit_.nominal_temperature = top().tnom;
     // Whatever the root: HSPICE evaluates the parameters of the top level.
     const PathLevel level{&top().scope, &netlist.top, &top().active.branches};
-    for (ElabProblem& problem : param_problems(level)) {
+    for (ElabProblem& problem : statement_problems(level)) {
         problems_.add_once(std::move(problem), true);
     }
     read_named_voltages();
@@ -134,7 +175,7 @@ void Elaborator::enter() {
     cards_.resize(path().size());
     if (circuit_.shared_nodes.empty()) add_shared_nodes();
     if (frame.cell.def != nullptr) {
-        for (ElabProblem& problem : param_problems(path().back())) {
+        for (ElabProblem& problem : statement_problems(path().back())) {
             level_problem(std::move(problem));
         }
     }
@@ -437,7 +478,7 @@ void Elaborator::add_key(Device& device, const ElementValue& value) {
 
 // The model `name` of a line other than a MOSFET
 ModelId Elaborator::model(const ElementLine& line, string_view name) {
-    const LineCard found = finder_.line_card(path(), line, name);
+    const LineCard found = line_card(path(), line, name);
     if (found.status == LineCard::Status::Found) {
         if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*found.card)) {
             error(Kind::InductorLevel, line,

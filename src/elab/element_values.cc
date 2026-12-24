@@ -74,9 +74,9 @@ void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
     }
 }
 
-void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& path,
+void rcl_values(const ElementLine& line, const InstancePath& path,
                 ElementValues& out) {
-    out.rcl = read_rcl_line(line, path, cards);
+    out.rcl = read_rcl_line(line, path);
     const RclReading& reading = out.rcl;
     static constexpr string_view kValueNames[] = {"r", "c", "l"};
     std::size_t letter = line.kind() == RecordKind::Resistor   ? 0
@@ -156,7 +156,7 @@ void controlled_values(const ElementLine& line, ElementValues& out) {
     add_keys(line, written.params, out);
 }
 
-void mutual_values(const ElementLine& line, CardFinder& cards, const InstancePath& path,
+void mutual_values(const ElementLine& line, const InstancePath& path,
                    ElementValues& out) {
     const MutualInductor& written = line.mutual_inductor();
     out.controls = written.inductors;
@@ -165,7 +165,7 @@ void mutual_values(const ElementLine& line, CardFinder& cards, const InstancePat
     const bool can_be_core = written.word.is_expr() && !written.word.quoted();
     const string_view word = line.text(written.word.text());
     if (can_be_core && (written.inductors.size() != 2 ||
-                        cards.line_card(path, line, word).status == LineCard::Status::Found)) {
+                        line_card(path, line, word).status == LineCard::Status::Found)) {
         out.model = word;
     } else {
         add(out, "k", *line.file, written.key.is_set() ? written.key : written.word);
@@ -218,7 +218,7 @@ void mosfet_values(const MosLine& mos, bool wl, ElementValues& out) {
     add_keys(line, line.mosfet().params, out);
 }
 
-void element_values(const ElementLine& line, const InstancePath& path, CardFinder& cards,
+void element_values(const ElementLine& line, const InstancePath& path,
                     const Selector& selector, ElementValues& out) {
     if (line.kind() == RecordKind::Mosfet) {
         mosfet_values(selector.read(line, path), selector.options().wl, out);
@@ -229,7 +229,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor:
-        rcl_values(line, cards, path, out);
+        rcl_values(line, path, out);
         break;
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
@@ -248,7 +248,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         controlled_values(line, out);
         break;
     case RecordKind::MutualInductor:
-        mutual_values(line, cards, path, out);
+        mutual_values(line, path, out);
         break;
     default:
         out.model = line.text(line.multiport().model);

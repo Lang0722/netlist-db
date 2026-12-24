@@ -6680,6 +6680,40 @@ rg g 0 1k
   current    1.0000m    1.0000m    1.0000m
   # nodes = 3 # elements = 5 # resistors = 3 # volt_srcs = 2
 
+=== model_if_twice
+--- deck.sp
+* model_if_twice: a card of an R line, and one in an if block after it
+.option post=0
+.model rm r rsh=2
+.if (1)
+.model rm r rsh=1
+.endif
+v1 a 0 1
+r1 a 0 rm l=10u w=1u
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) duplicated model definition 'rm'
+               ***** job aborted
+
+=== model_two_ifs
+--- deck.sp
+* model_two_ifs: two if blocks with a card of one name
+.option post=0
+.if (1)
+.model rm r rsh=1
+.endif
+.if (1)
+.model rm r rsh=3
+.endif
+v1 a 0 1
+r1 a 0 rm l=10u w=1u
+.op
+.end
+--- hspice
+  **error** (deck.sp:7) duplicated model definition 'rm'
+               ***** job aborted
+
 === mos_digit_model
 --- deck.sp
 * mos_digit_model: a MOSFET model name that starts with digits (5vnmos)

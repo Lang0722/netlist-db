@@ -84,7 +84,7 @@ std::vector<const SubcktDef*> text_parents(const SubcktDef& def);
 class WrittenPath {
   public:
     WrittenPath(const Level& top, const std::vector<const Level*>& active, const SubcktDef* def);
-    const InstancePath& levels() const { return levels_; }
+    InstancePath& levels() { return levels_; }
 
   private:
     InstancePath levels_;

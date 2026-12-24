@@ -29,11 +29,11 @@ Loc def_loc(const Session& session, const SubcktDef& def) {
 // The model of a line of the definition at the end of `path` (WrittenPath), as
 // HSPICE reads the line: a word of an R, C or L line is a model only when a
 // card of its type has the name (deck `res_model`).
-string_view model_of(CardFinder& cards, const InstancePath& path, const ElementLine& line) {
+string_view model_of(const InstancePath& path, const ElementLine& line) {
     switch (line.kind()) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor: return read_rcl_line(line, path, cards).model;
+    case RecordKind::Inductor: return read_rcl_line(line, path).model;
     case RecordKind::Mosfet: return line.text(line.mosfet().model);
     case RecordKind::Bjt:
     case RecordKind::Jfet:
@@ -147,7 +147,7 @@ std::vector<ChildCall> children(const Session& session, const SubcktDef& def) {
 }
 
 // Of the lines `lines` of the definition at the end of `path` (WrittenPath)
-std::vector<DeviceGroup> devices_by_type(CardFinder& cards, const InstancePath& path,
+std::vector<DeviceGroup> devices_by_type(const InstancePath& path,
                                          const std::vector<const ElementLine*>& lines) {
     std::vector<DeviceGroup> groups;
     for (const ElementLine* line : lines) {
@@ -160,7 +160,7 @@ std::vector<DeviceGroup> devices_by_type(CardFinder& cards, const InstancePath& 
             groups[g].type = type;
         }
         ++groups[g].count;
-        const string_view model = model_of(cards, path, *line);
+        const string_view model = model_of(path, *line);
         std::vector<string>& models = groups[g].models;
         const bool is_new =
             !model.empty() && std::none_of(models.begin(), models.end(), [&](const string& m) {
@@ -444,13 +444,14 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         answer.funcs.push_back({shown + ")", one_line(f.text(f->body.text()), f->body.quoted())});
     };
     for_each_written(def.body, &Level::functions, &BlockPlace::functions, add_function);
-    const WrittenPath path(session.netlist().top, session.top().active.branches, &def);
+    WrittenPath path(session.netlist().top, session.top().active.branches, &def);
     session.with_readers([&](Readers& readers) {
+        for (PathLevel& level : path.levels()) readers.models.enter(level);
         for (std::size_t at = range.first; at < range.last; ++at) {
             answer.elements.items[at - range.first].model =
-                string(model_of(readers.cards, path.levels(), *lines[at]));
+                string(model_of(path.levels(), *lines[at]));
         }
-        answer.devices_by_type = devices_by_type(readers.cards, path.levels(), lines);
+        answer.devices_by_type = devices_by_type(path.levels(), lines);
     });
     answer.children = children(session, def);
     answer.x_lines = row.x_lines;

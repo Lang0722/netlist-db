@@ -198,7 +198,7 @@ data_element_line/deck.sp 593338f9 52f36bd0 dcbfb60b 308acf93 1dfb5c3d
 data_end_same_line/deck.sp 0f20b1ba 52f36bd0 dcbfb60b 6ff4412d 9cfd3392
 data_expression/deck.sp b60b37a9 83c1ef64 dcbfb60b 46bd204f a9219a2d
 data_if_both/deck.sp 99248963 dd59856f eddec039 2e764e18 97421a9d
-data_if_twice/deck.sp 9b951d03 dd59856f eddec039 02094cbf 79254356
+data_if_twice/deck.sp 9b951d03 dd59856f dcbfb60b f6cf836f da1ec28e
 data_if_twice_not/deck.sp 0f099591 dd59856f eddec039 02094cbf b2fd4e03
 data_in_body/deck.sp 1daa289a dd59856f eddec039 94c5f68e 0bbc1e2e
 data_in_if/deck.sp 27570c24 dd59856f eddec039 02094cbf f0295fe8
@@ -737,6 +737,8 @@ meas_when_find/deck.sp f00162d0 70811d4f dcbfb60b 94fdc4ad d0cda96e
 meas_when_no_value_rise/deck.sp 6e9d770d 70811d4f dcbfb60b 94fdc4ad 65ff5002
 minus_minus/deck.sp b642a133 6a2d87e6 dcbfb60b d73e2042 5be47408
 mix_off_after_key/deck.sp 2f379eb0 6a2d87e6 eddec039 72551989 06c7f39d
+model_if_twice/deck.sp 3b7e3aea 6a2d87e6 dcbfb60b 5407a358 1776cef6
+model_two_ifs/deck.sp d8329af7 6a2d87e6 dcbfb60b b3c22ded 487d0ddb
 monte_firstrun_fraction/deck.sp a55cbf18 dd59856f eddec039 51d28144 d9850b02
 monte_firstrun_negative/deck.sp 37a1d07d dd59856f eddec039 b6e3e412 6f910e59
 monte_firstrun_undefined/deck.sp 4775d46c dd59856f dcbfb60b 759aff1b fef9b743
@@ -924,6 +926,7 @@ ovr_undeclared/deck.sp da42d336 14f367cc eddec039 b318d739 f67da79b
 own_name_global/deck.sp 06584be0 6a2d87e6 dcbfb60b 50f13901 422b7c7d
 own_name_known/deck.sp 6507863c 6a2d87e6 eddec039 8c647aa4 fe8b38b8
 p_rf/deck.sp beca97eb 5fd7f0c4 eddec039 c4c6f931 2ecb4c2f
+p_z0_voltage/deck.sp c32abf30 6a2d87e6 eddec039 bb0ae191 cf5c2bbd
 param_after_if/deck.sp 55cf065d 5fd7f0c4 eddec039 274d86c5 216939d6
 param_alone/deck.sp 40975ad9 6a2d87e6 eddec039 ff62ecbd 4ed20a8a
 param_braces/deck.sp 87849b84 8068e3d1 dcbfb60b 663a1494 b2dcd032
@@ -1450,6 +1453,7 @@ step_lin/deck.sp 47c00cc3 40d3c341 eddec039 3a9b9883 2908edbf
 step_param/deck.sp 8b6d4af0 40d3c341 eddec039 3a9b9883 b06da87f
 step_plain/deck.sp 0b92484c 40d3c341 eddec039 3a9b9883 83e259c7
 sticky_lazy_local/deck.sp e493396d 736ff38e eddec039 f3b1db66 401fc6aa
+subckt_if_twice/deck.sp 48a55c49 6a2d87e6 dcbfb60b 218c9a1d cdd6042a
 subckt_unused/deck.sp e794a7e3 6a2d87e6 eddec039 bc9fa8a2 7cd7e380
 sweep_op/deck.sp 268afbc9 4d09bd55 eddec039 8312ac18 400ee8d5
 sweep_param_temp/deck.sp e8015c70 6946433b eddec039 97abe421 6ddd1d61

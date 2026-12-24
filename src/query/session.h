@@ -83,7 +83,6 @@ struct Readers {
     dspf::DspfFiles& dspf;
     PathFinder paths;
     Selector models;
-    CardFinder cards;
     // The lines of one name in an instance, `level` of a path
     const std::vector<SameName>& same_names_of(const PathLevel& level);
 

@@ -246,12 +246,12 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     return choice;
 }
 
-Choice choose_card(Readers& readers, const Session& session, const PathElement& element) {
+Choice choose_card(const Session& session, const PathElement& element) {
     Choice choice;
     const ElementLine& line = *element.line;
     const string_view model = element.values.model;
     const string kind = kind_name(line.kind(), line.name());
-    const LineCard found = readers.cards.line_card(element.path, line, model);
+    const LineCard found = line_card(element.path, line, model);
     if (found.status == LineCard::Status::NoCard) {
         choice.why =
             "no `.model " + string(model) + "` card is on the instance path of the element";
@@ -447,7 +447,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         answer.has_selection = line.kind() == RecordKind::Mosfet;
         const Choice choice = answer.has_selection
                                   ? choose_bin(readers, values, element, answer.selection)
-                                  : choose_card(readers, session, element);
+                                  : choose_card(session, element);
         append(answer.caveats, choice.caveats);
         if (session.netlist().has_encrypted) answer.caveats.push_back(kEncrypted);
         if (choice.card == nullptr) {

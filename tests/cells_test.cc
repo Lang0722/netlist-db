@@ -48,7 +48,7 @@ class TextReader : public CellWalk {
             value = scope().eval(value_ref(*line.file, line.passive().word)).value;
         } else if (line.kind() == RecordKind::Mosfet) {
             std::size_t level = 0;
-            const Item<Model>* card = cards_.find(path(), line.text(line.mosfet().model), level);
+            const Item<Model>* card = find_card(path(), line.text(line.mosfet().model), level);
             ASSERT_NE(card, nullptr);
             const KeyValue& vth0 = (*card)->params[0];
             value = path()[level].scope->eval(value_ref(*card->file, vth0.value)).value;
@@ -75,7 +75,6 @@ class TextReader : public CellWalk {
     };
     std::vector<Text> reading_;
     std::vector<Text> cells_; // by CellId
-    CardFinder cards_;
 };
 
 using Cells = std::map<std::string, Count>;

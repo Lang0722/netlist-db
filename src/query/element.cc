@@ -131,7 +131,7 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     const auto end = found.levels.begin() + static_cast<std::ptrdiff_t>(out.level) + 1;
     out.path.assign(found.levels.begin(), end);
     for (PathLevel& level : out.path) readers.models.enter(level);
-    element_values(line, out.path, readers.cards, readers.models, out.values);
+    element_values(line, out.path, readers.models, out.values);
     keep_last(line, out.values.values);
     out.nodes.clear();
     instance_nodes(line, out.path, readers.models, out.nodes);
@@ -156,7 +156,7 @@ string unread_value(const PathElement& element) {
            " as the value; it uses a capacitance of 0 and warns";
 }
 
-string value_of_card(Readers& readers, const Session& session, const PathElement& element) {
+string value_of_card(const Session& session, const PathElement& element) {
     const ElementLine& line = *element.line;
     const ElementValues& values = element.values;
     const RecordKind kind = line.kind();
@@ -166,7 +166,7 @@ string value_of_card(Readers& readers, const Session& session, const PathElement
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place) return string();
     }
-    const LineCard card = readers.cards.line_card(element.path, line, values.model);
+    const LineCard card = line_card(element.path, line, values.model);
     if (card.status != LineCard::Status::Found) return string();
     const Item<Model>& model = *card.card;
     return ticked(values.model) + " is a model (`.model " + string(model.text(model->name)) +

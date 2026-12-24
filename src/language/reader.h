@@ -77,18 +77,9 @@ class Reader {
 
     // ----------------------------------------------------- what is read
 
-    // The model cards that a MOSFET line at the end of `context` can use
-    // for `name`: the card of the name, or the cards of its bins, of the
-    // nearest level that has one (models/selector.h)
-    std::vector<const Item<Model>*> mos_cards(Context& context, std::uint32_t level,
-                                              std::string_view name);
-    // The card of a line of `kind` named `name` on `path`, and the card named
-    // `name` (`level`: where), with the card finder of the session
-    LineCard line_card(const InstancePath& path, const ElementLine& line, std::string_view name);
-    // The words of the R, C or L line `line` at the end of `path`
-    RclReading rcl_line(const InstancePath& path, const ElementLine& line);
-    const Item<Model>* find_card(const InstancePath& path, std::string_view name,
-                                 std::size_t& level);
+    // The path of `context` with the models of its levels, for a look-up of a card
+    // (elab/card_finder.h)
+    const InstancePath& model_path(Context& context);
     // The parasitic line of an included DSPF on line `line` (from 0) of
     // `file`, which the parser read without it: the name of its element and
     // where the name starts on the line. False for none.
@@ -121,7 +112,6 @@ class Reader {
     std::unordered_map<std::uint32_t, ConnectJoins> joins_;
     std::vector<std::pair<std::pair<std::size_t, std::size_t>, std::unique_ptr<Run>>> runs_;
     // By netlist, for the `.lib` sections; the session has the one of the deck
-    std::vector<std::unique_ptr<Selector>> selectors_;
 };
 
 } // namespace spice::language

@@ -724,6 +724,27 @@ TEST(Elaborate, ASubcktWithoutADefinition) {
               b->device(&Cell::black_boxes, "X1.X2").device->model);
 }
 
+// A level and its active `.if` branches are one list of definitions (decks `model_if_twice`,
+// `model_two_ifs`, `subckt_if_twice`). A branch that is not read defines nothing.
+TEST(Elab, ADefinitionInAnIfBlock) {
+    const std::string card = ".model rm r rsh=1\n", def = ".subckt s p\nr1 p 0 1\n.ends\n";
+    const std::string line = "r9 a 0 rm l=1 w=1\nx1 a s\n";
+    const auto in_if = [](const char* condition, const std::string& text) {
+        return ".if (" + std::string(condition) + ")\n" + text + ".endif\n";
+    };
+    EXPECT_TRUE(build(line + card + in_if("1", def))->circuit.problems.empty());
+    EXPECT_TRUE(build(line + card + def + in_if("0", card + def))->circuit.problems.empty());
+    for (const std::string& text : {card + in_if("1", card), in_if("1", card) + card,
+                                    in_if("1", card) + in_if("1", card)}) {
+        const auto b = build(line + def + text);
+        ASSERT_EQ(b->circuit.problems.size(), 1u) << text;
+        EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::DuplicateModel);
+    }
+    const auto b = build(line + card + def + in_if("1", def));
+    ASSERT_EQ(b->circuit.problems.size(), 1u);
+    EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::DuplicateSubckt);
+}
+
 // What else can define the callee of an X line, so that HSPICE runs the deck: a
 // `.model` card of a type that HSPICE does not have and an `.hdl` line
 // (Verilog-A), an encrypted block (`.prot freelib`). A card of a type that

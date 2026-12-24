@@ -16,7 +16,7 @@ const RclPlaces& rcl_places(RecordKind kind) {
                                            : kInductor;
 }
 
-RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, CardFinder& cards) {
+RclReading read_rcl_line(const ElementLine& line, const InstancePath& path) {
     const Passive& written = line.passive();
     const std::size_t count = written.word.is_set() ? 1 + written.more_words.size() : 0;
     auto word = [&](std::size_t k) -> const Value& {
@@ -25,7 +25,7 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, Card
     auto text = [&](std::size_t k) { return line.text(word(k).text()); };
     auto is_card = [&](std::size_t k) {
         return k < count && !word(k).quoted() && !word(k).is_number() &&
-               cards.line_card(path, line, text(k)).status == LineCard::Status::Found;
+               line_card(path, line, text(k)).status == LineCard::Status::Found;
     };
     // (the levels of a definition as written have no parameters: WrittenPath)
     const ParamScope* scope = path.back().scope;

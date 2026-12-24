@@ -328,6 +328,9 @@ struct ElabProblem {
         // What the names of a line stand for
         DuplicateName, // an earlier line of the level has the name
         FileTwice,     // the same for each line of a file that a level includes twice
+        DuplicateModel, // a level and its active `.if` branches define the name twice
+        DuplicateSubckt,
+        DuplicateData,
         MissingDevice, // the source of an F or H line, the inductor of a K line
         MissingSubckt, // of an X line
         PortCount,     // an X line has not as many nodes as its subckt has ports

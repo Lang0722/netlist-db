@@ -20,6 +20,10 @@ const KeyValue* model_param(const Item<Model>& model, string_view key) {
     return nullptr;
 }
 
+bool is_mosfet(const Item<Model>& model) {
+    return model->type == ModelType::Nmos || model->type == ModelType::Pmos;
+}
+
 // The ranges that the card of a bin sets, with no values. False when it lacks
 // the limits of its level: LMIN, LMAX and WMIN, WMAX; at level 72 LMIN, LMAX
 // and NFINMIN, NFINMAX or WSHEETMIN, WSHEETMAX. A bin of level 72 reads no
@@ -72,55 +76,41 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
            range("WSHEETMIN", "WSHEETMAX", scalm, out.sheet);
 }
 
-std::vector<const Item<Model>*> models_of(const Level& level) {
-    std::vector<const Item<Model>*> models;
-    models.reserve(level.models.size());
-    for (const Item<Model>& model : level.models) models.push_back(&model);
-    return models;
-}
-
 } // namespace
 
 ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
     for (const Item<Model>* model : models) {
-        // No other type serves an M line, and it hides nothing.
-        ModelType type = (*model)->type;
-        if (type != ModelType::Nmos && type != ModelType::Pmos) continue;
         std::string name = ascii_lower(model->text((*model)->name));
-        if (name.find('.') == std::string::npos) {
-            exact[name] = model;
-            continue;
+        std::string_view base;
+        if (is_mosfet(*model) && bin_base(name, base)) {
+            Bin bin;
+            bin.model = model;
+            bin.complete = bin_ranges(*model, bin.limits);
+            bins[std::string(base)].push_back(std::move(bin));
         }
-        std::string_view base_name;
-        if (!bin_base(name, base_name)) continue;
-        std::string base(base_name);
-        Bin bin;
-        bin.model = model;
-        bin.complete = bin_ranges(*model, bin.limits);
-        bins[base].push_back(std::move(bin));
+        cards[std::move(name)] = model;
     }
+}
+
+const Item<Model>* ModelIndex::mosfet(const std::string& key) const {
+    const auto card = cards.find(key);
+    const bool found = card != cards.end() && is_mosfet(*card->second) &&
+                       key.find('.') == std::string::npos;
+    return found ? card->second : nullptr;
 }
 
 Selector::Selector(const Level& top, const std::vector<const Level*>& active)
     : options_(model_options(top, active)) {}
 
-ModelIndex& Selector::index(const Level& level) {
-    std::unique_ptr<ModelIndex>& known = index_[&level];
-    if (!known) known = std::make_unique<ModelIndex>(models_of(level));
-    return *known;
-}
-
-// A definition with its active branches, in netlist order.
-ModelIndex& Selector::level_index(const PathLevel& level) {
-    if (level.branches->empty()) return index(*level.level);
+void Selector::enter(PathLevel& level) {
     std::vector<const Level*> key{level.level};
     key.insert(key.end(), level.branches->begin(), level.branches->end());
-    std::unique_ptr<ModelIndex>& known = merged_[key];
+    std::unique_ptr<ModelIndex>& known = indexes_[std::move(key)];
     if (!known) {
         known = std::make_unique<ModelIndex>(
             in_order(*level.level, *level.branches, &Level::models, &BlockPlace::models));
     }
-    return *known;
+    level.models = known.get();
 }
 
 bool Selector::bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits& out,
@@ -153,9 +143,8 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
     std::size_t seen = 0;
     for (std::size_t k = path.size(); k-- > 0;) {
         ModelIndex& index = *path[k].models;
-        auto exact = index.exact.find(key);
-        if (exact != index.exact.end()) {
-            out.model = exact->second;
+        if (const Item<Model>* card = index.mosfet(key)) {
+            out.model = card;
             out.level = k;
             out.binned = false;
             out.bins_passed = seen;
@@ -200,8 +189,9 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
 }
 
 bool Selector::names_model(const InstancePath& path, const std::string& key) {
-    return std::any_of(path.begin(), path.end(),
-                       [&](const PathLevel& level) { return level.models->names(key); });
+    return std::any_of(path.begin(), path.end(), [&](const PathLevel& level) {
+        return level.models->mosfet(key) != nullptr || level.models->bins.count(key) != 0;
+    });
 }
 
 MosLine Selector::read(const ElementLine& line, const InstancePath& path) const {

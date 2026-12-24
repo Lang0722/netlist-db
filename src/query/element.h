@@ -53,7 +53,7 @@ std::string unread_value(const PathElement& element);
 
 // An R, C or L line with a model and no value: the value comes from the
 // card. Empty when the line has a value or the card is not visible.
-std::string value_of_card(Readers& readers, const Session& session, const PathElement& element);
+std::string value_of_card(const Session& session, const PathElement& element);
 
 // What the engine cannot read in the element, or what keeps an X line from
 // making an instance: a line of a type with no reader, no visible

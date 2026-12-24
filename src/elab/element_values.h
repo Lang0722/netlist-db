@@ -68,7 +68,7 @@ struct ElementValues {
 
 // The values of `line` at the end of `path`. `out` is cleared first; its
 // lists keep their memory for the next line.
-void element_values(const ElementLine& line, const InstancePath& path, CardFinder& cards,
+void element_values(const ElementLine& line, const InstancePath& path,
                     const Selector& selector, ElementValues& out);
 
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.

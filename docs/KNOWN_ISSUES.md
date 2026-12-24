@@ -82,8 +82,8 @@ What a rule checker or a simulator needs and does not have yet
   no line calls (HSPICE stops: `data_in_unused_body`). Its rows are computed at
   the top level, so a row that reads a parameter of the body is an error here
   (`data_body_param`). Two blocks with one name in two levels are no error
-  (HSPICE stops: `data_twice_body`, `data_twice_bodies`, `data_if_twice`). No
-  `.data` block of 60,572 real netlists is in a body.
+  (HSPICE stops: `data_twice_body`, `data_twice_bodies`). No `.data` block of
+  60,572 real netlists is in a body.
 - **`runlvl=(t1 r1 ...)` and `tempvec=(t1 temp1 ...)` of a `.tran` line stay
   text**: they are in `Analysis::params`, and an `AnalysisPlan` does not have
   them (`tran_tempvec`).

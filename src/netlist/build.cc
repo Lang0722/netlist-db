@@ -291,8 +291,8 @@ class Builder {
     }
 
     // HSPICE rejects two cards of one name at one level (deck `inc_twice_params`),
-    // and two `.data` blocks (deck `data_twice`). Not checked: those of an `.if`
-    // branch and of an `.alter` run, which it was not asked about.
+    // and two `.data` blocks (deck `data_twice`). The circuit has those of the active
+    // `.if` branches. Not checked: those of an `.alter` run.
     void check_names(const Level& level) {
         check_names(level.models, DiagnosticKind::DuplicateModel);
         check_names(level.data, DiagnosticKind::DuplicateData);
