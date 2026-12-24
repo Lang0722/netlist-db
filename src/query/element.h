@@ -47,6 +47,10 @@ std::string no_instance(const std::string& shown, const ElementLine& line, const
 // The element of `found` (not a parasitic line, not the root).
 void read_element(Readers& readers, const FoundPath& found, PathElement& out);
 
+bool is_rcl(RecordKind kind);
+// The name of the value of an R, C or L line: `r`, `c` or `l`
+const char* value_name(const ElementLine& line);
+
 // An R or C line with its value before its model: what HSPICE does with
 // the value (elab/rcl_line.h). Empty for any other line.
 std::string unread_value(const PathElement& element);
@@ -55,10 +59,8 @@ std::string unread_value(const PathElement& element);
 // card. Empty when the line has a value or the card is not visible.
 std::string value_of_card(const Session& session, const PathElement& element);
 
-// What the engine cannot read in the element, or what keeps an X line from
-// making an instance: a line of a type with no reader, no visible
-// definition, a node count that is not the port count, a cycle. `pins`:
-// with the words about the names of its pins.
-std::vector<std::string> element_problems(const FoundPath& found, bool pins);
+// Why the X line at the end of `found` makes no instance (as `no_instance`);
+// empty when it makes one, and for any other line
+std::string instance_problem(const FoundPath& found);
 
 } // namespace spice::query

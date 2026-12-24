@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "dspf/format/syntax.h"
 #include "spice/netlist.h"
 
 namespace spice::query {
@@ -28,6 +29,8 @@ std::string def_place(const SubcktDef* def);
 std::string kind_name(RecordKind kind, std::string_view name);
 // The type of a device in the totals: `kind_name` of a letter
 std::string kind_name(RecordKind kind, char letter);
+// Of a parasitic line
+const char* kind_name(dspf::RcLetter letter);
 
 const char* plural(std::size_t count, const char* one, const char* many);
 // `2 X lines`: the count and the noun, plural when not 1

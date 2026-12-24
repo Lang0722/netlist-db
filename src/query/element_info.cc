@@ -31,8 +31,7 @@ std::vector<NameText> written_params(const PathElement& element) {
         params.push_back({string(value.name), written(*line.file, value.text)});
     };
     if (values.rcl.model_after_value) {
-        const char* name = line.kind() == RecordKind::Resistor ? "r" : "c";
-        params.push_back({name, written(*line.file, values.rcl.value.text())});
+        params.push_back({value_name(line), written(*line.file, values.rcl.value.text())});
     }
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place && value.name == "dc") add_value(value);
@@ -99,16 +98,15 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     const string text = one_line(statement, false);
     dspf::RcWords words;
     dspf::read_rc_words(text, words);
-    const bool resistor = line.letter == dspf::RcLetter::R;
     answer = ElementInfo{};
     answer.path = ascii_lower(trim(asked));
-    answer.kind = resistor ? "resistor" : "capacitor";
+    answer.kind = kind_name(line.letter);
     answer.def = def_name(found.steps.back().def);
     for (std::size_t k = 0; k < 2; ++k) {
         answer.pins.push_back({k == 0 ? "1" : "2", string(words.nodes[k]), string()});
     }
-    answer.params.push_back(
-        {resistor ? "r" : "c", string(dspf::rc_value_word(words, line.letter))});
+    answer.params.push_back({line.letter == dspf::RcLetter::R ? "r" : "c",
+                             string(dspf::rc_value_word(words, line.letter))});
     answer.loc = Loc{dspf.path(), line.line};
     answer.caveats = line_caveats(found, readers);
     append(answer.caveats, path_alter_caveats(session, found));
@@ -143,17 +141,17 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         answer.params = written_params(element);
         string from_card = value_of_card(session, element);
         if (!from_card.empty()) {
-            const char* letter = line.kind() == RecordKind::Resistor    ? "r"
-                                 : line.kind() == RecordKind::Capacitor ? "c"
-                                                                        : "l";
-            answer.params.insert(answer.params.begin(), {letter, answer.model});
+            answer.params.insert(answer.params.begin(), {value_name(line), answer.model});
         }
         answer.loc = session.loc(line.file, line.name_span().line);
         answer.caveats = reading_caveats(found, path);
         const string unread = unread_value(element);
         if (!unread.empty()) answer.caveats.push_back(unread);
         if (!from_card.empty()) answer.caveats.push_back(std::move(from_card));
-        append(answer.caveats, element_problems(found, true));
+        const string problem = instance_problem(found);
+        if (!problem.empty()) {
+            answer.caveats.push_back(problem + "; its pins are listed as n1, n2, …");
+        }
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, path_alter_caveats(session, found));
         pins_and_joins(session, readers, element, answer);

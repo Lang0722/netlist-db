@@ -102,13 +102,10 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                                        " instances have full names that are "
                                        "prefixes of it (instance names with a `.`, nested "
                                        "definitions used in very many combinations)");
-    case Kind::ParasiticNotInstance: {
-        const char* kind =
-            e.parasitic->letter == dspf::RcLetter::R ? "a resistor" : "a capacitor";
-        return bad_argument(error, shown_to(full, e.at + segment(full, e.at).size()) + " is " +
-                                       kind +
+    case Kind::ParasiticNotInstance:
+        return bad_argument(error, shown_to(full, e.at + segment(full, e.at).size()) + " is a " +
+                                       kind_name(e.parasitic->letter) +
                                        ", not a subckt instance: the path cannot go on below it");
-    }
     case Kind::DspfUnreadable: {
         dspf::ReadError why;
         why.changed = e.changed;
@@ -185,9 +182,8 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
                                 at);
     }
     if (found.parasitic != nullptr) {
-        const bool resistor = found.parasitic->letter == dspf::RcLetter::R;
-        return bad_argument(error, ticked(lower) +
-                                       (resistor ? " is a resistor" : " is a capacitor") + give);
+        return bad_argument(error,
+                            ticked(lower) + " is a " + kind_name(found.parasitic->letter) + give);
     }
     if (found.element == nullptr || found.makes_instance) return true;
     const ElementLine& line = *found.element;
@@ -201,7 +197,7 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
                                        ", which has no visible definition on this path "
                                        "(diagnostic `unresolved_subckt`): it has no scope");
     }
-    return bad_argument(error, element_problems(found, false).front() + ": it has no scope");
+    return bad_argument(error, instance_problem(found) + ": it has no scope");
 }
 
 string scope_name(const FoundPath& found, std::size_t level) {

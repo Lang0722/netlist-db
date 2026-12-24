@@ -124,6 +124,19 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     }
 }
 
+bool is_rcl(RecordKind kind) {
+    return kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
+           kind == RecordKind::Inductor;
+}
+
+const char* value_name(const ElementLine& line) {
+    switch (line.kind()) {
+    case RecordKind::Resistor: return "r";
+    case RecordKind::Capacitor: return "c";
+    default: return "l";
+    }
+}
+
 // `res_value_model`, `res_name_model`, `cap_value_model`, `cap_name_model`
 string unread_value(const PathElement& element) {
     const ElementValues& values = element.values;
@@ -142,10 +155,9 @@ string unread_value(const PathElement& element) {
 string value_of_card(const Session& session, const PathElement& element) {
     const ElementLine& line = *element.line;
     const ElementValues& values = element.values;
-    const RecordKind kind = line.kind();
-    const bool rcl = kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
-                     kind == RecordKind::Inductor;
-    if (!rcl || values.model.empty() || values.rcl.model_after_value) return string();
+    if (!is_rcl(line.kind()) || values.model.empty() || values.rcl.model_after_value) {
+        return string();
+    }
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place) return string();
     }
@@ -159,13 +171,10 @@ string value_of_card(const Session& session, const PathElement& element) {
            "(resolve_model gives the card's parameters)";
 }
 
-std::vector<string> element_problems(const FoundPath& found, bool pins) {
-    std::vector<string> caveats;
+string instance_problem(const FoundPath& found) {
     const ElementLine& line = *found.element;
-    if (line.kind() != RecordKind::SubcktCall || found.makes_instance) return caveats;
-    caveats.push_back(no_instance(ticked(line.name()), line, found.binds_to, found.not_followed) +
-                      (pins ? "; its pins are listed as n1, n2, …" : ""));
-    return caveats;
+    if (line.kind() != RecordKind::SubcktCall || found.makes_instance) return string();
+    return no_instance(ticked(line.name()), line, found.binds_to, found.not_followed);
 }
 
 } // namespace spice::query

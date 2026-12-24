@@ -104,8 +104,8 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
         }
     }
     if (found.parasitic != nullptr) {
-        const char* kind = found.parasitic->letter == dspf::RcLetter::R ? "resistor" : "capacitor";
-        return bad_argument(error, ticked(found.path) + " is a " + kind +
+        return bad_argument(error, ticked(found.path) + " is a " +
+                                       kind_name(found.parasitic->letter) +
                                        ", not a subckt instance: give the path of the instance "
                                        "that holds it (or use element_info for its nets)");
     }

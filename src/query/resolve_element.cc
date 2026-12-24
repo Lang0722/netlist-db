@@ -26,11 +26,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-bool is_rcl(RecordKind kind) {
-    return kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
-           kind == RecordKind::Inductor;
-}
-
 class Items {
   public:
     Items(const Values& values, const PathElement& element, ElementParams& answer)
@@ -51,7 +46,6 @@ class Items {
     void source();
     void x_line();
     Resolved* named(string_view name);
-    const char* value_name() const;
     void line_scale();
     void tc_caveats();
     void option_scale(Readers& readers);
@@ -158,7 +152,7 @@ void Items::rcl() {
     bool has_value = false;
     for (const ElementValue& v : element_.values.values) {
         Resolved item = value(v);
-        const bool is_value = v.form == ElementValue::Form::Place && v.name == value_name();
+        const bool is_value = v.form == ElementValue::Form::Place && v.name == value_name(line_);
         if (is_value && has_card) {
             string caveat = "the element has the model " + ticked(model) + " (" +
                             card_place(session, *card.card) +
@@ -177,9 +171,9 @@ void Items::rcl() {
     }
     if (has_value) return;
     if (element_.values.rcl.model_after_value) {
-        const ChainStep own = step(value_name(), element_.values.rcl.value.text());
+        const ChainStep own = step(value_name(line_), element_.values.rcl.value.text());
         answer_.params.insert(answer_.params.begin(),
-                              Values::failed(value_name(), unread_value(element_), &own));
+                              Values::failed(value_name(line_), unread_value(element_), &own));
         return;
     }
     string why = value_of_card(session, element_);
@@ -190,12 +184,12 @@ void Items::rcl() {
               why_no_value(undefined, session.netlist().has_encrypted);
     }
     if (why.empty()) why = line_.has_error() ? value_after_error() : "the line has no value";
-    ChainStep own = step(value_name(), Span::none());
+    ChainStep own = step(value_name(line_), Span::none());
     own.text = string(model);
     own.has_loc = true;
     own.loc = session.loc(line_.file, line_.name_span().line);
     answer_.params.insert(answer_.params.begin(),
-                          Values::failed(value_name(), why, model.empty() ? nullptr : &own));
+                          Values::failed(value_name(line_), why, model.empty() ? nullptr : &own));
 }
 
 // What the numbers of an R, C or L line past TC1 and TC2 are, and the first one with no place
@@ -228,7 +222,7 @@ string Items::word_reading() const {
     const SourceFile& file = *line_.file;
     // The key of the letter (`r=5k`)
     const Passive& passive = line_.passive();
-    const string letter = value_name();
+    const string letter = value_name(line_);
     const Value* key = passive.key.is_set() ? &passive.key : nullptr;
     if (key != nullptr && key->text().start == text.start) return string();
     const string word = written(file, text);
@@ -409,19 +403,11 @@ Resolved* Items::named(string_view name) {
     return nullptr;
 }
 
-const char* Items::value_name() const {
-    switch (line_.kind()) {
-    case RecordKind::Resistor: return "r";
-    case RecordKind::Capacitor: return "c";
-    default: return "l";
-    }
-}
-
 // The `scale=` of an R, C or L line multiplies its value (decks
 // `src_delay_scale`, `elem_scale_cl`); its chain follows the value's.
 void Items::line_scale() {
     if (!is_rcl(line_.kind())) return;
-    Resolved* value = named(value_name());
+    Resolved* value = named(value_name(line_));
     const Resolved* scale = named("scale");
     if (value == nullptr || scale == nullptr || !value->has_value) return;
     if (!scale->has_value) {
@@ -453,7 +439,7 @@ std::optional<double> coefficient(const Resolved* written) {
 // and the runs and sweeps that change the temperature
 void Items::tc_caveats() {
     if (!is_rcl(line_.kind())) return;
-    Resolved* value = named(value_name());
+    Resolved* value = named(value_name(line_));
     if (value == nullptr) return;
     const Session& session = values_.session();
     const Resolved* tc1 = named("tc1");
@@ -482,7 +468,7 @@ void Items::tc_caveats() {
         }
         caveats.push_back("TC1/TC2 are set and the temperature is " +
                           plain_text(temperature.value) + shown + " (TNOM " + plain_text(tnom) +
-                          "): HSPICE's `.op` uses " + value_name() +
+                          "): HSPICE's `.op` uses " + value_name(line_) +
                           "*(1 + TC1*dT + TC2*dT^2)" + adjusted +
                           " at that temperature; this value is the one at TNOM");
         append(caveats, temp_alter_caveats(session));
@@ -534,12 +520,11 @@ bool parasitic_params(Readers& readers, const FoundPath& found, string_view aske
     value.has_value = dspf::read_rc_words(string_view(statement).substr(0, statement.find('\n')),
                                           words) &&
                       dspf::rc_value(words, line.letter, value.value);
-    const bool resistor = line.letter == dspf::RcLetter::R;
     answer = ElementParams{};
     answer.path = ascii_lower(trim(asked));
-    answer.kind = resistor ? "resistor" : "capacitor";
+    answer.kind = kind_name(line.letter);
     answer.caveats = line_caveats(found, readers);
-    value.name = resistor ? "r" : "c";
+    value.name = line.letter == dspf::RcLetter::R ? "r" : "c";
     if (!value.has_value) {
         value.unresolved = "the value of the parasitic line is not one number: not resolved";
     }
@@ -578,7 +563,8 @@ bool resolve_element(const Session& session, string_view path, ElementParams& an
         answer.kind = kind_name(line.kind(), line.name());
         answer.model = string(element.values.model);
         answer.caveats = reading_caveats(found, path);
-        append(answer.caveats, element_problems(found, false));
+        const string problem = instance_problem(found);
+        if (!problem.empty()) answer.caveats.push_back(problem);
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, parhier_alter_caveats(session));
         append(answer.caveats, path_alter_caveats(session, found));

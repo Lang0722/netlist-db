@@ -408,10 +408,8 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         FoundPath found;
         if (!find_path(session, readers, path, PathWant::Element, found, error)) return false;
         if (found.parasitic != nullptr) {
-            const bool resistor = found.parasitic->letter == dspf::RcLetter::R;
-            return bad_argument(error, ticked(ascii_lower(trim(path))) +
-                                           " is a parasitic " +
-                                           (resistor ? "resistor" : "capacitor") +
+            return bad_argument(error, ticked(ascii_lower(trim(path))) + " is a parasitic " +
+                                           kind_name(found.parasitic->letter) +
                                            " of a DSPF: it has no model card");
         }
         PathElement element;

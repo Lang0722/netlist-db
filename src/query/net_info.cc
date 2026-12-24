@@ -49,7 +49,7 @@ Conn parasitic_conn(const ParasiticPin& pin) {
     const dspf::RcWords words = pin.lines->words(*pin.line);
     Conn conn;
     conn.element = string(words.name);
-    conn.kind = pin.line->letter == dspf::RcLetter::R ? "resistor" : "capacitor";
+    conn.kind = kind_name(pin.line->letter);
     conn.pin_role = std::to_string(pin.pin + 1);
     conn.node = string(words.nodes[pin.pin]);
     return conn;
