@@ -146,15 +146,15 @@ bool other_comment_of_line(char* line, std::size_t len) {
     if (starts_with(body, '*')) return false;
     const bool slashes = !names_a_file(body);
 
-    char quote = 0; // the quote that is open, or 0
+    Quotes quotes;
     bool word_start = true;
     for (std::size_t k = 0; k < len; ++k) {
         char c = line[k];
-        if (quote != 0) {
-            if (c == quote) quote = 0;
-        } else if (c == '\'' || c == '"') {
-            quote = c;
-        } else if (c == '$' && word_start) {
+        if (quotes.hold(c)) {
+            word_start = false;
+            continue;
+        }
+        if (c == '$' && word_start) {
             return false;
         } else if (c == ';' && word_start) {
             line[k] = '$';
@@ -164,7 +164,7 @@ bool other_comment_of_line(char* line, std::size_t len) {
             line[k + 1] = ' ';
             return false;
         }
-        word_start = quote == 0 && (c == ' ' || c == '\t' || c == ',' || c == '(' || c == ')');
+        word_start = c == ' ' || c == '\t' || c == ',' || c == '(' || c == ')';
     }
     return false;
 }
@@ -211,7 +211,7 @@ std::string join_continued_lines(std::string text, TextJoins& joins) {
     std::size_t moved_newlines = 0;
     bool continuing = false; // the line before ended with `\` or `\\`
     bool squeeze = false;    // ... with `\\`
-    bool in_quote = false;   // the quote state of the statement being joined
+    Quotes quotes;           // of the statement being joined
 
     for (std::uint32_t number = 0; !in.empty(); ++number) {
         // `eol`: `\r\n`, `\n`, or none at the end of the text
@@ -229,11 +229,11 @@ std::string join_continued_lines(std::string text, TextJoins& joins) {
 
         bool comment_line = !continuing && starts_with(trim_start(body), '*');
         if (continuing) {
-            body = continued_body(body, squeeze, in_quote);
+            body = continued_body(body, squeeze, quotes.open != 0);
         } else {
-            in_quote = false;
+            quotes = Quotes();
         }
-        const bool has_comment = dollar_comment(body, in_quote) != kNotFound;
+        const bool has_comment = dollar_comment(body, quotes) != kNotFound;
         string_view trimmed = trim_end(body);
         std::size_t backslashes = 0;
         if (!comment_line && !has_comment) {

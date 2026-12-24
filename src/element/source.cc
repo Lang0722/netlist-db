@@ -109,38 +109,36 @@ bool read_rf_numbers(Cursor& c, Span key, std::vector<KeyValue>& params) {
 }
 
 // The length after the `(` of a function up to its closing `)`, with nested
-// parentheses, skipping `'...'` (which can go on on a `+` line) and comments,
+// parentheses, skipping quotes (which can go on on a `+` line) and comments,
 // also from a `*` between the arguments. kNotFound when it does not close in
 // its statement.
 std::size_t arguments_len(string_view s) {
     std::size_t depth = 1;
-    bool in_quotes = false;
+    Quotes quotes;
     std::size_t named = 0; // after a `$` of a name
     std::size_t k = 0;
     while (k < s.size()) {
         char ch = s[k];
-        if (ch == '\'') {
-            in_quotes = !in_quotes;
-        } else if (ch == '(' && !in_quotes) {
-            ++depth;
-        } else if (ch == ')' && !in_quotes) {
-            if (--depth == 0) return k;
-        } else if (ch == '$' && !in_quotes) {
-            if (!dollar_in_name(s, named, k)) {
-                k += line_len(s.substr(k)); // a comment
-                continue;
-            }
-            named = k + 1;
-        } else if (ch == '*' && !in_quotes && depth == 1 && k > 0 && is_space(s[k - 1])) {
-            k += line_len(s.substr(k));
-            continue;
-        } else if (ch == '\n') {
+        if (ch == '\n') {
             // The next line that is not blank or a comment must be a `+`
             // line, inside quotes too
             std::size_t next = plus_line_after(s.substr(k));
             if (next == kNotFound) return kNotFound;
             k += next;
             continue;
+        }
+        const bool dollar = ch == '$' && quotes.open == 0;
+        const bool in_name = dollar && dollar_in_name(s, named, k);
+        const bool star = ch == '*' && quotes.open == 0 && depth == 1 && k > 0 &&
+                          is_space(s[k - 1]);
+        if (star || (dollar && !in_name)) {
+            k += line_len(s.substr(k)); // a comment
+            continue;
+        }
+        if (in_name) named = k + 1;
+        if (!quotes.hold(ch)) {
+            if (ch == '(') ++depth;
+            if (ch == ')' && --depth == 0) return k;
         }
         ++k;
     }
@@ -213,15 +211,12 @@ bool ends_argument(const Cursor& c) {
 Span skip_word(Cursor& c) {
     const Cursor start = c;
     std::size_t depth = 0;
-    char quote = 0; // the quote that is open, or 0
+    Quotes quotes;
     std::size_t len = 0;
     for (; len < c.rest().size(); ++len) {
         char ch = c.rest()[len];
-        if (quote != 0) {
-            if (ch == quote) quote = 0;
-        } else if (ch == '\'' || ch == '"') {
-            quote = ch;
-        } else if (ch == '(') {
+        if (quotes.hold(ch)) continue;
+        if (ch == '(') {
             ++depth;
         } else if (ch == ')') {
             if (depth > 0) --depth;

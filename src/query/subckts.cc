@@ -12,6 +12,7 @@
 #include "query/show.h"
 #include "query/suggest.h"
 #include "query/written.h"
+#include "scan/lines.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -302,17 +303,15 @@ bool dspf_lines(const Session& session, const SourceFile& file, std::uint32_t fi
 string one_line(string_view text, bool quoted) {
     if (text.find_first_of("\n$") == string_view::npos) return string(text);
     string out;
-    bool inside = quoted; // in quotes
+    Quotes quotes;
+    if (quoted) quotes.open = '\'';
     for (bool first = true; !text.empty(); first = false) {
-        std::size_t end = text.find('\n');
-        string_view line = text.substr(0, end);
-        text = end == string_view::npos ? string_view() : text.substr(end + 1);
-        line = trim(line);
+        string_view line = trim(take_line(text));
         if (!first) {
             if (starts_with(line, '*')) continue;
             if (starts_with(line, '+')) line = trim_start(line.substr(1));
         }
-        line = trim_end(line.substr(0, dollar_comment(line, inside)));
+        line = trim_end(line.substr(0, dollar_comment(line, quotes)));
         if (line.empty()) continue;
         if (!out.empty()) out += ' ';
         out += line;

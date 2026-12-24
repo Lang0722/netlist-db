@@ -51,47 +51,15 @@ Span raw_text(const Cursor& c) {
     return trimmed_span_between(c, end);
 }
 
-// A line inside quotes that is not a `+` line. Outside quotes, comment and
-// blank lines are passed over.
-bool has_line_in_quotes(string_view s) {
-    char quote = 0; // the quote that is open, or 0
-    bool first = true;
-    while (!s.empty()) {
-        string_view line = trim_start(take_line(s));
-        if (!first && !starts_with(line, '+')) {
-            if (quote != 0) return true;
-            continue;
-        }
-        first = false;
-        for (char c : line) {
-            if (quote == 0 && (c == '\'' || c == '"')) {
-                quote = c;
-            } else if (quote == 0 && c == '$') {
-                break;
-            } else if (c == quote) {
-                quote = 0;
-            }
-        }
-    }
-    return false;
-}
-
 // The `)` that closes the `(` at the start of `line`, or kNotFound.
 // Parentheses inside quotes do not count.
 std::size_t closing_paren(string_view line) {
     std::size_t depth = 0;
-    char quote = 0; // the quote that is open, or 0
+    Quotes quotes;
     for (std::size_t k = 0; k < line.size(); ++k) {
-        char ch = line[k];
-        if (quote != 0) {
-            if (ch == quote) quote = 0;
-        } else if (ch == '\'' || ch == '"') {
-            quote = ch;
-        } else if (ch == '(') {
-            ++depth;
-        } else if (ch == ')' && --depth == 0) {
-            return k;
-        }
+        if (quotes.hold(line[k])) continue;
+        if (line[k] == '(') ++depth;
+        if (line[k] == ')' && --depth == 0) return k;
     }
     return kNotFound;
 }
@@ -237,8 +205,9 @@ void FileParser::check_values(Scope& scope, const Value& faulty, const Cursor& s
     if (fault == Value::Fault::None) {
         // A line inside quotes counts also outside the values. (Tested only for
         // statements of several lines.)
-        if (end.line <= start.line + 1 || !has_line_in_quotes(statement_text(start))) return;
-        fault = Value::Fault::LineInQuotes;
+        if (end.line <= start.line + 1) return;
+        fault = value_fault(statement_text(start), false);
+        if (fault != Value::Fault::LineInQuotes) return;
     }
     Diagnostic d = messages::value_fault(fault, false);
     if (faulty.is_set()) d.at = faulty.written();

@@ -94,8 +94,8 @@ void add_semicolon_error(SourceFile& file, const std::vector<std::uint32_t>& lin
     add_note(file, messages::semicolon(), *first);
     Diagnostic& error = file.root.diagnostics.back();
     const string_view line = string_view(file.text).substr(error.pos.start);
-    bool in_quote = false;
-    const std::size_t column = dollar_comment(line.substr(0, line.find('\n')), in_quote);
+    Quotes quotes;
+    const std::size_t column = dollar_comment(line.substr(0, line.find('\n')), quotes);
     if (column == kNotFound) return;
     error.at = Span(error.pos.start + column, error.pos.start + column + 1, *first);
 }

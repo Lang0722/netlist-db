@@ -235,8 +235,8 @@ bool asked_by_line(Reader& reader, std::uint32_t file, std::size_t offset, Asked
     string_view line = text.substr(line_start, line_end - line_start);
     bool in_title = f.has_title && offset >= f.title.start && offset <= f.title.start + f.title.len;
     string_view words = trim_start(line);
-    bool in_quote = false;
-    const std::size_t comment = dollar_comment(line, in_quote);
+    Quotes quotes;
+    const std::size_t comment = dollar_comment(line, quotes);
     if (starts_with(words, '*') || offset - line_start >= comment || in_title) {
         return false;
     }

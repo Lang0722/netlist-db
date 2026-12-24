@@ -239,15 +239,12 @@ bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {
            starts_with_letter_or_underscore(word);
 }
 
-std::size_t dollar_comment(std::string_view line, bool& in_quote) {
+std::size_t dollar_comment(std::string_view line, Quotes& quotes) {
     std::size_t named = 0;
     for (std::size_t at = 0; at < line.size(); ++at) {
-        if (line[at] == '\'') {
-            in_quote = !in_quote;
-        } else if (line[at] == '$' && !in_quote) {
-            if (!dollar_in_name(line, named, at)) return at;
-            named = at + 1;
-        }
+        if (quotes.hold(line[at]) || line[at] != '$') continue;
+        if (!dollar_in_name(line, named, at)) return at;
+        named = at + 1;
     }
     return kNotFound;
 }

@@ -145,9 +145,26 @@ std::size_t name_run_len(std::string_view s, bool with_dollar);
 // word take linear time.
 bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end);
 
+// Follows the quotes of a text, one character after the other. HSPICE reads `"` as `'` (decks
+// `pulse_quotes_star`, `quotes_dollar_double`).
+struct Quotes {
+    char open = 0; // the quote that is open, or 0
+
+    // Whether `c`, the next character, is a quote or inside quotes
+    bool hold(char c) {
+        if (open == 0 && c != '\'' && c != '"') return false;
+        if (open == 0) {
+            open = c;
+        } else if (c == open) {
+            open = 0;
+        }
+        return true;
+    }
+};
+
 // Where the `$` comment of `line` starts, outside quotes and not in a name;
-// kNotFound when it has none. `in_quote` goes in as the quote state at the
-// start and comes out as the state at the comment or at the end of the line.
-std::size_t dollar_comment(std::string_view line, bool& in_quote);
+// kNotFound when it has none. `quotes` goes in as the state at the start and
+// comes out as the state at the comment or at the end of the line.
+std::size_t dollar_comment(std::string_view line, Quotes& quotes);
 
 } // namespace spice

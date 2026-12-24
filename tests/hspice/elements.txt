@@ -8193,6 +8193,83 @@ Port Number     Mode        Zo       DC bias
   current    0.         0.         0.
   # nodes = 4 # elements = 4 # resistors = 3 # P elements = 1
 
+=== pulse_quotes_star
+--- deck.sp
+* pulse_quotes_star: a star after a space in double quotes
+.option list node
+.param p=1 k=2
+v1 a 0 pulse(0 "p * 2" 1n 1n 1n 5n 10n)
+r1 a 0 1k
+.op
+.end
+--- run.txt
+[pulse_quotes_star] upload 2 file(s) and run HSPICE
+[pulse_quotes_star] job concluded
+--- hspice
+     0:p                                                       =   1.0000
+     0:k                                                       =   2.0000
+  **info** (deck.sp:4) DC voltage reset to initial transient source value in source 0:v1. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:a
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     2.0000
+             delay time...     1.0000n
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    10.0000n
+ ****** element node table
+ 0                r1 v1
+ a                r1 v1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      0.
+  current    0.
+ **** resistors
+ element  0:r1
+  r value    1.0000k
+  v drop     0.
+  current    0.
+  # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== quotes_dollar_double
+--- deck.sp
+* quotes_dollar_double: a dollar in double quotes, and a value after them
+.option list node
+.param p=1 k=2
+v1 a 0 dc "p*2 $ 1" ac 1
+r1 a 0 1k
+.op
+.end
+--- run.txt
+[quotes_dollar_double] upload 2 file(s) and run HSPICE
+[quotes_dollar_double] job ABORTED (see /Users/langhuo/.claude/jobs/fdd080d3/tmp/hsp/quotes_dollar_double/hspice.lis)
+--- hspice
+  **error** (deck.sp:4) Illegal character in statement in column    5 : p*2 $ 1
+  **error** (deck.sp:4)  Number is improperly formed in column   7 : p*2 $ 1
+          ***** job aborted
+  # elements = 2 # resistors = 1 # volt_srcs = 1
+
 === r_caret
 --- deck.sp
 * r_caret: a power with no quotes as the value: `2^3`

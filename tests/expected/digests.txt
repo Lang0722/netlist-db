@@ -1140,6 +1140,7 @@ prot_word_params/deck.sp 0de2636b e3bbca94 dcbfb60b 279d2ea3 8ec65e8c
 prot_words/deck.sp 5e1e69d0 70811d4f dcbfb60b 4e7e9cd4 90abb0be
 pulse_braces/deck.sp 2198b08c fe728a51 dcbfb60b 242e49eb c3ae7bf1
 pulse_dollar/deck.sp 11118927 f8fc6596 dcbfb60b fb8b0fa9 e72135dc
+pulse_quotes_star/deck.sp 479cc55a adb0c3a6 eddec039 cf8012d9 7d489002
 pulse_r_noparen/deck.sp 64cec280 6a2d87e6 dcbfb60b 168bd4d1 a255d4a3
 pulse_repeat/deck.sp 7383d540 70811d4f dcbfb60b c304b34c 3cd9c4d7
 pwl_ac_r/deck.sp 5a4aec02 6a2d87e6 eddec039 69c58383 e99224e4
@@ -1194,6 +1195,7 @@ quoted_plus_pwl/deck.sp 966d39ea 6a2d87e6 eddec039 b343897a 8ae485f4
 quoted_plus_tc/deck.sp 20e02a1b 938c004a eddec039 26ccfc07 ca8a0d41
 quoted_spaces_elem/deck.sp 0f226158 07fba14e dcbfb60b 39303fcb 742b1e22
 quoted_spaces_param/deck.sp 7e505c33 8824255c dcbfb60b 2564bf8c 19d75538
+quotes_dollar_double/deck.sp 9692cfee fe77d6a2 dcbfb60b 0ca962d8 13921871
 r_card_name_name/deck.sp f3daaf1c 8f61caef eddec039 580de5f7 6ea8fac4
 r_card_value_name/deck.sp 9ac89882 cfe0d720 eddec039 580de5f7 006ee718
 r_caret/deck.sp 4fe1abae 6a2d87e6 eddec039 bf8ea996 ab8f0207

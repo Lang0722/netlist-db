@@ -131,13 +131,13 @@ std::size_t plus_line_after(string_view s) {
 
 bool has_braces(string_view text) {
     bool first_line = true;
-    bool in_quote = false;
+    Quotes quotes;
     while (!text.empty()) {
         string_view line = take_line(text);
         bool comment_line = !first_line && starts_with(trim_start(line), '*');
         first_line = false;
         if (comment_line) continue;
-        line = line.substr(0, dollar_comment(line, in_quote));
+        line = line.substr(0, dollar_comment(line, quotes));
         if (line.find_first_of("{}") != kNotFound) return true;
     }
     return false;
