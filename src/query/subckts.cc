@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <set>
+#include <unordered_map>
+#include <utility>
 
 #include "dspf/format/lines.h"
 #include "elab/rcl_line.h"
@@ -111,16 +113,14 @@ NameText name_text(const SourceFile& file, const KeyValue& item) {
 std::vector<ChildCall> children(const Session& session, const SubcktDef& def) {
     const HierFacts& facts = session.facts();
     std::vector<ChildCall> calls;
-    std::vector<string> keys;                         // per call
+    std::unordered_map<string, std::size_t> places;   // in `calls`, by the name called
     std::vector<std::vector<const SubcktDef*>> bound; // per call
     for (const ElementLine* line : written_elements(def.body)) {
         if (line->kind() != RecordKind::SubcktCall) continue;
         const string_view callee = line->text(line->subckt_call().subckt);
-        const string key = subckt_key(callee);
-        std::size_t c = 0;
-        while (c < keys.size() && keys[c] != key) ++c;
-        if (c == keys.size()) {
-            keys.push_back(key);
+        const auto [place, is_new] = places.emplace(subckt_key(callee), calls.size());
+        const std::size_t c = place->second;
+        if (is_new) {
             bound.emplace_back();
             calls.emplace_back();
             calls[c].subckt = string(callee);
@@ -181,19 +181,14 @@ std::vector<string> below_scope_caveats(const Session& session, const SubcktDef&
     session.with_dspf([&](dspf::DspfFiles& files) {
         for (const dspf::BackAnnotated& ba : files.back_annotated()) {
             std::vector<string> reached;
-            std::vector<std::uint32_t> indexes;
-            for (std::size_t k = 0; k < ba.below.size(); ++k) {
-                if (ba.below[k].def != &def) continue;
-                reached.push_back(ticked(ba.below[k].path));
-                indexes.push_back(static_cast<std::uint32_t>(k));
+            for (const dspf::InstanceBelow& below : ba.below) {
+                if (below.def == &def) reached.push_back(ticked(below.path));
             }
             if (reached.empty()) continue;
             std::size_t blocks = 0;
             for (const dspf::BlockFit& fit : ba.fits) {
-                const bool of_reached =
-                    fit.kind == dspf::BlockFit::Kind::Below &&
-                    std::find(indexes.begin(), indexes.end(), fit.instance) != indexes.end();
-                if (of_reached) ++blocks;
+                const bool is_below = fit.kind == dspf::BlockFit::Kind::Below;
+                if (is_below && ba.below[fit.instance].def == &def) ++blocks;
             }
             string shown;
             for (std::size_t k = 0; k < reached.size() && k < 5; ++k) {
@@ -382,8 +377,7 @@ bool list_subckts(const Session& session, string_view filter, SubcktSort sort, c
         return listed_before(sort, *a, *b);
     };
     const auto end = sorted.begin() + static_cast<std::ptrdiff_t>(range.last);
-    std::nth_element(sorted.begin(), end, sorted.end(), before);
-    std::sort(sorted.begin(), end, before);
+    std::partial_sort(sorted.begin(), end, sorted.end(), before);
     answer = paged<SubcktRow>(range, page);
     for (std::size_t k = range.first; k < range.last; ++k) {
         answer.items.push_back(subckt_row(session, *sorted[k]->def));
@@ -401,17 +395,23 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     PageRange range;
     if (!page_range(lines.size(), page, range, error)) return false;
     answer.elements = paged<ElementBrief>(range, page);
-    for (std::size_t at = range.first; at < range.last; ++at) {
-        const ElementLine& line = *lines[at];
-        ElementBrief brief;
-        brief.name = string(line.name());
-        brief.kind = kind_name(line.kind(), line.name());
-        if (line.kind() == RecordKind::SubcktCall) {
-            brief.callee = string(line.text(line.subckt_call().subckt));
+    WrittenPath path(session.netlist().top, session.top().active.branches, &def);
+    session.with_readers([&](Readers& readers) {
+        for (PathLevel& level : path.levels()) readers.models.enter(level);
+        for (std::size_t at = range.first; at < range.last; ++at) {
+            const ElementLine& line = *lines[at];
+            ElementBrief brief;
+            brief.name = string(line.name());
+            brief.kind = kind_name(line.kind(), line.name());
+            if (line.kind() == RecordKind::SubcktCall) {
+                brief.callee = string(line.text(line.subckt_call().subckt));
+            }
+            brief.model = string(model_of(path.levels(), line));
+            brief.loc = session.loc(line.file, line.name_span().line);
+            answer.elements.items.push_back(std::move(brief));
         }
-        brief.loc = session.loc(line.file, line.name_span().line);
-        answer.elements.items.push_back(std::move(brief));
-    }
+        answer.devices_by_type = devices_by_type(path.levels(), lines);
+    });
 
     SubcktRow row = subckt_row(session, def);
     answer.name = std::move(row.name);
@@ -431,15 +431,6 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         answer.funcs.push_back({shown + ")", one_line(f.text(f->body.text()), f->body.quoted())});
     };
     for_each_written(def.body, &Level::functions, &BlockPlace::functions, add_function);
-    WrittenPath path(session.netlist().top, session.top().active.branches, &def);
-    session.with_readers([&](Readers& readers) {
-        for (PathLevel& level : path.levels()) readers.models.enter(level);
-        for (std::size_t at = range.first; at < range.last; ++at) {
-            answer.elements.items[at - range.first].model =
-                string(model_of(path.levels(), *lines[at]));
-        }
-        answer.devices_by_type = devices_by_type(path.levels(), lines);
-    });
     answer.children = children(session, def);
     answer.x_lines = row.x_lines;
     answer.has_copies = row.has_copies;
