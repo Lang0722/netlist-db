@@ -20,6 +20,7 @@
 #include <utility>
 #include <vector>
 
+#include "deck/paths.h"
 #include "lsp/json.h"
 #include "lsp/rpc.h"
 #include "lsp/session.h"
@@ -82,7 +83,7 @@ class Folder {
         folder_.write("top.sp", kTop);
         folder_.write("cells.inc", kCells);
         folder_.write("models.lib", kModels);
-        path_ = spice::lsp::canonical(folder_.path().string());
+        path_ = spice::real_path(folder_.path().string());
     }
 
     // Its canonical path

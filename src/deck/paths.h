@@ -47,6 +47,10 @@ bool find_in_folder(const std::string& folder, const std::string& file_name, Inc
 // not found.
 std::string canonical_path(const std::string& path);
 
+// `path` with its links followed, which names a file once; `path` itself for a
+// file that is not on the disk
+std::string real_path(const std::string& path);
+
 // An include line must name a regular file: a device or a FIFO can give text
 // with no end, or none
 bool is_regular_file(const std::string& path, std::string& error);

@@ -35,8 +35,6 @@ class Reader {
 
   private:
     void statement(Cursor& c);
-    // The `.enddata` line at `c`, after the rows of its block
-    void data_close(Cursor& c);
     // The written line of the last byte before `end`, a line start
     std::uint32_t line_before(std::size_t end) const;
     // The start of line `line` (from 0), or the end of the text
@@ -101,6 +99,8 @@ void Reader::statement(Cursor& c) {
         skip_spaces(next);
         std::string next_command;
         if (read_command(next, next_command) && next_command == "enddata") s.opens = Block::Data;
+    } else if (command == "enddata") {
+        s.closes = Block::Data;
     } else if (command == "protect") {
         s.opens = Block::Prot;
         Diagnostic ignored;
@@ -113,12 +113,7 @@ void Reader::statement(Cursor& c) {
         // Its rows are no statements: the statement is its first line
         s.last = editor::place_of(file_, line_end(c).offset).line;
         out_.statements.push_back(std::move(s));
-        if (encrypted) {
-            c = at_line(after.line);
-        } else {
-            c = rows_end;
-            data_close(c);
-        }
+        c = encrypted ? at_line(after.line) : rows_end;
         return;
     }
     Cursor end = c;
@@ -135,18 +130,6 @@ void Reader::statement(Cursor& c) {
     add_comments(s.first + 1, s.last);
     c = at_line(s.last + 1);
     out_.statements.push_back(std::move(s));
-}
-
-void Reader::data_close(Cursor& c) {
-    Statement close;
-    close.lead = close.first = c.line - 1;
-    close.command = "enddata";
-    close.closes = Block::Data;
-    Cursor end = c;
-    skip_statement(end);
-    close.last = line_before(end.offset);
-    c = at_line(close.last + 1);
-    out_.statements.push_back(std::move(close));
 }
 
 std::uint32_t Reader::line_before(std::size_t end) const {

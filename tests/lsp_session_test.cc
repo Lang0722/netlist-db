@@ -174,7 +174,7 @@ TEST(LspSession, TheDecksAnswerAtEveryPlace) {
     const std::vector<std::string> decks = all_decks();
     EXPECT_GT(decks.size(), 1500u);
     for (std::size_t k = 0; k < decks.size(); k += 5) {
-        std::string deck = spice::lsp::canonical(decks[k]);
+        std::string deck = spice::real_path(decks[k]);
         std::string text = utf8_lossy(read_file(deck));
         std::string uri = spice::lsp::uri_of(deck);
         s.open(uri, text);

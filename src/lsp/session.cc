@@ -8,6 +8,7 @@
 #include <system_error>
 #include <thread>
 
+#include "deck/paths.h"
 #include "language/split.h"
 #include "lsp/protocol.h"
 #include "lsp/rpc.h"
@@ -38,7 +39,7 @@ std::string split_top_of(const std::string& path) {
     std::filesystem::path beside = part.parent_path() / top;
     std::error_code error;
     if (!std::filesystem::is_regular_file(beside, error)) return {};
-    return canonical(beside.string());
+    return real_path(beside.string());
 }
 
 } // namespace
@@ -50,8 +51,6 @@ void Session::run(std::istream& input, std::ostream& output) {
     read_on_a_thread(input);
     bool input_ended = false;
     for (;;) {
-        bool parses_run = std::any_of(parsing_.begin(), parsing_.end(),
-                                      [](const auto& parsing) { return parsing.second.running; });
         std::optional<Clock::time_point> deadline;
         if (!pending_.empty()) deadline = pending_.front().deadline;
         Event event;
@@ -60,7 +59,7 @@ void Session::run(std::istream& input, std::ostream& output) {
             arrived = events_->pop_until(*deadline, event);
         } else if (!input_ended) {
             event = events_->pop();
-        } else if (!parses_run) {
+        } else if (parsing_.empty()) {
             break;
         } else if (!events_->pop_until(Clock::now() + patience_, event)) {
             // (the parses that run still have diagnostics to publish)
@@ -214,7 +213,7 @@ void Session::notify(const std::string& method, const Value& params,
     const std::string* uri = params["textDocument"]["uri"].string();
     std::string path;
     if (uri == nullptr || !path_of_uri(*uri, path)) return;
-    path = canonical(path);
+    path = real_path(path);
     if (method == "textDocument/didOpen") {
         const std::string* text = params["textDocument"]["text"].string();
         std::string none;
@@ -237,13 +236,11 @@ void Session::notify(const std::string& method, const Value& params,
     } else if (method == "textDocument/didClose") {
         set_text(path, nullptr);
         uris_.erase(path);
-        auto top = split_tops_.find(path);
-        std::string split_top = top != split_tops_.end() ? top->second : std::string();
-        if (top != split_tops_.end()) split_tops_.erase(top);
+        auto split_top = split_tops_.extract(path);
         out.push_back(publish_diagnostics(*uri, nullptr, {}));
         included_.erase(*uri);
         release(path, out);
-        if (!split_top.empty()) release(split_top, out);
+        if (!split_top.empty()) release(split_top.mapped(), out);
         parse_readers(path);
     }
 }
@@ -291,13 +288,11 @@ void Session::release(const std::string& root, std::vector<std::string>& out) {
 
 void Session::start_parse(const std::string& root) {
     if (!held(root)) return;
-    Parsing& parsing = parsing_[root];
-    if (parsing.running) {
-        parsing.again = true;
+    auto [parsing, starts] = parsing_.emplace(root, false);
+    if (!starts) {
+        parsing->second = true;
         return;
     }
-    parsing.running = true;
-    parsing.again = false;
     auto buffers = std::make_shared<const Buffers>(buffers_);
     std::thread([root, buffers, uris = uris_, revision = clock_, events = events_] {
         Event parsed;
@@ -316,9 +311,8 @@ void Session::start_parse(const std::string& root) {
 
 void Session::parsed(Deck deck, std::vector<std::string>& out) {
     const std::string root = deck.root;
-    auto parsing = parsing_.find(root);
-    bool again = parsing != parsing_.end() && parsing->second.again;
-    if (parsing != parsing_.end()) parsing_.erase(parsing);
+    auto ended = parsing_.extract(root);
+    const bool again = !ended.empty() && ended.mapped();
     // (the document was closed while its deck was parsed)
     if (!held(root)) return;
     // (a parse that failed is made again for a new text only: the same text

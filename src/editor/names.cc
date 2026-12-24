@@ -83,8 +83,6 @@ class Names {
     const Deck& deck_;
     Document& document_;
     std::unordered_map<const SourceFile*, std::uint32_t> file_index_;
-    // Where the level being read is in the Netlists
-    NameLevel at_;
     // What the words being read are of (Site::of)
     std::uint32_t of_ = kNone;
     // The subckts of the parse that the Netlists hold
@@ -100,15 +98,13 @@ Names::Names(const Deck& deck, Document& document) : deck_(deck), document_(docu
 void Names::read(const std::vector<const Netlist*>& netlists) {
     for (std::size_t k = 0; k < netlists.size(); ++k) {
         const Netlist& netlist = *netlists[k];
-        at_ = NameLevel{kNone, &netlist.top, k, 0, nullptr, nullptr};
-        std::uint32_t run = new_level(at_);
+        std::uint32_t run = new_level({kNone, &netlist.top, k, 0, nullptr, nullptr});
         level(netlist.top, run);
         // A later run is a level inside the one before it, so that a name of
         // the first run does not find what a later run defines again, and a
         // name of the run finds both.
         for (std::size_t j = 0; j < netlist.alters.size(); ++j) {
-            at_ = NameLevel{run, &netlist.alters[j], k, j + 1, nullptr, nullptr};
-            run = new_level(at_);
+            run = new_level({run, &netlist.alters[j], k, j + 1, nullptr, nullptr});
             level(netlist.alters[j], run);
             const WrittenAt& line = netlist.alter_lines[j];
             document_.files[file_index_.at(line.file)].extents.push_back(
@@ -199,14 +195,13 @@ void Names::level(const Level& level, std::uint32_t at) {
     for (const Item<Span>& item : level.globals) node(file_of(item.file), *item, at);
     for (const ElementLine& line : level.elements) element(line, at);
     for (const SubcktDef& def : level.subckts) subckt(def, at);
-    NameLevel around = at_;
+    const NameLevel around = document_.levels[at];
     for (const IfBlock& block : level.blocks) {
         for (const IfBranch& branch : block.branches) {
-            at_ = NameLevel{at, &branch.level, around.netlist, around.alter, nullptr, &block};
-            this->level(branch.level, new_level(at_));
+            this->level(branch.level, new_level({at, &branch.level, around.netlist, around.alter,
+                                                 nullptr, &block}));
         }
     }
-    at_ = around;
 }
 
 void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
@@ -215,9 +210,9 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
     held_.insert(&written);
     std::uint32_t def = define(DefKind::Subckt, file, written.name, level);
     document_.defs[def].subckt = &subckt;
-    NameLevel around = at_;
-    at_ = NameLevel{level, &subckt.body, around.netlist, around.alter, &subckt, nullptr};
-    std::uint32_t body = new_level(at_);
+    const NameLevel around = document_.levels[level];
+    std::uint32_t body = new_level(
+        {level, &subckt.body, around.netlist, around.alter, &subckt, nullptr});
     for (Span port : written.ports) define(DefKind::Port, file, port, body);
     for (const KeyValue& param : written.params) {
         define(DefKind::Param, file, param.key, body);
@@ -226,7 +221,6 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
     }
     document_.files[file].extents.push_back({written.text.start, written.text.end(), body});
     this->level(subckt.body, body);
-    at_ = around;
 }
 
 void Names::model(const Model& model, std::uint32_t file, std::uint32_t level) {

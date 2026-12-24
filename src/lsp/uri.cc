@@ -2,7 +2,6 @@
 #include "lsp/uri.h"
 
 #include <filesystem>
-#include <system_error>
 
 namespace spice::lsp {
 
@@ -67,12 +66,6 @@ std::string uri_of(const std::string& path) {
         }
     }
     return uri;
-}
-
-std::string canonical(const std::string& path) {
-    std::error_code error;
-    fs::path found = fs::canonical(path, error);
-    return error ? path : found.string();
 }
 
 std::string normal(const std::string& path) {

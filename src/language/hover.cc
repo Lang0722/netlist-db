@@ -2,9 +2,7 @@
 #include "language/hover.h"
 
 #include <cmath>
-#include <filesystem>
 #include <optional>
-#include <system_error>
 
 #include "deck/paths.h"
 #include "editor/places.h"
@@ -31,14 +29,6 @@ std::string_view line_from(std::string_view text, std::size_t start, std::size_t
     std::string_view line = text.substr(start, end - start);
     if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
     return line;
-}
-
-// `path` with its links followed, as the editor compares files; as it is
-// when it cannot be read
-std::string canonical(const std::string& path) {
-    std::error_code error;
-    std::filesystem::path found = std::filesystem::canonical(path, error);
-    return error ? path : found.string();
 }
 
 // At most `max` characters of UTF-8 `text`
@@ -81,14 +71,12 @@ std::string value_line(const query::Resolved& value) {
 // What the hover says first: what the name is, where, and its statement
 std::string statement_text(const Reader& reader, const Asked& asked, const Target& found) {
     const editor::File& file = reader.document().files[found.file];
-    if (asked.kind == Asked::Kind::Include) return "included file `" + canonical(file.path) + "`";
+    if (asked.kind == Asked::Kind::Include) return "included file `" + real_path(file.path) + "`";
     std::string what;
     if (asked.kind == Asked::Kind::Pin) {
         what = "pin " + std::to_string(asked.pin + 1) + " of `" +
                std::string(asked.line->text(asked.line->subckt_call().subckt)) + "`: port `" +
                std::string(reader.text(found.file, found.name)) + "`";
-    } else if (asked.kind == Asked::Kind::Argument) {
-        what = "argument of the function";
     } else {
         switch (found.kind) {
         case Target::Kind::Subckt: what = "subckt"; break;
@@ -96,12 +84,12 @@ std::string statement_text(const Reader& reader, const Asked& asked, const Targe
         case Target::Kind::Param: what = "parameter"; break;
         case Target::Kind::Function: what = "parameter function"; break;
         case Target::Kind::Port: what = "port"; break;
-        case Target::Kind::Argument:
+        case Target::Kind::Argument: what = "argument of the function"; break;
         case Target::Kind::File: break;
         }
     }
     std::uint32_t line = editor::place_of(file, found.name.start).line + 1;
-    return what + " (" + std::string(file_name(canonical(file.path))) + ":" + std::to_string(line) +
+    return what + " (" + std::string(file_name(real_path(file.path))) + ":" + std::to_string(line) +
            ")\n\n```spice\n" + statement_at(file.text, found.name.start) + "\n```";
 }
 
@@ -114,7 +102,7 @@ std::string scope_note(const Scoped& scoped, const std::vector<Place>& places) {
     }
     if (scoped.deck == places.front().deck) return "";
     const std::string& root = scoped.deck->document().files.front().path;
-    return "_Evaluated in the deck `" + std::string(file_name(canonical(root))) + "`._\n\n";
+    return "_Evaluated in the deck `" + std::string(file_name(real_path(root))) + "`._\n\n";
 }
 
 // The values of the parameter `name` on the paths of `scoped`
@@ -285,12 +273,9 @@ Hover hover(const std::vector<Place>& documents, editor::TextPlace at, bool wait
     }
     // what is evaluated: an element (also from the key of one of its
     // parameters), or a name that is a parameter
-    using Kind = Asked::Kind;
-    Kind kind = found.asked.kind;
     bool is_param = !found.found.empty() && found.found.front().kind == Target::Kind::Param;
-    bool names =
-        kind != Kind::Include && kind != Kind::Pin && kind != Kind::Node && kind != Kind::Argument;
-    if (kind == Kind::Element || kind == Kind::CalleeParam || (is_param && names)) {
+    if (found.asked.kind == Asked::Kind::Element ||
+        found.asked.kind == Asked::Kind::CalleeParam || is_param) {
         ScopeAnswer scope = scope_at(places, true, wait);
         switch (scope.result) {
         case ScopeAnswer::Result::Waits: answer.waits = scope.waits; return answer;

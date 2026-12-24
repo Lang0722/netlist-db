@@ -5,6 +5,7 @@
 #include <string_view>
 #include <utility>
 
+#include "deck/paths.h"
 #include "lsp/uri.h"
 #include "spice/text.h"
 
@@ -58,7 +59,7 @@ Deck load_deck(const std::string& root, std::shared_ptr<const Buffers> buffers, 
     auto named = uris.find(root);
     if (named != uris.end()) path_of_uri(named->second, options.path);
     options.supply = [buffers](const std::string& path, SuppliedText& supplied) {
-        auto open = buffers->find(canonical(path));
+        auto open = buffers->find(real_path(path));
         if (open == buffers->end()) return false;
         supplied.text = decode_text(*open->second);
         return true;
@@ -69,7 +70,7 @@ Deck load_deck(const std::string& root, std::shared_ptr<const Buffers> buffers, 
     deck.language = language::LanguageDeck::load(options);
     for (const editor::File& read : deck.language->document().files) {
         DeckFile file;
-        file.path = canonical(read.path);
+        file.path = real_path(read.path);
         auto open = uris.find(file.path);
         file.uri = open != uris.end() ? open->second : uri_of(normal(read.path));
         deck.files.push_back(std::move(file));

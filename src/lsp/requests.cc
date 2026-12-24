@@ -7,6 +7,7 @@
 #include <string_view>
 #include <tuple>
 
+#include "deck/paths.h"
 #include "language/calls.h"
 #include "language/definition.h"
 #include "language/folds.h"
@@ -26,7 +27,7 @@ namespace {
 bool path_of(const Value& uri, std::string& path) {
     const std::string* text = uri.string();
     if (text == nullptr || !path_of_uri(*text, path)) return false;
-    path = canonical(path);
+    path = real_path(path);
     return true;
 }
 
@@ -443,9 +444,7 @@ bool Session::current_deck(const std::string& path, Patience patience, const Dec
     auto found = decks_.find(path);
     deck = found != decks_.end() ? &found->second : nullptr;
     bool current = deck != nullptr && !is_behind(*deck);
-    auto parsing = parsing_.find(path);
-    bool parses = parsing != parsing_.end() && parsing->second.running;
-    if (!current && parses && patience == Patience::Waits) {
+    if (!current && parsing_.count(path) != 0 && patience == Patience::Waits) {
         wait = Wait{Wait::For::Deck, EvalKey{path, ""}};
         return false;
     }
@@ -457,7 +456,7 @@ bool Session::readers_parsed(const std::string& path, Patience patience, Wait& w
     for (const auto& parsing : parsing_) {
         auto deck = decks_.find(parsing.first);
         bool may_read = deck == decks_.end() || !deck->second.files_of(path).empty();
-        if (!parsing.second.running || !may_read) continue;
+        if (!may_read) continue;
         wait = Wait{Wait::For::Deck, EvalKey{parsing.first, ""}};
         return false;
     }

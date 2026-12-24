@@ -78,12 +78,6 @@ class Session {
         Wait waits_for;
     };
 
-    // The parse of the deck of a document, on a thread
-    struct Parsing {
-        bool running = false;
-        bool again = false; // a text changed since it started: parse again after it
-    };
-
     // The document `path` in a deck that holds it: the deck and its file
     using DocumentIn = std::pair<const Deck*, std::uint32_t>;
 
@@ -226,8 +220,9 @@ class Session {
     // deck of the whole netlist too, so its names find the definitions of the
     // other parts, also when that file is not open
     std::unordered_map<std::string, std::string> split_tops_;
-    // The parses that run, by the document of their deck
-    std::map<std::string, Parsing> parsing_;
+    // The parses that run on threads, by the document of their deck, and
+    // whether a text changed since: the deck is parsed again after it
+    std::map<std::string, bool> parsing_;
     // The diagnostics published for the files that are not open, by URI
     std::map<std::string, std::string> included_;
     // Counts the changes of the texts, and the count at the last change of

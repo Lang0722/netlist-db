@@ -78,6 +78,12 @@ std::string canonical_path(const std::string& path) {
     return (real_folder / spelled.filename()).string();
 }
 
+std::string real_path(const std::string& path) {
+    std::error_code error;
+    fs::path found = fs::canonical(path, error);
+    return error ? path : found.string();
+}
+
 std::string last_error() { return std::generic_category().message(errno); }
 
 bool is_regular_file(const std::string& path, std::string& error) {
