@@ -42,10 +42,11 @@ cmake --build "$work/engine" -j"$cores" --target netlist-lsp
 [ -z "${HTTPS_PROXY:-}" ] || export ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY="$HTTPS_PROXY"
 export BUILD_SOURCEVERSION; BUILD_SOURCEVERSION=$(git -C "$repo" rev-parse HEAD) # the build id: without one the editor starts without its code cache
 export PATH="$tools/node/bin:$PATH" ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
-if [ ! -f "$src/.cut" ]; then
+cut=$(cat "$here"/cut/* <(echo "$VSCODE") | sha256sum) # after a change of the cut, the source is fetched again
+if [ "$(cat "$src/.cut" 2> /dev/null)" != "$cut" ]; then
   say "VS Code $VSCODE, cut down to the file editor and the plugin system"
   rm -rf "$src"; git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$VSCODE" https://github.com/microsoft/vscode "$src"
-  (cd "$src"; git rm -r --quiet --pathspec-from-file="$here/cut/removed.txt"; git apply --index "$here/cut/cut.patch"; touch .cut)
+  (cd "$src"; git rm -r --quiet --pathspec-from-file="$here/cut/removed.txt"; git apply --index "$here/cut/cut.patch"; echo "$cut" > .cut)
 fi
 
 if [ ! -f "$src/.modules" ]; then

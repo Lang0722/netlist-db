@@ -159,6 +159,12 @@ const engineering = (x) => {
   return unit === undefined ? x.toPrecision(4) : +(x / 1000 ** power).toPrecision(4) + unit;
 };
 
+// VS Code knows a netlist by the ending of its name. This one can have another, or none
+const asNetlist = async (document) => {
+  if (document.languageId !== "plaintext") return document;
+  return vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document); // (a folder without trust has no such language)
+};
+
 function activate(context) {
   const settings = vscode.workspace.getConfiguration("circuit");
   const tool = settings.get("engine") || context.asAbsolutePath("bin/circuit-engine");
@@ -221,9 +227,7 @@ function activate(context) {
       return vscode.commands.executeCommand("vscode.open", uri, { ...place, selection: new vscode.Range(start, start) });
     }
     probing = true;
-    let document = await vscode.workspace.openTextDocument(uri);
-    if (document.languageId === "plaintext") // a netlist with another ending than usual, or with none
-      document = await vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document); // (in a folder without trust, there is no such language)
+    const document = await asNetlist(await vscode.workspace.openTextDocument(uri));
     const editor = await vscode.window.showTextDocument(document, place);
     const at = document.lineAt(Math.min(line || 1, document.lineCount) - 1).range; // (it can have edits that are not saved)
     editor.selection = new vscode.Selection(at.start, at.start);
@@ -232,15 +236,18 @@ function activate(context) {
     setTimeout(() => (probing = false), 150);
   }
 
-  function open() {
-    if (panel) return panel.reveal(vscode.ViewColumn.One, true);
+  // `restored`: the panel of the last session, in its place
+  function open(restored) {
+    if (panel) return restored ? restored.dispose() : panel.reveal(vscode.ViewColumn.One, true);
     const media = vscode.Uri.joinPath(context.extensionUri, "media");
-    panel = vscode.window.createWebviewPanel("circuit.schematic", "Schematic", { viewColumn: vscode.ViewColumn.One, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
+    const options = { enableScripts: true, localResourceRoots: [media] };
+    if (restored) restored.webview.options = options;
+    panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Schematic", { viewColumn: vscode.ViewColumn.One, preserveFocus: true }, { ...options, retainContextWhenHidden: true });
     const uri = (name) => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, name));
     panel.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
     panel.webview.html = `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${panel.webview.cspSource} 'unsafe-inline'; script-src ${panel.webview.cspSource} 'unsafe-eval';">
-<link rel="stylesheet" href="${uri("canvas.css")}"></head><body><nav id="crumbs"></nav><svg id="sheet" tabindex="0"></svg><footer id="note"></footer>
+<link rel="stylesheet" href="${uri("canvas.css")}"></head><body><nav id="crumbs"></nav><svg id="sheet" tabindex="0"></svg><footer id="note">Reading the netlist …</footer>
 <script src="${uri("elk.bundled.js")}"></script><script src="${uri("canvas.js")}"></script></body></html>`;
     isReady = false;
     panel.onDidDispose(() => (panel = undefined));
@@ -261,7 +268,7 @@ function activate(context) {
     if (!panel || !isReady || !level) return;
     // A flat netlist has no drawing, and its elements would keep the canvas busy for half a minute
     const count = level.elements.length;
-    panel.webview.postMessage({ type: "level", level: count > 100000 ? { ...level, elements: [], count } : { ...level, count }, deck: path.basename(deck) });
+    panel.webview.postMessage({ type: "level", level: count > 100000 ? { ...level, elements: [], count } : { ...level, count }, deck: path.basename(deck), state: { deck, at: level.path } });
   }
 
   // The element on the line of the cursor is selected in the drawing too
@@ -323,6 +330,7 @@ function activate(context) {
     engine = next;
     deck = file;
     if (!again) level = undefined;
+    vscode.workspace.textDocuments.filter((d) => files.has(d.uri.fsPath)).forEach(asNetlist);
     home = top.definitions && top.elements.reduce((most, cell) => (most && most.mosfets > cell.mosfets ? most : cell), undefined);
     home = home && home.name;
     tree.message = top.elements.length ? undefined : "This file has no cell and no element.";
@@ -350,12 +358,25 @@ function activate(context) {
     vscode.commands.registerCommand("circuit.openNetlist", (file) => openNetlist(file)),
     vscode.commands.registerCommand("circuit.readAgain", () => deck && read(deck, "", true)),
     vscode.workspace.onDidSaveTextDocument((document) => files.has(document.uri.fsPath) && read(deck, "", true)),
+    vscode.workspace.onDidOpenTextDocument((document) => files.has(document.uri.fsPath) && asNetlist(document)),
+    vscode.window.registerWebviewPanelSerializer("circuit.schematic", {
+      async deserializeWebviewPanel(restored, state) { // the drawing was open at the end of the last session
+        if (context.workspaceState.get("isInFront")) vscode.commands.executeCommand("workbench.view.extension.circuit"); // VS Code starts with the Explorer
+        open(restored);
+        if (state && !level) {
+          place = state.at;
+          await read(state.deck, "", true);
+        }
+        if (!level) restored.dispose(); // (its netlist is gone, or another one is on its way)
+      },
+    }),
     vscode.commands.registerCommand("circuit.open", () => go(level ? level.path : "")),
     vscode.commands.registerCommand("circuit.up", () => level && go(above(level.path))),
     vscode.commands.registerCommand("circuit.go", async (at) => {
       if (at === undefined) at = await vscode.window.showInputBox({ prompt: "Instance path", value: level && level.path });
       if (at !== undefined) await go(at);
     }),
+    tree.onDidChangeVisibility(({ visible }) => context.workspaceState.update("isInFront", visible)),
     tree.onDidChangeSelection(({ selection: [node] }) => {
       if (node && node.cell && (!level || node.path !== level.path)) go(node.path);
     }),

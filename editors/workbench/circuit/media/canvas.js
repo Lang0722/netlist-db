@@ -1,7 +1,7 @@
 // Draws one level of a netlist: blocks, transistor stages, and the wires
 // between them. A prototype: static CMOS stages get the usual drawing (PMOS above,
 // NMOS below, supplies as symbols); what does not fit is joined by net labels.
-const api = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage() {} };
+const api = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage() {}, setState() {} };
 const elk = new ELK();
 const sheet = document.getElementById("sheet");
 const crumbs = document.getElementById("crumbs");
@@ -631,7 +631,10 @@ window.addEventListener("keydown", (e) => {
   if (key === "f") fit();
 });
 window.addEventListener("message", ({ data }) => {
-  if (data.type === "level") show(data.level, data.deck);
+  if (data.type === "level") {
+    api.setState(data.state); // for the next session
+    show(data.level, data.deck);
+  }
   if (data.type === "select") select(data.name);
 });
 api.postMessage({ type: "ready" });

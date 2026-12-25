@@ -7,7 +7,7 @@
   "license": "MIT",
   "engines": { "vscode": "^1.89.0" },
   "main": "./extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": ["onStartupFinished", "onWebviewPanel:circuit.schematic"],
   "contributes": {
     "viewsContainers": {
       "activitybar": [{ "id": "circuit", "title": "Circuit", "icon": "$(circuit-board)" }],
@@ -38,6 +38,9 @@
       ],
       "explorer/context": [
         { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
+      ],
+      "editor/context": [
+        { "command": "circuit.openNetlist", "when": "resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
       ]
     },
     "keybindings": [{ "command": "circuit.go", "key": "ctrl+shift+i", "mac": "cmd+shift+i", "when": "circuit.isOpen" }],
@@ -51,7 +54,6 @@
     "configurationDefaults": {
       "workbench.startupEditor": "none",
       "editor.minimap.enabled": false,
-      "editor.largeFileOptimizations": false,
       "[spice]": { "editor.acceptSuggestionOnEnter": "off" }
     }
   },

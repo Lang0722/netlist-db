@@ -2189,6 +2189,27 @@ index 9a59ccce..c794a79f 100644
 -
  	handledClientConnection(e: MessageEvent): boolean {
  
+diff --git a/src/vs/editor/common/core/textModelDefaults.ts b/src/vs/editor/common/core/textModelDefaults.ts
+index cb0150ba..33e1337e 100644
+--- a/src/vs/editor/common/core/textModelDefaults.ts
++++ b/src/vs/editor/common/core/textModelDefaults.ts
+@@ -10,5 +10,5 @@ export const EDITOR_MODEL_DEFAULTS = {
+ 	detectIndentation: true,
+ 	trimAutoWhitespace: true,
+-	largeFileOptimizations: true,
++	largeFileOptimizations: false, // (a netlist of 30 MB keeps its colours)
+ 	bracketPairColorizationOptions: {
+ 		enabled: true,
+diff --git a/src/vs/editor/common/languages/modesRegistry.ts b/src/vs/editor/common/languages/modesRegistry.ts
+index 7376d0c0..c3822019 100644
+--- a/src/vs/editor/common/languages/modesRegistry.ts
++++ b/src/vs/editor/common/languages/modesRegistry.ts
+@@ -65,4 +65,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 		overrides: {
+ 			'[plaintext]': {
++				'editor.acceptSuggestionOnEnter': 'off', // (in a netlist that is shown as plain text, Enter after `wn` wrote `wen`)
+ 				'editor.unicodeHighlight.ambiguousCharacters': false,
+ 				'editor.unicodeHighlight.invisibleCharacters': false
 diff --git a/src/vs/platform/environment/common/argv.ts b/src/vs/platform/environment/common/argv.ts
 index f8d2ed05..13ea34ef 100644
 --- a/src/vs/platform/environment/common/argv.ts

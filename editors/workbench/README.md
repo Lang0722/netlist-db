@@ -56,11 +56,13 @@ nothing is called.
 
 The first time, the editor asks whether you trust the folder, as VS Code does. With
 "No", the HSPICE plugin stays off, so the text of a netlist has no colours; the
-circuit view works.
+circuit view works. A file that is opened without its folder starts in the same
+way; `Manage` in the blue bar gives it trust.
 
 Open a netlist with the button in the Circuit view, or with a right click on the
-file, "Open Netlist as Circuit...". For a name that the menu does not know, as
-`top.src`, take the button and choose "All files" in its window.
+file or in its text, "Open Netlist as Circuit...". For a name that the menu does not
+know, as `top.src`, take the button and choose "All files" in its window. The next
+start of the editor brings the netlist back, at the same level.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
 largest top cell, and the hierarchy starts with all the cells that no other cell
