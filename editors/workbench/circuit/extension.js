@@ -9,7 +9,7 @@ const { spawn } = require("child_process");
 class Engine {
   constructor(tool, deck) {
     this.waiting = [];
-    this.rest = "";
+    this.rest = []; // the parts of an answer that has no end yet
     this.said = "";
     this.process = spawn(tool, [deck], { stdio: ["pipe", "pipe", "pipe"] });
     this.process.stderr.on("data", (text) => (this.said = (this.said + text).slice(-400)));
@@ -22,9 +22,12 @@ class Engine {
     this.process.on("close", () => over(this.said.trim() || "the engine stopped"));
     this.process.stdout.setEncoding("utf8");
     this.process.stdout.on("data", (text) => {
-      const lines = (this.rest + text).split("\n");
-      this.rest = lines.pop();
-      for (const line of lines) this.waiting.shift()(JSON.parse(line));
+      const lines = text.split("\n");
+      for (const end of lines.slice(0, -1)) {
+        this.waiting.shift()(JSON.parse(this.rest.join("") + end));
+        this.rest = [];
+      }
+      this.rest.push(lines[lines.length - 1]);
     });
   }
   ask(...fields) {
@@ -95,14 +98,15 @@ class Hierarchy {
     const { None, Collapsed } = vscode.TreeItemCollapsibleState;
     const item = new vscode.TreeItem(node.name, node.group || node.inside ? Collapsed : None);
     const of = node.group ? node.group[0] : node;
+    const isTop = node.path === node.cell; // a top cell, which has no instance name
     item.id = (node.group ? "group " : "") + (node.group ? of.path : node.path);
     if (!of.cell) {
       item.description = `${of.model || "its cell"} is not defined`;
       item.iconPath = new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"));
       return item;
     }
-    item.description = of.cell + (node.group ? " ×" + node.group.length : "") + "  " + count(of.mosfets * (node.group ? node.group.length : 1));
-    item.tooltip = `${of.path}\ncell ${of.cell}\n${of.mosfets.toLocaleString("en-US")} MOSFETs below`;
+    item.description = (isTop ? "" : of.cell + (node.group ? " ×" + node.group.length : "") + "  ") + count(of.mosfets * (node.group ? node.group.length : 1));
+    item.tooltip = `${of.path}\n${isTop ? "top cell" : "cell " + of.cell}\n${of.mosfets.toLocaleString("en-US")} MOSFETs below`;
     item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : node.inside ? "symbol-class" : "symbol-field");
     return item;
   }
@@ -140,6 +144,10 @@ class Rows {
     item.description = row.text;
     item.tooltip = row.text ? `${row.label}: ${row.text}` : row.label;
     if (row.icon) item.iconPath = new vscode.ThemeIcon(row.icon, row.color && new vscode.ThemeColor(row.color));
+    if (row.go !== undefined) {
+      item.tooltip += `\nfirst instance: ${row.go}`;
+      item.command = { command: "circuit.go", title: "Go to Instance", arguments: [row.go] };
+    }
     return item;
   }
 }
@@ -156,6 +164,7 @@ function activate(context) {
   const tool = settings.get("engine") || context.asAbsolutePath("bin/circuit-engine");
   let deck; // the netlist that is open, and the engine that has read it
   let engine;
+  let home; // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
   context.subscriptions.push({ dispose: () => engine && engine.dispose() });
   const hierarchy = new Hierarchy();
   const inspector = new Rows();
@@ -172,6 +181,7 @@ function activate(context) {
     vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells }));
 
   let panel;
+  let isReady = false; // the canvas of the panel listens
   let level; // the answer for the level that is open
   let probing = false; // the source is moved by a click on the canvas
 
@@ -180,11 +190,11 @@ function activate(context) {
   function inspect(element) {
     if (!element) {
       inspector.show([
-        { label: level.cell || path.basename(deck), icon: "symbol-class", text: level.path || "top level", rows: [
+        { label: level.cell || path.basename(deck), icon: "symbol-class", text: !level.path ? "top level" : level.path === level.top ? "top cell" : level.path, rows: [
           { label: "MOSFETs below", text: level.mosfets.toLocaleString("en-US") },
-          { label: "copies in the chip", text: level.copies.toLocaleString("en-US") },
+          { label: `copies in the ${level.top ? "file" : "chip"}`, text: level.copies.toLocaleString("en-US") },
           { label: "elements", text: String(level.elements.length) }] },
-        ...(level.ports.length ? [{ label: "Ports", icon: "plug", text: "port → net above", rows: pins(level.ports) }] : []),
+        ...(level.ports.length ? [{ label: "Ports", icon: "plug", text: level.path === level.top ? "" : "port → net above", rows: pins(level.ports) }] : []),
       ]);
       return;
     }
@@ -222,8 +232,11 @@ function activate(context) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${panel.webview.cspSource} 'unsafe-inline'; script-src ${panel.webview.cspSource} 'unsafe-eval';">
 <link rel="stylesheet" href="${uri("canvas.css")}"></head><body><nav id="crumbs"></nav><svg id="sheet" tabindex="0"></svg><footer id="note"></footer>
 <script src="${uri("elk.bundled.js")}"></script><script src="${uri("canvas.js")}"></script></body></html>`;
+    isReady = false;
     panel.onDidDispose(() => (panel = undefined));
     panel.webview.onDidReceiveMessage(async (m) => {
+      if (m.type === "ready") isReady = true;
+      if (!level) return;
       if (m.type === "ready") send();
       if (m.type === "go") go(m.path);
       if (m.type === "select") {
@@ -235,18 +248,23 @@ function activate(context) {
   }
 
   function send() {
-    if (panel && level) panel.webview.postMessage({ type: "level", level, deck: path.basename(deck) });
+    if (!panel || !isReady || !level) return;
+    // A flat netlist has no drawing, and its elements would keep the canvas busy for half a minute
+    const count = level.elements.length;
+    panel.webview.postMessage({ type: "level", level: count > 100000 ? { ...level, elements: [], count } : { ...level, count }, deck: path.basename(deck) });
   }
 
   async function go(at) {
+    if (!at && home) at = level ? level.top : home; // above a top cell there is nothing
     const answer = await engine.ask("children", at);
     if (answer.error) return vscode.window.showWarningMessage(`${at}: ${answer.error}`);
     level = answer;
     open();
-    panel.title = level.path ? `${level.path.split(".").pop()} : ${level.cell}` : path.basename(deck);
+    const cell = level.path === level.top ? "" : level.cell;
+    panel.title = level.path ? `${level.path.split(".").pop()}${cell ? " : " + cell : ""}` : path.basename(deck);
     send();
     inspect();
-    where.text = `$(circuit-board) ${level.path || "top level"}${level.cell ? "  :  " + level.cell : ""}`;
+    where.text = `$(circuit-board) ${level.path || "top level"}${cell ? "  :  " + cell : ""}`;
     where.command = "circuit.go";
     where.show();
     if (level.path) {
@@ -259,20 +277,31 @@ function activate(context) {
   // Opens a netlist: the hierarchy left, the inspector right, the drawing and its source between them
   async function openNetlist(file, at = "") {
     if (!file) {
-      const [picked] = (await vscode.window.showOpenDialog({ title: "Open Netlist", filters: { Netlists: ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "spf", "dspf"], "All files": ["*"] } })) || [];
+      const [picked] = (await vscode.window.showOpenDialog({ title: "Open Netlist", filters: { Netlists: ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "netlist", "spf", "dspf"], "All files": ["*"] } })) || [];
       if (!picked) return;
       file = picked;
     }
     const next = new Engine(tool, typeof file === "string" ? file : file.fsPath);
     const all = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Reading ${path.basename(next.process.spawnargs[1])}` }, () => next.ask("cells"));
     if (all.error) return void vscode.window.showErrorMessage(`The netlist was not opened: ${all.error}`);
+    const top = await next.ask("children", "");
     if (engine) engine.dispose();
     engine = next;
     deck = next.process.spawnargs[1];
+    level = undefined;
+    home = top.definitions && top.elements.reduce((most, cell) => (most && most.mosfets > cell.mosfets ? most : cell), undefined);
+    home = home && home.name;
+    tree.message = top.elements.length ? undefined : "This file has no cell and no element.";
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
     hierarchy.show(engine);
-    const rows = all.filter((c) => c.copies && c.mosfets).sort((a, b) => b.copies - a.copies);
-    cells.show(rows.map((c) => ({ label: c.cell, text: `×${count(c.copies)}   ${count(c.mosfets)} MOS`, icon: "symbol-class" })));
+    const used = new Map(); // the engine tells a cell with other parameters apart, the list does not
+    for (const c of all) {
+      if (!c.copies || !c.mosfets || !c.first) continue;
+      if (used.has(c.cell)) used.get(c.cell).copies += c.copies;
+      else used.set(c.cell, { ...c });
+    }
+    const rows = [...used.values()].sort((a, b) => b.copies - a.copies);
+    cells.show(rows.map((c) => ({ label: c.cell, text: `×${count(c.copies)}   ${count(c.mosfets)} MOS`, icon: "symbol-class", go: c.first })));
     await vscode.commands.executeCommand("workbench.view.extension.circuit");
     await vscode.commands.executeCommand("workbench.view.extension.circuitInspector");
     await go(at);

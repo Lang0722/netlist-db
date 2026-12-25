@@ -35,7 +35,7 @@
         { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@2" }
       ],
       "explorer/context": [
-        { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|spf|dspf)$/i", "group": "navigation@9" }
+        { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
       ]
     },
     "keybindings": [{ "command": "circuit.go", "key": "ctrl+shift+i", "mac": "cmd+shift+i", "when": "circuit.isOpen" }],

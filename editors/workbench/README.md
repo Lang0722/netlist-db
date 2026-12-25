@@ -16,10 +16,11 @@ The source of VS Code is not in this repository; `build.sh` fetches it.
 
 ## Build
 
-On Ubuntu 22.04 or later, with 8 GB of memory:
+On Ubuntu 22.04 or later, with 8 GB of memory and 8 GB of disk (CentOS 7 runs
+the package, but cannot build it):
 
 ```
-sudo apt install git curl cmake make python3-venv binutils libx11-dev libxkbfile-dev
+sudo apt install git curl cmake make pkg-config python3-venv binutils libx11-dev libxkbfile-dev
 editors/workbench/build.sh
 ```
 
@@ -53,7 +54,10 @@ nothing is called.
 ## Use
 
 Open a netlist with the button in the Circuit view, or with a right click on
-the file, "Open Netlist as Circuit...".
+the file, "Open Netlist as Circuit...". A file that only defines cells, as a CDL
+export or a cell library does, opens at its largest top cell, and the hierarchy
+starts with all the cells that no other cell calls. A click in the Cells list goes
+to the first instance of the cell.
 
 | In the schematic | |
 |---|---|
@@ -63,7 +67,9 @@ the file, "Open Netlist as Circuit...".
 | click | show the element in the inspector and its line in the netlist |
 | `Ctrl+Shift+I` | go to an instance by its path |
 
-The cursor on a line of the netlist selects the element in the drawing.
+The cursor on a line of the netlist selects the element in the drawing. Without
+model cards, the name of the model and the net of the bulk tell an NMOS from a
+PMOS.
 
 ## The version of VS Code
 
@@ -103,6 +109,7 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - `engine.cc` is a prototype: its question belongs into the library, next to
   the other queries.
 - A cell with some hundred elements is drawn, but too small to read as a whole.
+  With more than 20,000 it is not drawn.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

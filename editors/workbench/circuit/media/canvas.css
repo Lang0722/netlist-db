@@ -1,5 +1,5 @@
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
-body { display: flex; flex-direction: column; color: var(--vscode-editor-foreground); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: 12px; }
+body { display: flex; flex-direction: column; color: var(--vscode-editor-foreground); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: 12px; user-select: none; }
 #crumbs { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-bottom: 1px solid var(--vscode-panel-border, #8884); white-space: nowrap; overflow: hidden; }
 #crumbs button { font: inherit; color: var(--vscode-textLink-foreground); background: none; border: 0; padding: 2px 4px; border-radius: 3px; cursor: pointer; }
 #crumbs button:hover { background: var(--vscode-toolbar-hoverBackground); }
@@ -7,7 +7,7 @@ body { display: flex; flex-direction: column; color: var(--vscode-editor-foregro
 #crumbs em { margin-left: 8px; font-style: normal; opacity: 0.75; }
 #sheet { flex: 1; min-height: 0; width: 100%; outline: none; cursor: default; }
 #note { padding: 5px 12px; border-top: 1px solid var(--vscode-panel-border, #8884); opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-text { fill: var(--vscode-editor-foreground); font-size: 11px; user-select: none; }
+text { fill: var(--vscode-editor-foreground); font-size: 11px; }
 .wire { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 1.4; }
 .part .wire { stroke: var(--vscode-charts-green); }
 .supply .wire { stroke: var(--vscode-charts-orange); }

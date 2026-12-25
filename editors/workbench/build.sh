@@ -5,9 +5,15 @@
 #
 # Fetches VS Code 1.89.1, takes out everything but the file editor and the plugin system, adds the circuit
 # plugin and the HSPICE plugin of this repository, and packs WORK_DIR/circuit-workbench-linux-x64.tar.gz.
-# Needs: 8 GB of memory, 8 GB of disk, git curl python3 (with venv) cmake make, and the X11 headers
-# (Ubuntu: apt install python3-venv cmake make libx11-dev libxkbfile-dev). The rest is fetched.
+# Needs: 8 GB of memory, 8 GB of disk, glibc 2.28 or later (CentOS 7 runs the package, but cannot build it), and
+# apt install git curl cmake make pkg-config python3-venv binutils libx11-dev libxkbfile-dev. The rest is fetched.
 set -euo pipefail
+stop() { echo "$*" >&2; exit 1; }
+glibc=$(getconf GNU_LIBC_VERSION | cut -d' ' -f2)
+[ "$(printf '2.28\n%s\n' "$glibc" | sort -V | head -1)" = 2.28 ] || stop "This machine has glibc $glibc, and the build needs 2.28 or later. Build on Ubuntu 22.04, say: the package runs on CentOS 7."
+missing=$(for tool in git curl cmake make pkg-config python3 readelf; do command -v $tool > /dev/null || printf ' %s' $tool; done)
+[ -z "$missing" ] || stop "Not installed:$missing. The packages to install are in the first lines of $0."
+pkg-config --exists x11 xkbfile || stop "The headers of X11 are not installed (libx11-dev libxkbfile-dev)."
 VSCODE=1.89.1 NODE=18.18.2 YARN=1.22.22 ZIG=0.17.1 ELK=0.12.2
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); mkdir -p "${1:-$here/out}"; work=$(cd "${1:-$here/out}" && pwd)
 tools=$work/tools; src=$work/vscode; app=$work/VSCode-linux-x64; cores=$(nproc); mkdir -p "$tools"

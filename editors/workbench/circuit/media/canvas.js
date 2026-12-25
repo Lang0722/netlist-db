@@ -362,8 +362,22 @@ function asTransistor(e) {
   return { ...e, kind: "mosfet", polarity: /(^|_)p(fet|mos|ch)/i.test(name) ? "p" : "n" };
 }
 
+// Without its model card, as in a CDL export, the name of a model tells the
+// polarity (`pmos_rvt`, `lvtpfet`, `P_18`), else the net of the bulk
+function polarityOf(device) {
+  const name = device.model || "", bulk = (device.pins[3] || [])[1];
+  const word = /([np])(?=mos|ch|fet)|(?:mos|fet)_?([np])$/i.exec(name);
+  if (word) return (word[1] || word[2]).toLowerCase();
+  if (isPower(bulk) || isGround(bulk)) return isPower(bulk) ? "p" : "n";
+  return /^p/i.test(name) ? "p" : "n";
+}
+
+const MOST = 20000; // parts of one drawing: so many take 10 s, and nobody can read them
+
 async function layout(level) {
   const elements = arrays(level.elements.map(asTransistor)).map((e) => (e.cell ? { ...e, pins: buses(e.pins) } : e));
+  if (elements.length > MOST || level.count > level.elements.length) return undefined;
+  for (const e of elements) if (e.kind === "mosfet" && !e.polarity) e.polarity = polarityOf(e);
   const users = new Map(); // net → the elements and ports on it
   const use = (net, by) => { if (!users.has(net)) users.set(net, new Set()); users.get(net).add(by); };
   for (const e of elements) for (const [, net] of e.pins) use(net, e);
@@ -530,7 +544,7 @@ const descend = (name) => {
   const element = level.elements.find((e) => e.name === name);
   if (element && element.cell) api.postMessage({ type: "go", path: level.path ? `${level.path}.${name}` : name });
 };
-const ascend = () => level.path && api.postMessage({ type: "go", path: level.path.slice(0, Math.max(0, level.path.lastIndexOf("."))) });
+const ascend = () => level.path && level.path !== level.top && api.postMessage({ type: "go", path: level.path.slice(0, Math.max(0, level.path.lastIndexOf("."))) });
 
 async function show(next, deck) {
   level = next;
@@ -544,15 +558,16 @@ async function show(next, deck) {
     return k ? [arrow, b] : [b];
   }));
   const cell = document.createElement("em");
-  cell.textContent = level.cell || "top level";
+  cell.textContent = level.path && level.path === level.top ? "" : level.cell || "top level";
   crumbs.append(cell);
   const start = performance.now();
   const drawing = await layout(structuredClone(level));
   const took = performance.now() - start;
   if (level !== next) return;
-  world = draw(drawing);
-  sheet.replaceChildren(world);
-  note.dataset.rest = `${shortCount(level.mosfets)} MOSFETs in this instance · ${level.copies.toLocaleString("en-US")} ${level.copies === 1 ? "copy" : "copies"} in the chip · drawn in ${Math.round(took)} ms · E descend, B back, F fit`;
+  world = drawing && draw(drawing);
+  sheet.replaceChildren(...(world ? [world] : []));
+  note.dataset.rest = `${shortCount(level.mosfets)} MOSFETs in this instance · ${level.copies.toLocaleString("en-US")} ${level.copies === 1 ? "copy" : "copies"} in the ${level.top ? "file" : "chip"} · ` +
+    (world ? `drawn in ${Math.round(took)} ms · E descend, B back, F fit` : `not drawn: ${level.count.toLocaleString("en-US")} elements at this level are too many`);
   note.textContent = note.dataset.rest;
   document.body.dataset.drawn = level.path || "top";
   document.body.dataset.took = took.toFixed(1);
