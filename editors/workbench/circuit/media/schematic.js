@@ -255,6 +255,7 @@ function joined(elements, drawnAs) {
 // counts is the use: the bulk of transistors and the supply pins of blocks are on a supply, gates and
 // inputs on a signal. Without such a name, a port is one if it is the source and the bulk of several
 // transistors (`vin` of a regulator), or of one if there is such a port for NMOS and one for PMOS.
+// And in a test bench it is what a voltage source gives to nothing but the supply pins of blocks.
 function supplies(elements, ports) {
   const uses = new Map(), feet = { n: new Set(), p: new Set() };
   const use = (net) => { if (!uses.has(net)) uses.set(net, { bulks: 0, feeds: 0, gates: 0, ins: 0, outs: 0, feet: { n: 0, p: 0 }, drains: { n: 0, p: 0 }, sources: { n: 0, p: 0 } }); return uses.get(net); };
@@ -265,6 +266,10 @@ function supplies(elements, ports) {
       if (b === undefined) continue;
       use(b).bulks++;
       if (s === b || d === b) { use(b).feet[e.polarity]++; feet[e.polarity].add(b); }
+    } else if (e.kind === "vsource" && e.pins.length > 1) {
+      const [plus, minus] = e.pins.map((pin) => pin[1]);
+      if (NAMES.n.isPlain.test(minus)) use(plus).held = (e.range ? e.range[1] : valueOf(e, "dc")) <= 0 ? "n" : "p";
+      else if (NAMES.n.isPlain.test(plus)) use(minus).held = "n";
     } else if (!isDevice(e)) for (const [, net, way] of e.pins) { if (way === "supply") use(net).feeds++; if (way === "in") use(net).ins++; if (way === "out") use(net).outs++; }
   }
   const isPort = (net) => ports.get(net) === "supply", isCmos = [...feet.n].some(isPort) && [...feet.p].some(isPort);
@@ -276,6 +281,7 @@ function supplies(elements, ports) {
       if (starts.test(net) && (isFed ? !u.outs || u.feeds > 4 : ports.has(net) && !isDriven && !SIGNAL.test(net) && (!u.gates || u.sources[type]))) return type;
       if (holds.test(net) && !isOther && isFed && !isDriven && !u.gates && !u.ins) return type;
     }
+    if (u.held && u.feeds && !u.ins && !u.outs && !u.gates && !ports.has(net)) return u.held;
     return ["n", "p"].find((type) => isPort(net) && u.feet[type] > (isCmos ? 0 : 1)) || "";
   };
   const known = new Map();
@@ -343,9 +349,10 @@ const OUTPUT = /out|^[oqyz]n?\d*$/i; // the name of a pin whose direction is not
 const shortCount = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"));
 function toBlocks(elements, parts, { ports, isSupply }) {
   // (a net that feeds the supply pins of some blocks is drawn as a wire, if something here drives or reads it)
-  const drives = new Set(), reads = new Set(), feeds = new Map();
+  const drives = new Set(), reads = new Set(), feeds = new Map(), given = new Set();
   for (const [net, way] of ports) { if (way === "in") drives.add(net); if (way === "out") reads.add(net); }
   for (const p of parts) if (p.gate !== undefined) { reads.add(p.gate); if (p.dir === "v") for (const net of p.ends) drives.add(net); }
+  for (const p of parts) if (p.dir === "v" && p.gate === undefined && SOURCE.test(p.kind)) for (const net of p.ends) given.add(net);
   for (const e of elements) for (const [, net, way] of e.pins) {
     if (way === "out") drives.add(net);
     if (way === "in") reads.add(net);
@@ -358,8 +365,9 @@ function toBlocks(elements, parts, { ports, isSupply }) {
       const text = textOf(e, at);
       if (isRail) return rails.push(text.toLowerCase() === net.toLowerCase() ? text : `${text}=${net}`);
       const isFree = way !== "in" && way !== "out" && way !== "supply", driven = drives.has(net), read = reads.has(net);
-      const isEast = way === "out" || (isFree && (driven === read ? OUTPUT.test(text) || west.length > east.length : read));
-      (isEast ? east : west).push({ pin, text, net, way: isFree ? "" : way === "supply" ? "in" : way, isFree, at });
+      const isGiven = isFree && given.has(net) && !OUTPUT.test(text); // (a source is there: so it is an input)
+      const isEast = way === "out" || (isFree && !isGiven && (driven === read ? OUTPUT.test(text) || west.length > east.length : read));
+      (isEast ? east : west).push({ pin, text, net, way: isGiven ? "in" : isFree ? "" : way === "supply" ? "in" : way, isFree, at });
     });
     const p = { e, name: e.first || e.name, kind: "block", dir: "x", west, east, rails: [] };
     p.lines = [e.name, ...(e.cell || e.kind === "instance" ? [(e.cell || e.model || "?") + (e.count ? " ×" + e.count : ""), e.mosfets ? shortCount(e.mosfets) + " MOS" : ""] : boxText(e))].filter(Boolean);
@@ -519,7 +527,7 @@ const eachPin = (p, use) => {
 };
 // What a pin does with the signal of its net: 1 drives it, -1 reads it, 0 is not known
 const roleOf = (p, pin) => p.dir === "x" ? (pin.way === "out") - (pin.way === "in")
-  : pin === "g" ? -1 : p.dir === "h" ? (p.from ? (pin === p.from ? -1 : 1) : 0) : p.gate === undefined ? 0 : 1;
+  : pin === "g" ? -1 : p.dir === "h" ? (p.from ? (pin === p.from ? -1 : 1) : 0) : p.gate === undefined ? +(p.drives || []).includes(p[pin]) : 1;
 
 // What stands on one net is a group; what lies between the same two nets is one too, and so is a
 // block. A net that `isApart` (a supply, or one that is only shown by its name) joins nothing.
@@ -572,8 +580,10 @@ function toGroups(parts, { isPower, isGround, isApart }) {
 
 // Which end of a switch or of a coupling device a signal comes from: that which something else
 // drives, else the other one than that which something reads. A block can be a switch as well.
+// A source drives the net that it stands on, if nothing else does: so it is on the left.
 function followSignals(parts, { ports, isApart }) {
   const passers = [], driven = new Set(), read = new Set();
+  for (const p of parts) p.drives = undefined;
   for (const [net, way] of ports) { if (way === "in") driven.add(net); if (way === "out") read.add(net); }
   for (const p of parts) {
     if (p.dir === "h") passers.push({ ends: [[p.a, "a"], [p.b, "b"]], set: (end, isIn) => (p.from = isIn === (end === "a") ? "a" : "b"), clear: () => (p.from = undefined) });
@@ -583,6 +593,8 @@ function followSignals(parts, { ports, isApart }) {
   }
   for (const one of passers) one.clear();
   for (const p of parts) eachPin(p, (net, q, pin) => { const role = isApart(net) ? 0 : roleOf(q, pin); if (role > 0) driven.add(net); if (role < 0) read.add(net); });
+  for (const p of parts) if (p.dir === "v" && p.gate === undefined && SOURCE.test(p.kind)) p.drives = [p.a, p.b].filter((net) => !isApart(net) && !driven.has(net));
+  for (const p of parts) for (const net of p.drives || []) driven.add(net);
   let rest = passers;
   for (const known of [driven, read]) for (let more = true; more; ) {
     const next = rest.filter(({ ends }) => ends.some(([net]) => known.has(net)) && ends.some(([net]) => !known.has(net)));
@@ -790,7 +802,8 @@ function evaluator(groups, bars, rows, { isApart, ports, cut }) {
     n.end = Math.max(...n.pins.map((q) => q.y));
     n.sources = n.pins.filter((q) => q.role > 0);
     n.isCut = cut.has(n.net); // (it has a wire where its devices stand on each other, and names at its other pins)
-    n.readers = n.sources.length && !n.isCut ? n.pins.filter((q) => q.role < 0 && !n.sources.some((o) => o.p.group === q.p.group)) : [];
+    const isOutput = n.sources.some((q) => q.p.dir === "x"); // (of a block: what stands there is its load)
+    n.readers = n.sources.length && !n.isCut ? n.pins.filter((q) => (q.role < 0 || (isOutput && !q.role && q.stands)) && !n.sources.some((o) => o.p.group === q.p.group)) : [];
   }
   const gaps = Array.from({ length: rows + 1 }, () => ({ bars: [], passes: [] }));
   const isBelow = (q, bar) => q.y > bar || (q.y === bar && q.pin === "a" && q.stands);

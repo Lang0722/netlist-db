@@ -135,12 +135,14 @@ for each level: it is not the one that the designer drew. What it promises:
 
 It follows the usual rules: current flows from the top to the bottom, signals from the
 left to the right, the halves of a differential pair are mirrored, and switches and
-coupling capacitors lie between their nets. What would be a long strip goes on in a
-second or third line, like a text, so that it can still be read in the window.
+coupling capacitors lie between their nets. In a test bench the sources stand on the
+left of what they drive, and the loads on the right of what drives them. What would be
+a long strip goes on in a second or third line, like a text, so that it can still be
+read in the window.
 
 | Symbol | |
 |---|---|
-| a bar with a name, or the symbol of ground | a supply: a net with the name of one (`VDD`, `vccd1`, `VSSIO`), if it is also used as one. `ENABLE_VDDIO`, which goes to gates, is a signal |
+| a bar with a name, or the symbol of ground | a supply: a net with the name of one (`VDD`, `vccd1`, `VSSIO`), if it is also used as one. `ENABLE_VDDIO`, which goes to gates, is a signal. In a test bench it is also what a voltage source gives to the supply pins of blocks, whatever its name |
 | a pointed red box | a pin of the cell, with the direction that `*.PININFO` gives, or else the one that the transistors tell |
 | `MM0 +3`, `×4` | four equal transistors in parallel |
 | `pulse 0…1.8`, `ac 1` | what a source does; the panel has all of its numbers in words |
