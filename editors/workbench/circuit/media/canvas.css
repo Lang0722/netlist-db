@@ -8,7 +8,8 @@ body { display: flex; flex-direction: column; color: var(--vscode-editor-foregro
 #sheet { flex: 1; min-height: 0; width: 100%; outline: none; cursor: default; }
 #note { padding: 5px 12px; border-top: 1px solid var(--vscode-panel-border, #8884); opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 text { fill: var(--vscode-editor-foreground); font-size: 11px; }
-.wire { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 1.4; }
+.wire { fill: none; stroke: var(--vscode-charts-blue); stroke-width: 1.4; stroke-linecap: square; }
+.bus { stroke-width: 2.8; }
 .part .wire { stroke: var(--vscode-charts-green); }
 .supply .wire { stroke: var(--vscode-charts-orange); }
 .supply .net { fill: var(--vscode-charts-orange); }

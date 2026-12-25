@@ -248,7 +248,7 @@ function activate(context) {
     panel.webview.html = `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${panel.webview.cspSource} 'unsafe-inline'; script-src ${panel.webview.cspSource} 'unsafe-eval';">
 <link rel="stylesheet" href="${uri("canvas.css")}"></head><body><nav id="crumbs"></nav><svg id="sheet" tabindex="0"></svg><footer id="note">Reading the netlist …</footer>
-<script src="${uri("elk.bundled.js")}"></script><script src="${uri("canvas.js")}"></script></body></html>`;
+<script src="${uri("elk.bundled.js")}"></script><script src="${uri("schematic.js")}"></script><script src="${uri("canvas.js")}"></script></body></html>`;
     isReady = false;
     panel.onDidDispose(() => (panel = undefined));
     panel.webview.onDidReceiveMessage(async (m) => {

@@ -8,7 +8,7 @@ only a working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin: hierarchy, schematic, source and inspector, and `engine.cc`, the program that answers its questions |
+| `circuit/` | the circuit plugin: hierarchy, schematic, source and inspector; `engine.cc`, the program that answers its questions; `media/schematic.js`, which makes a schematic of a level |
 | `check/glibc.py` | fails when a program of the package needs more than glibc 2.17 |
 | `build.sh` | fetches VS Code and makes the package |
 
@@ -76,10 +76,6 @@ calls. A click in the Cells list goes to the first instance of the cell.
 | click | show the element in the inspector and its line in the netlist |
 | `Ctrl+Shift+I` | go to an instance by its path |
 
-Equal transistors in parallel are one symbol (`MM0 +3`, `×4`), and so are the
-instances of an array (`XPAD<0:199>`). Without model cards, the name of the model
-and the net of the bulk tell an NMOS from a PMOS.
-
 The cursor on a line of the netlist selects the element in the drawing. After a
 save of one of its files, the netlist is read again, and the view stays at its
 place. When another program has written the netlist, the button "Read the Netlist
@@ -87,6 +83,39 @@ Again" of the Hierarchy view does the same.
 
 In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
 usual setting of VS Code, Enter after `w=wn` can write another word of the file.
+
+## The schematic
+
+A netlist says what is connected, not where it stands. So the drawing is made anew
+for each level: it is not the one that the designer drew. What it promises:
+
+- Wires of two nets never lie on each other, and they meet only where they cross
+  straight. Without a dot, a crossing is no connection.
+- No wire passes through a symbol or a text, and no name stands so that it could be
+  the name of another wire.
+- What would be a long wire, or one across more than some others, is a name at each
+  end. The same name is the same net, wherever it stands; point at one, and all of
+  the net lights up.
+- When a drawing is done, its connections are read back from its wires and names and
+  compared with the netlist. If they ever differ, the line below the drawing says
+  CAUTION and names the nets.
+
+It follows the usual rules: current flows from the top to the bottom, signals from the
+left to the right, the halves of a differential pair are mirrored, and switches and
+coupling capacitors lie between their nets.
+
+| In the drawing | |
+|---|---|
+| a bar with a name, or the symbol of ground | a supply: a net with the name of one (`VDD`, `vccd1`, `VSSIO`), if it is also used as one. `ENABLE_VDDIO`, which goes to gates, is a signal |
+| a pointed red box | a pin of the cell, with the direction that `*.PININFO` gives, or else the one that the transistors tell |
+| `MM0 +3`, `×4` | four equal transistors in parallel |
+| `XPAD<0:199>`, a wide wire | the instances of an array, a bus |
+| `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
+
+A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`). It gets the
+symbol of a transistor, resistor, capacitor or diode when the name of its cell says so.
+Without model cards, the name of the model and the net of the bulk tell an NMOS from a
+PMOS.
 
 ## The version of VS Code
 
@@ -126,7 +155,7 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - `engine.cc` is a prototype: its question belongs into the library, next to
   the other queries.
 - A cell with some hundred elements is drawn, but too small to read as a whole.
-  With more than 20,000 it is not drawn.
+  4,000 take about 5 s; with more than 10,000 it is not drawn.
 - Of a file above 50 MB the lines are shown, but the cursor on them selects
   nothing, and a save is not noticed: VS Code hands such a file to no plugin. The
   button "Read the Netlist Again" works.

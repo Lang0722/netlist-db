@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <set>
@@ -56,15 +57,26 @@ struct Navigator {
     std::vector<Count> below; // the MOSFETs in one instance of each cell
     std::vector<Count> copies;
     std::vector<std::size_t> tops; // the top cells of a netlist of definitions alone
-    // What each port of each cell reaches in it: SPICE has no pin directions,
-    // but a port that only reaches gates is an input, one on a channel an output
-    enum Reach : unsigned { kGatePin = 1, kChannel = 2, kWell = 4, kOther = 8 };
+    // What each port of each cell reaches in it. SPICE has no pin directions, but a CDL export
+    // has them in a comment (`*.PININFO A:I Y:O`). Without one, a port that only reaches gates is
+    // an input, as is one of a transistor that is a diode (a bias current). A port between a PMOS
+    // and an NMOS is an output, unless both lie side by side (the two halves of a switch). A port
+    // on the bulk of a transistor is a supply, unless another one of the same type, with its own
+    // bulk elsewhere, has its drain there: then it is the output of a follower in its own well.
+    enum Reach : unsigned {
+        kGatePin = 1, kChannel = 2, kOther = 4, kDriven = 8, kDiode = 16,
+        kInput = 32, kOutput = 64, kBoth = 128, // as the comment says
+        kWellN = 256, kWellP = 512, kDrainN = 1024, kDrainP = 2048
+    };
     std::vector<std::vector<unsigned>> reach;
 
     explicit Navigator(const Session& s) : session(s), circuit(s.circuit()), index(circuit) {
         // A cell comes after those that it calls, so one pass has the totals
         for (const Cell& cell : circuit.cells) {
             Count n = cell.mosfets.size();
+            for_each_list(cell, [&](const auto& list) {
+                for (const auto& d : list) if (is_transistor(device_in(d))) n = add_counts(n, 1);
+            });
             for (const Call& call : cell.calls) n = add_counts(n, below[call.cell]);
             below.push_back(n);
             copies.push_back(cell.copies);
@@ -162,21 +174,155 @@ struct Navigator {
         auto add = [&](NodeId node, unsigned bits) {
             if (node < all.size()) all[node] |= bits; // (not kNoId, nor a node of an instance)
         };
+        // The other ends of the first channel at each node, of an NMOS and of a PMOS
+        std::vector<NodeId> ends[2] = {std::vector<NodeId>(all.size(), kNoId), std::vector<NodeId>(all.size(), kNoId)};
+        auto add_mosfet = [&](const std::vector<NodeId>& nodes, bool is_p) {
+            for (std::size_t k = 0; k < nodes.size(); ++k) {
+                add(nodes[k], k == kGate ? kGatePin : k != kBulk ? kChannel : is_p ? kWellP : kWellN);
+            }
+            const bool is_tied = nodes.size() <= kBulk || nodes[kDrain] == nodes[kBulk];
+            if (!is_tied && nodes[kDrain] != nodes[kSource]) add(nodes[kDrain], is_p ? kDrainP : kDrainN);
+            for (const std::size_t k : {kDrain, kSource}) {
+                const NodeId node = nodes[k], other = nodes[k == kDrain ? kSource : kDrain];
+                if (node == nodes[kGate]) add(node, kDiode);
+                if (node >= all.size() || node == other) continue;
+                if (ends[is_p][node] == kNoId) ends[is_p][node] = other;
+                if (ends[!is_p][node] != kNoId && ends[!is_p][node] != other) add(node, kDriven);
+            }
+        };
         for_each_list(cell, [&](const auto& list) {
             for (const auto& d : list) {
-                const bool mos = d.line->kind() == RecordKind::Mosfet;
-                for (std::size_t k = 0; k < d.nodes.size(); ++k) {
-                    add(d.nodes[k], !mos ? kOther : k == kGate ? kGatePin : k == kBulk ? kWell
-                                                                                       : kChannel);
+                const string_view kind = device_in(d);
+                if (d.line->kind() == RecordKind::Mosfet && d.nodes.size() > kSource) {
+                    add_mosfet(d.nodes, is_pmos(d.model));
+                } else if (is_transistor(kind)) {
+                    add_mosfet(d.nodes, kind == "pmos");
+                } else {
+                    for (NodeId node : d.nodes) add(node, kOther);
                 }
             }
         });
         for (const Call& call : cell.calls) {
-            for (std::size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], reach[call.cell][k]);
+            const string_view kind = device_in(call);
+            if (is_transistor(kind)) add_mosfet(call.nodes, kind == "pmos");
+            else for (std::size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], reach[call.cell][k] & ~(kInput | kOutput | kBoth));
+            for (std::size_t k = 0; k < call.nodes.size(); ++k) if (reach[call.cell][k] & kOutput) add(call.nodes[k], kDriven);
         }
         std::vector<unsigned> ports;
         for (NodeId node : port_nodes(cell)) ports.push_back(node < all.size() ? all[node] : 0);
+        if (cell.def != nullptr) add_written(cell, ports);
         return ports;
+    }
+
+    // The polarity that the name of a model or cell tells: `pmos_rvt`, `nfet_01v8`, `lvtpfet`; 0: none
+    static char polarity_in(string_view name) {
+        const string lower = ascii_lower(name);
+        for (std::size_t k = 0; k + 2 < lower.size(); ++k) {
+            if (lower[k] != 'n' && lower[k] != 'p') continue;
+            for (const char* word : {"mos", "fet", "ch"}) if (lower.compare(k + 1, string_view(word).size(), word) == 0) return lower[k];
+        }
+        return 0;
+    }
+
+    // In a PDK a device is often an X line, `X1 d g s b nch_mac w=1u l=28n`, of a cell that the netlist
+    // may not define. Its name tells what it is: `sky130_fd_pr__pfet_01v8`, `lvtnfet`, `rppolywo_m`,
+    // `cfmom_2t`; a transistor with sizes can also be `n_18_mm`. Returns "" for all other cells.
+    static string_view device_in(string_view cell, std::size_t pins, bool has_size) {
+        const string name = ascii_lower(cell);
+        if (pins < 2 || pins > 4) return "";
+        auto is_digit = [&](std::size_t k) { return k < name.size() && name[k] >= '0' && name[k] <= '9'; };
+        auto is_start = [&](std::size_t k) { return k == 0 || name[k - 1] == '_' || is_digit(k - 1); }; // of a word
+        auto starts_with = [&](std::size_t k, string_view word) { return name.compare(k, word.size(), word) == 0; };
+        if (pins == 4) {
+            for (std::size_t k = 0; k + 2 < name.size(); ++k) {
+                if (name[k] != 'n' && name[k] != 'p') continue;
+                if (!is_start(k) && !(has_size && std::strchr("tvg", name[k - 1]) != nullptr)) continue; // `lvtnfet`
+                for (string_view word : {"mos", "fet", "ch"}) {
+                    const std::size_t end = k + 1 + word.size();
+                    if (!starts_with(k + 1, word) || starts_with(end, "cap")) continue;
+                    if (end == name.size() || name[end] == '_' || is_digit(end) || has_size) return name[k] == 'n' ? "nmos" : "pmos";
+                }
+            }
+            if (has_size && (starts_with(0, "n_") || (name[0] == 'n' && is_digit(1)))) return "nmos";
+            if (has_size && (starts_with(0, "p_") || (name[0] == 'p' && is_digit(1)))) return "pmos";
+        }
+        auto has_word = [&](std::initializer_list<string_view> words) {
+            for (std::size_t k = 0; k < name.size(); ++k) {
+                if (k != 0 && name[k - 1] != '_') continue;
+                for (string_view word : words) if (starts_with(k, word)) return true;
+            }
+            return false;
+        };
+        if (pins > 2 && has_word({"npn", "vnpn"})) return "npn";
+        if (pins > 2 && has_word({"pnp", "vpnp"})) return "pnp";
+        if (pins > 3) return "";
+        if (has_word({"cap", "mom", "cmom", "fmom", "cfmom", "rtmom", "crtmom", "mim", "cmim", "moscap", "nmoscap", "pmoscap", "var", "nvar", "vpp"})) return "capacitor";
+        if (has_word({"rpp", "rnp", "rno", "rpo", "rnw", "rph", "rhi", "rup", "rhr", "rls", "rsil", "res_", "res1", "res2", "res3", "ppoly", "npoly"})) return "resistor";
+        if (name == "res" || (starts_with(0, "rm") && is_digit(2))) return "resistor";
+        if (has_word({"dio", "ndio", "pdio", "dndio", "esddio"})) return "diode";
+        return has_word({"ind", "spiral"}) ? "inductor" : "";
+    }
+    // (a cell with others or with several transistors in it is none, whatever its name)
+    string_view device_in(const Call& call) const {
+        const Cell& cell = circuit.cells[call.cell];
+        if (call.nodes.size() > 4 || !cell.calls.empty() || cell.mosfets.size() > 1) return "";
+        bool w = false, l = false;
+        for (const KeyValue& p : call.line->subckt_call().params) {
+            w = w || equals_ignore_case(call.line->text(p.key), "w");
+            l = l || equals_ignore_case(call.line->text(p.key), "l");
+        }
+        const string_view kind = device_in(def_name(cell.def), call.nodes.size(), w && l);
+        return is_transistor(kind) || cell.mosfets.empty() ? kind : "";
+    }
+    template <class Device>
+    string_view device_in(const Device& d) const { // (an X line whose cell is not defined)
+        if (d.line->kind() != RecordKind::SubcktCall || d.model == kNoId) return "";
+        bool w = false, l = false;
+        for (const Param& p : d.params) {
+            w = w || equals_ignore_case(p.name, "w");
+            l = l || equals_ignore_case(p.name, "l");
+        }
+        return device_in(circuit.models[d.model].name, d.nodes.size(), w && l);
+    }
+    static bool is_transistor(string_view kind) { return kind == "nmos" || kind == "pmos"; }
+
+    bool is_pmos(ModelId model) const {
+        if (model == kNoId) return false;
+        const spice::ModelCard& card = circuit.models[model];
+        if (card.type() == ModelType::Pmos || card.type() == ModelType::Nmos) return card.type() == ModelType::Pmos;
+        const char polarity = polarity_in(card.name);
+        return polarity == 'p' || (polarity == 0 && !card.name.empty() && ascii_lower(card.name)[0] == 'p');
+    }
+
+    // What the comments below a `.subckt` line say of its ports: `*.PININFO A:I Y:O VDD:B`
+    void add_written(const Cell& cell, std::vector<unsigned>& ports) const {
+        const string_view text = cell.def->file->text;
+        std::size_t at = cell.def->def->name.start;
+        std::unordered_map<string, unsigned> written;
+        bool is_info = false;
+        while ((at = text.find('\n', at)) != string_view::npos) {
+            string_view line = text.substr(at + 1, text.find('\n', at + 1) - at - 1);
+            ++at;
+            if (line.empty() || line[0] == '+' || line == "\r") continue; // the ports go on
+            if (line[0] != '*') break;
+            const string start = ascii_lower(line.substr(0, 10));
+            is_info = start == "*.pininfo " || (is_info && start.compare(0, 3, "*.+") == 0);
+            if (!is_info) continue;
+            line.remove_prefix(line[2] == '+' ? 3 : 10);
+            while (!line.empty()) {
+                const std::size_t end = std::min(line.find_first_of(" \t\r"), line.size());
+                const string_view word = line.substr(0, end);
+                line.remove_prefix(std::min(end + 1, line.size()));
+                if (word.size() < 3 || word[word.size() - 2] != ':') continue;
+                const char way = word.back() | 32;
+                written[name_key(word.substr(0, word.size() - 2))] = way == 'i' ? kInput : way == 'o' ? kOutput : kBoth;
+            }
+        }
+        if (written.empty()) return;
+        for (std::size_t k = 0; k < ports.size(); ++k) {
+            const auto one = written.find(name_key(port_name(cell, k)));
+            if (one != written.end()) ports[k] |= one->second;
+        }
     }
 
     // The nodes in `cell` at its ports. Those of a top cell are own nodes of it, by the names
@@ -201,9 +347,14 @@ struct Navigator {
     }
 
     static const char* direction(unsigned reach) {
-        if (reach & kWell) return "supply";
-        if (reach & kChannel) return "out";
-        return reach == kGatePin ? "in" : "";
+        const bool is_n = (reach & (kWellN | kDrainN)) == kWellN, is_p = (reach & (kWellP | kDrainP)) == kWellP;
+        if ((is_n || is_p) && !(reach & kOutput)) return "supply";
+        if (reach & (kInput | kOutput)) return reach & kInput ? "in" : "out";
+        if (reach & (kWellN | kWellP)) return "out";
+        if (reach & kBoth) return "inout";
+        if (reach & kDriven) return "out";
+        if (reach & kChannel) return reach & kDiode ? "in" : "inout";
+        return reach & kGatePin ? "in" : "";
     }
 
     string_view port_name(const Cell& cell, std::size_t k) const {
@@ -283,14 +434,24 @@ struct Navigator {
             out.begin_object();
             element(out, cell, *call.line, call.nodes, callee.def, &reach[call.cell]);
             out.string("cell", def_name(callee.def));
+            if (const string_view kind = device_in(call); !kind.empty()) out.string("device", kind);
             out.number("mosfets", below[call.cell]);
             out.number("inside", callee.calls.size());
+            if (callee.calls.empty() && call.nodes.size() < 6) { // the sizes of a transistor of a PDK, as written
+                out.key("given");
+                out.begin_object();
+                for (const KeyValue& p : call.line->subckt_call().params) {
+                    out.string(call.line->text(p.key), string(call.line->text(p.value.text())));
+                }
+                out.end_object();
+            }
             out.end_object();
         }
         for_each_list(cell, [&](const auto& list) {
             for (const auto& device : list) {
                 out.begin_object();
                 element(out, cell, *device.line, device.nodes, nullptr);
+                if (const string_view kind = device_in(device); !kind.empty()) out.string("device", kind);
                 if (device.model != kNoId) {
                     const spice::ModelCard& card = circuit.models[device.model];
                     out.string("model", card.name);
@@ -300,6 +461,15 @@ struct Navigator {
                 out.key("params");
                 out.begin_object();
                 for (const Param& p : device.params) out.real(p.name, p.value);
+                using Kind = std::decay_t<decltype(device)>;
+                if constexpr (std::is_same_v<Kind, PassiveDevice>) {
+                    const RecordKind kind = device.line->kind();
+                    const char* name = kind == RecordKind::Resistor ? "r" : kind == RecordKind::Capacitor ? "c" : "l";
+                    if (device.has_value) out.real(name, device.value);
+                }
+                if constexpr (std::is_same_v<Kind, SourceDevice>) {
+                    if (device.has_dc) out.real("dc", device.dc);
+                }
                 out.end_object();
                 out.end_object();
             }
