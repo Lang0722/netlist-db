@@ -38,15 +38,18 @@ const engineering = (x) => {
 };
 const UNITS = { "": 1, f: 1e-15, p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3, k: 1e3, x: 1e6, meg: 1e6, g: 1e9, t: 1e12 };
 // A parameter of an element: a number, or of an X line what is written there
+const ALSO = { w: "wr", l: "lr" }; // (a resistor of a PDK)
 function valueOf(element, name) {
   for (const [key, value] of Object.entries(element.params || {})) if (key.toLowerCase() === name) return value;
   for (const [key, text] of Object.entries(element.given || {})) if (key.toLowerCase() === name) {
     const number = /^([-+]?[\d.]+(?:e[-+]?\d+)?)(meg|[fpnumkxgt]?)$/i.exec(text);
     return number ? number[1] * UNITS[number[2].toLowerCase()] : text;
   }
+  return ALSO[name] && valueOf(element, ALSO[name]);
 }
+const TIMES = ["m", "multi", "mult"], timesOf = (e) => e.times || TIMES.reduce((product, name) => product * (+valueOf(e, name) || 1), 1);
 function sizeOf(e) {
-  const [w, l, m, nf] = ["w", "l", "m", "nf"].map((name) => valueOf(e, name)), many = m > 1 ? "×" + m : "";
+  const [w, l, nf] = ["w", "l", "nf"].map((name) => valueOf(e, name)), m = timesOf(e), many = m > 1 ? "×" + +m.toPrecision(6) : "";
   const size = w && l ? `${engineering(w)}/${engineering(l)}${nf > 1 ? " nf" + nf : ""}` : "";
   if (e.kind === "mosfet") return [size, many].filter(Boolean).join(" ");
   const value = [{ resistor: "r", capacitor: "c", inductor: "l" }[e.kind], "dc", "area"].map((name) => valueOf(e, name)).find((v) => v !== undefined);
@@ -147,14 +150,15 @@ function joined(elements, drawnAs) {
   for (const e of elements) {
     const [a, b, ...more] = e.pins.map((p) => p[1]);
     const ends = !isDevice(e) ? [e.name] : isThree(e) ? [...[a, more[0]].sort(), b, ...more.slice(1)] : e.kind === "diode" || /source/.test(e.kind) ? [a, b, ...more] : [...[a, b].sort(), ...more];
-    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...["w", "l", "nf", "r", "c", "dc", "area"].map((name) => valueOf(e, name))].join("\t");
+    const others = e.kind === "mosfet" ? [] : Object.entries(e.given || {}).filter(([name]) => !TIMES.includes(name.toLowerCase())).map((one) => one.join("=")).sort(); // (`segs` of a resistor)
+    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...["w", "l", "nf", "r", "c", "dc", "area"].map((name) => valueOf(e, name)), ...others].join("\t");
     if (!same.has(key)) same.set(key, []);
     same.get(key).push(e);
   }
   return [...same.values()].map((g) => {
     if (g.length === 1) return g[0];
     for (const e of g) drawnAs.set(e.name, g[0].name);
-    return { ...g[0], label: `${g[0].name} +${g.length - 1}`, params: { ...g[0].params, m: g.reduce((sum, e) => sum + (+valueOf(e, "m") || 1), 0) } };
+    return { ...g[0], label: `${g[0].name} +${g.length - 1}`, times: g.reduce((sum, e) => sum + timesOf(e), 0) };
   });
 }
 
@@ -230,7 +234,7 @@ function toParts(elements, ctx) {
   return elements.map((e) => {
     const nets = e.pins.map((p) => p[1]), three = isThree(e);
     const part = { e, name: e.name, kind: e.kind, polarity: e.polarity, ends: three ? [nets[0], nets[2]] : [nets[0], nets[1]], gate: three ? nets[1] : undefined };
-    part.size = ["w", "l", "nf", "m", "r", "c"].map((name) => valueOf(e, name)).join();
+    part.size = [...["w", "l", "nf", "r", "c"].map((name) => valueOf(e, name)), timesOf(e)].join();
     part.lines = [e.label || e.name, sizeOf(e)];
     const [bulk, ...more] = nets.slice(three ? 3 : 2);
     if (more.length || !isPlain(e, bulk)) part.lines.push("bulk " + [bulk, ...more].join(" "));
@@ -501,6 +505,16 @@ function toRows(groups, isApart) {
     nets.get(net).push([part, pin]);
   });
   const set = (g, high, low) => { for (const p of g.parts) p.row = p.isUpper ? high + p.top : rows - 1 - low - p.low; };
+  const upsideDown = (g) => { // how many rows something is below what it stands on
+    let sum = 0;
+    if (g.above) for (const [net, over] of g.above) if (g.below.has(net)) {
+      let low = 0, high = Infinity;
+      for (const p of over) if (p.row > low) low = p.row;
+      for (const p of g.below.get(net)) if (p.row < high) high = p.row;
+      if (low >= high) sum += low - high + 1;
+    }
+    return sum;
+  };
   const costOf = (list) => {
     let sum = 0;
     for (const all of list) {
@@ -529,7 +543,7 @@ function toRows(groups, isApart) {
       if ((g.lies || g.isLogic || g.isBlock) && high + low !== room) continue;
       set(g, high, low);
       const last = g.isLogic ? Math.max(-1, ...g.parts.filter((p) => p.isUpper).map((p) => p.row)) + 1 : 0;
-      const cost = costOf(g.nets) + (g.isLogic ? 0.6 * Math.abs(last - line) : 0.02 * (high + low));
+      const cost = costOf(g.nets) + 5 * upsideDown(g) + (g.isLogic ? 0.6 * Math.abs(last - line) : 0.02 * (high + low));
       if (cost < best - 1e-9) { best = cost; at = [high, low]; }
     }
     set(g, ...at);
@@ -575,19 +589,15 @@ function mirrors(g, isApart) {
   return found.sort((a, b) => b.pair.size - a.pair.size).slice(0, 4);
 }
 
-// Which of the devices above a net stands on which one below it
+// Which of the devices above a net stands on which one below it (where they are: a ring has no top)
 function chainsOf(parts, g) {
   const next = new Map(), prev = new Map(), own = new Set(parts);
   for (const net of uniq(parts.map((p) => p.b)).filter((net) => g.above.has(net) && g.below.has(net))) {
     const pairs = [];
-    for (const p of g.above.get(net)) for (const q of g.below.get(net)) if (own.has(p) && own.has(q)) {
+    for (const p of g.above.get(net)) for (const q of g.below.get(net)) if (own.has(p) && own.has(q) && p.row < q.row) {
       pairs.push([(p.polarity === q.polarity) * 2 + (p.gate !== undefined && p.gate === q.gate) * 3 + (p.size === q.size) + (p.top + q.low) / 10 + (p.e.kind === q.e.kind), p, q]);
     }
-    for (const [, p, q] of pairs.sort((a, b) => b[0] - a[0])) if (!next.has(p) && !prev.has(q)) {
-      let last = q;
-      while (next.has(last)) last = next.get(last);
-      if (last !== p) { next.set(p, q); prev.set(q, p); } // (else it would be a ring)
-    }
+    for (const [, p, q] of pairs.sort((a, b) => b[0] - a[0])) if (!next.has(p) && !prev.has(q)) { next.set(p, q); prev.set(q, p); }
   }
   return parts.filter((p) => !prev.has(p)).map((p) => { const chain = [p]; while (next.has(p)) chain.push((p = next.get(p))); return chain; });
 }
@@ -1312,10 +1322,22 @@ class Sheet {
     return false;
   }
 
+  // The nets that are where these wires and names of net n would be
+  inWay(n, tree, flags) {
+    const { width: W } = this, there = new Set(), boxes = this.flags.filter((f) => f.box && f.net !== n.net);
+    const look = (k) => {
+      for (const id of [this.hor[k], this.ver[k]]) if (id && id !== n.id) there.add(this.nets[id - 1]);
+      if (this.solid[k] || this.rim[k]) for (const f of boxes) { const x = k % W, y = (k / W) | 0; if (x >= f.box[0] && x <= f.box[2] && y >= f.box[1] && y <= f.box[3]) there.add(this.netOf(f.net)); }
+    };
+    for (const k of tree.keys()) look(k);
+    for (const f of flags) if (f.box) for (let y = f.box[1]; y <= f.box[3]; y++) for (let x = f.box[0]; x <= f.box[2]; x++) look(y * W + x);
+    return [...there].filter((m) => !m.isFixed);
+  }
+
   // A net that makes a detour goes first, and what is on its best way makes room
   untangle(budget = Infinity) {
-    const { width: W } = this, end = desk.steps + budget, all = this.nets.filter((n) => n.pins.length && !n.isFixed && n.tree.size), best = new Map();
-    const others = new Sheet(W, this.height, this.parts, this.ctx); // the same parts without a wire
+    const end = desk.steps + budget, all = this.nets.filter((n) => n.pins.length && !n.isFixed && n.tree.size), best = new Map();
+    const others = this.empty();
     for (const n of all) {
       if (desk.steps > end) return;
       const alone = others.nets[n.id - 1];
@@ -1326,19 +1348,43 @@ class Sheet {
     }
     const excess = (n) => this.measure(n) - n.least;
     for (const n of all.filter((n) => excess(n) > 6).sort((a, b) => excess(b) - excess(a))) {
-      const { tree, flags } = best.get(n), there = new Set(), boxes = this.flags.filter((f) => f.box && f.net !== n.net);
-      const look = (k) => {
-        for (const id of [this.hor[k], this.ver[k]]) if (id && id !== n.id) there.add(this.nets[id - 1]);
-        if (this.solid[k] || this.rim[k]) for (const f of boxes) { const x = k % W, y = (k / W) | 0; if (x >= f.box[0] && x <= f.box[2] && y >= f.box[1] && y <= f.box[3]) there.add(this.netOf(f.net)); }
-      };
-      for (const k of tree.keys()) look(k);
-      for (const f of flags) if (f.box) for (let y = f.box[1]; y <= f.box[3]; y++) for (let x = f.box[0]; x <= f.box[2]; x++) look(y * W + x);
-      const list = [...there].filter((m) => !m.isFixed);
+      const { tree, flags } = best.get(n), list = this.inWay(n, tree, flags);
       for (const m of [...list.slice(0, 5).map((m) => [n, m]), ...(list.length > 1 && list.length < 5 ? [[n, ...list]] : [])]) {
         if (desk.steps > end || excess(n) <= 6) break;
         this.attempt(m);
       }
     }
+  }
+
+  // Where a name found no place, what is in its way makes room, and finds its own way again after it
+  rescue() {
+    const { width: W, ctx: { ports, ends } } = this, lost = this.nets.filter((n) => n.isLost), others = lost.length && this.empty();
+    for (const n of lost) {
+      const own = this.flags.filter((f) => f.net === n.net), end = ends && ends.get(n.net), isDone = own.some((f) => f.type !== "label"), there = new Set();
+      for (const tree of this.piecesOf(n)) {
+        if (own.some((f) => tree.has(f.y * W + f.x))) continue;
+        const alone = others.nets[n.id - 1];
+        others.flag(alone, new Map(tree), isDone ? "label" : end || (ports.has(n.net) ? "port" : "label"), ports.get(n.net));
+        for (const m of this.inWay(n, alone.tree, others.flags)) there.add(m);
+        others.remove(alone);
+      }
+      this.attempt([n, ...there]);
+    }
+  }
+
+  // The same parts without a wire
+  empty() { return new Sheet(this.width, this.height, this.parts, this.ctx); }
+
+  // The wires of a net that hang together, from its pins
+  piecesOf(n) {
+    const steps = [1, this.width, -1, -this.width], pieces = [];
+    for (const pin of uniq(n.pins)) {
+      if (pieces.some((tree) => tree.has(pin))) continue;
+      const tree = new Map([[pin, n.tree.get(pin) || 0]]);
+      for (const [k, bits] of tree) for (let d = 0; d < 4; d++) if (bits & (1 << d) && !tree.has(k + steps[d])) tree.set(k + steps[d], n.tree.get(k + steps[d]));
+      pieces.push(tree);
+    }
+    return pieces;
   }
 
   // What the drawing costs as a whole
@@ -1428,6 +1474,7 @@ function finish(sheet, budget) {
     if (!sheet.shrink()) break;
   }
   sheet.isDone = desk.steps < end;
+  sheet.rescue();
   return sheet;
 }
 
@@ -1528,7 +1575,11 @@ function drawBlock(p, ctx) {
   p.flip = false;
   const sheet = new Sheet(p.width + l + r + 3, p.height + 2 * more + 3, [{ p, state: { flip: false, turn: false }, x: 1 + l, y: 1 + more }], ctx);
   sheet.routeAll(0);
-  return sheet;
+  if (!sheet.nets.some((n) => n.isLost)) return sheet;
+  // The wires between its own pins leave no room: each pin for itself, straight out
+  const straight = sheet.empty();
+  for (const n of straight.nets) straight.route(n, 0);
+  return straight;
 }
 
 async function drawBoard(parts, ctx, elk) {
@@ -1637,6 +1688,7 @@ async function drawBoard(parts, ctx, elk) {
   if (!isLarge) return finish(sheet, 1.5e6);
   sheet.routeAll(1, 2e7);
   sheet.shrink();
+  sheet.rescue();
   return sheet;
 }
 
@@ -1673,6 +1725,8 @@ function merge(pieces, pins, made, edges, ctx, cut) {
   }
   sheet.flags = flags;
   sheet.fill();
+  const named = new Set(flags.map((f) => f.y * W + f.x));
+  for (const n of sheet.nets) n.isLost = n.pieces > 1 && sheet.piecesOf(n).some((tree) => ![...tree.keys()].some((k) => named.has(k)));
   return sheet;
 }
 
