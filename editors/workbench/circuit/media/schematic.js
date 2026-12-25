@@ -150,8 +150,10 @@ function joined(elements, drawnAs) {
   for (const e of elements) {
     const [a, b, ...more] = e.pins.map((p) => p[1]);
     const ends = !isDevice(e) ? [e.name] : isThree(e) ? [...[a, more[0]].sort(), b, ...more.slice(1)] : e.kind === "diode" || /source/.test(e.kind) ? [a, b, ...more] : [...[a, b].sort(), ...more];
-    const others = e.kind === "mosfet" ? [] : Object.entries(e.given || {}).filter(([name]) => !TIMES.includes(name.toLowerCase())).map((one) => one.join("=")).sort(); // (`segs` of a resistor)
-    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...["w", "l", "nf", "r", "c", "dc", "area"].map((name) => valueOf(e, name)), ...others].join("\t");
+    // (of a transistor the size counts, not what its place in the layout does to it; of the others everything, `segs` too)
+    const size = e.kind === "mosfet" ? ["w", "l", "nf"].map((name) => valueOf(e, name))
+      : Object.entries({ ...e.params, ...e.given }).filter(([name]) => !TIMES.includes(name.toLowerCase())).map((one) => one.join("=")).sort();
+    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...size].join("\t");
     if (!same.has(key)) same.set(key, []);
     same.get(key).push(e);
   }
