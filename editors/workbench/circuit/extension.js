@@ -61,7 +61,7 @@ function activate(context) {
   // ------------------------------------------------------------------------ the page
 
   let panel, isReady = false; // it listens
-  let wantsKeys = false; // it gets the keyboard as soon as it listens
+  let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => { if (panel && isReady) panel.webview.postMessage(message); };
   const TAKE = { // what the page asks for
@@ -81,6 +81,7 @@ function activate(context) {
     text: (m) => showText(m),
     noText: () => hideText(),
     look: (m) => keepLook(m.look),
+    keys: (m) => void (hasKeys = m.has),
     copy: (m) => vscode.env.clipboard.writeText(m.text),
     save: (m) => save(m),
   };
@@ -96,7 +97,7 @@ function activate(context) {
     if (restored) restored.webview.options = options;
     panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true });
     panel.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
-    isReady = false;
+    isReady = hasKeys = false;
     panel.onDidDispose(() => {
       panel = undefined;
       offer();
@@ -112,17 +113,22 @@ function activate(context) {
     tell({ type: "level", level: shown, deck: path.basename(deck), file: deck, version, state: { deck, at: level.path } });
   }
 
+  // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
+  const focus = () => { if (!panel.active || !hasKeys) panel.reveal(); };
+
   // The blocks of the netlist on the left, and the keyboard in the drawing
   async function arrange() {
-    if (!tree.visible) await vscode.commands.executeCommand("workbench.view.extension.circuit");
+    if (tree.visible) return panel && focus();
+    await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
     if (panel) panel.reveal();
   }
 
   // A command of the page: from a key, the menu or the command palette
   async function command(name) {
     if (!panel) open();
-    panel.reveal();
+    focus();
     for (let k = 0; k < 100 && !isReady; k++) await new Promise((done) => setTimeout(done, 50));
+    for (let k = 0; k < 20 && !hasKeys; k++) await new Promise((done) => setTimeout(done, 20)); // (or the find box has the keyboard, and loses it)
     tell({ type: "do", command: name });
   }
 
@@ -345,7 +351,7 @@ function activate(context) {
       const editor = vscode.window.activeTextEditor, file = uri || (editor && editor.document.uri);
       if (!file || !level || file.fsPath !== deck) return openNetlist(file);
       open(); // (it is open: the place and the view stay)
-      panel.reveal();
+      focus();
     }),
     registerCommand("circuit.example", openExample),
     registerCommand("circuit.readAgain", () => deck && read(deck, "", true)),

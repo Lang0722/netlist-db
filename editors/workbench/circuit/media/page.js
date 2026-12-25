@@ -572,6 +572,16 @@ window.addEventListener("mousedown", (e) => {
   if (e.target === $("help")) closeHelp();
 });
 window.addEventListener("blur", () => { closeMenu(); $("tip").hidden = true; });
+// The plugin wants to know whether the keyboard is here. When VS Code takes it and gives it back at once, it goes to the
+// page, and not to what had it in the page (the find box)
+let hadKeys, lostKeys = 0;
+const tellKeys = () => api.postMessage({ type: "keys", has: document.hasFocus() });
+window.addEventListener("focusin", (e) => (hadKeys = e.target));
+window.addEventListener("blur", () => { lostKeys = performance.now(); tellKeys(); });
+window.addEventListener("focus", () => {
+  if (performance.now() - lostKeys < 500 && document.activeElement === document.body && hadKeys && hadKeys.isConnected) hadKeys.focus();
+  tellKeys();
+});
 // The panel gets wider or narrower
 $("grip").addEventListener("mousedown", (e) => {
   const [x, side] = [e.clientX, look.side], move = (m) => { look.side = Math.round(Math.min(window.innerWidth * 0.6, Math.max(220, side + x - m.clientX))); showLook(); };
@@ -591,4 +601,5 @@ const TAKE = {
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));
 makeBar();
 showLook();
+tellKeys();
 api.postMessage({ type: "ready" });
