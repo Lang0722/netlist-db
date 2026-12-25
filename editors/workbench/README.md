@@ -72,9 +72,13 @@ calls. A click in the Cells list goes to the first instance of the cell.
 |---|---|
 | double click, or `E` on a selected instance | go into the instance |
 | `B` | go back up; the instance that you leave is selected, so `E` returns |
+| wheel, drag | zoom, move |
 | `F` | fit the drawing to the window |
 | click | show the element in the inspector and its line in the netlist |
 | `Ctrl+Shift+I` | go to an instance by its path |
+
+The source opens below the drawing. `Shift+Alt+0` puts it beside the drawing; an
+arrangement that you make stays.
 
 The cursor on a line of the netlist selects the element in the drawing. After a
 save of one of its files, the netlist is read again, and the view stays at its
@@ -155,8 +159,9 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 
 - `engine.cc` is a prototype: its question belongs into the library, next to
   the other queries.
-- A cell with some hundred elements is drawn, but too small to read as a whole.
-  4,000 take about 5 s; with more than 10,000 it is not drawn.
+- A level with some hundred elements is larger than the window: it opens at a part
+  of it, in a size that can be read, and `F` shows all of it. 4,000 elements take
+  about 5 s; with more than 10,000 it is not drawn.
 - Of a file above 50 MB the lines are shown, but the cursor on them selects
   nothing, and a save is not noticed: VS Code hands such a file to no plugin. The
   button "Read the Netlist Again" works.

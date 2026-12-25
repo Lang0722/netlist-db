@@ -219,9 +219,16 @@ function activate(context) {
     ]);
   }
 
+  // A drawing is wide, and so are the lines of a netlist: the source is below the drawing. If there are two editor
+  // groups already, they stay where the user has put them.
+  const makeRoom = async () => {
+    if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 0.65 }, { size: 0.35 }] });
+  };
+
   async function showSource(line) {
     const uri = vscode.Uri.file(level.file);
     const place = { viewColumn: vscode.ViewColumn.Two, preserveFocus: true, preview: false };
+    await makeRoom();
     if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
       const start = new vscode.Position((line || 1) - 1, 0);
       return vscode.commands.executeCommand("vscode.open", uri, { ...place, selection: new vscode.Range(start, start) });
@@ -287,7 +294,10 @@ function activate(context) {
     if (answer.error) return vscode.window.showWarningMessage(`${at}: ${answer.error}`);
     level = { ...answer, file: answer.file || deck };
     if (!again) place = level.path;
-    if (!again) open();
+    if (!again) {
+      await makeRoom();
+      open();
+    }
     const cell = level.path === level.top ? "" : level.cell;
     if (panel) panel.title = level.path ? `${level.path.split(".").pop()}${cell ? " : " + cell : ""}` : path.basename(deck);
     send();

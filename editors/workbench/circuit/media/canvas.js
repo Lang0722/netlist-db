@@ -153,18 +153,32 @@ function draw(drawing) {
 
 // --------------------------------------------------------- the interaction
 
-let level, place, drawing, view = { x: 0, y: 0, k: 1 }, isMoved, world, selected;
-const apply = () => world && world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
-
-function fit() {
+let level, place, drawing, view = { x: 0, y: 0, k: 1 }, isMoved, isAll, isLarge, world, selected;
+function apply() {
   if (!world) return;
-  const box = world.getBBox(), w = sheet.clientWidth, h = sheet.clientHeight;
-  view.k = Math.min(1.7, (w - 60) / box.width, (h - 60) / box.height);
-  view.x = (w - box.width * view.k) / 2 - box.x * view.k;
-  view.y = (h - box.height * view.k) / 2 - box.y * view.k;
-  isMoved = false;
-  apply();
+  world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
+  const thick = (2 ** (Math.max(0, Math.round(2 * Math.log2(0.5 / view.k))) / 2)).toFixed(2); // (else the lines of a small drawing vanish)
+  if (world.style.getPropertyValue("--thick") !== thick) world.style.setProperty("--thick", thick);
 }
+
+// The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it: the
+// selected instance, or the upper left corner. F asks for all of it.
+function look() {
+  const w = sheet.clientWidth, h = sheet.clientHeight;
+  if (!world || !w || isMoved) return apply();
+  const box = world.getBBox(), k = Math.min(1.7, (w - 60) / box.width, (h - 60) / box.height);
+  isLarge = k < 0.25;
+  if (isLarge && !isAll) {
+    const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), part = sheet.querySelector(".selected");
+    view = { k: 0.75, x: 20 - Math.max(box.x, first.x - 250) * 0.75, y: 20 - Math.max(box.y, first.y - 120) * 0.75 };
+    apply();
+    if (part) reveal(part);
+  } else {
+    view = { k, x: (w - box.width * k) / 2 - box.x * k, y: (h - box.height * k) / 2 - box.y * k };
+    apply();
+  }
+}
+const rest = () => (isLarge && !isAll ? "a large level: F shows all of it · " : "") + (note.dataset.rest || "");
 
 // Moves a part that is out of the window to its middle
 function reveal(part) {
@@ -186,7 +200,7 @@ function select(name, isClick) {
 
 function light(net) {
   for (const n of sheet.querySelectorAll(".hot")) n.classList.remove("hot");
-  if (net === undefined) return void (note.textContent = note.dataset.rest || "");
+  if (net === undefined) return void (note.textContent = rest());
   const all = [...sheet.querySelectorAll("[data-net]")].filter((n) => n.dataset.net === net);
   for (const n of all) n.classList.add("hot");
   const pinsOf = (elements) => elements.flatMap((e) => e.pins.filter((p) => p[1] === net).map((p) => `${e.name}.${p[0]}`));
@@ -205,7 +219,7 @@ async function show(next, deck) {
   const was = level;
   level = next;
   if (place !== deck + "\t" + level.path) { // (else the netlist was read again)
-    isMoved = false;
+    isMoved = isAll = isLarge = false;
     const inside = level.path ? level.path + "." : "";
     const isUp = was && place.startsWith(deck + "\t" + inside);
     selected = isUp ? was.path.slice(inside.length).split(".")[0] : undefined; // the instance that was left
@@ -238,11 +252,10 @@ async function show(next, deck) {
   note.dataset.rest = `${shortCount(level.mosfets)} MOSFETs in this instance · ${level.copies.toLocaleString("en-US")} ${level.copies === 1 ? "copy" : "copies"} in the ${level.top ? "file" : "chip"} · ` +
     (world && drawing.wrong.length ? `CAUTION: this drawing does not show all connections of ${drawing.wrong.slice(0, 5).join(", ")}: please read them in the netlist · ` : "") +
     (world ? `drawn in ${Math.round(took)} ms · E descend, B back, F fit` : `not drawn: ${level.count.toLocaleString("en-US")} elements at this level are too many`);
-  note.textContent = note.dataset.rest;
+  look();
+  note.textContent = rest();
   document.body.dataset.drawn = level.path || "top";
   document.body.dataset.took = took.toFixed(1);
-  if (isMoved) apply();
-  else fit();
   select(selected);
 }
 
@@ -262,13 +275,17 @@ let drag;
 sheet.addEventListener("mousedown", (e) => (drag = { x: e.clientX - view.x, y: e.clientY - view.y }));
 window.addEventListener("mousemove", (e) => { if (drag && e.buttons) { view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; isMoved = true; apply(); } });
 window.addEventListener("mouseup", () => (drag = undefined));
-window.addEventListener("resize", fit);
+window.addEventListener("resize", look);
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toLowerCase();
   if (key === "e" && selected) descend(selected);
   if (key === "b" || key === "backspace") ascend();
-  if (key === "f") fit();
+  if (key === "f") {
+    [isMoved, isAll] = [false, true];
+    look();
+    note.textContent = rest();
+  }
 });
 window.addEventListener("message", ({ data }) => {
   if (data.type === "level") {
