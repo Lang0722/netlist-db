@@ -56,28 +56,30 @@ nothing is called.
 
 The first time, the editor asks whether you trust the folder, as VS Code does. Open
 a netlist with the button in the Circuit view, or with a right click on the file,
-"Open Netlist as Circuit...". A file that only defines cells, as a CDL
-export or a cell library does, opens at its largest top cell, and the hierarchy
-starts with all the cells that no other cell calls. A click in the Cells list goes
-to the first instance of the cell.
+"Open Netlist as Circuit...". A file that only defines cells, as a CDL export or a
+cell library does, opens at its largest top cell, and the hierarchy starts with all
+the cells that no other cell calls. A click in the Cells list goes to the first
+instance of the cell.
 
 | In the schematic | |
 |---|---|
 | double click, or `E` on a selected instance | go into the instance |
-| `B` | go back up |
+| `B` | go back up; the instance that you leave is selected, so `E` returns |
 | `F` | fit the drawing to the window |
 | click | show the element in the inspector and its line in the netlist |
 | `Ctrl+Shift+I` | go to an instance by its path |
 
-In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
-usual setting of VS Code, Enter after `w=wn` can write another word of the file.
+Equal transistors in parallel are one symbol (`MM0 +3`, `×4`), and so are the
+instances of an array (`XPAD<0:199>`). Without model cards, the name of the model
+and the net of the bulk tell an NMOS from a PMOS.
 
 The cursor on a line of the netlist selects the element in the drawing. After a
 save of one of its files, the netlist is read again, and the view stays at its
 place. When another program has written the netlist, the button "Read the Netlist
-Again" of the Hierarchy view does the same. Without
-model cards, the name of the model and the net of the bulk tell an NMOS from a
-PMOS.
+Again" of the Hierarchy view does the same.
+
+In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
+usual setting of VS Code, Enter after `w=wn` can write another word of the file.
 
 ## The version of VS Code
 

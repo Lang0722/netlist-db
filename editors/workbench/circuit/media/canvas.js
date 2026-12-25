@@ -50,7 +50,7 @@ function supply(x, y, net, up) {
 
 function sizeOf(device) {
   const [w, l, m, nf] = ["w", "l", "m", "nf"].map((name) => valueOf(device, name));
-  return w && l ? `${engineering(w)}/${engineering(l)}${m > 1 ? " ×" + m : nf > 1 ? " nf" + nf : ""}` : "";
+  return w && l ? `${engineering(w)}/${engineering(l)}${nf > 1 ? " nf" + nf : ""}${m > 1 ? " ×" + m : ""}` : "";
 }
 
 function transistor(device) {
@@ -123,15 +123,21 @@ function ranks(devices, isRail) {
   return rank;
 }
 
-// Fingers drawn as several lines are one transistor: `×4`
+const drawnAs = new Map(); // an element that is drawn as part of another one → that one
+
+// Equal transistors in parallel are drawn as one: `×4`
 function fingers(devices) {
   const same = new Map();
   for (const d of devices) {
-    const key = [[d.d, d.s].sort().join(" "), d.g, d.polarity, d.model || d.cell, valueOf(d, "w"), valueOf(d, "l")].join("\t");
+    const key = [[d.d, d.s].sort().join(" "), d.g, d.pins[3] && d.pins[3][1], d.polarity, d.model || d.cell, ...["w", "l", "nf"].map((name) => valueOf(d, name))].join("\t");
     if (!same.has(key)) same.set(key, []);
     same.get(key).push(d);
   }
-  return [...same.values()].map((g) => (g.length === 1 ? g[0] : { ...g[0], label: `${g[0].name} +${g.length - 1}`, params: { ...g[0].params, m: (valueOf(g[0], "m") || 1) * g.length } }));
+  return [...same.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    for (const d of g) drawnAs.set(d.name, g[0].name);
+    return { ...g[0], label: `${g[0].name} +${g.length - 1}`, params: { ...g[0].params, m: g.reduce((sum, d) => sum + (valueOf(d, "m") || 1), 0) } };
+  });
 }
 
 function stage(all, usedOutside) {
@@ -334,10 +340,14 @@ function arrays(elements) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(e);
   }
-  return [...groups.values()].flatMap((g) => g.length < (g[0].pins.every(([, net]) => isSupply(net)) ? 3 : 10) ? g : [{
-    ...g[0], name: vector(g.map((e) => e.name)), first: g[0].name, count: g.length, mosfets: g[0].mosfets * g.length,
-    pins: g[0].pins.map(([pin, , way], k) => [pin, vector(g.map((e) => e.pins[k][1])), way]),
-  }]);
+  return [...groups.values()].flatMap((g) => {
+    if (g.length < (g[0].pins.every(([, net]) => isSupply(net)) ? 3 : 10)) return g;
+    for (const e of g) drawnAs.set(e.name, g[0].name);
+    return [{
+      ...g[0], name: vector(g.map((e) => e.name)), first: g[0].name, count: g.length, mosfets: g[0].mosfets * g.length,
+      pins: g[0].pins.map(([pin, , way], k) => [pin, vector(g.map((e) => e.pins[k][1])), way]),
+    }];
+  });
 }
 
 // `d[0]` ... `d[31]` on the nets `x[0]` ... `x[31]` are one pin, `d[0:31]`
@@ -375,6 +385,7 @@ function polarityOf(device) {
 const MOST = 20000; // parts of one drawing: so many take 10 s, and nobody can read them
 
 async function layout(level) {
+  drawnAs.clear();
   const elements = arrays(level.elements.map(asTransistor)).map((e) => (e.cell ? { ...e, pins: buses(e.pins) } : e));
   if (elements.length > MOST || level.count > level.elements.length) return undefined;
   for (const e of elements) if (e.kind === "mosfet" && !e.polarity) e.polarity = polarityOf(e);
@@ -524,12 +535,22 @@ function fit() {
   apply();
 }
 
-function select(name, tell) {
+// Moves a part that is out of the window to its middle
+function reveal(part) {
+  const [p, s] = [part, sheet].map((n) => n.getBoundingClientRect());
+  if (p.left >= s.left && p.right <= s.right && p.top >= s.top && p.bottom <= s.bottom) return;
+  view.x += (s.left + s.right - p.left - p.right) / 2;
+  view.y += (s.top + s.bottom - p.top - p.bottom) / 2;
+  apply();
+}
+
+function select(name, isClick) {
   for (const n of sheet.querySelectorAll(".selected")) n.classList.remove("selected");
   selected = name;
-  const part = name && sheet.querySelector(`.part[data-name="${CSS.escape(name)}"]`);
+  const part = name && sheet.querySelector(`.part[data-name="${CSS.escape(drawnAs.get(name) || name)}"]`);
   if (part) part.classList.add("selected");
-  if (tell) api.postMessage({ type: "select", name });
+  if (part && !isClick) reveal(part);
+  if (isClick) api.postMessage({ type: "select", name });
 }
 
 function light(net) {
@@ -548,9 +569,15 @@ const descend = (name) => {
 const ascend = () => level.path && level.path !== level.top && api.postMessage({ type: "go", path: level.path.slice(0, Math.max(0, level.path.lastIndexOf("."))) });
 
 async function show(next, deck) {
+  const was = level;
   level = next;
-  if (place !== deck + "\t" + level.path) isMoved = selected = undefined; // else the netlist was read again
-  place = deck + "\t" + level.path;
+  if (place !== deck + "\t" + level.path) { // (else the netlist was read again)
+    isMoved = false;
+    const inside = level.path ? level.path + "." : "";
+    const isUp = was && place.startsWith(deck + "\t" + inside);
+    selected = isUp ? was.path.slice(inside.length).split(".")[0] : undefined; // the instance that was left
+    place = deck + "\t" + level.path;
+  }
   const names = level.path ? level.path.split(".") : [];
   crumbs.replaceChildren(...[deck, ...names].flatMap((name, k) => {
     const b = document.createElement("button");
