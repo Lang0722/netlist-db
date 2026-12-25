@@ -54,12 +54,15 @@ nothing is called.
 
 ## Use
 
-The first time, the editor asks whether you trust the folder, as VS Code does. Open
-a netlist with the button in the Circuit view, or with a right click on the file,
-"Open Netlist as Circuit...". A file that only defines cells, as a CDL export or a
-cell library does, opens at its largest top cell, and the hierarchy starts with all
-the cells that no other cell calls. A click in the Cells list goes to the first
-instance of the cell.
+The first time, the editor asks whether you trust the folder, as VS Code does. With
+"No", the HSPICE plugin stays off, so the text of a netlist has no colours; the
+circuit view works.
+
+Open a netlist with the button in the Circuit view, or with a right click on the
+file, "Open Netlist as Circuit...". A file that only defines cells, as a CDL export
+or a cell library does, opens at its largest top cell, and the hierarchy starts
+with all the cells that no other cell calls. A click in the Cells list goes to the
+first instance of the cell.
 
 | In the schematic | |
 |---|---|
