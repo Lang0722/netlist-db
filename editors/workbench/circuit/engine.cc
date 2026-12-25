@@ -7,6 +7,7 @@
 //
 //     children<TAB>INSTANCE_PATH      (no path: the top level)
 //     cells
+//     files                           (all that were read)
 //
 // A netlist of definitions alone (a CDL export, a cell library) has no instance
 // at its top level. Its top cells, those that no other cell calls, stand there
@@ -14,7 +15,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -34,6 +37,17 @@ using std::string;
 using std::string_view;
 
 namespace {
+
+// `/proj/work/../common/cells.sp`, as an include line makes it, by its usual name. Where `work` is
+// a link to another disk, `..` is not the folder that it looks like: then the real path.
+string usual_path(const string& path) {
+    namespace fs = std::filesystem;
+    const fs::path usual = fs::path(path).lexically_normal();
+    std::error_code failed;
+    if (fs::equivalent(usual, path, failed)) return usual.string();
+    const fs::path real = fs::canonical(path, failed);
+    return failed ? usual.string() : real.string();
+}
 
 struct Navigator {
     const Session& session;
@@ -210,7 +224,7 @@ struct Navigator {
 
     void where(JsonWriter& out, const SourceFile* file, std::uint32_t line) const {
         const Loc loc = session.loc(file, line);
-        out.string("file", loc.file);
+        out.string("file", usual_path(loc.file));
         out.number("line", loc.line);
     }
 
@@ -360,6 +374,16 @@ struct Navigator {
         return paths;
     }
 
+    string files() const {
+        std::set<string> paths; // (a file of `.lib` sections is read once for each)
+        for (const auto& file : session.deck().files) paths.insert(file->path);
+        JsonWriter out;
+        out.begin_array();
+        for (const string& path : paths) out.string(usual_path(path));
+        out.end_array();
+        return out.take();
+    }
+
     string cells() const {
         const std::vector<string> paths = first_paths();
         JsonWriter out;
@@ -406,7 +430,9 @@ int main(int argc, char** argv) {
         const string_view query = string_view(line).substr(0, tab);
         const string_view rest =
             tab < line.size() ? string_view(line).substr(tab + 1) : string_view();
-        const string answer = query == "cells" ? navigator.cells() : navigator.children(rest);
+        const string answer = query == "cells"   ? navigator.cells()
+                              : query == "files" ? navigator.files()
+                                                 : navigator.children(rest);
         std::cout << answer << "\n" << std::flush;
     }
     return 0;

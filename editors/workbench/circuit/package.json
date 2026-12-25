@@ -25,6 +25,7 @@
     ],
     "commands": [
       { "command": "circuit.openNetlist", "title": "Open Netlist as Circuit...", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.readAgain", "title": "Read the Netlist Again", "category": "Circuit", "icon": "$(refresh)", "enablement": "circuit.isOpen" },
       { "command": "circuit.open", "title": "Show the Schematic", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.up", "title": "Go Up One Level", "category": "Circuit", "icon": "$(arrow-up)", "enablement": "circuit.isOpen" },
       { "command": "circuit.go", "title": "Go to Instance...", "category": "Circuit", "enablement": "circuit.isOpen" }
@@ -32,7 +33,8 @@
     "menus": {
       "view/title": [
         { "command": "circuit.up", "when": "view == circuit.hierarchy", "group": "navigation@1" },
-        { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@2" }
+        { "command": "circuit.readAgain", "when": "view == circuit.hierarchy", "group": "navigation@2" },
+        { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@3" }
       ],
       "explorer/context": [
         { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
@@ -49,7 +51,8 @@
     "configurationDefaults": {
       "workbench.startupEditor": "none",
       "editor.minimap.enabled": false,
-      "editor.largeFileOptimizations": false
+      "editor.largeFileOptimizations": false,
+      "[spice]": { "editor.acceptSuggestionOnEnter": "off" }
     }
   },
   "capabilities": { "untrustedWorkspaces": { "supported": true } }

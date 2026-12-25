@@ -29,9 +29,10 @@ also holds the HSPICE plugin of `editors/vscode` with its language server.
 
 ## Install
 
-A desktop of CentOS 7 has the libraries that it needs (GTK 3, NSS, ALSA,
-libgbm, libxkbcommon, libxkbfile). CentOS 7 keeps user namespaces off, so the
-sandbox of the browser part needs a helper that runs as root:
+A desktop of CentOS 7 has the libraries that it needs. A server without one gets
+them with `sudo yum install gtk3 nss alsa-lib libxkbfile`. CentOS 7 keeps user
+namespaces off, so the sandbox of the browser part needs a helper that runs as
+root:
 
 ```
 sudo tar -C /opt -xzf circuit-workbench-linux-x64.tar.gz
@@ -53,8 +54,9 @@ nothing is called.
 
 ## Use
 
-Open a netlist with the button in the Circuit view, or with a right click on
-the file, "Open Netlist as Circuit...". A file that only defines cells, as a CDL
+The first time, the editor asks whether you trust the folder, as VS Code does. Open
+a netlist with the button in the Circuit view, or with a right click on the file,
+"Open Netlist as Circuit...". A file that only defines cells, as a CDL
 export or a cell library does, opens at its largest top cell, and the hierarchy
 starts with all the cells that no other cell calls. A click in the Cells list goes
 to the first instance of the cell.
@@ -67,7 +69,13 @@ to the first instance of the cell.
 | click | show the element in the inspector and its line in the netlist |
 | `Ctrl+Shift+I` | go to an instance by its path |
 
-The cursor on a line of the netlist selects the element in the drawing. Without
+In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
+usual setting of VS Code, Enter after `w=wn` can write another word of the file.
+
+The cursor on a line of the netlist selects the element in the drawing. After a
+save of one of its files, the netlist is read again, and the view stays at its
+place. When another program has written the netlist, the button "Read the Netlist
+Again" of the Hierarchy view does the same. Without
 model cards, the name of the model and the net of the bulk tell an NMOS from a
 PMOS.
 
@@ -110,6 +118,9 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   the other queries.
 - A cell with some hundred elements is drawn, but too small to read as a whole.
   With more than 20,000 it is not drawn.
+- Of a file above 50 MB the lines are shown, but the cursor on them selects
+  nothing, and a save is not noticed: VS Code hands such a file to no plugin. The
+  button "Read the Netlist Again" works.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

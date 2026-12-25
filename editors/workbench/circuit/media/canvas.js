@@ -511,7 +511,7 @@ function draw({ graph, nodes, edges }) {
 
 // --------------------------------------------------------- the interaction
 
-let level, view = { x: 0, y: 0, k: 1 }, world, selected;
+let level, place, view = { x: 0, y: 0, k: 1 }, isMoved, world, selected;
 const apply = () => world && world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
 
 function fit() {
@@ -520,6 +520,7 @@ function fit() {
   view.k = Math.min(1.7, (w - 60) / box.width, (h - 60) / box.height);
   view.x = (w - box.width * view.k) / 2 - box.x * view.k;
   view.y = (h - box.height * view.k) / 2 - box.y * view.k;
+  isMoved = false;
   apply();
 }
 
@@ -548,6 +549,8 @@ const ascend = () => level.path && level.path !== level.top && api.postMessage({
 
 async function show(next, deck) {
   level = next;
+  if (place !== deck + "\t" + level.path) isMoved = selected = undefined; // else the netlist was read again
+  place = deck + "\t" + level.path;
   const names = level.path ? level.path.split(".") : [];
   crumbs.replaceChildren(...[deck, ...names].flatMap((name, k) => {
     const b = document.createElement("button");
@@ -571,7 +574,9 @@ async function show(next, deck) {
   note.textContent = note.dataset.rest;
   document.body.dataset.drawn = level.path || "top";
   document.body.dataset.took = took.toFixed(1);
-  fit();
+  if (isMoved) apply();
+  else fit();
+  select(selected);
 }
 
 sheet.addEventListener("mouseover", (e) => { const n = e.target.closest("[data-net]"); light(n ? n.dataset.net : undefined); });
@@ -583,18 +588,20 @@ sheet.addEventListener("wheel", (e) => {
   view.x = e.offsetX - ((e.offsetX - view.x) * k) / view.k;
   view.y = e.offsetY - ((e.offsetY - view.y) * k) / view.k;
   view.k = k;
+  isMoved = true;
   apply();
 }, { passive: false });
 let drag;
 sheet.addEventListener("mousedown", (e) => (drag = { x: e.clientX - view.x, y: e.clientY - view.y }));
-window.addEventListener("mousemove", (e) => { if (drag && e.buttons) { view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; apply(); } });
+window.addEventListener("mousemove", (e) => { if (drag && e.buttons) { view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; isMoved = true; apply(); } });
 window.addEventListener("mouseup", () => (drag = undefined));
 window.addEventListener("resize", fit);
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === "e" && selected) descend(selected);
-  if (e.key === "b" || e.key === "Backspace") ascend();
-  if (e.key === "f") fit();
+  const key = e.key.toLowerCase();
+  if (key === "e" && selected) descend(selected);
+  if (key === "b" || key === "backspace") ascend();
+  if (key === "f") fit();
 });
 window.addEventListener("message", ({ data }) => {
   if (data.type === "level") show(data.level, data.deck);

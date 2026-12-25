@@ -164,6 +164,8 @@ function activate(context) {
   const tool = settings.get("engine") || context.asAbsolutePath("bin/circuit-engine");
   let deck; // the netlist that is open, and the engine that has read it
   let engine;
+  let coming; // the engine that is reading
+  let files = new Set(); // all files of the netlist
   let home; // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
   context.subscriptions.push({ dispose: () => engine && engine.dispose() });
   const hierarchy = new Hierarchy();
@@ -183,6 +185,7 @@ function activate(context) {
   let panel;
   let isReady = false; // the canvas of the panel listens
   let level; // the answer for the level that is open
+  let place = ""; // where the user went: `level` is above it while the netlist does not have the instance
   let probing = false; // the source is moved by a click on the canvas
 
   const pins = (list) => list.map(([pin, net, way]) => ({ label: pin, text: net, icon: way === "in" ? "arrow-right" : way === "out" ? "arrow-left" : way === "supply" ? "plug" : "circle-small" }));
@@ -211,11 +214,16 @@ function activate(context) {
   }
 
   async function showSource(line) {
-    const file = level.file || deck;
+    const uri = vscode.Uri.file(level.file);
+    const place = { viewColumn: vscode.ViewColumn.Two, preserveFocus: true, preview: false };
+    if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
+      const start = new vscode.Position((line || 1) - 1, 0);
+      return vscode.commands.executeCommand("vscode.open", uri, { ...place, selection: new vscode.Range(start, start) });
+    }
     probing = true;
-    const document = await vscode.workspace.openTextDocument(file);
-    const editor = await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.Two, preserveFocus: true, preview: false });
-    const at = document.lineAt((line || 1) - 1).range;
+    const document = await vscode.workspace.openTextDocument(uri);
+    const editor = await vscode.window.showTextDocument(document, place);
+    const at = document.lineAt(Math.min(line || 1, document.lineCount) - 1).range; // (it can have edits that are not saved)
     editor.selection = new vscode.Selection(at.start, at.start);
     editor.setDecorations(mark, line ? [at] : []);
     editor.revealRange(at, vscode.TextEditorRevealType.InCenter);
@@ -254,14 +262,25 @@ function activate(context) {
     panel.webview.postMessage({ type: "level", level: count > 100000 ? { ...level, elements: [], count } : { ...level, count }, deck: path.basename(deck) });
   }
 
-  async function go(at) {
+  // The element on the line of the cursor is selected in the drawing too
+  function follow(editor) {
+    if (probing || !panel || !level || !editor || editor.document.uri.fsPath !== level.file) return;
+    const element = level.elements.find((e) => e.line === editor.selection.active.line + 1);
+    if (!element) return;
+    inspect(element);
+    panel.webview.postMessage({ type: "select", name: element.name });
+  }
+
+  // Opens the level `at`. `again`: the netlist was read again, and the user is at work in one of its files
+  async function go(at, again) {
     if (!at && home) at = level ? level.top : home; // above a top cell there is nothing
     const answer = await engine.ask("children", at);
     if (answer.error) return vscode.window.showWarningMessage(`${at}: ${answer.error}`);
-    level = answer;
-    open();
+    level = { ...answer, file: answer.file || deck };
+    if (!again) place = level.path;
+    if (!again) open();
     const cell = level.path === level.top ? "" : level.cell;
-    panel.title = level.path ? `${level.path.split(".").pop()}${cell ? " : " + cell : ""}` : path.basename(deck);
+    if (panel) panel.title = level.path ? `${level.path.split(".").pop()}${cell ? " : " + cell : ""}` : path.basename(deck);
     send();
     inspect();
     where.text = `$(circuit-board) ${level.path || "top level"}${cell ? "  :  " + cell : ""}`;
@@ -271,24 +290,37 @@ function activate(context) {
       const node = await hierarchy.find(level.path);
       if (node && tree.visible) await tree.reveal(node, { select: true, focus: false, expand: false });
     }
-    await showSource(level.line);
+    if (again) follow(vscode.window.activeTextEditor);
+    else await showSource(level.line);
   }
 
-  // Opens a netlist: the hierarchy left, the inspector right, the drawing and its source between them
   async function openNetlist(file, at = "") {
     if (!file) {
       const [picked] = (await vscode.window.showOpenDialog({ title: "Open Netlist", filters: { Netlists: ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "netlist", "spf", "dspf"], "All files": ["*"] } })) || [];
       if (!picked) return;
       file = picked;
     }
-    const next = new Engine(tool, typeof file === "string" ? file : file.fsPath);
-    const all = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Reading ${path.basename(next.process.spawnargs[1])}` }, () => next.ask("cells"));
-    if (all.error) return void vscode.window.showErrorMessage(`The netlist was not opened: ${all.error}`);
+    await read(typeof file === "string" ? path.resolve(file) : file.fsPath, at);
+  }
+
+  // Shows a netlist: the hierarchy left, the inspector right, the drawing and its source between them.
+  // `again`: after a change of the one that is open; then the place stays, and so do the views and the cursor
+  async function read(file, at, again) {
+    if (coming && again && !coming.again) return; // another netlist is on its way
+    if (coming) coming.dispose(); // (its answer is not used)
+    const next = (coming = new Engine(tool, file));
+    next.again = again;
+    const { Notification, Window } = vscode.ProgressLocation;
+    const all = await vscode.window.withProgress({ location: again ? Window : Notification, title: `Reading ${path.basename(file)}` }, () => next.ask("cells"));
+    if (next !== coming) return;
+    coming = undefined;
+    if (all.error) return void vscode.window.showErrorMessage(`The netlist was not ${again ? "read again" : "opened"}: ${all.error}`);
     const top = await next.ask("children", "");
+    files = new Set(await next.ask("files"));
     if (engine) engine.dispose();
     engine = next;
-    deck = next.process.spawnargs[1];
-    level = undefined;
+    deck = file;
+    if (!again) level = undefined;
     home = top.definitions && top.elements.reduce((most, cell) => (most && most.mosfets > cell.mosfets ? most : cell), undefined);
     home = home && home.name;
     tree.message = top.elements.length ? undefined : "This file has no cell and no element.";
@@ -302,6 +334,11 @@ function activate(context) {
     }
     const rows = [...used.values()].sort((a, b) => b.copies - a.copies);
     cells.show(rows.map((c) => ({ label: c.cell, text: `×${count(c.copies)}   ${count(c.mosfets)} MOS`, icon: "symbol-class", go: c.first })));
+    if (again) {
+      at = place;
+      while (at && (await engine.ask("children", at)).error) at = above(at);
+      return go(at || home || "", again);
+    }
     await vscode.commands.executeCommand("workbench.view.extension.circuit");
     await vscode.commands.executeCommand("workbench.view.extension.circuitInspector");
     await go(at);
@@ -309,6 +346,8 @@ function activate(context) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand("circuit.openNetlist", (file) => openNetlist(file)),
+    vscode.commands.registerCommand("circuit.readAgain", () => deck && read(deck, "", true)),
+    vscode.workspace.onDidSaveTextDocument((document) => files.has(document.uri.fsPath) && read(deck, "", true)),
     vscode.commands.registerCommand("circuit.open", () => go(level ? level.path : "")),
     vscode.commands.registerCommand("circuit.up", () => level && go(above(level.path))),
     vscode.commands.registerCommand("circuit.go", async (at) => {
@@ -318,14 +357,7 @@ function activate(context) {
     tree.onDidChangeSelection(({ selection: [node] }) => {
       if (node && node.cell && (!level || node.path !== level.path)) go(node.path);
     }),
-    // A cursor on a line of the open level selects its element on the canvas
-    vscode.window.onDidChangeTextEditorSelection(({ textEditor, selections }) => {
-      if (probing || !panel || !level || textEditor.document.uri.fsPath !== (level.file || deck)) return;
-      const element = level.elements.find((e) => e.line === selections[0].active.line + 1);
-      if (!element) return;
-      inspect(element);
-      panel.webview.postMessage({ type: "select", name: element.name });
-    }));
+    vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)));
 
   const first = settings.get("netlist") || process.env.CIRCUIT_NETLIST;
   if (first) openNetlist(first, process.env.CIRCUIT_AT);

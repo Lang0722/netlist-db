@@ -28,9 +28,11 @@ if [ ! -x "$tools/node/bin/yarn" ]; then
   curl -fsSL "https://nodejs.org/dist/v$NODE/node-v$NODE-headers.tar.gz" | tar -xz -C "$tools/headers" --strip-components=1
   "$tools/node/bin/node" "$tools/node/bin/npm" install --silent -g --prefix "$tools/node" "yarn@$YARN"
 fi
-[ -x "$tools/zig/bin/python" ] || { python3 -m venv "$tools/zig"; "$tools/zig/bin/pip" install --quiet "ziglang==$ZIG"; }
-for tool in cc c++; do printf '#!/bin/sh\nexec "%s" -m ziglang %s -target x86_64-linux-gnu.2.17 "$@"\n' "$tools/zig/bin/python" $tool > "$tools/zig-$tool"; done
-printf '#!/bin/sh\nexec "%s" -m ziglang ar "$@"\n' "$tools/zig/bin/python" > "$tools/zig-ar"; chmod +x "$tools"/zig-*
+# setuptools: node-gyp asks for distutils, which Python itself has no more since 3.12
+"$tools/python/bin/python" -c 'import ziglang, setuptools' 2> /dev/null ||
+  { python3 -m venv "$tools/python"; "$tools/python/bin/pip" install --quiet "ziglang==$ZIG" 'setuptools<81'; }
+for tool in cc c++; do printf '#!/bin/sh\nexec "%s" -m ziglang %s -target x86_64-linux-gnu.2.17 "$@"\n' "$tools/python/bin/python" $tool > "$tools/zig-$tool"; done
+printf '#!/bin/sh\nexec "%s" -m ziglang ar "$@"\n' "$tools/python/bin/python" > "$tools/zig-ar"; chmod +x "$tools"/zig-*
 
 say "engine and language server of this repository"
 cmake -S "$repo" -B "$work/engine" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$tools/zig-c++" > /dev/null
@@ -55,7 +57,8 @@ if [ ! -f "$src/.modules" ]; then
   # clang refuses a constant of node-addon-api that gcc accepts
   find "$src/node_modules" -name napi.h -path '*node-addon-api/napi.h' -exec sed -i -z 's/static const napi_typedarray_type unknown_array_type\s*=\s*static_cast<napi_typedarray_type>(-1);/static inline const napi_typedarray_type unknown_array_type = static_cast<napi_typedarray_type>(-1);/' {} +
   for m in @parcel/watcher @vscode/spdlog @vscode/sqlite3 @vscode/policy-watcher native-is-elevated native-keymap native-watchdog; do
-    (cd "$src/node_modules/$m"; export CC="$tools/zig-cc" CXX="$tools/zig-c++" AR="$tools/zig-ar" LINK="$tools/zig-c++" npm_config_nodedir="$tools/headers"
+    (cd "$src/node_modules/$m"; export CC="$tools/zig-cc" CXX="$tools/zig-c++" AR="$tools/zig-ar" LINK="$tools/zig-c++"
+      export npm_config_nodedir="$tools/headers" npm_config_python="$tools/python/bin/python"
       [ $m != native-keymap ] || export CFLAGS="-idirafter /usr/include" CXXFLAGS="-idirafter /usr/include" LDFLAGS="-L/usr/lib/x86_64-linux-gnu"
       node "$tools/node/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js" rebuild > "$work/$(basename $m).log" 2>&1 || { tail -20 "$work/$(basename $m).log"; exit 1; })
     echo "$m"
