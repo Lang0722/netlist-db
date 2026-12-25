@@ -1,0 +1,44 @@
+// Small helpers for the elements of the page, and its icons.
+const $ = (id) => document.getElementById(id);
+
+// h("button.link", { title: "...", onclick() {} }, "text", child, ...): an HTML element
+function h(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split(".");
+  const node = document.createElement(name);
+  if (classes.length) node.className = classes.join(" ");
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue;
+    if (key.startsWith("on") || key === "value") node[key] = value;
+    else if (key === "data") Object.assign(node.dataset, value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat(Infinity).filter((c) => c !== undefined && c !== false && c !== null && c !== ""));
+  return node;
+}
+
+// The same for the drawing
+function make(tag, attributes = {}, ...children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) if (value !== undefined) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
+const ICONS = {
+  open: "M1.5 12.5V3.5h4.2l1.5 1.8h5.3v1.9M1.5 12.5l2-5.3h11l-2 5.3Z", back: "M9.5 3 4.5 8l5 5M4.5 8h9", forward: "M6.5 3l5 5-5 5M11.5 8h-9", up: "M3 7.5 8 2.5l5 5M8 2.5V13.5",
+  find: "M7 2.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6M10.6 10.6l3.6 3.6", plus: "M8 3v10M3 8h10", minus: "M3 8h10", fit: "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4M5.5 5.5h5v5h-5Z",
+  checks: "M8 2 14.5 13.5h-13ZM8 6.2v3.6M8 11.6v.4", text: "M2.5 3.5h11M2.5 6.5h8M2.5 9.5h11M2.5 12.5h6", picture: "M1.5 4.5h3l1.2-1.8h4.6l1.2 1.8h3v8.5h-13ZM8 6.2a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8",
+  help: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.8.6-.8 1.3M8 11.2v.4", panel: "M1.8 2.8h12.4v10.4H1.8ZM10 2.8v10.4", close: "M4 4l8 8M12 4l-8 8",
+  copy: "M5.5 5.5v-3h8v8h-3M2.5 5.5h8v8h-8Z", into: "M2.5 2.5h11v11h-11ZM5 8h5.5M8.2 5.5 10.7 8l-2.5 2.5", net: "M1.5 4.5h5v7h8M6.5 4.5h8", cell: "M3.5 3h9v10h-9ZM1 5.5h2.5M1 10.5h2.5M12.5 5.5H15M12.5 10.5H15",
+  error: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4", warning: "M8 2 14.5 13.5h-13ZM8 6.2v3.6M8 11.6v.4", note: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M8 7.3v3.9M8 4.8v.4", ok: "M3 8.5 6.5 12 13 4.5",
+  file: "M3.5 1.5h6l3 3v10h-9ZM9.5 1.5v3h3", supply: "M3 3.5h10M8 3.5v9", clock: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M8 4.5V8l2.5 1.8", device: "M2 8h3M5 4.5v7M7 3.5v9M7 5h5V2.5M7 11h5v2.5", play: "M4.5 2.5v11l9-5.5Z", more: "M6 3.5 10.5 8 6 12.5",
+};
+const icon = (name, cls = "") => make("svg", { viewBox: "0 0 16 16", class: `icon ${cls}`.trim(), "aria-hidden": "true" }, make("path", { d: ICONS[name] || ICONS.device }));
+
+// Shows `node` at a point of the window, moved so that all of it is in the window
+function putAt(node, x, y) {
+  node.hidden = false;
+  const box = node.getBoundingClientRect(), [w, height] = [window.innerWidth, window.innerHeight];
+  node.style.left = `${Math.max(4, Math.min(x, w - box.width - 6))}px`;
+  node.style.top = `${Math.max(4, y + box.height > height - 6 ? Math.max(4, y - box.height - 8) : y)}px`;
+}

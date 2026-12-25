@@ -1,14 +1,15 @@
 # Circuit Workbench
 
-An editor of our own for circuit designers: VS Code cut down to the file
-editor and the plugin system, with a view that walks the hierarchy of a
-netlist. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name is
-only a working title.
+A program for circuit designers: it shows an HSPICE, SPICE or CDL netlist as a
+schematic, follows a net through all levels, finds things by name and points at
+mistakes. Underneath is VS Code, cut down to the file editor and the plugin
+system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name is only a
+working title.
 
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin: hierarchy, schematic, source and inspector; `engine.cc`, the program that answers its questions; `media/schematic.js`, which makes a schematic of a level |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `example/`: the netlist behind "Try the example" |
 | `check/glibc.py` | fails when a program of the package needs more than glibc 2.17 |
 | `build.sh` | fetches VS Code and makes the package |
 
@@ -54,39 +55,63 @@ nothing is called.
 
 ## Use
 
-The first time, the editor asks whether you trust the folder, as VS Code does. With
-"No", the HSPICE plugin stays off, so the text of a netlist has no colours; the
-circuit view works. A file that is opened without its folder starts in the same
-way; `Manage` in the blue bar gives it trust.
+The program starts with a page that opens a netlist: with the button, from the list of
+the netlists in the folder, or from those that were open before. "Try the example"
+opens a small voltage regulator with two mistakes in it, to look around.
+`circuit-workbench top.sp` goes straight to the drawing, and the next start brings back
+the netlist of the last session, at the same level. For a name that the program does not
+know as a netlist, as `top.src`, choose "All files" in the window for opening.
 
-Open a netlist with the button in the Circuit view, or with a right click on the
-file or in its text, "Open Netlist as Circuit...". For a name that the menu does not
-know, as `top.src`, take the button and choose "All files" in its window. The next
-start of the editor brings the netlist back, at the same level.
+On the left are the blocks of the netlist, one inside the other, and its cells. In the
+middle is the drawing of one level. On the right is what you clicked. All commands are
+buttons above the drawing, and in the menu "Circuit"; a right click on a thing offers
+what can be done with it. `?` explains the symbols and the keys.
+
+| In the drawing | |
+|---|---|
+| click | show what it is; a net stays lit in every level that you open |
+| double click, or `E` | go into the block |
+| `B`, or `Ctrl+E` | go up one level; the block that you leave is selected, so `E` returns |
+| double click on a pin of the cell | go up to the net that it is connected to |
+| `Alt+Left`, `Alt+Right` | back, forward |
+| wheel, drag, right drag | zoom, move, zoom into a box |
+| `F` | show the whole drawing |
+| `Ctrl+F` | find |
+| `Ctrl+C` | copy the path of what is selected |
+| `Q` | show or hide the panel on the right |
+| `Esc` | clear the selection, then the net |
+
+**Follow a net.** Click a wire. The panel lists every device pin on that net in all
+levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
+A click on one goes there. A right click copies the full name of the net, also as
+`v(xldo.vgate)` for a waveform viewer.
+
+**Find.** A part of a name is enough, and `*` and `?` stand for any letters. Paths may
+look as other tools write them: `X1.X2.M3`, `/I1/I2/M3`, `v(x1.out)`; levels of a test
+bench in front of them do no harm.
+
+**Checks.** The red and yellow marks in the drawing, and the list behind the button:
+files, cells and models that are missing, wrong numbers of pins, open gates, inputs and
+bulks, nets that nothing drives, and bulks on the wrong supply. A click goes to the
+place. It is a first look, and does not replace LVS or ERC.
+
+**The text.** The button "Netlist" shows the text below the drawing. A click in the
+drawing goes to the line, and the cursor on a line selects the element in the drawing.
+Change a value and save: the drawing follows, and the view stays at its place. The same
+happens when another program writes the netlist anew. In a netlist, Enter always ends the
+line, and Tab takes a suggestion: with the usual setting of VS Code, Enter after `w=wn`
+can write another word of the file.
+
+**Pictures and tables.** The button "Picture" copies the drawing or saves it as PNG or
+SVG, dark on white. "Copy as a table" in the panel gives the elements of a level to a
+spreadsheet.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
-largest top cell, and the hierarchy starts with all the cells that no other cell
-calls. A click in the Cells list goes to the first instance of the cell.
+largest top cell, and the list on the left starts with all the cells that no other cell
+calls.
 
-| In the schematic | |
-|---|---|
-| double click, or `E` on a selected instance | go into the instance |
-| `B` | go back up; the instance that you leave is selected, so `E` returns |
-| wheel, drag | zoom, move |
-| `F` | fit the drawing to the window |
-| click | show the element in the inspector and its line in the netlist |
-| `Ctrl+Shift+I` | go to an instance by its path |
-
-The source opens below the drawing. `Shift+Alt+0` puts it beside the drawing; an
-arrangement that you make stays.
-
-The cursor on a line of the netlist selects the element in the drawing. After a
-save of one of its files, the netlist is read again, and the view stays at its
-place. When another program has written the netlist, the button "Read the Netlist
-Again" of the Hierarchy view does the same.
-
-In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
-usual setting of VS Code, Enter after `w=wn` can write another word of the file.
+The circuit plugin also runs in an unmodified VS Code; only the menu "Circuit" is
+missing there, and its commands are in the command palette.
 
 ## The schematic
 
@@ -109,7 +134,7 @@ left to the right, the halves of a differential pair are mirrored, and switches 
 coupling capacitors lie between their nets. What would be a long strip goes on in a
 second or third line, like a text, so that it can still be read in the window.
 
-| In the drawing | |
+| Symbol | |
 |---|---|
 | a bar with a name, or the symbol of ground | a supply: a net with the name of one (`VDD`, `vccd1`, `VSSIO`), if it is also used as one. `ENABLE_VDDIO`, which goes to gates, is a signal |
 | a pointed red box | a pin of the cell, with the direction that `*.PININFO` gives, or else the one that the transistors tell |
@@ -145,7 +170,9 @@ telemetry, experiments and surveys, the updater, the issue reporter, the
 terminal, the debugger, tasks, the testing view, source control, the merge
 editor, notebooks, comments, remote windows and tunnels, the browser version, the
 timeline, the welcome pages, Emmet, profile export, language detection, and 71
-of the 89 bundled plugins.
+of the 89 bundled plugins. The menus "Selection" and "Go" made room for "Circuit",
+and what only a programmer needs has left the other menus and the status bar; the
+command palette still has it.
 
 In: the explorer, the editor with all that language plugins add to it, search,
 the extensions view, the settings and the keyboard shortcuts, the command
@@ -153,19 +180,26 @@ palette, themes, output, problems, and the plugin interface. A plugin that
 calls a part that is out gets an error that says so ("This editor has no
 notebooks."), and the rest of it works.
 
+The program does not ask whether you trust the authors of a folder, as VS Code does. A
+folder is not trusted until you say so: its settings cannot name a program to start,
+and a plugin that asks for trust stays off in it. Then the status bar says "Some Plugins
+Are Off", and a click there leads to the button that trusts the folder. The circuit
+view and the HSPICE plugin work without it.
+
 A part that is missed can come back: its files leave `removed.txt`, and its
 lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 
 ## Limits
 
-- `engine.cc` is a prototype: its question belongs into the library, next to
-  the other queries.
+- `engine/` is a prototype: its questions (a net through all levels, find, the checks)
+  belong into the library, next to the other queries.
 - A level with some hundred elements is larger than the window: it opens at a part
   of it, in a size that can be read, and `F` shows all of it. 4,000 elements take
   about 5 s; with more than 10,000 it is not drawn.
-- Of a file above 50 MB the lines are shown, but the cursor on them selects
-  nothing, and a save is not noticed: VS Code hands such a file to no plugin. The
-  button "Read the Netlist Again" works.
+- Of a net, the first 60 connections of each kind are listed, and of the checks the
+  first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
+- Of a file above 50 MB the lines are shown, but the cursor on them selects nothing:
+  VS Code hands such a file to no plugin.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

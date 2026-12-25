@@ -191,7 +191,8 @@ and they hold for every extension.
 
 When such a netlist is opened, the extension asks whether to split a copy
 of it. "Split a copy" writes, beside the file, parts that the editor takes
-and one file that includes them in their order, and opens that file:
+and one file that includes them in their order, and opens that file (with
+the setting `hspiceNetlist.offerToSplit` off, it does not ask):
 
 ```
 big.sp              the file, which is only read

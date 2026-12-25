@@ -37,7 +37,9 @@ printf '#!/bin/sh\nexec "%s" -m ziglang ar "$@"\n' "$tools/python/bin/python" > 
 say "engine and language server of this repository"
 cmake -S "$repo" -B "$work/engine" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$tools/zig-c++" > /dev/null
 cmake --build "$work/engine" -j"$cores" --target netlist-lsp
-"$tools/zig-c++" -std=c++17 -O2 -s -I"$repo/include" -I"$repo/src" "$here/circuit/engine.cc" "$work/engine/libspice.a" -lpthread -o "$work/engine/circuit-engine"
+rm -rf "$work/circuit-engine"; mkdir "$work/circuit-engine"
+printf '%s\n' "$here"/circuit/engine/*.cc | xargs -P "$cores" -I{} sh -c '"$1" -std=c++17 -O2 -I"$2/include" -I"$2/src" -c "$3" -o "$4/$(basename "$3" .cc).o"' sh "$tools/zig-c++" "$repo" {} "$work/circuit-engine"
+"$tools/zig-c++" -s "$work"/circuit-engine/*.o "$work/engine/libspice.a" -lpthread -o "$work/engine/circuit-engine"
 
 [ -z "${HTTPS_PROXY:-}" ] || export ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY="$HTTPS_PROXY"
 export BUILD_SOURCEVERSION; BUILD_SOURCEVERSION=$(git -C "$repo" rev-parse HEAD) # the build id: without one the editor starts without its code cache
@@ -77,7 +79,7 @@ say "compile and package"
 say "the two plugins"
 find "$app/locales" -name '*.pak' ! -name en-US.pak -delete # texts of the browser part in 54 other languages; the editor itself is English
 plugins=$app/resources/app/extensions
-cp -r "$here/circuit" "$plugins/circuit"; rm "$plugins/circuit/engine.cc"; install -D "$work/engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"
+cp -r "$here/circuit" "$plugins/circuit"; rm -r "$plugins/circuit/engine"; install -D "$work/engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"
 (cd "$work"; npm pack --silent "elkjs@$ELK" > /dev/null; tar -xzf "elkjs-$ELK.tgz" -C "$plugins/circuit/media" --strip-components=2 package/lib/elk.bundled.js; tar -xzOf "elkjs-$ELK.tgz" package/LICENSE.md > "$plugins/circuit/media/elk.LICENSE.md")
 cp -r "$repo/editors/vscode" "$plugins/hspice-netlist"; (cd "$plugins/hspice-netlist"; npm ci --omit=dev --silent); install -s -D "$work/engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
 

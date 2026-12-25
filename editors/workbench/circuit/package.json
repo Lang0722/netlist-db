@@ -1,61 +1,137 @@
 {
   "name": "circuit",
   "displayName": "Circuit",
-  "description": "Walk a netlist by instance: hierarchy, drawn schematic, netlist source and inspector",
-  "version": "0.1.0",
+  "description": "Shows a netlist as a circuit: its hierarchy, a drawn schematic of each level, nets through all levels, and what looks like a mistake",
+  "version": "0.2.0",
   "publisher": "netlist-db",
   "license": "MIT",
-  "engines": { "vscode": "^1.89.0" },
+  "engines": {
+    "vscode": "^1.89.0"
+  },
   "main": "./extension.js",
-  "activationEvents": ["onStartupFinished", "onWebviewPanel:circuit.schematic"],
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:circuit.schematic"
+  ],
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [{ "id": "circuit", "title": "Circuit", "icon": "$(circuit-board)" }],
-      "secondarySidebar": [{ "id": "circuitInspector", "title": "Inspector", "icon": "$(list-tree)" }]
-    },
+    "viewsContainers": { "activitybar": [{"id": "circuit", "title": "Circuit", "icon": "$(circuit-board)"}] },
     "views": {
-      "circuit": [
-        { "id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3 },
-        { "id": "circuit.cells", "name": "Cells", "initialSize": 1, "when": "circuit.isOpen" }
-      ],
-      "circuitInspector": [{ "id": "circuit.inspector", "name": "Selection" }]
+      "circuit": [{"id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3}, {"id": "circuit.cells", "name": "Cells", "initialSize": 1, "when": "circuit.isOpen"}]
     },
     "viewsWelcome": [
-      { "view": "circuit.hierarchy", "contents": "No netlist is open.\n[Open Netlist...](command:circuit.openNetlist)", "when": "!circuit.isOpen" }
+      {
+        "view": "circuit.hierarchy",
+        "contents": "The blocks of a netlist are listed here.\n[Open Netlist](command:circuit.openNetlist)\n[Try the Example](command:circuit.example)",
+        "when": "!circuit.isOpen"
+      }
     ],
     "commands": [
-      { "command": "circuit.openNetlist", "title": "Open Netlist as Circuit...", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.openNetlist", "title": "Open Netlist...", "category": "Circuit", "icon": "$(folder-opened)" },
+      { "command": "circuit.show", "title": "Show as Circuit", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.example", "title": "Open the Example", "category": "Circuit" },
       { "command": "circuit.readAgain", "title": "Read the Netlist Again", "category": "Circuit", "icon": "$(refresh)", "enablement": "circuit.isOpen" },
-      { "command": "circuit.open", "title": "Show the Schematic", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.open", "title": "Show the Drawing", "category": "Circuit" },
+      { "command": "circuit.into", "title": "Go Into the Selected Block", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.up", "title": "Go Up One Level", "category": "Circuit", "icon": "$(arrow-up)", "enablement": "circuit.isOpen" },
-      { "command": "circuit.go", "title": "Go to Instance...", "category": "Circuit", "enablement": "circuit.isOpen" }
+      { "command": "circuit.back", "title": "Back", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.forward", "title": "Forward", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.find", "title": "Find a Block, Device or Net...", "category": "Circuit", "icon": "$(search)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.checks", "title": "Checks", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.properties", "title": "Properties", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.text", "title": "Text of the Netlist", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.fit", "title": "Show the Whole Drawing", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.zoomIn", "title": "Zoom In", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.zoomOut", "title": "Zoom Out", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.copyPicture", "title": "Copy the Picture", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.picture", "title": "Save the Picture as PNG...", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.pictureSvg", "title": "Save the Picture as SVG...", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.help", "title": "How to Read and Use the Drawing", "category": "Circuit" }
     ],
     "menus": {
+      "menuBar/file": [{ "command": "circuit.openNetlist", "group": "2_open@0" }],
+      "menuBar/edit": [{ "command": "circuit.find", "when": "activeWebviewPanelId == 'circuit.schematic'", "group": "3_find@1" }],
+      "menuBar/help": [
+        { "command": "circuit.help", "group": "1_circuit@1" },
+        { "command": "circuit.example", "group": "1_circuit@2" }
+      ],
+      "menuBar/circuit": [
+        { "command": "circuit.openNetlist", "group": "1_file@1" },
+        { "command": "circuit.example", "group": "1_file@2" },
+        { "command": "circuit.readAgain", "group": "1_file@3" },
+        { "command": "circuit.into", "group": "2_way@1" },
+        { "command": "circuit.up", "group": "2_way@2" },
+        { "command": "circuit.back", "group": "2_way@3" },
+        { "command": "circuit.forward", "group": "2_way@4" },
+        { "command": "circuit.find", "group": "3_look@1" },
+        { "command": "circuit.checks", "group": "3_look@2" },
+        { "command": "circuit.properties", "group": "3_look@3" },
+        { "command": "circuit.text", "group": "3_look@4" },
+        { "command": "circuit.fit", "group": "4_view@1" },
+        { "command": "circuit.zoomIn", "group": "4_view@2" },
+        { "command": "circuit.zoomOut", "group": "4_view@3" },
+        { "command": "circuit.copyPicture", "group": "5_picture@1" },
+        { "command": "circuit.picture", "group": "5_picture@2" },
+        { "command": "circuit.pictureSvg", "group": "5_picture@3" },
+        { "command": "circuit.help", "group": "6_help@1" }
+      ],
       "view/title": [
-        { "command": "circuit.up", "when": "view == circuit.hierarchy", "group": "navigation@1" },
-        { "command": "circuit.readAgain", "when": "view == circuit.hierarchy", "group": "navigation@2" },
-        { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@3" }
+        { "command": "circuit.up", "when": "view == circuit.hierarchy && circuit.isOpen", "group": "navigation@1" },
+        { "command": "circuit.find", "when": "view == circuit.hierarchy && circuit.isOpen", "group": "navigation@2" },
+        { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@3" },
+        { "command": "circuit.readAgain", "when": "view == circuit.hierarchy", "group": "1_file@1" }
       ],
       "explorer/context": [
-        { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
+        {
+          "command": "circuit.show",
+          "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "circuit.show",
+          "when": "resourcePath not in circuit.shown && (resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
+          "group": "navigation@1"
+        }
       ],
       "editor/context": [
-        { "command": "circuit.openNetlist", "when": "resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist", "group": "navigation@9" }
+        {
+          "command": "circuit.show",
+          "when": "resourcePath not in circuit.shown && (resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
+          "group": "navigation@1"
+        }
       ]
     },
-    "keybindings": [{ "command": "circuit.go", "key": "ctrl+shift+i", "mac": "cmd+shift+i", "when": "circuit.isOpen" }],
+    "keybindings": [
+      { "command": "circuit.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeWebviewPanelId == 'circuit.schematic'" },
+      { "command": "circuit.up", "key": "ctrl+e", "mac": "cmd+e", "when": "activeWebviewPanelId == 'circuit.schematic'" },
+      { "command": "circuit.back", "key": "alt+left", "when": "activeWebviewPanelId == 'circuit.schematic'" },
+      { "command": "circuit.forward", "key": "alt+right", "when": "activeWebviewPanelId == 'circuit.schematic'" }
+    ],
     "configuration": {
       "title": "Circuit",
       "properties": {
-        "circuit.netlist": { "type": "string", "default": "", "description": "The top netlist to open at the start" },
+        "circuit.netlist": { "type": "string", "default": "", "description": "The netlist to open at the start" },
+        "circuit.startPage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the start page in a window that has nothing open, and show a netlist of the command line as a circuit"
+        },
         "circuit.engine": { "type": "string", "scope": "machine", "default": "", "description": "The engine to run in place of the one that comes with the program" }
       }
     },
     "configurationDefaults": {
       "workbench.startupEditor": "none",
+      "workbench.tips.enabled": false,
+      "window.commandCenter": false,
+      "workbench.layoutControl.enabled": false,
       "editor.minimap.enabled": false,
+      "breadcrumbs.filePath": "last",
+      "hspiceNetlist.offerToSplit": false,
       "[spice]": { "editor.acceptSuggestionOnEnter": "off" }
     }
   },
-  "capabilities": { "untrustedWorkspaces": { "supported": true } }
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true }
+  }
 }

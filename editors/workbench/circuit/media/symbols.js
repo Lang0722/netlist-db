@@ -1,0 +1,172 @@
+// Draws what schematic.js laid out: the symbols, the wires and the names, as SVG.
+const Symbols = (() => {
+const line = (d, isBus) => make("path", { d, class: isBus ? "wire bus" : "wire" });
+const label = (x, y, text, cls, anchor = "start") => make("text", { x, y, class: cls, "text-anchor": anchor }, text);
+
+function supply({ x, y, net, up, shift, isGround, isShort, anchor }) {
+  const g = make("g", { class: "supply", "data-net": net, transform: `translate(${x},${y})` });
+  const s = up ? -1 : 1, at = (dx) => shift + dx, side = { start: 1, end: -1, middle: 0 }[anchor];
+  if (isGround) {
+    g.append(line(`M0 0H${shift}V${6 * s}M${at(-9)} ${6 * s}H${at(9)}M${at(-6)} ${10 * s}H${at(6)}M${at(-3)} ${14 * s}H${at(3)}`));
+    if (!isShort) g.append(label(at(13 * side), up ? -8 : 15, net, "net", anchor));
+  } else {
+    g.append(line(`M0 0H${shift}V${8 * s}M${at(-11)} ${8 * s}H${at(11)}`), label(at(-10 * side), up ? -12 : 20, net, "net", anchor));
+  }
+  return g;
+}
+
+// A pin of the cell: it points where the signal goes
+function port({ x, y, net, side, way, width }) {
+  const g = make("g", { class: "port", "data-net": net, transform: `translate(${x},${y})` });
+  const far = width * side, near = 8 * side; // both ends are pointed where the signal goes both ways
+  const shape = way === "in" ? `M0 0L${near} -9H${far}V9H${near}Z` : way === "out" ? `M0 -9H${far - near}L${far} 0L${far - near} 9H0Z` : `M0 0L${near} -9H${far - near}L${far} 0L${far - near} 9H${near}Z`;
+  g.append(make("path", { d: shape }), label((far + (way === "in" ? near : way === "out" ? -near : 0)) / 2, 4, net, "", "middle"));
+  return g;
+}
+
+const triangle = (x, y, dx, dy) => { // its tip is at x, y, and it points along dx, dy
+  const [bx, by] = [x - 7 * dx, y - 7 * dy];
+  return make("path", { d: `M${x} ${y}L${bx - 3.5 * dy} ${by - 3.5 * dx}L${bx + 3.5 * dy} ${by + 3.5 * dx}Z`, class: "arrow" });
+};
+
+const texts = (g, p, x, y, step, anchor) => p.lines.forEach((text, k) => text && g.append(label(x, y + k * step, text, k ? "size" : "name", anchor)));
+
+// A transistor: its gate is on the left, or `flip`ped on the right; one that lies has it above, or below
+function transistor(g, p) {
+  const isP = p.polarity === "p", f = p.flip ? -1 : 1;
+  if (p.dir === "v") {
+    const y = p.sourceAt === "a" ? 18 : 42;
+    g.append(line(`M${-50 * f} 30H${(isP ? -27.7 : -19) * f}M${-19 * f} 16V44M${-13 * f} 13V47M${-13 * f} 18H0V0M${-13 * f} 42H0V60`));
+    if (isP) g.append(make("circle", { cx: -23.5 * f, cy: 30, r: 4.2, class: "wire" }));
+    g.append(isP ? triangle(-13 * f, y, -f, 0) : triangle(-1 * f, y, f, 0));
+    texts(g, p, 8 * f, 27, 13, p.flip ? "end" : "start");
+    return;
+  }
+  const s = p.flip ? 1 : -1, x = (p.sourceAt === "a") === !p.turn ? 18 : 42;
+  g.append(line(`M30 ${50 * s}V${(isP ? 27.7 : 19) * s}M16 ${19 * s}H44M13 ${13 * s}H47M0 0H18V${13 * s}M60 0H42V${13 * s}`));
+  if (isP) g.append(make("circle", { cx: 30, cy: 23.5 * s, r: 4.2, class: "wire" }));
+  g.append(isP ? triangle(x, 13 * s, 0, s) : triangle(x, 1 * s, 0, -s));
+  texts(g, p, 37, p.flip ? 33.5 : p.lines[2] ? -45.5 : -35.5, 10);
+}
+
+function bipolar(g, p) {
+  const isP = p.polarity === "p", f = p.flip ? -1 : 1, s = p.sourceAt === "a" ? -1 : 1; // the emitter is above or below
+  g.append(line(`M${-50 * f} 30H${-17 * f}M${-17 * f} 15V45M${-17 * f} ${30 - 7 * s}L0 ${30 - 20 * s}V${30 - 30 * s}M${-17 * f} ${30 + 7 * s}L0 ${30 + 20 * s}V${30 + 30 * s}`));
+  const [dx, dy] = [0.79 * f, 0.61 * s];
+  g.append(isP ? triangle(-15 * f, 30 + 8.5 * s, -dx, -dy) : triangle(-2 * f, 30 + 18.5 * s, dx, dy));
+  texts(g, p, 8 * f, 27, 13, p.flip ? "end" : "start");
+}
+
+// The other devices, from (0, 0) to (60, 0); upright they are turned
+const SHAPES = {
+  resistor: "M0 0H12l3 -6 6 12 6 -12 6 12 6 -12 6 12 3 -6H60",
+  capacitor: "M0 0H26M26 -10V10M34 -10V10M34 0H60",
+  inductor: "M0 0H10a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0H60",
+  diode: "M0 0H22M22 -8V8L38 0ZM38 -8V8M38 0H60",
+  isource: "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M24 0H36M31 -4L36 0L31 4",
+  vsource: "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M22 0H28M25 -3V3M33 -3V3",
+};
+const OTHER = "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0";
+function twoTerminal(g, p) {
+  const shape = line(SHAPES[p.kind] || OTHER);
+  const isBack = (p.first === "a") === p.turn && p.dir === "h" || (p.first === "b" && p.dir === "v"); // its first pin is at the far end
+  const turns = [p.dir === "v" ? "rotate(90)" : "", isBack ? "rotate(180,30,0)" : ""].filter(Boolean).join(" ");
+  if (turns) shape.setAttribute("transform", turns);
+  g.append(shape);
+  if (p.dir === "v") texts(g, p, 14, 27, 13);
+  else p.lines.forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, k ? "size" : "name", "middle")));
+}
+
+// `on(net, node)`: the node lights up with the net
+function block(g, { e, lines, width, height, rails, pins, count }, on) {
+  if (count) g.append(make("rect", { x: 5, y: -5, width, height, rx: 3, class: "box back" }));
+  g.append(make("rect", { width, height, rx: 3, class: "box" }));
+  lines.forEach((text, k) => g.append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
+  for (const [pin, x, y, net] of pins) g.append(on(net, label(x ? x - 7 : 7, y + 4, pin, "pin", x ? "end" : "start")));
+  rails.forEach((text, k) => { // `VDD=vddio  VSS`
+    const row = label(width / 2, height - 6 - 11 * (rails.length - 1 - k), "", "rail", "middle");
+    text.split("  ").forEach((one, n) => {
+      const pin = e.pins.find(([name]) => name === one.split("=")[0]), word = make("tspan", {}, one);
+      row.append(n ? "\u00a0\u00a0" : "", pin ? on(pin[1], word) : word);
+    });
+    g.append(row);
+  });
+}
+
+const DRAW = { mosfet: transistor, bjt: bipolar, block };
+function symbol(p, on) {
+  const g = make("g", { class: "part" + (p.kind === "mosfet" ? " mos" : p.kind === "block" ? " block" : ""), "data-name": p.name, transform: `translate(${p.x},${p.y})`, "data-pins": JSON.stringify(p.pins) });
+  if (p.kind === "block") g.setAttribute("data-cell", p.e.cell || "");
+  else g.append(make("rect", { ...p.hit, class: "hit" }));
+  (DRAW[p.kind] || twoTerminal)(g, p, on);
+  return g;
+}
+
+// The whole drawing, and all that lights up with each net
+function draw(drawing) {
+  const nodes = new Map();
+  const on = (net, node) => { if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
+  const onNet = (net, node) => { node.setAttribute("data-net", net); return on(net, node); };
+  const wires = make("g"), parts = make("g"), names = make("g");
+  for (const w of drawing.wires) wires.append(onNet(w.net, line(w.d, w.isBus)));
+  for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
+  for (const p of drawing.parts) parts.append(symbol(p, on));
+  for (const s of drawing.supplies) names.append(on(s.net, supply(s)));
+  for (const p of drawing.ports) names.append(on(p.net, port(p)));
+  for (const l of drawing.labels) names.append(onNet(l.net, label(l.x, l.y, l.net, "net", l.anchor)));
+  for (const { text, x, y } of drawing.notes) names.append(label(x, y, text, "size"));
+  return { world: make("g", { id: "world" }, parts, wires, names), nodes };
+}
+
+// A mark at a place that looks like a mistake
+function badge(level) {
+  const shape = level === "error" ? "M0 -8.5a8.5 8.5 0 1 0 .01 0Z" : "M0 -9L9.5 8H-9.5Z";
+  return make("g", { class: `badge ${level}` }, make("path", { d: shape }), make("path", { d: level === "error" ? "M-3 -3L3 3M3 -3L-3 3" : "M0 -3.5V2M0 4.9V5.1", class: "sign" }));
+}
+
+// One symbol for the help and the panel: `nmos`, `resistor`, `block`, `supply` ...
+function sample(kind) {
+  const none = { lines: [], pins: [], rails: [], x: 0, y: 0, hit: {}, e: { pins: [] }, name: "", dir: "v", sourceAt: "b", first: "a" }, svg = (box, node) => make("svg", { viewBox: box, class: "sample" }, node);
+  const draws = {
+    nmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "n" })), pmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "p", sourceAt: "a" })),
+    npn: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "n" })), pnp: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "p", sourceAt: "a" })),
+    block: () => svg("-3 -3 66 46", symbol({ ...none, kind: "block", width: 60, height: 40 }, (_, node) => node)),
+    supply: () => svg("-15 -14 30 20", supply({ x: 0, y: 5, net: "", up: true, shift: 0, anchor: "middle" })), ground: () => svg("-13 -3 26 20", supply({ x: 0, y: 0, net: "", shift: 0, isGround: true, isShort: true, anchor: "start" })),
+    pin: () => svg("-37 -11 42 22", port({ x: 0, y: 0, net: "", side: -1, way: "in", width: 32 })), bus: () => svg("0 -6 40 12", line("M3 0H37", true)),
+  };
+  return draws[kind] ? draws[kind]() : svg("-2 -16 64 32", symbol({ ...none, kind, dir: "h", turn: false }));
+}
+
+// The look of the drawing, for the page and for a picture of it. The page gives the colours (page.css).
+const css = `
+text { fill: var(--text); font-size: 11px; }
+.wire { fill: none; stroke: var(--wire); stroke-width: calc(1.4px * var(--thick, 1)); stroke-linecap: square; }
+.bus { stroke-width: calc(2.8px * var(--thick, 1)); }
+.part .wire, .sample .wire:not(.bus) { stroke: var(--device); }
+.arrow { fill: var(--device); }
+.dot { fill: var(--wire); }
+.box { fill: var(--box); stroke: var(--device); stroke-width: calc(1.3px * var(--thick, 1)); }
+.back { opacity: 0.55; }
+.hit { fill: transparent; }
+.name { font-weight: 600; }
+.cell, .size, .pin, .rail { opacity: 0.8; }
+.cell, .size, .net { font-size: 10px; }
+.rail { font-size: 9px; }
+.net { fill: var(--wire); }
+.rail, .supply .net { fill: var(--supply); }
+.supply .wire { stroke: var(--supply); }
+.port path { fill: none; stroke: var(--pin); stroke-width: calc(1.4px * var(--thick, 1)); }
+.port text { font-size: 12px; font-weight: 600; }
+.near.wire, .near .wire, .near.dot { stroke: var(--lit); }
+.near.dot, .near.net, .near .net, .near.pin, tspan.near { fill: var(--lit); }
+.near.port path { stroke: var(--lit); }
+.hot.wire, .hot .wire, .hot.dot { stroke: var(--lit); stroke-width: calc(3px * var(--thick, 1)); }
+.hot.bus { stroke-width: calc(4.4px * var(--thick, 1)); }
+.hot.dot, .hot.net, .hot .net, .hot.pin, tspan.hot { fill: var(--lit); opacity: 1; font-weight: 600; }
+.hot.port path { stroke: var(--lit); stroke-width: calc(2.6px * var(--thick, 1)); }
+.sample { overflow: visible; }
+`;
+const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00;";
+
+return { draw, badge, sample, css, print };
+})();

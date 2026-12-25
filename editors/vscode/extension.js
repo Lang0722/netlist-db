@@ -188,6 +188,9 @@ async function offerToSplit(netlistExtensions, asked) {
   if (!file || asked.has(file) || !netlistExtensions.includes(path.extname(file).toLowerCase())) {
     return;
   }
+  if (!vscode.workspace.getConfiguration("hspiceNetlist").get("offerToSplit")) {
+    return;
+  }
   const size = await fs.promises.stat(file).then((stat) => stat.size, () => 0);
   // (the tabs can change again while the size is read)
   if (size <= EXTENSION_LIMIT || asked.has(file)) {

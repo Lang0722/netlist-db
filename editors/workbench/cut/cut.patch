@@ -2210,6 +2210,51 @@ index 7376d0c0..c3822019 100644
 +				'editor.acceptSuggestionOnEnter': 'off', // (in a netlist that is shown as plain text, Enter after `wn` wrote `wen`)
  				'editor.unicodeHighlight.ambiguousCharacters': false,
  				'editor.unicodeHighlight.invisibleCharacters': false
+diff --git a/src/vs/editor/contrib/comment/browser/comment.ts b/src/vs/editor/contrib/comment/browser/comment.ts
+index 2a2a4c28..e967e060 100644
+--- a/src/vs/editor/contrib/comment/browser/comment.ts
++++ b/src/vs/editor/contrib/comment/browser/comment.ts
+@@ -146,10 +146,4 @@ class BlockCommentAction extends EditorAction {
+ 				linux: { primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyA },
+ 				weight: KeybindingWeight.EditorContrib
+-			},
+-			menuOpts: {
+-				menuId: MenuId.MenubarEditMenu,
+-				group: '5_insert',
+-				title: nls.localize({ key: 'miToggleBlockComment', comment: ['&& denotes a mnemonic'] }, "Toggle &&Block Comment"),
+-				order: 2
+ 			}
+ 		});
+diff --git a/src/vs/editor/contrib/find/browser/findController.ts b/src/vs/editor/contrib/find/browser/findController.ts
+index bbcc79d0..6ce0316f 100644
+--- a/src/vs/editor/contrib/find/browser/findController.ts
++++ b/src/vs/editor/contrib/find/browser/findController.ts
+@@ -536,5 +536,6 @@ export const StartFindAction = registerMultiEditorAction(new MultiEditorAction({
+ 		group: '3_find',
+ 		title: nls.localize({ key: 'miFind', comment: ['&& denotes a mnemonic'] }, "&&Find"),
+-		order: 1
++		order: 1,
++		when: ContextKeyExpr.not('activeWebviewPanelId')
+ 	}
+ }));
+@@ -946,5 +947,6 @@ export const StartFindReplaceAction = registerMultiEditorAction(new MultiEditorA
+ 		group: '3_find',
+ 		title: nls.localize({ key: 'miReplace', comment: ['&& denotes a mnemonic'] }, "&&Replace"),
+-		order: 2
++		order: 2,
++		when: ContextKeyExpr.not('activeWebviewPanelId')
+ 	}
+ }));
+diff --git a/src/vs/platform/actions/common/actions.ts b/src/vs/platform/actions/common/actions.ts
+index dc32c772..2eb1d530 100644
+--- a/src/vs/platform/actions/common/actions.ts
++++ b/src/vs/platform/actions/common/actions.ts
+@@ -87,4 +87,5 @@ export class MenuId {
+ 	static readonly MenubarDebugMenu = new MenuId('MenubarDebugMenu');
+ 	static readonly MenubarEditMenu = new MenuId('MenubarEditMenu');
++	static readonly MenubarCircuitMenu = new MenuId('MenubarCircuitMenu');
+ 	static readonly MenubarCopy = new MenuId('MenubarCopy');
+ 	static readonly MenubarFileMenu = new MenuId('MenubarFileMenu');
 diff --git a/src/vs/platform/environment/common/argv.ts b/src/vs/platform/environment/common/argv.ts
 index f8d2ed05..13ea34ef 100644
 --- a/src/vs/platform/environment/common/argv.ts
@@ -2441,7 +2486,7 @@ index 1fcb9473..2a759369 100644
  				addMode: args.add,
  				noRecentEntry: !!args['skip-add-to-recently-opened'],
 diff --git a/src/vs/platform/menubar/electron-main/menubar.ts b/src/vs/platform/menubar/electron-main/menubar.ts
-index 7e96549a..21e9e7de 100644
+index 7e96549a..109e7da5 100644
 --- a/src/vs/platform/menubar/electron-main/menubar.ts
 +++ b/src/vs/platform/menubar/electron-main/menubar.ts
 @@ -22,5 +22,4 @@ import { IProductService } from 'vs/platform/product/common/productService';
@@ -2456,19 +2501,49 @@ index 7e96549a..21e9e7de 100644
 -		@IUpdateService private readonly updateService: IUpdateService,
  		@IConfigurationService private readonly configurationService: IConfigurationService,
  		@IWindowsMainService private readonly windowsMainService: IWindowsMainService,
-@@ -399,5 +397,4 @@ export class Menubar {
+@@ -305,12 +303,4 @@ export class Menubar {
+ 		}
+ 
+-		// Selection
+-		if (this.shouldDrawMenu('Selection')) {
+-			const selectionMenu = new Menu();
+-			const selectionMenuItem = new MenuItem({ label: this.mnemonicLabel(nls.localize({ key: 'mSelection', comment: ['&& denotes a mnemonic'] }, "&&Selection")), submenu: selectionMenu });
+-			this.setMenuById(selectionMenu, 'Selection');
+-			menubar.append(selectionMenuItem);
+-		}
+-
+ 		// View
+ 		if (this.shouldDrawMenu('View')) {
+@@ -321,10 +311,10 @@ export class Menubar {
+ 		}
+ 
+-		// Go
+-		if (this.shouldDrawMenu('Go')) {
+-			const gotoMenu = new Menu();
+-			const gotoMenuItem = new MenuItem({ label: this.mnemonicLabel(nls.localize({ key: 'mGoto', comment: ['&& denotes a mnemonic'] }, "&&Go")), submenu: gotoMenu });
+-			this.setMenuById(gotoMenu, 'Go');
+-			menubar.append(gotoMenuItem);
++		// Circuit
++		if (this.shouldDrawMenu('Circuit')) {
++			const circuitMenu = new Menu();
++			const circuitMenuItem = new MenuItem({ label: this.mnemonicLabel(nls.localize({ key: 'mCircuit', comment: ['&& denotes a mnemonic'] }, "&&Circuit")), submenu: circuitMenu });
++			this.setMenuById(circuitMenu, 'Circuit');
++			menubar.append(circuitMenuItem);
+ 		}
+ 
+@@ -399,5 +389,4 @@ export class Menubar {
  	private setMacApplicationMenu(macApplicationMenu: Menu): void {
  		const about = this.createMenuItem(nls.localize('mAbout', "About {0}", this.productService.nameLong), 'workbench.action.showAboutDialog');
 -		const checkForUpdates = this.getUpdateMenuItems();
  
  		let preferences;
-@@ -430,5 +427,4 @@ export class Menubar {
+@@ -430,5 +419,4 @@ export class Menubar {
  
  		const actions = [about];
 -		actions.push(...checkForUpdates);
  
  		if (preferences) {
-@@ -511,8 +507,4 @@ export class Menubar {
+@@ -511,8 +499,4 @@ export class Menubar {
  				menu.append(this.createOpenRecentMenuItem(item));
  			} else if (isMenubarMenuItemAction(item)) {
 -				if (item.id === 'workbench.action.showAboutDialog') {
@@ -2477,7 +2552,7 @@ index 7e96549a..21e9e7de 100644
 -
  				if (isMacintosh) {
  					if ((this.windowsMainService.getWindowCount() === 0 && this.closedLastWindow) ||
-@@ -540,12 +532,4 @@ export class Menubar {
+@@ -540,12 +524,4 @@ export class Menubar {
  	}
  
 -	private insertCheckForUpdatesItems(menu: Menu) {
@@ -2490,7 +2565,7 @@ index 7e96549a..21e9e7de 100644
 -
  	private createOpenRecentMenuItem(item: IMenubarMenuRecentItemAction): MenuItem {
  		const revivedUri = URI.revive(item.uri);
-@@ -622,53 +606,4 @@ export class Menubar {
+@@ -622,53 +598,4 @@ export class Menubar {
  	}
  
 -	private getUpdateMenuItems(): MenuItem[] {
@@ -2915,7 +2990,7 @@ index 00000000..93d72b91
 +	});
 +}
 diff --git a/src/vs/workbench/api/browser/viewsExtensionPoint.ts b/src/vs/workbench/api/browser/viewsExtensionPoint.ts
-index 77ef2f78..d065e7ff 100644
+index 77ef2f78..e0b7a9cb 100644
 --- a/src/vs/workbench/api/browser/viewsExtensionPoint.ts
 +++ b/src/vs/workbench/api/browser/viewsExtensionPoint.ts
 @@ -20,8 +20,5 @@ import { ViewPaneContainer } from 'vs/workbench/browser/parts/views/viewPaneCont
@@ -2959,6 +3034,13 @@ index 77ef2f78..d065e7ff 100644
 +						break;
  				}
  			});
+@@ -425,5 +434,5 @@ class ViewsExtensionHandler implements IWorkbenchContribution {
+ 			const id = `workbench.view.extension.${descriptor.id}`;
+ 			const title = descriptor.title || id;
+-			const viewContainer = this.registerCustomViewContainer(id, title, icon, order++, extension.identifier, location);
++			const viewContainer = this.registerCustomViewContainer(id, title, icon, descriptor.id === 'circuit' ? -1 /* first of all */ : order++, extension.identifier, location);
+ 
+ 			// Move those views that belongs to this container
 @@ -494,6 +503,5 @@ class ViewsExtensionHandler implements IWorkbenchContribution {
  				}
  
@@ -2995,6 +3077,55 @@ index 77ef2f78..d065e7ff 100644
 -			case DEBUG:
  				return true;
  		}
+diff --git a/src/vs/workbench/browser/actions/workspaceActions.ts b/src/vs/workbench/browser/actions/workspaceActions.ts
+index d3bb8546..773dac46 100644
+--- a/src/vs/workbench/browser/actions/workspaceActions.ts
++++ b/src/vs/workbench/browser/actions/workspaceActions.ts
+@@ -377,44 +377,4 @@ MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+ });
+ 
+-MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+-	group: '2_open',
+-	command: {
+-		id: OpenWorkspaceAction.ID,
+-		title: localize({ key: 'miOpenWorkspace', comment: ['&& denotes a mnemonic'] }, "Open Wor&&kspace from File...")
+-	},
+-	order: 3,
+-	when: EnterMultiRootWorkspaceSupportContext
+-});
+-
+-MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+-	group: '3_workspace',
+-	command: {
+-		id: ADD_ROOT_FOLDER_COMMAND_ID,
+-		title: localize({ key: 'miAddFolderToWorkspace', comment: ['&& denotes a mnemonic'] }, "A&&dd Folder to Workspace...")
+-	},
+-	when: ContextKeyExpr.or(EnterMultiRootWorkspaceSupportContext, WorkbenchStateContext.isEqualTo('workspace')),
+-	order: 1
+-});
+-
+-MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+-	group: '3_workspace',
+-	command: {
+-		id: SaveWorkspaceAsAction.ID,
+-		title: localize('miSaveWorkspaceAs', "Save Workspace As...")
+-	},
+-	order: 2,
+-	when: EnterMultiRootWorkspaceSupportContext
+-});
+-
+-MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+-	group: '3_workspace',
+-	command: {
+-		id: DuplicateWorkspaceInNewWindowAction.ID,
+-		title: localize('duplicateWorkspace', "Duplicate Workspace")
+-	},
+-	order: 3,
+-	when: EnterMultiRootWorkspaceSupportContext
+-});
+-
+ MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+ 	group: '6_close',
 diff --git a/src/vs/workbench/browser/labels.ts b/src/vs/workbench/browser/labels.ts
 index c823b709..a7bccefe 100644
 --- a/src/vs/workbench/browser/labels.ts
@@ -3040,7 +3171,7 @@ index c823b709..a7bccefe 100644
  		const hasResourceChanged = this.hasResourceChanged(label);
  		const hasPathLabelChanged = hasResourceChanged || this.hasPathLabelChanged(label);
 diff --git a/src/vs/workbench/browser/layout.ts b/src/vs/workbench/browser/layout.ts
-index 94ec1087..6f4dd34b 100644
+index 94ec1087..e8ef9e89 100644
 --- a/src/vs/workbench/browser/layout.ts
 +++ b/src/vs/workbench/browser/layout.ts
 @@ -10,5 +10,5 @@ import { onDidChangeFullscreen, isFullscreen, isWCOEnabled } from 'vs/base/brows
@@ -3050,6 +3181,13 @@ index 94ec1087..6f4dd34b 100644
 +import { EditorInputCapabilities, GroupIdentifier, IUntypedEditorInput, pathsToEditors } from 'vs/workbench/common/editor';
  import { SidebarPart } from 'vs/workbench/browser/parts/sidebar/sidebarPart';
  import { PanelPart } from 'vs/workbench/browser/parts/panel/panelPart';
+@@ -683,5 +683,5 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+ 				viewContainerToRestore = this.storageService.get(SidebarPart.activeViewletSettingsKey, StorageScope.WORKSPACE, this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id);
+ 			} else {
+-				viewContainerToRestore = this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id;
++				viewContainerToRestore = 'workbench.view.extension.circuit';
+ 			}
+ 
 @@ -759,17 +759,4 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
  		if (initialEditorsState) {
  
@@ -3581,8 +3719,30 @@ index 5d203718..beb3f550 100644
 -function setAccountsActionVisible(storageService: IStorageService, visible: boolean) {
 -	storageService.store(AccountsActivityActionViewItem.ACCOUNTS_VISIBILITY_PREFERENCE_KEY, visible, StorageScope.PROFILE, StorageTarget.USER);
 -}
+diff --git a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts b/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
+index 8fd7e353..5588fed2 100644
+--- a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
++++ b/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
+@@ -45,5 +45,5 @@ export class StatusbarViewModel extends Disposable {
+ 
+ 	private restoreState(): void {
+-		const hiddenRaw = this.storageService.get(StatusbarViewModel.HIDDEN_ENTRIES_KEY, StorageScope.PROFILE);
++		const hiddenRaw = this.storageService.get(StatusbarViewModel.HIDDEN_ENTRIES_KEY, StorageScope.PROFILE, '["status.editor.indentation","status.editor.encoding","status.editor.eol"]');
+ 		if (hiddenRaw) {
+ 			try {
+@@ -246,9 +246,5 @@ export class StatusbarViewModel extends Disposable {
+ 
+ 	private saveState(): void {
+-		if (this.hidden.size > 0) {
+-			this.storageService.store(StatusbarViewModel.HIDDEN_ENTRIES_KEY, JSON.stringify(Array.from(this.hidden.values())), StorageScope.PROFILE, StorageTarget.USER);
+-		} else {
+-			this.storageService.remove(StatusbarViewModel.HIDDEN_ENTRIES_KEY, StorageScope.PROFILE);
+-		}
++		this.storageService.store(StatusbarViewModel.HIDDEN_ENTRIES_KEY, JSON.stringify(Array.from(this.hidden.values())), StorageScope.PROFILE, StorageTarget.USER);
+ 	}
+ 
 diff --git a/src/vs/workbench/browser/parts/titlebar/menubarControl.ts b/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
-index 23fe9a5b..a474fda0 100644
+index 23fe9a5b..916acfab 100644
 --- a/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
 +++ b/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
 @@ -20,5 +20,4 @@ import { RunOnceScheduler } from 'vs/base/common/async';
@@ -3591,7 +3751,35 @@ index 23fe9a5b..a474fda0 100644
 -import { IUpdateService, StateType } from 'vs/platform/update/common/update';
  import { IStorageService, StorageScope, StorageTarget } from 'vs/platform/storage/common/storage';
  import { INotificationService, Severity } from 'vs/platform/notification/common/notification';
-@@ -96,14 +95,4 @@ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+@@ -66,14 +65,4 @@ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+ });
+ 
+-MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+-	submenu: MenuId.MenubarSelectionMenu,
+-	title: {
+-		value: 'Selection',
+-		original: 'Selection',
+-		mnemonicTitle: localize({ key: 'mSelection', comment: ['&& denotes a mnemonic'] }, "&&Selection")
+-	},
+-	order: 3
+-});
+-
+ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+ 	submenu: MenuId.MenubarViewMenu,
+@@ -87,23 +76,13 @@ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+ 
+ MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
+-	submenu: MenuId.MenubarGoMenu,
++	submenu: MenuId.MenubarCircuitMenu,
+ 	title: {
+-		value: 'Go',
+-		original: 'Go',
+-		mnemonicTitle: localize({ key: 'mGoto', comment: ['&& denotes a mnemonic'] }, "&&Go")
++		value: 'Circuit',
++		original: 'Circuit',
++		mnemonicTitle: localize({ key: 'mCircuit', comment: ['&& denotes a mnemonic'] }, "&&Circuit")
+ 	},
+ 	order: 5
  });
  
 -MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
@@ -3606,19 +3794,32 @@ index 23fe9a5b..a474fda0 100644
 -
  MenuRegistry.appendMenuItem(MenuId.MenubarMainMenu, {
  	submenu: MenuId.MenubarHelpMenu,
-@@ -159,5 +148,4 @@ export abstract class MenubarControl extends Disposable {
+@@ -159,5 +138,4 @@ export abstract class MenubarControl extends Disposable {
  		protected readonly configurationService: IConfigurationService,
  		protected readonly labelService: ILabelService,
 -		protected readonly updateService: IUpdateService,
  		protected readonly storageService: IStorageService,
  		protected readonly notificationService: INotificationService,
-@@ -191,5 +179,4 @@ export abstract class MenubarControl extends Disposable {
+@@ -191,5 +169,4 @@ export abstract class MenubarControl extends Disposable {
  
  		// Listen to update service
 -		this._register(this.updateService.onStateChange(() => this.onUpdateStateChange()));
  
  		// Listen for changes in recently opened menu
-@@ -234,8 +221,4 @@ export abstract class MenubarControl extends Disposable {
+@@ -204,4 +181,12 @@ export abstract class MenubarControl extends Disposable {
+ 		// Listen for changes on the main menu
+ 		this._register(this.mainMenu.onDidChange(() => { this.setupMainMenu(); this.doUpdateMenubar(true); }));
++
++		// The Circuit menu is empty, and so not there, until its plugin is known
++		this._register(MenuRegistry.onDidChangeMenu(e => {
++			if (e.has(MenuId.MenubarCircuitMenu)) {
++				this.setupMainMenu();
++				this.doUpdateMenubar(true);
++			}
++		}));
+ 	}
+ 
+@@ -234,8 +219,4 @@ export abstract class MenubarControl extends Disposable {
  	}
  
 -	protected onUpdateStateChange(): void {
@@ -3627,20 +3828,20 @@ index 23fe9a5b..a474fda0 100644
 -
  	protected onUpdateKeybindings(): void {
  		this.updateMenubar();
-@@ -393,5 +376,4 @@ export class CustomMenubarControl extends MenubarControl {
+@@ -393,5 +374,4 @@ export class CustomMenubarControl extends MenubarControl {
  		@IConfigurationService configurationService: IConfigurationService,
  		@ILabelService labelService: ILabelService,
 -		@IUpdateService updateService: IUpdateService,
  		@IStorageService storageService: IStorageService,
  		@INotificationService notificationService: INotificationService,
-@@ -403,5 +385,5 @@ export class CustomMenubarControl extends MenubarControl {
+@@ -403,5 +383,5 @@ export class CustomMenubarControl extends MenubarControl {
  		@ICommandService commandService: ICommandService
  	) {
 -		super(menuService, workspacesService, contextKeyService, keybindingService, configurationService, labelService, updateService, storageService, notificationService, preferencesService, environmentService, accessibilityService, hostService, commandService);
 +		super(menuService, workspacesService, contextKeyService, keybindingService, configurationService, labelService, storageService, notificationService, preferencesService, environmentService, accessibilityService, hostService, commandService);
  
  		this._onVisibilityChange = this._register(new Emitter<boolean>());
-@@ -457,38 +439,4 @@ export class CustomMenubarControl extends MenubarControl {
+@@ -457,38 +437,4 @@ export class CustomMenubarControl extends MenubarControl {
  	}
  
 -	private getUpdateAction(): IAction | null {
@@ -3679,7 +3880,7 @@ index 23fe9a5b..a474fda0 100644
 -
  	private get currentMenubarVisibility(): MenuBarVisibility {
  		return getMenuBarVisibility(this.configurationService);
-@@ -512,16 +460,4 @@ export class CustomMenubarControl extends MenubarControl {
+@@ -512,16 +458,4 @@ export class CustomMenubarControl extends MenubarControl {
  				break;
  
 -			case 'workbench.action.showAboutDialog':
@@ -3696,7 +3897,7 @@ index 23fe9a5b..a474fda0 100644
 -
  			default:
  				break;
-@@ -768,12 +704,4 @@ export class CustomMenubarControl extends MenubarControl {
+@@ -768,12 +702,4 @@ export class CustomMenubarControl extends MenubarControl {
  	}
  
 -	protected override onUpdateStateChange(): void {
@@ -4847,6 +5048,48 @@ index a91827cd..56a34671 100644
  import './formatActionsMultiple';
  import './formatActionsNone';
 -import './formatModified';
+diff --git a/src/vs/workbench/contrib/markers/browser/markers.contribution.ts b/src/vs/workbench/contrib/markers/browser/markers.contribution.ts
+index aa02cce1..dfa7afc2 100644
+--- a/src/vs/workbench/contrib/markers/browser/markers.contribution.ts
++++ b/src/vs/workbench/contrib/markers/browser/markers.contribution.ts
+@@ -537,5 +537,5 @@ registerAction2(class extends Action2 {
+ class MarkersStatusBarContributions extends Disposable implements IWorkbenchContribution {
+ 
+-	private markersStatusItem: IStatusbarEntryAccessor;
++	private readonly markersStatusItem = this._register(new MutableDisposable<IStatusbarEntryAccessor>());
+ 	private markersStatusItemOff: IStatusbarEntryAccessor | undefined;
+ 
+@@ -546,5 +546,15 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
+ 	) {
+ 		super();
+-		this.markersStatusItem = this._register(this.statusbarService.addEntry(this.getMarkersItem(), 'status.problems', StatusbarAlignment.LEFT, 50 /* Medium Priority */));
++		const updateMarkersItem = () => {
++			const { errors, warnings, infos } = this.markerService.getStatistics();
++			if (!errors && !warnings && !infos) {
++				this.markersStatusItem.clear(); // nothing to say
++			} else if (this.markersStatusItem.value) {
++				this.markersStatusItem.value.update(this.getMarkersItem());
++			} else {
++				this.markersStatusItem.value = this.statusbarService.addEntry(this.getMarkersItem(), 'status.problems', StatusbarAlignment.LEFT, 50 /* Medium Priority */);
++			}
++		};
++		updateMarkersItem();
+ 
+ 		const addStatusBarEntry = () => {
+@@ -558,11 +568,9 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
+ 		}
+ 
+-		this._register(this.markerService.onMarkerChanged(() => {
+-			this.markersStatusItem.update(this.getMarkersItem());
+-		}));
++		this._register(this.markerService.onMarkerChanged(updateMarkersItem));
+ 
+ 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+ 			if (e.affectsConfiguration('problems.visibility')) {
+-				this.markersStatusItem.update(this.getMarkersItem());
++				updateMarkersItem();
+ 
+ 				// Update based on what setting was changed to.
 diff --git a/src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts b/src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts
 index 7f8bb17a..381ec42e 100644
 --- a/src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts
@@ -5320,6 +5563,24 @@ index 59ec31d8..07f907e7 100644
 +		return [];
  	}
  
+diff --git a/src/vs/workbench/contrib/quickaccess/browser/quickAccess.contribution.ts b/src/vs/workbench/contrib/quickaccess/browser/quickAccess.contribution.ts
+index 61a4af6e..3bff6acd 100644
+--- a/src/vs/workbench/contrib/quickaccess/browser/quickAccess.contribution.ts
++++ b/src/vs/workbench/contrib/quickaccess/browser/quickAccess.contribution.ts
+@@ -62,13 +62,4 @@ MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
+ });
+ 
+-MenuRegistry.appendMenuItem(MenuId.MenubarHelpMenu, {
+-	group: '1_welcome',
+-	command: {
+-		id: ShowAllCommandsAction.ID,
+-		title: localize({ key: 'miShowAllCommands', comment: ['&& denotes a mnemonic'] }, "Show All Commands")
+-	},
+-	order: 2
+-});
+-
+ MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
+ 	group: '1_open',
 diff --git a/src/vs/workbench/contrib/quickaccess/browser/viewQuickAccess.ts b/src/vs/workbench/contrib/quickaccess/browser/viewQuickAccess.ts
 index e234858b..b92b449a 100644
 --- a/src/vs/workbench/contrib/quickaccess/browser/viewQuickAccess.ts
@@ -7336,6 +7597,88 @@ index 57fc3951..dd169cd3 100644
 +		const allTrustedDomains = [...defaultTrustedDomains, ...trustedDomains, ...workspaceDomains];
  
  		if (isURLDomainTrusted(resourceUri, allTrustedDomains)) {
+diff --git a/src/vs/workbench/contrib/welcomeViews/common/newFile.contribution.ts b/src/vs/workbench/contrib/welcomeViews/common/newFile.contribution.ts
+index eae75a6e..8362c152 100644
+--- a/src/vs/workbench/contrib/welcomeViews/common/newFile.contribution.ts
++++ b/src/vs/workbench/contrib/welcomeViews/common/newFile.contribution.ts
+@@ -34,9 +34,4 @@ registerAction2(class extends Action2 {
+ 				primary: KeyMod.Alt + KeyMod.CtrlCmd + KeyMod.WinCtrl + KeyCode.KeyN,
+ 				weight: KeybindingWeight.WorkbenchContrib,
+-			},
+-			menu: {
+-				id: MenuId.MenubarFileMenu,
+-				group: '1_new',
+-				order: 2
+ 			}
+ 		});
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+index 541f119b..d1d967bb 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -37,5 +37,6 @@ import { IHostService } from 'vs/workbench/services/host/browser/host';
+ import { IBannerItem, IBannerService } from 'vs/workbench/services/banner/browser/bannerService';
+ import { isVirtualWorkspace } from 'vs/platform/workspace/common/virtualWorkspace';
+-import { LIST_WORKSPACE_UNSUPPORTED_EXTENSIONS_COMMAND_ID } from 'vs/workbench/contrib/extensions/common/extensions';
++import { IExtensionsWorkbenchService, LIST_WORKSPACE_UNSUPPORTED_EXTENSIONS_COMMAND_ID } from 'vs/workbench/contrib/extensions/common/extensions';
++import { EnablementState } from 'vs/workbench/services/extensionManagement/common/extensionManagement';
+ import { IWorkbenchEnvironmentService } from 'vs/workbench/services/environment/common/environmentService';
+ import { WORKSPACE_TRUST_SETTING_TAG } from 'vs/workbench/contrib/preferences/common/preferences';
+@@ -249,4 +250,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		@IEnvironmentService private readonly environmentService: IEnvironmentService,
+ 		@IFileService private readonly fileService: IFileService,
++		@IExtensionsWorkbenchService private readonly extensionsWorkbenchService: IExtensionsWorkbenchService,
+ 	) {
+ 		super();
+@@ -315,4 +317,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		}));
+ 
++		this._register(this.extensionsWorkbenchService.onChange(() => {
++			this.updateStatusbarEntry(this.workspaceTrustManagementService.isWorkspaceTrusted());
++		}));
++
+ 		this._register(this.workspaceTrustRequestService.onDidInitiateWorkspaceTrustRequestOnStartup(async () => {
+ 
+@@ -612,5 +618,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 		return {
+ 			name: localize('status.WorkspaceTrust', "Workspace Trust"),
+-			text: `$(shield) ${localize('untrusted', "Restricted Mode")}`,
++			text: `$(shield) ${localize('untrusted', "Some Plugins Are Off")}`,
+ 			ariaLabel: ariaLabel,
+ 			tooltip: toolTip,
+@@ -621,10 +627,10 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+ 
+ 	private updateStatusbarEntry(trusted: boolean): void {
+-		if (trusted && this.statusbarEntryAccessor.value) {
++		if (trusted || !this.extensionsWorkbenchService.local.some(extension => extension.enablementState === EnablementState.DisabledByTrustRequirement)) {
+ 			this.statusbarEntryAccessor.clear();
+ 			return;
+ 		}
+ 
+-		if (!trusted && !this.statusbarEntryAccessor.value) {
++		if (!this.statusbarEntryAccessor.value) {
+ 			const entry = this.getRestrictedModeStatusbarEntry();
+ 			this.statusbarEntryAccessor.value = this.statusbarService.addEntry(entry, this.entryId, StatusbarAlignment.LEFT, 0.99 * Number.MAX_VALUE /* Right of remote indicator */);
+@@ -738,5 +744,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_STARTUP_PROMPT]: {
+ 				type: 'string',
+-				default: 'once',
++				default: 'never',
+ 				description: localize('workspace.trust.startupPrompt.description', "Controls when the startup prompt to trust a workspace is shown."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+@@ -751,5 +757,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_BANNER]: {
+ 				type: 'string',
+-				default: 'untilDismissed',
++				default: 'never',
+ 				description: localize('workspace.trust.banner.description', "Controls when the restricted mode banner is shown."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+@@ -764,5 +770,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_UNTRUSTED_FILES]: {
+ 				type: 'string',
+-				default: 'prompt',
++				default: 'open',
+ 				markdownDescription: localize('workspace.trust.untrustedFiles.description', "Controls how to handle opening untrusted files in a trusted workspace. This setting also applies to opening files in an empty window which is trusted via `#{0}#`.", WORKSPACE_TRUST_EMPTY_WINDOW),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
 diff --git a/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts b/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts
 index 51c08c31..64e262e9 100644
 --- a/src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts
@@ -7353,6 +7696,27 @@ index 51c08c31..64e262e9 100644
 +		this.rootElement.style.setProperty('--workspace-trust-check-color', 'var(--vscode-testing-iconPassed, #388a34)');
  		this.rootElement.style.setProperty('--workspace-trust-x-color', asCssVariable(editorErrorForeground));
  
+diff --git a/src/vs/workbench/electron-sandbox/actions/developerActions.ts b/src/vs/workbench/electron-sandbox/actions/developerActions.ts
+index a15b238b..d4b5df0b 100644
+--- a/src/vs/workbench/electron-sandbox/actions/developerActions.ts
++++ b/src/vs/workbench/electron-sandbox/actions/developerActions.ts
+@@ -7,5 +7,5 @@ import { localize2 } from 'vs/nls';
+ import { INativeHostService } from 'vs/platform/native/common/native';
+ import { IEditorService } from 'vs/workbench/services/editor/common/editorService';
+-import { Action2, MenuId } from 'vs/platform/actions/common/actions';
++import { Action2 } from 'vs/platform/actions/common/actions';
+ import { Categories } from 'vs/platform/action/common/actionCommonCategories';
+ import { ServicesAccessor } from 'vs/platform/instantiation/common/instantiation';
+@@ -32,9 +32,4 @@ export class ToggleDevToolsAction extends Action2 {
+ 				primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyI,
+ 				mac: { primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyI }
+-			},
+-			menu: {
+-				id: MenuId.MenubarHelpMenu,
+-				group: '5_tools',
+-				order: 1
+ 			}
+ 		});
 diff --git a/src/vs/workbench/electron-sandbox/desktop.contribution.ts b/src/vs/workbench/electron-sandbox/desktop.contribution.ts
 index ff0aeec2..a0f2981c 100644
 --- a/src/vs/workbench/electron-sandbox/desktop.contribution.ts
@@ -7394,6 +7758,35 @@ index 8d1611b5..bd3b96c6 100644
 +		super(menuService, workspacesService, contextKeyService, keybindingService, configurationService, labelService, storageService, notificationService, preferencesService, environmentService, accessibilityService, hostService, commandService);
  
  		(async () => {
+diff --git a/src/vs/workbench/services/actions/common/menusExtensionPoint.ts b/src/vs/workbench/services/actions/common/menusExtensionPoint.ts
+index 6791e000..0273abd2 100644
+--- a/src/vs/workbench/services/actions/common/menusExtensionPoint.ts
++++ b/src/vs/workbench/services/actions/common/menusExtensionPoint.ts
+@@ -123,4 +123,24 @@ const apiMenus: IAPIMenu[] = [
+ 		supportsSubmenus: false
+ 	},
++	{
++		key: 'menuBar/file',
++		id: MenuId.MenubarFileMenu,
++		description: localize('menus.file', "The top level File menu")
++	},
++	{
++		key: 'menuBar/edit',
++		id: MenuId.MenubarEditMenu,
++		description: localize('menus.edit', "The top level Edit menu")
++	},
++	{
++		key: 'menuBar/circuit',
++		id: MenuId.MenubarCircuitMenu,
++		description: localize('menus.circuit', "The top level Circuit menu")
++	},
++	{
++		key: 'menuBar/help',
++		id: MenuId.MenubarHelpMenu,
++		description: localize('menus.help', "The top level Help menu")
++	},
+ 	{
+ 		key: 'menuBar/edit/copy',
 diff --git a/src/vs/workbench/services/configuration/browser/configurationService.ts b/src/vs/workbench/services/configuration/browser/configurationService.ts
 index 974d5a93..10a9ab3b 100644
 --- a/src/vs/workbench/services/configuration/browser/configurationService.ts

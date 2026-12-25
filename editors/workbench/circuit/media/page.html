@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'unsafe-eval';">
+<link rel="stylesheet" href="{{media}}/page.css">
+</head>
+<body class="is-empty" data-vscode-context='{"preventDefaultContextMenuItems": true}'>
+<header id="bar" role="toolbar" aria-label="Circuit"></header>
+<nav id="crumbs" aria-label="Where you are"></nav>
+<main>
+  <section id="view">
+    <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
+    <div id="followed" hidden></div>
+    <div id="message" hidden></div>
+    <div id="box" hidden></div>
+  </section>
+  <div id="grip" title="Drag to make the panel wider or narrower"></div>
+  <aside id="side" aria-label="Properties and checks"></aside>
+</main>
+<footer id="note"></footer>
+<section id="start"></section>
+<div id="found" role="listbox" aria-label="Found" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="help" role="dialog" aria-label="Help" hidden></div>
+<script src="{{media}}/elk.bundled.js"></script>
+<script src="{{media}}/schematic.js"></script>
+<script src="{{media}}/words.js"></script>
+<script src="{{media}}/dom.js"></script>
+<script src="{{media}}/symbols.js"></script>
+<script src="{{media}}/canvas.js"></script>
+<script src="{{media}}/panel.js"></script>
+<script src="{{media}}/page.js"></script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 //    never lie on each other, never meet without crossing straight, and never pass through a
 //    symbol or a text. A connection that would be long or cross much becomes a pair of names.
 //
-// All of this is geometry without a browser: canvas.js draws the result.
+// All of this is geometry without a browser: symbols.js draws the result.
 const Schematic = (() => {
 const G = 10; // the grid, in px; a transistor is 6 high, its gate pin is 5 from its channel
 const uniq = (list) => [...new Set(list)];
@@ -20,7 +20,7 @@ const NAMES = {
 };
 const SIGNAL = /(^|_)(ok|good|en|enable|sel|det|present|pd|pu|b|n|bar|sense|ref|mode|ctl|ctrl|rdy|ready|valid|uv|ov|por|div|mon)\d*(_|$)/i;
 
-// The width of a text, in px: canvas.js puts in one that asks the browser for its font
+// The width of a text, in px: page.js puts in one that asks the browser for its font
 const style = {
   measure(text, size) {
     let sum = 0;
@@ -175,6 +175,16 @@ function polarityOf(device) {
   return /^p/i.test(name) ? "p" : "n";
 }
 
+// An element with the polarity that its symbol shows
+function withPolarity(element) {
+  const e = asDevice(element);
+  if (e.kind === "mosfet" && !e.polarity) return { ...e, polarity: polarityOf(e) };
+  return e.kind === "bjt" && !e.polarity ? { ...e, polarity: /(^|_)[lsv]?pnp/i.test(e.model || "") ? "p" : "n" } : e;
+}
+// `pmos`, `npn`, `resistor`, `block` ...: for what is said of it beside the drawing
+const TYPES = { "mosfet n": "nmos", "mosfet p": "pmos", "bjt n": "npn", "bjt p": "pnp", instance: "block" };
+const kindOf = (element) => { const e = withPolarity(element); return TYPES[e.kind] || TYPES[`${e.kind} ${e.polarity}`] || e.kind; };
+
 const isThree = (e) => (e.kind === "mosfet" || e.kind === "bjt") && e.pins.length > 2;
 const isDevice = (e) => isThree(e) || (/^(resistor|capacitor|inductor|diode)$/.test(e.kind) && e.pins.length > 1) || (e.kind !== "instance" && e.pins.length === 2);
 
@@ -232,10 +242,7 @@ function supplies(elements, ports) {
 // The elements as they are drawn, and what is known about their nets
 function prepare(level) {
   const drawnAs = new Map(); // an element that is drawn as part of another one → that one
-  const mos = level.elements.map(asDevice).map((e) => {
-    if (e.kind === "mosfet" && !e.polarity) return { ...e, polarity: polarityOf(e) };
-    return e.kind === "bjt" && !e.polarity ? { ...e, polarity: /(^|_)[lsv]?pnp/i.test(e.model || "") ? "p" : "n" } : e;
-  });
+  const mos = level.elements.map(withPolarity);
   const ports = new Map(level.ports.map(([name, , way]) => [name, way])), rails = new Map();
   const tell = supplies(mos, ports), rail = (net) => (rails.has(net) ? rails.get(net) : tell(net)), isSupply = (net) => rail(net) !== "";
   const all = new Buses(mos), falls = isFalling(level);
@@ -245,7 +252,8 @@ function prepare(level) {
     rails.set(name, same(tell));
     if (nets.every((net) => ports.has(net))) ports.set(name, same((net) => ports.get(net)));
   }
-  return { elements, ports, drawnAs, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, named: new Set(), cut: new Set(), notes: [] };
+  const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)); // the name of a bus → its nets in the netlist
+  return { elements, ports, drawnAs, buses: several, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, named: new Set(), cut: new Set(), notes: [] };
 }
 
 // ------------------------------------------- 1. the direction of each device
@@ -1921,9 +1929,9 @@ async function layout(level, elk) {
     const board = await drawBoard(parts, ctx, elk);
     if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
   }
-  return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, wrong: check(sheet), sheet });
+  return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, wrong: check(sheet), sheet });
 }
 
-return { layout, style, shortCount, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
+return { layout, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;

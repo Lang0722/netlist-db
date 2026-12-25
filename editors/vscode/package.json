@@ -16,6 +16,15 @@
     "Programming Languages"
   ],
   "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "restrictedConfigurations": [
+        "hspiceNetlist.server.path"
+      ],
+      "description": "In a folder that is not trusted, the folder cannot name the server program that is started."
+    }
+  },
   "activationEvents": [
     "onLanguage:spice",
     "onCommand:hspiceNetlist.restartServer",
@@ -84,6 +93,11 @@
           "type": "boolean",
           "default": false,
           "description": "Lists each X line as an entry of the call tree, by its name and with its subckt (`x1  inv`), where the tree otherwise has one entry for each subckt (`inv  ×2`). The next answer of the tree follows a change: show the call hierarchy again."
+        },
+        "hspiceNetlist.offerToSplit": {
+          "type": "boolean",
+          "default": true,
+          "description": "When a netlist of more than 50 MB is opened, asks whether to write a copy of it in parts that the editor gives to extensions. The command that splits a file works either way."
         },
         "hspiceNetlist.trace.server": {
           "type": "string",
