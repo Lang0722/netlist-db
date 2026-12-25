@@ -102,7 +102,8 @@ for each level: it is not the one that the designer drew. What it promises:
 
 It follows the usual rules: current flows from the top to the bottom, signals from the
 left to the right, the halves of a differential pair are mirrored, and switches and
-coupling capacitors lie between their nets.
+coupling capacitors lie between their nets. What would be a long strip goes on in a
+second or third line, like a text, so that it can still be read in the window.
 
 | In the drawing | |
 |---|---|

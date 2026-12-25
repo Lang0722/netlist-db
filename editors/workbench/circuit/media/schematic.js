@@ -1295,8 +1295,10 @@ class Sheet {
       better = false;
       for (const n of order) if (desk.steps < end && this.measure(n) > n.least && this.attempt([n])) better = true;
     }
-    this.isTight = this.nets.some((n) => n.isLost);
+    if (this.isTight) this.rescue();
   }
+
+  get isTight() { return this.nets.some((n) => n.isLost); }
 
   // These nets anew, in this order; back to what was if that is no better. (`least` is what a net costs at
   // least, on an empty sheet: so it is often clear before the end that this does not help.)
@@ -1392,8 +1394,8 @@ class Sheet {
   // What the drawing costs as a whole
   total() { let sum = 0; for (const n of this.nets) sum += this.measure(n); return sum; }
 
-  // Takes out the rows and columns of the grid where nothing is but wires that cross them
-  shrink() {
+  // The size without the rows and columns of the grid where nothing is but wires that cross them, and where the others go
+  compact() {
     const { width: W, height: H, solid, rim, under } = this;
     const full = { x: new Uint8Array(W), y: new Uint8Array(H) };
     for (const n of this.nets) {
@@ -1413,8 +1415,12 @@ class Sheet {
       return map;
     };
     const mx = keep(W, H, (x, y) => y * W + x, full.x), my = keep(H, W, (y, x) => y * W + x, full.y);
-    const width = mx[W - 1] + 1, height = my[H - 1] + 1;
-    if (width === W && height === H) return false;
+    return { mx, my, width: mx[W - 1] + 1, height: my[H - 1] + 1 };
+  }
+
+  shrink() {
+    const W = this.width, { mx, my, width, height } = this.compact();
+    if (width === W && height === this.height) return false;
     for (const one of this.parts) { // (all lines through the box of a part stay: any point of it tells where it goes)
       const [dx, dy] = one.shape.boxes[0];
       one.x = mx[one.x + dx] - dx; one.y = my[one.y + dy] - dy;
@@ -1449,7 +1455,8 @@ function drawSheet(parts, ctx) {
   }
 }
 
-// That arrangement which has the best wires. When a name finds no place, once more with more room.
+// That arrangement which has the best wires, in several lines if one is too long for the window. (`tight` is where
+// the columns stand without the empty room between them.) When a name finds no place, once more with more room.
 function arranged(parts, ctx) {
   const groups = toGroups(parts, ctx);
   followSignals(parts, ctx);
@@ -1461,11 +1468,43 @@ function arranged(parts, ctx) {
   let best;
   for (const one of parts.length > 60 ? found.slice(0, 1) : found.filter((o) => o.value < found[0].value + 60).slice(0, 5)) {
     if (best && desk.steps > end) break;
-    const sheet = lay(one.take(), bars, rows, ctx, 0, widest + 6), cost = sheet.total() + one.taste;
+    const sheet = lay([one.take()], bars, rows, ctx, 0, widest + 6), cost = sheet.total() + one.taste;
     if (!best || cost < best.cost) best = { cost, sheet, one };
   }
-  for (const air of [6, 2 * widest]) if (best.sheet.isTight) best.sheet = lay(best.one.take(), bars, rows, ctx, air, widest + 6);
+  let lines = [best.one.take()], at;
+  const { width, mx } = best.sheet.compact(), tight = new Map(best.sheet.parts.map(({ p, x, shape }) => [p, mx[x + shape.boxes[0][0]] - shape.boxes[0][0]]));
+  for (const count of [2, 3]) if (width > 110 * (count - 0.75) && groups.length >= count) {
+    const more = toLines(best.one.take(), rows, count, ctx, tight), sheet = lay(more, bars, rows, ctx, 0, widest + 6, tight);
+    if (score(sheet) < 0.95 * score(best.sheet)) { best.sheet = sheet; lines = more; at = tight; }
+  }
+  for (const air of [6, 2 * widest]) if (best.sheet.isTight) { best.one.take(); best.sheet = lay(lines, bars, rows, ctx, air, widest + 6, at); }
   return best.sheet;
+}
+
+// What a sheet costs to read. It is fitted into a window of about 110 x 70: if it is much larger, its text gets small
+const score = (sheet) => {
+  const { width, height } = sheet.compact();
+  return sheet.total() + 3 * Math.max(width, 1.7 * height) + 600 * Math.max(0, width / 110 - 1.25, height / 70 - 1.25);
+};
+
+// A long row of groups goes on in a second or third line, like a text: where few nets go across
+function toLines(groups, rows, count, ctx, at) {
+  place(groups, rows, 4);
+  for (const g of groups) for (const c of g.columns) c.x = at.get(c.parts[0]);
+  const spans = new Map(), left = groups.map((g) => Math.min(...g.columns.map((c) => c.x - Math.max(...c.left)))), right = groups.map((g) => Math.max(...g.columns.map((c) => c.x + Math.max(...c.right))));
+  groups.forEach((g, k) => { for (const p of g.parts) eachPin(p, (net) => { if (!ctx.isApart(net) && !ctx.cut.has(net)) spans.set(net, [(spans.get(net) || [k])[0], k]); }); });
+  const across = groups.map((_, k) => [...spans.values()].filter(([first, last]) => first < k && last >= k).length);
+  let best;
+  const cut = (from, ends, wide, cost) => {
+    const isLast = ends.length === count - 1;
+    for (let to = isLast ? groups.length : from + 1; to <= groups.length - (isLast ? 0 : 1); to++) {
+      const w = Math.max(wide, Math.max(...right.slice(from, to)) - Math.min(...left.slice(from, to))), sum = cost + (isLast ? 0 : 50 * across[to]);
+      if (!isLast) cut(to, [...ends, to], w, sum);
+      else if (!best || sum + 8 * w < best.cost) best = { cost: sum + 8 * w, ends };
+    }
+  };
+  cut(0, [], 0, 0);
+  return [0, ...best.ends].map((from, k) => groups.slice(from, best.ends[k]));
 }
 
 function finish(sheet, budget) {
@@ -1480,20 +1519,28 @@ function finish(sheet, budget) {
   return sheet;
 }
 
-function lay(groups, bars, rows, ctx, air, margin) {
-  place(groups, rows, 4 + air);
-  const columns = groups.flatMap((g) => g.columns), count = new Array(rows + 1).fill(0), tops = [];
+// The groups of each line beside each other, the lines below each other, and the wires of all
+function lay(lines, bars, rows, ctx, air, margin, at) {
+  const count = new Array(rows + 1).fill(0), tops = [], placed = [];
   for (const row of bars.values()) count[row]++;
   let y = 0;
   for (let r = 0; r <= rows; r++) { y += (r === 0 || r === rows ? 7 + count[r] : 8 + 2 * Math.min(5, count[r])) + (air >> 1); tops.push(y); y += 6; }
-  const parts = columns.flatMap((c) => c.parts), spanOf = (p) => tops[p.row + p.span - 1] + 6 - tops[p.row];
-  for (const p of parts) if (p.dir === "x") for (let more = p.height - 6 - spanOf(p), r = p.row + 1; more > 0 && r <= rows; r++) tops[r] += more;
-  const left = Math.min(...columns.map((c) => c.x - Math.max(...c.left))), right = Math.max(...columns.map((c) => c.x + Math.max(...c.right)));
-  const placed = columns.flatMap((c) => c.parts.map((p) => {
-    const turn = p.turn = !!c.turn;
-    return { p, state: { flip: p.flip, turn }, x: c.x - left + margin, y: tops[p.row] + (p.dir === "x" ? (spanOf(p) - p.height) >> 1 : p.dir === "v" ? 0 : p.gate === undefined ? 3 : p.flip ? 1 : 5) };
-  }));
-  const sheet = new Sheet(right - left + 2 * margin, tops[rows] + 6 + (air >> 1), placed, ctx);
+  const spanOf = (p) => tops[p.row + p.span - 1] + 6 - tops[p.row];
+  for (const g of lines.flat()) for (const p of g.parts) if (p.dir === "x") for (let more = p.height - 6 - spanOf(p), r = p.row + 1; more > 0 && r <= rows; r++) tops[r] += more;
+  let width = 0, height = 0;
+  for (const groups of lines) {
+    place(groups, rows, 4 + air);
+    const columns = groups.flatMap((g) => g.columns);
+    if (at) columns.map((c) => [c, at.get(c.parts[0])]).sort((a, b) => a[1] - b[1]).forEach(([c, x], k) => { c.x = x + (1 + air) * k; });
+    const left = Math.min(...columns.map((c) => c.x - Math.max(...c.left))), right = Math.max(...columns.map((c) => c.x + Math.max(...c.right)));
+    for (const c of columns) for (const p of c.parts) {
+      const turn = p.turn = !!c.turn, y = tops[p.row] + (p.dir === "x" ? (spanOf(p) - p.height) >> 1 : p.dir === "v" ? 0 : p.gate === undefined ? 3 : p.flip ? 1 : 5);
+      placed.push({ p, state: { flip: p.flip, turn }, x: c.x - left + margin, y: height + y });
+    }
+    width = Math.max(width, right - left + 2 * margin);
+    height += tops[rows] + 6 + (air >> 1);
+  }
+  const sheet = new Sheet(width, height, placed, ctx);
   for (const n of sheet.nets) n.isCut = ctx.cut.has(n.net);
   sheet.routeAll();
   return sheet;
@@ -1811,12 +1858,11 @@ async function layout(level, elk) {
   const ends = new Map(), all = new Map();
   for (const p of parts) eachPin(p, (net, q, pin) => { all.set(net, (all.get(net) || 0) + 1); if (p.dir !== "x" && pin !== "g") ends.set(net, (ends.get(net) || 0) + 1); });
   for (const [net, count] of all) if (!ctx.isSupply(net) && count > 12) (ends.get(net) > 12 ? ctx.named : ctx.cut).add(net);
-  const score = (sheet) => sheet.total() + 3 * Math.max(sheet.width, 1.7 * sheet.height);
   let sheet;
   if (devices.length <= FEW && others.length <= 12) sheet = drawSheet(parts, ctx);
   if (!sheet || others.length > 1 || sheet.width > 180) {
     const board = await drawBoard(parts, ctx, elk);
-    if (!sheet || score(board) < 0.95 * score(sheet)) sheet = board;
+    if (!sheet || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
   }
   return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, wrong: check(sheet), sheet });
 }
