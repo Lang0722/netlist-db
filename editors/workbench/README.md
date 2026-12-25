@@ -58,9 +58,13 @@ nothing is called.
 The program starts with a page that opens a netlist: with the button, from the list of
 the netlists in the folder, or from those that were open before. "Try the example"
 opens a small voltage regulator with two mistakes in it, to look around.
-`circuit-workbench top.sp` goes straight to the drawing, and the next start brings back
-the netlist of the last session, at the same level. For a name that the program does not
-know as a netlist, as `top.src`, choose "All files" in the window for opening.
+`circuit-workbench top.sp` goes straight to the drawing, and a second netlist gets a
+window of its own. The next start brings back the netlists of the last session, at the
+same level.
+
+Virtuoso writes a netlist for it with File → Export → CDL in its main window, or from ADE
+with the simulator hspiceD. Netlists for Spectre are not read: the program says so when
+you open one, as it does for other files that it cannot read.
 
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
 middle is the drawing of one level. On the right is what you clicked. All commands are

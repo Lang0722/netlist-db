@@ -497,7 +497,7 @@ function showStart(message) {
   if (at.level || message.isOpening) return;
   const { recent, here, folder, fault } = message, list = (title, all) => all.length > 0 && h("section", {}, h("h3", {}, title), all.map((f) => h("button.file", { onclick: () => api.postMessage({ type: "open", path: f.path }), title: f.path }, icon("file"), h("span", {}, h("b", {}, f.name), h("small", {}, f.place)))));
   document.body.classList.add("is-empty");
-  $("start").replaceChildren(h("div", {}, h("h1", {}, "See a netlist as a schematic"), h("p", {}, "Open an HSPICE, SPICE or CDL netlist, for example one that Virtuoso exported."),
+  $("start").replaceChildren(h("div", {}, h("h1", {}, "See a netlist as a schematic"), h("p", {}, "Open an HSPICE, SPICE or CDL netlist. From Virtuoso: File → Export → CDL in its main window, or the simulator hspiceD in ADE."),
     fault && h("p.fault", {}, icon("error"), fault),
     h("p.choices", {}, h("button.big", { id: "start-open", onclick: () => api.postMessage({ type: "open" }) }, icon("open"), "Open a netlist …"), h("button.big.second", { id: "start-example", onclick: () => api.postMessage({ type: "example" }) }, icon("play"), "Try the example")),
     list(`Netlists in the folder ${folder}`, here), list("Opened before", recent),

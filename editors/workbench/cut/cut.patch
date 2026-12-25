@@ -2638,7 +2638,7 @@ index 2b991c2b..cf4b1004 100644
  }
  
 diff --git a/src/vs/platform/windows/electron-main/windowsMainService.ts b/src/vs/platform/windows/electron-main/windowsMainService.ts
-index 2c4a799c..0e4b1c8e 100644
+index 2c4a799c..53a61abe 100644
 --- a/src/vs/platform/windows/electron-main/windowsMainService.ts
 +++ b/src/vs/platform/windows/electron-main/windowsMainService.ts
 @@ -331,11 +331,4 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
@@ -2661,6 +2661,13 @@ index 2c4a799c..0e4b1c8e 100644
 +				cli.diff && cli._.length === 2
  		};
  
+@@ -1242,5 +1234,5 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
+ 		const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
+ 		const openFolderInNewWindowConfig = windowConfig?.openFoldersInNewWindow || 'default' /* default */;
+-		const openFilesInNewWindowConfig = windowConfig?.openFilesInNewWindow || 'off' /* default */;
++		const openFilesInNewWindowConfig = windowConfig?.openFilesInNewWindow || 'default' /* default */;
+ 
+ 		let openFolderInNewWindow = (openConfig.preferNewWindow || openConfig.forceNewWindow) && !openConfig.forceReuseWindow;
 diff --git a/src/vs/workbench/api/browser/extensionHost.contribution.ts b/src/vs/workbench/api/browser/extensionHost.contribution.ts
 index b8d406e1..393fa8fc 100644
 --- a/src/vs/workbench/api/browser/extensionHost.contribution.ts
@@ -4016,6 +4023,17 @@ index 697e6742..85f108d7 100644
 -	readonly updateProvider?: IUpdateProvider;
  
  	/**
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 4824d6c8..4cccf17d 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -716,5 +716,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 						localize('window.openFilesInNewWindow.default', "Files will open in a new window unless picked from within the application (e.g. via the File menu).")
+ 				],
+-				'default': 'off',
++				'default': 'default',
+ 				'scope': ConfigurationScope.APPLICATION,
+ 				'markdownDescription':
 diff --git a/src/vs/workbench/common/contextkeys.ts b/src/vs/workbench/common/contextkeys.ts
 index 612f006a..fa10dc93 100644
 --- a/src/vs/workbench/common/contextkeys.ts

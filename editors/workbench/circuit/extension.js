@@ -17,12 +17,29 @@ const asNetlist = async (document) => {
   if (document.languageId !== "plaintext") return document;
   return vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document);
 };
-async function isNetlist(file) {
-  if (path.basename(file) === "netlist" || ENDINGS.includes(path.extname(file).slice(1).toLowerCase())) return true;
-  const start = Buffer.alloc(65536), one = await fs.promises.open(file).catch(() => undefined);
-  if (!one) return false;
+const COMMAND = /^[ \t]*\.(subckt|macro|include|inc|lib|model|param|global|options?|tran|ac|dc|end)\b/im;
+// (Virtuoso writes a netlist for Spectre if nobody tells it otherwise, and calls it "netlist" too)
+const SPECTRE = /^[ \t]*simulator[ \t]+lang[ \t]*=[ \t]*spectre\b|^\/\/ (Library|Cell|View) name:|\n[ \t]*(inline[ \t]+)?(subckt[ \t]+\S|ends([ \t]+[\w!]+)?[ \t]*$)|^[^*$\n]*\([^()\n]*\)[ \t]+(vsource|isource|resistor|capacitor|inductor)\b/m;
+const VERILOG = /^[ \t]*(module[ \t]+[\w\\]|endmodule\b|`(include|timescale|define)\b)/m;
+const EXPORT = "This program reads HSPICE, SPICE and CDL. From Virtuoso: File → Export → CDL in its main window, or the simulator hspiceD in ADE.";
+const startOf = async (file) => {
+  const one = await fs.promises.open(file), start = Buffer.alloc(65536);
   const { bytesRead } = await one.read(start, 0, start.length, 0).finally(() => one.close());
-  return /^[ \t]*\.(subckt|macro|include|inc|lib|model|param|global|options?|tran|ac|dc|end)\b/im.test(start.toString("latin1", 0, bytesRead));
+  return start.toString("latin1", 0, bytesRead);
+};
+const isCalledNetlist = (file) => path.basename(file) === "netlist" || ENDINGS.includes(path.extname(file).slice(1).toLowerCase());
+async function isNetlist(file) {
+  if (isCalledNetlist(file)) return true;
+  const text = await startOf(file).catch(() => "");
+  return COMMAND.test(text) || SPECTRE.test(text);
+}
+// A reader of netlists finds something in any file, and a drawing of that is wrong. So the user is told what the file is:
+// [why it is not opened, what to do]. `isEmpty`: the reader has found nothing in it
+function whyNot(text, isEmpty) {
+  if (/^(\x1f\x8b|BZh|PK\x03\x04|\xfd7zXZ)/.test(text)) return ["it is packed", "Unpack it, and open the file that comes out."];
+  if ((text.match(/[\0-\x08\x0e-\x1f]/g) || []).length > text.length / 100) return ["it is not a text", EXPORT];
+  if (COMMAND.test(text) && !isEmpty) return undefined;
+  return SPECTRE.test(text) ? ["it is a Spectre netlist", EXPORT] : VERILOG.test(text) ? ["it is Verilog", EXPORT] : undefined;
 }
 
 function activate(context) {
@@ -208,7 +225,7 @@ function activate(context) {
 
   async function openNetlist(file, at = "") {
     if (!file) {
-      const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: deck && vscode.Uri.file(path.dirname(deck)), filters: { Netlists: ENDINGS, "All files": ["*"] } })) || [];
+      const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: deck && vscode.Uri.file(path.dirname(deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
       if (!picked) return;
       file = picked;
     }
@@ -227,11 +244,14 @@ function activate(context) {
     }
     const answer = next.ask("cells");
     if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
-    const all = await answer;
+    const [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
     if (next !== coming) return;
     coming = undefined;
-    if (all.error) return failed(file, again, all.error);
-    const top = await next.ask("children", "");
+    const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
+    if (why) {
+      next.dispose();
+      return failed(file, again, ...why);
+    }
     if (!again) await hideText(); // of the netlist that was open
     files = new Set(await next.ask("files"));
     if (engine) engine.dispose();
@@ -255,13 +275,16 @@ function activate(context) {
     } else await arrange();
     await go(at || home || "", again);
   }
-  function failed(file, again, why) {
-    if (!again && !level) { // the start page says it
-      fault = `${path.basename(file)} was not opened: ${why}`;
+  function failed(file, again, why, more = "") {
+    const name = path.basename(file);
+    if (!level) { // the start page says it
+      fault = `${name} was not opened: ${why}`;
       return remember(file, true).then(sendFiles);
     }
-    if (level) tell({ type: "say", text: `${path.basename(file)} was not ${again ? "read again" : "opened"}` });
-    vscode.window.showErrorMessage(`${path.basename(file)} was not ${again ? "read again" : "opened"}: ${why}`);
+    const what = `${name} was not ${again ? "read again" : "opened"}`;
+    tell({ type: "say", text: what });
+    // (without a button VS Code would cut a long text)
+    vscode.window.showErrorMessage(`${what}: ${why}${more && `. ${more}`}`, "Open Another Netlist").then((isWanted) => isWanted && openNetlist());
   }
   async function lost(why) {
     if (await vscode.window.showErrorMessage(`The program that reads the netlist stopped: ${why}`, "Read It Again")) read(deck, "", true);
@@ -356,18 +379,25 @@ function activate(context) {
     vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)));
 
   // In a window that has nothing open there is the start page. A netlist of the command line, which VS Code shows as a
-  // text, is shown as a circuit.
+  // text, is shown as a circuit. If it does not exist, VS Code shows an empty new text of that name: the start page says so.
   async function begin() {
     const first = settings.get("netlist") || process.env.CIRCUIT_NETLIST;
     if (first) return openNetlist(first, process.env.CIRCUIT_AT);
     findHere();
     if (!settings.get("startPage")) return;
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs), [tab] = tabs;
-    if (!tabs.length) {
+    const uri = tabs.length === 1 && !vscode.workspace.workspaceFolders && tab.input instanceof vscode.TabInputText ? tab.input.uri : undefined;
+    const isNew = uri && uri.scheme === "untitled" && path.isAbsolute(uri.path) && vscode.workspace.textDocuments.some((d) => String(d.uri) === String(uri) && !d.getText());
+    const isWrong = isNew && (isCalledNetlist(uri.fsPath) || !path.extname(uri.fsPath)); // (`notes.txt` can be a text to write)
+    if (isWrong) {
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+      failed(uri.fsPath, false, `there is no such file in ${short(path.dirname(uri.fsPath))}`);
+    }
+    if (!tabs.length || isWrong) {
       open();
       await arrange();
-    } else if (tabs.length === 1 && !vscode.workspace.workspaceFolders && tab.input instanceof vscode.TabInputText && tab.input.uri.scheme === "file" && !tab.isDirty && (await isNetlist(tab.input.uri.fsPath))) {
-      await openNetlist(tab.input.uri);
+    } else if (uri && uri.scheme === "file" && !tab.isDirty && (await isNetlist(uri.fsPath))) {
+      await openNetlist(uri);
       if (level) await vscode.window.tabGroups.close(tab, true);
     }
   }
