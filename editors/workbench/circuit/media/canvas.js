@@ -237,13 +237,14 @@ async function show(next, deck) {
   const cell = document.createElement("em");
   cell.textContent = level.path && level.path === level.top ? "" : level.cell || "top level";
   crumbs.append(cell);
-  if (level.count > 300) { // (this takes a while, and nothing moves meanwhile)
+  if (level.elements.reduce((sum, e) => sum + e.pins.length, 0) > 300) { // (this takes a while, and nothing moves meanwhile)
     note.textContent = `drawing ${level.count.toLocaleString("en-US")} elements …`;
     await new Promise((done) => setTimeout(done, 30));
     if (level !== next) return;
   }
   const start = performance.now();
-  const one = await drawingOf(level);
+  let fault; // (then the drawing of another level must not stay)
+  const one = await drawingOf(level).catch((e) => void (fault = e));
   const took = performance.now() - start;
   if (level !== next) return;
   drawing = one;
@@ -251,7 +252,9 @@ async function show(next, deck) {
   sheet.replaceChildren(...(world ? [world] : []));
   note.dataset.rest = `${shortCount(level.mosfets)} MOSFETs in this instance · ${level.copies.toLocaleString("en-US")} ${level.copies === 1 ? "copy" : "copies"} in the ${level.top ? "file" : "chip"} · ` +
     (world && drawing.wrong.length ? `CAUTION: this drawing does not show all connections of ${drawing.wrong.slice(0, 5).join(", ")}: please read them in the netlist · ` : "") +
-    (world ? `drawn in ${Math.round(took)} ms · E descend, B back, F fit` : `not drawn: ${level.count.toLocaleString("en-US")} elements at this level are too many`);
+    (world ? `drawn in ${Math.round(took)} ms · E descend, B back, F fit`
+      : fault ? `not drawn, by a fault of this program: ${fault.message}`
+        : level.count ? `not drawn: ${level.count.toLocaleString("en-US")} elements at this level are too many` : "nothing to draw");
   look();
   note.textContent = rest();
   document.body.dataset.drawn = level.path || "top";

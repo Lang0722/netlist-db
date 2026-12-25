@@ -58,28 +58,58 @@ function sizeOf(e) {
 
 // ------------------------------------------------- the elements of a level
 
-// `XPAD<0:199>`: what differs only in one number, as one; `<0…199>`, if some are missing.
-// Undefined, if it differs in more.
+const BIT = /^(.*)([[<])(\d+)[\]>]$/;
+
+// `XPAD<0:199>`: what differs only in one number, as one, in the order of `texts`; `<0…199>`, if some of the
+// numbers are missing, or in another order. Undefined, if it differs in more.
 function vector(texts) {
-  const all = uniq(texts);
-  if (all.length === 1) return all[0];
-  const parts = all.map((t) => /^(.*?)(\d+)(\D*)$/.exec(t));
+  if (texts.every((t) => t === texts[0])) return texts[0];
+  const parts = texts.map((t) => /^(.*?)(\d+)(\D*)$/.exec(t));
   if (!parts.every((p) => p && p[1] === parts[0][1] && p[3] === parts[0][3])) return undefined;
-  const numbers = parts.map((p) => +p[2]), first = Math.min(...numbers), last = Math.max(...numbers);
-  const close = /[<[]$/.test(parts[0][1]) ? parts[0][3].slice(1) : parts[0][3];
-  return `${parts[0][1].replace(/[<[]$/, "")}<${first}${last - first + 1 === all.length ? ":" : "…"}${last}>${close}`;
+  const numbers = parts.map((p) => +p[2]), first = numbers[0], last = numbers[numbers.length - 1], step = numbers[1] - first;
+  const isRun = Math.abs(step) === 1 && numbers.every((n, k) => n === first + k * step);
+  const ends = [Math.min(...numbers), Math.max(...numbers)], range = (first > last ? ends.reverse() : ends).join(isRun ? ":" : "…");
+  return /[<[]$/.test(parts[0][1]) ? parts[0][1] + range + parts[0][3] : `${parts[0][1]}<${range}>${parts[0][3]}`;
+}
+
+// Whether a level writes its buses as `<7:0>`, or as `<0:7>`
+function isFalling({ ports, elements }) {
+  let sum = 0;
+  const follow = (names) => names.map((name) => BIT.exec(name)).forEach((bit, k, all) => { if (bit && all[k - 1] && bit[1] === all[k - 1][1]) sum += Math.sign(all[k - 1][3] - bit[3]); });
+  follow(ports.map((p) => p[0]));
+  follow(elements.map((e) => e.name));
+  for (const e of elements) if (e.cell) follow(e.pins.map((p) => p[0]));
+  return sum > 0;
+}
+
+// The names that stand for several nets. One name is always the same nets, and never one that the netlist itself
+// has for another net: beside a bus `d<0:3>`, the nets `d0` ... `d3` get no name together.
+class Buses {
+  constructor(elements) {
+    this.nets = new Map();
+    this.written = new Set();
+    for (const e of elements) for (const [, net] of e.pins) if (!this.nets.has(net)) {
+      const bit = BIT.exec(net);
+      this.nets.set(net, [net]);
+      if (bit) this.written.add(bit[1]);
+    }
+  }
+  take(name, nets) {
+    const all = uniq(nets).sort(), known = this.nets.get(name);
+    if (!known) this.nets.set(name, all);
+    return !known || (known.length === all.length && known.every((net, k) => net === all[k]));
+  }
+  nameOf(nets) {
+    const name = vector(nets);
+    if (name === undefined || (name !== nets[0] && !BIT.test(nets[0]) && this.written.has(name.slice(0, name.lastIndexOf("<"))))) return undefined;
+    return this.take(name, nets) ? name : undefined;
+  }
 }
 
 // Instances of one cell are an array, `XI0<3>` as it is written, or ten and more like `XPAD12`, if
 // each of their pins is on one net or on a bus. So nothing gets lost: what has other wires stays apart.
-function arrays(elements, isSupply, drawnAs) {
-  const groups = new Map(), sets = new Map(); // a name of a bus → the nets that it stands for
-  const busOf = (nets) => {
-    const name = vector(nets), all = uniq(nets).sort().join("\t");
-    if (name === undefined || (sets.get(name) || all) !== all) return undefined; // (one name is always the same nets)
-    sets.set(name, all);
-    return name;
-  };
+function arrays(elements, isSupply, drawnAs, all, falls) {
+  const groups = new Map();
   for (const e of elements) {
     const m = e.cell && /^(.*?)([<[]?)\d+[>\]]?$/.exec(e.name);
     const key = m ? [m[1], m[2] ? "<" : "", e.cell].join("\t") : e.name;
@@ -89,21 +119,22 @@ function arrays(elements, isSupply, drawnAs) {
   return [...groups.values()].flatMap((g) => {
     const isWritten = /[>\]]$/.test(g[0].name);
     if (g.length < (isWritten ? 2 : g[0].pins.every(([, net]) => isSupply(net)) ? 3 : 10)) return g;
-    const nets = g[0].pins.map((_, k) => busOf(g.map((e) => (e.pins[k] || [])[1])));
+    const at = (e) => +/(\d+)\D*$/.exec(e.name)[1], row = [...g].sort((a, b) => (falls ? at(b) - at(a) : at(a) - at(b)));
+    const nets = g[0].pins.map((_, k) => all.nameOf(row.map((e) => (e.pins[k] || [])[1])));
     if (nets.includes(undefined)) return g;
     for (const e of g) drawnAs.set(e.name, g[0].name);
     return [{
-      ...g[0], name: vector(g.map((e) => e.name)), first: g[0].name, count: g.length, mosfets: g[0].mosfets * g.length,
+      ...g[0], name: vector(row.map((e) => e.name)), first: g[0].name, count: g.length, mosfets: g[0].mosfets * g.length,
       pins: g[0].pins.map(([pin, , way], k) => [pin, nets[k], way]),
     }];
   });
 }
 
 // `d[0]` ... `d[31]` on the nets `x[0]` ... `x[31]`, or `x[31]` ... `x[0]`, are one pin, `d[0:31]`
-function buses(pins) {
+function buses(pins, all, falls) {
   const groups = new Map();
   for (const one of pins) {
-    const [p, n] = [one[0], one[1]].map((t) => /^(.*)([[<])(\d+)[\]>]$/.exec(t));
+    const [p, n] = [one[0], one[1]].map((t) => BIT.exec(t));
     const key = p && n ? [p[1], n[1], one[2]].join("\t") : one[0] + "\t";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ one, p, n, at: p && +p[3], to: n && +n[3] });
@@ -116,9 +147,12 @@ function buses(pins) {
       if (run && bit.at === last.at + 1 && Math.abs(step) === 1 && (run.length === 1 || step === last.to - run[run.length - 2].to)) run.push(bit); else runs.push([bit]);
     }
     const range = (m, from, to) => `${m[1]}${m[2]}${from}:${to}${m[2] === "[" ? "]" : ">"}`;
-    return runs.map((run) => {
-      const [first, last] = [run[0], run[run.length - 1]];
-      return run.length === 1 ? first.one : [range(first.p, first.at, last.at), range(first.n, first.to, last.to), first.one[2]];
+    return runs.flatMap((run) => {
+      const bits = run.map((bit) => bit.one);
+      if (run.length === 1) return bits;
+      if (falls) run.reverse();
+      const [first, last] = [run[0], run[run.length - 1]], net = range(first.n, first.to, last.to);
+      return all.take(net, bits.map((one) => one[1])) ? [[range(first.p, first.at, last.at), net, first.one[2]]] : bits;
     });
   });
 }
@@ -202,9 +236,15 @@ function prepare(level) {
     if (e.kind === "mosfet" && !e.polarity) return { ...e, polarity: polarityOf(e) };
     return e.kind === "bjt" && !e.polarity ? { ...e, polarity: /(^|_)[lsv]?pnp/i.test(e.model || "") ? "p" : "n" } : e;
   });
-  const ports = new Map(level.ports.map(([name, , way]) => [name, way]));
-  const rail = supplies(mos, ports), isSupply = (net) => rail(net) !== "";
-  const elements = joined(arrays(mos, isSupply, drawnAs), drawnAs).map((e) => (e.cell && !isDevice(e) ? { ...e, pins: buses(e.pins) } : e));
+  const ports = new Map(level.ports.map(([name, , way]) => [name, way])), rails = new Map();
+  const tell = supplies(mos, ports), rail = (net) => (rails.has(net) ? rails.get(net) : tell(net)), isSupply = (net) => rail(net) !== "";
+  const all = new Buses(mos), falls = isFalling(level);
+  const elements = joined(arrays(mos, isSupply, drawnAs, all, falls), drawnAs).map((e) => (e.cell && !isDevice(e) ? { ...e, pins: buses(e.pins, all, falls) } : e));
+  for (const [name, nets] of all.nets) if (nets.length > 1) { // a bus is what its bits are: a supply, a pin of the cell
+    const same = (what) => { const [one, ...more] = uniq(nets.map(what)); return more.length ? "" : one; };
+    rails.set(name, same(tell));
+    if (nets.every((net) => ports.has(net))) ports.set(name, same((net) => ports.get(net)));
+  }
   return { elements, ports, drawnAs, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, named: new Set(), cut: new Set(), notes: [] };
 }
 
@@ -1440,18 +1480,30 @@ class Sheet {
 
 // ------------------------------------------------------------ 4. a drawing
 
-// Parts in rows and columns. What crosses more than some wires is a name at each of its pins.
+// Parts in rows and columns. What crosses more than some wires is a name at each of its pins, and the others
+// are arranged once more. When that has taken a second, the next ones get their names where they are.
 // (All budgets are in steps of the search: about ten million of them take a second.)
 const MOST_CROSSINGS = 4;
 function drawSheet(parts, ctx) {
   ctx = Object.assign(Object.create(ctx), { cut: new Set(ctx.cut) });
+  const start = desk.steps;
   for (;;) {
     const sheet = finish(arranged(parts, ctx), 6e5);
     const most = () => sheet.nets.filter((n) => !n.isCut && sheet.crossings(n) > MOST_CROSSINGS).sort((a, b) => sheet.crossings(b) - sheet.crossings(a));
     let bad = most();
     if (!bad.length && !sheet.isDone) { finish(sheet, 1e6); bad = most(); }
-    if (!bad.length) return sheet;
-    for (const n of bad.slice(0, Math.ceil(bad.length / 2))) ctx.cut.add(n.net);
+    const isLong = desk.steps > start + 1e7, isCut = bad.length > 0;
+    while (bad.length) {
+      for (const n of bad.slice(0, Math.ceil(bad.length / 2))) {
+        ctx.cut.add(n.net);
+        n.isCut = true;
+        if (isLong) sheet.route(n);
+      }
+      if (!isLong) break;
+      finish(sheet, 3e5);
+      bad = most();
+    }
+    if (!isCut || (isLong && !sheet.isTight) || desk.steps > start + 4e7) return sheet;
   }
 }
 
@@ -1699,7 +1751,7 @@ async function drawBoard(parts, ctx, elk) {
     for (const [net, on] of nets) {
       if (on.size < 2 || cut.has(net)) continue;
       const way = ctx.ports.get(net), list = [...on].sort((a, b) => b[1] - a[1]).map(([g]) => `n${at.get(g)} ${net}`);
-      if (way !== undefined) {
+      if (ctx.ports.has(net)) {
         const wide = flagWidth(net, true), isEast = way === "out" || (way !== "in" && Math.max(...on.values()) > 0), id = "p" + pins.length;
         pins.push({ net, way, isEast, wide });
         children.push({ id, width: wide * G, height: 2 * G, layoutOptions: { "elk.portConstraints": "FIXED_POS" }, ports: [{ id: id + " ", x: isEast ? 0 : wide * G, y: G, width: 0, height: 0, layoutOptions: { "elk.port.side": isEast ? "WEST" : "EAST" } }] });
@@ -1707,7 +1759,7 @@ async function drawBoard(parts, ctx, elk) {
       }
       for (const to of list.slice(1)) edges.push({ id: "e" + edges.length, net, sources: [list[0]], targets: [to], layoutOptions: { "elk.edge.thickness": "0" } });
     }
-    const fast = isLarge ? { "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF", "elk.layered.thoroughness": "2" } : { "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX" };
+    const fast = { "elk.layered.nodePlacement.strategy": edges.length > 100 ? "BRANDES_KOEPF" : "NETWORK_SIMPLEX", ...(isLarge && { "elk.layered.thoroughness": "2" }) };
     const made = await elk.layout({ id: "board", layoutOptions: { ...BOARD, ...fast }, children, edges: edges.map(({ net, ...e }) => e) });
     if (isFirst) {
       isFirst = false;
@@ -1847,11 +1899,15 @@ const FEW = 60; // devices that a sheet can hold
 const MOST = 10000; // elements of one drawing: so many take 15 s, and nobody can read them
 async function layout(level, elk) {
   if (level.elements.length > MOST || level.count > level.elements.length) return undefined;
+  if (!level.elements.length) { // of a black box the netlist has only the pins: it is drawn as its symbol
+    if (!level.cell) return undefined;
+    level = { ...level, elements: [{ name: level.cell, kind: "instance", cell: "no elements", pins: level.ports.map(([pin, , way]) => [pin, pin, way]) }] };
+  }
   const ctx = prepare(level);
   ctx.isApart = (net) => ctx.isSupply(net) || ctx.named.has(net);
   const devices = ctx.elements.filter(isDevice), others = ctx.elements.filter((e) => !isDevice(e));
   const parts = toParts(devices, ctx), used = new Set(level.elements.flatMap((e) => e.pins.map((pin) => pin[1])));
-  const open = [...ctx.ports.keys()].filter((net) => !used.has(net));
+  const open = level.ports.map((p) => p[0]).filter((net) => !used.has(net));
   if (open.length) ctx.notes.push(`pins of the cell that are not connected here: ${open.slice(0, 8).join(", ")}${open.length > 8 ? ` and ${open.length - 8} more` : ""}`);
   orient(parts, others, ctx);
   parts.push(...toBlocks(others, parts, ctx));
@@ -1860,9 +1916,10 @@ async function layout(level, elk) {
   for (const [net, count] of all) if (!ctx.isSupply(net) && count > 12) (ends.get(net) > 12 ? ctx.named : ctx.cut).add(net);
   let sheet;
   if (devices.length <= FEW && others.length <= 12) sheet = drawSheet(parts, ctx);
-  if (!sheet || others.length > 1 || sheet.width > 180) {
+  // (with many nets a board is slow, and no better. But it has room for each name: a sheet can be too full for one)
+  if (!sheet || sheet.isTight || (sheet.nets.length < 250 && (others.length > 1 || sheet.width > 180))) {
     const board = await drawBoard(parts, ctx, elk);
-    if (!sheet || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
+    if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
   }
   return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, wrong: check(sheet), sheet });
 }
