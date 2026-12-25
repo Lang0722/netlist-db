@@ -1,6 +1,7 @@
 #include "navigator.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <set>
 #include <type_traits>
@@ -421,6 +422,93 @@ void Navigator::write_params(JsonWriter& out, const ElementLine& line) const {
     out.end_object();
 }
 
+// The values of a device: its parameters, and what stands on its line without a name
+template <class D>
+void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device) const {
+    constexpr bool is_passive = std::is_same_v<D, PassiveDevice>, is_source = std::is_same_v<D, SourceDevice>;
+    constexpr bool is_controlled = std::is_same_v<D, ControlledSourceDevice>, is_mutual = std::is_same_v<D, MutualInductorDevice>;
+    out.key("params");
+    out.begin_object();
+    for (const Param& p : device.params) out.real(p.name, p.value);
+    for (const Expression& e : device.expressions) out.string(e.name, e.text); // (`r='1k*(1+v(a))'`)
+    if constexpr (is_passive) {
+        const RecordKind kind = device.line->kind();
+        const char* name = kind == RecordKind::Resistor ? "r" : kind == RecordKind::Capacitor ? "c" : "l";
+        if (device.has_value) out.real(name, device.value);
+    }
+    if constexpr (is_source) {
+        if (device.has_dc) out.real("dc", device.dc);
+        if (device.has_ac) out.real("ac", device.ac_mag);
+        if (device.has_ac && device.ac_phase != 0) out.real("acphase", device.ac_phase);
+    }
+    if constexpr (is_controlled) {
+        if (device.form == ControlledSourceDevice::Form::Linear && !device.values.empty()) out.real("gain", device.values[0]);
+    }
+    if constexpr (is_mutual) {
+        if (device.coupling != 0) out.real("coupling", device.coupling);
+    }
+    out.end_object();
+
+    if constexpr (is_source) if (!device.function.empty()) {
+        // The function of time: its name, how many arguments it has, the first ones of them (a word
+        // is a text: the bits `b0101` of a `pat`), and the two values between which it goes
+        static constexpr size_t kMost = 24;
+        const std::vector<double>& values = device.function_values;
+        const auto& written = device.line->source().func_args;
+        out.string("wave", device.function);
+        out.number("numbers", values.size());
+        out.key("values");
+        out.begin_array();
+        for (size_t k = 0; k < values.size() && k < kMost; ++k) {
+            if (std::isnan(values[k]) && k < written.size()) out.string(device.line->text(written[k].text()));
+            else out.real(values[k]);
+        }
+        out.end_array();
+        const string name = ascii_lower(device.function);
+        double from = HUGE_VAL, to = -HUGE_VAL;
+        if ((name == "pulse" || name == "pu" || name == "exp" || name == "lfsr") && values.size() > 1) from = values[0], to = values[1];
+        if (name == "pat" && values.size() > 1) from = values[1], to = values[0];
+        const size_t first = name == "pl" ? 0 : name == "pwl" || name == "pwlz" ? 1 : values.size(); // (a `pl` has the value before the time)
+        for (size_t k = first; k < values.size(); k += 2) {
+            if (values[k] < from) from = values[k];
+            if (values[k] > to) to = values[k];
+        }
+        if (std::isfinite(from) && std::isfinite(to)) {
+            out.key("range");
+            out.begin_array();
+            out.real(from);
+            out.real(to);
+            out.end_array();
+        }
+    }
+    if constexpr (is_controlled) {
+        if (device.form != ControlledSourceDevice::Form::Linear) out.string("form", form_name(device.form));
+        if (!device.sources.empty()) {
+            out.key("controls");
+            out.begin_array();
+            for (std::uint32_t k : device.sources) if (k < cell.voltage_sources.size()) out.string(cell.voltage_sources[k].name());
+            out.end_array();
+        }
+    }
+    if constexpr (is_mutual) {
+        out.key("controls");
+        out.begin_array();
+        for (FlatInductor place : device.inductors) {
+            if (place == kNoInductor) continue;
+            string name;
+            const Cell* at = &cell;
+            while (place >= at->inductors.size()) { // `K1 X1.L1 X2.L1 0.5`: in an instance below
+                const Call& call = at->call_with(place, &Call::first_inductor);
+                name += string(call.name()) + ".";
+                place -= call.first_inductor;
+                at = &circuit_.cells[call.cell];
+            }
+            out.string(name + string(at->inductors[place].name()));
+        }
+        out.end_array();
+    }
+}
+
 string Navigator::children(string_view path) {
     if (path.empty() && session_.root_kind() == RootKind::None) return top_cells();
     Place at;
@@ -495,19 +583,7 @@ string Navigator::children(string_view path) {
                 if (card.type() == ModelType::Pmos || card.type() == ModelType::Pnp) out.string("polarity", "p");
                 if (card.type() == ModelType::Nmos || card.type() == ModelType::Npn) out.string("polarity", "n");
             }
-            out.key("params");
-            out.begin_object();
-            for (const Param& p : device.params) out.real(p.name, p.value);
-            using Kind = std::decay_t<decltype(device)>;
-            if constexpr (std::is_same_v<Kind, PassiveDevice>) {
-                const RecordKind kind = device.line->kind();
-                const char* name = kind == RecordKind::Resistor ? "r" : kind == RecordKind::Capacitor ? "c" : "l";
-                if (device.has_value) out.real(name, device.value);
-            }
-            if constexpr (std::is_same_v<Kind, SourceDevice>) {
-                if (device.has_dc) out.real("dc", device.dc);
-            }
-            out.end_object();
+            write_values(out, cell, device);
             out.end_object();
         }
     });

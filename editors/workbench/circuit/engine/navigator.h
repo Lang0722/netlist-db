@@ -130,6 +130,7 @@ class Navigator {
     void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line,
                        const std::vector<NodeId>& nodes, const spice::SubcktDef* callee,
                        const std::vector<unsigned>* ways) const;
+    template <class D> void write_values(JsonWriter& out, const Cell& cell, const D& device) const;
 
     const spice::query::Session& session_;
     const spice::Circuit& circuit_;

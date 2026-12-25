@@ -62,9 +62,9 @@ function Panel(tell) {
     const { level: open } = at, isTop = open.path === open.top, name = open.path ? open.path.split(".").pop() : at.deck;
     const values = { ...open.defaults, ...open.passed }, isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
-    const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.values(kind, e).main.slice(0, 2).map(([, text]) => text).join(" / ") || Words.kind(kind));
+    const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
     const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => e.cell && kind === "block" && tell.go(open.path ? `${open.path}.${e.name}` : e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
-      h("span.what", {}, e.name), h("span.kind", {}, kind === "block" ? "" : kind.toUpperCase().slice(0, 4)), h("span.net", {}, words(kind, e))));
+      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e))));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [isTop ? "Top cell" : `Cell ${open.cell}`] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
@@ -80,10 +80,11 @@ function Panel(tell) {
 
   // For a spreadsheet: columns between tabs
   function table(kinds) {
-    const names = [...new Set(kinds.flatMap(([, e]) => Object.keys({ ...e.params, ...e.given, ...e.passed })))];
+    const valuesIn = (e) => ({ ...e.params, ...e.given, ...e.passed, ...(e.wave && { waveform: [e.wave, ...e.values, ...(e.numbers > e.values.length ? ["…"] : [])].join(" ") }) });
+    const names = [...new Set(kinds.flatMap(([, e]) => Object.keys(valuesIn(e))))];
     const text = (value) => (value === undefined ? "" : String(value)), pins = Math.max(0, ...kinds.filter(([kind]) => kind !== "block").map(([, e]) => e.pins.length));
     const lines = [["name", "type", "model or cell", ...names, ...Array.from({ length: pins }, (_, k) => `net ${k + 1}`)]];
-    for (const [kind, e] of kinds) lines.push([e.name, kind, e.model || e.cell || "", ...names.map((name) => text({ ...e.params, ...e.given, ...e.passed }[name])), ...(kind === "block" ? [] : e.pins.map((p) => p[1]))]);
+    for (const [kind, e] of kinds) lines.push([e.name, kind, e.model || e.cell || "", ...names.map((name) => text(valuesIn(e)[name])), ...(kind === "block" ? [] : e.pins.map((p) => p[1]))]);
     return lines.map((cells) => cells.join("\t")).join("\n");
   }
 
@@ -119,7 +120,7 @@ function Panel(tell) {
     const isBelow = (path) => !at.level.path || path.startsWith(at.level.path + "."), inside = (path) => (at.level.path && isBelow(path) ? path.slice(at.level.path.length + 1) : path);
     const order = [...places].sort(([a], [b]) => (b === at.level.path) - (a === at.level.path));
     return order.map(([path, all]) => h("div.place", {}, h("p.where", { title: path || "top level" }, path === at.level.path ? "in this level" : isBelow(path) ? `inside ${inside(path)}` : `in ${path || "the top level"}`, path !== at.level.path && all[0].cell && h("small", {}, ` ${all[0].cell}`)),
-      h("div.rows", {}, all.map((end) => row({ onclick: () => tell.go(end.path, { part: end.name }), title: `Go to ${end.path ? end.path + "." : ""}${end.name}` }, h("span.what", {}, end.name), h("span.kind", {}, end.kind === "instance" ? "" : end.kind.toUpperCase().slice(0, 4)), h("span.net", {}, Words.pin(end.kind, end.pin).toLowerCase()))))));
+      h("div.rows", {}, all.map((end) => row({ onclick: () => tell.go(end.path, { part: end.name }), title: `Go to ${end.path ? end.path + "." : ""}${end.name}` }, h("span.what", {}, end.name), h("span.kind", {}, Words.tag(end.kind)), h("span.net", {}, Words.pin(end.kind, end.pin).toLowerCase()))))));
   }
 
   // --------------------------------------------------------------- checks

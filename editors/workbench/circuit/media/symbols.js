@@ -57,23 +57,32 @@ function bipolar(g, p) {
   texts(g, p, 8 * f, 27, 13, p.flip ? "end" : "start");
 }
 
+// A source that a voltage controls: the wire of that one comes from the side
+function controlled(g, p) {
+  const f = p.flip ? -1 : 1, s = p.sourceAt === "a" ? -1 : 1; // the minus is above or below
+  g.append(line(`M${-50 * f} 30H${-12 * f}M0 0V18L12 30L0 42L-12 30L0 18M0 42V60` + (p.kind === "g" ? `M0 ${30 - 7 * s}V${30 + 7 * s}M-4 ${30 + 2 * s}L0 ${30 + 7 * s}L4 ${30 + 2 * s}` : `M-3 ${30 - 5 * s}H3M0 ${27 - 5 * s}V${33 - 5 * s}M-3 ${30 + 5 * s}H3`)));
+  texts(g, p, 17 * f, 27, 13, p.flip ? "end" : "start");
+}
+
 // The other devices, from (0, 0) to (60, 0); upright they are turned
 const SHAPES = {
   resistor: "M0 0H12l3 -6 6 12 6 -12 6 12 6 -12 6 12 3 -6H60",
   capacitor: "M0 0H26M26 -10V10M34 -10V10M34 0H60",
   inductor: "M0 0H10a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0H60",
   diode: "M0 0H22M22 -8V8L38 0ZM38 -8V8M38 0H60",
-  isource: "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M24 0H36M31 -4L36 0L31 4",
-  vsource: "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M22 0H28M25 -3V3M33 -3V3",
 };
-const OTHER = "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0";
+const SLIM = /^(resistor|capacitor|inductor|diode)$/, CIRCLE = "M0 0H18M42 0H60M18 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0", DIAMOND = "M0 0H18L30 -12L42 0L30 12L18 0M42 0H60";
+function sourceShape({ kind, dir }) {
+  const inside = /^(isource|[fg])$/.test(kind) ? "M24 0H36M31 -4L36 0L31 4" : /^(vsource|port|[eh])$/.test(kind) ? "M22 0H28M25 -3V3" + (dir === "v" ? "M35 -3V3" : "M32 0H38") : ""; // (the minus does not turn)
+  return (/^[efgh]$/.test(kind) ? DIAMOND : CIRCLE) + inside;
+}
 function twoTerminal(g, p) {
-  const shape = line(SHAPES[p.kind] || OTHER);
+  const shape = line(SHAPES[p.kind] || sourceShape(p));
   const isBack = (p.first === "a") === p.turn && p.dir === "h" || (p.first === "b" && p.dir === "v"); // its first pin is at the far end
   const turns = [p.dir === "v" ? "rotate(90)" : "", isBack ? "rotate(180,30,0)" : ""].filter(Boolean).join(" ");
   if (turns) shape.setAttribute("transform", turns);
   g.append(shape);
-  if (p.dir === "v") texts(g, p, 14, 27, 13);
+  if (p.dir === "v") texts(g, p, SLIM.test(p.kind) ? 14 : 17, 27, 13);
   else p.lines.forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, k ? "size" : "name", "middle")));
 }
 
@@ -82,11 +91,11 @@ function block(g, { e, lines, width, height, rails, pins, count }, on) {
   if (count) g.append(make("rect", { x: 5, y: -5, width, height, rx: 3, class: "box back" }));
   g.append(make("rect", { width, height, rx: 3, class: "box" }));
   lines.forEach((text, k) => g.append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
-  for (const [pin, x, y, net] of pins) g.append(on(net, label(x ? x - 7 : 7, y + 4, pin, "pin", x ? "end" : "start")));
+  for (const [pin, x, y, net, text] of pins) g.append(on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
   rails.forEach((text, k) => { // `VDD=vddio  VSS`
     const row = label(width / 2, height - 6 - 11 * (rails.length - 1 - k), "", "rail", "middle");
     text.split("  ").forEach((one, n) => {
-      const pin = e.pins.find(([name]) => name === one.split("=")[0]), word = make("tspan", {}, one);
+      const pin = e.pins.find(([name], at) => ((e.texts || {})[at] ?? name) === one.split("=")[0]), word = make("tspan", {}, one);
       row.append(n ? "\u00a0\u00a0" : "", pin ? on(pin[1], word) : word);
     });
     g.append(row);
@@ -98,7 +107,7 @@ function symbol(p, on) {
   const g = make("g", { class: "part" + (p.kind === "mosfet" ? " mos" : p.kind === "block" ? " block" : ""), "data-name": p.name, transform: `translate(${p.x},${p.y})`, "data-pins": JSON.stringify(p.pins) });
   if (p.kind === "block") g.setAttribute("data-cell", p.e.cell || "");
   else g.append(make("rect", { ...p.hit, class: "hit" }));
-  (DRAW[p.kind] || twoTerminal)(g, p, on);
+  (p.e.isControlled ? controlled : DRAW[p.kind] || twoTerminal)(g, p, on);
   return g;
 }
 
@@ -154,7 +163,7 @@ text { fill: var(--text); font-size: 11px; }
 .rail { font-size: 9px; }
 .net { fill: var(--wire); }
 .rail, .supply .net { fill: var(--supply); }
-.supply .wire { stroke: var(--supply); }
+.supply .wire, .sample .supply .wire { stroke: var(--supply); }
 .port path { fill: none; stroke: var(--pin); stroke-width: calc(1.4px * var(--thick, 1)); }
 .port text { font-size: 12px; font-weight: 600; }
 .near.wire, .near .wire, .near.dot { stroke: var(--lit); }

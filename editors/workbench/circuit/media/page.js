@@ -411,8 +411,8 @@ function tipOf(what) {
   const e = p.e, raw = at.level.elements.find((one) => one.name === p.name) || e, kind = Schematic.kindOf(raw), { main } = Words.values(kind, raw);
   if (kind === "block") return [h("b", {}, e.name), h("p", {}, e.cell ? `cell ${e.cell}, ${Words.some(e.mosfets || 0, "transistor")}` : `the netlist does not have its cell ${e.model || ""}`), e.cell && at.level.elements.length > 0 && h("p.hint", {}, "Double-click: go in")].filter(Boolean);
   const more = at.level.elements.filter((one) => partOf(one.name) === p.name).length - 1;
-  return [h("b", {}, p.name), h("p", {}, Words.start(Words.kind(kind)), raw.model || raw.cell ? ` · ${raw.model || raw.cell}` : ""), ...main.map(([words, text]) => h("p.value", {}, h("span", {}, words), text)),
-    h("p.pins", {}, e.pins.map(([pin, net]) => `${Words.pin(kind, pin)} ${net}`).join(" · ")), ...(more > 0 ? [h("p", {}, `drawn together with ${Words.some(more, "equal device")}`)] : [])];
+  return [h("b", {}, p.name), h("p", {}, Words.start(Words.kind(kind)), raw.model || raw.cell ? ` · ${raw.model || raw.cell}` : ""), ...main.slice(0, 9).map(([words, text]) => h("p.value", {}, h("span", {}, words), text)), main.length > 9 && h("p.hint", {}, "… Click: all of its values"),
+    h("p.pins", {}, raw.pins.map(([pin, net]) => `${Words.pin(kind, pin)} ${net}`).join(" · ")), more > 0 && h("p", {}, `drawn together with ${Words.some(more, "equal device")}`)].filter(Boolean);
 }
 
 function openMenu(items, x, y) {
@@ -511,7 +511,7 @@ function showReading({ name }) {
 
 function showHelp() {
   if (!$("help").hidden) return closeHelp();
-  const symbols = [["nmos", "NMOS transistor"], ["pmos", "PMOS transistor: a circle at the gate"], ["resistor", "Resistor"], ["capacitor", "Capacitor"], ["diode", "Diode"], ["inductor", "Inductor"], ["vsource", "Voltage source"], ["isource", "Current source"], ["block", "A block: a cell with a circuit inside"], ["supply", "Power supply"], ["ground", "Ground"], ["pin", "A pin of this cell; it points where the signal goes"], ["bus", "A thick wire: a bus, several nets"]];
+  const symbols = [["nmos", "NMOS transistor"], ["pmos", "PMOS transistor: a circle at the gate"], ["resistor", "Resistor"], ["capacitor", "Capacitor"], ["diode", "Diode"], ["inductor", "Inductor"], ["vsource", "Voltage source"], ["isource", "Current source"], ["e", "Controlled source: E, F, G, H"], ["block", "A block: a cell with a circuit inside"], ["supply", "Power supply"], ["ground", "Ground"], ["pin", "A pin of this cell; it points where the signal goes"], ["bus", "A thick wire: a bus, several nets"]];
   const keys = (rows) => h("dl", {}, rows.map(([key, words]) => [h("dt", {}, key.split(" / ").map((k, n) => [n ? " or " : "", h("kbd", {}, k)])), h("dd", {}, words)]));
   $("help").replaceChildren(h("div.sheet", {}, h("button.plain.close", { "aria-label": "Close", title: "Close (Esc)", onclick: closeHelp }, icon("close")), h("h2", {}, "How to read and use this drawing"), h("div.columns", {},
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),

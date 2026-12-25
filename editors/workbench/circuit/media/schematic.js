@@ -52,8 +52,35 @@ function sizeOf(e) {
   const [w, l, nf] = ["w", "l", "nf"].map((name) => valueOf(e, name)), m = timesOf(e), many = m > 1 ? "×" + +m.toPrecision(6) : "";
   const size = w && l ? `${engineering(w)}/${engineering(l)}${nf > 1 ? " nf" + nf : ""}` : "";
   if (e.kind === "mosfet") return [size, many].filter(Boolean).join(" ");
-  const value = [{ resistor: "r", capacitor: "c", inductor: "l" }[e.kind], "dc", "area"].map((name) => valueOf(e, name)).find((v) => v !== undefined);
-  return [value !== undefined && !(e.given && e.kind === "inductor") ? engineering(value) : e.kind === "bjt" ? e.model || "" : size, many].filter(Boolean).join(" ");
+  const value = valueOf(e, { resistor: "r", capacitor: "c", inductor: "l" }[e.kind]) ?? valueOf(e, "area");
+  return [value !== undefined && !(e.given && e.kind === "inductor") ? formula(value) : e.kind === "bjt" ? e.model || "" : size, many].filter(Boolean).join(" ");
+}
+const formula = (x) => (typeof x === "string" && x.length > 14 ? "formula" : engineering(x)); // (`1000*(1+v(a,b))` is too long)
+
+// ---- what is said of a source, a transmission line, coupled inductors
+
+const SOURCE = /^(vsource|isource|port|[efgh])$/; // the first pin is the plus
+// `pulse 0…1.8`, `sin 1MHz`: what it does over time
+function waveOf({ wave = "", values = [], range }) {
+  const name = wave.toLowerCase(), hertz = /^(sin|cos)$/.test(name) && values[2];
+  return [name, hertz ? engineering(hertz) + "Hz" : range && range.map(engineering).join("…")].filter(Boolean).join(" ");
+}
+// Up to two lines
+function sourceText(e) {
+  const [dc, ac, gain, z0] = ["dc", "ac", "gain", "z0"].map((name) => valueOf(e, name)), text = valueOf(e, "vol") ?? valueOf(e, "cur"), [by] = e.controls || [], m = timesOf(e);
+  const controlled = gain === undefined ? text !== undefined ? formula(text) : e.form : by && by.length < 11 ? `${engineering(gain)}×I(${by})` : `${e.kind === "g" ? "gm" : "gain"} ${engineering(gain)}`;
+  const first = [z0 && engineering(z0) + "Ω", (dc || (dc === 0 && !e.wave)) && engineering(dc), waveOf(e), controlled, m > 1 && "×" + +m.toPrecision(6)];
+  return [first.filter(Boolean).join(" "), ac && `ac ${engineering(ac)}`].filter(Boolean);
+}
+const LINE = "transmission line", KINDS = { e: "VCVS", g: "VCCS", f: "CCCS", h: "CCVS", k: "coupling", t: LINE, w: LINE, u: LINE, b: "IBIS buffer", s: "S-parameters", jfet: "JFET", other: "" };
+// The lines in the box of an element that has no symbol
+function boxText(e) {
+  const unit = (name, sign) => { const x = valueOf(e, name); return x === undefined ? "" : engineering(x) + sign; };
+  if (e.kind === "k") {
+    const all = e.controls || [], coupling = valueOf(e, "coupling");
+    return [all.slice(0, 3).join(", ") + (all.length > 3 ? " …" : "") || "coupled inductors", coupling === undefined ? "" : `coupling ${+coupling.toPrecision(3)}`];
+  }
+  return [e.model || KINDS[e.kind] || e.kind, KINDS[e.kind] === LINE ? [unit("z0", "Ω"), unit("td", "s")].filter(Boolean).join(" ") : SOURCE.test(e.kind) ? sourceText(e)[0] : ""];
 }
 
 // ------------------------------------------------- the elements of a level
@@ -185,7 +212,22 @@ function withPolarity(element) {
 const TYPES = { "mosfet n": "nmos", "mosfet p": "pmos", "bjt n": "npn", "bjt p": "pnp", instance: "block" };
 const kindOf = (element) => { const e = withPolarity(element); return TYPES[e.kind] || TYPES[`${e.kind} ${e.polarity}`] || e.kind; };
 
-const isThree = (e) => (e.kind === "mosfet" || e.kind === "bjt") && e.pins.length > 2;
+// The pins of these have only numbers in a netlist: `texts` are their names in the manual of HSPICE
+function withTexts(e) {
+  const isLine = e.kind === "t" && e.pins.length === 4, isControlled = (e.kind === "e" || e.kind === "g") && e.pins.length > 2;
+  if (isLine) return { ...e, texts: ["in", "refin", "out", "refout"] };
+  if (!isControlled) return e;
+  const pairs = e.pins.length / 2 - 1, texts = e.pins.map((_, k) => (k < 2 ? "n" : pairs > 1 ? "in" + (k >> 1) : "in") + "+−"[k & 1]);
+  return { ...e, texts, pins: e.pins.map(([pin, net], k) => [pin, net, k < 2 ? "out" : "in"]) };
+}
+const textOf = (e, k) => (e.texts || {})[k] ?? e.pins[k][0];
+// `E1 out 0 in 0 1000`: measured from a supply, it has one input, as a transistor has. So it is drawn like one.
+function asControlled(e, isSupply) {
+  const [plus, minus, input, base, ...more] = e.pins;
+  return (e.kind === "e" || e.kind === "g") && base && !more.length && isSupply(base[1]) && !isSupply(input[1]) ? { ...e, isControlled: true, pins: [plus, input, minus, base] } : e;
+}
+
+const isThree = (e) => (e.kind === "mosfet" || e.kind === "bjt" || e.isControlled) && e.pins.length > 2;
 const isDevice = (e) => isThree(e) || (/^(resistor|capacitor|inductor|diode)$/.test(e.kind) && e.pins.length > 1) || (e.kind !== "instance" && e.pins.length === 2);
 
 // Equal devices in parallel are drawn as one: `×4`
@@ -193,11 +235,12 @@ function joined(elements, drawnAs) {
   const same = new Map();
   for (const e of elements) {
     const [a, b, ...more] = e.pins.map((p) => p[1]);
-    const ends = !isDevice(e) ? [e.name] : isThree(e) ? [...[a, more[0]].sort(), b, ...more.slice(1)] : e.kind === "diode" || /source/.test(e.kind) ? [a, b, ...more] : [...[a, b].sort(), ...more];
+    const ends = !isDevice(e) ? [e.name] : e.kind === "mosfet" && isThree(e) ? [...[a, more[0]].sort(), b, ...more.slice(1)] : /^(resistor|capacitor|inductor)$/.test(e.kind) ? [...[a, b].sort(), ...more] : [a, b, ...more];
     // (of a transistor the size counts, not what its place in the layout does to it; of the others everything, `segs` too)
     const size = e.kind === "mosfet" ? ["w", "l", "nf"].map((name) => valueOf(e, name))
       : Object.entries({ ...e.params, ...e.given }).filter(([name]) => !TIMES.includes(name.toLowerCase())).map((one) => one.join("=")).sort();
-    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...size].join("\t");
+    const time = e.wave && [e.wave, ...e.values, ...(e.numbers > e.values.length ? [e.name] : [])]; // (of a long one only the start is known)
+    const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...size, time, e.form, e.controls].join("\t");
     if (!same.has(key)) same.set(key, []);
     same.get(key).push(e);
   }
@@ -242,18 +285,20 @@ function supplies(elements, ports) {
 // The elements as they are drawn, and what is known about their nets
 function prepare(level) {
   const drawnAs = new Map(); // an element that is drawn as part of another one → that one
-  const mos = level.elements.map(withPolarity);
+  const mos = level.elements.map((e) => withTexts(withPolarity(e)));
   const ports = new Map(level.ports.map(([name, , way]) => [name, way])), rails = new Map();
   const tell = supplies(mos, ports), rail = (net) => (rails.has(net) ? rails.get(net) : tell(net)), isSupply = (net) => rail(net) !== "";
   const all = new Buses(mos), falls = isFalling(level);
-  const elements = joined(arrays(mos, isSupply, drawnAs, all, falls), drawnAs).map((e) => (e.cell && !isDevice(e) ? { ...e, pins: buses(e.pins, all, falls) } : e));
+  const elements = joined(arrays(mos, isSupply, drawnAs, all, falls), drawnAs).map((e) => (e.cell && !isDevice(e) ? { ...e, pins: buses(e.pins, all, falls) } : asControlled(e, isSupply)));
   for (const [name, nets] of all.nets) if (nets.length > 1) { // a bus is what its bits are: a supply, a pin of the cell
     const same = (what) => { const [one, ...more] = uniq(nets.map(what)); return more.length ? "" : one; };
     rails.set(name, same(tell));
     if (nets.every((net) => ports.has(net))) ports.set(name, same((net) => ports.get(net)));
   }
+  // The only ground needs no name at its symbol; beside `vss`, the net `0` is another one
+  const grounds = uniq(elements.flatMap((e) => e.pins.map((pin) => pin[1]))).filter((net) => /^(0|v?gnd|vss)!?$/i.test(net) && rail(net) === "n");
   const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)); // the name of a bus → its nets in the netlist
-  return { elements, ports, drawnAs, buses: several, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, named: new Set(), cut: new Set(), notes: [] };
+  return { elements, ports, drawnAs, buses: several, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, isBare: (net) => grounds.length === 1 && net === grounds[0], named: new Set(), cut: new Set(), notes: [] };
 }
 
 // ------------------------------------------- 1. the direction of each device
@@ -284,15 +329,17 @@ function toParts(elements, ctx) {
   return elements.map((e) => {
     const nets = e.pins.map((p) => p[1]), three = isThree(e);
     const part = { e, name: e.name, kind: e.kind, polarity: e.polarity, ends: three ? [nets[0], nets[2]] : [nets[0], nets[1]], gate: three ? nets[1] : undefined };
-    part.size = [...["w", "l", "nf", "r", "c"].map((name) => valueOf(e, name)), timesOf(e)].join();
-    part.lines = [e.label || e.name, sizeOf(e)];
-    const [bulk, ...more] = nets.slice(three ? 3 : 2);
-    if (more.length || !isPlain(e, bulk)) part.lines.push("bulk " + [bulk, ...more].join(" "));
+    part.size = [...["w", "l", "nf", "r", "c", "gain"].map((name) => valueOf(e, name)), timesOf(e)].join();
+    part.lines = [e.label || e.name, ...(SOURCE.test(e.kind) ? sourceText(e) : [sizeOf(e)])];
+    const [bulk, ...more] = nets.slice(three ? 3 : 2), isShown = more.length || !isPlain(e, bulk);
+    if (!e.isControlled) { if (isShown) part.lines.push("bulk " + [bulk, ...more].join(" ")); }
+    else if (isShown && bulk !== "0") part.lines.push(`v(${part.gate},${bulk})`);
     return part;
   });
 }
 
 // A block: what comes in on the left, what goes out on the right. Its supplies are a text.
+const OUTPUT = /out|^[oqyz]n?\d*$/i; // the name of a pin whose direction is not known
 const shortCount = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"));
 function toBlocks(elements, parts, { ports, isSupply }) {
   // (a net that feeds the supply pins of some blocks is drawn as a wire, if something here drives or reads it)
@@ -308,15 +355,16 @@ function toBlocks(elements, parts, { ports, isSupply }) {
     const west = [], east = [], rails = [];
     e.pins.forEach(([pin, net, way], at) => {
       const isRail = isSupply(net) || (way === "supply" && (feeds.get(net) > 4 || !(drives.has(net) || reads.has(net))));
-      if (isRail) return rails.push(pin.toLowerCase() === net.toLowerCase() ? pin : `${pin}=${net}`);
+      const text = textOf(e, at);
+      if (isRail) return rails.push(text.toLowerCase() === net.toLowerCase() ? text : `${text}=${net}`);
       const isFree = way !== "in" && way !== "out" && way !== "supply", driven = drives.has(net), read = reads.has(net);
-      const isEast = way === "out" || (isFree && (driven === read ? west.length > east.length : read));
-      (isEast ? east : west).push({ pin, net, way: isFree ? "" : way === "supply" ? "in" : way, isFree, at });
+      const isEast = way === "out" || (isFree && (driven === read ? OUTPUT.test(text) || west.length > east.length : read));
+      (isEast ? east : west).push({ pin, text, net, way: isFree ? "" : way === "supply" ? "in" : way, isFree, at });
     });
     const p = { e, name: e.first || e.name, kind: "block", dir: "x", west, east, rails: [] };
-    p.lines = [e.name, (e.cell || e.model || e.kind) + (e.count ? " ×" + e.count : ""), ...(e.mosfets ? [shortCount(e.mosfets) + " MOS"] : [])];
-    const longest = (list) => Math.max(0, ...list.map((q) => style.measure(q.pin, 11)));
-    const inner = Math.max(76, style.measure(p.lines[0], 11.6) + 20, style.measure(p.lines[1], 10) + 20, longest(west) + longest(east) + 34);
+    p.lines = [e.name, ...(e.cell || e.kind === "instance" ? [(e.cell || e.model || "?") + (e.count ? " ×" + e.count : ""), e.mosfets ? shortCount(e.mosfets) + " MOS" : ""] : boxText(e))].filter(Boolean);
+    const longest = (list) => Math.max(0, ...list.map((q) => style.measure(q.text, 11)));
+    const inner = Math.max(76, style.measure(p.lines[0], 11.6) + 20, ...p.lines.slice(1).map((text) => style.measure(text, 10) + 20), longest(west) + longest(east) + 34);
     for (const text of rails) {
       const last = p.rails.length - 1;
       if (last >= 0 && style.measure(p.rails[last] + "  " + text, 9) + 14 <= Math.max(inner, 160)) p.rails[last] += "  " + text; else p.rails.push(text);
@@ -338,7 +386,7 @@ function orient(parts, blocks, { isPower, isGround, isSupply, ports }) {
   for (const p of parts) for (const net of [...p.ends, p.gate]) pins.set(net, (pins.get(net) || 0) + 1);
   const outputs = new Set(); // of the blocks
   for (const e of blocks) for (const [, net, way] of e.pins) { pins.set(net, (pins.get(net) || 0) + 1); if (way === "out") outputs.add(net); }
-  const conducts = (p) => p.kind !== "capacitor" && p.kind !== "isource";
+  const conducts = (p) => !/^(capacitor|isource|[fg])$/.test(p.kind);
   const on = new Map(); // net → what carries current from it: [part, net at its other end]
   for (const p of parts) if (conducts(p) && p.ends[0] !== p.ends[1]) for (const k of [0, 1]) {
     const net = p.ends[k];
@@ -409,7 +457,7 @@ function orient(parts, blocks, { isPower, isGround, isSupply, ports }) {
   }
   const passes = (p) => {
     if (p.kind === "mosfet") return passing.has(p);
-    if (p.ends.some(isSupply) || p.kind === "bjt") return false;
+    if (p.ends.some(isSupply) || p.gate !== undefined) return false;
     const [x, y] = p.ends;
     return p.kind === "capacitor" || !volt.has(x) || !volt.has(y) || Math.abs(volt.get(x) - volt.get(y)) < 0.004;
   };
@@ -428,23 +476,29 @@ function orient(parts, blocks, { isPower, isGround, isSupply, ports }) {
       ends[k] = next.ends[0] === ends[k] ? next.ends[1] : next.ends[0];
     }
     const flat = !ends.some(isSupply) && (chain.some((q) => !conducts(q)) || chain.some(passes));
-    let from = ends[0];
     const height = (net) => (isPower(net) ? 2 : isSupply(net) ? -1 : volt.get(net) ?? 0.5);
-    const isDown = height(ends[0]) >= height(ends[1]);
-    for (const q of chain) {
-      const to = q.ends[0] === from ? q.ends[1] : q.ends[0];
-      q.dir = flat ? "h" : "v";
-      [q.a, q.b] = flat || isDown ? [from, to] : [to, from];
-      q.first = q.a === q.ends[0] ? "a" : "b";
-      from = to;
-    }
+    const turn = (list, from, isDown) => {
+      for (const q of list) {
+        const to = q.ends[0] === from ? q.ends[1] : q.ends[0];
+        q.dir = flat ? "h" : "v";
+        [q.a, q.b] = flat || isDown ? [from, to] : [to, from];
+        q.first = q.a === q.ends[0] ? "a" : "b";
+        from = to;
+      }
+      return from;
+    };
+    if (chain.length < 2 || ends[0] !== ends[1] || !isSupply(ends[0])) { turn(chain, ends[0], height(ends[0]) >= height(ends[1])); continue; }
+    // `V1 a 0` and `R1 a 0`: both stand on the ground, side by side, and not one on the other
+    const source = chain.findIndex((q) => SOURCE.test(q.kind)), last = chain.length - 1, isHigh = isPower(ends[0]);
+    const cut = source < 0 ? (last + 1) >> 1 : source === last ? source : source + 1;
+    turn(chain.slice(cut), turn(chain.slice(0, cut), ends[0], isHigh), !isHigh);
   }
   for (const p of parts) if (p.gate !== undefined) {
     const [x, y] = p.ends; // drain and source, or collector and emitter
     p.dir = passes(p) ? "h" : "v";
     const height = (net) => (isPower(net) ? 2 : isSupply(net) ? -1 : volt.get(net) ?? 0.5);
     let isUp = p.polarity !== "p"; // the first end is the upper one
-    if (p.kind === "bjt") isUp = height(x) > height(y) || (height(x) === height(y) && isUp);
+    if (p.kind !== "mosfet") isUp = height(x) > height(y) || (height(x) === height(y) && isUp);
     else if (p.dir === "v" && x !== y) isUp = (nearEnd(p) === y) === (p.polarity !== "p");
     [p.a, p.b] = isUp || p.dir === "h" ? [x, y] : [y, x];
     p.sourceAt = isUp || p.dir === "h" ? "b" : "a";
@@ -602,7 +656,7 @@ function toRows(groups, isApart) {
 }
 
 const flagWidth = (net, isPort) => Math.ceil((style.measure(net, isPort ? 12 : 10) + (isPort ? 26 : 4)) / G);
-const textWidth = (p) => Math.ceil((Math.max(...p.lines.map((text, k) => style.measure(text, k ? 10 : 11.6))) + 10) / G);
+const textWidth = (p) => Math.ceil((Math.max(...p.lines.map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10)) / G);
 
 // Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards
 function mirrors(g, isApart) {
@@ -821,7 +875,7 @@ function evaluator(groups, bars, rows, { isApart, ports, cut }) {
 
 const MANY = 40; // devices on one net: their order stays as it is found
 function arrange(groups, rows, ctx) {
-  const { isSupply, isGround, isApart, ports, named, cut } = ctx;
+  const { isSupply, isApart, ports, named, cut } = ctx;
   const bars = toBars(groups, isApart);
   const users = new Map(); // net → how many pins are on it
   for (const g of groups) for (const p of g.parts) eachPin(p, (net) => users.set(net, (users.get(net) || 0) + 1));
@@ -829,7 +883,7 @@ function arrange(groups, rows, ctx) {
   const roomFor = (net, own = 1) => named.has(net) || cut.has(net) || users.get(net) <= own ? flagWidth(net, ports.has(net)) + 2 : 0;
   const rails = new Map(), rail = (net, out) => { // the room that a supply needs to the left and to the right of its pin
     const key = net + "\t" + out;
-    if (!rails.has(key)) rails.set(key, isSupply(net) ? railOf(net, out, isGround(net)).box : undefined);
+    if (!rails.has(key)) rails.set(key, isSupply(net) ? railOf(net, out, ctx).box : undefined);
     return rails.get(key);
   };
   const measure = (c) => {
@@ -1047,18 +1101,19 @@ const desk = { dist: new Int16Array(0), from: new Int32Array(0), isDone: new Uin
 
 // The symbol of a supply at a pin that looks to `out`: above or below it, or, at one that looks sideways,
 // one step before it and with its name on the outer side. `box` is what it fills, from the pin.
-function railOf(net, out, isGround) {
+function railOf(net, out, ctx) {
+  const isGround = ctx.isGround(net), isShort = ctx.isBare(net);
   const up = out === 3 || (out !== 1 && !isGround), shift = out & 1 ? 0 : DX[out], width = style.measure(net, 10);
-  const isShort = isGround && /^(0|v?gnd|vss)!?$/i.test(net), wide = Math.ceil(width / G), half = Math.max(1, Math.ceil(width / 2 / G));
+  const wide = Math.ceil(width / G), half = Math.max(1, Math.ceil(width / 2 / G));
   const [l, r] = isShort ? [1, 1] : isGround ? [1, 2 + wide] : shift && wide > 2 ? [1, wide - 1] : [half, half], isLeft = shift < 0;
   return { up, shift, isGround, isShort, anchor: isGround || r > l ? (isLeft ? "end" : "start") : "middle", box: [shift - (isLeft ? r : l), up ? -2 : 1, shift + (isLeft ? l : r), up ? -1 : 2] };
 }
 
 // Where the pins of a part are, and which boxes its symbol and its text fill
-function geometry(p, { isSupply, isGround }) { // (`p` as it stands: with its `flip` and `turn`)
+function geometry(p, ctx) { // (`p` as it stands: with its `flip` and `turn`)
   const f = p.flip ? -1 : 1, box = (x0, y0, x1, y1) => [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
   if (p.dir === "x") {
-    const pins = [...p.west, ...p.east].map((q) => ({ net: q.net, pin: q.pin, x: q.isEast !== !!p.flip ? p.width : 0, y: q.y, out: q.isEast !== !!p.flip ? 0 : 2 }));
+    const pins = [...p.west, ...p.east].map((q) => ({ net: q.net, pin: q.pin, text: q.text, x: q.isEast !== !!p.flip ? p.width : 0, y: q.y, out: q.isEast !== !!p.flip ? 0 : 2 }));
     return { pins, boxes: [[0, 0, p.width, p.height]] };
   }
   const wide = textWidth(p), boxes = [];
@@ -1083,8 +1138,8 @@ function geometry(p, { isSupply, isGround }) { // (`p` as it stands: with its `f
       boxes.push(box(0, g, 6, 3 * g), [1, 0, 5, 0], box(1, 3 * g, 3 + wide, (p.lines[2] ? 5 : 4) * g));
     }
   }
-  for (const pin of pins) if (isSupply(pin.net)) {
-    const { x, y } = pin, rail = pin.rail = railOf(pin.net, pin.out, isGround(pin.net)), [x0, y0, x1, y1] = rail.box;
+  for (const pin of pins) if (ctx.isSupply(pin.net)) {
+    const { x, y } = pin, rail = pin.rail = railOf(pin.net, pin.out, ctx), [x0, y0, x1, y1] = rail.box;
     boxes.push([x + x0, y + y0, x + x1, y + y1], box(x, y, x + rail.shift, y));
   }
   return { pins, boxes };
@@ -1657,7 +1712,7 @@ function toDrawing(sheet) {
     const pinName = (q) => p.dir === "x" ? q.pin : p.kind === "mosfet" ? (q.isGate ? "g" : "channel") : p.gate === undefined ? "two" : p.e.pins[q.isGate ? 1 : q.pin === p.sourceAt ? 2 : 0][0];
     const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G);
     const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, lines: p.lines, x: x * G, y: y * G,
-      hit: { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net]) };
+      hit: { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
     return p.dir === "x" ? Object.assign(one, { width: p.width * G, height: p.height * G, rails: p.rails, count: p.e.count }) : one;
   });
   const { notes } = sheet.ctx, height = (sheet.height + 1.5 * notes.length) * G;

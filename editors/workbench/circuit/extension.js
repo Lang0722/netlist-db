@@ -244,7 +244,7 @@ function activate(context) {
     watch([...files]);
     vscode.workspace.textDocuments.filter((d) => files.has(d.uri.fsPath)).forEach(asNetlist);
     home = top.definitions && top.elements.length ? top.elements.reduce((most, cell) => (most.mosfets >= cell.mosfets ? most : cell)).name : undefined;
-    tree.message = top.elements.length ? undefined : "This file has no cell and no element.";
+    tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some((e) => e.kind === "instance") ? undefined : "This netlist has no blocks: all of it is in one level.";
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
     hierarchy.show(engine);
     cells.show(all);

@@ -139,6 +139,8 @@ second or third line, like a text, so that it can still be read in the window.
 | a bar with a name, or the symbol of ground | a supply: a net with the name of one (`VDD`, `vccd1`, `VSSIO`), if it is also used as one. `ENABLE_VDDIO`, which goes to gates, is a signal |
 | a pointed red box | a pin of the cell, with the direction that `*.PININFO` gives, or else the one that the transistors tell |
 | `MM0 +3`, `×4` | four equal transistors in parallel |
+| `pulse 0…1.8`, `ac 1` | what a source does; the panel has all of its numbers in words |
+| a diamond | a controlled source (E, F, G, H) with its gain. One that the difference of two nets controls is a block |
 | `XI0<3:0>`, a wide wire | the instances of an array, a bus. The bits are in the order of the instances: `y<0:3>` at `XI0<3:0>` is a reversed bus, and with `y<3…0>` some are missing or in another order |
 | a block with "no elements" | the cell itself, when the netlist has only its pins (a black box) |
 | `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
