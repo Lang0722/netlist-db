@@ -1,0 +1,56 @@
+{
+  "name": "circuit",
+  "displayName": "Circuit",
+  "description": "Walk a netlist by instance: hierarchy, drawn schematic, netlist source and inspector",
+  "version": "0.1.0",
+  "publisher": "netlist-db",
+  "license": "MIT",
+  "engines": { "vscode": "^1.89.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "circuit", "title": "Circuit", "icon": "$(circuit-board)" }],
+      "secondarySidebar": [{ "id": "circuitInspector", "title": "Inspector", "icon": "$(list-tree)" }]
+    },
+    "views": {
+      "circuit": [
+        { "id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3 },
+        { "id": "circuit.cells", "name": "Cells", "initialSize": 1, "when": "circuit.isOpen" }
+      ],
+      "circuitInspector": [{ "id": "circuit.inspector", "name": "Selection" }]
+    },
+    "viewsWelcome": [
+      { "view": "circuit.hierarchy", "contents": "No netlist is open.\n[Open Netlist...](command:circuit.openNetlist)", "when": "!circuit.isOpen" }
+    ],
+    "commands": [
+      { "command": "circuit.openNetlist", "title": "Open Netlist as Circuit...", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.open", "title": "Show the Schematic", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.up", "title": "Go Up One Level", "category": "Circuit", "icon": "$(arrow-up)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.go", "title": "Go to Instance...", "category": "Circuit", "enablement": "circuit.isOpen" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "circuit.up", "when": "view == circuit.hierarchy", "group": "navigation@1" },
+        { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@2" }
+      ],
+      "explorer/context": [
+        { "command": "circuit.openNetlist", "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|spf|dspf)$/i", "group": "navigation@9" }
+      ]
+    },
+    "keybindings": [{ "command": "circuit.go", "key": "ctrl+shift+i", "mac": "cmd+shift+i", "when": "circuit.isOpen" }],
+    "configuration": {
+      "title": "Circuit",
+      "properties": {
+        "circuit.netlist": { "type": "string", "default": "", "description": "The top netlist to open at the start" },
+        "circuit.engine": { "type": "string", "scope": "machine", "default": "", "description": "The engine to run in place of the one that comes with the program" }
+      }
+    },
+    "configurationDefaults": {
+      "workbench.startupEditor": "none",
+      "editor.minimap.enabled": false,
+      "editor.largeFileOptimizations": false
+    }
+  },
+  "capabilities": { "untrustedWorkspaces": { "supported": true } }
+}

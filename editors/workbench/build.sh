@@ -1,0 +1,77 @@
+#!/bin/bash
+# Builds the Circuit Workbench for Linux x64 and glibc 2.17 (CentOS 7 and later).
+#
+#     editors/workbench/build.sh [WORK_DIR]        default: editors/workbench/out
+#
+# Fetches VS Code 1.89.1, takes out everything but the file editor and the plugin system, adds the circuit
+# plugin and the HSPICE plugin of this repository, and packs WORK_DIR/circuit-workbench-linux-x64.tar.gz.
+# Needs: 8 GB of memory, 8 GB of disk, git curl python3 (with venv) cmake make, and the X11 headers
+# (Ubuntu: apt install python3-venv cmake make libx11-dev libxkbfile-dev). The rest is fetched.
+set -euo pipefail
+VSCODE=1.89.1 NODE=18.18.2 YARN=1.22.22 ZIG=0.17.1 ELK=0.12.2
+here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); mkdir -p "${1:-$here/out}"; work=$(cd "${1:-$here/out}" && pwd)
+tools=$work/tools; src=$work/vscode; app=$work/VSCode-linux-x64; cores=$(nproc); mkdir -p "$tools"
+say() { printf '\n== %s\n' "$*"; }
+# downloads and caches stay in the work folder
+export YARN_CACHE_FOLDER="$work/cache/yarn" npm_config_cache="$work/cache/npm" electron_config_cache="$work/cache/electron" ZIG_GLOBAL_CACHE_DIR="$work/cache/zig" PIP_NO_CACHE_DIR=1
+
+say "tools: Node $NODE, yarn, zig $ZIG as the compiler for glibc 2.17"
+if [ ! -x "$tools/node/bin/yarn" ]; then
+  mkdir -p "$tools/node" "$tools/headers"
+  curl -fsSL "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.gz" | tar -xz -C "$tools/node" --strip-components=1
+  curl -fsSL "https://nodejs.org/dist/v$NODE/node-v$NODE-headers.tar.gz" | tar -xz -C "$tools/headers" --strip-components=1
+  "$tools/node/bin/node" "$tools/node/bin/npm" install --silent -g --prefix "$tools/node" "yarn@$YARN"
+fi
+[ -x "$tools/zig/bin/python" ] || { python3 -m venv "$tools/zig"; "$tools/zig/bin/pip" install --quiet "ziglang==$ZIG"; }
+for tool in cc c++; do printf '#!/bin/sh\nexec "%s" -m ziglang %s -target x86_64-linux-gnu.2.17 "$@"\n' "$tools/zig/bin/python" $tool > "$tools/zig-$tool"; done
+printf '#!/bin/sh\nexec "%s" -m ziglang ar "$@"\n' "$tools/zig/bin/python" > "$tools/zig-ar"; chmod +x "$tools"/zig-*
+
+say "engine and language server of this repository"
+cmake -S "$repo" -B "$work/engine" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$tools/zig-c++" > /dev/null
+cmake --build "$work/engine" -j"$cores" --target netlist-lsp
+"$tools/zig-c++" -std=c++17 -O2 -s -I"$repo/include" -I"$repo/src" "$here/circuit/engine.cc" "$work/engine/libspice.a" -lpthread -o "$work/engine/circuit-engine"
+
+[ -z "${HTTPS_PROXY:-}" ] || export ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY="$HTTPS_PROXY"
+export BUILD_SOURCEVERSION; BUILD_SOURCEVERSION=$(git -C "$repo" rev-parse HEAD) # the build id: without one the editor starts without its code cache
+export PATH="$tools/node/bin:$PATH" ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+if [ ! -f "$src/.cut" ]; then
+  say "VS Code $VSCODE, cut down to the file editor and the plugin system"
+  rm -rf "$src"; git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$VSCODE" https://github.com/microsoft/vscode "$src"
+  (cd "$src"; git rm -r --quiet --pathspec-from-file="$here/cut/removed.txt"; git apply --index "$here/cut/cut.patch"; touch .cut)
+fi
+
+if [ ! -f "$src/.modules" ]; then
+  say "npm modules"
+  for d in . build extensions extensions/{configuration-editing,json-language-features,json-language-features/server,references-view,search-result}; do
+    (cd "$src/$d"; yarn install --ignore-scripts --frozen-lockfile --non-interactive --silent)
+  done
+  say "native modules, compiled for glibc 2.17"
+  # clang refuses a constant of node-addon-api that gcc accepts
+  find "$src/node_modules" -name napi.h -path '*node-addon-api/napi.h' -exec sed -i -z 's/static const napi_typedarray_type unknown_array_type\s*=\s*static_cast<napi_typedarray_type>(-1);/static inline const napi_typedarray_type unknown_array_type = static_cast<napi_typedarray_type>(-1);/' {} +
+  for m in @parcel/watcher @vscode/spdlog @vscode/sqlite3 @vscode/policy-watcher native-is-elevated native-keymap native-watchdog; do
+    (cd "$src/node_modules/$m"; export CC="$tools/zig-cc" CXX="$tools/zig-c++" AR="$tools/zig-ar" LINK="$tools/zig-c++" npm_config_nodedir="$tools/headers"
+      [ $m != native-keymap ] || export CFLAGS="-idirafter /usr/include" CXXFLAGS="-idirafter /usr/include" LDFLAGS="-L/usr/lib/x86_64-linux-gnu"
+      node "$tools/node/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js" rebuild > "$work/$(basename $m).log" 2>&1 || { tail -20 "$work/$(basename $m).log"; exit 1; })
+    echo "$m"
+  done
+  # the search program; its own installer asks the API of GitHub, which allows few calls
+  curl -fsSL -o "$work/rg.tgz" https://github.com/microsoft/ripgrep-prebuilt/releases/download/v13.0.0-10/ripgrep-v13.0.0-10-x86_64-unknown-linux-musl.tar.gz
+  echo "ef820a62c1d6fdc396646762ff0f0e47e127947073ed8b5aa4ceea8b61cb1659  $work/rg.tgz" | sha256sum --check --quiet
+  mkdir -p "$src/node_modules/@vscode/ripgrep/bin"; tar -xzf "$work/rg.tgz" -C "$src/node_modules/@vscode/ripgrep/bin"
+  touch "$src/.modules"
+fi
+
+say "compile and package"
+(cd "$src"; rm -rf "$app"; node --max-old-space-size=8192 node_modules/gulp/bin/gulp.js vscode-linux-x64-min)
+
+say "the two plugins"
+find "$app/locales" -name '*.pak' ! -name en-US.pak -delete # texts of the browser part in 54 other languages; the editor itself is English
+plugins=$app/resources/app/extensions
+cp -r "$here/circuit" "$plugins/circuit"; rm "$plugins/circuit/engine.cc"; install -D "$work/engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"
+(cd "$work"; npm pack --silent "elkjs@$ELK" > /dev/null; tar -xzf "elkjs-$ELK.tgz" -C "$plugins/circuit/media" --strip-components=2 package/lib/elk.bundled.js; tar -xzOf "elkjs-$ELK.tgz" package/LICENSE.md > "$plugins/circuit/media/elk.LICENSE.md")
+cp -r "$repo/editors/vscode" "$plugins/hspice-netlist"; (cd "$plugins/hspice-netlist"; npm ci --omit=dev --silent); install -s -D "$work/engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
+
+say "check: nothing in the package may ask for more than glibc 2.17"
+python3 "$here/check/glibc.py" "$app"
+tar -C "$work" --owner=0 --group=0 --transform 's/^VSCode-linux-x64/circuit-workbench/' -czf "$work/circuit-workbench-linux-x64.tar.gz" VSCode-linux-x64
+ls -lh "$work/circuit-workbench-linux-x64.tar.gz"
