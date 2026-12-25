@@ -221,7 +221,9 @@ function activate(context) {
       return vscode.commands.executeCommand("vscode.open", uri, { ...place, selection: new vscode.Range(start, start) });
     }
     probing = true;
-    const document = await vscode.workspace.openTextDocument(uri);
+    let document = await vscode.workspace.openTextDocument(uri);
+    if (document.languageId === "plaintext") // a netlist with another ending than usual, or with none
+      document = await vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document); // (in a folder without trust, there is no such language)
     const editor = await vscode.window.showTextDocument(document, place);
     const at = document.lineAt(Math.min(line || 1, document.lineCount) - 1).range; // (it can have edits that are not saved)
     editor.selection = new vscode.Selection(at.start, at.start);
