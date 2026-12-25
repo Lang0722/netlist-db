@@ -2668,6 +2668,23 @@ index 2c4a799c..53a61abe 100644
 +		const openFilesInNewWindowConfig = windowConfig?.openFilesInNewWindow || 'default' /* default */;
  
  		let openFolderInNewWindow = (openConfig.preferNewWindow || openConfig.forceNewWindow) && !openConfig.forceReuseWindow;
+diff --git a/src/vs/platform/windows/electron-main/windowsStateHandler.ts b/src/vs/platform/windows/electron-main/windowsStateHandler.ts
+index df866ea3..52dbca8d 100644
+--- a/src/vs/platform/windows/electron-main/windowsStateHandler.ts
++++ b/src/vs/platform/windows/electron-main/windowsStateHandler.ts
+@@ -372,9 +372,11 @@ export class WindowsStateHandler extends Disposable {
+ 		// display coordinates that are not absolute numbers.
+ 		let state = defaultWindowState();
++		state.width = Math.max(state.width!, Math.min(1600, Math.round(displayToUse.workArea.width * 0.85))); // (a drawing needs more room than a text)
++		state.height = Math.max(state.height!, Math.min(1000, Math.round(displayToUse.workArea.height * 0.85)));
+ 		state.x = Math.round(displayToUse.bounds.x + (displayToUse.bounds.width / 2) - (state.width! / 2));
+ 		state.y = Math.round(displayToUse.bounds.y + (displayToUse.bounds.height / 2) - (state.height! / 2));
+ 
+ 		// Check for newWindowDimensions setting and adjust accordingly
+-		const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
++		const windowConfig = { newWindowDimensions: 'offset', ...this.configurationService.getValue<IWindowSettings | undefined>('window') };
+ 		let ensureNoOverlap = true;
+ 		if (windowConfig?.newWindowDimensions) {
 diff --git a/src/vs/workbench/api/browser/extensionHost.contribution.ts b/src/vs/workbench/api/browser/extensionHost.contribution.ts
 index b8d406e1..393fa8fc 100644
 --- a/src/vs/workbench/api/browser/extensionHost.contribution.ts
@@ -7736,9 +7753,16 @@ index a15b238b..d4b5df0b 100644
  			}
  		});
 diff --git a/src/vs/workbench/electron-sandbox/desktop.contribution.ts b/src/vs/workbench/electron-sandbox/desktop.contribution.ts
-index ff0aeec2..a0f2981c 100644
+index ff0aeec2..55071918 100644
 --- a/src/vs/workbench/electron-sandbox/desktop.contribution.ts
 +++ b/src/vs/workbench/electron-sandbox/desktop.contribution.ts
+@@ -214,5 +214,5 @@ import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL } from 'vs/platform/window/electron-sand
+ 					localize('window.newWindowDimensions.fullscreen', "Open new windows in full screen mode.")
+ 				],
+-				'default': 'default',
++				'default': 'offset',
+ 				'scope': ConfigurationScope.APPLICATION,
+ 				'description': localize('newWindowDimensions', "Controls the dimensions of opening a new window when at least one window is already opened. Note that this setting does not have an impact on the first window that is opened. The first window will always restore the size and location as you left it before closing.")
 @@ -232,5 +232,5 @@ import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL } from 'vs/platform/window/electron-sand
  				'type': 'string',
  				'enum': ['native', 'custom'],
