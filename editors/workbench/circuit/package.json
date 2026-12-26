@@ -1,8 +1,8 @@
 {
   "name": "circuit",
   "displayName": "Circuit",
-  "description": "Shows a netlist as a circuit: its hierarchy, a drawn schematic of each level, nets through all levels, and what looks like a mistake",
-  "version": "0.3.0",
+  "description": "Shows a netlist as a circuit: its hierarchy, a drawn schematic of each level, nets through all levels, what looks like a mistake, and the operating point of a simulation",
+  "version": "0.4.0",
   "publisher": "netlist-db",
   "license": "MIT",
   "engines": {
@@ -37,6 +37,8 @@
       { "command": "circuit.compare", "title": "Compare with Another Version...", "category": "Circuit", "icon": "$(git-compare)", "enablement": "circuit.isOpen" },
       { "command": "circuit.compareWith", "title": "Compare with the Open Netlist, by Circuit", "category": "Circuit" },
       { "command": "circuit.noCompare", "title": "Stop Comparing", "category": "Circuit", "enablement": "circuit.isCompared" },
+      { "command": "circuit.listing", "title": "Show the Operating Point of a Simulation...", "category": "Circuit", "icon": "$(graph-line)" },
+      { "command": "circuit.noListing", "title": "Hide the Operating Point", "category": "Circuit", "enablement": "circuit.hasPoint" },
       { "command": "circuit.open", "title": "Show the Drawing", "category": "Circuit" },
       { "command": "circuit.into", "title": "Go Into the Selected Block", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.up", "title": "Go Up One Level", "category": "Circuit", "icon": "$(arrow-up)", "enablement": "circuit.isOpen" },
@@ -73,6 +75,8 @@
         { "command": "circuit.readAgain", "group": "1_file@3" },
         { "command": "circuit.addFile", "group": "1_file@4" },
         { "command": "circuit.compare", "group": "1_file@5" },
+        { "command": "circuit.listing", "group": "1_file@6", "when": "circuit.isOpen" },
+        { "command": "circuit.noListing", "group": "1_file@7", "when": "circuit.hasPoint" },
         { "command": "circuit.into", "group": "2_way@1" },
         { "command": "circuit.up", "group": "2_way@2" },
         { "command": "circuit.back", "group": "2_way@3" },
@@ -111,14 +115,16 @@
           "command": "circuit.compareWith",
           "when": "circuit.isOpen && (resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
           "group": "navigation@2"
-        }
+        },
+        { "command": "circuit.listing", "when": "resourceExtname =~ /^\\.lis$/i", "group": "navigation@1" }
       ],
       "editor/title": [
         {
           "command": "circuit.schematic",
           "when": "(resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
           "group": "navigation@1"
-        }
+        },
+        { "command": "circuit.listing", "when": "resourceExtname =~ /^\\.lis$/i", "group": "navigation@1" }
       ],
       "editor/context": [
         { "command": "circuit.schematic", "when": "editorLangId == spice", "group": "navigation@0" },

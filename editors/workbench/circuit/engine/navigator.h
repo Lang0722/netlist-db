@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -64,10 +65,12 @@ struct Definition {
 };
 
 struct Match;
+class Results;
 
 class Navigator {
   public:
     explicit Navigator(const spice::query::Session& session);
+    ~Navigator();
 
     // The answers. Each is a JSON text; an error is `{"error": "..."}`.
     std::string children(std::string_view path); // empty: the top level
@@ -85,11 +88,16 @@ class Navigator {
     std::string devices(std::string_view path, std::size_t most);
     std::string content(std::string_view path); // how many devices of each model are in it
     std::string simulation() const; // the analyses, temperatures, parameters and measures
+    // The operating points in a listing of HSPICE (results.h). The answers of `children`, `devices` and `checks` then have the
+    // values of the one that is open. Without a name: none any more
+    std::string results(const std::string& file);
+    std::string point(std::size_t number); // opens another one of them
     std::string checks();
 
   private:
     friend class Changes;
     friend class Finder;
+    friend class Results;
     friend class Checker;
     friend class NetWalk;
 
@@ -151,7 +159,9 @@ class Navigator {
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;
     // The devices of a cell, and its blocks if they are asked for
-    void write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only) const;
+    // `at`: the number of the instance in `results_`
+    void write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only, std::uint32_t at) const;
+    void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const; // of all nets of a level
     void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line,
                        const std::vector<NodeId>& nodes, const spice::SubcktDef* callee,
                        const std::vector<unsigned>* ways) const;
@@ -162,6 +172,7 @@ class Navigator {
     spice::CircuitNames names_;
     std::vector<bool> is_pmos_; // of each model: by its card, else by its name
     std::vector<Count> below_; // the MOSFETs in one instance of each cell
+    std::vector<std::size_t> blocks_; // the X lines in each cell but those that stand for one device
     std::vector<Count> copies_;
     std::vector<CellId> tops_; // of a netlist of definitions alone
     std::vector<std::vector<unsigned>> reach_; // of each port of each cell
@@ -171,6 +182,7 @@ class Navigator {
     std::vector<CellEnds> ends_; // of each cell
     std::vector<std::string> comment_globals_; // the names after `*.GLOBAL`
     mutable std::unordered_map<std::string, std::string> usual_paths_; // (a disk of the network is slow)
+    std::unique_ptr<Results> results_; // null: no listing is open
 };
 
 std::string error_text(std::string_view what);

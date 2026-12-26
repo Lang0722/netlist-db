@@ -1,8 +1,10 @@
 // The two lists on the left: the blocks of the netlist, one inside the other, and its cells.
 const vscode = require("vscode");
-const { some, short, used } = require("./media/words");
+const { some, short, used, amperes } = require("./media/words");
+const { currentsOf } = require("./media/schematic");
 
 const join = (above, name) => (above ? `${above}.${name}` : name);
+const isBlock = (e) => e.kind === "instance" && !e.device; // (not a transistor of a PDK, `X1 d g s b nch_mac`)
 const { None, Collapsed } = vscode.TreeItemCollapsibleState;
 
 // Neighbours of one cell whose names differ in the last number: `XPAD<0:199>`
@@ -32,6 +34,7 @@ class Hierarchy {
     this.marks = marksOf(changes);
     this.changed.fire();
   }
+  // `engine`: also the same one again, when it has read an operating point
   show(engine) {
     this.engine = engine;
     this.nodes.clear();
@@ -42,13 +45,14 @@ class Hierarchy {
     if (node && node.group) return node.group;
     const level = await this.engine.ask("children", node ? node.path : "");
     if (level.error) return [];
-    const rows = level.elements.filter((e) => e.kind === "instance");
+    const rows = level.elements.filter(isBlock);
     for (const row of rows) {
       row.path = join(level.path, row.name);
       row.parent = node;
     }
-    const shown = grouped(rows, 12);
+    const shown = grouped(rows, 12), currents = level.volts ? currentsOf(level) : () => undefined;
     for (const one of shown) {
+      one.current = currents(one.group || [one]);
       if (!one.group) continue;
       one.parent = node;
       const [first, last] = [one.group[0].name, one.group[one.group.length - 1].name];
@@ -72,9 +76,9 @@ class Hierarchy {
       item.iconPath = new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"));
       return item;
     }
-    const [words, color] = this.marks.get(of.cell.toLowerCase()) || [];
-    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), of.mosfets ? `${short(of.mosfets * times)} MOS` : "", words].filter(Boolean).join(" · ");
-    item.tooltip = `${of.path}\n${isTop ? "top cell" : `cell ${of.cell}`}, ${some(of.mosfets, "transistor")}`;
+    const current = node.current === undefined ? "" : amperes(node.current, 3), [words, color] = this.marks.get(of.cell.toLowerCase()) || [];
+    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), current, of.mosfets ? `${short(of.mosfets * times)} MOS` : "", words].filter(Boolean).join(" · ");
+    item.tooltip = `${of.path}\n${isTop ? "top cell" : `cell ${of.cell}`}, ${some(of.mosfets, "transistor")}${current ? `\nSupply current at the operating point: ${current}` : ""}`;
     item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : "chip", color);
     if (!node.group) item.command = { command: "circuit.go", title: "Show", arguments: [node.path] };
     return item;
@@ -151,4 +155,4 @@ class Cells {
   }
 }
 
-module.exports = { Hierarchy, Cells, join };
+module.exports = { Hierarchy, Cells, join, isBlock };

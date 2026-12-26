@@ -25,6 +25,7 @@ struct Branch {
 struct Match {
     bool is_mirror = false;
     std::vector<Branch> branches; // of a mirror, its reference first
+    std::vector<Branch> tails;    // of a pair: the transistors that give it its current
 };
 
 // How many times as wide `one` is as `than`; 0: not known

@@ -1,12 +1,17 @@
 // The table below the drawing: the devices of the open level, or of all levels below it too, with their sizes.
 
-// What is asked of the devices: `nch l<40n m>=2 net=vout`
+// What is asked of the devices: `nch l<40n m>=2 net=vout`, and of a simulation `id>10u region=linear`
 const Devices = (() => {
 const COLUMNS = [ // [key, title, words of the title, is it a number]
   ["name", "Name", "The name of the device"], ["cell", "In", "The cell that holds it"], ["type", "Type", "What it is"], ["model", "Model", "Its model, or its cell of the process"],
   ["w", "W", "Width", true], ["l", "L", "Length", true], ["nf", "Fingers", "Fingers (nf)", true], ["nfin", "Fins", "Fins (nfin)", true], ["m", "m", "How many are in parallel", true], ["width", "W × m", "The width of all in parallel", true],
-  ["value", "Value", "Resistance, capacitance, voltage …", true], ["nets", "Nets", "What it is connected to"],
+  ["value", "Value", "Resistance, capacitance, voltage …", true],
+  // (these are of the operating point. There a PMOS has negative values: here they are without the sign, so that they can be compared)
+  ["region", "Region", "How it works in the simulation"], ["id", "Current", "Its current in the simulation: of a transistor Id or Ic", true], ["vgs", "Vgs", "Gate to source, in the simulation", true], ["vov", "Vov", "Overdrive, Vgs − Vth", true],
+  ["vds", "Vds", "Drain to source, in the simulation", true], ["margin", "Margin", "Vds − Vdsat: below zero it is not in saturation", true], ["gm", "gm", "Transconductance", true], ["gmid", "gm/Id", "How much gm there is for the current", true],
+  ["nets", "Nets", "What it is connected to"],
 ];
+const REGIONS = { sat: "saturation", lin: "linear", cut: "off", sub: "subthreshold" };
 const MAIN = { resistor: "r", capacitor: "c", inductor: "l", vsource: "dc", isource: "dc", e: "gain", g: "gain", f: "gain", h: "gain", k: "coupling" }, UNIT = { resistor: "Ω", capacitor: "F", inductor: "H", vsource: "V", isource: "A" };
 
 // `element` as the engine tells it, in `place`: { path, cell, copies }
@@ -24,15 +29,24 @@ function rowOf(element, place) {
   row.m = times.length && !Number.isNaN(product) ? product : times.length ? undefined : 1;
   row.texts.m = row.m === undefined ? times.join(" × ") : String(+row.m.toPrecision(6));
   if (row.w !== undefined && row.m !== undefined) [row.width, row.texts.width] = [row.w * row.m, Words.amount(row.w * row.m, "m")];
+  if (element.op) setPoint(row, element.op);
   if (!row.texts.value && (element.wave || /^([vi]source|port|[efgh])$/.test(kind))) row.texts.value = Words.brief(kind, element);
   return row;
+}
+// `op`: the operating point, as the engine tells it
+function setPoint(row, op) {
+  const { vgs, vds, vth, vdsat, gm, region = "" } = op, size = (x) => (x === undefined ? undefined : Math.abs(x)), id = size(op.id ?? op.ic ?? op.i), isOff = /^cut/.test(region);
+  row.region = REGIONS[region.slice(0, 3)] || region;
+  Object.assign(row, { id, vgs: size(vgs), vds: size(vds), vth: size(vth), vdsat: size(vdsat), gm, gds: op.gds, vov: vgs === undefined || vth === undefined ? undefined : (row.kind === "pmos" ? -1 : 1) * (vgs - vth), margin: isOff ? undefined : Schematic.marginOf(op), gmid: gm > 0 && id > 1e-12 ? gm / id : undefined });
+  for (const [write, ...keys] of [[Words.volts, "vgs", "vds", "vov", "margin"], [Words.amperes, "id"], [(x) => Words.amount(x, "S"), "gm"], [(x) => String(+x.toPrecision(3)), "gmid"]]) for (const key of keys) if (row[key] !== undefined) row.texts[key] = write(row[key]);
 }
 const textOf = (row, key) => (key in row.texts ? row.texts[key] : typeof row[key] === "string" ? row[key] : "");
 
 // A name with `*` and `?` for any letters
 const isLike = (text) => (/[*?]/.test(text) ? new RegExp(`^${text.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`, "i") : undefined);
-const TEXTS = { name: (r) => [r.name], model: (r) => [r.model], cell: (r) => [r.cell], in: (r) => [r.cell], type: (r) => [r.type, r.kind], net: (r) => r.pins.map((pin) => pin[1]), path: (r) => [r.path] };
+const TEXTS = { name: (r) => [r.name], model: (r) => [r.model], cell: (r) => [r.cell], in: (r) => [r.cell], type: (r) => [r.type, r.kind], region: (r) => [r.region || ""], net: (r) => r.pins.map((pin) => pin[1]), path: (r) => [r.path] };
 const NUMBERS = { "w/l": (r) => (r.w !== undefined && r.l ? r.w / r.l : undefined), wl: (r) => (r.w !== undefined && r.l !== undefined ? r.w * r.l * (r.m || 1) : undefined), width: (r) => r.width, value: (r) => r.value, w: (r) => r.w, l: (r) => r.l, m: (r) => r.m, nf: (r) => r.nf };
+const AT_POINT = { id: "id", current: "id", vgs: "vgs", vds: "vds", vth: "vth", vdsat: "vdsat", vov: "vov", margin: "margin", gm: "gm", gds: "gds", "gm/id": "gmid", gmid: "gmid" }; // numbers as well, if there is a simulation
 
 // The test of a row for a text, `{ test }`, or `{ fault }`. All words must hold; one without a sign is a part of the name,
 // the model, the type or the cell
@@ -43,7 +57,7 @@ function filterOf(text, rows) {
     const sign = /^([^<>=!]*)(<=|>=|!=|<|>|=)(.*)$/.exec(word);
     if (!sign) {
       const like = isLike(word), part = word.toLowerCase();
-      tests.push((r) => [r.name, r.model, r.type, r.cell].some((one) => (like ? like.test(one) : one.toLowerCase().includes(part))));
+      tests.push((r) => [r.name, r.model, r.type, r.cell, r.region || ""].some((one) => (like ? like.test(one) : one.toLowerCase().includes(part))));
       continue;
     }
     const [, name, is, given] = sign, key = name.toLowerCase();
@@ -56,8 +70,9 @@ function filterOf(text, rows) {
       tests.push(is === "=" ? has : (r) => !has(r));
       continue;
     }
-    const get = NUMBERS[key] || ((r) => Words.number(r.values[key] ?? ""));
-    if (!(key in NUMBERS) && !rows.some((r) => key in r.values)) return { fault: `No device here has a value ${name || "of this name"}` };
+    const isAtPoint = key in AT_POINT && rows.some((r) => r.element.op), get = NUMBERS[key] || (isAtPoint ? (r) => r[AT_POINT[key]] : (r) => Words.number(r.values[key] ?? ""));
+    if (!isAtPoint && key in AT_POINT && !rows.some((r) => key in r.values)) return { fault: `${name} needs the operating point of a simulation` };
+    if (!isAtPoint && !(key in NUMBERS) && !rows.some((r) => key in r.values)) return { fault: `No device here has a value ${name || "of this name"}` };
     if (number === undefined) return { fault: `${given} is not a number` };
     const near = Math.abs(number) * 1e-6, holds = { "<": (x) => x < number - near, ">": (x) => x > number + near, "<=": (x) => x <= number + near, ">=": (x) => x >= number - near, "=": (x) => Math.abs(x - number) <= near, "!=": (x) => Math.abs(x - number) > near }[is];
     tests.push((r) => { const x = get(r); return x !== undefined && holds(x); });
@@ -73,12 +88,13 @@ function sorted(rows, { key, isDown }) {
   return [...has.sort(isDown ? (a, b) => by(b, a) : by), ...none]; // (what has no such value is at the end)
 }
 
-// For a spreadsheet: the numbers as they are, and all other values too
+// For a spreadsheet: the numbers as they are, and all other values too. (Those of the operating point as the simulator has them)
 function sheetOf(rows, sign = "\t") {
   const others = [...new Set(rows.flatMap((r) => Object.keys(r.values)))].filter((name) => !["w", "l", "nf", "nfin", "m"].includes(name)), pins = Math.max(0, ...rows.map((r) => r.pins.length));
   const safe = (x) => { const text = x === undefined ? "" : String(x); return sign === "," && /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
-  const lines = [["name", "block", "cell", "copies of the cell", "type", "model", "w", "l", "nf", "nfin", "m", ...others, ...Array.from({ length: pins }, (_, k) => `net ${k + 1}`)]];
-  for (const r of rows) lines.push([r.name, r.path, r.cell, r.copies, r.kind, r.model, r.w ?? r.texts.w, r.l ?? r.texts.l, r.nf ?? r.texts.nf, r.nfin ?? r.texts.nfin, r.m ?? r.texts.m, ...others.map((name) => Words.number(r.values[name] ?? "") ?? r.values[name]), ...r.pins.map((pin) => pin[1])]);
+  const points = [...new Set(rows.flatMap((r) => Object.keys(r.element.op || {})))];
+  const lines = [["name", "block", "cell", "copies of the cell", "type", "model", "w", "l", "nf", "nfin", "m", ...others, ...points.map((name) => `simulated ${name}`), ...Array.from({ length: pins }, (_, k) => `net ${k + 1}`)]];
+  for (const r of rows) lines.push([r.name, r.path, r.cell, r.copies, r.kind, r.model, r.w ?? r.texts.w, r.l ?? r.texts.l, r.nf ?? r.texts.nf, r.nfin ?? r.texts.nfin, r.m ?? r.texts.m, ...others.map((name) => Words.number(r.values[name] ?? "") ?? r.values[name]), ...points.map((name) => (r.element.op || {})[name]), ...r.pins.map((pin) => pin[1])]);
   return lines.map((cells) => cells.map(safe).join(sign)).join("\n");
 }
 return { COLUMNS, rowOf, textOf, filterOf, sorted, sheetOf };
@@ -100,7 +116,7 @@ function Table(tell) {
 
   // The rows of the level `root`, and of all that is below it
   async function read() {
-    const place = JSON.stringify([at.file, root.path, isDeep]), key = `${at.version} ${place}`, isAgain = asked !== undefined && asked.endsWith(` ${place}`);
+    const place = JSON.stringify([at.file, root.path, isDeep]), key = `${at.version} ${at.result ? at.result.id : ""} ${place}`, isAgain = asked !== undefined && asked.endsWith(` ${place}`);
     if (asked === key) return;
     asked = key;
     const { level } = at;
@@ -135,7 +151,7 @@ function Table(tell) {
     head.replaceChildren(...columns.map(([key, title, words, isNumber]) => h(`button.${isNumber ? "is-number" : "is-text"}`, { role: "columnheader", title: `${words}. Click: sort`, onclick: () => sortBy(key), "aria-sort": order.key !== key ? undefined : order.isDown ? "descending" : "ascending" }, title, order.key === key && h("span", {}, order.isDown ? " ▾" : " ▴"))));
     scopes.replaceChildren(...[["This level", false], ["All levels below too", true]].map(([words, is]) => h("button.choice", { "aria-pressed": String(isDeep === is), onclick: () => { isDeep = is; open(); } }, words)));
     const n = rows.length;
-    count.textContent = fault || `${n === all.length ? Words.some(n, "device") : `${Words.whole(n)} of ${Words.some(all.length, "device")}`}${isDeep ? ", each cell once" : ""}${unlisted ? `. ${Words.some(unlisted, "more cell")} with ${Words.some(total - all.length, "device")} did not fit: open a block further down` : ""}`;
+    count.textContent = fault || `${n === all.length ? Words.some(n, "device") : `${Words.whole(n)} of ${Words.some(all.length, "device")}`}${isDeep ? `, each cell once${at.result ? ", as its first instance is" : ""}` : ""}${unlisted ? `. ${Words.some(unlisted, "more cell")} with ${Words.some(total - all.length, "device")} did not fit: open a block further down` : ""}`;
     count.classList.toggle("is-fault", fault !== undefined);
     lines.style.height = `${n * HIGH}px`;
     body.scrollTop = 0;

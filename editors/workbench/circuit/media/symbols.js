@@ -2,25 +2,32 @@
 const Symbols = (() => {
 const line = (d, isBus) => make("path", { d, class: isBus ? "wire bus" : "wire" });
 const label = (x, y, text, cls, anchor = "start") => make("text", { x, y, class: cls, "text-anchor": anchor }, text);
+// The name of a net, and its voltage; `name` is empty where only that has room
+function named(x, y, name, volt, anchor) {
+  const node = label(x, y, name, "net", anchor);
+  if (volt) node.append(make("tspan", { class: "volt" }, (name && "\u00a0") + volt));
+  return node;
+}
 
-function supply({ x, y, net, up, shift, isGround, isShort, anchor }) {
+function supply({ x, y, net, up, shift, isGround, isShort, anchor }, volt) {
   const g = make("g", { class: "supply", "data-net": net, transform: `translate(${x},${y})` });
   const s = up ? -1 : 1, at = (dx) => shift + dx, side = { start: 1, end: -1, middle: 0 }[anchor];
   if (isGround) {
     g.append(line(`M0 0H${shift}V${6 * s}M${at(-9)} ${6 * s}H${at(9)}M${at(-6)} ${10 * s}H${at(6)}M${at(-3)} ${14 * s}H${at(3)}`));
-    if (!isShort) g.append(label(at(13 * side), up ? -8 : 15, net, "net", anchor));
+    if (!isShort) g.append(named(at(13 * side), up ? -8 : 15, net, volt === "0V" ? "" : volt, anchor));
   } else {
-    g.append(line(`M0 0H${shift}V${8 * s}M${at(-11)} ${8 * s}H${at(11)}`), label(at(-10 * side), up ? -12 : 20, net, "net", anchor));
+    g.append(line(`M0 0H${shift}V${8 * s}M${at(-11)} ${8 * s}H${at(11)}`), named(at(-10 * side), up ? -12 : 20, net, volt, anchor));
   }
   return g;
 }
 
 // A pin of the cell: it points where the signal goes
-function port({ x, y, net, side, way, width }) {
+function port({ x, y, net, side, way, width }, volt) {
   const g = make("g", { class: "port", "data-net": net, transform: `translate(${x},${y})` });
   const far = width * side, near = 8 * side; // both ends are pointed where the signal goes both ways
   const shape = way === "in" ? `M0 0L${near} -9H${far}V9H${near}Z` : way === "out" ? `M0 -9H${far - near}L${far} 0L${far - near} 9H0Z` : `M0 0L${near} -9H${far - near}L${far} 0L${far - near} 9H${near}Z`;
   g.append(make("path", { d: shape }), label((far + (way === "in" ? near : way === "out" ? -near : 0)) / 2, 4, net, "", "middle"));
+  if (volt) g.append(label(far + 5 * side, 3.5, volt, "volt", side > 0 ? "start" : "end"));
   return g;
 }
 
@@ -29,7 +36,10 @@ const triangle = (x, y, dx, dy) => { // its tip is at x, y, and it points along 
   return make("path", { d: `M${x} ${y}L${bx - 3.5 * dy} ${by - 3.5 * dx}L${bx + 3.5 * dy} ${by + 3.5 * dx}Z`, class: "arrow" });
 };
 
-const texts = (g, p, x, y, step, anchor) => p.lines.forEach((text, k) => text && g.append(label(x, y + k * step, text, k ? "size" : "name", anchor)));
+// The lines beside a device: its name, its size, and `value`, what it has at the operating point
+const linesOf = ({ lines, value }) => (value ? [...lines, value] : lines), classOf = (p, k) => (k === 0 ? "name" : k === p.lines.length ? "value" : "size");
+const texts = (g, p, x, y, step, anchor) => linesOf(p).forEach((text, k) => text && g.append(label(x, y + k * step, text, classOf(p, k), anchor)));
+const beside = (g, p, x, anchor) => (p.hasValue && p.lines.length > 2 ? texts(g, p, x, 17, 12, anchor) : texts(g, p, x, 27, 13, anchor)); // of an upright one
 
 // A transistor: its gate is on the left, or `flip`ped on the right; one that lies has it above, or below
 function transistor(g, p) {
@@ -39,14 +49,16 @@ function transistor(g, p) {
     g.append(line(`M${-50 * f} 30H${(isP ? -27.7 : -19) * f}M${-19 * f} 16V44M${-13 * f} 13V47M${-13 * f} 18H0V0M${-13 * f} 42H0V60`));
     if (isP) g.append(make("circle", { cx: -23.5 * f, cy: 30, r: 4.2, class: "wire" }));
     g.append(isP ? triangle(-13 * f, y, -f, 0) : triangle(-1 * f, y, f, 0));
-    texts(g, p, 8 * f, 27, 13, p.flip ? "end" : "start");
+    beside(g, p, 8 * f, p.flip ? "end" : "start");
     return;
   }
   const s = p.flip ? 1 : -1, x = (p.sourceAt === "a") === !p.turn ? 18 : 42;
   g.append(line(`M30 ${50 * s}V${(isP ? 27.7 : 19) * s}M16 ${19 * s}H44M13 ${13 * s}H47M0 0H18V${13 * s}M60 0H42V${13 * s}`));
   if (isP) g.append(make("circle", { cx: 30, cy: 23.5 * s, r: 4.2, class: "wire" }));
   g.append(isP ? triangle(x, 13 * s, 0, s) : triangle(x, 1 * s, 0, -s));
-  texts(g, p, 37, p.flip ? 33.5 : p.lines[2] ? -45.5 : -35.5, 10);
+  const rows = p.lines.length + (p.hasValue ? 1 : 0);
+  if (p.hasValue && rows > 2) texts(g, p, 37, p.flip ? 33 : -45.5, p.flip ? 10.5 : 11);
+  else texts(g, p, 37, p.flip ? 33.5 : rows > 2 && p.lines[2] ? -45.5 : -35.5, 10);
 }
 
 function bipolar(g, p) {
@@ -54,14 +66,14 @@ function bipolar(g, p) {
   g.append(line(`M${-50 * f} 30H${-17 * f}M${-17 * f} 15V45M${-17 * f} ${30 - 7 * s}L0 ${30 - 20 * s}V${30 - 30 * s}M${-17 * f} ${30 + 7 * s}L0 ${30 + 20 * s}V${30 + 30 * s}`));
   const [dx, dy] = [0.79 * f, 0.61 * s];
   g.append(isP ? triangle(-15 * f, 30 + 8.5 * s, -dx, -dy) : triangle(-2 * f, 30 + 18.5 * s, dx, dy));
-  texts(g, p, 8 * f, 27, 13, p.flip ? "end" : "start");
+  beside(g, p, 8 * f, p.flip ? "end" : "start");
 }
 
 // A source that a voltage controls: the wire of that one comes from the side
 function controlled(g, p) {
   const f = p.flip ? -1 : 1, s = p.sourceAt === "a" ? -1 : 1; // the minus is above or below
   g.append(line(`M${-50 * f} 30H${-12 * f}M0 0V18L12 30L0 42L-12 30L0 18M0 42V60` + (p.kind === "g" ? `M0 ${30 - 7 * s}V${30 + 7 * s}M-4 ${30 + 2 * s}L0 ${30 + 7 * s}L4 ${30 + 2 * s}` : `M-3 ${30 - 5 * s}H3M0 ${27 - 5 * s}V${33 - 5 * s}M-3 ${30 + 5 * s}H3`)));
-  texts(g, p, 17 * f, 27, 13, p.flip ? "end" : "start");
+  beside(g, p, 17 * f, p.flip ? "end" : "start");
 }
 
 // The other devices, from (0, 0) to (60, 0); upright they are turned
@@ -82,15 +94,16 @@ function twoTerminal(g, p) {
   const turns = [p.dir === "v" ? "rotate(90)" : "", isBack ? "rotate(180,30,0)" : ""].filter(Boolean).join(" ");
   if (turns) shape.setAttribute("transform", turns);
   g.append(shape);
-  if (p.dir === "v") texts(g, p, SLIM.test(p.kind) ? 14 : 17, 27, 13);
-  else p.lines.forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, k ? "size" : "name", "middle")));
+  if (p.dir === "v") beside(g, p, SLIM.test(p.kind) ? 14 : 17);
+  else linesOf(p).forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, classOf(p, k), "middle")));
 }
 
 // `on(net, node)`: the node lights up with the net
-function block(g, { e, lines, width, height, rails, pins, count }, on) {
+function block(g, { e, lines, width, height, rails, pins, count, value }, on) {
   if (count) g.append(make("rect", { x: 5, y: -5, width, height, rx: 3, class: "box back" }));
   g.append(make("rect", { width, height, rx: 3, class: "box" }));
   lines.forEach((text, k) => g.append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
+  if (value) g.append(label(width / 2, [17, 30, 42, 53][lines.length], value, "value", "middle"));
   for (const [pin, x, y, net, text] of pins) g.append(on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
   rails.forEach((text, k) => { // `VDD=vddio  VSS`
     const row = label(width / 2, height - 6 - 11 * (rails.length - 1 - k), "", "rail", "middle");
@@ -111,18 +124,18 @@ function symbol(p, on) {
   return g;
 }
 
-// The whole drawing, and all that lights up with each net
-function draw(drawing) {
+// The whole drawing, and all that lights up with each net. `point`: the texts of an operating point (Schematic.pointOf)
+function draw(drawing, point) {
   const nodes = new Map();
   const on = (net, node) => { if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
   const onNet = (net, node) => { node.setAttribute("data-net", net); return on(net, node); };
-  const wires = make("g"), parts = make("g"), names = make("g");
+  const voltOf = (net) => (point && point.volts.get(net)) || "", wires = make("g"), parts = make("g"), names = make("g");
   for (const w of drawing.wires) wires.append(onNet(w.net, line(w.d, w.isBus)));
   for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
-  for (const p of drawing.parts) parts.append(symbol(p, on));
-  for (const s of drawing.supplies) names.append(on(s.net, supply(s)));
-  for (const p of drawing.ports) names.append(on(p.net, port(p)));
-  for (const l of drawing.labels) names.append(onNet(l.net, label(l.x, l.y, l.net, "net", l.anchor)));
+  for (const p of drawing.parts) parts.append(symbol(point ? { ...p, value: point.values.get(p.name) } : p, on));
+  for (const s of drawing.supplies) names.append(on(s.net, supply(s, voltOf(s.net))));
+  for (const p of drawing.ports) names.append(on(p.net, port(p, voltOf(p.net))));
+  for (const l of drawing.labels) names.append(onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)));
   for (const { text, x, y } of drawing.notes) names.append(label(x, y, text, "size"));
   return { world: make("g", { id: "world" }, parts, wires, names), nodes };
 }
@@ -131,15 +144,15 @@ function draw(drawing) {
 function boxOf(drawing, measure) {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const add = (x, y) => { box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); };
-  const text = (x, y, words, size, anchor) => { const w = measure(words, size), from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size); add(from + w, y + 3); };
+  const text = (x, y, words, size, anchor, more = 0) => { const w = measure(words, size) + more, from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size); add(from + w, y + 3); };
   for (const w of drawing.wires) for (const [, x, y, way, to] of w.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)) { add(+x, +y); add(way === "H" ? +to : +x, way === "V" ? +to : +y); }
   for (const p of drawing.parts) {
     if (p.kind === "block") { add(p.x, p.y - (p.count ? 5 : 0)); add(p.x + p.width + (p.count ? 5 : 0), p.y + p.height); continue; }
     add(p.x + p.hit.x, p.y + p.hit.y); add(p.x + p.hit.x + p.hit.width, p.y + p.hit.y + p.hit.height);
   }
-  for (const s of drawing.supplies) text(s.x + s.shift, s.y + (s.up ? -12 : 20), s.net, 10, s.anchor);
-  for (const p of drawing.ports) { add(p.x, p.y - 10); add(p.x + p.width * p.side, p.y + 10); }
-  for (const l of drawing.labels) text(l.x, l.y, l.net, 10, l.anchor);
+  for (const s of drawing.supplies) text(s.x + s.shift, s.y + (s.up ? -12 : 20), s.net, 10, s.anchor, drawing.voltage);
+  for (const p of drawing.ports) { add(p.x, p.y - 10); add(p.x + (p.width + drawing.voltage) * p.side, p.y + 10); }
+  for (const l of drawing.labels) text(l.x, l.y, l.isBare ? "" : l.net, 10, l.anchor, drawing.voltage);
   for (const n of drawing.notes) text(n.x, n.y, n.text, 10);
   return { x: box.x0 - 8, y: box.y0 - 8, width: box.x1 - box.x0 + 16, height: box.y1 - box.y0 + 16 };
 }
@@ -184,11 +197,13 @@ text { fill: var(--text); font-size: 11px; }
 .cell, .size, .pin, .rail { opacity: 0.8; }
 .cell, .size, .net { font-size: 10px; }
 .rail { font-size: 9px; }
+text.volt, tspan.volt, text.value { font-size: 10px; fill: var(--volt); }
 .net { fill: var(--wire); }
 .rail, .supply .net { fill: var(--supply); }
+.supply .net .volt { fill: var(--volt); }
 .supply .wire, .sample .supply .wire { stroke: var(--supply); }
 .port path { fill: none; stroke: var(--pin); stroke-width: calc(1.4px * var(--thick, 1)); }
-.port text { font-size: 12px; font-weight: 600; }
+.port text:not(.volt) { font-size: 12px; font-weight: 600; }
 .near.wire, .near .wire, .near.dot { stroke: var(--lit); }
 .near.dot, .near.net, .near .net, .near.pin, tspan.near { fill: var(--lit); }
 .near.port path { stroke: var(--lit); }
@@ -202,7 +217,7 @@ text { fill: var(--text); font-size: 11px; }
 .halo.gone { color: #e5484d; }
 .sample { overflow: visible; }
 `;
-const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00;";
+const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00; --volt: #7a1fa2;";
 
 return { draw, boxOf, badge, halo, sample, css, print };
 })();

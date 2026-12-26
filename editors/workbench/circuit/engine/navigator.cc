@@ -10,6 +10,7 @@
 #include "parts.h"
 #include "query/element.h"
 #include "query/show.h"
+#include "results.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -67,13 +68,16 @@ Navigator::Navigator(const Session& session)
     // A cell comes after those that it calls, so one pass has the totals
     for (const Cell& cell : circuit_.cells) {
         Count n = 0;
+        size_t blocks = 0;
         for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
             if (is_transistor(kind)) n = add_counts(n, 1);
+            else if (kind.empty() || kind == "instance") ++blocks;
         });
         for (const Call& call : cell.calls) {
             if (!is_transistor(device_in(call))) n = add_counts(n, below_[call.cell]);
         }
         below_.push_back(n);
+        blocks_.push_back(blocks);
         copies_.push_back(cell.copies);
         reach_.push_back(reach_of(cell));
     }
@@ -83,6 +87,8 @@ Navigator::Navigator(const Session& session)
     }
     find_definitions();
 }
+
+Navigator::~Navigator() = default;
 
 // ------------------------------------------------------------ places and names
 
@@ -597,18 +603,60 @@ string Navigator::children(string_view path) {
         out.end_array();
     }
     out.end_array();
+    const std::uint32_t number = results_ == nullptr ? Results::kNone : results_->number_of(at);
     out.key("elements");
     out.begin_array();
-    write_elements(out, cell, false);
+    write_elements(out, cell, false, number);
     out.end_array();
     out.key("matches"); // the transistors that have to match
     write_matches(out, cell);
+    if (results_ != nullptr) {
+        out.key("volts"); // of the nets; `null`: the simulation does not have this instance
+        if (number == Results::kNone) out.null();
+        else write_volts(out, cell, number);
+    }
+    if (number != Results::kNone) {
+        if (results_->copies(number) != 1) out.real("sum_of", results_->copies(number)); // so many instances have the currents
+        if (!at.way.empty()) { // the currents into its own pins
+            const Call& call = *at.way.back();
+            at.way.pop_back();
+            at.cell = &circuit_.cells[at.way.empty() ? at.start : at.way.back()->cell];
+            results_->write_block(out, results_->number_of(at), call);
+        } else if (!at.top.empty()) results_->write_flow(out, number, 1);
+    }
     out.end_object();
     return out.take();
 }
 
-void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only) const {
+void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const {
+    out.begin_object();
+    const size_t count = circuit_.shared_nodes.size() + cell.ports + cell.nodes.size() + cell.inner_nodes.size();
+    for (NodeId node = 0; node < count; ++node) {
+        const double volts = results_->volts(at, node);
+        if (!std::isnan(volts)) out.real(net_name(cell, node), volts);
+    }
+    out.end_object();
+}
+
+string Navigator::results(const string& file) {
+    if (file.empty()) return results_.reset(), "{}";
+    auto results = std::make_unique<Results>(*this);
+    string fault;
+    if (!results->read(file, fault)) return error_text(fault); // (the ones that are open stay)
+    results_ = std::move(results);
+    return results_->summary();
+}
+
+string Navigator::point(size_t number) {
+    string fault;
+    if (results_ == nullptr) return error_text("No simulation is open.");
+    return results_->open(number, fault) ? results_->summary() : error_text(fault);
+}
+
+void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only, std::uint32_t at) const {
+    size_t part = device_count(cell);
     for (const Call& call : cell.calls) {
+        const size_t number = part++;
         const Cell& callee = circuit_.cells[call.cell];
         const string_view kind = device_in(call);
         if (kind.empty() && are_devices_only) continue;
@@ -618,7 +666,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
         out.number("definition", definition_of_[call.cell]);
         if (!kind.empty()) out.string("device", kind);
         out.number("mosfets", below_[call.cell]);
-        out.number("inside", callee.calls.size());
+        out.number("inside", blocks_[call.cell]);
         size_t parts = callee.calls.size();
         for_each_list(callee, [&](const auto& list) { parts += list.size(); });
         out.number("parts", parts);
@@ -628,10 +676,15 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
             out.key(can_be_device ? "given" : "passed");
             write_params(out, *call.line);
         }
+        if (at == Results::kNone) {}
+        else if (kind.empty()) results_->write_block(out, at, call);
+        else results_->write_part(out, at, number, !are_devices_only);
         out.end_object();
     }
+    part = 0;
     for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) {
+            const size_t number = part++;
             const string_view kind = device_in(device);
             if (are_devices_only && kind.empty() && device.line->kind() == RecordKind::SubcktCall) continue; // (a block without a cell)
             out.begin_object();
@@ -647,6 +700,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
                 if (card.type() == ModelType::Nmos || card.type() == ModelType::Npn) out.string("polarity", "n");
             }
             write_values(out, cell, device);
+            if (at != Results::kNone) results_->write_part(out, at, number, !are_devices_only);
             out.end_object();
         }
     });
@@ -675,7 +729,7 @@ string Navigator::top_cells() const {
         out.string("cell", def_name(cell.def));
         out.number("definition", definition_of_[k]);
         out.number("mosfets", below_[k]);
-        out.number("inside", cell.calls.size());
+        out.number("inside", blocks_[k]);
         out.end_object();
     }
     out.end_array();

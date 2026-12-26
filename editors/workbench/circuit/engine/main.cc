@@ -16,6 +16,8 @@
 //     checks
 //     cells
 //     files
+//     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
+//     point<TAB>NUMBER               opens another one of them
 //     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
 //     was<TAB>QUESTION               the answer of that earlier version
 #include <algorithm>
@@ -85,6 +87,8 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
            : question == "checks"   ? of.checks()
            : question == "cells"    ? of.cells()
            : question == "files"    ? of.files()
+           : question == "results"  ? of.results(field[1])
+           : question == "point"    ? of.point(number(1))
                                     : view::error_text("no such question");
 }
 

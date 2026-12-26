@@ -9,7 +9,7 @@ working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `example/`: the netlist behind "Try the example" |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
 | `check/glibc.py` | fails when a program of the package needs more than glibc 2.17 |
 | `build.sh` | fetches VS Code and makes the package |
 
@@ -129,6 +129,17 @@ the device. The table can be copied for a spreadsheet or saved as CSV. Without a
 the panel says what a block is made of, by model, and at the top level what is simulated:
 analyses, temperature, corners, parameters, measures.
 
+**The operating point of a simulation.** When HSPICE has simulated the netlist with `.op`,
+the drawing shows what came out: the voltage of each net, and at each transistor its current
+and whether it is in saturation, linear or off. Each block says what it takes from its
+supplies, also in the list on the left. The listing, `ldo.lis` beside `ldo.sp`, is found on
+its own, and read again after the next simulation; the button "Op point" asks for one that
+lies elsewhere, or hides the values. The line above the drawing chooses the point, if there
+are several (temperature, sweep, corner, time), and what stands at the transistors: current,
+Vgs, Vds, margin to saturation, gm, gm/Id. The tips and the panel have all values, and so has
+the table of devices, where the field takes `region=linear`, `margin<50m` or `gm/id>15`. The
+checks list the mirrors and pairs that are not in saturation, and the bulks that conduct.
+
 **Compare two versions.** Circuit → "Compare with Another Version" asks for the other
 netlist. The tab "Changes" lists what is different in the circuit, cell by cell: sizes,
 models, connections, new and missing devices. Other names of devices and nets, another order
@@ -146,8 +157,9 @@ can write another word of the file.
 **Pictures, and all schematics in one file.** The button "Picture" copies the drawing or
 saves it as PNG or SVG, dark on white. "All schematics in one file" makes a page of HTML
 with each cell of a block or of the whole netlist: its schematic, the sizes of its devices,
-and what is different when two versions are compared. It needs nothing else: any browser
-shows it, prints it and makes a PDF of it, and a click on a block goes to its schematic.
+the operating point if it is shown, and what is different when two versions are compared. It
+needs nothing else: any browser shows it, prints it and makes a PDF of it, and a click on a
+block goes to its schematic.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
 largest top cell, and the list on the left starts with all the cells that no other cell
@@ -191,9 +203,9 @@ read in the window.
 | `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
 
 A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`). It gets the
-symbol of a transistor, resistor, capacitor or diode when the name of its cell says so.
-Without model cards, the name of the model and the net of the bulk tell an NMOS from a
-PMOS.
+symbol of a transistor, resistor, capacitor or diode when the name of its cell says so, and
+is not in the list of blocks. Without model cards, the name of the model and the net of the
+bulk tell an NMOS from a PMOS.
 
 ## The version of VS Code
 
@@ -250,6 +262,12 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
+- The operating point comes from the listing (`.lis`) and not from the waveform files. Tried
+  with the 962 listings of `tests/hspice` that have one: all from HSPICE P-2019.06, and
+  small. What HSPICE does not print has no value: `.tran` without `.op` gives only the
+  voltages, and an inductor no current. Of a name, a listing has only the first eight letters.
+  Two nets that look alike then are told apart by the voltages at the devices; where that
+  is not possible, the net has no voltage, and the line above the drawing says so.
 - The file with all schematics has up to 500 cells, and no drawing of a level with more
   than 500 elements.
 - The icon is still the one of Code - OSS.

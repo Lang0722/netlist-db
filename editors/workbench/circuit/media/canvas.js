@@ -82,14 +82,14 @@ function Canvas(tell) {
     return best;
   }
 
-  // `was`: what `state()` said when this level was left, or undefined
-  function show(next, was) {
+  // `was`: what `state()` said when this level was left, or undefined. `point`: the texts of an operating point
+  function show(next, was, point) {
     drawing = next;
     world = undefined;
     [nodes, runs] = [new Map(), new Map()];
     sheet.replaceChildren();
     if (!drawing) return;
-    ({ world, nodes } = Symbols.draw(drawing));
+    ({ world, nodes } = Symbols.draw(drawing, point));
     sheet.append(world);
     size = world.getBBox();
     for (const wire of drawing.wires) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
@@ -99,7 +99,7 @@ function Canvas(tell) {
   // The same view of another version of the drawing: what is in the middle, or the part that is selected, stays where it is.
   // `nameIn` tells the name that a part has in that version
   function stateFor(next, nameIn) {
-    if (!isMoved || !drawing || !next) return undefined;
+    if (!isMoved || !drawing || !next) return state();
     const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), part = sheet.querySelector(".selected");
     const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(nameIn(p.name))]).filter(([, other]) => other);
     const [p, other] = same.find(([one]) => part && one.name === part.dataset.name) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];

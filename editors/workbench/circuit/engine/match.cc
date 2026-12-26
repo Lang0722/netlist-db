@@ -214,7 +214,10 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
         const std::vector<size_t>&left = nets[a.gate].gates[1 - type], &right = nets[b.gate].gates[1 - type];
         const bool is_logic = !left.empty() || !right.empty(), are_two = left.size() == 1 && right.size() == 1 && all[left[0]].source == all[right[0]].source && rail(all[left[0]].source) == 0;
         if (is_logic && !are_two) continue;
-        found.push_back({false, {a, b}});
+        Match match;
+        match.branches = {a, b};
+        for (size_t t : pins.drains[type]) match.tails.push_back(all[t]);
+        found.push_back(std::move(match));
     }
     return found;
 }

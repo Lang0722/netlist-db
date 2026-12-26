@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const { Engine } = require("./client");
 const { cellAt, elementAt, wordAt, cellsIn } = require("./text");
-const { Hierarchy, Cells, join } = require("./trees");
+const { Hierarchy, Cells, join, isBlock } = require("./trees");
 const { pictureOf } = require("./picture");
 const { documentOf } = require("./document");
 const Words = require("./media/words");
@@ -32,8 +32,10 @@ const startOf = async (file) => {
   return start.toString("latin1", 0, bytesRead);
 };
 const isCalledNetlist = (file) => path.basename(file) === "netlist" || ENDINGS.includes(path.extname(file).slice(1).toLowerCase());
+const isListing = (file) => /\.lis$/i.test(file); // what HSPICE prints
 async function isNetlist(file) {
   if (isCalledNetlist(file)) return true;
+  if (isListing(file)) return false; // (the netlist is in it as well)
   const text = await startOf(file).catch(() => "");
   return COMMAND.test(text) || SPECTRE.test(text);
 }
@@ -58,10 +60,11 @@ function activate(context) {
   let place = ""; // where the user went: `level` is above it while the netlist does not have the instance
   let fault; // why the last netlist was not opened
   let other, changes; // the file of the version that the netlist is compared with, and what is different
+  let result, points = 0; // the operating point that is shown, as the page wants it; counts how often one was opened
   const hierarchy = new Hierarchy(), cells = new Cells();
   const tree = vscode.window.createTreeView("circuit.hierarchy", { treeDataProvider: hierarchy, showCollapseAll: true }), list = vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells });
   const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
-  context.subscriptions.push(tree, list, mark, { dispose() { watch([]); if (engine) engine.dispose(); } });
+  context.subscriptions.push(tree, list, mark, { dispose() { watch([]); listings.watch([]); if (engine) engine.dispose(); } });
 
   // ------------------------------------------------------------------------ the page
 
@@ -96,6 +99,10 @@ function activate(context) {
     leaveFile: (m) => keepMore(deck, moreOf(deck).filter((file) => file !== m.path)).then(() => read(deck, "", true)),
     compare: () => compare(),
     noCompare: () => noCompare(),
+    listing: () => openListing(),
+    showListing: () => showListing(),
+    noListing: () => hideListing(),
+    point: (m) => openPoint(m.number),
   };
   function keepLook(next) {
     look = next;
@@ -122,7 +129,7 @@ function activate(context) {
   function send(more) {
     // (a flat netlist has no drawing, and its elements would keep the page busy for half a minute)
     const count = level.elements.length, shown = count > 100000 ? { ...level, elements: [], count } : { ...level, count };
-    tell({ type: "level", level: shown, deck: path.basename(deck), file: deck, version, extra: engine.more, state: { deck, at: level.path }, ...more });
+    tell({ type: "level", level: shown, deck: path.basename(deck), file: deck, version, extra: engine.more, result, state: { deck, at: level.path }, ...more });
   }
 
   // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
@@ -348,7 +355,8 @@ function activate(context) {
       if (!picked) return;
       file = picked;
     }
-    await read(typeof file === "string" ? path.resolve(file) : file.fsPath, at);
+    const name = typeof file === "string" ? path.resolve(file) : file.fsPath;
+    await (isListing(name) ? openWithNetlist(name) : read(name, at));
   }
 
   // `at`: the level to open, or a function that finds `{ at, what }` when the netlist is read. `again`: after a change of the
@@ -365,7 +373,7 @@ function activate(context) {
     }
     const answer = next.ask("cells");
     if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
-    const [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
+    const point = await pointOf(next, file), [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
     if (next !== coming) return;
     coming = undefined;
     const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
@@ -376,17 +384,19 @@ function activate(context) {
     if (!again) await hideText(); // of the netlist that was open
     files = new Set(await next.ask("files"));
     if (engine) engine.dispose();
-    [engine, deck, fault] = [next, file, undefined];
+    [engine, deck, fault, result] = [next, file, undefined, point];
     version++;
     if (!again) {
       [level, other, changes] = [];
       remember(file).then(sendFiles);
     }
     watch([...files, ...(other ? [other] : [])]);
+    listings.watch(listingsFor(deck));
     vscode.workspace.textDocuments.filter((d) => files.has(d.uri.fsPath)).forEach(asNetlist);
     home = top.definitions && top.elements.length ? top.elements.reduce((most, cell) => (most.mosfets >= cell.mosfets ? most : cell)).name : undefined;
-    tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some((e) => e.kind === "instance") ? undefined : "This netlist has no blocks: all of it is in one level.";
+    tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some(isBlock) ? undefined : "This netlist has no blocks: all of it is in one level.";
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
+    vscode.commands.executeCommand("setContext", "circuit.hasPoint", result !== undefined);
     hierarchy.show(engine);
     cells.show(all);
     if (!again) showMarks();
@@ -399,12 +409,14 @@ function activate(context) {
     const to = typeof at === "function" ? await at() : { at };
     await go((to && to.at) || home || "", to && { what: to.what, isFromText: typeof at === "function" });
   }
+  // What is kept for a netlist, by its file: of the last hundred
+  function keepOf(what, file, value) {
+    const { [file]: gone, ...others } = context.globalState.get(what, {});
+    return context.globalState.update(what, Object.fromEntries([...Object.entries(others), ...(value ? [[file, value]] : [])].slice(-100)));
+  }
   // Files that have cells or models which a netlist lacks: the user has chosen them, and they are read with it each time
   const moreOf = (file) => context.globalState.get("more", {})[file] || [];
-  function keepMore(file, list) {
-    const { [file]: gone, ...others } = context.globalState.get("more", {});
-    return context.globalState.update("more", Object.fromEntries([...Object.entries(others), ...(list.length ? [[file, list]] : [])].slice(-100)));
-  }
+  const keepMore = (file, list) => keepOf("more", file, list.length ? list : undefined);
   async function addFile() {
     if (!engine) return;
     const was = moreOf(deck), lacks = async () => ((await engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind)).map((c) => (c.kind === "no_cell" ? c.title : `${c.title} ${c.more}`));
@@ -421,6 +433,103 @@ function activate(context) {
       return vscode.window.showWarningMessage(`${names} has nothing that this netlist lacks, so it is not read with it.`, "Choose Another File").then((isWanted) => isWanted && addFile());
     }
     vscode.window.showInformationMessage(cells[1] ? `${cells[0] - cells[1]} of ${cells[0]} missing cells are in ${names}. Not there: ${after.slice(0, 3).map((title) => title.split(" ")[2]).join(", ")}${cells[1] > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
+  }
+
+  // ----------------------------------------------- the operating point of a simulation
+
+  // HSPICE prints it into its listing, `ldo.lis` for `ldo.sp`. A listing that lies beside its netlist is found, and the user can
+  // choose another one. Kept for a netlist: `{ file, point, isHidden }`, the listing that was chosen, which of its points, and
+  // whether the user does not want to see it
+  const LARGE = 200 * 2 ** 20; // bytes: such a listing is read only when the user has chosen it
+  const listingOf = (file) => context.globalState.get("listings", {})[file] || {}, keepListing = (file, more) => keepOf("listings", file, { ...listingOf(file), ...more });
+  const besides = (file) => [...new Set([file.replace(/\.[^./\\]*$/, ""), file])].map((name) => `${name}.lis`);
+  function listingsFor(file) {
+    const { file: chosen, isHidden } = listingOf(file);
+    return isHidden ? [] : chosen ? [chosen] : besides(file);
+  }
+  let refused = ""; // why the last listing was not taken
+  const newest = async (all) => Math.max(0, ...(await Promise.all(all.map((file) => fs.promises.stat(file).then((s) => s.mtimeMs, () => 0)))));
+
+  // Has `reader` read the listing of the netlist `file`, and opens the point that was open. Undefined: there is none
+  async function pointOf(reader, file) {
+    const { file: chosen, point } = listingOf(file);
+    for (const one of listingsFor(file)) {
+      const about = await fs.promises.stat(one).catch(() => undefined);
+      if (!about || (!chosen && about.size > LARGE)) continue;
+      let answer = await reader.ask("results", one);
+      if ((refused = answer.error || "")) continue;
+      const k = point === undefined ? -1 : Words.points(answer.points).indexOf(point), other = k >= 0 && k !== answer.open && (await reader.ask("point", k));
+      if (other && !other.error) answer = other;
+      const files = await reader.ask("files"), isOld = Array.isArray(files) && (await newest(files.slice(0, 200))) > about.mtimeMs + 3000;
+      return { ...answer, name: path.basename(one), id: ++points, isOld };
+    }
+    return undefined;
+  }
+  // The open level gets the values of `next`, or none
+  async function takePoint(next) {
+    result = next;
+    listings.watch(listingsFor(deck));
+    vscode.commands.executeCommand("setContext", "circuit.hasPoint", result !== undefined);
+    hierarchy.show(engine);
+    if (level) await go(level.path, { again: true });
+  }
+
+  // `file`: the listing; without one the user chooses it
+  async function openListing(file) {
+    if (!level) return vscode.window.showInformationMessage("First open the netlist that was simulated, then the listing of the simulation.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
+    const was = listingOf(deck), own = deck, asked = engine;
+    if (!file) {
+      const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Listing That HSPICE Has Written for ${path.basename(deck)}`, openLabel: "Show Its Values", defaultUri: vscode.Uri.file(path.dirname(was.file || deck)), filters: { "Listings of HSPICE": ["lis", "list", "out", "log"], "All files": ["*"] } })) || [];
+      if (!picked) return;
+      file = picked.fsPath;
+    }
+    const name = path.basename(file);
+    await keepListing(own, { file, point: undefined, isHidden: false });
+    const next = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => pointOf(asked, own));
+    if (asked !== engine) return;
+    if (next) {
+      await takePoint(next);
+      return tell({ type: "say", text: `The operating point of ${name} is shown: ${Words.points(next.points)[next.open]}` });
+    }
+    await keepOf("listings", own, was); // (what is shown stays)
+    const why = /another circuit/.test(refused) ? "it is the simulation of another circuit. Its nets and devices have other names." : /hspice/i.test(await startOf(file).catch(() => "")) ? "it has no operating point. Write the command .op into the netlist, and simulate it again." : "it is not a listing of HSPICE. That is the file with the ending .lis.";
+    if (await vscode.window.showErrorMessage(`${name} has nothing to show: ${why}`, "Choose Another File")) openListing();
+  }
+  // The one that was hidden, or lies beside the netlist
+  async function showListing() {
+    if (!level || result) return;
+    const asked = engine;
+    await keepListing(deck, { isHidden: false });
+    const next = await pointOf(asked, deck);
+    if (asked === engine) await (next ? takePoint(next) : openListing());
+  }
+  async function hideListing() {
+    if (!result) return;
+    await keepListing(deck, { isHidden: true });
+    await engine.ask("results", "");
+    await takePoint();
+  }
+  async function openPoint(number) {
+    const asked = engine, answer = result && (await asked.ask("point", number));
+    if (!answer || asked !== engine) return;
+    if (answer.error) return pointAgain(); // (the listing was changed)
+    await keepListing(deck, { point: Words.points(answer.points)[number] });
+    await takePoint({ ...result, ...answer, id: ++points });
+  }
+  // The simulator has written the listing anew. While it has no operating point yet, the values that it had before stay
+  async function pointAgain() {
+    const asked = engine, next = asked && (await pointOf(asked, deck));
+    if (asked !== engine) return;
+    if (next) await takePoint(next);
+    else if (result) tell({ type: "result", result: (result = { ...result, isBusy: true }) });
+  }
+
+  // A listing that is opened like a netlist: its netlist lies beside it
+  async function openWithNetlist(file) {
+    const start = file.slice(0, -4), own = [start, ...ENDINGS.map((one) => `${start}.${one}`)].find((one) => fs.existsSync(one) && fs.statSync(one).isFile());
+    if (!own || (level && own === deck)) return openListing(file);
+    await keepListing(own, { file, isHidden: false });
+    await read(own, "");
   }
 
   // ----------------------------------------------------- compared with another version
@@ -491,18 +600,22 @@ function activate(context) {
   }
 
   // Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now
-  // and then. It is read when they are at rest.
-  let watched = [], timer;
-  const changed = (now) => {
-    clearTimeout(timer);
-    if (now.mtimeMs) timer = setTimeout(() => read(deck, "", true), 1000);
-  };
-  function watch(next) {
-    clearTimeout(timer);
-    for (const file of watched) fs.unwatchFile(file, changed);
-    watched = next.slice(0, 200);
-    for (const file of watched) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
+  // and then. It is read when they are at rest. A simulator writes its listing for a while: that one is at rest when nothing was
+  // new the next time.
+  function watcher(rest, act) {
+    let watched = [], timer;
+    const changed = (now) => {
+      clearTimeout(timer);
+      if (now.mtimeMs) timer = setTimeout(act, rest);
+    };
+    return function watch(next) {
+      clearTimeout(timer);
+      for (const file of watched) fs.unwatchFile(file, changed);
+      watched = next.slice(0, 200);
+      for (const file of watched) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
+    };
   }
+  const watch = watcher(1000, () => read(deck, "", true)), listings = { watch: watcher(3500, pointAgain) };
 
   // ------------------------------------------------------------- pictures and tables, the example
 
@@ -527,10 +640,11 @@ function activate(context) {
     const uri = await vscode.window.showSaveDialog({ title: "Save the Schematics in One File", defaultUri: vscode.Uri.file(path.join(folder || path.dirname(file), `${name.replace(/[^\w.-]+/g, "_")}_schematics.html`)), filters: { "Page for a browser": ["html"] } });
     if (!uri) return;
     const netlist = { name: path.basename(file), time: (await fs.promises.stat(file)).mtime }, differences = changes && changes.version === version ? changes : undefined;
+    const point = result && { words: `${result.name}, ${Words.points(result.points)[result.open]}`, beside: look.beside };
     const made = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Drawing", cancellable: true }, (progress, token) => {
       let last = 0;
       const count = (done, all) => { progress.report({ message: `${Words.whole(done)} of ${Words.some(all, "schematic")}`, increment: ((done - last) / all) * 100 }); last = done; };
-      return documentOf(ask, { path: picked.at, netlist, changes: differences }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === engine ? e.message : "the netlist was read again" }));
+      return documentOf(ask, { path: picked.at, netlist, changes: differences, point }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === engine ? e.message : "the netlist was read again" }));
     });
     if (!made || !made.count) return tell({ type: "say", text: made && !made.why ? "There is no schematic in it." : `The schematics were not saved${made ? `: ${made.why}` : "."}` });
     await vscode.workspace.fs.writeFile(uri, Buffer.from(made.text));
@@ -619,6 +733,8 @@ function activate(context) {
     registerCommand("circuit.compare", () => compare()),
     registerCommand("circuit.compareWith", (uri) => uri && compare(uri.fsPath)),
     registerCommand("circuit.noCompare", noCompare),
+    registerCommand("circuit.listing", (uri) => (uri && uri.fsPath ? openWithNetlist(uri.fsPath) : openListing())),
+    registerCommand("circuit.noListing", hideListing),
     registerCommand("circuit.open", () => open()),
     registerCommand("circuit.go", (at) => (panel && level && at === level.path ? open() : go(at))),
     ...PAGE.map((name) => registerCommand(`circuit.${name}`, () => command(name))),

@@ -73,6 +73,79 @@ function sourceText(e) {
   const first = [z0 && engineering(z0) + "Ω", (dc || (dc === 0 && !e.wave)) && engineering(dc), waveOf(e), controlled, m > 1 && "×" + +m.toPrecision(6)];
   return [first.filter(Boolean).join(" "), ac && `ac ${engineering(ac)}`].filter(Boolean);
 }
+
+// ---- the operating point of a simulation: the voltage of a net after its name, and a line more at a device
+
+// These texts keep their places free, whatever the values are: so the drawing stays as it is at another point
+const VOLTS = " -451mV", CURRENT = "-88.8mA", AT_MOS = "margin -451mV", OF_BLOCK = "supply 88.8mA";
+const HAS_CURRENT = /^(mosfet|bjt|jfet|resistor|diode|vsource|port|[efgh])$/; // (HSPICE prints none of a capacitor, and always 0 of an inductor)
+
+// `1.234V`, `451mV`, `45.1mV`: not longer than `VOLTS`
+function voltText(x) {
+  const size = Math.abs(x), less = x < 0 ? 1 : 0;
+  if (size < 1e-6) return "0V";
+  const [unit, by, most] = size >= 0.9995 ? ["V", 1, (size < 1 ? 3 : 4) - less] : size >= 0.9995e-3 ? ["mV", 1e3, size < 0.09995 ? 3 - less : 3] : ["uV", 1e6, size < 0.09995e-3 ? 3 - less : 3];
+  return +(x * by).toPrecision(most) + unit;
+}
+const withUnit = (x, unit) => (Math.abs(x) < 1e-15 ? "0" : engineering(+x.toPrecision(3))) + unit;
+
+// How a transistor works, in one word; nothing for the usual. (A MOS amplifies in saturation, a bipolar one does not)
+function regionText({ kind, op }) {
+  const region = op.region || "", isBipolar = kind === "bjt" || kind === "npn" || kind === "pnp";
+  if (!region || (isBipolar ? /^(fwd|forward|active)/ : /^sat/).test(region)) return "";
+  return /^sat/.test(region) ? "sat" : /^lin/.test(region) ? "linear" : /^cut/.test(region) ? "off" : /^sub/.test(region) ? "weak" : region.slice(0, 6);
+}
+
+// What can stand beside the transistors: `[key, words, text]`. The text is that of all in parallel, which are alike
+const sumOf = (all, name) => all.reduce((sum, { op }) => sum + Math.abs(op[name] ?? NaN), 0);
+const volts = (name, words) => ([{ op }]) => (op[name] === undefined ? "" : `${words} ${voltText(op[name])}`);
+const marginOf = ({ vds, vdsat }) => (vds === undefined || vdsat === undefined ? undefined : Math.abs(vds) - Math.abs(vdsat));
+const AT_TRANSISTORS = [
+  ["current", "Current", (all) => { const sum = sumOf(all, "id" in all[0].op ? "id" : "ic"); return Number.isNaN(sum) ? "" : [withUnit(sum, "A"), regionText(all[0])].filter(Boolean).join(" "); }],
+  ["margin", "Margin to saturation, Vds − Vdsat", ([{ op }]) => { const x = marginOf(op); return x === undefined ? "" : /^cut/.test(op.region) ? "off" : `margin ${voltText(x)}`; }],
+  ["overdrive", "Overdrive, Vgs − Vth", ([{ op: { vgs, vth }, polarity }]) => (vgs === undefined || vth === undefined ? "" : `Vov ${voltText((polarity === "p" ? -1 : 1) * (vgs - vth))}`)],
+  ["vgs", "Vgs", volts("vgs", "Vgs")], ["vds", "Vds", volts("vds", "Vds")],
+  ["gm", "gm", (all) => { const sum = sumOf(all, "gm"); return Number.isNaN(sum) ? "" : `gm ${withUnit(sum, "S")}`; }],
+  ["efficiency", "gm / Id", ([{ op }]) => { const current = Math.abs(op.id ?? op.ic); return op.gm > 0 && current > 1e-12 ? `gm/Id ${+(op.gm / current).toPrecision(3)}` : ""; }],
+];
+// The line at a device or a block, `what` of a transistor. `all`: what is drawn as one. Nothing: it is not known
+function valueText(all, what, isFeed) {
+  const [one] = all;
+  if (one.kind === "mosfet" || one.kind === "bjt" || one.kind === "jfet") return (AT_TRANSISTORS.find(([key]) => key === what) || AT_TRANSISTORS[0])[2](all);
+  if (one.op.into) { const sum = supplySum(all, isFeed); return sum === undefined ? "" : `supply ${withUnit(sum, "A")}`; }
+  if (one.op.i === undefined) return "";
+  const sum = all.reduce((most, { op }) => most + op.i, 0);
+  return withUnit(one.kind === "resistor" ? Math.abs(sum) : sum, "A");
+}
+// What a block takes from each power supply: `[[net, current]]`; NaN: it is not known. (What flows out of a pin feeds others: it
+// is the output of a regulator, or the way back). `isFeed` is the one of the drawing
+function supplyOf({ pins, op }, isFeed) {
+  const all = new Map(), add = (net, way, x) => isFeed(net, way) && all.set(net, (all.get(net) || 0) + (x ?? NaN));
+  pins.forEach(([, net, way], k) => add(net, way, op.into[k]));
+  for (const [net, x] of Object.entries(op.shared || {})) add(net, "", x);
+  return [...all].filter(([, x]) => !(x < -1e-12)).map(([net, x]) => [net, x < 0 ? 0 : x]);
+}
+// What several blocks take together from all supplies. Undefined: it is not known
+function supplySum(all, isFeed) {
+  const from = all.flatMap((e) => supplyOf(e, isFeed)), sum = from.reduce((total, [, x]) => total + x, 0);
+  return !from.length || Number.isNaN(sum) ? undefined : sum;
+}
+// The same for a list of the blocks of a level, without a drawing of it: a function of the blocks
+function currentsOf(level) {
+  const isFeed = feeds(supplies(level.elements.map(withPolarity), new Map(level.ports.map(([name, , way]) => [name, way]))));
+  return (all) => (all[0].op && all[0].op.into ? supplySum(all, isFeed) : undefined);
+}
+// The texts of a drawing: `volts` by the net, `values` by the part. `level` can be of another point than the one it was made for
+function pointOf(level, drawing, what) {
+  const parts = new Map(), volts = new Map(Object.entries(level.volts || {}).map(([net, x]) => [net, voltText(x)])), values = new Map();
+  for (const e of level.elements) if (e.op) { const name = drawing.drawnAs.get(e.name) || e.name; parts.set(name, [...(parts.get(name) || []), withPolarity(e)]); }
+  for (const [name, all] of parts) { const text = valueText(all, what, drawing.isFeed); if (text) values.set(name, text); }
+  return { volts, values };
+}
+// All that a drawing is made from. A ground needs a name where its voltage is not 0
+const keyOf = ({ path, ports, elements, volts }, hasPoint) => JSON.stringify([path, ports, elements.map(({ op, ...e }) => e), hasPoint && liftedOf(volts)]);
+const liftedOf = (volts) => Object.keys(volts || {}).filter((net) => NAMES.n.isPlain.test(net) && Math.abs(volts[net]) > 1e-3);
+
 const LINE = "transmission line", KINDS = { e: "VCVS", g: "VCCS", f: "CCCS", h: "CCVS", k: "coupling", t: LINE, w: LINE, u: LINE, b: "IBIS buffer", s: "S-parameters", jfet: "JFET", other: "" };
 // The lines in the box of an element that has no symbol
 function boxText(e) {
@@ -289,8 +362,11 @@ function supplies(elements, ports) {
   return (net) => { if (!known.has(net)) known.set(net, tell(net)); return known.get(net); };
 }
 
+// A block takes its current from there. `tell`: which supply a net is
+const feeds = (tell) => (net, way) => tell(net) === "p" || (way === "supply" && tell(net) !== "n");
+
 // The elements as they are drawn, and what is known about their nets
-function prepare(level) {
+function prepare(level, hasPoint) {
   const drawnAs = new Map(); // an element that is drawn as part of another one → that one
   const mos = level.elements.map((e) => withTexts(withPolarity(e)));
   const ports = new Map(level.ports.map(([name, , way]) => [name, way])), rails = new Map();
@@ -305,7 +381,8 @@ function prepare(level) {
   // The only ground needs no name at its symbol; beside `vss`, the net `0` is another one
   const grounds = uniq(elements.flatMap((e) => e.pins.map((pin) => pin[1]))).filter((net) => /^(0|v?gnd|vss)!?$/i.test(net) && rail(net) === "n");
   const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)); // the name of a bus → its nets in the netlist
-  return { elements, ports, drawnAs, buses: several, isPower: (net) => rail(net) === "p", isGround: (net) => rail(net) === "n", isSupply, isBare: (net) => grounds.length === 1 && net === grounds[0], named: new Set(), cut: new Set(), notes: [] };
+  const lifted = hasPoint ? liftedOf(level.volts) : [], isPower = (net) => rail(net) === "p", isGround = (net) => rail(net) === "n", isBare = (net) => grounds.length === 1 && net === grounds[0] && !lifted.includes(net);
+  return { elements, ports, drawnAs, buses: several, isPower, isGround, isSupply, isFeed: feeds(rail), isBare, named: new Set(), cut: new Set(), notes: [], hasPoint, isFed: (level.globals || []).some(isPower) };
 }
 
 // ------------------------------------------- 1. the direction of each device
@@ -330,6 +407,10 @@ function tellBulks(elements, { isGround, isPower, isSupply, notes }) {
   return (e, bulk) => bulk === undefined || bulk === (e.kind === "mosfet" ? common[e.polarity](e) : ground);
 }
 
+// `value`: the text whose room is kept for the one of the operating point, below the others
+const withValue = (part, { hasPoint }, value) => (hasPoint && value ? Object.assign(part, { value, lines: part.lines.filter(Boolean) }) : part);
+const roomOf = (p) => (p.value ? [...p.lines, p.value] : p.lines);
+
 // Devices get `ends` (the nets that the current flows between) and `gate`
 function toParts(elements, ctx) {
   const isPlain = tellBulks(elements, ctx);
@@ -341,14 +422,15 @@ function toParts(elements, ctx) {
     const [bulk, ...more] = nets.slice(three ? 3 : 2), isShown = more.length || !isPlain(e, bulk);
     if (!e.isControlled) { if (isShown) part.lines.push("bulk " + [bulk, ...more].join(" ")); }
     else if (isShown && bulk !== "0") part.lines.push(`v(${part.gate},${bulk})`);
-    return part;
+    return withValue(part, ctx, HAS_CURRENT.test(e.kind) || (e.kind === "isource" && valueOf(e, "dc") === undefined) ? (e.kind === "mosfet" || e.kind === "bjt" ? AT_MOS : CURRENT) : "");
   });
 }
 
 // A block: what comes in on the left, what goes out on the right. Its supplies are a text.
 const OUTPUT = /out|^[oqyz]n?\d*$/i; // the name of a pin whose direction is not known
 const shortCount = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"));
-function toBlocks(elements, parts, { ports, isSupply }) {
+function toBlocks(elements, parts, ctx) {
+  const { ports, isSupply, isFeed } = ctx;
   // (a net that feeds the supply pins of some blocks is drawn as a wire, if something here drives or reads it)
   const drives = new Set(), reads = new Set(), feeds = new Map(), given = new Set();
   for (const [net, way] of ports) { if (way === "in") drives.add(net); if (way === "out") reads.add(net); }
@@ -372,14 +454,15 @@ function toBlocks(elements, parts, { ports, isSupply }) {
     });
     const p = { e, name: e.first || e.name, kind: "block", dir: "x", west, east, rails: [] };
     p.lines = [e.name, ...(e.cell || e.kind === "instance" ? [(e.cell || e.model || "?") + (e.count ? " ×" + e.count : ""), e.mosfets ? shortCount(e.mosfets) + " MOS" : ""] : boxText(e))].filter(Boolean);
+    withValue(p, ctx, e.cell ? (ctx.isFed || e.pins.some(([, net, way]) => isFeed(net, way)) ? OF_BLOCK : "") : HAS_CURRENT.test(e.kind) ? CURRENT : "");
     const longest = (list) => Math.max(0, ...list.map((q) => style.measure(q.text, 11)));
-    const inner = Math.max(76, style.measure(p.lines[0], 11.6) + 20, ...p.lines.slice(1).map((text) => style.measure(text, 10) + 20), longest(west) + longest(east) + 34);
+    const inner = Math.max(76, style.measure(p.lines[0], 11.6) + 20, ...roomOf(p).slice(1).map((text) => style.measure(text, 10) + 20), longest(west) + longest(east) + 34);
     for (const text of rails) {
       const last = p.rails.length - 1;
       if (last >= 0 && style.measure(p.rails[last] + "  " + text, 9) + 14 <= Math.max(inner, 160)) p.rails[last] += "  " + text; else p.rails.push(text);
     }
     p.width = 2 * Math.ceil(Math.max(inner, ...p.rails.map((text) => style.measure(text, 9) + 14)) / 20);
-    p.head = 3 + p.lines.length;
+    p.head = 3 + roomOf(p).length;
     const n = Math.max(west.length, east.length);
     p.height = p.head + (n ? 2 * n - 1 : -1) + Math.ceil(p.rails.length * 1.1);
     p.span = 1 + Math.max(0, Math.ceil((p.height - 12) / 14));
@@ -668,8 +751,10 @@ function toRows(groups, isApart) {
   return rows;
 }
 
-const flagWidth = (net, isPort) => Math.ceil((style.measure(net, isPort ? 12 : 10) + (isPort ? 26 : 4)) / G);
-const textWidth = (p) => Math.ceil((Math.max(...p.lines.map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10)) / G);
+const voltWidth = (net, { hasPoint, buses }) => (hasPoint && !buses.has(net) ? style.measure(VOLTS, 10) : 0);
+const pinWidth = (net) => Math.ceil((style.measure(net, 12) + 26) / G); // (the voltage of a pin of the cell is beside it)
+const flagWidth = (net, isPort, ctx) => (isPort ? pinWidth(net) + Math.ceil(voltWidth(net, ctx) / G) : Math.ceil((style.measure(net, 10) + voltWidth(net, ctx) + 4) / G));
+const textWidth = (p) => Math.ceil((Math.max(...roomOf(p).map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10)) / G);
 
 // Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards
 function mirrors(g, isApart) {
@@ -894,7 +979,7 @@ function arrange(groups, rows, ctx) {
   const users = new Map(); // net → how many pins are on it
   for (const g of groups) for (const p of g.parts) eachPin(p, (net) => users.set(net, (users.get(net) || 0) + 1));
   // The room beside a pin: for the name of its net, or for the pin of the cell, or for wires
-  const roomFor = (net, own = 1) => named.has(net) || cut.has(net) || users.get(net) <= own ? flagWidth(net, ports.has(net)) + 2 : 0;
+  const roomFor = (net, own = 1) => named.has(net) || cut.has(net) || users.get(net) <= own ? flagWidth(net, ports.has(net), ctx) + 2 : 0;
   const rails = new Map(), rail = (net, out) => { // the room that a supply needs to the left and to the right of its pin
     const key = net + "\t" + out;
     if (!rails.has(key)) rails.set(key, isSupply(net) ? railOf(net, out, ctx).box : undefined);
@@ -1117,7 +1202,7 @@ const desk = { dist: new Int16Array(0), from: new Int32Array(0), isDone: new Uin
 // one step before it and with its name on the outer side. `box` is what it fills, from the pin.
 function railOf(net, out, ctx) {
   const isGround = ctx.isGround(net), isShort = ctx.isBare(net);
-  const up = out === 3 || (out !== 1 && !isGround), shift = out & 1 ? 0 : DX[out], width = style.measure(net, 10);
+  const up = out === 3 || (out !== 1 && !isGround), shift = out & 1 ? 0 : DX[out], width = style.measure(net, 10) + voltWidth(net, ctx);
   const wide = Math.ceil(width / G), half = Math.max(1, Math.ceil(width / 2 / G));
   const [l, r] = isShort ? [1, 1] : isGround ? [1, 2 + wide] : shift && wide > 2 ? [1, wide - 1] : [half, half], isLeft = shift < 0;
   return { up, shift, isGround, isShort, anchor: isGround || r > l ? (isLeft ? "end" : "start") : "middle", box: [shift - (isLeft ? r : l), up ? -2 : 1, shift + (isLeft ? l : r), up ? -1 : 2] };
@@ -1130,26 +1215,27 @@ function geometry(p, ctx) { // (`p` as it stands: with its `flip` and `turn`)
     const pins = [...p.west, ...p.east].map((q) => ({ net: q.net, pin: q.pin, text: q.text, x: q.isEast !== !!p.flip ? p.width : 0, y: q.y, out: q.isEast !== !!p.flip ? 0 : 2 }));
     return { pins, boxes: [[0, 0, p.width, p.height]] };
   }
-  const wide = textWidth(p), boxes = [];
+  const wide = textWidth(p), boxes = [], room = roomOf(p), rows = p.value ? room.length : p.lines[2] ? 3 : p.lines[1] || p.gate !== undefined ? 2 : 1;
   let pins;
   if (p.dir === "v") {
     pins = [{ net: p.a, pin: "a", x: 0, y: 0, out: 3 }, { net: p.b, pin: "b", x: 0, y: 6, out: 1 }];
-    const last = p.lines[2] ? 5 : p.lines[1] || p.gate !== undefined ? 4 : 3;
-    if (p.gate === undefined) boxes.push([-1, 1, 1, 5], [2, 2, 1 + wide, last]);
+    const [first, last] = rows > 3 ? [1, 5] : [2, rows + 2];
+    if (p.gate === undefined) boxes.push([-1, 1, 1, 5], [2, first, 1 + wide, last]);
     else {
       pins.push({ net: p.gate, pin: "g", x: -5 * f, y: 3, out: f > 0 ? 2 : 0, isGate: true });
-      boxes.push(box(-4 * f, 0, -f, 6), [0, 1, 0, 5], box(f, 2, f * wide, last));
+      boxes.push(box(-4 * f, 0, -f, 6), [0, 1, 0, 5], box(f, first, f * wide, last));
     }
   } else {
     const [a, b] = p.turn ? [6, 0] : [0, 6];
     pins = [{ net: p.a, pin: "a", x: a, y: 0, out: a ? 0 : 2 }, { net: p.b, pin: "b", x: b, y: 0, out: b ? 0 : 2 }];
     if (p.gate === undefined) {
       boxes.push([1, -1, 5, 1]);
-      p.lines.forEach((text, k) => { const half = Math.ceil((style.measure(text, k ? 10 : 11.6) / 2 + 1) / G); if (text) boxes.push([3 - half, k ? k + 1 : -2, 3 + half, k ? k + 1 : -2]); });
+      room.forEach((text, k) => { const half = Math.ceil((style.measure(text, k ? 10 : 11.6) / 2 + 1) / G); if (text) boxes.push([3 - half, k ? k + 1 : -2, 3 + half, k ? k + 1 : -2]); });
     } else {
       const g = p.flip ? 1 : -1;
       pins.push({ net: p.gate, pin: "g", x: 3, y: 5 * g, out: g > 0 ? 1 : 3, isGate: true });
-      boxes.push(box(0, g, 6, 3 * g), [1, 0, 5, 0], box(1, 3 * g, 3 + wide, (p.lines[2] ? 5 : 4) * g));
+      boxes.push(box(0, g, 6, 3 * g), [1, 0, 5, 0], box(1, 3 * g, 3 + wide, (rows > 2 ? 5 : 4) * g));
+      if (p.value && wide > 3) boxes.push(box(7, 2 * g, 3 + wide, 2 * g)); // (what stands there would touch the value)
     }
   }
   for (const pin of pins) if (ctx.isSupply(pin.net)) {
@@ -1330,7 +1416,7 @@ class Sheet {
 
   // A name or a pin of the cell at the nearest place that is free for it, or an end at the edge of the sheet
   flag(n, tree, type, way) {
-    const { width: W } = this, isEnd = type === "west" || type === "east", wide = isEnd ? 0 : flagWidth(n.net, type === "port");
+    const { width: W } = this, isEnd = type === "west" || type === "east", wide = isEnd ? 0 : flagWidth(n.net, type === "port", this.ctx);
     const accept = isEnd ? (k, d) => (type === "west" ? d === 2 && k % W === 1 : d === 0 && k % W === W - 2) ? 0 : -1
       : (k, d) => {
         if (type === "port" && d & 1) return -1;
@@ -1601,7 +1687,7 @@ function arranged(parts, ctx) {
   const rows = toRows(groups, ctx.isApart), { found, bars } = arrange(groups, rows, ctx);
   const nets = new Set();
   for (const p of parts) eachPin(p, (net) => { if (!ctx.isSupply(net)) nets.add(net); });
-  const widest = Math.max(4, ...[...nets].map((net) => flagWidth(net, ctx.ports.has(net))));
+  const widest = Math.max(4, ...[...nets].map((net) => flagWidth(net, ctx.ports.has(net), ctx)));
   const end = desk.steps + 2e6;
   let best;
   for (const one of parts.length > 60 ? found.slice(0, 1) : found.filter((o) => o.value < found[0].value + 60).slice(0, 5)) {
@@ -1684,26 +1770,50 @@ function lay(lines, bars, rows, ctx, air, margin, at) {
   return sheet;
 }
 
-// The names of the nets that have none yet, over one of their wires
+// The names of the nets that have none yet, over one of their wires. The voltage is behind the name, or there is only the
+// voltage (`isBare`): between two devices in series, and where both do not fit
 function nameNets(sheet) {
-  const { width: W, ctx } = sheet, names = [], shown = new Set(sheet.flags.filter((f) => f.box).map((f) => f.net));
-  for (const n of sheet.nets) {
-    if (shown.has(n.net) || n.pins.length < 2) continue;
-    if (n.pins.length === 2 && n.pins.every((k) => sheet.out[k] & 1 && sheet.out[k] > 0)) continue; // between two devices in series
-    const wide = Math.ceil((style.measure(n.net, 10) + 4) / G);
+  const { width: W, height: H, ctx } = sheet, names = [], shown = new Set(sheet.flags.filter((f) => f.box).map((f) => f.net));
+  const edges = { 0: new Uint8Array(W), [H - 1]: new Uint8Array(W) }; // (nothing else can be there, but a voltage)
+  const isFree = (box) => (ctx.hasPoint && edges[box[1]] ? box[0] > 0 && box[2] < W - 1 && !edges[box[1]].subarray(box[0], box[2] + 1).includes(1) : sheet.isFree(box));
+  const along = (n, wide) => { // over a level wire; when there are voltages, also under it
     let best;
     for (const [k, bits] of n.tree) {
       if (!(bits & 1)) continue;
       const x = k % W, y = (k / W) | 0, first = x + (bits & 8 ? 1 : 0);
       let end = x;
       for (let m = k; n.tree.get(m) & 1; m++) end++;
-      const score = Math.min(end - x, wide + 2) - 3 * Math.max(0, x + wide - end); // it may be longer than the wire
-      if (end - x < 2 || (best && score <= best.score) || !sheet.isFree([first, y - 1, x + wide, y - 1]) || (x + wide > end && !sheet.isFree([end + 1, y, x + wide, y]))) continue;
-      best = { score, x: x + (bits & 8 ? 0.6 : 0.2), y, box: [first, y - 1, x + wide, y - 1] };
+      for (const side of ctx.hasPoint ? [-1, 1] : [-1]) {
+        const score = Math.min(end - x, wide + 2) - 3 * Math.max(0, x + wide - end) - (side > 0 ? 2 : 0), box = [first, y + side, x + wide, y + side]; // it may be longer than the wire
+        if (end - x < 2 || (best && score <= best.score) || !isFree(box) || (x + wide > end && !sheet.isFree([end + 1, y, x + wide, y])) || (side > 0 && !sheet.isClear(box, n.id))) continue;
+        best = { score, x: x + (bits & 8 ? 0.6 : 0.2), y: y + (side < 0 ? -0.35 : 1.15), box };
+      }
     }
-    if (!best) continue;
-    sheet.block(best.box, 1);
-    names.push({ net: n.net, x: best.x * G, y: best.y * G - 3.5, anchor: "start" });
+    return best;
+  };
+  const beside = (n, wide) => { // an upright wire, near its middle
+    const middle = n.pins.reduce((sum, k) => sum + ((k / W) | 0), 0) / n.pins.length;
+    let best;
+    for (const [k, bits] of n.tree) {
+      const x = k % W, y = (k / W) | 0;
+      if (bits & LEVEL) continue;
+      for (const isLeft of [false, true]) {
+        const score = -Math.abs(y - middle) - (isLeft ? 0.5 : 0), box = isLeft ? [x - wide, y, x - 1, y] : [x + 1, y, x + wide, y];
+        if ((!best || score > best.score) && sheet.isFree(box) && sheet.isClear(box, n.id)) best = { score, x: x + (isLeft ? -0.4 : 0.4), y: y + 0.35, anchor: isLeft ? "end" : "start", box };
+      }
+    }
+    return best;
+  };
+  for (const n of sheet.nets) {
+    if (shown.has(n.net) || n.pins.length < 2) continue;
+    const isInSeries = n.pins.length === 2 && n.pins.every((k) => sheet.out[k] & 1 && sheet.out[k] > 0), volts = voltWidth(n.net, ctx);
+    let place = !isInSeries && along(n, Math.ceil((style.measure(n.net, 10) + volts + 4) / G));
+    const isBare = !place;
+    if (isBare && volts) place = beside(n, Math.ceil((volts + 2) / G)) || along(n, Math.ceil((volts + 2) / G));
+    if (!place) continue;
+    if (edges[place.box[1]]) edges[place.box[1]].fill(1, place.box[0], place.box[2] + 1);
+    sheet.block(place.box, 1);
+    names.push({ net: n.net, x: place.x * G, y: place.y * G, anchor: place.anchor || "start", isBare });
   }
   return names;
 }
@@ -1727,14 +1837,14 @@ function toDrawing(sheet) {
   }
   for (const f of sheet.flags) {
     const [x, y] = [f.x * G, f.y * G];
-    if (f.type === "port") ports.push({ net: f.net, x, y, side: f.d === 0 ? 1 : -1, way: f.way, width: f.wide * G });
+    if (f.type === "port") ports.push({ net: f.net, x, y, side: f.d === 0 ? 1 : -1, way: f.way, width: pinWidth(f.net) * G });
     else if (f.type === "label") labels.push({ net: f.net, anchor: f.d & 1 ? "middle" : f.d ? "end" : "start", x: x + (f.d & 1 ? 0 : f.d ? -3 : 3), y: y + (f.d & 1 ? (f.d === 3 ? -6.5 : 13.5) : 3.5) });
   }
   const parts = sheet.parts.map(({ p, x, y, shape, state }) => {
     for (const pin of shape.pins) if (pin.rail) supplies.push({ ...pin.rail, net: pin.net, x: (x + pin.x) * G, y: (y + pin.y) * G, shift: pin.rail.shift * G });
     const pinName = (q) => p.dir === "x" ? q.pin : p.kind === "mosfet" ? (q.isGate ? "g" : "channel") : p.gate === undefined ? "two" : p.e.pins[q.isGate ? 1 : q.pin === p.sourceAt ? 2 : 0][0];
     const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G);
-    const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, lines: p.lines, x: x * G, y: y * G,
+    const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, lines: p.lines, hasValue: !!p.value, x: x * G, y: y * G,
       hit: { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
     return p.dir === "x" ? Object.assign(one, { width: p.width * G, height: p.height * G, rails: p.rails, count: p.e.count }) : one;
   });
@@ -1757,7 +1867,7 @@ const BOARD = {
 // A block with a stub of wire, a name, or a pin of the cell at each of its pins
 function drawBlock(p, ctx) {
   const { ends, ports } = ctx, all = [...p.west, ...p.east], isTwice = uniq(all.map((q) => q.net)).length < all.length;
-  const room = (list) => Math.max(1, ...list.map((q) => (ends.has(q.net) ? 1 : flagWidth(q.net, ports.has(q.net)) + 1))) + (isTwice ? 3 : 0);
+  const room = (list) => Math.max(1, ...list.map((q) => (ends.has(q.net) ? 1 : flagWidth(q.net, ports.has(q.net), ctx) + 1))) + (isTwice ? 3 : 0);
   const [l, r] = [p.west, p.east].map(room), more = isTwice ? 3 : 1;
   p.flip = false;
   const sheet = new Sheet(p.width + l + r + 3, p.height + 2 * more + 3, [{ p, state: { flip: false, turn: false }, x: 1 + l, y: 1 + more }], ctx);
@@ -1838,7 +1948,7 @@ async function drawBoard(parts, ctx, elk) {
       if (on.size < 2 || cut.has(net)) continue;
       const way = ctx.ports.get(net), list = [...on].sort((a, b) => b[1] - a[1]).map(([g]) => `n${at.get(g)} ${net}`);
       if (ctx.ports.has(net)) {
-        const wide = flagWidth(net, true), isEast = way === "out" || (way !== "in" && Math.max(...on.values()) > 0), id = "p" + pins.length;
+        const wide = flagWidth(net, true, ctx), isEast = way === "out" || (way !== "in" && Math.max(...on.values()) > 0), id = "p" + pins.length;
         pins.push({ net, way, isEast, wide });
         children.push({ id, width: wide * G, height: 2 * G, layoutOptions: { "elk.portConstraints": "FIXED_POS" }, ports: [{ id: id + " ", x: isEast ? 0 : wide * G, y: G, width: 0, height: 0, layoutOptions: { "elk.port.side": isEast ? "WEST" : "EAST" } }] });
         if (isEast) list.push(id + " "); else list.unshift(id + " ");
@@ -1983,19 +2093,21 @@ function check(sheet) {
 
 const FEW = 60; // devices that a sheet can hold
 const MOST = 10000; // elements of one drawing: so many take 15 s, and nobody can read them
-async function layout(level, elk) {
+// `hasPoint`: with room for the voltages and currents of an operating point (`pointOf`)
+async function layout(level, elk, hasPoint = false) {
   if (level.elements.length > MOST || level.count > level.elements.length) return undefined;
   if (!level.elements.length) { // of a black box the netlist has only the pins: it is drawn as its symbol
     if (!level.cell) return undefined;
     level = { ...level, elements: [{ name: level.cell, kind: "instance", cell: "no elements", pins: level.ports.map(([pin, , way]) => [pin, pin, way]) }] };
   }
-  const ctx = prepare(level);
+  const ctx = prepare(level, hasPoint);
   ctx.isApart = (net) => ctx.isSupply(net) || ctx.named.has(net);
   const devices = ctx.elements.filter(isDevice), others = ctx.elements.filter((e) => !isDevice(e));
   const parts = toParts(devices, ctx), used = new Set(level.elements.flatMap((e) => e.pins.map((pin) => pin[1])));
   const open = level.ports.map((p) => p[0]).filter((net) => !used.has(net));
   if (open.length) ctx.notes.push(`pins of the cell that are not connected here: ${open.slice(0, 8).join(", ")}${open.length > 8 ? ` and ${open.length - 8} more` : ""}`);
   orient(parts, others, ctx);
+  for (const p of parts) if (p.value && p.dir === "h" && p.gate !== undefined && p.lines.length > 2) p.lines = [p.lines[0], p.lines.slice(1).join("  ")]; // (beside the gate there is no room for a line more)
   parts.push(...toBlocks(others, parts, ctx));
   const ends = new Map(), all = new Map();
   for (const p of parts) eachPin(p, (net, q, pin) => { all.set(net, (all.get(net) || 0) + 1); if (p.dir !== "x" && pin !== "g") ends.set(net, (ends.get(net) || 0) + 1); });
@@ -2007,9 +2119,9 @@ async function layout(level, elk) {
     const board = await drawBoard(parts, ctx, elk);
     if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
   }
-  return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, wrong: check(sheet), sheet });
+  return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, isFeed: ctx.isFeed, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
-return { layout, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
+return { layout, pointOf, keyOf, supplyOf, currentsOf, marginOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;

@@ -54,11 +54,11 @@ async function pictureOf(level, { width, height, isDark }) {
 }
 
 // The same for a page that has the style of symbols.js. `linkOf(name)`: where a click on the part goes; `marks`: `{ part, is }`,
-// what is different from another version
-async function sheetOf(level, linkOf, marks = []) {
-  const { Schematic, Symbols, elk, make } = toolsOf(), drawing = await Schematic.layout(level, elk);
+// what is different from another version; `beside`: which value of an operating point stands at the transistors
+async function sheetOf(level, linkOf, marks = [], beside) {
+  const { Schematic, Symbols, elk, make } = toolsOf(), hasPoint = Boolean(level.volts), drawing = await Schematic.layout(structuredClone(level), elk, hasPoint);
   if (!drawing || !drawing.parts.length) return undefined;
-  const { world } = Symbols.draw(drawing), [parts] = world.inside, box = Symbols.boxOf(drawing, Schematic.style.measure), done = new Set(), halos = make("g");
+  const { world } = Symbols.draw(drawing, hasPoint ? Schematic.pointOf(level, drawing, beside) : undefined), [parts] = world.inside, box = Symbols.boxOf(drawing, Schematic.style.measure), done = new Set(), halos = make("g");
   parts.inside = parts.inside.map((part) => { const to = linkOf(part.attributes.get("data-name")); return to ? make("a", { href: to }, part) : part; });
   for (const { part: name, is } of marks) {
     const part = drawing.drawnAs.get(name) || name, p = !done.has(part) && drawing.parts.find((one) => one.name === part);

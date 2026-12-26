@@ -145,6 +145,55 @@ function match({ kind, branches }) {
     branches: branches.map((one, k) => [one.names, k === 0 ? (isMirror ? "REF" : "") : `${ratioOf(one)} ×`, isOther(one)]) };
 }
 
+// ------------------------------------------------------------- the operating point
+const REGIONS = [[/^sat/, "Saturation"], [/^lin/, "Linear (triode)"], [/^cut/, "Off"], [/^sub/, "Subthreshold"], [/^f(wd|orward)/, "Forward active"], [/^rev/, "Reverse active"]];
+// (`n`: how many digits)
+const volts = (x, n = 4) => amount(Math.abs(x) < 1e-6 ? 0 : +x.toPrecision(n), "V"), amperes = (x, n = 4) => amount(Math.abs(x) < 1e-15 ? 0 : +x.toPrecision(n), "A"), farads = (x) => amount(x, "F"), siemens = (x) => amount(x, "S");
+// What HSPICE prints of a device: [name, words, how to write it, what it is]
+const VGS = ["vgs", "Vgs", volts, "Gate to source"], VDS = ["vds", "Vds", volts, "Drain to source"], GM = ["gm", "gm", siemens, "Transconductance"], GDS = ["gds", "gds", siemens, "Output conductance"];
+const OF_MOS = [["id", "Id", amperes, "Current into the drain"], VGS, VDS, ["vbs", "Vbs", volts, "Bulk to source"], ["vth", "Vth", volts, "Threshold voltage"], ["vdsat", "Vdsat", volts, "Saturation starts at this Vds"]];
+const POINT = {
+  nmos: OF_MOS, pmos: OF_MOS, mosfet: OF_MOS, jfet: [OF_MOS[0], VGS, VDS, GM, GDS],
+  bjt: [["ic", "Ic", amperes, "Current into the collector"], ["ib", "Ib", amperes, "Current into the base"], ["vbe", "Vbe", volts, "Base to emitter"], ["vce", "Vce", volts, "Collector to emitter"], ["betad", "Beta", digits, "Ic / Ib"], GM],
+  diode: [["id", "Current", amperes, "From the anode to the cathode"], ["vd", "Voltage", volts, "Anode to cathode"], ["req", "Resistance", OHM, "For small signals"], ["cap", "Capacitance", farads, ""]],
+};
+POINT.npn = POINT.pnp = POINT.bjt;
+const OTHERS = [[/^i/, amperes], [/^v/, volts], [/^g(m|ds)/, siemens], [/^c/, farads], [/^r/, OHM], [/^ft$/, (x) => amount(x, "Hz")]]; // by the names of all others
+// `{main: [[words, text, what it is]], more: [...]}` of an element with an operating point (`op`). `pins`: its nets
+function point(kind, { op, pins = [], polarity }) {
+  const left = new Map(Object.entries(op)), main = [], add = (words, text, title) => text !== undefined && main.push([words, text, title]);
+  const isMos = POINT[kind] === OF_MOS, id = op.id ?? op.ic, { vgs, vds, vth, vdsat, gm, gds, region = "", v, i } = op;
+  if (region) add("Region", (REGIONS.find(([test]) => test.test(region)) || ["", start(region)])[1], "As the simulator has it");
+  left.delete("region");
+  for (const [name, words, write, title] of POINT[kind] || []) if (left.delete(name) && (name !== "vbs" || op.vbs)) add(words, write(op[name]), title);
+  if (isMos) {
+    if (vgs !== undefined && vth !== undefined) add("Overdrive", volts((polarity === "p" || kind === "pmos" ? -1 : 1) * (vgs - vth)), "Vgs − Vth");
+    if (vds !== undefined && vdsat !== undefined && !/^cut/.test(region)) add("Margin", volts(Math.abs(vds) - Math.abs(vdsat)), "Vds − Vdsat: below zero it is not in saturation");
+    for (const [name, words, write, title] of [GM, GDS]) if (left.delete(name)) add(words, write(op[name]), title);
+    left.delete("vod"); // (the overdrive)
+  }
+  if (gm > 0 && Math.abs(id) > 1e-12) add(op.id === undefined ? "gm / Ic" : "gm / Id", `${digits(gm / Math.abs(id), 3)} /V`, "How much gm there is for the current");
+  if (gm > 0 && gds > 0) add("gm / gds", gm < gds / 1000 ? "0" : digits(gm / gds, 3), "The gain that it has by itself");
+  if (!POINT[kind] && i !== undefined) { // it has two ends
+    const [from, to] = (i < 0 ? [pins[1], pins[0]] : pins).map((pin) => (pin || [])[1]), isSource = /^([efgh]|[vi]source|port)$/.test(kind);
+    add("Current", amperes(Math.abs(i)) + (i && to !== undefined ? `, ${from} → ${to}` : ""), "Through it");
+    if (v !== undefined) add("Voltage", volts(v), "From its first pin to the second one");
+    if (v !== undefined && v * i) add(isSource && v * i < 0 ? "Delivers" : "Power", amount(Math.abs(v * i), "W"), isSource && v * i < 0 ? "Power" : "It becomes heat");
+    ["i", "v", "power", "l"].forEach((name) => left.delete(name));
+  }
+  return { main, more: [...left].map(([name, x]) => [name, (OTHERS.find(([test]) => test.test(name)) || ["", digits])[1](x), name]) };
+}
+
+// The operating points of a listing in a few words each: `125 °C`, `vdd = 1.6, 25 °C`, `at 10 ns, 25 °C`
+function points(all) {
+  const isMany = (key) => new Set(all.map((one) => one[key])).size > 1, seen = new Map();
+  return all.map((one) => {
+    const text = [isMany("run") && (isMany("title") && one.title ? one.title : `run ${one.run}`), one.sweep, one.time !== undefined && `at ${amount(one.time, "s")}`, one.temperature !== undefined && amount(one.temperature, "°C")].filter(Boolean).join(", ") || "the only one";
+    seen.set(text, (seen.get(text) || 0) + 1);
+    return seen.get(text) > 1 ? `${text} (${seen.get(text)})` : text;
+  });
+}
+
 // ------------------------------------------------------------- what is simulated
 const ANALYSES = {
   tran: "Transient", ac: "AC", dc: "DC sweep", op: "Operating point", noise: "Noise", tf: "Transfer function", pz: "Poles and zeros", sens: "Sensitivity", four: "Fourier", fft: "FFT", lin: "S-parameters",
@@ -176,6 +225,6 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, changes, match, analysis, measure, whole, some, used, short, start };
+return { kind, tag, pin, amount, number, values, brief, changes, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

@@ -13,6 +13,7 @@
 #include "parts.h"
 #include "query/element.h"
 #include "query/show.h"
+#include "results.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -80,6 +81,7 @@ class Checker {
         models();
         name_from_above();
         for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) connections(d), matching(d);
+        if (in_.results_ != nullptr) saturation(*in_.results_), conducting_bulks(*in_.results_);
         std::stable_sort(all_.begin(), all_.end(), [](const Check& a, const Check& b) { return std::tie(a.level, a.kind) < std::tie(b.level, b.kind); });
 
         JsonWriter out;
@@ -102,7 +104,7 @@ class Checker {
     static constexpr size_t kMost = 1000; // rows of a level
     static constexpr size_t kNowhere = ~size_t{0};
     enum Level : size_t { Error, Warning, Note };
-    enum Kind { NoFile, NoCell, PinCount, NoModel, Size, NoDriver, OpenGate, OpenBulk, OpenInput, WrongBulk, Matching, Text, OneEnd, Unused, Models };
+    enum Kind { NoFile, NoCell, PinCount, NoModel, Size, NoDriver, OpenGate, OpenBulk, OpenInput, WrongBulk, BulkCurrent, Saturation, Matching, Text, OneEnd, Unused, Models };
 
     struct Check {
         Level level = Error;
@@ -123,7 +125,7 @@ class Checker {
     void write(JsonWriter& out, const Check& check, const char* level) const {
         out.begin_object();
         out.string("level", level);
-        static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "matching", "text", "one_end", "unused", "models"};
+        static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "bulk_current", "saturation", "matching", "text", "one_end", "unused", "models"};
         out.string("kind", kKinds[check.kind]);
         out.string("title", check.title);
         out.string("more", check.more);
@@ -470,6 +472,141 @@ class Checker {
         }
     }
     static string name_of(const Branch& one) { return string(one.lines.front()->name()); }
+
+    // ---- a transistor of a current mirror or of a differential pair that conducts, but is not in saturation, in the simulation
+    // that is open
+    void saturation(Results& results) {
+        struct Part { const Branch* branch; size_t part; double ratio; };
+        struct Group { const Match* match; std::vector<Part> parts; }; // one for each branch, then one for each tail
+        struct Groups { std::vector<Match> matches; std::vector<Group> groups; };
+        std::unordered_map<const Cell*, Groups> cells;
+        auto groups_of = [&](const Cell& cell) -> const Groups& {
+            const auto [place, is_new] = cells.try_emplace(&cell);
+            Groups& all = place->second;
+            if (!is_new) return all;
+            all.matches = in_.matches_in(cell);
+            for (const Match& match : all.matches) {
+                Group group{&match, {}};
+                for (const Branch& one : match.branches) group.parts.push_back({&one, results.part_of(cell, *one.lines.front()), ratio_of(one, match.branches.front())});
+                for (const Branch& one : match.tails) group.parts.push_back({&one, results.part_of(cell, *one.lines.front()), 0});
+                all.groups.push_back(std::move(group));
+            }
+            return all;
+        };
+        InSimulation found;
+        for (Results::Number k = 0; k < results.size(); ++k) {
+            const Cell* cell = results.cell_of(k);
+            if (cell == nullptr) continue;
+            const size_t d = place_of(cell->def);
+            if (d == kNowhere) continue;
+            bool has_values = false;
+            for (const Group& group : groups_of(*cell).groups) {
+                auto current = [&](const Part& one) { return std::abs(results.value(k, one.part, "id")); };
+                // (a branch that is switched off, or a pair that has all current on one side, is not meant)
+                const double first = group.match->is_mirror ? current(group.parts[0]) : std::max(current(group.parts[0]), current(group.parts[1]));
+                has_values = has_values || !std::isnan(first);
+                if (!(first > kLeast)) continue;
+                for (size_t n = 0; n < group.parts.size(); ++n) {
+                    const Part& one = group.parts[n];
+                    if (!(current(one) > std::max(kLeast, 0.01 * first * (one.ratio > 0 ? one.ratio : 1)))) continue;
+                    if (!group.match->is_mirror && n < 2 && !(current(group.parts[1 - n]) > 0.01 * current(one))) continue;
+                    if (ascii_lower(results.region(k, one.part)).rfind("linear", 0) != 0) continue;
+                    const ElementLine& line = *one.branch->lines.front();
+                    Check* one_more = found.add(d, line, Saturation, 0);
+                    if (one_more == nullptr) continue;
+                    Check& check = *one_more;
+                    check.path = results.path_of(k);
+                    const std::vector<Branch>& two = group.match->branches;
+                    const string of = group.match->is_mirror ? " of the current mirror " + name_of(two.front()) : (n < 2 ? " of" : ", the tail current of") + string(" the differential pair ") + name_of(two.front()) + ", " + name_of(two.back()) + (n < 2 ? "" : ",");
+                    check.title = string(line.name()) + of + " is not in saturation";
+                    const double vds = std::abs(results.value(k, one.part, "vds")), vdsat = std::abs(results.value(k, one.part, "vdsat"));
+                    if (!std::isnan(vds) && !std::isnan(vdsat)) check.more = "Vds is " + volts_text(vds) + ", Vdsat is " + volts_text(vdsat) + ".";
+                }
+            }
+            found.instances[d] += has_values;
+        }
+        found.write(*this);
+    }
+    static constexpr double kLeast = 1e-9; // A; less is a leakage
+
+    // ---- a current between the bulk of a transistor and its source or drain: the diode there conducts
+    void conducting_bulks(Results& results) {
+        struct Part { size_t part; bool is_pmos; const ElementLine* line; };
+        std::unordered_map<const Cell*, std::vector<Part>> cells;
+        InSimulation found;
+        for (Results::Number k = 0; k < results.size(); ++k) {
+            const Cell* cell = results.cell_of(k);
+            if (cell == nullptr || results.is_in_device(k)) continue;
+            const size_t d = place_of(cell->def);
+            if (d == kNowhere) continue;
+            const auto [place, is_new] = cells.try_emplace(cell);
+            if (is_new) {
+                size_t part = 0;
+                in_.for_each_part(*cell, [&](const ElementLine& line, const std::vector<NodeId>&, string_view kind) {
+                    if (kind == "nmos" || kind == "pmos") place->second.push_back({part, kind == "pmos", &line});
+                    ++part;
+                });
+            }
+            bool has_values = false;
+            for (const Part& one : place->second) {
+                const double sign = one.is_pmos ? -1 : 1, vbs = sign * results.value(k, one.part, "vbs"), vbd = vbs - sign * results.value(k, one.part, "vds");
+                has_values = has_values || !std::isnan(vbs);
+                // (forward, and more than a leakage)
+                const double from_source = vbs > 0.2 ? sign * results.value(k, one.part, "ibs") : 0, from_drain = vbd > 0.2 ? sign * results.value(k, one.part, "ibd") : 0;
+                const bool is_source = !(from_drain > from_source);
+                const double most = is_source ? from_source : from_drain;
+                if (!(most > 1e-6)) continue;
+                Check* check = found.add(d, *one.line, BulkCurrent, most);
+                if (check == nullptr) continue;
+                const string end = is_source ? "source" : "drain", name(one.line->name());
+                check->path = results.path_of(k);
+                check->title = "The bulk of " + name + " conducts " + amperes_text(most);
+                check->more = one.is_pmos ? "Its " + end + " is " + volts_text(is_source ? vbs : vbd) + " above its bulk, so the diode between them is on." : "Its bulk is " + volts_text(is_source ? vbs : vbd) + " above its " + end + ", so the diode between them is on.";
+            }
+            found.instances[d] += has_values;
+        }
+        found.write(*this);
+    }
+
+    // What the simulation shows of one element in all instances of its cell is one row: that of the instance with the largest `size`
+    struct InSimulation {
+        struct Found { Check check; double size; size_t count; };
+        std::map<std::pair<size_t, const ElementLine*>, Found> all;
+        std::map<size_t, size_t> instances; // of each definition, those that have values
+
+        // The row to fill in; null: it is there already
+        Check* add(size_t d, const ElementLine& line, Kind kind, double size) {
+            Found& one = all.try_emplace({d, &line}, Found{{}, -1, 0}).first->second;
+            ++one.count;
+            if (size <= one.size) return nullptr;
+            one.size = size;
+            one.check = {};
+            one.check.level = Warning;
+            one.check.kind = kind;
+            one.check.definition = d;
+            one.check.element = string(line.name());
+            return &one.check;
+        }
+        void write(Checker& to) {
+            for (auto& [key, one] : all) {
+                if (const size_t n = instances[key.first]; n > 1) one.check.more += (one.check.more.empty() ? "In " : " In ") + std::to_string(one.count) + " of " + std::to_string(n) + " instances.";
+                to.set_line(one.check, *key.second);
+                to.add(std::move(one.check));
+            }
+        }
+    };
+    static string volts_text(double x) {
+        char text[40];
+        std::snprintf(text, sizeof text, x < 0.9995 ? "%.0f mV" : "%.3g V", x < 0.9995 ? x * 1000 : x);
+        return text;
+    }
+    static string amperes_text(double x) {
+        char text[40];
+        const int unit = x >= 0.9995 ? 0 : x >= 0.9995e-3 ? 1 : 2;
+        static constexpr const char* kUnits[] = {"A", "mA", "\u00b5A"};
+        std::snprintf(text, sizeof text, "%.3g %s", unit == 0 ? x : unit == 1 ? x * 1e3 : x * 1e6, kUnits[unit]);
+        return text;
+    }
 
     void wrong_bulk(size_t d, const ElementLine& line, const string& net, const string& what, string more) {
         Check check;

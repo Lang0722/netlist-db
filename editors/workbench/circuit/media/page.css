@@ -3,9 +3,9 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body {
   --text: var(--vscode-editor-foreground); --wire: var(--vscode-charts-blue); --device: var(--vscode-charts-green); --supply: var(--vscode-charts-orange); --pin: var(--vscode-charts-red);
   --box: var(--vscode-sideBar-background); --lit: #ffc423; --error: var(--vscode-charts-red); --warning: #e2a400; --line: var(--vscode-panel-border, #8884); --soft: color-mix(in srgb, var(--text) 8%, transparent);
-  display: flex; flex-direction: column; color: var(--text); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: 13px; user-select: none;
+  --volt: #be95ff; display: flex; flex-direction: column; color: var(--text); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: 13px; user-select: none;
 }
-body.vscode-light, body.vscode-high-contrast-light { --lit: #d97400; --warning: #b47d00; }
+body.vscode-light, body.vscode-high-contrast-light { --lit: #d97400; --warning: #b47d00; --volt: #8238e0; }
 [hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
@@ -52,6 +52,21 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 #crumbs button:hover { background: var(--vscode-toolbar-hoverBackground); }
 #crumbs .arrow { opacity: 0.55; }
 #crumbs .facts { margin-left: auto; padding-left: 16px; display: flex; gap: 14px; opacity: 0.8; font-size: 12px; }
+
+/* the operating point of a simulation */
+#point { display: flex; align-items: center; gap: 7px; padding: 3px 8px 3px 14px; min-height: 24px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#point > .icon { color: var(--volt); }
+#point .link { overflow: hidden; text-overflow: ellipsis; min-width: 40px; }
+#point select, #point .only { font: inherit; padding: 2px 5px; }
+#point select { min-width: 0; max-width: 300px; color: var(--vscode-dropdown-foreground, inherit); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--line)); border-radius: 4px; }
+#point label { margin-left: 12px; opacity: 0.8; }
+#point .power { opacity: 0.8; }
+#point .doubt { display: flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; min-width: 0; overflow: hidden; }
+#point .doubt:hover { background: var(--vscode-toolbar-hoverBackground); }
+#point .doubt .icon { color: var(--warning); }
+.volt { color: var(--volt); font-variant-numeric: tabular-nums; }
+@media (max-width: 1080px) { #point .power { display: none; } }
+@media (max-width: 760px) { #point label, #point b { display: none; } }
 
 /* the drawing */
 main { flex: 1; min-height: 0; display: flex; }
@@ -135,6 +150,10 @@ dd { overflow-wrap: anywhere; }
 .row .way { flex: none; width: 14px; }
 .row .way .icon { width: 12px; height: 12px; vertical-align: -1px; opacity: 0.7; }
 .row .kind { flex: none; font-size: 10px; opacity: 0.65; min-width: 30px; }
+.row .volt { flex: none; margin-left: auto; min-width: 46px; text-align: right; font-size: 12px; }
+.row .volt + .volt { margin-left: 0; }
+.row.branch { flex-wrap: wrap; row-gap: 0; }
+.row.branch .net { flex: 1 0 100%; font-size: 12px; white-space: normal; }
 .row[aria-current=true] .what { font-weight: 600; }
 #side .row .net.wrong { color: var(--vscode-editorWarning-foreground); }
 .where { font-size: 12px; opacity: 0.8; margin-top: 4px; overflow-wrap: anywhere; }
@@ -209,12 +228,13 @@ button.change:hover { background: var(--vscode-list-hoverBackground); }
 #menu button:hover:enabled, #menu button:focus-visible { background: var(--vscode-menu-selectionBackground, var(--vscode-list-activeSelectionBackground)); color: var(--vscode-menu-selectionForeground, inherit); outline: none; }
 #menu button:disabled { opacity: 0.4; cursor: default; }
 #menu small { margin-left: 10px; }
-#menu .hint { padding: 3px 10px; }
+#menu .hint { padding: 3px 10px; max-width: 420px; }
 #menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 #tip { padding: 7px 10px; max-width: 404px; font-size: 12px; line-height: 1.45; pointer-events: none; overflow-wrap: anywhere; }
 #tip b { font-size: 13px; }
 #tip .value span { display: inline-block; min-width: 76px; opacity: 0.72; padding-right: 8px; }
 #tip .pins { opacity: 0.85; }
+#tip .value.volt span { opacity: 1; }
 #tip .inside { display: block; margin: 8px auto 2px; }
 
 /* the start, and the help */

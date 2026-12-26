@@ -1,8 +1,8 @@
 // The panel on the right: what the selected thing is, and what looks like a mistake in the netlist.
 //
-// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, changes, now }. If
-// there is a `now`, `level` is the one of the other version that the netlist is compared with. The page gives the functions of
-// `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), table({ isDeep, filter }),
+// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, result, changes, now }.
+// If there is a `now`, `level` is the one of the other version that the netlist is compared with. The page gives the functions
+// of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), table({ isDeep, filter }),
 // addFile(), leaveFile(path), close(), and those of changes.js.
 function Panel(tell) {
   const side = $("side");
@@ -32,8 +32,39 @@ function Panel(tell) {
   // ----------------------------------------------------------- properties
 
   const WAYS = { in: ["forward", "input"], out: ["back", "output"], inout: ["net", "input and output"], supply: ["supply", "supply"] };
-  const netRow = (words, net, way, title, shown = net) => row({ onclick: () => tell.pick({ net }), title: title || `Show the net ${net}`, data: { net } },
-    h("span.what", {}, words), way !== undefined && h("span.way", { title: (WAYS[way] || [])[1] }, WAYS[way] ? icon(WAYS[way][0]) : ""), h("span.net", {}, shown));
+  // `current`: what flows into the pin
+  const netRow = (words, net, way, title, shown = net, current) => row({ onclick: () => tell.pick({ net }), title: title || `Show the net ${net}`, data: { net } },
+    h("span.what", {}, words), way !== undefined && h("span.way", { title: (WAYS[way] || [])[1] }, WAYS[way] ? icon(WAYS[way][0]) : ""), h("span.net", {}, shown), voltOf(net) !== undefined && h("span.volt", { title: `Voltage: ${Words.volts(voltOf(net))}` }, Words.volts(voltOf(net), 3)),
+    current !== undefined && h("span.volt", { title: current === null ? "The simulator prints no current of something in it" : `Current into this pin: ${Words.amperes(current)}` }, current === null ? "?" : Words.amperes(current, 3)));
+
+  // ---- the operating point of a simulation
+
+  const voltOf = (net) => (at.level.volts || {})[net], sumHint = () => at.level.sum_of !== undefined && h("p.hint", {}, `The currents are the sum of ${Words.whole(at.level.sum_of)} instances that are alike.`);
+  // What a block takes: `{ supplies: [[net, current]], sum }`; NaN: something in it is not known
+  function supplyOf(e) {
+    const supplies = at.drawing && e.op && e.op.into ? Schematic.supplyOf(e, at.drawing.isFeed) : [];
+    return { supplies, sum: supplies.length ? supplies.reduce((sum, [, x]) => sum + x, 0) : NaN };
+  }
+  // The current of an element in a list
+  function currentOf(e) {
+    if (!e.op) return undefined;
+    const x = e.op.into ? supplyOf(e).sum : e.op.id ?? e.op.ic ?? e.op.i;
+    return x === undefined || Number.isNaN(x) ? undefined : e.op.into ? x : Math.abs(x);
+  }
+  const amps = (x, title) => at.level.volts && h("span.volt", { title }, x === undefined ? "" : Words.amperes(x, 3));
+  function pointOf(kind, e) {
+    if (!e.op) return undefined;
+    const { main, more } = Words.point(kind, e);
+    return main.length > 0 && section("Operating point", undefined, facts(main), more.length > 0 && fold(`More of it (${more.length})`, facts(more)), sumHint());
+  }
+  // A block, or the level itself with the names that its pins have in it
+  function powerOf({ pins, op }, voltsOf) {
+    const { supplies, sum } = supplyOf({ pins, op }), into = (op && op.into) || [], power = pins.reduce((all, [pin, net], k) => all + (voltsOf(net) ?? NaN) * (into[k] ?? NaN), 0);
+    if (!supplies.length) return undefined;
+    const known = supplies.filter(([, x]) => !Number.isNaN(x));
+    return section("Operating point", undefined, facts([["Supply current", Number.isNaN(sum) ? "not known" : Words.amperes(sum), "What it takes from the power supplies"], ...(known.length > 1 || known.length < supplies.length ? known.map(([net, x]) => [`from ${net}`, Words.amperes(x)]) : []),
+      !Number.isNaN(power) && !op.shared && ["Power", Words.amount(Math.abs(power), "W"), "What stays in it, and becomes heat"]]), sumHint());
+  }
 
   function valuesOf(kind, element) {
     const { main, more } = Words.values(kind, element);
@@ -55,12 +86,13 @@ function Panel(tell) {
   // The transistors that have to match a transistor: the ratios of the widths, and the sizes
   function matchesOf(name) {
     return (at.level.matches || []).filter(({ branches }) => branches.some(({ names }) => names.includes(name))).map((one) => {
-      const { title, branches } = Words.match(one);
-      return section(title, undefined, h("div.rows", {}, branches.map(([names, ratio, isWrong]) => row({ onclick: () => tell.pick({ part: names[0] }), "aria-current": names.includes(name) ? "true" : undefined, title: names.join(", ") },
-        h("span.what", {}, names[0], names.length > 1 && h("small", {}, ` + ${names.length - 1}`)), h("span.kind", {}, ratio), h(`span.net${isWrong ? ".wrong" : ""}`, {}, briefOf(names[0]))))));
+      const { title, branches } = Words.match(one), currents = branches.map(([names]) => names.reduce((sum, n) => sum + (currentOf(partOf(n) || {}) ?? NaN), 0)), first = currents[0];
+      return section(title, undefined, h("div.rows", {}, branches.map(([names, ratio, isWrong], k) => h("button.row.branch", { onclick: () => tell.pick({ part: names[0] }), "aria-current": names.includes(name) ? "true" : undefined, title: names.join(", ") },
+        h("span.what", {}, names[0], names.length > 1 && h("small", {}, ` + ${names.length - 1}`)), h("span.kind", {}, ratio), !Number.isNaN(currents[k]) && amps(currents[k], "Current in the simulation"),
+        h(`span.net${isWrong ? ".wrong" : ""}`, {}, briefOf(names[0]), one.kind === "mirror" && k > 0 && first > 0 && !Number.isNaN(currents[k]) && ` · ${+(currents[k] / first).toPrecision(3)} × the current`)))));
     });
   }
-  const briefOf = (name) => { const e = at.level.elements.find((one) => one.name === name); return e ? Words.brief(Schematic.kindOf(e), e) : ""; };
+  const partOf = (name) => at.level.elements.find((one) => one.name === name), briefOf = (name) => { const e = partOf(name); return e ? Words.brief(Schematic.kindOf(e), e) : ""; };
 
   function element(name) {
     const e = at.level.elements.find((one) => one.name === name);
@@ -69,14 +101,15 @@ function Panel(tell) {
     const mates = at.group.filter((one) => one !== name), whatOf = (n) => () => tell.pick({ part: n });
     const together = mates.length > 0 && section("Drawn together with", mates.length, h("p.hint", {}, "They are alike and have the same connections."), h("div.chips", {}, mates.slice(0, 60).map((n) => link(n, whatOf(n))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
-      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), matchesOf(name),
+      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), pointOf(kind, e), matchesOf(name),
         section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, textLink(e.line, e.file)];
     }
     return [head(Symbols.sample("block"), name, [isTop ? "Top cell" : "Block", isTop ? "" : ` · cell ${e.cell || e.model || "?"}`], path),
       e.cell && h("p", {}, h("button.big", { onclick: () => tell.into(name) }, icon("into"), "Go in", h("kbd", {}, "E"))),
       changeOf(kind, name), mine.map(card), !e.cell && h("p", {}, h("button.big", { onclick: () => tell.addFile() }, icon("open"), "Choose the file that has its cell …")), e.cell && facts([["Transistors inside", Words.whole(e.mosfets)]]),
+      e.op && powerOf(e, voltOf),
       Object.keys({ ...e.given, ...e.passed, ...(e.cell ? {} : e.params) }).length > 0 && section("Values given to it", undefined, valuesOf(kind, e)),
-      (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way]) => netRow(pin, net, way || ""))), together, e.line && textLink(e.line, e.file)];
+      (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way], k) => netRow(pin, net, way || "", undefined, net, e.op && e.op.into ? e.op.into[k] : undefined))), together, e.line && textLink(e.line, e.file)];
   }
 
   // The open level: the cell, its pins, and what is in it
@@ -86,13 +119,13 @@ function Panel(tell) {
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
     const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
     const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => tell.into(e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
-      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e))));
+      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e)), amps(currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current")));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
-      isUsed && fold("Where it is used", uses(open)), made(open), matching(open), !open.path && simulation(),
+      isUsed && fold("Where it is used", uses(open)), open.op && powerOf({ pins: open.ports.map(([pin, , way]) => [pin, pin, way]), op: open.op }, voltOf), made(open), matching(open), !open.path && simulation(),
       Object.keys(values).length > 0 && section("Values", undefined, facts(Object.entries(values).map(([key, value]) => [key, [String(value), open.passed && key in open.passed ? "" : h("small", {}, " default")]]))),
-      open.ports.length > 0 && section(isTop ? "Pins" : "Pins, and their nets one level up", open.ports.length, list(`ports ${open.path}`, open.ports, ([pin, above, way]) => netRow(pin, pin, way, above ? `${pin} is the net ${above}` : `Show the net ${pin}`, above ? above.split(".").pop() : (WAYS[way] || [])[1] || "pin"))),
+      open.ports.length > 0 && section(isTop ? "Pins" : "Pins, and their nets one level up", open.ports.length, list(`ports ${open.path}`, open.ports, ([pin, above, way], k) => netRow(pin, pin, way, above ? `${pin} is the net ${above}` : `Show the net ${pin}`, above ? above.split(".").pop() : (WAYS[way] || [])[1] || "pin", open.op ? open.op.into[k] : undefined))),
       open.count > open.elements.length ? h("p.hint", {}, `${Words.whole(open.count)} elements: too many to list. Find one by its name.`) : [
         blocks.length > 0 && section("Blocks", blocks.length, rows("blocks", blocks)),
         devices.length > 0 && section("Devices", devices.length, rows("devices", devices)),
@@ -152,7 +185,7 @@ function Panel(tell) {
     const { counts, kind, home } = answer, sum = ENDS.reduce((all, [key]) => all + counts[key], 0), isAbove = kind === "net" && home !== at.level.path || (kind === "pin" && home !== at.level.path);
     const about = kind === "ground" ? "The ground, node 0 of the simulator: it is the same in all levels." : kind === "global" ? "A global net: it has this name in all levels."
       : isAbove && home.length < at.level.path.length ? ["It comes from above: ", link(answer.name, () => tell.go(home, { net: answer.name }), "Go there"), ` in ${home ? home.split(".").pop() : "the top level"}.`] : "";
-    return [...top, about && h("p.about", {}, about), facts([["Connections", `${Words.whole(sum)}, in all levels`]]),
+    return [...top, about && h("p.about", {}, about), facts([voltOf(name) !== undefined && ["Voltage", h("span.volt", {}, Words.volts(voltOf(name))), "At the operating point"], ["Connections", `${Words.whole(sum)}, in all levels`]]),
       ENDS.filter(([key]) => counts[key] > 0).map(([key, title]) => section(title, counts[key], byPlace(key, answer.ends[key]), counts[key] > answer.ends[key].length && h("p.hint", {}, `The first ${answer.ends[key].length} are listed.`)))];
   }
 
@@ -170,7 +203,7 @@ function Panel(tell) {
 
   const TITLES = {
     no_file: "Files that are missing", no_cell: "Cells that are missing", pin_count: "Wrong number of pins", no_model: "Device models that are missing", size: "Sizes that fit no model",
-    no_driver: "Nets that nothing drives", open_gate: "Open gates", open_bulk: "Open bulks", open_input: "Open inputs", wrong_bulk: "Bulks on the wrong supply", matching: "Mirrors and pairs that do not match", text: "Other problems",
+    no_driver: "Nets that nothing drives", open_gate: "Open gates", open_bulk: "Open bulks", open_input: "Open inputs", wrong_bulk: "Bulks on the wrong supply", bulk_current: "Bulks that conduct", saturation: "Not in saturation", matching: "Mirrors and pairs that do not match", text: "Other problems",
     one_end: "Devices with an open end", unused: "Pins that are not used", models: "About this netlist",
   };
   function checks() {
@@ -189,7 +222,7 @@ function Panel(tell) {
       }),
       !isHere && total > all.rows.length && h("p.hint", {}, `The first ${Words.whole(all.rows.length)} of ${Words.whole(total)} are listed.`),
       at.extra && at.extra.length > 0 && section("Also read, for what is missing", undefined, h("div.rows", {}, at.extra.map((file) => h("div.row", { title: file }, h("span.what", {}, file.split("/").pop()), h("button.plain", { title: "Read the netlist without this file", "aria-label": "Leave it out", onclick: () => tell.leaveFile(file) }, icon("close")))))),
-      h("p.hint", {}, "What is checked: files, cells and models that are missing, wrong numbers of pins, open gates, inputs and bulks, nets that nothing drives, bulks on the wrong supply, and current mirrors and differential pairs whose transistors do not match. It does not replace LVS or ERC.")];
+      h("p.hint", {}, `What is checked: files, cells and models that are missing, wrong numbers of pins, open gates, inputs and bulks, nets that nothing drives, bulks on the wrong supply, and current mirrors and differential pairs whose transistors do not match${at.result ? "; and in the simulation, mirrors and pairs that are not in saturation, and bulks that conduct" : ""}. It does not replace LVS or ERC.`)];
   }
   function checkRow(c) {
     const place = c.cell ? [`in ${c.cell}`, c.copies > 1 && ` ×${Words.short(c.copies)}`] : c.path === "" ? "at the top level" : c.file ? `${c.file.split("/").pop()}, line ${c.line}` : "";

@@ -6,6 +6,7 @@
 #include "parts.h"
 #include "query/analyses.h"
 #include "query/subckts.h"
+#include "results.h"
 #include "spice/netlist.h"
 
 namespace view {
@@ -79,9 +80,10 @@ string Navigator::devices(string_view path, size_t most) {
         out.number("copies", one.copies);
         if (cell.def != nullptr) write_place(out, cell.def->file, cell.def->def->name.line);
         else out.string("file", usual_path(session_.deck().files.front()->path));
+        Place at;
         out.key("devices");
         out.begin_array();
-        write_elements(out, cell, true);
+        write_elements(out, cell, true, results_ != nullptr && find_place(one.path, at) ? results_->number_of(at) : Results::kNone);
         out.end_array();
         out.end_object();
     }
