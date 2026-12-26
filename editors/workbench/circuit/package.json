@@ -121,19 +121,19 @@
       "editor/title": [
         {
           "command": "circuit.schematic",
-          "when": "(resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
+          "when": "(resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist || resourcePath in circuit.files)",
           "group": "navigation@1"
         },
         { "command": "circuit.listing", "when": "resourceExtname =~ /^\\.lis$/i", "group": "navigation@1" }
       ],
       "editor/context": [
-        { "command": "circuit.schematic", "when": "editorLangId == spice", "group": "navigation@0" },
-        { "command": "circuit.showNet", "when": "editorLangId == spice", "group": "navigation@0.5" }
+        { "command": "circuit.schematic", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0" },
+        { "command": "circuit.showNet", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.5" }
       ]
     },
     "keybindings": [
-      { "command": "circuit.schematic", "key": "f9", "when": "editorTextFocus && editorLangId == spice" },
-      { "command": "circuit.showNet", "key": "shift+f9", "when": "editorTextFocus && editorLangId == spice" },
+      { "command": "circuit.schematic", "key": "f9", "when": "editorTextFocus && (editorLangId == spice || resourcePath in circuit.files)" },
+      { "command": "circuit.showNet", "key": "shift+f9", "when": "editorTextFocus && (editorLangId == spice || resourcePath in circuit.files)" },
       { "command": "circuit.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.up", "key": "ctrl+e", "mac": "cmd+e", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.back", "key": "alt+left", "when": "activeWebviewPanelId == 'circuit.schematic'" },

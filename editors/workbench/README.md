@@ -257,8 +257,10 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   about 5 s; with more than 10,000 it is not drawn.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
-- Of a file above 50 MB the lines are shown, but the cursor on them selects nothing:
-  VS Code hands such a file to no plugin.
+- VS Code hands a text above 50 MB to no plugin. `F9`, `Shift+F9` and the button above the
+  text work there too, because this program tells the plugin where the cursor is. But no
+  line above a cell leads to its schematic, there are no hints, and the drawing does not
+  follow the cursor. In an unmodified VS Code only the whole netlist can be shown.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.

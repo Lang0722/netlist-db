@@ -3279,6 +3279,43 @@ index 15e58a58..4b2c6684 100644
 -		}
  		actions.push(new Separator());
  		actions.push(...this.getActivityBarContextMenuActions());
+diff --git a/src/vs/workbench/browser/parts/editor/editorCommands.ts b/src/vs/workbench/browser/parts/editor/editorCommands.ts
+index 89795c71..095f96e9 100644
+--- a/src/vs/workbench/browser/parts/editor/editorCommands.ts
++++ b/src/vs/workbench/browser/parts/editor/editorCommands.ts
+@@ -12,7 +12,7 @@ import { Schemas, matchesScheme } from 'vs/base/common/network';
+ import { extname } from 'vs/base/common/resources';
+ import { isNumber, isObject, isString, isUndefined } from 'vs/base/common/types';
+ import { URI, UriComponents } from 'vs/base/common/uri';
+-import { isDiffEditor } from 'vs/editor/browser/editorBrowser';
++import { getCodeEditor, isDiffEditor } from 'vs/editor/browser/editorBrowser';
+ import { EditorContextKeys } from 'vs/editor/common/editorContextKeys';
+ import { localize, localize2 } from 'vs/nls';
+ import { Categories } from 'vs/platform/action/common/actionCommonCategories';
+@@ -362,6 +362,23 @@ function registerEditorGroupsLayoutCommands(): void {
+ 			returns: 'An editor layout object, in the same format as vscode.setEditorLayout'
+ 		}
+ 	});
++
++	// A text above 50 MB is handed to no plugin. This tells it where the cursors are: of the active text first
++	CommandsRegistry.registerCommand({
++		id: '_workbench.getCursors',
++		handler: (accessor: ServicesAccessor) => {
++			const { activeTextEditorControl, visibleTextEditorControls } = accessor.get(IEditorService);
++
++			return coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor)).flatMap(editor => {
++				const model = editor.getModel(), position = editor.getPosition(), seen = editor.getVisibleRanges();
++				if (!model || !position) {
++					return [];
++				}
++				const { lineNumber: line, column } = position;
++				return [{ file: model.uri.fsPath, line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber }];
++			});
++		}
++	});
+ }
+ 
+ function registerOpenEditorAPICommands(): void {
 diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
 index 77d8a445..6eae8e96 100644
 --- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts

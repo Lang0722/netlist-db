@@ -308,6 +308,28 @@ function activate(context) {
     const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || files.has(document.uri.fsPath)));
     return all.find((editor) => editor === vscode.window.activeTextEditor) || all[0];
   };
+  // VS Code hands a text above 50 MB to no plugin. The one of this program tells where its cursor is (cut/cut.patch), and the
+  // file has the lines: so this is like an editor of VS Code, as far as `showSchematic` needs one
+  async function largeText(uri) {
+    const { activeTabGroup, all } = vscode.window.tabGroups, fileOf = ({ activeTab: tab }) => (tab && tab.input instanceof vscode.TabInputText ? tab.input.uri.fsPath : "");
+    const group = [activeTabGroup, ...all].find((one) => (uri ? fileOf(one) === uri.fsPath : isCalledNetlist(fileOf(one)) || files.has(fileOf(one)))), file = group && fileOf(group);
+    if (!file) return undefined;
+    const at = (await vscode.commands.executeCommand("_workbench.getCursors").then((all) => all, () => [])).find((one) => one.file === file);
+    if (!at) return void vscode.window.showInformationMessage("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
+    const bytes = await fs.promises.readFile(file), starts = [0], textAt = (k) => bytes.toString("utf8", starts[k], (starts[k + 1] || bytes.length + 1) - 1).replace(/\r$/, "");
+    for (let k = bytes.indexOf(10); k >= 0; k = bytes.indexOf(10, k + 1)) starts.push(k + 1);
+    let line = at.line - 1; // (after changes that are not saved, it is some lines away in the file)
+    for (let d = 0; d < 1000; d++) {
+      const near = [line - d, line + d].find((k) => k >= 0 && k < starts.length && textAt(k) === at.text);
+      if (near === undefined) continue;
+      line = near;
+      break;
+    }
+    return {
+      document: { uri: vscode.Uri.file(file), isDirty: false, lineCount: starts.length, lineAt: (k) => ({ text: textAt(k) }) }, viewColumn: group.viewColumn,
+      selection: { active: { line, character: at.column - 1 } }, visibleRanges: at.first ? [{ start: { line: at.first - 1 }, end: { line: at.last - 1 } }] : [],
+    };
+  }
   // The line that the user looks at: that of the cursor, or if it is out of the window, one in the middle of it
   function lineOf(editor) {
     const cursor = editor.selection.active.line, seen = editor.visibleRanges, [first, last] = seen.length ? [seen[0].start.line, seen[seen.length - 1].end.line] : [cursor, cursor];
@@ -319,7 +341,7 @@ function activate(context) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),
   // or of the whole netlist. Without a `line` it is the one of the cursor. `isNet`: the net under the cursor
   async function showSchematic({ uri, line, isInto, isNet }) {
-    const editor = textOf(uri);
+    const editor = textOf(uri) || (await largeText(uri));
     if (!editor) return uri ? showFile(uri) : open();
     const { document, viewColumn: column } = editor, file = document.uri.fsPath, k = line ? line - 1 : lineOf(editor), net = isNet && wordAt(document, editor.selection.active);
     if (isNet && !net) return;
@@ -384,7 +406,7 @@ function activate(context) {
     if (panel) panel.title = titleOf(level);
     if (isReady) send({ what, isFromText });
     else if (!again) wanted = { what, isFromText };
-    await showPlace();
+    showPlace(); // (nothing waits for it: after F9 the keyboard has to be in the drawing before the next key)
     if (again) follow(vscode.window.activeTextEditor);
   }
   // The open level is marked in the tree, and its cell in the list of cells. (Not in one that is hidden: that would show it)
@@ -442,6 +464,7 @@ function activate(context) {
     home = top.definitions && top.elements.length ? top.elements.reduce((most, cell) => (most.mosfets >= cell.mosfets ? most : cell)).name : undefined;
     tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some(isBlock) ? undefined : "This netlist has no blocks: all of it is in one level.";
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
+    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...files].map((file) => [file, true]))); // (for the keys in a text: `asNetlist` does not reach a large one)
     vscode.commands.executeCommand("setContext", "circuit.hasPoint", result !== undefined);
     hierarchy.show(engine);
     cells.show(all);
