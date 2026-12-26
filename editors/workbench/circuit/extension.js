@@ -1060,6 +1060,12 @@ function activate(context) {
     ask: async (...question) => (engine ? engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     open: openNetlist, compare, showText, columnOfText,
+    // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
+    async showLine(one) {
+      await showText(one);
+      const editor = panel && panel.visible && files.has(one.file) && vscode.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === one.file), to = editor && (await placeOf(editor.document, one.line - 1));
+      if (to && !to.fault) await go(to.at, { what: to.what, isFromText: true });
+    },
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     async read() {
       if (deck) await read(deck, "", true);

@@ -23,6 +23,8 @@ const ABOUT = `The person has a netlist open in the Circuit Workbench and sees i
 
 A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. circuit_find takes both.
 
+The names in your answer are links for the person. A full path is always right. A short name (M3) leads to the level that you looked at last: so write the paths in an answer about several levels.
+
 When you explain a place, show it with circuit_show: the person then sees it lit in the drawing. Do that for the place that matters most, not for each one that you mention.
 
 The drawing here is made from the netlist. The schematic that the designer drew is in Virtuoso: the button Virtuoso above the drawing opens it there, with what is selected here, and a right click on the empty drawing shows here what is selected there. Only the person can do that: tell them how when they want to go from one to the other.`;
@@ -66,40 +68,68 @@ function toolsOf(circuit, folder) {
 
   // ---------------------------------------------------------------- names
 
+  // The elements and the nets of a level, by their names in small letters. inner: elements by their names without the first
+  // letter (Virtuoso shows `M7` and writes `mm7`), those that are not clear undefined
+  const indexes = new WeakMap();
+  function indexOf(level) {
+    if (!indexes.has(level)) {
+      const { elements = [], ports = [] } = level, index = { elements: new Map(), nets: new Map(), inner: new Map() }, add = (map, name, one) => map.has(lower(name)) || map.set(lower(name), one);
+      for (const e of elements) {
+        const inner = lower(e.name.slice(1));
+        add(index.elements, e.name, e);
+        index.inner.set(inner, index.inner.has(inner) ? undefined : e);
+      }
+      for (const net of [...elements.flatMap((e) => (e.pins || []).map(([, net]) => net)), ...ports.map(([net]) => net)]) add(index.nets, net, net);
+      indexes.set(level, index);
+    }
+    return indexes.get(level);
+  }
+  function inLevel(level, name) {
+    const key = GROUND.test(name) ? "0" : lower(name), { elements, nets } = indexOf(level), e = elements.get(key), net = nets.get(key);
+    return e ? { at: level.path, what: { part: e.name }, element: e } : net === undefined ? undefined : { at: level.path, what: { net } };
+  }
+  const first = async (all, find) => { for (const one of all) { const found = await find(one); if (found) return found; } return undefined; };
+
   // What a name means: `{ at, what, element, cell }`, the path of a level, `{ part }` or `{ net }` in it, and for a cell or the
-  // top level only the level. The name can be one of the level that is open (or `near`), a path from the top or from there, or
-  // that of a cell. undefined: nothing has it
-  async function resolve(text, near) {
+  // top level only the level. The name can be one of the level that is open (or of the first of `levels` that has it), a path
+  // from the top or from there, or that of a cell. undefined: nothing has it
+  async function resolve(text, levels = [circuit.state().level]) {
     const name = String(text).trim().replace(/^`(.*)`$/, "$1").replace(/^[vi]\((.*)\)$/i, "$1").trim();
     if (!name) return { at: "" };
-    const open = near === undefined ? circuit.state().level : await know("children", near), dot = name.lastIndexOf("."), [above, last] = dot > 0 ? [name.slice(0, dot), name.slice(dot + 1)] : [];
-    const inLevel = (one, name) => {
-      const key = GROUND.test(name) ? "0" : lower(name), { path: at, elements = [], ports = [] } = one, e = elements.find((e) => lower(e.name) === key);
-      if (e) return { at, what: { part: e.name }, element: e };
-      const net = [...elements.flatMap((e) => (e.pins || []).map(([, net]) => net)), ...ports.map(([net]) => net)].find((net) => lower(net) === key);
-      return net === undefined ? undefined : { at, what: { net } };
-    };
+    const dot = name.lastIndexOf("."), [above, last] = dot > 0 ? [name.slice(0, dot), name.slice(dot + 1)] : [];
     const below = async (at) => { const one = last && (await once("children", at)); return one && !one.error ? inLevel(one, last) : undefined; };
-    const known = inLevel(open, name) || (await below(above)) || (open.path && (await below(join(open.path, above))));
+    const known = (await first(levels, (one) => inLevel(one, name))) || (await below(above)) || (await first(levels, (one) => one.path && below(join(one.path, above))));
     if (known) return known;
     const own = await once("children", name);
     if (!own.error) return { at: own.path, cell: own.cell }; // (a top cell, or one that nothing uses)
-    const top = open.path && inLevel(await once("children", ""), name);
+    const top = levels.some((one) => one.path) && inLevel(await once("children", ""), name);
     if (top) return top;
     const cells = await once("cells"), cell = !cells.error && cells.find((one) => lower(one.cell) === lower(name));
     if (cell) return { at: cell.first, cell: cell.cell };
-    const net = await ask("net", open.path, name, 0);
+    const net = await once("net", levels[0].path, name, 0);
     if (!net.error) return { at: net.home, what: { net: net.name } };
-    const inner = open.elements.filter((e) => lower(e.name.slice(1)) === lower(name)); // (Virtuoso shows `M7` and writes `mm7`)
-    if (inner.length === 1) return { at: open.path, what: { part: inner[0].name }, element: inner[0] };
-    const { rows = [], total } = await ask("find", name, 2, open.path), [one] = rows; // (it takes paths as other tools write them)
+    const inner = await first(levels, (one) => { const element = indexOf(one).inner.get(lower(name)); return element && { at: one.path, what: { part: element.name }, element }; });
+    if (inner) return inner;
+    const { rows = [], total } = await once("find", name, 2, levels[0].path), [one] = rows; // (it takes paths as other tools write them)
     return total === 1 && /[./(]/.test(name) ? (one.kind === "net" ? { at: one.path, what: { net: one.name } } : one.kind === "cell" ? { at: one.path, cell: one.cell } : { at: one.path, what: { part: one.name } }) : undefined;
   }
   async function find(name, near) {
-    const one = await resolve(name, near);
+    const one = await resolve(name, near === undefined ? undefined : [await know("children", near)]);
     if (one) return one;
     const { rows = [] } = await ask("find", String(name).split(/[./]/).pop() || name, 8, circuit.state().level.path);
     throw new Error(`Nothing in the netlist is called ${name}.${rows.length ? ` Similar names: ${rows.map((r) => (r.kind === "cell" ? `cell ${r.name}` : join(r.path, r.name))).join(", ")}` : ""}`);
+  }
+  const levelIn = ({ at, what, element }) => (what && element && element.cell ? join(at, what.part) : at); // of a block the one in it
+  // For the names in an answer (names.js). The path of the level that a name leads to; undefined: there is none
+  const pathOf = async (name) => { const one = circuit.state() && (await resolve(name).catch(() => undefined)); return one && levelIn(one); };
+  // The levels with these paths, if they are there, and at the end the one that is open
+  async function levelsAt(paths) {
+    const all = [...new Set(await Promise.all(paths))].filter((at) => at !== undefined);
+    return [...(await Promise.all(all.map((at) => once("children", at)))).filter((one) => !one.error), circuit.state().level];
+  }
+  async function isElementOrCell(name, levels) {
+    const cells = await once("ports");
+    return levels.some((one) => indexOf(one).elements.has(lower(name))) || (!cells.error && cells.some((one) => lower(one.cell) === lower(name)));
   }
   // The level that a name means: that of an instance or a cell, or the one that is open
   async function levelOf(name) {
@@ -274,11 +304,11 @@ function toolsOf(circuit, folder) {
     return overview();
   }
 
+  const wordsFor = ({ at, what, cell }) => (what ? `${what.part || `the net ${what.net}`} in the schematic of ${levelName(at)}` : `the schematic of ${levelName(at)}${cell ? ` (cell ${cell})` : ""}`);
   async function show({ name, inside }) {
-    const { at, what, element, cell } = await find(name), into = inside && element && element.cell ? join(at, what.part) : undefined;
-    const why = await circuit.show(into === undefined ? at : into, into === undefined ? what : undefined);
+    const found = await find(name), into = levelIn(found), one = inside && into !== found.at ? { at: into } : found, why = await circuit.show(one.at, one.what);
     if (why) throw new Error(why);
-    return `The person now sees ${into !== undefined || !what ? `the schematic of ${levelName(into === undefined ? at : into)}${cell ? ` (cell ${cell})` : ""}` : `${what.part || `the net ${what.net}`} in the schematic of ${levelName(at)}`}.`;
+    return `The person now sees ${wordsFor(one)}.`;
   }
 
   const string = (description) => ({ type: "string", description }), number = (description) => ({ type: "integer", minimum: 1, description });
@@ -328,7 +358,7 @@ function toolsOf(circuit, folder) {
     return lines.join("\n");
   }
 
-  return { about: ABOUT, prompts: PROMPTS, tools: tools.map(({ run, ...one }) => one), call, context, resolve };
+  return { about: ABOUT, prompts: PROMPTS, tools: tools.map(({ run, ...one }) => one), call, context, resolve, pathOf, levelsAt, isElementOrCell, wordsFor };
 }
 
 // What a change did to the checks: `before` and `after` are answers to `checks`

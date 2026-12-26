@@ -205,9 +205,12 @@ Circuit → "Show the Agent" opens its page to the right of the drawing. Ask the
 does, why a check stands there, or which transistors are not in saturation. The agent does
 not have to guess from the text: it can ask the program for the circuit, with its levels, nets
 and calculated sizes, for the checks, the operating point, and what is different in another
-version. It is told what you have selected, so "what is this for?" is a whole question. The
-names in its answers are links: `XLDO.XAMP.MPD2` goes to the device in the drawing, and the
-button "Virtuoso" shows it from there in the real schematic; `ldo.sp:67` goes to the line.
+version. It is told what you have selected, so "what is this for?" is a whole question.
+
+The names in its answers are links: `XLDO.XAMP.MPD2` goes to the device in the drawing, and the
+button "Virtuoso" shows it from there in the real schematic; `ldo.sp:67` goes to the line, in the
+text and in the drawing. A short name such as `mm1` means the one of the cell that the answer is
+about, whatever is open meanwhile: the tip at the name tells where it goes.
 
 | | |
 |---|---|

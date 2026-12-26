@@ -84,7 +84,7 @@ let asked = 0;
 const waiting = new Map();
 function wordsAt(y) {
   const line = term.buffer.active.getLine(y - 1);
-  if (!line) return [];
+  if (!line) return { words: [] };
   const at = []; // the column of each letter: some are two wide
   let text = "";
   for (let x = 0; x < line.length; x++) {
@@ -94,24 +94,25 @@ function wordsAt(y) {
     text += letters;
     for (let k = 0; k < letters.length; k++) at.push(x);
   }
-  const words = [];
-  for (const { 0: whole, index } of text.matchAll(WORD)) {
-    let word = whole.replace(/[.:,]+$/, "");
+  const words = [], add = (word, index, whole) => word.length > 1 && /[A-Za-z]/.test(word) && words.push({ word, from: at[index] + 1, to: at[index + word.length - 1] + 1, whole });
+  for (const { 0: found, index } of text.matchAll(WORD)) {
+    let word = found.replace(/[.:,]+$/, "");
     if (!word.includes("(")) word = word.replace(/\).*$/, ""); // (`v(out)` is a name, and `out)` the end of a remark)
-    if (word.length > 1 && /[A-Za-z]/.test(word)) words.push({ word, from: at[index] + 1, to: at[index + word.length - 1] + 1 });
+    add(word, index);
+    if (/[/:+-]/.test(word)) for (const part of word.matchAll(/[^/:+-]+/g)) add(part[0], index + part.index, word); // (`mm1/mm0`)
   }
-  return words.slice(0, 60);
+  return { text, words: words.slice(0, 60) };
 }
 term.registerLinkProvider({
   provideLinks(y, done) {
-    const words = wordsAt(y);
+    const { text, words } = wordsAt(y);
     if (!words.length) return done(undefined);
     const id = ++asked;
-    waiting.set(id, (known) => done(words.filter(({ word }) => known[word]).map(({ word, from, to }) => ({
+    waiting.set(id, (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
       text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
-      activate: () => tell("open", { word }), hover: () => ($("screen").title = known[word]), leave: () => ($("screen").title = ""),
+      activate: () => tell("open", { word, text }), hover: () => ($("screen").title = known[word]), leave: () => ($("screen").title = ""),
     }))));
-    tell("names", { id, words: [...new Set(words.map(({ word }) => word))] });
+    tell("names", { id, text, words: [...new Set(words.map(({ word }) => word))] });
   },
 });
 

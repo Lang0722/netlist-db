@@ -9,6 +9,7 @@ const { answerAt, clean, privateFolder } = require("./lines");
 const { changed } = require("./change");
 const { Completer, spotOf } = require("./complete");
 const { talk } = require("./talk");
+const { namesOf } = require("./names");
 const { newsOf, toolsOf } = require("./tools");
 
 const KEY = "anthropicKey", NETLIST = { language: "spice" }, SCHEME = "agent-change";
@@ -36,7 +37,7 @@ async function activate(context) {
 
   // ------------------------------------------------------- what the agent asks the window
 
-  const tools = toolsOf(circuit, () => folder || folderNow());
+  const tools = toolsOf(circuit, () => folder || folderNow()), names = namesOf(circuit, tools);
   const documentOf = (file) => vscode.workspace.textDocuments.find((one) => one.uri.scheme === "file" && one.uri.fsPath === file && !one.isClosed);
   const isPart = (file) => { const now = circuit.state(); return Boolean(now && now.files.includes(file)); };
   const hasTab = (file) => vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ input }) => input instanceof vscode.TabInputText && input.uri.scheme === "file" && input.uri.fsPath === file));
@@ -196,7 +197,9 @@ async function activate(context) {
     vscode.commands.executeCommand("setContext", "agent.isBusy", is);
     sendPlace();
   }
-  function event({ type, message = "", cwd }) {
+  function event(m) {
+    const { type, message = "", cwd } = m;
+    names.hear(m);
     if (type === "session_configured" && cwd) folder = cwd;
     if (/^(error|warning)$/.test(type) && message.includes("Set the Key for Claude")) sendNotice(message);
   }
@@ -277,8 +280,8 @@ async function activate(context) {
     paste: async () => tell("paste", { text: await vscode.env.clipboard.readText() }),
     web: (m) => /^https?:/.test(m.url) && vscode.env.openExternal(vscode.Uri.parse(m.url)),
     act: (m) => m.act in ACTS && ACTS[m.act](),
-    names: async (m) => tell("names", { id: m.id, known: await namesIn(m.words) }),
-    open: (m) => openName(m.word),
+    names: async (m) => tell("names", { id: m.id, known: await namesIn(m.words, m.text) }),
+    open: (m) => openName(m.word, m.text),
   };
   function resolveWebviewView(view) {
     const media = vscode.Uri.joinPath(context.extensionUri, "media");
@@ -305,24 +308,15 @@ async function activate(context) {
     const places = [path.resolve(folder || folderNow(), name.replace(/^~(?=\/)/, os.homedir())), ...(now ? [path.resolve(path.dirname(now.deck), name), ...now.files.filter((file) => file.endsWith(`/${name}`))] : [])], file = places.find((one) => fs.existsSync(one));
     return file && { file, line: +line };
   }
-  let cellNames = new Set(), cellsOf;
-  async function namesIn(words) {
-    const known = {}, now = circuit.state();
-    if (now && cellsOf !== now.version) {
-      cellsOf = now.version;
-      cellNames = new Set(((await circuit.ask("ports")) || []).map((one) => one.cell.toLowerCase()));
-    }
-    for (const word of words.slice(0, 40)) {
-      if (lineOf(word)) known[word] = "Show this line";
-      else if (now && (/[.\d_!<]/.test(word) ? !/^[\d.+-]+[a-z%]*$/i.test(word) : cellNames.has(word.toLowerCase()) || now.level.elements.some((e) => e.name.toLowerCase() === word.toLowerCase())) && (await tools.resolve(word).catch(() => undefined))) known[word] = "Show it in the schematic";
-    }
-    return known;
+  async function namesIn(words, text) {
+    const known = await names.known(words, text);
+    return Object.fromEntries(words.flatMap((word) => (lineOf(word) ? [[word, "Show this line"]] : known[word] ? [[word, known[word].title]] : [])));
   }
-  async function openName(word) {
+  async function openName(word, text) {
     const line = lineOf(word);
-    if (line) return keepKeys(() => circuit.showText(line));
-    const { text, isError } = await keepKeys(() => tools.call("circuit_show", { name: word }));
-    if (isError) vscode.window.setStatusBarMessage(text, 6000);
+    if (line) return keepKeys(() => circuit.showLine(line));
+    const one = (await names.known([word], text))[word], why = one ? await keepKeys(() => circuit.show(one.at, one.what)) : `Nothing in the netlist that is open is called ${word}`;
+    if (why) vscode.window.setStatusBarMessage(why, 6000);
   }
 
   // ---------------------------------------------------- a change that waits for an answer
