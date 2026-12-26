@@ -714,7 +714,7 @@ void Changes::write_change(JsonWriter& out, const Change& row) const {
     out.string("about", about(e));
     if (row.now != nullptr) now_.write_place(out, e.line->file, e.line->name_span().line);
     if (row.now != nullptr && row.was != nullptr) {
-        if (!equals_ignore_case(row.was->line->name(), e.line->name())) out.string("was", row.was->line->name());
+        if (row.was->line->name() != e.line->name()) out.string("was", row.was->line->name());
         if (!equals_ignore_case(row.was->of, e.of) || row.was->kind != e.kind) {
             out.key("of");
             out.begin_array();

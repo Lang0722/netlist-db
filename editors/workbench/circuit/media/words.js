@@ -13,15 +13,17 @@ const TAGS = {
   t: "LINE", w: "LINE", u: "LINE", b: "IBIS", instance: "", block: "", other: "",
 };
 const isMos = (kind) => kind === "nmos" || kind === "pmos" || kind === "mosfet";
-const MOS_PINS = { d: "Drain", g: "Gate", s: "Source", b: "Bulk" }, BIPOLAR_PINS = { c: "Collector", b: "Base", e: "Emitter", s: "Substrate" };
+// (of an X line without its cell the pins have only numbers)
+const MOS_PINS = { d: "Drain", g: "Gate", s: "Source", b: "Bulk", 1: "Drain", 2: "Gate", 3: "Source", 4: "Bulk" };
+const BIPOLAR_PINS = { c: "Collector", b: "Base", e: "Emitter", s: "Substrate", 1: "Collector", 2: "Base", 3: "Emitter", 4: "Substrate" };
 const ENDS = { 1: "Plus", 2: "Minus", n1: "Plus", n2: "Minus" }, CONTROLLED = { ...ENDS, n3: "Input plus", n4: "Input minus" };
 const PINS = {
-  nmos: MOS_PINS, pmos: MOS_PINS, mosfet: MOS_PINS, jfet: MOS_PINS, npn: BIPOLAR_PINS, pnp: BIPOLAR_PINS, bjt: BIPOLAR_PINS, diode: { p: "Anode", n: "Cathode" },
+  nmos: MOS_PINS, pmos: MOS_PINS, mosfet: MOS_PINS, jfet: MOS_PINS, npn: BIPOLAR_PINS, pnp: BIPOLAR_PINS, bjt: BIPOLAR_PINS, diode: { p: "Anode", n: "Cathode", 1: "Anode", 2: "Cathode" },
   vsource: ENDS, isource: ENDS, port: ENDS, e: CONTROLLED, g: CONTROLLED, f: ENDS, h: ENDS, t: { n1: "In", n2: "In reference", n3: "Out", n4: "Out reference" },
 };
 function pin(kind, name) {
-  const words = PINS[kind] || {};
-  return words[String(name).toLowerCase()] || (/^n?\d+$/.test(name) && kind !== "block" ? `Pin ${String(name).replace("n", "")}` : name);
+  const words = PINS[kind] || {}, key = String(name).toLowerCase(), number = (/^n?(\d+)$/.exec(key) || [])[1];
+  return words[key] || words[number] || (number && kind !== "block" ? `Pin ${number}` : name);
 }
 
 // ------------------------------------------------------------------ values
@@ -48,7 +50,7 @@ function number(text) {
 // come after them, with the names that the netlist has.
 const length = (x) => amount(x, "m"), SIZE = [["w", "Width", length], ["l", "Length", length], ["wr", "Width", length], ["lr", "Length", length]];
 const TIMES = [["nf", "Fingers", digits], ["m", "In parallel (m)", digits], ["multi", "In parallel", digits], ["mult", "In parallel", digits]];
-const MOS = [...SIZE, ...TIMES];
+const MOS = [SIZE[0], ["nfin", "Fins", digits], ...SIZE.slice(1), ...TIMES];
 const LAYOUT = [["ad", "Drain area", area], ["as", "Source area", area], ["pd", "Drain perimeter", length], ["ps", "Source perimeter", length],
   ["nrd", "Drain squares", digits], ["nrs", "Source squares", digits], ["sa", "Gate to active edge (a)", length], ["sb", "Gate to active edge (b)", length], ["sd", "Between fingers", length]];
 const VOLTS = ["V", "Voltage"], AMPERES = ["A", "Current"];
@@ -88,9 +90,13 @@ function waveRows(kind, { wave, values: numbers, numbers: count }) {
   return count > numbers.length ? [...rows, ["…", `${whole(count >> 1)} points`, wave]] : rows;
 }
 
-// One line about an element, for a list: `600 mV, sin 1 MHz`, `2 µm / 500 nm`, `gain 1000`
+// One line about an element, for a list: `600 mV, sin 1 MHz`, `2 µm / 500 nm × 4`, `gain 1000`
 function brief(kind, element) {
-  if (!/^([vi]source|port)$/.test(kind)) return values(kind, element).main.slice(0, 2).map(([words, text]) => (/^[\d.]+$/.test(text) ? `${words.toLowerCase()} ${text}` : text)).join(" / ");
+  if (!/^([vi]source|port)$/.test(kind)) {
+    const { main } = values(kind, element), isMany = ([, , name]) => /^m(ulti?)?$/i.test(name), hasFins = main.some(([words]) => words === "Fins"), many = main.filter((one) => isMany(one) && one[1] !== "1");
+    const size = main.filter((one) => !isMany(one) && !(hasFins && one[0] === "Width")).slice(0, 2), inWords = ([words, text]) => (!/^[\d.]+$/.test(text) ? text : words === "Fins" ? some(+text, "fin") : `${words.toLowerCase()} ${text}`);
+    return [size.map(inWords).join(" / "), ...many.map(([, text]) => `× ${text}`)].join(" ").trim();
+  }
   const { params = {}, wave, values: numbers = [], range } = element, unit = unitOf(kind), name = (wave || "").toLowerCase();
   const time = WAVES[name] && WAVES[name][1] === SINE ? numbers[2] && amount(numbers[2], "Hz") : range ? range.map((x) => amount(x, unit)).join(" … ") : "";
   return [params.z0 && OHM(params.z0), params.dc !== undefined && amount(params.dc, unit), name && `${name} ${time || ""}`.trim(), params.ac && `AC ${amount(params.ac, unit)}`].filter(Boolean).join(", ");
@@ -125,8 +131,18 @@ function difference(kind, [name, was, now]) {
 // text where one version does not have it
 function changes(one) {
   const isPart = one.kind !== "block";
-  return [...(one.was ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
+  return [...(one.was && one.was.toLowerCase() !== one.element.toLowerCase() ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
     ...(one.pins || []).map(([name, was, now]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, was, now])];
+}
+
+// Transistors that have to match (engine/match.h): `{ title, tag, names, ratio, branches: [[names, ratio, isWrong]] }`. The
+// widths are compared with the first one, which is the reference of a mirror
+function match({ kind, branches }) {
+  const isMirror = kind === "mirror", few = branches.slice(0, 8), end = branches.length > few.length ? " …" : "", ratioOf = ({ ratio }) => (ratio === undefined ? "?" : digits(ratio, 3));
+  const isOther = (one) => one.isOtherLength || one.model !== undefined || (!isMirror && one.ratio !== undefined && Math.abs(one.ratio - 1) > 1e-4);
+  return { title: isMirror ? "Current mirror" : "Differential pair", tag: isMirror ? "MIRROR" : "PAIR", names: few.map(({ names }) => names[0]).join(isMirror ? " : " : ", ") + end,
+    ratio: branches.some(isOther) ? "do not match" : isMirror ? few.map(ratioOf).join(" : ") + end : branches[1].ratio === undefined ? "sizes not known" : "the same size",
+    branches: branches.map((one, k) => [one.names, k === 0 ? (isMirror ? "REF" : "") : `${ratioOf(one)} ×`, isOther(one)]) };
 }
 
 // ------------------------------------------------------------- what is simulated
@@ -160,6 +176,6 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, changes, analysis, measure, whole, some, used, short, start };
+return { kind, tag, pin, amount, number, values, brief, changes, match, analysis, measure, whole, some, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

@@ -111,10 +111,12 @@ function Canvas(tell) {
     for (const net of nets) for (const n of (nodes && nodes.get(net)) || []) n.classList.add(cls);
   }
   const partOf = (name) => sheet.querySelector(`.part[data-name="${CSS.escape(name)}"]`);
-  function select(name) {
-    for (const n of sheet.querySelectorAll(".selected")) n.classList.remove("selected");
+  // `mates`: other parts that belong to it
+  function select(name, mates = []) {
+    for (const n of sheet.querySelectorAll(".selected, .mate")) n.classList.remove("selected", "mate");
     const part = name !== undefined && partOf(name);
     if (part) part.classList.add("selected");
+    for (const mate of mates) if (partOf(mate) && partOf(mate) !== part) partOf(mate).classList.add("mate");
   }
 
   // Shows the place of `{ part }` or `{ net }`, large enough to read it if `isClose`

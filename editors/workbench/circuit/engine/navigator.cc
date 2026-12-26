@@ -601,6 +601,8 @@ string Navigator::children(string_view path) {
     out.begin_array();
     write_elements(out, cell, false);
     out.end_array();
+    out.key("matches"); // the transistors that have to match
+    write_matches(out, cell);
     out.end_object();
     return out.take();
 }

@@ -63,6 +63,8 @@ struct Definition {
     Count copies = 0;
 };
 
+struct Match;
+
 class Navigator {
   public:
     explicit Navigator(const spice::query::Session& session);
@@ -122,6 +124,10 @@ class Navigator {
     bool is_pmos(spice::ModelId model) const;
     // Calls `f(line, nodes, kind)` with each device, then with each call: its kind is "" for a block
     template <class F> void for_each_part(const Cell& cell, F f) const;
+
+    // ---- transistors that have to match, see match.h
+    std::vector<Match> matches_in(const Cell& cell) const;
+    void write_matches(JsonWriter& out, const Cell& cell) const;
 
     // ---- directions of the ports, see `reach_of`
     std::vector<unsigned> reach_of(const Cell& cell) const;

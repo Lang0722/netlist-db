@@ -49,7 +49,18 @@ function Panel(tell) {
     const rows = Words.changes(one);
     return h(`section.was.${one.is}`, {}, h("h3", {}, one.is === "new" ? `Not in ${at.changes.name}` : one.is === "gone" ? "Not in this netlist any more" : at.now ? "It is different now" : `Different in ${at.changes.name}`), rows.length > 0 && facts(rows.map(([words, was, now]) => [words, (at.now ? now : was) || "nothing"])));
   }
-  const card = (c) => h(`div.card.${c.level}`, {}, icon(c.level), h("div", {}, h("b", {}, c.title), h("p", {}, c.more)));
+  const tied = (text) => String(text || "").replace(/(\d) (?=[a-zµΩ]{1,3}\b|[µΩ])/gi, "$1\u00a0"); // (no new line between a number and its unit)
+  const card = (c) => h(`div.card.${c.level}`, {}, icon(c.level), h("div", {}, h("b", {}, c.title), h("p", {}, tied(c.more))));
+
+  // The transistors that have to match a transistor: the ratios of the widths, and the sizes
+  function matchesOf(name) {
+    return (at.level.matches || []).filter(({ branches }) => branches.some(({ names }) => names.includes(name))).map((one) => {
+      const { title, branches } = Words.match(one);
+      return section(title, undefined, h("div.rows", {}, branches.map(([names, ratio, isWrong]) => row({ onclick: () => tell.pick({ part: names[0] }), "aria-current": names.includes(name) ? "true" : undefined, title: names.join(", ") },
+        h("span.what", {}, names[0], names.length > 1 && h("small", {}, ` + ${names.length - 1}`)), h("span.kind", {}, ratio), h(`span.net${isWrong ? ".wrong" : ""}`, {}, briefOf(names[0]))))));
+    });
+  }
+  const briefOf = (name) => { const e = at.level.elements.find((one) => one.name === name); return e ? Words.brief(Schematic.kindOf(e), e) : ""; };
 
   function element(name) {
     const e = at.level.elements.find((one) => one.name === name);
@@ -58,7 +69,7 @@ function Panel(tell) {
     const mates = at.group.filter((one) => one !== name), whatOf = (n) => () => tell.pick({ part: n });
     const together = mates.length > 0 && section("Drawn together with", mates.length, h("p.hint", {}, "They are alike and have the same connections."), h("div.chips", {}, mates.slice(0, 60).map((n) => link(n, whatOf(n))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
-      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e),
+      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), matchesOf(name),
         section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, textLink(e.line, e.file)];
     }
     return [head(Symbols.sample("block"), name, [isTop ? "Top cell" : "Block", isTop ? "" : ` · cell ${e.cell || e.model || "?"}`], path),
@@ -79,7 +90,7 @@ function Panel(tell) {
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
-      isUsed && fold("Where it is used", uses(open)), made(open), !open.path && simulation(),
+      isUsed && fold("Where it is used", uses(open)), made(open), matching(open), !open.path && simulation(),
       Object.keys(values).length > 0 && section("Values", undefined, facts(Object.entries(values).map(([key, value]) => [key, [String(value), open.passed && key in open.passed ? "" : h("small", {}, " default")]]))),
       open.ports.length > 0 && section(isTop ? "Pins" : "Pins, and their nets one level up", open.ports.length, list(`ports ${open.path}`, open.ports, ([pin, above, way]) => netRow(pin, pin, way, above ? `${pin} is the net ${above}` : `Show the net ${pin}`, above ? above.split(".").pop() : (WAYS[way] || [])[1] || "pin"))),
       open.count > open.elements.length ? h("p.hint", {}, `${Words.whole(open.count)} elements: too many to list. Find one by its name.`) : [
@@ -98,6 +109,16 @@ function Panel(tell) {
     const node = h("details", { open: isMade, id: "made" }, h("summary", {}, `What it is made of${at.content.cells ? ", with all levels below" : ""}`), list(`made ${open.path}`, rows, ({ kind, model, count }) => row({ onclick: () => tell.table({ isDeep: true, filter: model ? `model=${model}` : Words.kind(kind) }), title: "Show them in a table" },
       h("span.what", {}, model || Words.start(Words.kind(kind))), h("span.kind", {}, model ? Words.tag(kind) : ""), h("span.net", {}, Words.whole(count))), 30));
     node.ontoggle = () => (isMade = node.open);
+    return node;
+  }
+
+  // The current mirrors and differential pairs of the level
+  let isMatching = false;
+  function matching({ path, matches = [] }) {
+    if (!matches.length) return undefined;
+    const node = h("details", { open: isMatching, id: "matching" }, h("summary", {}, "Current mirrors and pairs"), list(`matching ${path}`, matches, (one) => { const { title, tag, names, ratio, branches } = Words.match(one); return row({ onclick: () => tell.pick({ part: branches[0][0][0] }), title: `${title}: ${names}` },
+      h("span.what", {}, names), h("span.kind", {}, tag), h(`span.net${branches.some(([, , isWrong]) => isWrong) ? ".wrong" : ""}`, {}, ratio)); }, 30));
+    node.ontoggle = () => (isMatching = node.open);
     return node;
   }
 
@@ -149,7 +170,7 @@ function Panel(tell) {
 
   const TITLES = {
     no_file: "Files that are missing", no_cell: "Cells that are missing", pin_count: "Wrong number of pins", no_model: "Device models that are missing", size: "Sizes that fit no model",
-    no_driver: "Nets that nothing drives", open_gate: "Open gates", open_bulk: "Open bulks", open_input: "Open inputs", wrong_bulk: "Bulks on the wrong supply", text: "Other problems",
+    no_driver: "Nets that nothing drives", open_gate: "Open gates", open_bulk: "Open bulks", open_input: "Open inputs", wrong_bulk: "Bulks on the wrong supply", matching: "Mirrors and pairs that do not match", text: "Other problems",
     one_end: "Devices with an open end", unused: "Pins that are not used", models: "About this netlist",
   };
   function checks() {
@@ -168,11 +189,11 @@ function Panel(tell) {
       }),
       !isHere && total > all.rows.length && h("p.hint", {}, `The first ${Words.whole(all.rows.length)} of ${Words.whole(total)} are listed.`),
       at.extra && at.extra.length > 0 && section("Also read, for what is missing", undefined, h("div.rows", {}, at.extra.map((file) => h("div.row", { title: file }, h("span.what", {}, file.split("/").pop()), h("button.plain", { title: "Read the netlist without this file", "aria-label": "Leave it out", onclick: () => tell.leaveFile(file) }, icon("close")))))),
-      h("p.hint", {}, "What is checked: files, cells and models that are missing, wrong numbers of pins, open gates, inputs and bulks, nets that nothing drives, and bulks on the wrong supply. It does not replace LVS or ERC.")];
+      h("p.hint", {}, "What is checked: files, cells and models that are missing, wrong numbers of pins, open gates, inputs and bulks, nets that nothing drives, bulks on the wrong supply, and current mirrors and differential pairs whose transistors do not match. It does not replace LVS or ERC.")];
   }
   function checkRow(c) {
     const place = c.cell ? [`in ${c.cell}`, c.copies > 1 && ` ×${Words.short(c.copies)}`] : c.path === "" ? "at the top level" : c.file ? `${c.file.split("/").pop()}, line ${c.line}` : "";
-    return h("button.check", { onclick: () => pickCheck(c), "aria-current": c === current ? "true" : undefined, title: c.path !== undefined ? `Show it in ${c.path || "the top level"}` : undefined }, h("b", {}, c.title), h("span", {}, c.more), h("small", {}, place));
+    return h("button.check", { onclick: () => pickCheck(c), "aria-current": c === current ? "true" : undefined, title: c.path !== undefined ? `Show it in ${c.path || "the top level"}` : undefined }, h("b", {}, c.title), h("span", {}, tied(c.more)), h("small", {}, place));
   }
   function pickCheck(c) {
     current = c;

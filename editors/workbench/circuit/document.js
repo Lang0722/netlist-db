@@ -90,7 +90,8 @@ function partsOf(level, to) {
   const devices = rows.length && `<table><thead>${cells("th", ([, title]) => title)}</thead><tbody>${rows.slice(0, LARGE).map((row) => cells("td", ([key]) => Devices.textOf(row, key))).join("")}</tbody></table>`;
   const blocks = level.elements.filter((e) => !isDevice(e)), link = (e) => (to(e) ? `<a href="#${to(e)}">${safe(e.cell)}</a>` : safe(e.cell || "")), counts = new Map();
   for (const e of isLarge ? blocks : []) counts.set(link(e), (counts.get(link(e)) || 0) + 1);
-  return heading(`Devices${rows.length > LARGE ? `: the first ${Words.whole(LARGE)} of ${Words.whole(rows.length)}` : ""}`, devices) +
+  const matches = (level.matches || []).map(Words.match);
+  return heading("Current mirrors and pairs", matches.length > 0 && tableOf(["Transistors", "", "Widths"], matches.map(({ title, names, ratio }) => [safe(names), title, safe(ratio)]))) + heading(`Devices${rows.length > LARGE ? `: the first ${Words.whole(LARGE)} of ${Words.whole(rows.length)}` : ""}`, devices) +
     heading("Blocks", isLarge ? tableOf(["Cell", "Blocks"], [...counts].sort((a, b) => b[1] - a[1]).map(([cell, n]) => [cell, Words.whole(n)])) : tableOf(["Name", "Cell", "Pins"], blocks.map((e) => [safe(e.name), link(e), e.pins.map(([pin, net]) => `${safe(pin)}=<b>${safe(net)}</b>`).join(" ")])));
 }
 

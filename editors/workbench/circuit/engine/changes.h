@@ -20,7 +20,7 @@ namespace view {
 //      "new": [{"cell", "definition", "path", "copies"}], "gone": [{"cell", "path"}], "same": number of cells,
 //      "params": [[name, was, now]], "lines": [[was, now]]}
 //
-// (an empty text: the version does not have it)
+// (an empty text: the version does not have it. "was" is also there when only the case of the letters is another one)
 std::string changes(const Navigator& was, const Navigator& now);
 
 } // namespace view

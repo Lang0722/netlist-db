@@ -184,7 +184,10 @@ class Finder {
 
     // The instances that the names from `k` on lead to, and what the last one fits there
     void down(CellId id, const string& path, const std::vector<string_view>& parts, size_t k) {
-        if (k + 1 == parts.size()) return level(id, path, parts[k], false);
+        if (k + 1 == parts.size()) {
+            for (size_t n = 0; n < circuit_.shared_nodes.size(); ++n) if (is_shared(n, parts[k]) && has(id, n)) add(0, Hit::NetKind, id, n, path);
+            return level(id, path, parts[k], false);
+        }
         for (const Call& call : circuit_.cells[id].calls) {
             if (++steps_ > 5'000'000 || total_ > 5000) return;
             if (is_instance(call.name(), parts[k])) down(call.cell, path + (path.empty() ? "" : ".") + string(call.name()), parts, k + 1);
@@ -206,12 +209,21 @@ class Finder {
             const bool is_here = has_here && d == open;
             level(one.cell, is_here ? at.path : one.path, text, is_here);
         }
-        if (circuit_.shared_nodes.size() < 2) return;
-        order_ = 0; // the global nets, in the first level
-        for (size_t k = 1; k < circuit_.shared_nodes.size(); ++k) {
-            const int f = fit(circuit_.shared_nodes[k], text);
-            if (f != kNoFit) add(f, Hit::NetKind, in_.definitions_[0].cell, k, in_.definitions_[0].path);
+        order_ = 0; // the ground and the global nets, in the first level that has them
+        for (size_t k = 0; k < circuit_.shared_nodes.size(); ++k) {
+            const int f = is_shared(k, text) ? 0 : k == 0 ? kNoFit : fit(circuit_.shared_nodes[k], text);
+            if (f == kNoFit) continue;
+            const auto one = std::find_if(in_.definitions_.begin(), in_.definitions_.end(), [&](const Definition& d) { return has(d.cell, k); });
+            if (one != in_.definitions_.end()) add(f, Hit::NetKind, one->cell, k, one->path);
         }
+    }
+
+    // Whether this is the name of a net that all levels share: the ground has more than one
+    bool is_shared(size_t k, string_view text) const { return k == 0 ? spice::is_ground_name(text) : same_name(circuit_.shared_nodes[k], text); }
+    bool has(CellId id, size_t shared) const {
+        bool is_on = false;
+        in_.for_each_part(circuit_.cells[id], [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) { is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) != nodes.end(); });
+        return is_on;
     }
 
     void write(JsonWriter& out, const Hit& hit) const {

@@ -48,9 +48,10 @@ function valueOf(element, name) {
   return ALSO[name] && valueOf(element, ALSO[name]);
 }
 const TIMES = ["m", "multi", "mult"], timesOf = (e) => e.times || TIMES.reduce((product, name) => product * (+valueOf(e, name) || 1), 1);
+const SIZE = ["w", "l", "nf", "nfin"]; // (of a FinFET the fins, not the width that some netlists have as well)
 function sizeOf(e) {
-  const [w, l, nf] = ["w", "l", "nf"].map((name) => valueOf(e, name)), m = timesOf(e), many = m > 1 ? "×" + +m.toPrecision(6) : "";
-  const size = w && l ? `${engineering(w)}/${engineering(l)}${nf > 1 ? " nf" + nf : ""}` : "";
+  const [w, l, nf, fins] = SIZE.map((name) => valueOf(e, name)), m = timesOf(e), many = m > 1 ? "×" + +m.toPrecision(6) : "";
+  const width = fins ? (typeof fins === "string" ? fins : `${+fins.toPrecision(6)}fin`) : w && l ? engineering(w) : "", size = width && [l ? `${width}/${engineering(l)}` : width, nf > 1 && "nf" + nf].filter(Boolean).join(" ");
   if (e.kind === "mosfet") return [size, many].filter(Boolean).join(" ");
   const value = valueOf(e, { resistor: "r", capacitor: "c", inductor: "l" }[e.kind]) ?? valueOf(e, "area");
   return [value !== undefined && !(e.given && e.kind === "inductor") ? formula(value) : e.kind === "bjt" ? e.model || "" : size, many].filter(Boolean).join(" ");
@@ -237,7 +238,7 @@ function joined(elements, drawnAs) {
     const [a, b, ...more] = e.pins.map((p) => p[1]);
     const ends = !isDevice(e) ? [e.name] : e.kind === "mosfet" && isThree(e) ? [...[a, more[0]].sort(), b, ...more.slice(1)] : /^(resistor|capacitor|inductor)$/.test(e.kind) ? [...[a, b].sort(), ...more] : [a, b, ...more];
     // (of a transistor the size counts, not what its place in the layout does to it; of the others everything, `segs` too)
-    const size = e.kind === "mosfet" ? ["w", "l", "nf"].map((name) => valueOf(e, name))
+    const size = e.kind === "mosfet" ? SIZE.map((name) => valueOf(e, name))
       : Object.entries({ ...e.params, ...e.given }).filter(([name]) => !TIMES.includes(name.toLowerCase())).map((one) => one.join("=")).sort();
     const time = e.wave && [e.wave, ...e.values, ...(e.numbers > e.values.length ? [e.name] : [])]; // (of a long one only the start is known)
     const key = [e.kind, ...ends, e.polarity, e.model || e.cell, ...size, time, e.form, e.controls].join("\t");
@@ -335,7 +336,7 @@ function toParts(elements, ctx) {
   return elements.map((e) => {
     const nets = e.pins.map((p) => p[1]), three = isThree(e);
     const part = { e, name: e.name, kind: e.kind, polarity: e.polarity, ends: three ? [nets[0], nets[2]] : [nets[0], nets[1]], gate: three ? nets[1] : undefined };
-    part.size = [...["w", "l", "nf", "r", "c", "gain"].map((name) => valueOf(e, name)), timesOf(e)].join();
+    part.size = [...[...SIZE, "r", "c", "gain"].map((name) => valueOf(e, name)), timesOf(e)].join();
     part.lines = [e.label || e.name, ...(SOURCE.test(e.kind) ? sourceText(e) : [sizeOf(e)])];
     const [bulk, ...more] = nets.slice(three ? 3 : 2), isShown = more.length || !isPlain(e, bulk);
     if (!e.isControlled) { if (isShown) part.lines.push("bulk " + [bulk, ...more].join(" ")); }
@@ -1337,7 +1338,16 @@ class Sheet {
         const box = flagBox(type, wide, k % W, (k / W) | 0, d);
         return this.isFree(box, type === "port") && (type === "port" || this.isClear(box, n.id)) ? more : -1;
       };
-    const found = this.search(n.id, tree, accept, isEnd ? 3 * W : FARTHEST);
+    // (nor may the way to it run under it)
+    const isUnder = ({ end, dir, path }) => {
+      const [x0, y0, x1, y1] = flagBox(type, wide, end % W, (end / W) | 0, dir);
+      return path.some(([k]) => k % W >= x0 && k % W <= x1 && k >= y0 * W && k < (y1 + 1) * W);
+    };
+    const not = new Set(), find = () => this.search(n.id, tree, (k, d) => (not.has(k * 4 + d) ? -1 : accept(k, d)), isEnd ? 3 * W : FARTHEST);
+    const first = find();
+    let found = first;
+    while (!isEnd && found && isUnder(found) && not.size < 12) { not.add(found.end * 4 + found.dir); found = find(); }
+    if (!isEnd && (!found || isUnder(found))) found = first; // (still better than none)
     if (!found) return false;
     this.mark(n, false);
     Sheet.draw(tree, found);

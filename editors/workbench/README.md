@@ -110,13 +110,20 @@ bench in front of them do no harm.
 
 **Checks.** The red and yellow marks in the drawing, and the list behind the button:
 files, cells and models that are missing, wrong numbers of pins, open gates, inputs and
-bulks, nets that nothing drives, and bulks on the wrong supply. A click goes to the
+bulks, nets that nothing drives, bulks on the wrong supply, and current mirrors and
+differential pairs that do not match. A click goes to the
 place. It is a first look, and does not replace LVS or ERC. When the netlist lacks cells,
 models or parameters that are in another file, choose that file there: it is read too, and
 what it has beyond that is left out. The netlist itself stays as it is.
 
+**Current mirrors and differential pairs.** Click a transistor of one: the others are
+framed in the drawing, and the panel lists all of them with their sizes and how many times
+as wide they are, `1 : 4`. Without a selection it lists the mirrors and pairs of the level.
+Two lengths or two models in a mirror, or a pair whose halves are not alike, are among the
+checks.
+
 **Sizes.** The button "Devices" shows the devices of the level in a table, or those of all
-levels below it: width, length, fingers, how many in parallel, value, nets. The field
+levels below it: width or fins, length, fingers, how many in parallel, value, nets. The field
 above it takes a part of a name and conditions, `pch l<40n m>=2 net=vout`; a click goes to
 the device. The table can be copied for a spreadsheet or saved as CSV. Without a selection,
 the panel says what a block is made of, by model, and at the top level what is simulated:

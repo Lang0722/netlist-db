@@ -99,7 +99,8 @@ function pick(what, isClose) {
   if (what && what.part !== undefined) {
     const drawn = partOf(what.part);
     at.group = at.drawing ? at.level.elements.map((e) => e.name).filter((name) => partOf(name) === drawn) : [];
-    canvas.select(drawn);
+    const mates = (at.level.matches || []).flatMap(({ branches }) => { const all = branches.flatMap(({ names }) => names); return all.includes(what.part) ? all : []; });
+    canvas.select(drawn, new Set(mates.map(partOf)));
   } else canvas.select();
   if (what && what.net !== undefined) {
     follow(what.net);
@@ -335,7 +336,9 @@ async function showVersion(isBefore, what = at.selection, isPicked) {
     if (at.level !== shown || level.error) return;
     level.count = level.elements.length;
   }
-  const nameIn = (name) => { const row = change.rows.find((r) => r.was && name === (isBefore ? r.element : r.was)); return row ? (isBefore ? row.was : row.element) : name; }, followed = at.followed;
+  // (one version can write MM1, and the other one mm1)
+  const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), followed = at.followed;
+  const nameIn = (name) => { const row = change.rows.find((r) => r.was && name === (isBefore ? r.element : r.was)), other = row ? (isBefore ? row.was : row.element) : name; return names.get(lower(other)) || other; };
   Object.assign(at, { level, now: isBefore ? now : undefined, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined });
   if (!(await draw((next) => canvas.stateFor(next, nameIn)))) return;
   pick(here(what && what.part !== undefined ? { part: nameIn(what.part) } : what), isPicked);

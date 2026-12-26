@@ -2,10 +2,13 @@
 // what is connected in a way that it cannot work. A cell is checked once, not for each instance.
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <set>
 
+#include "match.h"
 #include "navigator.h"
 #include "parts.h"
 #include "query/element.h"
@@ -41,6 +44,28 @@ string list_of(const std::vector<string>& names, size_t most) {
     return names.size() > most ? text + " and " + std::to_string(names.size() - most) + " more" : text;
 }
 
+// What a message says, without the place that it starts with: ``M3 in subckt a: m=0 is a multiplier of zero or less`` is
+// `M3: m=0 is a multiplier of zero or less`. Empty: it is too long
+string title_of(const string& message, const string& element) {
+    if (message.empty()) return "";
+    size_t start = 0;
+    const size_t colon = message.find(": ");
+    const string place = colon == string::npos ? "" : " " + message.substr(0, colon);
+    if (place.find(" at the top level") != string::npos || place.find(" in subckt ") != string::npos) start = colon + 2;
+    auto clause = [&](size_t from) {
+        size_t end = message.size();
+        for (const char* mark : {". ", ": ", "; ", " ("}) end = std::min(end, message.find(mark, from));
+        return end;
+    };
+    size_t end = clause(start);
+    if (message[std::min(start, message.size() - 1)] == '.' && end < message.size() && message[end] == ':') end = clause(end + 1); // `.ic v(a): no line …`
+    string text = message.substr(start, end - start);
+    if (text.size() < 4 || text.size() > 90) return "";
+    if (start != 0 && !element.empty()) return element + ": " + text;
+    text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    return text;
+}
+
 } // namespace
 
 class Checker {
@@ -54,7 +79,7 @@ class Checker {
         blocks_without_cell();
         models();
         name_from_above();
-        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) connections(d);
+        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) connections(d), matching(d);
         std::stable_sort(all_.begin(), all_.end(), [](const Check& a, const Check& b) { return std::tie(a.level, a.kind) < std::tie(b.level, b.kind); });
 
         JsonWriter out;
@@ -77,13 +102,14 @@ class Checker {
     static constexpr size_t kMost = 1000; // rows of a level
     static constexpr size_t kNowhere = ~size_t{0};
     enum Level : size_t { Error, Warning, Note };
-    enum Kind { NoFile, NoCell, PinCount, NoModel, Size, NoDriver, OpenGate, OpenBulk, OpenInput, WrongBulk, Text, OneEnd, Unused, Models };
+    enum Kind { NoFile, NoCell, PinCount, NoModel, Size, NoDriver, OpenGate, OpenBulk, OpenInput, WrongBulk, Matching, Text, OneEnd, Unused, Models };
 
     struct Check {
         Level level = Error;
         Kind kind = Text;
         string title, more;
         size_t definition = kNowhere; // of the level that has it
+        string path;                  // that level, when it is not the first instance of the cell
         string element, net;
         const SourceFile* file = nullptr;
         std::uint32_t line = 0;
@@ -97,7 +123,7 @@ class Checker {
     void write(JsonWriter& out, const Check& check, const char* level) const {
         out.begin_object();
         out.string("level", level);
-        static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "text", "one_end", "unused", "models"};
+        static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "matching", "text", "one_end", "unused", "models"};
         out.string("kind", kKinds[check.kind]);
         out.string("title", check.title);
         out.string("more", check.more);
@@ -105,7 +131,7 @@ class Checker {
             const Definition& one = in_.definitions_[check.definition];
             out.number("definition", check.definition);
             out.string("cell", in_.name_of(circuit_.cells[one.cell]));
-            out.string("path", one.path);
+            out.string("path", check.path.empty() ? one.path : check.path);
             out.number("copies", one.copies);
         }
         if (!check.element.empty()) out.string("element", check.element);
@@ -118,6 +144,24 @@ class Checker {
     size_t place_of(const SubcktDef* def) const {
         const auto place = places_.find(def);
         return place == places_.end() || !in_.definitions_[place->second].is_used ? kNowhere : place->second;
+    }
+
+    static bool has_line(const Cell& cell, const ElementLine* line) {
+        bool has = std::any_of(cell.calls.begin(), cell.calls.end(), [&](const Call& call) { return call.line == line; });
+        for_each_list(cell, [&](const auto& list) { has = has || std::any_of(list.begin(), list.end(), [&](const auto& one) { return one.line == line; }); });
+        return has;
+    }
+
+    // The element that a problem is about. With `.if`, the first instance of a cell can be without it
+    void set_element(Check& check, const ElabProblem& problem) const {
+        const string name(problem.line->name());
+        if (!has_line(circuit_.cells[in_.definitions_[check.definition].cell], problem.line)) {
+            Place at; // (`problem.path`: `X1.X2.M3`)
+            const size_t end = problem.path.size() - std::min(problem.path.size(), name.size() + 1);
+            if (!in_.find_place(string_view(problem.path).substr(0, end), at) || !has_line(*at.cell, problem.line)) return;
+            check.path = at.path;
+        }
+        check.element = name;
     }
 
     // ---- what the loader and the elaboration say
@@ -142,7 +186,10 @@ class Checker {
             if (one != problems.end()) {
                 check.definition = place_of(one->second->def);
                 if (check.definition == kNowhere) continue; // (in a cell that nothing uses)
-                if (one->second->line != nullptr) element = check.element = string(one->second->line->name());
+                if (one->second->line != nullptr) {
+                    element = string(one->second->line->name());
+                    set_element(check, *one->second);
+                }
             }
             const string at = " in line " + std::to_string(d.loc.line);
             if (d.code == "file_unreadable") {
@@ -164,8 +211,8 @@ class Checker {
             } else if (d.code == "syntax_error") {
                 check.title = "The text" + at + " cannot be read";
             } else {
-                const size_t end = std::min(check.more.find_first_of(".:;("), check.more.size());
-                check.title = end > 12 && end < 90 ? check.more.substr(0, end) : "A problem" + at;
+                check.title = title_of(check.more, element);
+                if (check.title.empty()) check.title = "A problem" + at;
             }
             add(std::move(check));
         }
@@ -392,6 +439,37 @@ class Checker {
             }
         });
     }
+
+    // ---- the two sides of a differential pair that are not the same, and a current mirror with two lengths or models
+    void matching(size_t d) {
+        for (const Match& match : in_.matches_in(circuit_.cells[in_.definitions_[d].cell])) {
+            const Branch& first = match.branches.front();
+            std::vector<const Branch*> longer, others;
+            for (const Branch& one : match.branches) {
+                const double ratio = match.is_mirror ? 1 : ratio_of(one, first);
+                if (!is_as_long(one, first) || (ratio != 0 && std::abs(ratio - 1) > 1e-4)) longer.push_back(&one);
+                else if (one.model != first.model) others.push_back(&one);
+            }
+            const string what = match.is_mirror ? "current mirror" : "differential pair";
+            auto add_one = [&](const std::vector<const Branch*>& wrong, const string& title, auto text_of_one) {
+                if (wrong.empty()) return;
+                Check check;
+                check.level = Warning;
+                check.kind = Matching;
+                check.definition = d;
+                check.element = string(wrong.front()->lines.front()->name());
+                check.title = "The " + what + " " + name_of(first) + ", " + name_of(*wrong.front()) + " " + title;
+                check.more = name_of(first) + ": " + text_of_one(first) + ".";
+                for (size_t k = 0; k < wrong.size() && k < 4; ++k) check.more += " " + name_of(*wrong[k]) + ": " + text_of_one(*wrong[k]) + ".";
+                if (wrong.size() > 4) check.more += " And " + std::to_string(wrong.size() - 4) + " more.";
+                set_line(check, *wrong.front()->lines.front());
+                add(std::move(check));
+            };
+            add_one(longer, match.is_mirror ? "has two lengths" : "is not the same on both sides", size_text);
+            add_one(others, "has two kinds of transistors", [](const Branch& one) { return one.model; });
+        }
+    }
+    static string name_of(const Branch& one) { return string(one.lines.front()->name()); }
 
     void wrong_bulk(size_t d, const ElementLine& line, const string& net, const string& what, string more) {
         Check check;
