@@ -1,8 +1,7 @@
 // The page around the drawing: buttons, the path, find, the panel, the hints, and the way through the levels.
 //
 // The plugin (extension.js) sends what is open: { type: "level" | "start" | "reading" | "select" | "do" | "answer" }. The
-// page asks it for a level (`go`), and the engine for all else (`ask`).
-const api = acquireVsCodeApi();
+// page asks it for a level (`go`), and the engine for all else (`ask`). `api` is the way to it (page.html).
 const elk = new ELK();
 // What is open: deck, level, drawing, selection, group, net, checks, followed, `changes` if the netlist is compared with another
 // version, and `result` if the operating point of a simulation is shown: what the engine says of its listing (engine/results.h),

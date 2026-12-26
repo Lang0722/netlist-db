@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'unsafe-eval';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}' 'unsafe-eval';">
+<script nonce="{{nonce}}">
+const api = acquireVsCodeApi();
+api.postMessage({ type: "here" });
+window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.postMessage({ type: "broken" }), true); // one of the files below has not come
+</script>
 <link rel="stylesheet" href="{{media}}/page.css">
 </head>
 <body class="is-empty" data-vscode-context='{"preventDefaultContextMenuItems": true}'>

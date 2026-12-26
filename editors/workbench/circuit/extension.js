@@ -2,6 +2,7 @@
 // and its text below the drawing when it is asked for. Only the public plugin API is used, so the same files also run in
 // an unmodified VS Code.
 const vscode = require("vscode");
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -68,7 +69,7 @@ function activate(context) {
 
   // ------------------------------------------------------------------------ the page
 
-  let panel, isReady = false; // it listens
+  let panel, isHere = false, isReady = false; // its page has begun; it listens
   let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
   let wanted, late = []; // until it listens: what to select, as in `go`: `{ what, isFromText }`; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
@@ -77,6 +78,8 @@ function activate(context) {
     else if (message.type === "say" || message.type === "changes") late.push(message); // (`ready` sends all the rest)
   };
   const TAKE = { // what the page asks for
+    here: () => void (isHere = true),
+    broken: () => renew(),
     ready() {
       isReady = true;
       if (wantsKeys) panel.reveal();
@@ -115,24 +118,44 @@ function activate(context) {
     return context.globalState.update("look", look);
   }
 
-  // `restored`: the panel of the last session, in its place
-  function open(restored) {
+  // `restored`: the panel of the last session, in its place. `column`: where, if it takes the place of another one (`renew`)
+  function open(restored, column) {
     if (panel) return restored ? restored.dispose() : panel.reveal(undefined, true);
+    if (!column) patience = 10000;
     const media = vscode.Uri.joinPath(context.extensionUri, "media"), options = { enableScripts: true, localResourceRoots: [media] };
     if (restored) restored.webview.options = options;
-    panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true });
-    panel.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
-    if (level) panel.title = titleOf(level);
-    isReady = hasKeys = false;
+    const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true }));
+    own.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
+    if (level) own.title = titleOf(level);
+    isHere = isReady = hasKeys = false;
     [wanted, late] = [undefined, []];
-    panel.onDidDispose(() => {
+    own.onDidDispose(() => {
+      if (own !== panel) return;
       panel = undefined;
       isReady = false;
       lenses.fire();
     });
-    panel.webview.onDidReceiveMessage((m) => Promise.resolve(m.type in TAKE && TAKE[m.type](m)).catch((e) => vscode.window.showErrorMessage(e.message)));
-    const frame = fs.readFileSync(vscode.Uri.joinPath(media, "page.html").fsPath, "utf8");
-    panel.webview.html = frame.replace(/{{media}}/g, String(panel.webview.asWebviewUri(media))).replace(/{{source}}/g, panel.webview.cspSource);
+    own.webview.onDidReceiveMessage((m) => Promise.resolve(own === panel && m.type in TAKE && TAKE[m.type](m)).catch((e) => vscode.window.showErrorMessage(e.message)));
+    const frame = fs.readFileSync(vscode.Uri.joinPath(media, "page.html").fsPath, "utf8"), nonce = crypto.randomBytes(16).toString("hex");
+    own.webview.html = frame.replace(/{{media}}/g, String(own.webview.asWebviewUri(media))).replace(/{{source}}/g, own.webview.cspSource).replace(/{{nonce}}/g, nonce);
+    watchPage(own);
+  }
+
+  // VS Code brings a page and its files through a worker that all windows share. If an answer is lost there, the window stays
+  // empty. Then another page takes the place of this one: when a file has not come, or when the page has not begun after
+  // `patience` milliseconds. That is longer each time: the computer can be slow
+  let patience;
+  function watchPage(own) {
+    setTimeout(() => own === panel && !isHere && (own.visible ? renew() : watchPage(own)), patience); // (it begins when it is seen)
+  }
+  function renew() {
+    if (patience > 100000) return vscode.window.showErrorMessage("The page of the schematic does not load. Close this window and start the program again.");
+    const own = panel, kept = [wanted, late, wantsKeys];
+    patience *= 2;
+    panel = undefined;
+    open(undefined, own.viewColumn || vscode.ViewColumn.One); // (first the new one: a group of editors without a tab closes)
+    [wanted, late, wantsKeys] = kept;
+    own.dispose();
   }
 
   const titleOf = ({ path: at, top, cell }) => (!at ? path.basename(deck) : at === top ? cell : `${at.split(".").pop()} : ${cell}`);
