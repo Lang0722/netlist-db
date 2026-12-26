@@ -743,7 +743,7 @@ function activate(context) {
   const isAllowed = () => context.globalState.get("virtuoso", false);
   const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, on this machine or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
   const FAULTS = {
-    off: ["Virtuoso is not connected", HOW],
+    off: ["Virtuoso is not connected", `${HOW} If that is done already: Virtuoso has to run on the same machine as this program, which is ${os.hostname()}.`],
     token: ["The bridge in Virtuoso does not know this program", `It was started by another user, or with another key, or it is too old. ${HOW}`],
     busy: ["Virtuoso is busy", "It is still at work, or a dialog is open in it: answer that first."],
     slow: [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
