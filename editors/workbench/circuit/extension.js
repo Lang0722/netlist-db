@@ -78,7 +78,8 @@ function activate(context) {
   // ------------------------------------------------------------------------ the page
 
   let panel, isHere = false, isReady = false; // its page has begun; it listens
-  let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
+  let hasKeys = false, wantsKeys = 0; // it has the keyboard; since when it waits for it (it gets it as soon as it listens)
+  let elsewhere = 0; // when the person was last in the page of another plugin. Infinity: the keyboard stays where it is
   let wanted, late = []; // until it listens: what to select, as in `go`: `{ what, isFromText }`; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => {
@@ -90,8 +91,8 @@ function activate(context) {
     broken: () => renew(),
     ready() {
       isReady = true;
-      if (wantsKeys) panel.reveal();
-      wantsKeys = false;
+      if (wantsKeys > elsewhere) panel.reveal();
+      wantsKeys = 0;
       tell({ type: "look", look });
       light = undefined;
       showLight();
@@ -143,7 +144,7 @@ function activate(context) {
     if (!column) patience = 10000;
     const media = vscode.Uri.joinPath(context.extensionUri, "media"), options = { enableScripts: true, localResourceRoots: [media] };
     if (restored) restored.webview.options = options;
-    const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true }));
+    const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One, preserveFocus: elsewhere === Infinity }, { ...options, retainContextWhenHidden: true }));
     own.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
     if (level) own.title = titleOf(level);
     isHere = isReady = hasKeys = false;
@@ -192,12 +193,17 @@ function activate(context) {
 
   // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
   function focus() {
-    wantsKeys = !isReady; // (then it gets it in `ready`)
+    wantsKeys = isReady ? 0 : Date.now(); // (then it gets it in `ready`)
     if (!panel.active || !hasKeys) panel.reveal();
   }
 
-  // The blocks of the netlist on the left, and the keyboard in the drawing
-  async function arrange() {
+  // The blocks of the netlist on the left, and the keyboard in the drawing. `isElsewhere`: the person has gone on to another
+  // page while a large netlist was read, and types there
+  async function arrange(isElsewhere) {
+    if (isElsewhere) {
+      const [node] = tree.visible ? [] : await hierarchy.getChildren();
+      return node && tree.reveal(node, { select: false, focus: false, expand: false }).then(undefined, () => {});
+    }
     if (tree.visible) return panel && focus();
     await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
     if (panel) panel.reveal();
@@ -456,7 +462,7 @@ function activate(context) {
   async function read(file, at, again) {
     if (coming && again && !coming.again) return; // another netlist is on its way
     if (coming) coming.dispose(); // (its answer is not used)
-    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one));
+    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now();
     const next = (coming = new Engine(tool, file, (why) => next === engine && lost(why), more));
     Object.assign(next, { again, name, more });
     if (!again) {
@@ -498,7 +504,7 @@ function activate(context) {
       await go(await placeAgain() || home || "", { again });
       return other && compare(other, true);
     }
-    await arrange();
+    await arrange(elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
     await go((to && to.at) || home || "", to && { what: to.what, isFromText: typeof at === "function" });
   }
@@ -1008,7 +1014,7 @@ function activate(context) {
         if (!tree.visible && context.workspaceState.get("isInFront", true)) { // an unmodified VS Code starts with the Explorer
           await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
           if (hadKeys && isReady) panel.reveal();
-          else wantsKeys = hadKeys;
+          else wantsKeys = hadKeys ? Date.now() : 0;
         }
         if (!state || !state.deck || level || coming) return;
         place = state.at;
@@ -1066,6 +1072,9 @@ function activate(context) {
       const editor = panel && panel.visible && files.has(one.file) && vscode.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === one.file), to = editor && (await placeOf(editor.document, one.line - 1));
       if (to && !to.fault) await go(to.at, { what: to.what, isFromText: true });
     },
+    // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
+    // Infinity: whatever is shown leaves it where it is, until this is called again
+    leaveKeys: (since) => void (elsewhere = since),
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     async read() {
       if (deck) await read(deck, "", true);

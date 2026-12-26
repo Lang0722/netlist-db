@@ -92,11 +92,24 @@ async function activate(context) {
   const isServed = answerAt(files.tools, (question) => { if (!(question.ask in ANSWERS)) throw new Error(`there is no question ${question.ask}`); return ANSWERS[question.ask](question); })
     .then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
 
-  // The drawing takes the keyboard when it is shown. If it was on the page of the agent, it comes back
+  // What is shown for the agent, or for a link on its page, leaves the keyboard where the person has it
+  let keeping = 0, typed = 0; // how much of that is being shown now; when the person was last on the page of the agent
+  const leaveKeys = () => circuit.leaveKeys(keeping ? Infinity : typed);
   async function keepKeys(act) {
-    const had = hasKeys, answer = await act();
-    if (had && page) page.show(false);
-    return answer;
+    const had = hasKeys, began = Date.now();
+    keeping++;
+    leaveKeys();
+    try {
+      return await act();
+    } finally {
+      keeping--;
+      leaveKeys();
+      if (had && page && Date.now() - began < 1000) page.show(false); // (VS Code can take it. After a longer time the person can be elsewhere)
+    }
+  }
+  function isTyping() {
+    typed = Date.now();
+    leaveKeys();
   }
 
   // ----------------------------------------------------------------------- the key
@@ -273,9 +286,15 @@ async function activate(context) {
       pageSize = m.size;
       if (one) one.resize(...pageSize);
     },
-    input: (m) => one && one.type(m.text),
+    input(m) {
+      isTyping();
+      if (one) one.type(m.text);
+    },
     again: () => begin(),
-    keys: (m) => void (hasKeys = m.has),
+    keys(m) {
+      hasKeys = m.has;
+      if (hasKeys) isTyping();
+    },
     copy: (m) => vscode.env.clipboard.writeText(m.text),
     paste: async () => tell("paste", { text: await vscode.env.clipboard.readText() }),
     web: (m) => /^https?:/.test(m.url) && vscode.env.openExternal(vscode.Uri.parse(m.url)),
