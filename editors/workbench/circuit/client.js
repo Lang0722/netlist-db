@@ -2,12 +2,12 @@
 const { spawn } = require("child_process");
 
 class Engine {
-  // `lost(why)`: it stopped, and nobody asked it to
-  constructor(tool, deck, lost) {
+  // `lost(why)`: it stopped, and nobody asked it to. `more`: files that have what the netlist lacks
+  constructor(tool, deck, lost, more = []) {
     this.waiting = [];
     this.rest = []; // the parts of an answer that has no end yet
     this.said = "";
-    this.process = spawn(tool, [deck], { stdio: ["pipe", "pipe", "pipe"] });
+    this.process = spawn(tool, [deck, ...more], { stdio: ["pipe", "pipe", "pipe"] });
     this.process.stderr.on("data", (text) => (this.said = (this.said + text).slice(-400)));
     this.process.stdin.on("error", () => {});
     const over = (why) => {

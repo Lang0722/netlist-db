@@ -6,6 +6,9 @@
 // Such a netlist (a CDL export, a cell library) has no instance at its top level. Its top cells,
 // those that no other cell calls, stand there in place of instances, and a path starts with one:
 // `TOPCELL.X1.X2`.
+//
+// A cell that nothing uses has no instance either, but a designer wants to see it. A path to it
+// starts with its name in parentheses, which no name of an instance can have: `(OLDCELL).X1`.
 #pragma once
 
 #include <array>
@@ -30,11 +33,11 @@ using spice::NodeId;
 using spice::Way;
 using spice::query::JsonWriter;
 
-// An instance, or a top cell
+// An instance, or a cell that a path starts with
 struct Place {
     std::string path;            // `X1.X2`; below a top cell `TOP.X1.X2`
-    std::string top;             // the name of the top cell; empty in a netlist with instances
-    CellId start = 0;            // the cell where the way starts: the root, or the top cell
+    std::string top;             // the start of such a path: `TOP`, `(OLDCELL)`; empty below the top level
+    CellId start = 0;            // the cell where the way starts: the root, or that of `top`
     Way way;                     // the calls that lead to it
     const Cell* cell = nullptr;
 };
@@ -56,7 +59,7 @@ inline void plus(Ends& sum, const Ends& more) {
 struct Definition {
     CellId cell = 0;     // the one of the instance `path`
     std::string path;    // its first instance, level by level
-    bool is_used = false; // false: no instance has it, so the view cannot show it
+    bool is_used = false; // false: the circuit has none of it, and the path starts with `(`
     Count copies = 0;
 };
 
@@ -73,9 +76,17 @@ class Navigator {
     // Blocks, devices, nets and cells by a part of the name or a path; `here`: the level that is open
     std::string find(std::string_view text, std::size_t most, std::string_view here);
     std::string uses(std::size_t definition, std::size_t most) const; // the instances of a cell
+    // Where to see a cell of the text: its instance that is nearest to the level `here`. Without a
+    // name: the level with the element that starts in this line
+    std::string cell(std::string_view name, std::string_view file, std::uint32_t line, std::string_view here);
+    // The devices in a level and in all below it, at most `most`: those of each cell once
+    std::string devices(std::string_view path, std::size_t most);
+    std::string content(std::string_view path); // how many devices of each model are in it
+    std::string simulation() const; // the analyses, temperatures, parameters and measures
     std::string checks();
 
   private:
+    friend class Changes;
     friend class Finder;
     friend class Checker;
     friend class NetWalk;
@@ -90,6 +101,7 @@ class Navigator {
     void find_tops();
     void find_definitions();
     bool find_place(std::string_view path, Place& at);
+    std::string nearest(std::size_t definition, std::string_view here);
     bool find_net(const Place& at, std::string_view name, Net& net);
     Net home_of(CellId start, Way way, NodeId node) const;
     // `X1.X2.n`, as the simulator names it (below a top cell without its name)
@@ -98,9 +110,13 @@ class Navigator {
     std::string net_name(const Cell& cell, NodeId node) const;
     std::vector<NodeId> port_nodes(const Cell& cell) const;
     std::string top_cells() const;
+    struct Below { CellId cell; std::string path; Count copies; };
+    std::vector<Below> below(const std::vector<Below>& starts) const;
+    bool starts_at(std::string_view path, std::vector<Below>& starts); // false: there is no such level
 
     // ---- devices
     std::string_view device_in(const Call& call) const; // "" for a block
+    std::string_view device_in(const Cell& cell) const; // as its instances are seen
     template <class Device> std::string_view device_in(const Device& device) const;
     std::string_view kind_of(const spice::Device& device) const; // `nmos`, `resistor`, `instance` ...
     bool is_pmos(spice::ModelId model) const;
@@ -126,7 +142,10 @@ class Navigator {
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
 
     void write_params(JsonWriter& out, const spice::ElementLine& line) const;
+    const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;
+    // The devices of a cell, and its blocks if they are asked for
+    void write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only) const;
     void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line,
                        const std::vector<NodeId>& nodes, const spice::SubcktDef* callee,
                        const std::vector<unsigned>* ways) const;
@@ -140,10 +159,12 @@ class Navigator {
     std::vector<Count> copies_;
     std::vector<CellId> tops_; // of a netlist of definitions alone
     std::vector<std::vector<unsigned>> reach_; // of each port of each cell
+    std::unordered_map<std::string, CellId> loose_; // `(oldcell)`: those that nothing uses, and no other of them
     std::vector<Definition> definitions_; // those in use first, level by level
     std::vector<std::size_t> definition_of_; // of each cell
     std::vector<CellEnds> ends_; // of each cell
     std::vector<std::string> comment_globals_; // the names after `*.GLOBAL`
+    mutable std::unordered_map<std::string, std::string> usual_paths_; // (a disk of the network is slow)
 };
 
 std::string error_text(std::string_view what);

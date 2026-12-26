@@ -1,7 +1,8 @@
 // The sheet: a drawing that can be moved and enlarged, and in which parts, nets and marks are picked with the mouse.
 //
 // What is picked is `{ part }`, `{ net, isPin }` or `{ check }`, with the names of the drawing, or undefined. The page
-// gives the functions of `tell`: pick(what), enter(what) after a double click, menu(what, x, y), hover(what, event).
+// gives the functions of `tell`: pick(what), enter(what) after a double click, menu(what, x, y), hover(what, event),
+// zoomed(k), top(): so much of the sheet is covered at its upper edge.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
@@ -21,17 +22,17 @@ function Canvas(tell) {
   // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
   // the selected part, or the upper left corner. `fit` asks for all of it.
   function look() {
-    const w = sheet.clientWidth, height = sheet.clientHeight;
+    const w = sheet.clientWidth, top = tell.top(), height = sheet.clientHeight - top;
     if (!world || !w || isMoved) return apply();
     const k = Math.min(1.7, (w - 60) / size.width, (height - 60) / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
       const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), part = sheet.querySelector(".selected");
-      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: 20 - Math.max(size.y, first.y - 120) * 0.75 };
+      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: top + 20 - Math.max(size.y, first.y - 120) * 0.75 };
       apply();
       if (part) bringIn(part.getBoundingClientRect());
     } else {
-      view = { k, x: (w - size.width * k) / 2 - size.x * k, y: (height - size.height * k) / 2 - size.y * k };
+      view = { k, x: (w - size.width * k) / 2 - size.x * k, y: top + (height - size.height * k) / 2 - size.y * k };
       apply();
     }
   }
@@ -95,6 +96,15 @@ function Canvas(tell) {
     ({ view, isMoved, isAll } = was || { view, isMoved: false, isAll: false });
   }
   const state = () => ({ view, isMoved, isAll });
+  // The same view of another version of the drawing: what is in the middle, or the part that is selected, stays where it is.
+  // `nameIn` tells the name that a part has in that version
+  function stateFor(next, nameIn) {
+    if (!isMoved || !drawing || !next) return undefined;
+    const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), part = sheet.querySelector(".selected");
+    const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(nameIn(p.name))]).filter(([, other]) => other);
+    const [p, other] = same.find(([one]) => part && one.name === part.dataset.name) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];
+    return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll };
+  }
 
   function light(cls, nets) {
     for (const n of sheet.querySelectorAll("." + cls)) n.classList.remove(cls);
@@ -151,6 +161,19 @@ function Canvas(tell) {
       marks.append(badge);
     });
     world.append(marks);
+  }
+
+  // `parts`: `{ part, is }`, those that are different from another version of the netlist
+  function compare(parts) {
+    if (!world) return;
+    for (const n of sheet.querySelectorAll("#halos")) n.remove();
+    const halos = make("g", { id: "halos" }), done = new Set();
+    for (const { part, is } of parts) {
+      const p = !done.has(part) && drawing.parts.find((one) => one.name === part);
+      if (p) halos.append(Symbols.halo(p, is));
+      done.add(part);
+    }
+    world.prepend(halos);
   }
 
   // ------------------------------------------------------------ the mouse
@@ -226,5 +249,5 @@ function Canvas(tell) {
   });
   new ResizeObserver(look).observe(sheet);
 
-  return { show, state, look, fit, light, select, reveal, mark, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => zoomTo(view.k * factor), isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
+  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => zoomTo(view.k * factor), isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
 }

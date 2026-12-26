@@ -1,11 +1,13 @@
 // The page around the drawing: buttons, the path, find, the panel, the hints, and the way through the levels.
 //
-// The plugin (extension.js) sends what is open: { type: "level" | "start" | "reading" | "failed" | "select" | "do" |
-// "answer" }. The page asks it for a level (`go`), and the engine for all else (`ask`).
+// The plugin (extension.js) sends what is open: { type: "level" | "start" | "reading" | "select" | "do" | "answer" }. The
+// page asks it for a level (`go`), and the engine for all else (`ask`).
 const api = acquireVsCodeApi();
 const elk = new ELK();
-const at = { group: [] }; // what is open: deck, level, drawing, selection, group, net, checks, followed
-let look = { side: 300, isSide: true, isText: false }; // as the user likes it; the plugin keeps it
+// What is open: deck, level, drawing, selection, group, net, checks, followed, and `changes` if the netlist is compared with
+// another version. While that version is shown, `level` is its one, and `now` the one of the netlist
+const at = { group: [] };
+let look = { side: 300, isSide: true, isText: false, table: 260, isTable: false }; // as the user likes it; the plugin keeps it
 
 document.head.append(h("style", {}, Symbols.css));
 // The texts get the room that they need in the font of this machine
@@ -28,6 +30,8 @@ const ask = (...question) => new Promise((done) => {
   questions.set(++asked, done);
   api.postMessage({ type: "ask", id: asked, question });
 });
+const openLevel = () => at.now || at.level;
+const askHere = (...question) => (at.now ? ask("was", ...question) : ask(...question)); // of the version that is shown
 const join = (above, name) => (above ? `${above}.${name}` : name);
 const lower = (text) => text.toLowerCase();
 
@@ -56,7 +60,7 @@ function followedHere() {
   return [...new Set(all.flatMap((net) => [net, ...(busesOf.get(net) || [])]))];
 }
 function follow(net) {
-  at.followed = net === undefined ? undefined : { name: net, keys: new Set(bitsOf(net).map(keyOf)), path: at.level.path };
+  at.followed = net === undefined ? undefined : { name: net, keys: new Set(bitsOf(net).map(keyOf)), path: openLevel().path };
   showFollowed();
 }
 function showFollowed() {
@@ -71,6 +75,16 @@ function showFollowed() {
 // ------------------------------------------------------------------------ picking
 
 const partOf = (name) => (at.drawing && at.drawing.drawnAs.get(name)) || name;
+// `{ part }` or `{ net }` with the name that this level has for it (a netlist does not tell VDD from vdd); undefined: it is not here
+function here(what) {
+  if (!what) return undefined;
+  if (what.part !== undefined) {
+    const one = at.level.elements.find((e) => e.name === what.part) || at.level.elements.find((e) => lower(e.name) === lower(what.part));
+    return one && { part: one.name };
+  }
+  const net = fullNames.has(what.net) || bitsOf(what.net).length > 1 ? what.net : [...fullNames.keys()].find((one) => lower(one) === lower(what.net));
+  return net === undefined ? undefined : { net };
+}
 
 // Selects `{ part }`, `{ net }` or nothing; `isClose`: it is shown large enough to read it
 function pick(what, isClose) {
@@ -90,17 +104,18 @@ function pick(what, isClose) {
   if (what && what.net !== undefined) {
     follow(what.net);
     const { level } = at;
-    if (bitsOf(what.net).length === 1) ask("net", level.path, what.net, 60).then((answer) => {
+    if (bitsOf(what.net).length === 1) askHere("net", level.path, what.net, 60).then((answer) => {
       if (at.level !== level || at.selection !== what) return;
       at.net = { ...answer, asked: what.net };
       panel.update(at);
     });
   }
   if (what && (isClose || what.net === undefined)) canvas.reveal(what.part !== undefined ? { part: partOf(what.part) } : { net: followedHere().find((net) => canvas.has(net)) }, isClose);
-  panel.update(at);
+  update();
   hint();
 }
 const canvas = Canvas({
+  top: () => (at.changes ? 36 : 0), // (`#compared`)
   pick(what) {
     if (!what && !at.selection) follow(); // the first click beside all clears the selection, the second one the net
     if (!what && at.selection && at.selection.net !== undefined) follow();
@@ -116,20 +131,33 @@ const canvas = Canvas({
   hover: (what, e) => showTip(what, e),
   zoomed: (k) => { const n = $("zoom"); if (n) n.textContent = `${Math.round(k * 100)} %`; },
 });
-const tellText = () => { if (look.isText && at.selection && at.selection.part !== undefined) api.postMessage({ type: "text", name: at.selection.part }); };
+const tellText = () => { if (look.isText && !at.now && at.selection && at.selection.part !== undefined) api.postMessage({ type: "text", name: at.selection.part }); };
 const panel = Panel({
   go: (path, what) => go(path, what, true), pick: (what) => { pick(what, true); tellText(); }, copy: (text, words) => copy(text, words), nameOf,
-  text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => ask("uses", definition, 60), close: () => setLook({ isSide: false }),
+  text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
+  table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
+  changeHere: () => changeHere(), before: (change, what) => showBefore(change, what), compare: () => api.postMessage({ type: "compare" }), noCompare: () => api.postMessage({ type: "noCompare" }),
 });
+const table = Table({
+  ask, go: (path, what) => go(path, what, true), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
+  close: () => { setLook({ isTable: false }); $("sheet").focus(); }, resize: (height) => setLook({ table: height }),
+});
+// What is open and what is selected is new: all around the drawing shows it
+function update() {
+  panel.update(at);
+  table.update(atNow());
+}
+const atNow = () => (at.now ? { ...at, level: at.now, selection: undefined } : at); // (the table is always of the netlist)
 
 // ----------------------------------------------------------------- the levels
 
 const trail = { list: [], k: -1 }; // the levels that were open, for Back and Forward: { path, was, selection }
-let coming; // what was asked for: { path, what, isClose, step }
+let coming; // what was asked for: { path, what, isClose, step, isBefore }
 let marks = []; // the checks of the open level
 
 function go(path, what, isClose, step) {
-  if (at.level && lower(path) === lower(at.level.path)) {
+  if (at.level && lower(path) === lower(openLevel().path)) {
+    if (at.now) return showVersion(false, what, true);
     if (what) pick(what, isClose);
     if (what) tellText();
     return;
@@ -140,15 +168,16 @@ function go(path, what, isClose, step) {
 function goIn(name) {
   const e = at.level.elements.find((one) => one.name === name);
   if (!e || Schematic.kindOf(e) !== "block") return;
-  if (e.cell) go(join(at.level.path, name));
+  if (at.now && !nowOf(name)) return say(`${name} is only in ${at.changes.name}, so there is nothing to go into.`);
+  if (e.cell) go(join(openLevel().path, at.now ? nowOf(name) : name));
   else say(`The netlist does not have the cell ${e.model || "of this block"}, so there is nothing to go into.`);
 }
-const isTop = () => !at.level || !at.level.path || at.level.path === at.level.top;
+const isTop = () => !at.level || !openLevel().path || openLevel().path === openLevel().top;
 function goUp(net) { // with a net: to the net that this pin of the cell is connected to
   if (isTop()) return;
-  const path = at.level.path.slice(0, Math.max(0, at.level.path.lastIndexOf("."))), above = net !== undefined && ask("children", path);
+  const own = openLevel().path, path = own.slice(0, Math.max(0, own.lastIndexOf("."))), above = net !== undefined && ask("children", path);
   if (!above) return go(path);
-  const name = at.level.path.slice(path ? path.length + 1 : 0), pin = lower(net);
+  const name = own.slice(path ? path.length + 1 : 0), pin = lower(net);
   above.then((level) => {
     const block = (level.elements || []).find((e) => lower(e.name) === lower(name)), one = block && block.pins.find((p) => lower(p[0]) === pin);
     go(path, one && { net: one[1] });
@@ -174,55 +203,48 @@ async function drawingOf(level) {
   return one;
 }
 
-async function showLevel({ level, deck, file, version, state }) {
+// `what`: what to select in it. `isFromText`: the cursor in the text has asked for it, so the text stays as it is
+async function showLevel({ level, deck, file, version, extra, state, what, isFromText }) {
   api.setState(state); // for the next session
-  const isOther = file !== at.file, isAgain = !isOther && at.level && at.level.path === level.path, left = at.level, was = canvas.state();
+  const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && left.path === level.path, was = canvas.state();
   const want = coming && lower(coming.path) === lower(level.path) ? coming : undefined;
   coming = undefined;
   if (isOther) {
-    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined });
+    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined });
     [trail.list, trail.k] = [[], -1];
     panel.reset();
   }
-  let next = { what: at.selection, was }; // the netlist was read again: all stays
+  let next = { what: what || at.selection, was }; // the netlist was read again: all stays
   if (!isAgain) {
     if (trail.k >= 0) trail.list[trail.k] = { ...trail.list[trail.k], was, selection: at.selection };
     if (want && want.step) trail.k += want.step;
     else trail.list.splice(++trail.k, Infinity, { path: level.path });
-    next = want && want.step ? { what: trail.list[trail.k].selection, was: trail.list[trail.k].was } : { what: want && want.what, isClose: want && want.isClose };
+    next = want && want.step ? { what: trail.list[trail.k].selection, was: trail.list[trail.k].was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
     const inside = level.path ? level.path + "." : "";
-    if (!next.what && left && !isOther && left.path !== level.path && left.path.startsWith(inside)) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
+    if (!next.what && !isFromText && left && !isOther && left.path !== level.path && left.path.startsWith(inside)) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
-  Object.assign(at, { level, deck, file, drawing: undefined, selection: undefined, net: undefined, group: [] });
+  const isNew = at.version !== version; // it was read, or read again
+  Object.assign(at, { level, deck, file, version, extra, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined, now: undefined });
   document.body.classList.remove("is-empty");
   $("start").replaceChildren();
   showCrumbs();
-  if (level.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300) { // (this takes a while, and nothing moves meanwhile)
-    say(`Drawing ${Words.whole(level.count)} elements …`);
-    await new Promise((done) => setTimeout(done, 30));
-    if (at.level !== level) return;
-  }
-  const start = performance.now();
-  let fault; // (then the drawing of another level must not stay)
-  const drawing = await drawingOf(level).catch((e) => void (fault = e)), took = performance.now() - start;
-  if (at.level !== level) return;
-  at.drawing = drawing;
-  canvas.show(drawing, next.was);
-  readNames();
-  showMessage(fault);
-  canvas.look();
-  const has = next.what && (next.what.part === undefined ? fullNames.has(next.what.net) || bitsOf(next.what.net).length > 1 : level.elements.some((e) => e.name === next.what.part));
-  const kept = at.followed;
-  pick(has ? next.what : undefined, next.isClose);
-  if (kept && !(has && next.what.net !== undefined)) at.followed = kept;
+  if (!(await draw(next.was))) return;
+  const kept = at.followed, picked = here(next.what);
+  pick(picked, next.isClose);
+  if (kept && !(picked && picked.net !== undefined)) at.followed = kept;
   showFollowed();
   showMarks();
-  if (!isAgain && look.isText) api.postMessage({ type: "text", name: at.selection && at.selection.part });
-  if (at.version !== version) { // (it was read, or read again)
-    at.version = version;
-    ask("checks").then((checks) => {
+  if (what && !picked) sayNot(what);
+  if (!isAgain && look.isText && !isFromText) api.postMessage({ type: "text", name: at.selection && at.selection.part });
+  ask("content", level.path).then((content) => {
+    if (at.level !== level || content.error) return;
+    at.content = content;
+    panel.update(at);
+  });
+  if (isNew) {
+    Promise.all([ask("checks"), ask("simulation")]).then(([checks, simulation]) => {
       if (at.version !== version || checks.error) return;
-      at.checks = checks;
+      Object.assign(at, { checks, simulation });
       showMarks();
       showBar();
       panel.update(at);
@@ -230,12 +252,36 @@ async function showLevel({ level, deck, file, version, state }) {
   }
   showBar();
   document.body.dataset.drawn = level.path || "top";
-  document.body.dataset.took = took.toFixed(1);
+  if (want && want.isBefore) await showVersion(true, want.what, true);
+}
+// Draws the open level. `was`: the view, as `canvas.state()` said, or a function of the drawing. false: another level was
+// opened meanwhile
+async function draw(was) {
+  const { level } = at;
+  if (level.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300) { // (this takes a while, and nothing moves meanwhile)
+    say(`Drawing ${Words.whole(level.count)} elements …`);
+    await new Promise((done) => setTimeout(done, 30));
+    if (at.level !== level) return false;
+  }
+  const start = performance.now();
+  let fault; // (then the drawing of another level must not stay)
+  const drawing = await drawingOf(level).catch((e) => void (fault = e));
+  if (at.level !== level) return false;
+  document.body.dataset.took = (performance.now() - start).toFixed(1);
+  at.drawing = drawing;
+  canvas.show(drawing, typeof was === "function" ? was(drawing) : was);
+  readNames();
+  showMessage(fault);
+  canvas.look();
+  return true;
 }
 
+const sayNot = ({ part, net }) => say(net !== undefined ? `${net} is not a net of this level.` : `${part} is not in the drawing. If it is new, save the netlist first.`);
+
 function showMarks() {
-  marks = at.checks ? at.checks.rows.filter((c) => c.definition === at.level.definition && c.level !== "note") : [];
+  marks = at.checks && !at.now ? at.checks.rows.filter((c) => c.definition === at.level.definition && c.level !== "note") : [];
   canvas.mark(marks.map((c) => ({ level: c.level, part: c.element && partOf(c.element), net: c.net && followable(c.net), isBroken: c.kind === "no_cell" || c.kind === "pin_count" })));
+  showCompared();
 }
 const followable = (net) => (canvas.has(net) ? net : (busesOf.get(net) || [])[0] || net);
 
@@ -251,10 +297,63 @@ function showMessage(fault) {
 }
 
 function showCrumbs() {
-  const { level, deck } = at, names = level.path ? level.path.split(".") : [], path = (k) => names.slice(0, k).join(".");
+  const { level, deck } = at, names = level.path ? level.path.split(".") : [], path = (k) => names.slice(0, k).join("."), isBlock = level.path && level.path !== level.top;
   const crumb = (text, k, title) => h("button", { onclick: () => go(path(k)), title, "aria-current": k === names.length ? "page" : undefined }, text);
-  $("crumbs").replaceChildren(crumb(deck, 0, "The top level"), ...names.flatMap((name, k) => [h("span.arrow", {}, "›"), crumb(name, k + 1, path(k + 1))]),
-    h("span.facts", {}, level.path && level.path !== level.top && h("span", {}, "cell ", h("b", {}, level.cell)), h("span", {}, Words.some(level.mosfets, "transistor")), level.path && level.path !== level.top && level.copies > 1 && h("span", {}, `used ${Words.short(level.copies)} times`)));
+  $("crumbs").replaceChildren(crumb(deck, 0, "The top level"), ...names.flatMap((name, k) => [h("span.arrow", {}, "›"), crumb(name.replace(/^\(|\)$/g, ""), k + 1, path(k + 1))]),
+    h("span.facts", {}, isBlock && h("span", {}, "cell ", h("b", {}, level.cell)), h("span", {}, Words.some(level.mosfets, "transistor")), level.path && (isBlock ? level.copies !== 1 : !level.copies) && h("span", {}, Words.used(level.copies))));
+}
+
+// ----------------------------------------------------- compared with another version
+
+// What is different in the open cell. (The numbers of the cells are new when the netlist was read again)
+const changeHere = () => (at.changes && at.changes.version === at.version ? at.changes.cells.find((c) => c.definition === openLevel().definition) : undefined);
+// The name that an element of the other version has now; undefined: it is gone
+function nowOf(name) {
+  const other = ((changeHere() || {}).rows || []).find((r) => r.was === name), same = at.now.elements.find((e) => lower(e.name) === lower(name));
+  return other ? other.element : same && same.name;
+}
+function showCompared() {
+  const { changes, now } = at, change = changeHere(), isShown_ = changes !== undefined && changes.version === at.version && at.level.count > 0, isNew = isShown_ && changes.new.some((c) => c.definition === openLevel().definition);
+  $("compared").hidden = !isShown_;
+  if (!isShown_) return canvas.compare([]);
+  // (another name, or other values of the layout, are not worth a mark)
+  const rows = change ? change.rows.filter((r) => r.is !== "renamed" && !(r.layout && !r.of && !r.values && !r.pins) && r.is !== (now ? "new" : "gone")) : [];
+  canvas.compare(rows.sort((a, b) => (a.is !== "changed") - (b.is !== "changed")).map((r) => ({ part: partOf((now && r.was) || r.element), is: r.is })));
+  const choice = (words, isBefore, title) => h("button.choice", { "aria-pressed": String((now !== undefined) === isBefore), title, onclick: () => showVersion(isBefore) }, words);
+  $("compared").replaceChildren(icon("compare"), ...(change ? [h("span", {}, `${Words.some(change.count || 1, "difference")} here`), h("span.versions", {}, choice("Before", true, `As it is in ${changes.name}`), choice("Now", false, "As it is in this netlist"))] : [h("span", {}, !isNew ? `The same in ${changes.name}` : openLevel().cell ? `This cell is not in ${changes.name}` : `${changes.name} has no top level`)]));
+  document.body.dataset.version = now ? "before" : "now";
+}
+
+// The open level as the other version has it, or as it is now. The view stays, so that one can go to and fro and see what moves
+async function showVersion(isBefore, what = at.selection, isPicked) {
+  const change = changeHere(), now = openLevel(), shown = at.level;
+  if (!change || isBefore === (at.now !== undefined)) return what && isPicked && pick(here(what), true);
+  let level = now;
+  if (isBefore) {
+    const same = await ask("was", "children", now.path); // (another instance can have had this path)
+    level = !same.error && lower(same.cell || "") === lower(change.was || change.cell) ? same : await ask("was", "children", change.wasPath);
+    if (at.level !== shown || level.error) return;
+    level.count = level.elements.length;
+  }
+  const nameIn = (name) => { const row = change.rows.find((r) => r.was && name === (isBefore ? r.element : r.was)); return row ? (isBefore ? row.was : row.element) : name; }, followed = at.followed;
+  Object.assign(at, { level, now: isBefore ? now : undefined, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined });
+  if (!(await draw((next) => canvas.stateFor(next, nameIn)))) return;
+  pick(here(what && what.part !== undefined ? { part: nameIn(what.part) } : what), isPicked);
+  if (followed && !(at.selection && at.selection.net !== undefined)) at.followed = followed;
+  showFollowed();
+  showMarks();
+  askHere("content", level.path).then((content) => {
+    if (at.level !== level || content.error) return;
+    at.content = content;
+    panel.update(at);
+  });
+  if (isBefore) say(`This is ${change.was || change.cell || "the top level"} in ${at.changes.name}`);
+}
+// The other version of a cell, with a part that is gone
+function showBefore(change, what) {
+  if (openLevel().definition === change.definition) return showVersion(true, what, true);
+  coming = { path: change.path, what, isBefore: true };
+  api.postMessage({ type: "go", path: change.path });
 }
 
 // ------------------------------------------------------------------ the buttons
@@ -263,6 +362,7 @@ const COMMANDS = {
   open: () => openFiles($("do-open")), back: () => step(-1), forward: () => step(1), up: () => goUp(), find: () => { $("find").focus(); $("find").select(); },
   zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), fit: () => { canvas.fit(); hint(); }, into: () => at.selection && at.selection.part !== undefined && goIn(at.selection.part),
   checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
+  devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()),
   text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? { type: "text", name: at.selection && at.selection.part } : { type: "noText" }); },
   picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
@@ -272,14 +372,22 @@ function openSide(tab) {
   panel.show(tab);
   showBar();
 }
+// `more`: { isDeep, filter }, what the table shows
+function openTable(more) {
+  table.show(atNow(), look.table, more);
+  setLook({ isTable: true });
+  table.focus();
+}
 function setLook(more) {
   look = { ...look, ...more };
-  api.postMessage({ type: "look", look });
+  api.postMessage({ type: "look", look: more });
   showLook();
 }
 function showLook() {
   document.body.style.setProperty("--side", `${look.side}px`);
   document.body.classList.toggle("no-side", !look.isSide);
+  if (look.isTable && !table.isShown()) table.show(atNow(), look.table);
+  if (!look.isTable) table.hide();
   showBar();
 }
 
@@ -290,7 +398,7 @@ function makeBar() {
     button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
     h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), h("span.space"),
     button("zoomOut", "minus", "", "Smaller", "−"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+"), button("fit", "fit", "Fit", "Show the whole drawing", "F"), gap(),
-    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
+    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
 }
 function showBar() {
   if (!$("do-back")) return;
@@ -300,6 +408,7 @@ function showBar() {
   set("up", !isTop());
   for (const id of ["zoomIn", "zoomOut", "fit", "pictures"]) set(id, at.drawing);
   press("text", look.isText);
+  press("devices", look.isTable);
   press("properties", isShown("properties"));
   press("checks", isShown("checks"));
   const { checks } = at, n = checks ? checks.errors + checks.warnings : 0, old = $("do-checks").querySelector(".count");
@@ -316,7 +425,7 @@ async function findNow() {
   findText = text;
   if (!at.level) return closeFound();
   if (!text) return showFound([], "A block, a device or a net · a part of the name is enough · * and ? stand for any letters · a path from another tool is fine too: X1.X2.M3, /I1/I2/M3, v(x1.out)");
-  const answer = await ask("find", text.replace(/\t/g, " "), 50, at.level.path);
+  const answer = await ask("find", text.replace(/\t/g, " "), 50, openLevel().path);
   if (text !== $("find").value.trim() || document.activeElement !== $("find")) return;
   const rows = answer.rows || [];
   showFound(rows, !rows.length ? `Nothing has the name ${text}.` : answer.total > rows.length ? `The first ${rows.length} of ${Words.whole(answer.total)}. Type more of the name, or a path like X1.X2.M3.` : "Enter: go there", text);
@@ -324,8 +433,8 @@ async function findNow() {
 function showFound(rows, hint, text = "") {
   found = rows;
   choice = 0;
-  const box = $("find").parentNode.getBoundingClientRect(), words = (r) => (r.kind === "cell" ? `cell, ${Words.some(r.copies, "instance")}` : r.kind === "net" ? "net" : r.of || Words.kind(r.kind));
-  const place = (r) => (r.kind === "cell" ? "" : [`in ${r.path || "the top level"}`, r.cell && r.path !== r.cell && h("small", {}, ` ${r.cell}${r.copies > 1 ? ` ×${Words.short(r.copies)}` : ""}`)]);
+  const box = $("find").parentNode.getBoundingClientRect(), words = (r) => (r.kind === "cell" ? `cell, ${Words.used(r.copies)}` : r.kind === "net" ? "net" : r.of || Words.kind(r.kind));
+  const place = (r) => (r.kind === "cell" ? "" : [`in ${r.path || "the top level"}`, r.cell && r.path !== r.cell && h("small", {}, ` ${r.cell}${r.copies > 1 ? ` ×${Words.short(r.copies)}` : r.copies ? "" : ", not used"}`)]);
   $("found").replaceChildren(...found.map((r, k) => h("button.row", { role: "option", "aria-selected": String(k === choice), title: join(r.kind === "cell" ? "" : r.path, r.name), onmousedown: (e) => e.preventDefault(), onclick: () => take(k), onmouseenter: () => choose(k) },
     icon(r.kind === "net" ? "net" : r.kind === "cell" || r.kind === "block" ? "cell" : "device"), h("span.what", {}, marked(r.name, text)), h("span.kind", {}, words(r)), h("span.where", {}, h("bdi", {}, place(r))))),
     h("p.hint", {}, hint));
@@ -387,18 +496,34 @@ function hint() {
   say(canvas.isPart() ? "This is a part of a large drawing · F: show all of it · drag to move, wheel to zoom" : "Click a device or a wire to see what it is · double-click a block to go in · drag to move, wheel to zoom");
 }
 
-let tipTimer;
+let tipTimer, tipAt; // `tipAt`: what the pointer is on
 function showTip(what, e) {
   clearTimeout(tipTimer);
   $("tip").hidden = true;
+  tipAt = what;
   if (!what || !at.level) return;
   const [x, y] = [e.clientX, e.clientY];
-  tipTimer = setTimeout(() => {
+  tipTimer = setTimeout(async () => {
     const lines = tipOf(what);
     if (!lines) return;
     $("tip").replaceChildren(...lines);
     putAt($("tip"), x + 14, y + 18);
+    const inside = what.part !== undefined && (await insideOf(what.part));
+    if (!inside || tipAt !== what || $("tip").hidden) return;
+    $("tip").append(inside);
+    putAt($("tip"), x + 14, y + 18);
   }, 350);
+}
+// A small drawing of what is inside a block; undefined: it is a device, or nobody could read it
+async function insideOf(name) {
+  const e = at.level.elements.find((one) => partOf(one.name) === name);
+  if (!e || !e.cell || Schematic.kindOf(e) !== "block" || e.parts > 80) return undefined;
+  const level = await askHere("children", join(at.level.path, e.name)), drawing = !level.error && (await drawingOf(level).catch(() => undefined));
+  if (!drawing) return undefined;
+  const box = Symbols.boxOf(drawing, Schematic.style.measure), k = Math.min(1, 400 / box.width, 240 / box.height), { world } = Symbols.draw(drawing);
+  if (k < 0.3) return undefined;
+  world.removeAttribute("id");
+  return make("svg", { class: "inside", width: Math.ceil(box.width * k), height: Math.ceil(box.height * k), viewBox: `${box.x} ${box.y} ${box.width} ${box.height}` }, world);
 }
 function tipOf(what) {
   if (what.check !== undefined) { const c = marks[what.check]; return c && [h("b", {}, c.title), h("p", {}, c.more)]; }
@@ -433,17 +558,17 @@ function showMenu(what, x, y) {
     return openMenu([["Show where it goes", () => openSide("properties")], pin && ["Go up to the net above", () => goUp(selection.net)], "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
   }
   const e = at.level.elements.find((one) => one.name === selection.part), isBlock = e && Schematic.kindOf(e) === "block", path = join(at.level.path, selection.part);
-  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
+  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
 }
 const below = (button) => { const r = button.getBoundingClientRect(); return [r.left, r.bottom + 4]; };
 function openFiles(button) {
   const browse = () => api.postMessage({ type: "open" }), { recent = [], here = [], folder } = files;
   const list = (title, all) => (all.length ? ["-", title, ...all.slice(0, 9).map((f) => [[f.name, h("small", {}, f.place)], () => api.postMessage({ type: "open", path: f.path })])] : []);
   const other = recent.filter((f) => f.path !== at.file);
-  if (!other.length && !here.length) return browse();
-  openMenu([["Open a netlist …", browse], ...list("Opened before", other), ...list(`In the folder ${folder}`, here.filter((f) => f.path !== at.file))], ...below(button));
+  if (!at.level && !other.length && !here.length) return browse();
+  openMenu([["Open a netlist …", browse], at.level && ["Compare with another version …", () => api.postMessage({ type: "compare" })], ...list("Opened before", other), ...list(`In the folder ${folder}`, here.filter((f) => f.path !== at.file))], ...below(button));
 }
-const showPictures = (button) => openMenu([["Copy the picture", COMMANDS.copyPicture], ["Save as PNG …", COMMANDS.picture], ["Save as SVG, for documents …", COMMANDS.pictureSvg]], ...below(button));
+const showPictures = (button) => openMenu([["Copy the picture", COMMANDS.copyPicture], ["Save as PNG …", COMMANDS.picture], ["Save as SVG, for documents …", COMMANDS.pictureSvg], "-", ["All schematics in one file, to print or send …", () => api.postMessage({ type: "document" })]], ...below(button));
 
 function copy(text, words) {
   api.postMessage({ type: "copy", text });
@@ -454,7 +579,7 @@ function copy(text, words) {
 
 // The drawing as a file: dark on white, as a document needs it, with the net that is followed
 function pictureOf() {
-  const { level, deck } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.path || "top level", deck].join(" · ");
+  const { level, deck } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.cell || "top level", at.now ? at.changes.name : deck, changeHere() && !at.now && `compared with ${at.changes.name}`].filter(Boolean).join(" · ");
   for (const n of world.querySelectorAll("#marks, .hit")) n.remove();
   for (const n of world.querySelectorAll(".selected, .near")) n.classList.remove("selected", "near");
   world.setAttribute("transform", `translate(${20 - b.x},${44 - b.y})`);
@@ -517,8 +642,10 @@ function showHelp() {
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),
       h("p.hint", {}, "A netlist has no places, so the program chooses them: it is not the drawing in Virtuoso, but each connection is the one in the netlist. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
     h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Double-click", "A block: go in. A pin of the cell: go up"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Right drag", "Zoom into a box"]]),
-      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["Esc", "Clear the selection, then the net"]])),
-    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Change a value there and save the file: the drawing follows."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report or a mail.")))));
+      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["Esc", "Clear the selection, then the net"]]),
+      h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
+    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")),
+      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -586,7 +713,7 @@ window.addEventListener("focus", () => {
 $("grip").addEventListener("mousedown", (e) => {
   const [x, side] = [e.clientX, look.side], move = (m) => { look.side = Math.round(Math.min(window.innerWidth * 0.6, Math.max(220, side + x - m.clientX))); showLook(); };
   window.addEventListener("mousemove", move);
-  window.addEventListener("mouseup", () => { window.removeEventListener("mousemove", move); setLook({}); }, { once: true });
+  window.addEventListener("mouseup", () => { window.removeEventListener("mousemove", move); setLook({ side: look.side }); }, { once: true });
   e.preventDefault();
 });
 
@@ -594,7 +721,23 @@ const TAKE = {
   level: showLevel, start: showStart, reading: showReading,
   look: (m) => { look = { ...look, ...m.look }; showLook(); },
   answer: (m) => { const done = questions.get(m.id); questions.delete(m.id); if (done) done(m.answer); },
-  select: (m) => at.level && pick({ part: m.name }), // the cursor in the text is on it
+  async changes({ changes, isNew }) { // the netlist was compared with another version, or that is over
+    at.changes = changes;
+    if (at.now) go(at.now.path);
+    if (at.level) {
+      showMarks();
+      canvas.look();
+    }
+    if (!isNew) return panel.update(at);
+    openSide("changes");
+    say(`Compared with ${changes.name}`);
+  },
+  select(m) { // the cursor in the text is on it
+    if (at.now) return showVersion(false, m.what, true);
+    const what = at.level && here(m.what);
+    if (what) pick(what, what.net !== undefined);
+    else if (m.what && at.level) sayNot(m.what);
+  },
   do: (m) => (at.level || m.command === "help") && COMMANDS[m.command](),
   say: (m) => say(m.text),
 };

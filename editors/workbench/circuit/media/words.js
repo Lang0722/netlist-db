@@ -115,13 +115,51 @@ function values(kind, element) {
   return PARAMS[kind] || isMos(kind) ? { main, more: [...layout, ...more] } : { main: [...main, ...more], more: [] };
 }
 
+// A value that is different in two versions: `["w", "20u", "30u"]` is ["Width", "20 µm", "30 µm"]
+function difference(kind, [name, was, now]) {
+  const [a, b] = [was, now].map((text) => { const { main, more } = text === "" ? { main: [] } : values(kind, { params: { [name]: text } }); return main[0] || (more && more[0]) || [name, ""]; });
+  return [(now === "" ? a : b)[0], a[1], b[1]];
+}
+
+// All that is different in an element, as the engine has compared it (engine/changes.h): `[[words, was, now]]`; an empty
+// text where one version does not have it
+function changes(one) {
+  const isPart = one.kind !== "block";
+  return [...(one.was ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
+    ...(one.pins || []).map(([name, was, now]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, was, now])];
+}
+
+// ------------------------------------------------------------- what is simulated
+const ANALYSES = {
+  tran: "Transient", ac: "AC", dc: "DC sweep", op: "Operating point", noise: "Noise", tf: "Transfer function", pz: "Poles and zeros", sens: "Sensitivity", four: "Fourier", fft: "FFT", lin: "S-parameters",
+  hb: "Harmonic balance", hbac: "Harmonic balance, AC", hbnoise: "Harmonic balance, noise", sn: "Periodic steady state", snac: "Periodic AC", snnoise: "Periodic noise", ptdnoise: "Noise over time", lstb: "Loop stability", stateye: "Eye diagram", mc: "Monte Carlo",
+};
+const POINTS = { dec: "points per decade", oct: "points per octave", lin: "points" };
+// A command of the netlist in words, `[what it is, how]`: `.tran 10n 200u` is ["Transient", "to 200 µs, step 10 ns"].
+// What is not known stays as it is written
+function analysis(text) {
+  const [, name, all] = /^\s*\.(\w+)\s*(.*)$/.exec(text.replace(/\s\$.*$/, "").replace(/\s*=\s*/g, "=")) || ["", "", text], [own, ...swept] = all.split(/\bsweep\b/i), kind = name.toLowerCase();
+  const words = own.trim().split(/\s+/).filter(Boolean), plain = words.filter((word) => !word.includes("=")), write = (word, unit) => (number(word) === undefined ? word : amount(number(word), unit));
+  const [a, b, c, d] = plain, by = POINTS[(a || "").toLowerCase()];
+  let how = own.trim();
+  if (kind === "tran" && b) how = `to ${write(plain[2 * Math.floor(plain.length / 2) - 1], "s")}, step ${write(a, "s")}`;
+  else if (kind === "ac" && by && d) how = `${write(c, "Hz")} to ${write(d, "Hz")}, ${b} ${by}`;
+  else if (kind === "dc" && d && number(b) !== undefined) how = `${a} from ${b} to ${c}, step ${d}${plain.length > 4 ? `, ${plain.slice(4).join(" ")}` : ""}`;
+  else if (kind === "noise" && b) how = `of ${a}, input ${b}`;
+  const runs = /\bmonte=(\w+)/i.exec(all);
+  return [ANALYSES[kind] || `.${name}`, [how, runs && kind !== "mc" ? `Monte Carlo with ${runs[1]} runs` : swept.length > 0 && `for ${swept.join(" ").trim()}`].filter(Boolean).join(", ")];
+}
+// `.meas tran delay trig …`: [its name, what is measured]
+const measure = (text) => (/^\s*\.\w+\s+(?:(?:tran|ac|dc|noise|hb\w*|sn\w*|fft|four|lstb|ptdnoise)\s+)?(\S+)\s*(.*)$/i.exec(text) || ["", text, ""]).slice(1);
+
 // ------------------------------------------------------------------ counts
 const whole = (n) => n.toLocaleString("en-US");
 const some = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`;
+const used = (n) => (n === 0 ? "not used" : n === 1 ? "used once" : `used ${whole(n)} times`); // of a cell
 const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n / 1e6, 3) + " M" : n >= 1e4 ? digits(n / 1e3, 3) + " k" : whole(n));
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, whole, some, short, start };
+return { kind, tag, pin, amount, number, values, brief, changes, analysis, measure, whole, some, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

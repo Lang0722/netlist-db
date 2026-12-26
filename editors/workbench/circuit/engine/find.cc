@@ -102,11 +102,11 @@ class Finder {
             steps_ = 0;
             for (size_t d = 0; d < in_.definitions_.size(); ++d) {
                 const Definition& one = in_.definitions_[d];
-                if (!one.is_used) continue;
                 const Cell& cell = circuit_.cells[one.cell];
+                if (!one.is_used && total_ != 0) break;
                 order_ = d;
                 if (rest.size() > 1) down(one.cell, one.path, rest, 0);
-                if (is_top(one.cell) && equals_ignore_case(rest[0], in_.name_of(cell))) {
+                if (is_top(one) && equals_ignore_case(rest[0], in_.name_of(cell))) {
                     if (rest.size() == 1) add(0, Hit::CellKind, one.cell, 0, one.path);
                     else down(one.cell, one.path, rest, 1);
                 }
@@ -142,7 +142,8 @@ class Finder {
         bool operator<(const Hit& other) const { return key() < other.key(); }
     };
 
-    bool is_top(CellId id) const { return std::find(in_.tops_.begin(), in_.tops_.end(), id) != in_.tops_.end(); }
+    // Whether paths start with the name of this cell
+    bool is_top(const Definition& one) const { return std::find(in_.tops_.begin(), in_.tops_.end(), one.cell) != in_.tops_.end() || (!one.path.empty() && one.path.back() == ')'); }
 
     void add(int fit, Hit::Kind kind, CellId cell, size_t item, const string& path, bool is_here = false) {
         ++total_;
@@ -196,7 +197,6 @@ class Finder {
         const size_t open = has_here ? in_.definition_of_[in_.id_of(*at.cell)] : 0;
         for (size_t d = 0; d < in_.definitions_.size(); ++d) {
             const Definition& one = in_.definitions_[d];
-            if (!one.is_used) continue;
             order_ = d;
             const Cell& cell = circuit_.cells[one.cell];
             if (cell.def != nullptr) {

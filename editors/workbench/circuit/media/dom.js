@@ -31,6 +31,8 @@ const ICONS = {
   help: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M6.2 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.8.6-.8 1.3M8 11.2v.4", panel: "M1.8 2.8h12.4v10.4H1.8ZM10 2.8v10.4", close: "M4 4l8 8M12 4l-8 8",
   copy: "M5.5 5.5v-3h8v8h-3M2.5 5.5h8v8h-8Z", into: "M2.5 2.5h11v11h-11ZM5 8h5.5M8.2 5.5 10.7 8l-2.5 2.5", net: "M1.5 4.5h5v7h8M6.5 4.5h8", cell: "M3.5 3h9v10h-9ZM1 5.5h2.5M1 10.5h2.5M12.5 5.5H15M12.5 10.5H15",
   error: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4", warning: "M8 2 14.5 13.5h-13ZM8 6.2v3.6M8 11.6v.4", note: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M8 7.3v3.9M8 4.8v.4", ok: "M3 8.5 6.5 12 13 4.5",
+  table: "M1.8 2.8h12.4v10.4H1.8ZM1.8 6.2h12.4M1.8 9.7h12.4M6 2.8v10.4", save: "M2.5 2.5h9l2 2v9h-11ZM5 2.5v3.5h5v-3.5M4.8 13.5V9.2h6.4v4.3",
+  compare: "M2 3h5v10H2ZM9 3h5v10H9ZM3.5 6h2M3.5 8.5h2M10.5 6h2M10.5 10h2",
   file: "M3.5 1.5h6l3 3v10h-9ZM9.5 1.5v3h3", supply: "M3 3.5h10M8 3.5v9", clock: "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M8 4.5V8l2.5 1.8", device: "M2 8h3M5 4.5v7M7 3.5v9M7 5h5V2.5M7 11h5v2.5", play: "M4.5 2.5v11l9-5.5Z", more: "M6 3.5 10.5 8 6 12.5",
 };
 const icon = (name, cls = "") => make("svg", { viewBox: "0 0 16 16", class: `icon ${cls}`.trim(), "aria-hidden": "true" }, make("path", { d: ICONS[name] || ICONS.device }));

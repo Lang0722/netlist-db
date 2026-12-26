@@ -1,0 +1,1012 @@
+#include "changes.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <set>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+
+#include "parts.h"
+#include "query/analyses.h"
+#include "query/element.h"
+#include "query/show.h"
+#include "query/subckts.h"
+#include "spice/netlist.h"
+#include "text/chars.h"
+
+namespace view {
+
+using namespace spice;
+using namespace spice::query;
+using std::size_t;
+using std::string;
+using std::string_view;
+
+namespace {
+
+constexpr size_t kNone = ~size_t{0};
+
+// A value on the line of an element: `text` as it is written, `key` the same for each way to write it
+struct Written {
+    string name, text, key;
+};
+
+string key_of(string_view text) {
+    string key;
+    for (char c : ascii_lower(text)) if (std::strchr(" \t\r\n'\"{}", c) == nullptr) key += c;
+    return key;
+}
+string key_of(const Value& value, string_view text) {
+    if (!value.is_number()) return key_of(text);
+    char out[40];
+    std::snprintf(out, sizeof out, "%.9g", value.as_number());
+    return out;
+}
+
+bool is_in(string_view name, std::initializer_list<const char*> names) {
+    return std::any_of(names.begin(), names.end(), [&](const char* one) { return name == one; });
+}
+// What follows from the layout, and changes with each extraction
+bool is_layout(string_view name) {
+    return is_in(name, {"ad", "as", "pd", "ps", "nrd", "nrs", "sa", "sb", "sd", "sc", "sca", "scb", "scc", "sapb", "sbpb", "rdc", "rsc", "geo", "lpe", "dfm_flag"});
+}
+bool is_one(const string& name) { return is_in(name, {"m", "nf", "ng", "multi", "mult", "mf"}); }
+
+// The values on a line by their names. What has none there has the one of the answers to `children`
+std::vector<Written> values_of(const ElementLine& line, string_view model) {
+    std::vector<Written> all;
+    auto add = [&](string_view name, const Value& value) {
+        if (!value.is_set()) return;
+        const string_view text = line.text(value.text());
+        all.push_back({ascii_lower(name), one_line(text, false), key_of(value, text)});
+    };
+    auto add_params = [&](const std::vector<KeyValue>& params) { for (const KeyValue& p : params) add(line.text(p.key), p.value); };
+    auto add_list = [&](string_view name, string text, const std::vector<Value>& values) {
+        string key = ascii_lower(text);
+        for (const Value& value : values) {
+            const string_view one = line.text(value.text());
+            text += (text.empty() ? "" : " ") + one_line(one, false);
+            key += " " + key_of(value, one);
+        }
+        if (!text.empty()) all.push_back({string(name), std::move(text), std::move(key)});
+    };
+    auto add_names = [&](string_view name, const std::vector<Span>& spans) {
+        string text;
+        for (Span span : spans) text += (text.empty() ? "" : " ") + string(line.text(span));
+        if (!text.empty()) all.push_back({string(name), text, ascii_lower(text)});
+    };
+    const RecordKind kind = line.kind();
+    switch (kind) {
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Inductor: {
+        const Passive& p = line.passive();
+        const char* value = kind == RecordKind::Resistor ? "r" : kind == RecordKind::Capacitor ? "c" : "l";
+        size_t n = 0;
+        auto word = [&](const Value& one) {
+            if (!one.is_set() || equals_ignore_case(line.text(one.text()), model)) return;
+            add(n == 0 ? string(value) : "tc" + std::to_string(n), one);
+            ++n;
+        };
+        word(p.word);
+        for (const Value& one : p.more_words) word(one);
+        add(value, p.key);
+        add_params(p.params);
+        break;
+    }
+    case RecordKind::VoltageSource:
+    case RecordKind::CurrentSource:
+    case RecordKind::Port: {
+        const Source& s = line.source();
+        add("dc", s.dc);
+        add("ac", s.ac_mag);
+        add("acphase", s.ac_phase);
+        if (s.func_name.is_set()) add_list("waveform", string(line.text(s.func_name)), s.func_args);
+        add_params(s.func_params);
+        add_params(s.params);
+        break;
+    }
+    case RecordKind::Mosfet: {
+        static constexpr const char* kPlaces[] = {"l", "w", "ad", "as", "pd", "ps", "nrd", "nrs"};
+        const Mosfet& m = line.mosfet();
+        for (size_t k = 0; k < m.positional.size() && k < std::size(kPlaces); ++k) add(kPlaces[k], m.positional[k]);
+        add_params(m.params);
+        break;
+    }
+    case RecordKind::Bjt:
+    case RecordKind::Jfet:
+    case RecordKind::Diode: {
+        const ModelElement& e = line.model_element();
+        for (size_t k = 0; k < e.positional.size() && k < 2; ++k) add(k == 0 ? "area" : "pj", e.positional[k]);
+        add_params(e.params);
+        break;
+    }
+    case RecordKind::SubcktCall: add_params(line.subckt_call().params); break;
+    case RecordKind::ControlledSource: {
+        const ControlledSource& c = line.controlled_source();
+        if (c.function.is_set()) add_list("form", string(line.text(c.function)), {});
+        add_list(c.function.is_set() ? "values" : "gain", "", c.coeffs);
+        if (!c.by_nodes()) add_names("controls", c.inputs);
+        add_params(c.params);
+        break;
+    }
+    case RecordKind::MutualInductor: {
+        const MutualInductor& k = line.mutual_inductor();
+        add_names("inductors", k.inductors);
+        add("coupling", k.word);
+        add("coupling", k.key);
+        add_params(k.params);
+        break;
+    }
+    case RecordKind::Multiport: add_params(line.multiport().params); break;
+    default: break;
+    }
+    return all;
+}
+
+std::uint64_t mix(std::uint64_t a, std::uint64_t b) {
+    a = (a ^ (b + 0x9e3779b97f4a7c15u + (a << 6) + (a >> 2))) * 0xff51afd7ed558ccdu;
+    return a ^ (a >> 32);
+}
+std::uint64_t hash(string_view text) { return std::hash<string_view>{}(text); }
+
+// The `.param` lines of a level
+void add_params_of(const Level& level, std::vector<Written>& all) {
+    for (const Item<KeyValue>& p : level.params) {
+        const string_view text = p.text(p->value.text());
+        all.push_back({ascii_lower(p.text(p->key)), one_line(text, false), key_of(p->value, text)});
+    }
+    for (const Item<ParamFunction>& f : level.functions) {
+        string name = string(f.text(f->name)) + "(";
+        for (size_t k = 0; k < f->args.size(); ++k) name += (k == 0 ? "" : ",") + string(f.text(f->args[k]));
+        all.push_back({ascii_lower(name) + ")", one_line(f.text(f->body.text()), false), key_of(f.text(f->body.text()))});
+    }
+}
+
+using Row = std::array<string, 3>; // [what, was, now]
+
+// The values that are different; `with_layout` is set if some of the layout are too
+std::vector<Row> differences(const std::vector<Written>& was, const std::vector<Written>& now, bool& with_layout) {
+    std::vector<Row> rows;
+    auto find = [](const std::vector<Written>& all, const string& name) { // (the last one counts)
+        const auto one = std::find_if(all.rbegin(), all.rend(), [&](const Written& w) { return w.name == name; });
+        return one == all.rend() ? nullptr : &*one;
+    };
+    std::set<string_view> seen;
+    auto look = [&](const std::vector<Written>& all) {
+        for (const Written& one : all) {
+            if (!seen.insert(one.name).second) continue;
+            const Written* a = find(was, one.name);
+            const Written* b = find(now, one.name);
+            const string none = is_one(one.name) ? "1" : "";
+            if ((a == nullptr ? none : a->key) == (b == nullptr ? none : b->key)) continue;
+            if (is_layout(one.name)) with_layout = true;
+            else rows.push_back({one.name, a == nullptr ? none : a->text, b == nullptr ? none : b->text});
+        }
+    };
+    look(now);
+    look(was);
+    return rows;
+}
+
+void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
+    if (rows.empty()) return;
+    out.key(name);
+    out.begin_array();
+    for (const Row& row : rows) {
+        out.begin_array();
+        for (const string& text : row) out.string(text);
+        out.end_array();
+    }
+    out.end_array();
+}
+
+} // namespace
+
+class Changes {
+public:
+    Changes(const Navigator& was, const Navigator& now) : was_(was), now_(now) {}
+    string answer();
+
+private:
+    struct Element {
+        const ElementLine* line;
+        string_view kind; // `nmos`, ..., `block`
+        string of;        // its model, or the cell of a block
+        const std::vector<NodeId>* nodes;
+        const SubcktDef* callee;
+        size_t partner = kNone; // in the other version
+        std::uint64_t look = 0; // see look_of
+    };
+    // One version of a cell
+    struct Side {
+        const Navigator& in;
+        const Cell& cell;
+        std::vector<Element> all;
+        std::vector<NodeId> ports;
+        std::unordered_set<NodeId> fixed; // the nets whose name counts: ports, and those of all levels
+        std::unordered_map<NodeId, string> names;
+    };
+    // An element that is different
+    struct Change {
+        const char* is;
+        const Element *now, *was; // null: not in that version
+        std::vector<Row> values, pins;
+        bool with_layout;
+    };
+    using Nets = std::unordered_map<NodeId, NodeId>; // of the old cell: the same net in the new one
+
+    Side read(const Navigator& in, const Cell& cell) const;
+    static const string& name(Side& side, NodeId node);
+    static bool have_same_name(Side& a, NodeId x, Side& b, NodeId y) { return equals_ignore_case(name(a, x), name(b, y)); }
+    static std::vector<std::pair<size_t, size_t>> pins(const Element& a, const Element& b);
+    static bool can_turn(const Element& e) {
+        return (e.nodes->size() == 4 && (is_transistor(e.kind) || e.kind == "mosfet")) || (e.nodes->size() == 2 && (e.kind == "resistor" || e.kind == "capacitor"));
+    }
+    static size_t end_of_channel(const Element& e) { return e.nodes->size() == 4 ? 2 : 1; } // the pin that is like pin 0
+    void pair_ports(Side& a, Side& b);
+    static void pair(Side& a, size_t j, Side& b, size_t k);
+    static void pair_by_name(Side& a, Side& b);
+    static bool is_same_text(const ElementLine& a, const ElementLine& b);
+    static bool is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
+    static std::uint64_t look_of(const Element& e);
+    static void make_looks(Side& a, Side& b);
+    struct Places {
+        std::vector<std::uint64_t> elements;
+        std::unordered_map<NodeId, std::uint64_t> nets; // without a partner
+    };
+    static Places places_of(const Side& side, const std::unordered_map<NodeId, NodeId>& known, size_t depth);
+    void pair_by_place(Side& a, Side& b, Nets& nets, bool by_names) const;
+    static void pair_by_nets(Side& a, Side& b, const Nets& nets);
+    Nets match_nets(Side& a, Side& b, bool by_pins, bool by_names) const;
+    Nets match(Side& a, Side& b) const;
+    static string pin_name(const Element& e, size_t pin);
+    static std::vector<Row> pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
+    void find_renamed(const string& was, const string& now);
+    static string about(const Element& e);
+    void write_change(JsonWriter& out, const Change& row) const;
+    bool compare(size_t was, size_t now, JsonWriter& out);
+    void write_place(JsonWriter& out, const Navigator& in, size_t definition) const;
+    void write_lines(JsonWriter& out) const;
+
+    const Navigator& was_;
+    const Navigator& now_;
+    std::unordered_map<string, size_t> was_places_, now_places_; // of the definitions, by name
+    std::unordered_map<size_t, size_t> renamed_;                 // definitions of now_ that have another name in was_
+    std::vector<std::pair<size_t, size_t>> port_pairs_;          // of the open cell
+};
+
+// ---------------------------------------------------------------------------------- one version of a cell
+
+Changes::Side Changes::read(const Navigator& in, const Cell& cell) const {
+    Side side{in, cell, {}, in.port_nodes(cell), {}, {}};
+    for (const Call& call : cell.calls) {
+        const SubcktDef* callee = in.circuit_.cells[call.cell].def;
+        const string_view kind = in.device_in(call);
+        side.all.push_back({call.line, kind.empty() ? "block" : kind, def_name(callee), &call.nodes, callee});
+    }
+    for_each_list(cell, [&](const auto& list) {
+        for (const auto& d : list) {
+            const string_view kind = in.kind_of(d);
+            side.all.push_back({d.line, kind == "instance" ? "block" : kind, d.model == kNoId ? "" : string(without_bin(in.circuit_.models[d.model].name)), &d.nodes, nullptr});
+        }
+    });
+    side.fixed.insert(side.ports.begin(), side.ports.end());
+    for (NodeId k = 0; k < in.circuit_.shared_nodes.size(); ++k) side.fixed.insert(k);
+    return side;
+}
+
+const string& Changes::name(Side& side, NodeId node) {
+    const auto [place, is_new] = side.names.emplace(node, "");
+    if (is_new) place->second = side.in.net_name(side.cell, node);
+    return place->second;
+}
+
+// The pins of two versions of an element that belong together, by their places: by name, and those that only have another
+// name by their place
+std::vector<std::pair<size_t, size_t>> Changes::pins(const Element& a, const Element& b) {
+    const size_t n = a.nodes->size(), m = b.nodes->size();
+    std::vector<std::pair<size_t, size_t>> all;
+    if (a.callee == nullptr && b.callee == nullptr) {
+        for (size_t k = 0; k < std::max(n, m); ++k) all.emplace_back(k < n ? k : kNone, k < m ? k : kNone);
+        return all;
+    }
+    std::unordered_map<string, size_t> places;
+    for (size_t k = 0; k < n; ++k) places.emplace(ascii_lower(pin_role(*a.line, k, n, a.callee)), k);
+    std::vector<bool> is_used(n, false);
+    std::vector<size_t> left;
+    for (size_t k = 0; k < m; ++k) {
+        const auto one = places.find(ascii_lower(pin_role(*b.line, k, m, b.callee)));
+        if (one == places.end() || is_used[one->second]) left.push_back(k);
+        else all.emplace_back(one->second, k), is_used[one->second] = true;
+    }
+    for (size_t k : left) {
+        const bool has_place = k < n && !is_used[k];
+        all.emplace_back(has_place ? k : kNone, k);
+        if (has_place) is_used[k] = true;
+    }
+    for (size_t k = 0; k < n; ++k) if (!is_used[k]) all.emplace_back(k, kNone);
+    return all;
+}
+
+void Changes::pair_ports(Side& a, Side& b) {
+    port_pairs_.clear();
+    auto port = [](Side& side, size_t k) { return ascii_lower(side.in.port_name(side.cell, k)); };
+    const size_t n = a.ports.size(), m = b.ports.size();
+    std::unordered_map<string, size_t> places;
+    for (size_t k = 0; k < n; ++k) places.emplace(port(a, k), k);
+    std::vector<size_t> partner(m, kNone);
+    std::vector<bool> is_used(n, false);
+    for (size_t k = 0; k < m; ++k) {
+        const auto one = places.find(port(b, k));
+        if (one != places.end() && !is_used[one->second]) partner[k] = one->second, is_used[one->second] = true;
+    }
+    for (size_t k = 0; k < m; ++k) if (partner[k] == kNone && n == m && !is_used[k]) partner[k] = k, is_used[k] = true;
+    for (size_t k = 0; k < m; ++k) port_pairs_.emplace_back(partner[k], k);
+    for (size_t k = 0; k < n; ++k) if (!is_used[k]) port_pairs_.emplace_back(k, kNone);
+}
+
+// ------------------------------------------------------------------------- elements and nets that belong together
+
+// Whether two lines have the same text, up to their ends. (false: it may be the same circuit all the same)
+bool Changes::is_same_text(const ElementLine& a, const ElementLine& b) {
+    const auto rest = [](const ElementLine& line) { return string_view(line.file->text).substr(line.name_span().start); };
+    const string_view x = rest(a), y = rest(b);
+    for (size_t k = 0;; ++k) {
+        const bool is_end = k == x.size(), is_other_end = k == y.size();
+        if (is_end || is_other_end) return is_end && is_other_end;
+        if (x[k] != y[k]) return false;
+        if (x[k] == '\n') { // (a line that goes on, or a comment before it: no)
+            const auto ends = [&](string_view text) { return k + 1 == text.size() || is_ascii_letter(text[k + 1]) || text[k + 1] == '.'; };
+            return ends(x) && ends(y);
+        }
+    }
+}
+
+bool Changes::is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
+    if (x.kind != y.kind || !equals_ignore_case(x.of, y.of)) return false;
+    bool with_layout = false;
+    return (is_same_text(*x.line, *y.line) || differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty()) && pin_differences(a, b, x, y, nets).empty();
+}
+
+void Changes::pair(Side& a, size_t j, Side& b, size_t k) {
+    a.all[j].partner = k;
+    b.all[k].partner = j;
+}
+
+void Changes::pair_by_name(Side& a, Side& b) {
+    std::unordered_map<string, size_t> places;
+    for (size_t k = 0; k < a.all.size(); ++k) if (a.all[k].partner == kNone) places.emplace(ascii_lower(a.all[k].line->name()), k);
+    for (size_t k = 0; k < b.all.size(); ++k) {
+        if (b.all[k].partner != kNone) continue;
+        const auto one = places.find(ascii_lower(b.all[k].line->name()));
+        if (one != places.end() && a.all[one->second].partner == kNone) pair(a, one->second, b, k);
+    }
+}
+
+// Two nets are the same if more pins are on both than on any other pair. What that does not tell, the names do
+Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names) const {
+    Nets nets;
+    std::unordered_set<NodeId> taken;
+    const auto take = [&](NodeId x, NodeId y) {
+        if (nets.count(x) != 0 || taken.count(y) != 0) return;
+        nets.emplace(x, y);
+        taken.insert(y);
+    };
+    std::unordered_map<std::uint64_t, size_t> votes; // of a pair of nets
+    const auto vote = [&](NodeId x, NodeId y) { if (x != kNoId && y != kNoId) ++votes[std::uint64_t{x} << 32 | y]; };
+    const auto count = [&] {
+        nets.clear();
+        taken.clear();
+        for (const auto& [j, k] : port_pairs_) if (j != kNone && k != kNone && a.ports[j] != kNoId && b.ports[k] != kNoId) take(a.ports[j], b.ports[k]);
+        struct Pair { NodeId x, y; size_t votes; };
+        std::vector<Pair> all;
+        for (const auto& [both, n] : votes) {
+            const NodeId x = static_cast<NodeId>(both >> 32), y = static_cast<NodeId>(both);
+            const bool is_same = by_names && have_same_name(a, x, b, y);
+            if (is_same || (a.fixed.count(x) == 0 && b.fixed.count(y) == 0)) all.push_back({x, y, 2 * n + is_same});
+        }
+        std::sort(all.begin(), all.end(), [](const Pair& p, const Pair& q) { return std::tie(q.votes, p.x, p.y) < std::tie(p.votes, q.x, q.y); });
+        for (const Pair& one : all) take(one.x, one.y);
+    };
+    if (by_pins) {
+        std::vector<size_t> open; // elements of which nothing tells yet which ends belong together
+        const auto vote_ends = [&](const Element& x, const Element& y, bool is_turned) {
+            const size_t s = end_of_channel(x);
+            vote((*x.nodes)[0], (*y.nodes)[is_turned ? s : 0]);
+            vote((*x.nodes)[s], (*y.nodes)[is_turned ? 0 : s]);
+        };
+        for (size_t n = 0; n < b.all.size(); ++n) {
+            const Element& y = b.all[n];
+            if (y.partner == kNone) continue;
+            const Element& x = a.all[y.partner];
+            const bool can = can_turn(x) && can_turn(y) && x.nodes->size() == y.nodes->size();
+            const size_t s = can ? end_of_channel(x) : 0;
+            for (const auto& [j, k] : pins(x, y)) if (j != kNone && k != kNone && !(can && (k == 0 || k == s))) vote((*x.nodes)[j], (*y.nodes)[k]);
+            if (!can) continue;
+            const auto same = [&](size_t j, size_t k) { return by_names && have_same_name(a, (*x.nodes)[j], b, (*y.nodes)[k]); };
+            if (same(0, 0) || same(s, s)) vote_ends(x, y, false);
+            else if (same(0, s) || same(s, 0)) vote_ends(x, y, true);
+            else open.push_back(n);
+        }
+        count();
+        // Nets of which there is only one with such surroundings
+        const auto vote_places = [&] {
+            make_looks(a, b);
+            std::unordered_map<NodeId, NodeId> own, old;
+            for (const auto& [x, y] : nets) own.emplace(x, x), old.emplace(y, x);
+            struct Both { NodeId x = kNoId, y = kNoId; size_t was = 0, now = 0; };
+            std::unordered_map<std::uint64_t, Both> all;
+            for (const auto& [node, number] : places_of(a, own, 4).nets) if (Both& one = all[number]; ++one.was == 1) one.x = node;
+            for (const auto& [node, number] : places_of(b, old, 4).nets) if (Both& one = all[number]; ++one.now == 1) one.y = node;
+            size_t n = 0;
+            for (const auto& [number, one] : all) if (one.was == 1 && one.now == 1) vote(one.x, one.y), ++n;
+            return n;
+        };
+        bool is_tried = false;
+        for (size_t round = 0; !open.empty(); ++round) { // the nets that are known tell it, and then more nets are
+            std::vector<size_t> left;
+            for (size_t n : open) {
+                const Element& y = b.all[n];
+                const Element& x = a.all[y.partner];
+                const size_t s = end_of_channel(x);
+                const auto same = [&](size_t j, size_t k) { const auto one = nets.find((*x.nodes)[j]); return one != nets.end() && one->second == (*y.nodes)[k]; };
+                if (same(0, 0) || same(s, s)) vote_ends(x, y, false);
+                else if (same(0, s) || same(s, 0)) vote_ends(x, y, true);
+                else left.push_back(n);
+            }
+            if (left.size() == open.size() && (is_tried || vote_places() == 0)) { // nothing tells it: as they are written, one at a time if there is time for that
+                std::stable_partition(left.begin(), left.end(), [&](size_t n) { return is_transistor(b.all[n].kind); });
+                const size_t most = round * votes.size() < 2'000'000 ? 1 : left.size();
+                for (size_t k = 0; k < most; ++k) vote_ends(a.all[b.all[left[k]].partner], b.all[left[k]], false);
+                left.erase(left.begin(), left.begin() + static_cast<std::ptrdiff_t>(most));
+                is_tried = false;
+            } else {
+                is_tried = left.size() == open.size();
+            }
+            open = std::move(left);
+            count();
+        }
+    } else {
+        count();
+    }
+    if (!by_names) return nets;
+    std::unordered_map<string, NodeId> left;
+    for (const Element& y : b.all) for (NodeId node : *y.nodes) if (node != kNoId && taken.count(node) == 0) left.emplace(ascii_lower(name(b, node)), node);
+    for (const Element& x : a.all) {
+        for (NodeId node : *x.nodes) {
+            if (node == kNoId || nets.count(node) != 0) continue;
+            const auto one = left.find(ascii_lower(name(a, node)));
+            if (one != left.end()) take(node, one->second);
+        }
+    }
+    return nets;
+}
+
+// A number for all that is the same in two elements that are the same but for their names and nets
+std::uint64_t Changes::look_of(const Element& e) {
+    std::uint64_t look = mix(hash(e.kind), hash(ascii_lower(e.of)));
+    std::set<string> values;
+    for (const Written& w : values_of(*e.line, e.of)) if (!is_layout(w.name) && !(is_one(w.name) && w.key == "1")) values.insert(w.name + "=" + w.key);
+    for (const string& value : values) look = mix(look, hash(value));
+    return look;
+}
+
+void Changes::make_looks(Side& a, Side& b) {
+    for (Side* side : {&a, &b}) for (Element& e : side->all) if (e.look == 0) e.look = look_of(e);
+}
+
+// Numbers for the elements and nets that also tell what is around them, up to `depth` elements away: nets that belong
+// together count as one, the others by what is on them. `known`: each net that has a partner, as the net of the old version
+Changes::Places Changes::places_of(const Side& side, const std::unordered_map<NodeId, NodeId>& known, size_t depth) {
+    std::unordered_map<NodeId, std::uint64_t> nets, next;
+    const auto number = [&](NodeId node) {
+        const auto one = known.find(node);
+        if (one != known.end()) return mix(1, one->second);
+        const auto other = nets.find(node);
+        return other == nets.end() ? std::uint64_t{2} : other->second;
+    };
+    std::vector<std::uint64_t> all(side.all.size());
+    for (size_t round = 0;; ++round) {
+        next.clear();
+        for (size_t k = 0; k < side.all.size(); ++k) {
+            const Element& e = side.all[k];
+            const std::vector<NodeId>& nodes = *e.nodes;
+            const bool can = can_turn(e);
+            const size_t s = can ? end_of_channel(e) : 0;
+            std::vector<std::uint64_t> pins;
+            for (size_t n = 0; n < nodes.size(); ++n) pins.push_back(mix(e.callee == nullptr ? (can && n == s ? 0 : n) : hash(ascii_lower(pin_name(e, n))), number(nodes[n])));
+            std::uint64_t place = e.look;
+            std::uint64_t sum = 0; // (the pins of a block can have another order)
+            for (std::uint64_t pin : pins) sum += mix(3, pin);
+            place = all[k] = mix(place, sum);
+            if (round < depth) for (size_t n = 0; n < nodes.size(); ++n) if (nodes[n] != kNoId && known.count(nodes[n]) == 0) next[nodes[n]] += mix(place, pins[n]);
+        }
+        if (round == depth) return {std::move(all), std::move(nets)};
+        std::swap(nets, next);
+    }
+}
+
+// Elements without a partner that are the same but for their names, by what is around them: first those that are the only
+// ones at such a place, from the wide view to the narrow one
+void Changes::pair_by_place(Side& a, Side& b, Nets& nets, bool by_names) const {
+    const auto is_open = [](const Element& e) { return e.partner == kNone; };
+    if (std::none_of(a.all.begin(), a.all.end(), is_open) || std::none_of(b.all.begin(), b.all.end(), is_open)) return;
+    make_looks(a, b);
+    size_t work = 0;
+    static constexpr size_t kMostWork = 20'000'000; // elements that are looked at
+    struct Group { std::vector<size_t> was, now; };
+    // Returns how many were paired
+    const auto step = [&](size_t depth, bool is_any) {
+        work += (a.all.size() + b.all.size()) * (depth + 2);
+        std::unordered_map<NodeId, NodeId> own, old;
+        for (const auto& [x, y] : nets) own.emplace(x, x), old.emplace(y, x);
+        std::unordered_map<std::uint64_t, size_t> numbers;
+        std::vector<Group> groups;
+        const auto add = [&](const Side& side, const std::unordered_map<NodeId, NodeId>& known, std::vector<size_t> Group::*list) {
+            const std::vector<std::uint64_t> places = places_of(side, known, depth).elements;
+            for (size_t k = 0; k < side.all.size(); ++k) {
+                if (!is_open(side.all[k])) continue;
+                const auto [number, is_new] = numbers.emplace(places[k], groups.size());
+                if (is_new) groups.emplace_back();
+                (groups[number->second].*list).push_back(k);
+            }
+        };
+        add(a, own, &Group::was);
+        add(b, old, &Group::now);
+        size_t n = 0;
+        const auto take = [&](Group& group, size_t most) {
+            if (group.was.size() > 1 || group.now.size() > 1) { // (of parallel ones, those with the same names)
+                std::unordered_map<string, size_t> names;
+                for (size_t k : group.was) names.emplace(ascii_lower(a.all[k].line->name()), k);
+                for (size_t k : group.now) {
+                    const auto one = names.find(ascii_lower(b.all[k].line->name()));
+                    if (most == 0 || one == names.end() || !is_open(a.all[one->second])) continue;
+                    pair(a, one->second, b, k);
+                    ++n, --most;
+                }
+            }
+            for (size_t j = 0, k = 0; most > 0; ++n, --most) {
+                while (!is_open(a.all[group.was[j]])) ++j;
+                while (!is_open(b.all[group.now[k]])) ++k;
+                pair(a, group.was[j], b, group.now[k]);
+            }
+        };
+        const auto has_known_nets = [&](const Element& e) { return std::all_of(e.nodes->begin(), e.nodes->end(), [&](NodeId node) { return own.count(node) != 0; }); };
+        for (Group& group : groups) if (group.was.size() == 1 && group.now.size() == 1) take(group, 1);
+        if (n == 0) for (Group& group : groups) if (!group.was.empty() && has_known_nets(a.all[group.was.front()])) take(group, std::min(group.was.size(), group.now.size()));
+        if (n == 0 && is_any) for (Group& group : groups) if (n == 0 && !group.was.empty() && group.was.size() == group.now.size()) take(group, 1); // (one like the other)
+        if (n != 0) nets = match_nets(a, b, true, by_names);
+        return n;
+    };
+    for (size_t depth : {5, 2, 1, 0}) {
+        while (work < kMostWork && (step(depth, false) != 0 || step(depth, depth != 0) != 0)) {}
+    }
+}
+
+// One that is gone and one that is new, of one kind and between the same nets: it has another name and is different too
+void Changes::pair_by_nets(Side& a, Side& b, const Nets& nets) {
+    const auto place_of = [](const Element& e, const auto& net_of) {
+        std::vector<std::uint64_t> pins;
+        for (NodeId node : *e.nodes) pins.push_back(net_of(node));
+        if (e.callee != nullptr) std::sort(pins.begin(), pins.end()); // (another cell can have its pins in another order)
+        else if (can_turn(e) && pins[0] > pins[end_of_channel(e)]) std::swap(pins[0], pins[end_of_channel(e)]);
+        string place(e.kind);
+        for (std::uint64_t pin : pins) place += " " + std::to_string(pin);
+        return place;
+    };
+    std::unordered_map<string, std::vector<size_t>> places;
+    std::unordered_map<NodeId, NodeId> old;
+    for (const auto& [x, y] : nets) old.emplace(y, x);
+    for (size_t k = a.all.size(); k-- > 0;) {
+        const Element& e = a.all[k];
+        if (e.partner == kNone && std::all_of(e.nodes->begin(), e.nodes->end(), [&](NodeId node) { return nets.count(node) != 0; })) places[place_of(e, [](NodeId node) { return node; })].push_back(k);
+    }
+    if (places.empty()) return;
+    for (size_t k = 0; k < b.all.size(); ++k) {
+        const Element& e = b.all[k];
+        if (e.partner != kNone || !std::all_of(e.nodes->begin(), e.nodes->end(), [&](NodeId node) { return old.count(node) != 0; })) continue;
+        const auto one = places.find(place_of(e, [&](NodeId node) { return old.at(node); }));
+        if (one == places.end() || one->second.empty()) continue;
+        pair(a, one->second.back(), b, k);
+        one->second.pop_back();
+    }
+}
+
+// Elements belong together by their names. But some netlisters number all of them anew, and then a name tells nothing: the
+// same goes for the nets. So there are three ways, and that counts which leaves less that is different
+Changes::Nets Changes::match(Side& a, Side& b) const {
+    // An element that is different costs two, one with another name costs one
+    const auto cost_of = [&](const Nets& nets) {
+        size_t cost = 2 * (a.all.size() + b.all.size());
+        for (const Element& y : b.all) {
+            if (y.partner == kNone) continue;
+            const Element& x = a.all[y.partner];
+            cost -= is_same_element(a, b, x, y, nets) ? 4 : 2;
+            cost += !equals_ignore_case(y.line->name(), x.line->name());
+        }
+        return cost;
+    };
+    std::vector<Element> best_a, best_b;
+    Nets best;
+    size_t least = kNone;
+    const auto keep = [&](Nets nets) {
+        const size_t cost = cost_of(nets);
+        if (cost >= least) return;
+        least = cost, best = std::move(nets), best_a = a.all, best_b = b.all;
+    };
+    const auto clear = [&] { for (Side* side : {&a, &b}) for (Element& e : side->all) e.partner = kNone; };
+
+    pair_by_name(a, b);
+    Nets nets = match_nets(a, b, true, true);
+    pair_by_place(a, b, nets, true);
+    keep(match_nets(a, b, true, true));
+    const size_t elements = a.all.size() + b.all.size();
+    if (least >= 4 && (elements < 50'000 || least * 20 > elements)) {
+        keep(match_nets(a, b, false, true));
+        for (const bool by_names : {true, false}) {
+            clear();
+            nets = match_nets(a, b, false, by_names);
+            pair_by_place(a, b, nets, by_names);
+            pair_by_name(a, b);
+            keep(match_nets(a, b, true, true));
+            if (least < 4) break;
+        }
+    }
+    a.all = std::move(best_a);
+    b.all = std::move(best_b);
+    pair_by_nets(a, b, best);
+    return best;
+}
+
+// (the X line of a device whose cell is in the PDK has no names for its pins)
+string Changes::pin_name(const Element& e, size_t pin) {
+    const bool is_mos = e.kind == "nmos" || e.kind == "pmos" || e.kind == "mosfet";
+    if (e.callee == nullptr && is_mos && pin < 4) return string(1, "dgsb"[pin]);
+    return pin_role(*e.line, pin, e.nodes->size(), e.callee);
+}
+
+std::vector<Row> Changes::pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
+    const auto same = [&](NodeId p, NodeId q) {
+        const auto one = nets.find(p);
+        return p == kNoId || q == kNoId ? p == q : one != nets.end() && one->second == q;
+    };
+    // Drain and source, or the ends of a resistor, in the order that has less differences
+    const bool can = can_turn(x) && can_turn(y) && x.nodes->size() == y.nodes->size();
+    const size_t s = can ? end_of_channel(x) : 0;
+    const auto both = [&](size_t j, size_t k) { return same((*x.nodes)[0], (*y.nodes)[j]) + same((*x.nodes)[s], (*y.nodes)[k]); };
+    const bool is_turned = can && both(s, 0) > both(0, s);
+    std::vector<Row> rows;
+    for (const auto& [j, k] : pins(x, y)) {
+        const size_t from = is_turned && k == 0 ? s : is_turned && k == s ? 0 : j;
+        if (from != kNone && k != kNone && same((*x.nodes)[from], (*y.nodes)[k])) continue;
+        rows.push_back({k != kNone ? pin_name(y, k) : pin_name(x, from), from == kNone ? "" : name(a, (*x.nodes)[from]), k == kNone ? "" : name(b, (*y.nodes)[k])});
+    }
+    return rows;
+}
+
+// ---------------------------------------------------------------------------------------- the answer
+
+// `nch_18_mac w=2u l=1u`
+string Changes::about(const Element& e) {
+    string text = e.of;
+    size_t n = 0;
+    for (const Written& w : values_of(*e.line, e.of)) if (!is_layout(w.name) && !(is_one(w.name) && w.key == "1") && n++ < 8) text += (text.empty() ? "" : " ") + w.name + "=" + w.text;
+    return text;
+}
+
+void Changes::write_place(JsonWriter& out, const Navigator& in, size_t definition) const {
+    const Definition& one = in.definitions_[definition];
+    out.string("cell", in.name_of(in.circuit_.cells[one.cell]));
+    out.number("definition", definition);
+    out.string("path", one.path);
+    out.number("copies", one.is_used ? one.copies : 0);
+}
+
+void Changes::write_change(JsonWriter& out, const Change& row) const {
+    const Element& e = row.now != nullptr ? *row.now : *row.was;
+    out.begin_object();
+    out.string("is", row.is);
+    out.string("element", e.line->name());
+    out.string("kind", e.kind);
+    out.string("about", about(e));
+    if (row.now != nullptr) now_.write_place(out, e.line->file, e.line->name_span().line);
+    if (row.now != nullptr && row.was != nullptr) {
+        if (!equals_ignore_case(row.was->line->name(), e.line->name())) out.string("was", row.was->line->name());
+        if (!equals_ignore_case(row.was->of, e.of) || row.was->kind != e.kind) {
+            out.key("of");
+            out.begin_array();
+            out.string(row.was->of);
+            out.string(e.of);
+            out.end_array();
+        }
+    }
+    write(out, "values", row.values);
+    write(out, "pins", row.pins);
+    if (row.with_layout) out.boolean("layout", true);
+    out.end_object();
+}
+
+// A block that had a cell which is gone now has one that is new: the cell has another name
+void Changes::find_renamed(const string& was, const string& now) {
+    const auto old = was_places_.find(ascii_lower(was)), next = now_places_.find(ascii_lower(now));
+    if (old == was_places_.end() || next == now_places_.end()) return;
+    if (now_places_.count(ascii_lower(was)) == 0 && was_places_.count(ascii_lower(now)) == 0) renamed_.emplace(next->second, old->second);
+}
+
+bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
+    Side a = read(was_, was_.circuit_.cells[was_.definitions_[was].cell]), b = read(now_, now_.circuit_.cells[now_.definitions_[now].cell]);
+    pair_ports(a, b);
+    const Nets nets = match(a, b);
+    std::vector<Change> rows;
+    for (const Element& y : b.all) {
+        if (y.partner == kNone) {
+            rows.push_back({"new", &y, nullptr, {}, {}, false});
+            continue;
+        }
+        const Element& x = a.all[y.partner];
+        const bool is_renamed = !equals_ignore_case(x.line->name(), y.line->name()), is_other = !equals_ignore_case(x.of, y.of) || x.kind != y.kind;
+        bool with_layout = false;
+        std::vector<Row> values;
+        if (!is_same_text(*x.line, *y.line)) values = differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout);
+        const std::vector<Row> ends = pin_differences(a, b, x, y, nets);
+        if (is_other && x.callee != nullptr && y.callee != nullptr) find_renamed(x.of, y.of);
+        const bool is_same = !is_other && values.empty() && ends.empty();
+        if (!is_same || is_renamed || with_layout) rows.push_back({is_same && is_renamed ? "renamed" : "changed", &y, &x, values, ends, with_layout});
+    }
+    for (const Element& x : a.all) if (x.partner == kNone) rows.push_back({"gone", nullptr, &x, {}, {}, false});
+
+    std::vector<string> added, gone;
+    std::vector<Row> renamed;
+    bool is_order_new = false;
+    size_t last = 0;
+    for (const auto& [j, k] : port_pairs_) {
+        const string old = j == kNone ? "" : string(was_.port_name(a.cell, j)), next = k == kNone ? "" : string(now_.port_name(b.cell, k));
+        if (j == kNone) added.push_back(next);
+        else if (k == kNone) gone.push_back(old);
+        else {
+            if (!equals_ignore_case(old, next)) renamed.push_back({"", old, next});
+            is_order_new = is_order_new || j < last;
+            last = j;
+        }
+    }
+    const auto defaults_of = [](const Cell& cell) {
+        std::vector<Written> all;
+        if (cell.def == nullptr) return all;
+        for (const KeyValue& p : cell.def->def->params) {
+            const string_view text = text_of(cell.def->file->text, p.value.text());
+            all.push_back({ascii_lower(text_of(cell.def->file->text, p.key)), one_line(text, false), key_of(p.value, text)});
+        }
+        add_params_of(cell.def->body, all);
+        return all;
+    };
+    bool with_layout = false;
+    const std::vector<Row> defaults = differences(defaults_of(a.cell), defaults_of(b.cell), with_layout);
+    const string old_name = was_.name_of(a.cell), new_name = now_.name_of(b.cell);
+    const bool is_renamed = !equals_ignore_case(old_name, new_name);
+    if (rows.empty() && added.empty() && gone.empty() && renamed.empty() && !is_order_new && defaults.empty() && !is_renamed) return false;
+
+    out.begin_object();
+    write_place(out, now_, now);
+    if (is_renamed) out.string("was", old_name);
+    out.string("wasPath", was_.definitions_[was].path);
+    out.key("rows");
+    out.begin_array();
+    static constexpr size_t kMost = 1000; // (two files that have nothing to do with each other)
+    for (size_t k = 0; k < rows.size() && k < kMost; ++k) write_change(out, rows[k]);
+    out.end_array();
+    out.number("count", rows.size());
+    if (!added.empty() || !gone.empty() || !renamed.empty() || is_order_new) {
+        out.key("ports");
+        out.begin_object();
+        const auto list = [&](const char* name, const std::vector<string>& names) {
+            out.key(name);
+            out.begin_array();
+            for (const string& one : names) out.string(one);
+            out.end_array();
+        };
+        list("new", added);
+        list("gone", gone);
+        write(out, "renamed", renamed);
+        out.boolean("order", is_order_new);
+        out.end_object();
+    }
+    write(out, "defaults", defaults);
+    std::vector<Row> names;
+    for (const auto& [x, y] : nets) if (a.fixed.count(x) == 0 && !have_same_name(a, x, b, y)) names.push_back({"", name(a, x), name(b, y)});
+    std::sort(names.begin(), names.end());
+    if (names.size() > 500) names.resize(500);
+    write(out, "nets", names);
+    out.end_object();
+    return true;
+}
+
+// The parameters of the top level, and its other commands: analyses, measures, options, model cards, files with models. Not
+// what is in a `.lib` section: it is that of the PDK
+void Changes::write_lines(JsonWriter& out) const {
+    struct Lines { std::vector<Written> params; std::vector<std::pair<string, string>> lines; }; // (text, key)
+    const auto read = [](const Navigator& in) {
+        Lines all;
+        const Session& session = in.session_;
+        const auto add = [&](const string& text) { all.lines.emplace_back(text, key_of(text)); };
+        std::vector<const SourceFile*> files{session.deck().files.front().get()};
+        std::unordered_set<const SourceFile*> own{files.front()};
+        for (size_t k = 0; k < files.size(); ++k) {
+            for (const Include& one : files[k]->root.includes) {
+                const IncludeResult& to = session.deck().includes[one.request];
+                const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
+                const string path = file != nullptr ? file->path : to.path, section = file != nullptr ? file->section : to.section;
+                add((section.empty() ? ".include " : ".lib ") + path.substr(path.rfind('/') + 1) + (section.empty() ? "" : " " + section));
+                if (file != nullptr && section.empty() && own.insert(file).second) files.push_back(file);
+            }
+        }
+        const Level& level = session.netlist().top;
+        Level mine; // (of the lists that are read below)
+        for (const auto& p : level.params) if (own.count(p.file) != 0) mine.params.push_back(p);
+        for (const auto& f : level.functions) if (own.count(f.file) != 0) mine.functions.push_back(f);
+        add_params_of(mine, all.params);
+        for (const auto& o : level.options) if (own.count(o.file) != 0) add(".option " + string(o.text(o->name)) + (o->value.is_set() ? "=" + one_line(o.text(o->value.text()), false) : ""));
+        const auto add_voltages = [&](const char* name, const std::vector<Item<NodeVoltage>>& list) {
+            for (const auto& v : list) if (own.count(v.file) != 0) add(string(name) + " v(" + string(v.text(v->node)) + ")=" + one_line(v.text(v->value.text()), false));
+        };
+        add_voltages(".ic", level.initial_conditions);
+        add_voltages(".nodeset", level.nodesets);
+        for (const auto& m : level.models) {
+            if (own.count(m.file) == 0) continue;
+            std::vector<Written> params;
+            for (const KeyValue& p : m->params) params.push_back({ascii_lower(m.text(p.key)), one_line(m.text(p.value.text()), false), key_of(p.value, m.text(p.value.text()))});
+            const string name = "model " + string(m.text(m->name));
+            all.params.push_back({ascii_lower(name), string(m.text(m->type_text)), ascii_lower(m.text(m->type_text))});
+            for (Written& p : params) all.params.push_back({ascii_lower(name) + " " + p.name, std::move(p.text), std::move(p.key)});
+        }
+        for (const auto& d : level.data) {
+            if (own.count(d.file) == 0) continue;
+            string key = ".data " + ascii_lower(d.text(d->name));
+            for (Span name : d->params) key += " " + ascii_lower(d.text(name));
+            char number[40];
+            for (double x : d->numbers) std::snprintf(number, sizeof number, " %.9g", x), key += number;
+            for (const Value& x : d->expressions) key += " " + key_of(x, d.text(x.text()));
+            const size_t values = d->numbers.size() + d->expressions.size();
+            all.lines.emplace_back(".data " + string(d.text(d->name)) + (values == 0 ? "" : " with " + std::to_string(values) + " values"), key);
+        }
+        Page page;
+        page.limit = 1000;
+        Analyses answer;
+        QueryError error;
+        if (query::analyses(session, page, answer, error)) {
+            for (const AnalysisRow& row : answer.analyses.items) add(row.text);
+            for (const MeasureRow& row : answer.measures.items) add(row.text);
+            string text;
+            char number[40];
+            for (double t : answer.temperatures) std::snprintf(number, sizeof number, " %.9g", t), text += number;
+            if (!text.empty()) add(".temp" + text);
+        }
+        return all;
+    };
+    const Lines was = read(was_), now = read(now_);
+    bool with_layout = false;
+    out.key("params");
+    out.begin_array();
+    for (const Row& row : differences(was.params, now.params, with_layout)) {
+        out.begin_array();
+        for (const string& text : row) out.string(text);
+        out.end_array();
+    }
+    out.end_array();
+    // Lines that are only in one version; two that start with the same words are one that was changed
+    const auto only = [](const Lines& a, const Lines& b) {
+        std::multiset<string> keys;
+        for (const auto& line : b.lines) keys.insert(line.second);
+        std::vector<string> rows;
+        for (const auto& line : a.lines) {
+            const auto one = keys.find(line.second);
+            if (one != keys.end()) keys.erase(one);
+            else rows.push_back(line.first);
+        }
+        return rows;
+    };
+    const auto start = [](const string& line) { // `.lib models.l`, `.tran`, `.meas tran delay`, `.option reltol`
+        const string text = ascii_lower(line);
+        const auto is = [&](const char* name) { return text.compare(0, std::strlen(name), name) == 0; };
+        const size_t words = is(".meas") ? 3 : is(".lib") || is(".option") || is(".ic") || is(".nodeset") || is(".data") ? 2 : 1;
+        size_t end = 0;
+        for (size_t k = 0; k < words && end != string::npos; ++k) end = text.find_first_of(" =", end + 1);
+        return text.substr(0, end);
+    };
+    std::vector<string> gone = only(was, now);
+    out.key("lines");
+    out.begin_array();
+    const auto row = [&](const string& old, const string& next) {
+        out.begin_array();
+        out.string(old);
+        out.string(next);
+        out.end_array();
+    };
+    for (const string& next : only(now, was)) {
+        const auto old = std::find_if(gone.begin(), gone.end(), [&](const string& one) { return start(one) == start(next); });
+        row(old == gone.end() ? "" : *old, next);
+        if (old != gone.end()) gone.erase(old);
+    }
+    for (const string& old : gone) row(old, "");
+    out.end_array();
+}
+
+string Changes::answer() {
+    // (a netlist of definitions alone has no top level)
+    const auto is_there = [](const Navigator& in, size_t k) { return in.circuit_.cells[in.definitions_[k].cell].def != nullptr || in.session_.root_kind() != RootKind::None; };
+    // (a name can be defined inside of several cells)
+    const auto places = [&](const Navigator& in, std::unordered_map<string, size_t>& all) {
+        std::vector<string> names;
+        for (size_t k = 0; k < in.definitions_.size(); ++k) {
+            const string name = ascii_lower(in.name_of(in.circuit_.cells[in.definitions_[k].cell]));
+            names.push_back(name);
+            if (!is_there(in, k)) continue;
+            for (size_t n = 2; !all.emplace(names.back(), k).second; ++n) names.back() = name + "#" + std::to_string(n);
+        }
+        return names;
+    };
+    places(was_, was_places_);
+    const std::vector<string> names = places(now_, now_places_);
+    // The only top cell can have a new name
+    const auto lone_top = [](const Navigator& in, const std::unordered_map<string, size_t>& others) {
+        size_t lone = kNone;
+        for (CellId k : in.tops_) {
+            if (others.count(ascii_lower(in.name_of(in.circuit_.cells[k]))) != 0) continue;
+            if (lone != kNone) return kNone;
+            lone = in.definition_of_[k];
+        }
+        return lone;
+    };
+    if (was_.session_.root_kind() == RootKind::None && now_.session_.root_kind() == RootKind::None) {
+        const size_t was = lone_top(was_, now_places_), now = lone_top(now_, was_places_);
+        if (was != kNone && now != kNone) renamed_.emplace(now, was);
+    }
+    JsonWriter out;
+    out.begin_object();
+    out.string("file", was_.usual_path(was_.session_.deck().files.front()->path));
+    out.key("cells");
+    out.begin_array();
+    std::vector<size_t> added;
+    std::vector<bool> is_known(was_.definitions_.size(), false);
+    size_t same = 0;
+    for (size_t k = 0; k < now_.definitions_.size(); ++k) { // (the callers first: they tell which cell has a new name)
+        if (!is_there(now_, k)) continue;
+        const auto one = was_places_.find(names[k]);
+        const auto renamed = renamed_.find(k);
+        const size_t was = one != was_places_.end() ? one->second : renamed != renamed_.end() ? renamed->second : kNone;
+        if (was == kNone || is_known[was]) {
+            added.push_back(k);
+            continue;
+        }
+        is_known[was] = true;
+        same += !compare(was, k, out);
+    }
+    out.end_array();
+    out.key("new");
+    out.begin_array();
+    for (size_t k : added) {
+        out.begin_object();
+        write_place(out, now_, k);
+        out.end_object();
+    }
+    out.end_array();
+    out.key("gone");
+    out.begin_array();
+    for (size_t k = 0; k < is_known.size(); ++k) {
+        if (is_known[k] || !is_there(was_, k)) continue;
+        out.begin_object();
+        write_place(out, was_, k);
+        out.end_object();
+    }
+    out.end_array();
+    out.number("same", same);
+    write_lines(out);
+    out.end_object();
+    return out.take();
+}
+
+string changes(const Navigator& was, const Navigator& now) { return Changes(was, now).answer(); }
+
+} // namespace view

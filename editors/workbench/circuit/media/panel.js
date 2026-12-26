@@ -1,12 +1,14 @@
 // The panel on the right: what the selected thing is, and what looks like a mistake in the netlist.
 //
-// `at` is what is open: { deck, level, drawing, selection, group, net, checks }. The page gives the functions of `tell`:
-// go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), follow(what), close().
+// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, changes, now }. If
+// there is a `now`, `level` is the one of the other version that the netlist is compared with. The page gives the functions of
+// `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), table({ isDeep, filter }),
+// addFile(), leaveFile(path), close(), and those of changes.js.
 function Panel(tell) {
   const side = $("side");
   let tab = "properties", isHere = false, at = {}, current; // `isHere`: only the checks of the open level; `current`: the check that was picked
   const shown = new Map(); // the lists of which more was asked for, by their key
-  let checksAt = 0; // how far the checks were moved
+  let open = new Map(), moved = {}; // the groups of the changes that are open; how far the lists of the tabs were moved
 
   // ----------------------------------------------------------- small parts
 
@@ -17,6 +19,7 @@ function Panel(tell) {
   const facts = (rows) => h("dl", {}, rows.filter(Boolean).map(([words, value, title]) => [h("dt", { title }, words), h("dd", {}, value)]));
   const section = (title, count, ...children) => h("section", {}, h("h3", {}, title, count !== undefined && h("span.count", {}, Words.whole(count))), children);
   const fold = (title, ...children) => h("details", {}, h("summary", {}, title), children);
+  const missing = () => link([icon("open"), "Choose the file that has them …"], () => tell.addFile(), "The program reads it together with this netlist");
 
   // The first rows of a list; the others at a click
   function list(key, rows, make, most = 60) {
@@ -24,6 +27,7 @@ function Panel(tell) {
     return [h("div.rows", {}, rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
   }
   const row = (props, ...cells) => h("button.row", props, cells);
+  const changesOf = Changes({ row, section, list, link }, tell);
 
   // ----------------------------------------------------------- properties
 
@@ -36,8 +40,15 @@ function Panel(tell) {
     return [main.length > 0 && facts(main.map(([words, text, name]) => [words, text, name])), more.length > 0 && fold(`More values (${more.length})`, facts(more.map(([words, text, name]) => [words, text, name])))];
   }
 
-  const textLink = (line, file) => h("p.foot", {}, link([icon("text"), `Show in the netlist, line ${Words.whole(line)}`], () => tell.text(line, file)));
-  const checksOf = (test) => (at.checks ? at.checks.rows.filter((c) => c.definition === at.level.definition && test(c)) : []);
+  const textLink = (line, file) => !at.now && h("p.foot", {}, link([icon("text"), `Show in the netlist, line ${Words.whole(line)}`], () => tell.text(line, file)));
+  const checksOf = (test) => (at.checks && !at.now ? at.checks.rows.filter((c) => c.definition === at.level.definition && test(c)) : []);
+  // What is different in an element of the open level
+  function changeOf(kind, name) {
+    const cell = tell.changeHere(), one = cell && cell.rows.find((r) => (at.now ? r.is !== "new" && (r.was || r.element) === name : r.is !== "gone" && r.element === name));
+    if (!one) return undefined;
+    const rows = Words.changes(one);
+    return h(`section.was.${one.is}`, {}, h("h3", {}, one.is === "new" ? `Not in ${at.changes.name}` : one.is === "gone" ? "Not in this netlist any more" : at.now ? "It is different now" : `Different in ${at.changes.name}`), rows.length > 0 && facts(rows.map(([words, was, now]) => [words, (at.now ? now : was) || "nothing"])));
+  }
   const card = (c) => h(`div.card.${c.level}`, {}, icon(c.level), h("div", {}, h("b", {}, c.title), h("p", {}, c.more)));
 
   function element(name) {
@@ -47,12 +58,12 @@ function Panel(tell) {
     const mates = at.group.filter((one) => one !== name), whatOf = (n) => () => tell.pick({ part: n });
     const together = mates.length > 0 && section("Drawn together with", mates.length, h("p.hint", {}, "They are alike and have the same connections."), h("div.chips", {}, mates.slice(0, 60).map((n) => link(n, whatOf(n))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
-      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), mine.map(card), valuesOf(kind, e),
+      return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e),
         section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, textLink(e.line, e.file)];
     }
     return [head(Symbols.sample("block"), name, [isTop ? "Top cell" : "Block", isTop ? "" : ` · cell ${e.cell || e.model || "?"}`], path),
-      e.cell && h("p", {}, h("button.big", { onclick: () => tell.go(path) }, icon("into"), "Go in", h("kbd", {}, "E"))),
-      mine.map(card), e.cell && facts([["Transistors inside", Words.whole(e.mosfets)]]),
+      e.cell && h("p", {}, h("button.big", { onclick: () => tell.into(name) }, icon("into"), "Go in", h("kbd", {}, "E"))),
+      changeOf(kind, name), mine.map(card), !e.cell && h("p", {}, h("button.big", { onclick: () => tell.addFile() }, icon("open"), "Choose the file that has its cell …")), e.cell && facts([["Transistors inside", Words.whole(e.mosfets)]]),
       Object.keys({ ...e.given, ...e.passed, ...(e.cell ? {} : e.params) }).length > 0 && section("Values given to it", undefined, valuesOf(kind, e)),
       (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way]) => netRow(pin, net, way || ""))), together, e.line && textLink(e.line, e.file)];
   }
@@ -63,35 +74,46 @@ function Panel(tell) {
     const values = { ...open.defaults, ...open.passed }, isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
     const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
-    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => e.cell && kind === "block" && tell.go(open.path ? `${open.path}.${e.name}` : e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
+    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => tell.into(e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
       h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e))));
     const copies = open.copies;
-    return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [isTop ? "Top cell" : `Cell ${open.cell}`] : "Top level", open.path && !isTop && open.path),
-      facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
-      isUsed && fold("Where it is used", uses(open)),
+    return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
+      facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
+      isUsed && fold("Where it is used", uses(open)), made(open), !open.path && simulation(),
       Object.keys(values).length > 0 && section("Values", undefined, facts(Object.entries(values).map(([key, value]) => [key, [String(value), open.passed && key in open.passed ? "" : h("small", {}, " default")]]))),
       open.ports.length > 0 && section(isTop ? "Pins" : "Pins, and their nets one level up", open.ports.length, list(`ports ${open.path}`, open.ports, ([pin, above, way]) => netRow(pin, pin, way, above ? `${pin} is the net ${above}` : `Show the net ${pin}`, above ? above.split(".").pop() : (WAYS[way] || [])[1] || "pin"))),
       open.count > open.elements.length ? h("p.hint", {}, `${Words.whole(open.count)} elements: too many to list. Find one by its name.`) : [
         blocks.length > 0 && section("Blocks", blocks.length, rows("blocks", blocks)),
         devices.length > 0 && section("Devices", devices.length, rows("devices", devices)),
-        open.elements.length > 0 && h("p.foot", {}, link([icon("copy"), "Copy as a table"], () => tell.copy(table(kinds), "The table is copied: paste it into a spreadsheet")))],
+        h("p.foot", {}, link([icon("table"), "All sizes in a table"], () => tell.table({ isDeep: !devices.length, filter: "" })))],
       open.line && textLink(open.line, open.file)];
   }
 
-  // For a spreadsheet: columns between tabs
-  function table(kinds) {
-    const valuesIn = (e) => ({ ...e.params, ...e.given, ...e.passed, ...(e.wave && { waveform: [e.wave, ...e.values, ...(e.numbers > e.values.length ? ["…"] : [])].join(" ") }) });
-    const names = [...new Set(kinds.flatMap(([, e]) => Object.keys(valuesIn(e))))];
-    const text = (value) => (value === undefined ? "" : String(value)), pins = Math.max(0, ...kinds.filter(([kind]) => kind !== "block").map(([, e]) => e.pins.length));
-    const lines = [["name", "type", "model or cell", ...names, ...Array.from({ length: pins }, (_, k) => `net ${k + 1}`)]];
-    for (const [kind, e] of kinds) lines.push([e.name, kind, e.model || e.cell || "", ...names.map((name) => text(valuesIn(e)[name])), ...(kind === "block" ? [] : e.pins.map((p) => p[1]))]);
-    return lines.map((cells) => cells.join("\t")).join("\n");
+  // The models in the level and in all that is below it. (Once it was opened, it is open in each level)
+  let isMade = false;
+  const ORDER = ["nmos", "pmos", "mosfet", "npn", "pnp", "bjt", "jfet", "diode", "resistor", "capacitor", "inductor"], rank = ({ kind }) => (ORDER.indexOf(kind) + 1 || 99);
+  function made(open) {
+    if (!at.content || !at.content.rows.length) return undefined;
+    const rows = [...at.content.rows].sort((a, b) => rank(a) - rank(b) || b.count - a.count);
+    const node = h("details", { open: isMade, id: "made" }, h("summary", {}, `What it is made of${at.content.cells ? ", with all levels below" : ""}`), list(`made ${open.path}`, rows, ({ kind, model, count }) => row({ onclick: () => tell.table({ isDeep: true, filter: model ? `model=${model}` : Words.kind(kind) }), title: "Show them in a table" },
+      h("span.what", {}, model || Words.start(Words.kind(kind))), h("span.kind", {}, model ? Words.tag(kind) : ""), h("span.net", {}, Words.whole(count))), 30));
+    node.ontoggle = () => (isMade = node.open);
+    return node;
+  }
+
+  // What the netlist simulates
+  function simulation() {
+    const { analyses = [], measures = [], params = [], temperatures = [] } = at.simulation || {}, at_ = ({ line, file }) => () => tell.text(line, file);
+    if (!analyses.length && !measures.length && !params.length) return undefined;
+    const rows = (key, all, wordsOf) => list(key, all, (one) => { const [what, how] = wordsOf(one); return row({ onclick: at_(one), title: one.name ? "Show it in the netlist" : one.text }, h("span.what", {}, what), h("span.net", {}, how)); }, 12);
+    return [analyses.length > 0 && section("Simulation", undefined, rows("analyses", analyses, (one) => Words.analysis(one.text)), facts([["Temperature", temperatures.map((t) => Words.amount(t, "°C")).join(", ")]])),
+      params.length > 0 && section("Parameters", params.length, rows("params", params, ({ name, text }) => [name, text])), measures.length > 0 && section("Measures", measures.length, rows("measures", measures, (one) => Words.measure(one.text)))];
   }
 
   function uses(open) {
     const place = h("div.rows", {}, "…");
     tell.uses(open.definition).then((answer) => place.replaceChildren(...(answer.rows || []).map((use) => row({ onclick: () => tell.go(use.path, { part: use.name }), title: use.path || "top level" },
-      h("span.what", {}, use.name), h("span.net", {}, use.cell ? `in ${use.cell}` : "at the top level", use.copies > 1 && h("small", {}, ` ×${Words.short(use.copies)}`)))),
+      h("span.what", {}, use.name), h("span.net", {}, use.cell ? `in ${use.cell}` : "at the top level", use.copies !== 1 && h("small", {}, use.copies ? ` ×${Words.short(use.copies)}` : ", not used")))),
       ...(answer.total > (answer.rows || []).length ? [h("p.hint", {}, `… of ${Words.whole(answer.total)}`)] : [])));
     return place;
   }
@@ -132,7 +154,7 @@ function Panel(tell) {
   };
   function checks() {
     if (!at.checks) return [h("p.hint", {}, "Checking …")];
-    const all = at.checks, here = all.rows.filter((c) => c.definition === at.level.definition), rows = isHere ? here : all.rows, total = all.errors + all.warnings + all.notes;
+    const all = at.checks, here = all.rows.filter((c) => c.definition === (at.now || at.level).definition), rows = isHere ? here : all.rows, total = all.errors + all.warnings + all.notes;
     const groups = new Map();
     for (const c of rows) groups.set(`${c.level} ${c.kind}`, [...(groups.get(`${c.level} ${c.kind}`) || []), c]);
     const choice = (words, n, is) => h("button.choice", { "aria-pressed": String(isHere === is), onclick: () => { isHere = is; render(); } }, words, h("span.count", {}, Words.whole(n)));
@@ -140,11 +162,12 @@ function Panel(tell) {
       all.errors + all.warnings === 0 && h("p.good", {}, icon("ok"), "No mistakes were found."),
       [...groups].map(([key, list_]) => {
         const [level, kind] = key.split(" "), body = h("details.group", { open: level !== "note" || shown.has(`open ${key}`) || list_.includes(current), data: { kind } },
-          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), list(key, list_, checkRow, 40));
+          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), /^no_(cell|file|model)$/.test(kind) && h("p.foot", {}, missing()), list(key, list_, checkRow, 40));
         body.ontoggle = () => (body.open ? shown.set(`open ${key}`, 40) : shown.delete(`open ${key}`));
         return body;
       }),
       !isHere && total > all.rows.length && h("p.hint", {}, `The first ${Words.whole(all.rows.length)} of ${Words.whole(total)} are listed.`),
+      at.extra && at.extra.length > 0 && section("Also read, for what is missing", undefined, h("div.rows", {}, at.extra.map((file) => h("div.row", { title: file }, h("span.what", {}, file.split("/").pop()), h("button.plain", { title: "Read the netlist without this file", "aria-label": "Leave it out", onclick: () => tell.leaveFile(file) }, icon("close")))))),
       h("p.hint", {}, "What is checked: files, cells and models that are missing, wrong numbers of pins, open gates, inputs and bulks, nets that nothing drives, and bulks on the wrong supply. It does not replace LVS or ERC.")];
   }
   function checkRow(c) {
@@ -163,19 +186,20 @@ function Panel(tell) {
   // (a list that was moved stays where it is when only its content is new)
   function render() {
     if (!at.level) return void side.replaceChildren();
+    if (tab === "changes" && !at.changes) tab = "properties";
     const body = side.querySelector(".body"), was = body && body.dataset.key === keyOf() ? body.scrollTop : 0;
-    if (body && body.dataset.tab === "checks") checksAt = body.scrollTop;
+    if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
     const tabOf = (id, words, extra) => h("button.tab", { role: "tab", "aria-selected": String(tab === id), onclick: () => show(id) }, words, extra);
-    const { selection } = at, content = tab === "checks" ? checks() : selection && selection.part !== undefined ? element(selection.part) : selection ? net(selection.net) : level();
-    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))),
+    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition) : selection && selection.part !== undefined ? element(selection.part) : selection ? net(selection.net) : level();
+    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", changes.cells.length > 0 && h("span.count", {}, Words.whole(changes.cells.length))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
-    side.querySelector(".body").scrollTop = tab === "checks" ? checksAt : was;
+    side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
   }
-  const keyOf = () => (tab === "checks" ? "checks" : JSON.stringify([at.level.path, at.selection]));
+  const keyOf = () => (tab === "properties" ? JSON.stringify([at.level.path, at.selection]) : tab);
   function show(id) {
     tab = id;
     render();
   }
-  return { show, tab: () => tab, update(next) { at = next; render(); }, reset() { shown.clear(); current = undefined; isHere = false; checksAt = 0; } };
+  return { show, tab: () => tab, update(next) { at = next; render(); }, reset() { shown.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; } };
 }

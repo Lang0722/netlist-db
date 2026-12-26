@@ -1,4 +1,6 @@
-// circuit-engine NETLIST < QUESTIONS
+// circuit-engine NETLIST [FILE...] < QUESTIONS
+//
+// The files have cells or models that the netlist uses and does not hold (load.h).
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a line
 // (navigator.h says what each one tells):
@@ -7,17 +9,27 @@
 //     net<TAB>PATH<TAB>NET<TAB>MOST  what is on a net of a level, through all levels
 //     find<TAB>TEXT<TAB>MOST<TAB>PATH_OF_THE_OPEN_LEVEL
 //     uses<TAB>DEFINITION<TAB>MOST   where a cell is used; its number is in `children`
+//     cell<TAB>NAME<TAB>FILE<TAB>LINE<TAB>PATH_OF_THE_OPEN_LEVEL   where to see a cell of the text
+//     devices<TAB>PATH<TAB>MOST      the devices in a level and below it, with their values
+//     content<TAB>PATH               how many devices of each model that are
+//     simulation
 //     checks
 //     cells
 //     files
+//     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
+//     was<TAB>QUESTION               the answer of that earlier version
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "changes.h"
+#include "load.h"
 #include "navigator.h"
 
 namespace {
@@ -34,41 +46,74 @@ std::vector<std::string> fields_of(const std::string& line) {
         fields.push_back(line.substr(start, end - start));
         start = end + 1;
     }
-    fields.resize(4);
+    fields.resize(6);
     return fields;
+}
+
+// A loaded netlist
+struct Version {
+    std::unique_ptr<spice::query::Session> session;
+    std::unique_ptr<view::Navigator> navigator;
+};
+
+Version read(const std::vector<std::string>& files, std::string& fault) {
+    const auto start = std::chrono::steady_clock::now();
+    spice::query::LoadError error;
+    Version one{view::load(files, error), nullptr};
+    if (one.session == nullptr) return fault = error.message, std::move(one);
+    const double loaded = ms_since(start);
+    one.session->circuit();
+    const double elaborated = ms_since(start);
+    one.navigator = std::make_unique<view::Navigator>(*one.session);
+    std::fprintf(stderr, "load %.0f ms, elaborate %.0f ms, index %.0f ms; %zu cells\n", loaded,
+                 elaborated - loaded, ms_since(start) - elaborated,
+                 one.session->circuit().cells.size());
+    return one;
+}
+
+std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
+    const auto number = [&](std::size_t k) { return static_cast<std::size_t>(std::strtoull(field[k].c_str(), nullptr, 10)); };
+    const std::string& question = field[0];
+    return question == "children"   ? of.children(field[1])
+           : question == "net"      ? of.net(field[1], field[2], number(3))
+           : question == "find"     ? of.find(field[1], number(2), field[3])
+           : question == "uses"     ? of.uses(number(1), number(2))
+           : question == "cell"     ? of.cell(field[1], field[2], static_cast<std::uint32_t>(number(3)), field[4])
+           : question == "devices"  ? of.devices(field[1], number(2))
+           : question == "content"  ? of.content(field[1])
+           : question == "simulation" ? of.simulation()
+           : question == "checks"   ? of.checks()
+           : question == "cells"    ? of.cells()
+           : question == "files"    ? of.files()
+                                    : view::error_text("no such question");
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
-    const auto start = std::chrono::steady_clock::now();
-    spice::query::LoadOptions options;
-    options.path = argv[1];
-    spice::query::LoadError error;
-    const auto session = spice::query::Session::load(options, error);
-    if (session == nullptr) return std::cerr << error.message << "\n", 1;
-    const double loaded = ms_since(start);
-    session->circuit();
-    const double elaborated = ms_since(start);
-    view::Navigator navigator(*session);
-    std::fprintf(stderr, "load %.0f ms, elaborate %.0f ms, index %.0f ms; %zu cells\n", loaded,
-                 elaborated - loaded, ms_since(start) - elaborated,
-                 session->circuit().cells.size());
+    std::vector<std::string> files{argv + 1, argv + argc};
+    std::string fault;
+    const Version now = read(files, fault);
+    if (now.navigator == nullptr) return std::cerr << fault << "\n", 1;
+    Version was; // the one that is compared with it
     std::string line;
     while (std::getline(std::cin, line)) {
-        const std::vector<std::string> field = fields_of(line);
-        const auto number = [&](std::size_t k) { return static_cast<std::size_t>(std::strtoull(field[k].c_str(), nullptr, 10)); };
-        const std::string& question = field[0];
-        const std::string answer = question == "children" ? navigator.children(field[1])
-                                   : question == "net"    ? navigator.net(field[1], field[2], number(3))
-                                   : question == "find"   ? navigator.find(field[1], number(2), field[3])
-                                   : question == "uses"   ? navigator.uses(number(1), number(2))
-                                   : question == "checks" ? navigator.checks()
-                                   : question == "cells"  ? navigator.cells()
-                                   : question == "files"  ? navigator.files()
-                                                          : view::error_text("no such question");
-        std::cout << answer << "\n" << std::flush;
+        std::vector<std::string> field = fields_of(line);
+        std::string text;
+        if (field[0] == "compare") {
+            files.front() = field[1]; // (the further files are for both)
+            was = {};
+            was = read(files, fault);
+            text = was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
+        } else if (field[0] == "was") {
+            field.erase(field.begin());
+            field.emplace_back();
+            text = was.navigator == nullptr ? view::error_text("no other version is open") : answer(*was.navigator, field);
+        } else {
+            text = answer(*now.navigator, field);
+        }
+        std::cout << text << "\n" << std::flush;
     }
     return 0;
 }

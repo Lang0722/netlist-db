@@ -85,6 +85,20 @@ what can be done with it. `?` explains the symbols and the keys.
 | `Q` | show or hide the panel on the right |
 | `Esc` | clear the selection, then the net |
 
+**From the text to the schematic.** Open a netlist as a text and put the cursor anywhere
+in a subcircuit: `F9` shows its schematic, with the device of the line selected. On the
+line of a block (`X…`) it shows what is in that block, and `Shift+F9` shows the net under
+the cursor. The line above each `.subckt` says "Show schematic" and how often the cell is
+used, a right click and the button above the text do the same, and the tip at the name of
+a cell has a small picture of its schematic. It works in included files too, and for cells
+that nothing uses: the list "Cells" on the left has them under "Not used".
+
+| In the text | |
+|---|---|
+| `F9` | show the schematic of the cell, or of the block on the line |
+| `Shift+F9` | show the net under the cursor |
+| `F12`, `Shift+F12` | go to the definition of a cell, list where it is used |
+
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
 A click on one goes there. A right click copies the full name of the net, also as
@@ -97,7 +111,23 @@ bench in front of them do no harm.
 **Checks.** The red and yellow marks in the drawing, and the list behind the button:
 files, cells and models that are missing, wrong numbers of pins, open gates, inputs and
 bulks, nets that nothing drives, and bulks on the wrong supply. A click goes to the
-place. It is a first look, and does not replace LVS or ERC.
+place. It is a first look, and does not replace LVS or ERC. When the netlist lacks cells,
+models or parameters that are in another file, choose that file there: it is read too, and
+what it has beyond that is left out. The netlist itself stays as it is.
+
+**Sizes.** The button "Devices" shows the devices of the level in a table, or those of all
+levels below it: width, length, fingers, how many in parallel, value, nets. The field
+above it takes a part of a name and conditions, `pch l<40n m>=2 net=vout`; a click goes to
+the device. The table can be copied for a spreadsheet or saved as CSV. Without a selection,
+the panel says what a block is made of, by model, and at the top level what is simulated:
+analyses, temperature, corners, parameters, measures.
+
+**Compare two versions.** Circuit → "Compare with Another Version" asks for the other
+netlist. The tab "Changes" lists what is different in the circuit, cell by cell: sizes,
+models, connections, new and missing devices. Other names of devices and nets, another order
+of the lines and other ways to write a number are no difference. In the drawing the changed
+devices have a yellow ground and new ones a green one, and "Before" shows the level as the
+other version has it, with what is gone in red.
 
 **The text.** The button "Netlist" shows the text below the drawing. A click in the
 drawing goes to the line, and the cursor on a line selects the element in the drawing.
@@ -106,9 +136,11 @@ happens when another program writes the netlist anew. In a netlist, Enter always
 line, and Tab takes a suggestion: with the usual setting of VS Code, Enter after `w=wn`
 can write another word of the file.
 
-**Pictures and tables.** The button "Picture" copies the drawing or saves it as PNG or
-SVG, dark on white. "Copy as a table" in the panel gives the elements of a level to a
-spreadsheet.
+**Pictures, and all schematics in one file.** The button "Picture" copies the drawing or
+saves it as PNG or SVG, dark on white. "All schematics in one file" makes a page of HTML
+with each cell of a block or of the whole netlist: its schematic, the sizes of its devices,
+and what is different when two versions are compared. It needs nothing else: any browser
+shows it, prints it and makes a PDF of it, and a click on a block goes to its schematic.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
 largest top cell, and the list on the left starts with all the cells that no other cell
@@ -208,6 +240,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
 - Of a file above 50 MB the lines are shown, but the cursor on them selects nothing:
   VS Code hands such a file to no plugin.
+- The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
+  encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
+  connection in another way than it was made.
+- The file with all schematics has up to 500 cells, and no drawing of a level with more
+  than 500 elements.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

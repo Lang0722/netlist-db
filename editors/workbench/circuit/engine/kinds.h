@@ -7,6 +7,9 @@
 
 namespace view {
 
+// The name of a model as the lines have it: `nch_svt` for the card `nch_svt.12` of one bin
+std::string_view without_bin(std::string_view model);
+
 // The polarity in the name of a model or a cell: `pmos_rvt`, `nfet_01v8`, `lvtpfet`; 0: none
 char polarity_in(std::string_view name);
 

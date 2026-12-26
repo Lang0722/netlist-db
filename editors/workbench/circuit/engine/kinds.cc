@@ -14,6 +14,11 @@ using std::size_t;
 using std::string;
 using std::string_view;
 
+string_view without_bin(string_view model) {
+    const size_t dot = model.find_last_not_of("0123456789");
+    return dot != string_view::npos && dot > 0 && dot + 1 < model.size() && model[dot] == '.' ? model.substr(0, dot) : model;
+}
+
 char polarity_in(string_view name) {
     const string lower = ascii_lower(name);
     for (size_t k = 0; k + 2 < lower.size(); ++k) {

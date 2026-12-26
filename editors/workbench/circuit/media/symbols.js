@@ -127,10 +127,33 @@ function draw(drawing) {
   return { world: make("g", { id: "world" }, parts, wires, names), nodes };
 }
 
+// The room that a drawing takes, for a place without a browser that measures it. `measure(text, size)`: the width of a text
+function boxOf(drawing, measure) {
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const add = (x, y) => { box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); };
+  const text = (x, y, words, size, anchor) => { const w = measure(words, size), from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size); add(from + w, y + 3); };
+  for (const w of drawing.wires) for (const [, x, y, way, to] of w.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)) { add(+x, +y); add(way === "H" ? +to : +x, way === "V" ? +to : +y); }
+  for (const p of drawing.parts) {
+    if (p.kind === "block") { add(p.x, p.y - (p.count ? 5 : 0)); add(p.x + p.width + (p.count ? 5 : 0), p.y + p.height); continue; }
+    add(p.x + p.hit.x, p.y + p.hit.y); add(p.x + p.hit.x + p.hit.width, p.y + p.hit.y + p.hit.height);
+  }
+  for (const s of drawing.supplies) text(s.x + s.shift, s.y + (s.up ? -12 : 20), s.net, 10, s.anchor);
+  for (const p of drawing.ports) { add(p.x, p.y - 10); add(p.x + p.width * p.side, p.y + 10); }
+  for (const l of drawing.labels) text(l.x, l.y, l.net, 10, l.anchor);
+  for (const n of drawing.notes) text(n.x, n.y, n.text, 10);
+  return { x: box.x0 - 8, y: box.y0 - 8, width: box.x1 - box.x0 + 16, height: box.y1 - box.y0 + 16 };
+}
+
 // A mark at a place that looks like a mistake
 function badge(level) {
   const shape = level === "error" ? "M0 -8.5a8.5 8.5 0 1 0 .01 0Z" : "M0 -9L9.5 8H-9.5Z";
   return make("g", { class: `badge ${level}` }, make("path", { d: shape }), make("path", { d: level === "error" ? "M-3 -3L3 3M3 -3L-3 3" : "M0 -3.5V2M0 4.9V5.1", class: "sign" }));
+}
+
+// What lies behind a part that is different from another version of the netlist: `changed`, `new` or `gone`
+function halo(p, is) {
+  const { x, y, width, height } = p.kind === "block" ? { x: -6, y: -6, width: p.width + 12, height: p.height + 12 } : p.hit;
+  return make("rect", { x: p.x + x, y: p.y + y, width, height, rx: 6, class: `halo ${is}` });
 }
 
 // One symbol for the help and the panel: `nmos`, `resistor`, `block`, `supply` ...
@@ -173,9 +196,13 @@ text { fill: var(--text); font-size: 11px; }
 .hot.bus { stroke-width: calc(4.4px * var(--thick, 1)); }
 .hot.dot, .hot.net, .hot .net, .hot.pin, tspan.hot { fill: var(--lit); opacity: 1; font-weight: 600; }
 .hot.port path { stroke: var(--lit); stroke-width: calc(2.6px * var(--thick, 1)); }
+.halo { fill: currentColor; fill-opacity: 0.2; stroke: currentColor; stroke-width: calc(1.4px * var(--thick, 1)); }
+.halo.changed { color: #e2a400; }
+.halo.new { color: #2ea043; }
+.halo.gone { color: #e5484d; }
 .sample { overflow: visible; }
 `;
 const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00;";
 
-return { draw, badge, sample, css, print };
+return { draw, boxOf, badge, halo, sample, css, print };
 })();

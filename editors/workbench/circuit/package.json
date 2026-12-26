@@ -27,9 +27,16 @@
     ],
     "commands": [
       { "command": "circuit.openNetlist", "title": "Open Netlist...", "category": "Circuit", "icon": "$(folder-opened)" },
-      { "command": "circuit.show", "title": "Show as Circuit", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.show", "title": "Show as Schematic", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.schematic", "title": "Show Schematic", "category": "Circuit", "icon": "$(circuit-board)" },
+      { "command": "circuit.showNet", "title": "Show This Net in the Schematic", "category": "Circuit" },
+      { "command": "circuit.cellText", "title": "Show in the Netlist", "category": "Circuit", "icon": "$(go-to-file)" },
       { "command": "circuit.example", "title": "Open the Example", "category": "Circuit" },
       { "command": "circuit.readAgain", "title": "Read the Netlist Again", "category": "Circuit", "icon": "$(refresh)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.addFile", "title": "Choose a File That Has Missing Cells...", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.compare", "title": "Compare with Another Version...", "category": "Circuit", "icon": "$(git-compare)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.compareWith", "title": "Compare with the Open Netlist, by Circuit", "category": "Circuit" },
+      { "command": "circuit.noCompare", "title": "Stop Comparing", "category": "Circuit", "enablement": "circuit.isCompared" },
       { "command": "circuit.open", "title": "Show the Drawing", "category": "Circuit" },
       { "command": "circuit.into", "title": "Go Into the Selected Block", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.up", "title": "Go Up One Level", "category": "Circuit", "icon": "$(arrow-up)", "enablement": "circuit.isOpen" },
@@ -38,6 +45,7 @@
       { "command": "circuit.find", "title": "Find a Block, Device or Net...", "category": "Circuit", "icon": "$(search)", "enablement": "circuit.isOpen" },
       { "command": "circuit.checks", "title": "Checks", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.properties", "title": "Properties", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.devices", "title": "Devices in a Table", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.text", "title": "Text of the Netlist", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.fit", "title": "Show the Whole Drawing", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.zoomIn", "title": "Zoom In", "category": "Circuit", "enablement": "circuit.isOpen" },
@@ -45,9 +53,14 @@
       { "command": "circuit.copyPicture", "title": "Copy the Picture", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.picture", "title": "Save the Picture as PNG...", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.pictureSvg", "title": "Save the Picture as SVG...", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.document", "title": "Save All Schematics in One File...", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.help", "title": "How to Read and Use the Drawing", "category": "Circuit" }
     ],
     "menus": {
+      "commandPalette": [
+        { "command": "circuit.cellText", "when": "false" },
+        { "command": "circuit.compareWith", "when": "false" }
+      ],
       "menuBar/file": [{ "command": "circuit.openNetlist", "group": "2_open@0" }],
       "menuBar/edit": [{ "command": "circuit.find", "when": "activeWebviewPanelId == 'circuit.schematic'", "group": "3_find@1" }],
       "menuBar/help": [
@@ -58,6 +71,8 @@
         { "command": "circuit.openNetlist", "group": "1_file@1" },
         { "command": "circuit.example", "group": "1_file@2" },
         { "command": "circuit.readAgain", "group": "1_file@3" },
+        { "command": "circuit.addFile", "group": "1_file@4" },
+        { "command": "circuit.compare", "group": "1_file@5" },
         { "command": "circuit.into", "group": "2_way@1" },
         { "command": "circuit.up", "group": "2_way@2" },
         { "command": "circuit.back", "group": "2_way@3" },
@@ -65,13 +80,15 @@
         { "command": "circuit.find", "group": "3_look@1" },
         { "command": "circuit.checks", "group": "3_look@2" },
         { "command": "circuit.properties", "group": "3_look@3" },
-        { "command": "circuit.text", "group": "3_look@4" },
+        { "command": "circuit.devices", "group": "3_look@4" },
+        { "command": "circuit.text", "group": "3_look@5" },
         { "command": "circuit.fit", "group": "4_view@1" },
         { "command": "circuit.zoomIn", "group": "4_view@2" },
         { "command": "circuit.zoomOut", "group": "4_view@3" },
         { "command": "circuit.copyPicture", "group": "5_picture@1" },
         { "command": "circuit.picture", "group": "5_picture@2" },
         { "command": "circuit.pictureSvg", "group": "5_picture@3" },
+        { "command": "circuit.document", "group": "5_picture@4" },
         { "command": "circuit.help", "group": "6_help@1" }
       ],
       "view/title": [
@@ -80,29 +97,37 @@
         { "command": "circuit.openNetlist", "when": "view == circuit.hierarchy", "group": "navigation@3" },
         { "command": "circuit.readAgain", "when": "view == circuit.hierarchy", "group": "1_file@1" }
       ],
+      "view/item/context": [
+        { "command": "circuit.cellText", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "inline@1" },
+        { "command": "circuit.cellText", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@1" }
+      ],
       "explorer/context": [
         {
           "command": "circuit.show",
           "when": "resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist",
           "group": "navigation@1"
+        },
+        {
+          "command": "circuit.compareWith",
+          "when": "circuit.isOpen && (resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
+          "group": "navigation@2"
         }
       ],
       "editor/title": [
         {
-          "command": "circuit.show",
-          "when": "resourcePath not in circuit.shown && (resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
+          "command": "circuit.schematic",
+          "when": "(resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
           "group": "navigation@1"
         }
       ],
       "editor/context": [
-        {
-          "command": "circuit.show",
-          "when": "resourcePath not in circuit.shown && (resourceLangId == spice || resourceExtname =~ /^\\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i || resourceFilename == netlist)",
-          "group": "navigation@1"
-        }
+        { "command": "circuit.schematic", "when": "editorLangId == spice", "group": "navigation@0" },
+        { "command": "circuit.showNet", "when": "editorLangId == spice", "group": "navigation@0.5" }
       ]
     },
     "keybindings": [
+      { "command": "circuit.schematic", "key": "f9", "when": "editorTextFocus && editorLangId == spice" },
+      { "command": "circuit.showNet", "key": "shift+f9", "when": "editorTextFocus && editorLangId == spice" },
       { "command": "circuit.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.up", "key": "ctrl+e", "mac": "cmd+e", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.back", "key": "alt+left", "when": "activeWebviewPanelId == 'circuit.schematic'" },
