@@ -159,14 +159,16 @@ const POINT = {
 };
 POINT.npn = POINT.pnp = POINT.bjt;
 const OTHERS = [[/^i/, amperes], [/^v/, volts], [/^g(m|ds)/, siemens], [/^c/, farads], [/^r/, OHM], [/^ft$/, (x) => amount(x, "Hz")]]; // by the names of all others
-// `{main: [[words, text, what it is]], more: [...]}` of an element with an operating point (`op`). `pins`: its nets
-function point(kind, { op, pins = [], polarity }) {
+// `{main: [[words, text, what it is]], more: [...]}` of an element with an operating point (`op`). `pins`: its nets; `bulk`: the
+// current through its bulk, if that conducts
+function point(kind, { op, pins = [], polarity }, bulk) {
   const left = new Map(Object.entries(op)), main = [], add = (words, text, title) => text !== undefined && main.push([words, text, title]);
   const isMos = POINT[kind] === OF_MOS, id = op.id ?? op.ic, { vgs, vds, vth, vdsat, gm, gds, region = "", v, i } = op;
   if (region) add("Region", (REGIONS.find(([test]) => test.test(region)) || ["", start(region)])[1], "As the simulator has it");
   left.delete("region");
   for (const [name, words, write, title] of POINT[kind] || []) if (left.delete(name) && (name !== "vbs" || op.vbs)) add(words, write(op[name]), title);
   if (isMos) {
+    if (bulk) main.splice(region ? 2 : 1, 0, ["Bulk current", amperes(bulk), "The diode between the bulk and the source or the drain conducts"]);
     if (vgs !== undefined && vth !== undefined) add("Overdrive", volts((polarity === "p" || kind === "pmos" ? -1 : 1) * (vgs - vth)), "Vgs − Vth");
     if (vds !== undefined && vdsat !== undefined && !/^cut/.test(region)) add("Margin", volts(Math.abs(vds) - Math.abs(vdsat)), "Vds − Vdsat: below zero it is not in saturation");
     for (const [name, words, write, title] of [GM, GDS]) if (left.delete(name)) add(words, write(op[name]), title);

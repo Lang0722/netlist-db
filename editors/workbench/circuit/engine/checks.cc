@@ -597,7 +597,7 @@ class Checker {
     };
     static string volts_text(double x) {
         char text[40];
-        std::snprintf(text, sizeof text, x < 0.9995 ? "%.0f mV" : "%.3g V", x < 0.9995 ? x * 1000 : x);
+        std::snprintf(text, sizeof text, x < 0.9995 ? "%.3g mV" : "%.3g V", x < 0.9995 ? x * 1000 : x);
         return text;
     }
     static string amperes_text(double x) {

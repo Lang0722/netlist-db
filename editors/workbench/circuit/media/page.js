@@ -596,8 +596,8 @@ function tipOf(what) {
 // An element at the operating point, in a few lines: `[words, text]`
 function pointWords(kind, e) {
   if (kind === "block") return supplies(e).map(([net, x]) => ["Supply", `${Number.isNaN(x) ? "not known" : Words.amperes(x)} from ${net}`]);
-  const rows = new Map(Words.point(kind, e).main.map(([words, text]) => [words, text])), line = (words, ...names) => [words, names.filter((name) => rows.has(name)).map((name) => (/^V[gdtbc]/.test(name) ? `${name} ${rows.get(name)}` : rows.get(name))).join(", ")];
-  return [line("Current", "Id", "Ic", "Current", "Region"), line("Voltage", "Voltage"), line("Gate", "Vgs", "Vth"), line("Drain", "Vds", "Vdsat"), line("Margin", "Margin"), line("Base", "Vbe"), line("Collector", "Vce"), line("gm", "gm"), line("gm / Id", "gm / Id"), line("Power", "Power"), line("Delivers", "Delivers")].filter(([, text]) => text);
+  const rows = new Map(Words.point(kind, e, Schematic.bulkOf(e.op, kind === "pmos")).main.map(([words, text]) => [words, text])), line = (words, ...names) => [words, names.filter((name) => rows.has(name)).map((name) => (/^V[gdtbc]/.test(name) ? `${name} ${rows.get(name)}` : rows.get(name))).join(", ")];
+  return [line("Current", "Id", "Ic", "Current", "Region"), line("Bulk", "Bulk current"), line("Voltage", "Voltage"), line("Gate", "Vgs", "Vth"), line("Drain", "Vds", "Vdsat"), line("Margin", "Margin"), line("Base", "Vbe"), line("Collector", "Vce"), line("gm", "gm"), line("gm / Id", "gm / Id"), line("Power", "Power"), line("Delivers", "Delivers")].filter(([, text]) => text);
 }
 // What a block takes from each supply, `[net, current]`: nothing if it is not drawn
 const supplies = (e) => (at.drawing && e.op ? Schematic.supplyOf(e, at.drawing.isFeed) : []);

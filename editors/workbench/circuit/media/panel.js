@@ -51,10 +51,11 @@ function Panel(tell) {
     const x = e.op.into ? supplyOf(e).sum : e.op.id ?? e.op.ic ?? e.op.i;
     return x === undefined || Number.isNaN(x) ? undefined : e.op.into ? x : Math.abs(x);
   }
+  const isBulk = (kind, e) => e.op !== undefined && Schematic.bulkOf(e.op, kind === "pmos") > Math.abs(e.op.id); // most of it does not flow through the channel
   const amps = (x, title) => at.level.volts && h("span.volt", { title }, x === undefined ? "" : Words.amperes(x, 3));
   function pointOf(kind, e) {
     if (!e.op) return undefined;
-    const { main, more } = Words.point(kind, e);
+    const { main, more } = Words.point(kind, e, Schematic.bulkOf(e.op, kind === "pmos"));
     return main.length > 0 && section("Operating point", undefined, facts(main), more.length > 0 && fold(`More of it (${more.length})`, facts(more)), sumHint());
   }
   // A block, or the level itself with the names that its pins have in it
@@ -119,7 +120,7 @@ function Panel(tell) {
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
     const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
     const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => tell.into(e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
-      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e)), amps(currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current")));
+      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e)), amps(...(isBulk(kind, e) ? [Schematic.bulkOf(e.op, kind === "pmos"), "Through its bulk"] : [currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current"]))));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),

@@ -100,8 +100,16 @@ function regionText({ kind, op }) {
 const sumOf = (all, name) => all.reduce((sum, { op }) => sum + Math.abs(op[name] ?? NaN), 0);
 const volts = (name, words) => ([{ op }]) => (op[name] === undefined ? "" : `${words} ${voltText(op[name])}`);
 const marginOf = ({ vds, vdsat }) => (vds === undefined || vdsat === undefined ? undefined : Math.abs(vds) - Math.abs(vdsat));
+// What flows through the diodes between the bulk of a transistor and its source and drain, if one of them conducts. Else 0
+function bulkOf({ vbs, vds, ibs, ibd }, isPmos) {
+  const sign = isPmos ? -1 : 1, forward = (v, i) => (sign * v > 0.2 && sign * i > 1e-6 ? sign * i : 0);
+  return forward(vbs, ibs) + forward(vbs - vds, ibd);
+}
 const AT_TRANSISTORS = [
-  ["current", "Current", (all) => { const sum = sumOf(all, "id" in all[0].op ? "id" : "ic"); return Number.isNaN(sum) ? "" : [withUnit(sum, "A"), regionText(all[0])].filter(Boolean).join(" "); }],
+  ["current", "Current", (all) => {
+    const sum = sumOf(all, "id" in all[0].op ? "id" : "ic"), bulk = all.reduce((most, e) => most + bulkOf(e.op, e.polarity === "p"), 0);
+    return Number.isNaN(sum) ? "" : bulk > sum ? `bulk ${withUnit(bulk, "A")}` : [withUnit(sum, "A"), regionText(all[0])].filter(Boolean).join(" ");
+  }],
   ["margin", "Margin to saturation, Vds − Vdsat", ([{ op }]) => { const x = marginOf(op); return x === undefined ? "" : /^cut/.test(op.region) ? "off" : `margin ${voltText(x)}`; }],
   ["overdrive", "Overdrive, Vgs − Vth", ([{ op: { vgs, vth }, polarity }]) => (vgs === undefined || vth === undefined ? "" : `Vov ${voltText((polarity === "p" ? -1 : 1) * (vgs - vth))}`)],
   ["vgs", "Vgs", volts("vgs", "Vgs")], ["vds", "Vds", volts("vds", "Vds")],
@@ -2122,6 +2130,6 @@ async function layout(level, elk, hasPoint = false) {
   return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, isFeed: ctx.isFeed, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
-return { layout, pointOf, keyOf, supplyOf, currentsOf, marginOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
+return { layout, pointOf, keyOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;
