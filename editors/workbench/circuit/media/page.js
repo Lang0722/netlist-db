@@ -464,7 +464,15 @@ function showBar() {
   const { checks } = at, n = checks ? checks.errors + checks.warnings : 0, old = $("do-checks").querySelector(".count");
   if (old) old.remove();
   if (checks) $("do-checks").append(h(`span.count.${checks.errors ? "error" : checks.warnings ? "warning" : "ok"}`, {}, n ? Words.short(n) : "✓"));
+  fitBar();
 }
+// In a narrow window the words go first, then the small things; the last step makes a second row
+function fitBar() {
+  const bar = $("bar");
+  bar.className = "";
+  for (let k = 1; k <= 4 && bar.scrollWidth > bar.clientWidth; k++) bar.classList.add(`tight${k}`);
+}
+window.addEventListener("resize", fitBar);
 
 // -------------------------------------------------------------------------- find
 

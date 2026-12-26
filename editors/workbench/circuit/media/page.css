@@ -42,8 +42,11 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--vscode-input-foreground); }
 .field input::placeholder { color: var(--vscode-input-placeholderForeground); }
 .field input::-webkit-search-cancel-button { display: none; }
-@media (max-width: 1080px) { #do-text .word, #do-pictures .word, #do-fit .word, #do-up .word { display: none; } }
-@media (max-width: 760px) { .tool .word, #zoom, .gap { display: none; } .tool { padding: 0 5px; } }
+.tight1 :is(#do-text, #do-pictures, #do-fit, #do-up) .word { display: none; }
+.tight2 :is(#do-open, #do-point) .word { display: none; }
+.tight3 :is(.word, #zoom, .gap) { display: none; }
+.tight3 .tool { padding: 0 5px; }
+#bar.tight4 { flex-wrap: wrap; }
 
 /* the path */
 #crumbs { display: flex; align-items: center; gap: 2px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
