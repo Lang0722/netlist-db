@@ -234,11 +234,13 @@ it the tools for the circuit, over MCP. It does not get the key that you gave to
 here, and `Alt+\` does not ask it. An agent that runs elsewhere can have these tools, too:
 "Let Another Agent Ask About the Circuit" shows the line that adds them to Claude Code.
 
-**To work on it.** With a cli-tui of your own beside it, and the tests, after a first build:
+**To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in. To take
+the newest one, or a copy of your own, and to run the tests after a first build:
 
 ```
 cd editors/workbench/agent/harness
-go mod edit -replace agenttui=/path/to/cli-tui     # the next build.sh takes it from there
+go mod edit -replace agenttui=github.com/Lang0722/cli-tui@main && go mod tidy
+go mod edit -replace agenttui=/path/to/cli-tui     # or this. The next build.sh takes it from there
 go test ./...                                      # needs Go 1.26 or later
 cd .. ; out=$(realpath ../out)
 CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
