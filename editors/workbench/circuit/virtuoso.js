@@ -63,6 +63,7 @@ class Bridge {
 const filesIn = (folder, like) => { try { return fs.readdirSync(folder).filter((name) => like.test(name)).map((name) => path.join(folder, name)); } catch (_) { return []; } };
 const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch (_) { return ""; } };
 const json = (file) => { try { return JSON.parse(read(file)) || {}; } catch (_) { return {}; } };
+const RUN = /^[0-9a-f]{32}\.json$/; // (a file of one Virtuoso)
 const userName = () => { try { return os.userInfo().username; } catch (_) { return process.env.USER || ""; } }; // (an account that the system does not find)
 
 // [{ port, key, folder: where that Virtuoso was started, far: its machine, if a tunnel leads there, on: its machine, if none
@@ -78,7 +79,7 @@ function known({ env = process.env, home = os.homedir(), user = userName(), port
   for (const state of filesIn(states, /^state.*\.json$/).map(json)) add(state, state.mode === "remote" ? keyThere(state) : keyHere());
   // (with VB_AUTO_SESSIONS each Virtuoso of this machine has a file of its own)
   const scratch = `virtuoso_bridge_${user.replace(/[^\w.-]/g, "_").slice(0, 64)}`, runs = path.join(env.RB_SCRATCH_ROOT || env.VB_REMOTE_SCRATCH_ROOT || `/tmp/${scratch}`, "runs");
-  for (const state of filesIn(runs, /^[0-9a-f]{32}\.json$/).map(json)) add(state, keyHere());
+  for (const state of filesIn(runs, RUN).map(json)) add(state, keyHere());
   // (when the bridge is started from another computer over ssh, as most do, its state is there, and on this machine is only
   // what Virtuoso has loaded: .../a name for that computer/virtuoso_bridge/virtuoso_setup.il)
   for (const folder of filesIn(path.join(env.VB_REMOTE_SCRATCH_ROOT || "/tmp", scratch), /./).flatMap((one) => filesIn(one, /^virtuoso_bridge/))) {
@@ -88,12 +89,13 @@ function known({ env = process.env, home = os.homedir(), user = userName(), port
   for (const port of ports) if (!found.has(port)) add({ port }, keyHere());
   return [...found.values()];
 }
-// The ports of the bridges among the processes of this user, wherever their files are: the command ends with address and port
+// The ports of the bridges among the processes of this user, wherever their files are: the command ends with address and port.
+// Port 0 is one that the system has chosen: a file of that Virtuoso has it, in the folder beside that of the program
 function running() {
   return filesIn("/proc", /^\d+$/).flatMap((folder) => {
     try {
-      const words = fs.statSync(folder).uid === process.getuid() ? fs.readFileSync(path.join(folder, "cmdline"), "utf8").split("\0") : [], k = words.findIndex((word) => /ramic_bridge_daemon\w*\.py$/.test(word)), port = Number(words[k + 2]);
-      return k > 0 && port > 0 ? [port] : [];
+      const words = fs.statSync(folder).uid === process.getuid() ? fs.readFileSync(path.join(folder, "cmdline"), "utf8").split("\0") : [], k = words.findIndex((word) => /ramic_bridge_daemon\w*\.py$/.test(word));
+      return k < 1 ? [] : [words[k + 2], ...filesIn(path.join(words[k], "../../runs"), RUN).map((file) => json(file).port)].map(Number).filter((port) => port > 0);
     } catch (_) {
       return []; // (it has ended)
     }
