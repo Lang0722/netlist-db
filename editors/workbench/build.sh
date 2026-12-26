@@ -4,9 +4,10 @@
 #     editors/workbench/build.sh [WORK_DIR]        default: editors/workbench/out
 #
 # Fetches VS Code 1.89.1, takes out everything but the file editor and the plugin system, adds the circuit
-# plugin and the HSPICE plugin of this repository, and packs WORK_DIR/circuit-workbench-linux-x64.tar.gz.
-# Needs: 8 GB of memory, 8 GB of disk, glibc 2.28 or later (CentOS 7 runs the package, but cannot build it), and
-# apt install git curl cmake make pkg-config python3-venv binutils libx11-dev libxkbfile-dev. The rest is fetched.
+# plugin, the agent and the HSPICE plugin of this repository, and packs WORK_DIR/circuit-workbench-linux-x64.tar.gz.
+# Needs: 8 GB of memory, 9 GB of disk, glibc 2.28 or later (CentOS 7 runs the package, but cannot build it), and
+# apt install git curl cmake make pkg-config python3-venv binutils libx11-dev libxkbfile-dev. The rest is fetched,
+# also the terminal page of the agent, by git from github.com/Lang0722/cli-tui.
 set -euo pipefail
 stop() { echo "$*" >&2; exit 1; }
 glibc=$(getconf GNU_LIBC_VERSION | cut -d' ' -f2)
@@ -14,7 +15,7 @@ glibc=$(getconf GNU_LIBC_VERSION | cut -d' ' -f2)
 missing=$(for tool in git curl cmake make pkg-config python3 readelf; do command -v $tool > /dev/null || printf ' %s' $tool; done)
 [ -z "$missing" ] || stop "Not installed:$missing. The packages to install are in the first lines of $0."
 pkg-config --exists x11 xkbfile || stop "The headers of X11 are not installed (libx11-dev libxkbfile-dev)."
-VSCODE=1.89.1 NODE=18.18.2 YARN=1.22.22 ZIG=0.17.1 ELK=0.12.2
+VSCODE=1.89.1 NODE=18.18.2 YARN=1.22.22 ZIG=0.17.1 ELK=0.12.2 GO=1.27.5 XTERM=6.0.0 FIT=0.11.0
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); mkdir -p "${1:-$here/out}"; work=$(cd "${1:-$here/out}" && pwd)
 tools=$work/tools; src=$work/vscode; app=$work/VSCode-linux-x64; cores=$(nproc); mkdir -p "$tools"
 say() { printf '\n== %s\n' "$*"; }
@@ -40,6 +41,19 @@ cmake --build "$work/engine" -j"$cores" --target netlist-lsp
 rm -rf "$work/circuit-engine"; mkdir "$work/circuit-engine"
 printf '%s\n' "$here"/circuit/engine/*.cc | xargs -P "$cores" -I{} sh -c '"$1" -std=c++17 -O2 -I"$2/include" -I"$2/src" -c "$3" -o "$4/$(basename "$3" .cc).o"' sh "$tools/zig-c++" "$repo" {} "$work/circuit-engine"
 "$tools/zig-c++" -s "$work"/circuit-engine/*.o "$work/engine/libspice.a" -lpthread -o "$work/engine/circuit-engine"
+
+say "the agent, with Go $GO"
+if [ ! -x "$tools/go/bin/go" ]; then # from the place where Go itself fetches another version of it
+  rm -rf "$tools/go" "$tools/new"; curl -fsSL -o "$work/go.zip" "https://proxy.golang.org/golang.org/toolchain/@v/v0.0.1-go$GO.linux-amd64.zip"
+  python3 -m zipfile -e "$work/go.zip" "$tools/new"; chmod +x "$tools"/new/golang.org/*/bin/* "$tools"/new/golang.org/*/pkg/tool/*/*
+  mv "$tools"/new/golang.org/toolchain@* "$tools/go"; rm -r "$tools/new" "$work/go.zip"
+fi
+# (without cgo a program needs no library at all. GOPRIVATE: cli-tui comes from GitHub itself, with the rights that git has there)
+(cd "$here/agent/harness"; export PATH="$tools/go/bin:$PATH" GOTOOLCHAIN=local CGO_ENABLED=0 GOPRIVATE=github.com/Lang0722 GOFLAGS=-modcacherw GOPATH="$work/cache/go" GOCACHE="$work/cache/go-build"
+  mkdir -p "$work/agent"; go build -trimpath -ldflags "-s -w" -o "$work/agent/" . agenttui/cmd/agenttui
+  go list -deps -f '{{with .Module}}{{.Path}} {{.Dir}}{{end}}' . agenttui/cmd/agenttui | sort -u | while read -r name folder; do
+    for file in "$folder"/LICENSE* "$folder"/NOTICE*; do [ ! -f "$file" ] || { printf '\n==== %s\n\n' "$name"; cat "$file"; }; done
+  done > "$work/agent/LICENSES.txt")
 
 [ -z "${HTTPS_PROXY:-}" ] || export ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY="$HTTPS_PROXY"
 export BUILD_SOURCEVERSION; BUILD_SOURCEVERSION=$(git -C "$repo" rev-parse HEAD) # the build id: without one the editor starts without its code cache
@@ -76,11 +90,14 @@ fi
 say "compile and package"
 (cd "$src"; rm -rf "$app"; node --max-old-space-size=8192 node_modules/gulp/bin/gulp.js vscode-linux-x64-min)
 
-say "the two plugins"
+say "the three plugins"
 find "$app/locales" -name '*.pak' ! -name en-US.pak -delete # texts of the browser part in 54 other languages; the editor itself is English
 plugins=$app/resources/app/extensions
 cp -r "$here/circuit" "$plugins/circuit"; rm -r "$plugins/circuit/engine"; install -D "$work/engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"
 (cd "$work"; npm pack --silent "elkjs@$ELK" > /dev/null; tar -xzf "elkjs-$ELK.tgz" -C "$plugins/circuit/media" --strip-components=2 package/lib/elk.bundled.js; tar -xzOf "elkjs-$ELK.tgz" package/LICENSE.md > "$plugins/circuit/media/elk.LICENSE.md")
+cp -r "$here/agent" "$plugins/circuit-agent"; rm -r "$plugins"/circuit-agent/{harness,test}; install -D -t "$plugins/circuit-agent/bin" "$work"/agent/{circuit-agent,agenttui}; cp "$work/agent/LICENSES.txt" "$plugins/circuit-agent/bin"
+(cd "$work"; npm pack --silent "@xterm/xterm@$XTERM" "@xterm/addon-fit@$FIT" > /dev/null; for file in xterm-xterm-$XTERM:lib/xterm.js xterm-xterm-$XTERM:css/xterm.css xterm-addon-fit-$FIT:lib/addon-fit.js; do
+  tar -xzOf "${file%:*}.tgz" "package/${file#*:}" > "$plugins/circuit-agent/media/$(basename "$file")"; done; tar -xzOf "xterm-xterm-$XTERM.tgz" package/LICENSE > "$plugins/circuit-agent/media/xterm.LICENSE")
 cp -r "$repo/editors/vscode" "$plugins/hspice-netlist"; (cd "$plugins/hspice-netlist"; npm ci --omit=dev --silent); install -s -D "$work/engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
 
 say "check: nothing in the package may ask for more than glibc 2.17"

@@ -1,0 +1,106 @@
+// CIRCUIT_AGENT, AGENTTUI: the two programs that harness/ is built to
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+const { talk } = require("../talk");
+const { answerAt, eachLine, parse, send, clean } = require("../lines");
+
+const tools = { agent: process.env.CIRCUIT_AGENT, page: process.env.AGENTTUI }, skip = !(tools.agent && tools.page) && "CIRCUIT_AGENT and AGENTTUI are not set";
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-"));
+test.after(() => fs.rmSync(folder, { recursive: true }));
+
+function open(t, more = {}) {
+  const seen = { text: "", events: [], asks: [], answers: [], busy: [], over: undefined };
+  const one = talk({
+    tools, socket: path.join(folder, `${Math.random()}.sock`), command: [process.execPath, path.join(__dirname, "agent.js")], cwd: folder, size: [90, 30], agentEnv: process.env,
+    env: { ...process.env, TERM: "xterm-256color", TERM_PROGRAM: "vscode", XDG_CONFIG_HOME: folder }, ...more,
+    tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => seen.busy.push(is), over: (why) => (seen.over = why) },
+  });
+  t.after(() => one.dispose());
+  return { one, seen };
+}
+async function until(is, what) {
+  for (let k = 0; k < 400; k++) {
+    if (is()) return;
+    await new Promise((done) => setTimeout(done, 25));
+  }
+  assert.fail(`it does not come: ${what}`);
+}
+const plain = (text) => text.replace(/\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[=>78M]/g, "");
+
+test("typing and messages of the plugin", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  await until(() => plain(seen.text).includes("Test Agent"), "the page");
+  one.type("hello there");
+  await until(() => plain(seen.text).includes("hello there"), "what was typed");
+  one.type("\r");
+  await until(() => plain(seen.text).includes("I got: hello there"), "the answer");
+  assert.equal(one.session, "s1");
+  assert.equal(one.say("/explain X1.M3", "Explain it: X1.M3"), true);
+  await until(() => plain(seen.text).includes("I got: Explain it: X1.M3"), "the answer to a message of the plugin");
+  assert.ok(plain(seen.text).includes("/explain X1.M3"), "the page shows the message");
+  // two at once: the second waits
+  one.say("wait");
+  assert.equal(one.say("after it"), false);
+  await until(() => one.isBusy, "a turn");
+  await new Promise((done) => setTimeout(done, 200));
+  assert.ok(!plain(seen.text).includes("after it"));
+  one.type("\x1b"); // the page sends the interrupt
+  await until(() => plain(seen.text).includes("I got: after it"), "the second message");
+  one.resize(60, 20);
+  one.type("/quit\r");
+  await until(() => seen.over !== undefined, "the end");
+  assert.equal(seen.over, "");
+});
+
+test("a question about a change", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  one.say("change"); // (before the page is there)
+  await until(() => plain(seen.text).includes("new text"), "the difference");
+  assert.deepEqual([seen.asks, seen.answers], [["c1"], []]);
+  one.type("y");
+  await until(() => plain(seen.text).includes("You said approved"), "the answer");
+  assert.deepEqual(seen.answers, [["c1", "approved"]]);
+  one.say("change");
+  await until(() => seen.asks.length === 2, "the question again");
+  one.stop();
+  await until(() => seen.answers.length === 2, "the question is over");
+  assert.deepEqual(seen.answers[1], ["c1", undefined]);
+  assert.deepEqual(seen.busy, [true, false, true, false]);
+});
+
+test("an agent that ends or is not there", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  one.say("end");
+  await until(() => seen.over !== undefined, "the end");
+  assert.match(plain(seen.text), /The agent has ended: code 3/);
+  const other = open(t, { command: ["/nowhere/agent"] });
+  await until(() => other.seen.over !== undefined, "the end");
+  assert.match(plain(other.seen.text), /there is no program \/nowhere\/agent/);
+  const none = open(t, { tools: { ...tools, page: "/nowhere/page" } });
+  await until(() => none.seen.over !== undefined, "the end");
+  assert.match(none.seen.over, /nowhere\/page/);
+  const lost = open(t, { tools: { agent: "/nowhere/tool", page: tools.page } });
+  await until(() => lost.seen.over !== undefined, "the end");
+  assert.match(lost.seen.over, /ENOENT/);
+});
+
+test("questions at a socket", async () => {
+  const file = path.join(folder, "s.sock"), end = await answerAt(file, async ({ ask, n }) => { if (ask === "half") return n / 2; throw new Error(`what is ${ask}?`); });
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  const link = net.connect(file), got = [];
+  eachLine(link, (line) => got.push(parse(line)));
+  send(link, { id: 1, ask: "half", n: 8 });
+  send(link, { id: 2, ask: "it" });
+  link.write("no JSON\n");
+  await until(() => got.length === 3, "the answers");
+  assert.deepEqual(got, [{ id: 1, answer: 4 }, { id: 2, error: "what is it?" }, { error: "what is undefined?" }]);
+  end.dispose();
+  assert.ok(!fs.existsSync(file));
+  for (const name of ["999999999.tools.sock", `${process.pid}.tools.sock`, "note.txt"]) fs.writeFileSync(path.join(folder, name), "");
+  clean(folder);
+  assert.deepEqual(["999999999.tools.sock", `${process.pid}.tools.sock`, "note.txt"].map((name) => fs.existsSync(path.join(folder, name))), [false, true, true]);
+});

@@ -1,0 +1,103 @@
+{
+  "name": "circuit-agent",
+  "displayName": "Circuit Agent",
+  "description": "An agent beside the circuit: it answers questions about the netlist that is open, points at places in the schematic, and completes or changes the netlist when you agree",
+  "version": "0.1.0",
+  "publisher": "netlist-db",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.89.0"
+  },
+  "main": "./extension.js",
+  "extensionDependencies": ["netlist-db.circuit"],
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": { "panel": [{"id": "agent", "title": "Agent", "icon": "$(sparkle)"}] },
+    "views": { "agent": [{"id": "agent.page", "name": "Agent", "type": "webview", "icon": "$(sparkle)"}] },
+    "commands": [
+      { "command": "agent.open", "title": "Show the Agent", "category": "Agent", "icon": "$(sparkle)" },
+      { "command": "agent.explain", "title": "Explain This", "category": "Agent" },
+      { "command": "agent.checks", "title": "Go Through the Checks", "category": "Agent", "enablement": "circuit.isOpen" },
+      { "command": "agent.testbench", "title": "Write a Test Bench", "category": "Agent", "enablement": "circuit.isOpen" },
+      { "command": "agent.writeHere", "title": "Write Here with the Agent...", "category": "Agent" },
+      { "command": "agent.complete", "title": "Complete at the Cursor", "category": "Agent" },
+      { "command": "agent.new", "title": "New Conversation", "category": "Agent", "icon": "$(add)" },
+      { "command": "agent.earlier", "title": "Earlier Conversations...", "category": "Agent", "icon": "$(history)" },
+      { "command": "agent.stop", "title": "Stop the Agent", "category": "Agent", "enablement": "agent.isBusy" },
+      { "command": "agent.setKey", "title": "Set the Key for Claude...", "category": "Agent" },
+      { "command": "agent.removeKey", "title": "Remove the Key for Claude", "category": "Agent" },
+      { "command": "agent.settings", "title": "Settings", "category": "Agent", "icon": "$(gear)" },
+      { "command": "agent.connect", "title": "Let Another Agent Ask About the Circuit...", "category": "Agent" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "agent.writeHere", "when": "editorLangId == spice" },
+        { "command": "agent.complete", "when": "editorLangId == spice" }
+      ],
+      "menuBar/circuit": [
+        { "command": "agent.open", "group": "3a_agent@1" },
+        { "command": "agent.explain", "group": "3a_agent@2" },
+        { "command": "agent.checks", "group": "3a_agent@3" },
+        { "command": "agent.testbench", "group": "3a_agent@4" },
+        { "command": "agent.writeHere", "group": "3a_agent@5" }
+      ],
+      "view/title": [
+        { "command": "agent.new", "when": "view == agent.page", "group": "navigation@1" },
+        { "command": "agent.earlier", "when": "view == agent.page", "group": "navigation@2" },
+        { "command": "agent.settings", "when": "view == agent.page", "group": "1_set@1" },
+        { "command": "agent.setKey", "when": "view == agent.page", "group": "1_set@2" },
+        { "command": "agent.removeKey", "when": "view == agent.page", "group": "1_set@3" },
+        { "command": "agent.connect", "when": "view == agent.page", "group": "2_other@1" }
+      ],
+      "view/item/context": [
+        { "command": "agent.explain", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@2" },
+        { "command": "agent.testbench", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@3" }
+      ],
+      "editor/context": [
+        { "command": "agent.explain", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.7" },
+        { "command": "agent.writeHere", "when": "editorLangId == spice", "group": "navigation@0.8" }
+      ]
+    },
+    "keybindings": [
+      { "command": "agent.explain", "key": "ctrl+f9", "when": "activeWebviewPanelId == 'circuit.schematic' || (editorTextFocus && (editorLangId == spice || resourcePath in circuit.files))" },
+      { "command": "agent.complete", "key": "alt+\\", "when": "editorTextFocus && !editorReadonly && editorLangId == spice" }
+    ],
+    "configuration": {
+      "title": "Agent",
+      "properties": {
+        "agent.model": { "type": "string", "default": "claude-opus-5-6", "order": 1, "description": "The model of Claude that answers. /model in the conversation lists those that your key can use, and changes it for that conversation" },
+        "agent.effort": {
+          "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "default": "medium", "order": 2,
+          "description": "How long the model thinks before it answers. More is slower and costs more"
+        },
+        "agent.approval": {
+          "type": "string", "enum": ["read", "ask", "edit"], "default": "ask", "order": 3,
+          "enumDescriptions": ["It only reads: it changes no file and runs no command", "It asks before each change of a file and each command", "It changes files in the folder without a question, and asks before each command. In a folder that you do not trust, it asks before each change"],
+          "description": "What the agent may do. It can read the folder and the files that you have open; it asks before it reads others"
+        },
+        "agent.commands": { "type": "boolean", "default": true, "order": 4, "description": "The agent can start programs, a simulator for example. It asks each time" },
+        "agent.complete": {
+          "type": "string", "enum": ["key", "typing", "off"], "default": "key", "order": 5,
+          "enumDescriptions": ["When you press Alt+\\", "Also on its own, when you pause at the end of a line. Each time, the cell around the cursor goes to the model", "Never"],
+          "description": "When the agent completes the netlist at the cursor. Tab takes what it proposes"
+        },
+        "agent.baseUrl": { "type": "string", "scope": "machine", "default": "", "order": 6, "markdownDescription": "Where Claude is reached, if not at `https://api.anthropic.com`: a gateway of your company, for example" },
+        "agent.servers": {
+          "type": "object", "scope": "machine", "default": {}, "order": 7,
+          "markdownDescription": "Servers with more tools for the agent, over MCP: a program, `{\"lab\": {\"command\": \"/path/to/server\", \"args\": []}}`, or an address, `{\"docs\": {\"url\": \"https://…\"}}`. The agent asks before it uses a tool that does not say that it only reads"
+        },
+        "agent.command": {
+          "type": "array", "items": { "type": "string" }, "scope": "machine", "default": [], "order": 8,
+          "markdownDescription": "Your own agent in place of the one that comes with the program: a command and its arguments. It speaks the protocol of agenttui (JSON lines, one message each, on its input and output), and finds the tools for the circuit with `circuit-agent mcp`"
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "restrictedConfigurations": ["agent.approval", "agent.commands", "agent.complete", "agent.model"],
+      "description": "In a folder that is not trusted, the agent asks before each change, and the folder cannot change its settings."
+    }
+  }
+}

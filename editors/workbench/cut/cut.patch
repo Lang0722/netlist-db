@@ -4116,6 +4116,13 @@ diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workben
 index 4824d6c8..4cccf17d 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
 +++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -506,5 +506,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				'type': 'string',
+ 				'enum': ['left', 'bottom', 'right'],
+-				'default': 'bottom',
++				'default': 'right',
+ 				'description': localize('panelDefaultLocation', "Controls the default location of the panel (Terminal, Debug Console, Output, Problems) in a new workspace. It can either show at the bottom, right, or left of the editor area."),
+ 			},
 @@ -716,5 +716,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  						localize('window.openFilesInNewWindow.default', "Files will open in a new window unless picked from within the application (e.g. via the File menu).")
  				],

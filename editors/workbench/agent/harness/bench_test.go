@@ -1,0 +1,406 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"agenttui/backend/mcpconn"
+	"agenttui/protocol"
+)
+
+func TestWorkbench(t *testing.T) {
+	t.Parallel()
+	bench := newFakeBench(t)
+	p := newPage(t, func(set *settings) {
+		set.Workbench = bench.path
+		set.Approval = modeEdit
+		write(t, filepath.Join(set.Cwd, "open.sp"), "* saved\n")
+		write(t, filepath.Join(set.Cwd, "other.sp"), "* other\n")
+		bench.open[filepath.Join(set.Cwd, "open.sp")] = "* not saved yet\n"
+	})
+	if c := next[protocol.SlashCommands](p).Commands; len(c) != 1 || c[0].Name != "explain" {
+		t.Errorf("the page gets the commands %+v", c)
+	}
+	got := use(t, p,
+		"circuit_net", `{"net":"vout"}`,
+		"circuit_net", `{"knot":"vout"}`,
+		"read_file", `{"path":"open.sp"}`,
+		"edit_file", `{"path":"open.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
+		"edit_file", `{"path":"other.sp","edits":[{"old":"other","new":"changed"}]}`,
+	)
+	for i, want := range []string{
+		`asked for {"net":"vout"}`, "ERROR The input does not fit the tool", "     1\t* not saved yet\n",
+		"Done: open.sp is changed.\n\nThe checks find nothing new.", "Done: other.sp is changed.\n\n1 new warning",
+	} {
+		if !strings.HasPrefix(got[i], want) {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+	if calls := all[protocol.ToolCallBegin](p); len(calls) != 1 || calls[0].Server != "circuit" || calls[0].Tool != "net" {
+		t.Errorf("the page shows the calls %+v", calls)
+	}
+	if text := read(t, filepath.Join(p.set.Cwd, "open.sp")); text != "* saved\n" {
+		t.Errorf("a file that is open in the editor was written on the disk: %q", text)
+	}
+	if text := read(t, filepath.Join(p.set.Cwd, "other.sp")); text != "* changed\n" {
+		t.Errorf("other.sp is %q", text)
+	}
+	q := p.model.questions()
+	has(t, string(q[0].System), "The tools circuit_… know the circuit.")
+	has(t, string(q[0].Messages[0]), `<workbench>\nFolder: `, "Netlist: ldo.sp")
+
+	// Where the person is comes again only when it changed.
+	p.model.then(replied{blocks: []block{says("Yes.")}}, replied{blocks: []block{says("An inverter.")}})
+	p.says("Still there?")
+	next[protocol.TaskComplete](p)
+	bench.mu.Lock()
+	bench.info = "Netlist: ldo.sp\nSelected: X1.M3"
+	bench.mu.Unlock()
+	p.do(protocol.SlashCommand{Name: "explain", Args: "the bias"})
+	next[protocol.TaskComplete](p)
+	q = p.model.questions()
+	n := len(q) - 1
+	last := func(q asked) string { return string(q.Messages[len(q.Messages)-1]) }
+	if strings.Contains(last(q[n-1]), "<workbench>") {
+		t.Error("the same place is told twice")
+	}
+	has(t, last(q[n]), "Selected: X1.M3", `Explain what this does.\n\nthe bias`)
+	if said := all[protocol.UserMessage](p); len(said) != 0 {
+		t.Error("the page gets its own message back")
+	}
+
+	// The plugin sends a command as a message that it has shown on the page: there it counts as one, the typed command does not.
+	p.model.then(replied{blocks: []block{says("A switch.")}}, replied{blocks: []block{says("A file.")}})
+	p.says("/explain X1.M3")
+	next[protocol.TaskComplete](p)
+	p.says("/home/a.sp explain it")
+	next[protocol.TaskComplete](p)
+	q = p.model.questions()
+	has(t, last(q[len(q)-2]), `Explain what this does.\n\nX1.M3`)
+	has(t, last(q[len(q)-1]), `/home/a.sp explain it`)
+	p.do(protocol.Rewind{UserMessageIndex: 2})
+	next[protocol.SessionTitle](p)
+	p.a.mu.Lock()
+	defer p.a.mu.Unlock()
+	if n := len(p.a.talk.starts); n != 3 {
+		t.Errorf("%d messages are left, not 3", n)
+	}
+}
+
+// A file of the open netlist can be read wherever it is. Another one is asked
+// about, also when a tool of the workbench would read it.
+func TestFilesOfTheNetlist(t *testing.T) {
+	t.Parallel()
+	bench, pdk := newFakeBench(t), t.TempDir()
+	bench.part = filepath.Join(pdk, "nch.lib")
+	write(t, bench.part, "* nch\n")
+	write(t, filepath.Join(pdk, "old.sp"), "* old\n")
+	p := newPage(t, func(set *settings) {
+		set.Workbench = bench.path
+		write(t, filepath.Join(set.Cwd, "tb.sp"), "* tb\n")
+	}, replied{blocks: []block{uses("t1", "read_file", `{"path":"`+bench.part+`"}`), uses("t2", "circuit_open", `{"file":"tb.sp"}`), uses("t3", "circuit_open", `{"file":"`+pdk+`/old.sp"}`)}}, replied{blocks: []block{says("Done.")}})
+	p.says("Look")
+	ask := next[protocol.ElicitationRequest](p)
+	has(t, ask.Message, "Read this file?", "\n"+pdk+"/old.sp\n")
+	if calls := all[protocol.ToolCallBegin](p); len(calls) != 1 {
+		t.Errorf("the page shows the calls %+v", calls)
+	}
+	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationCancel})
+	next[protocol.TaskComplete](p)
+	for i, want := range []string{"     1\t* nch\n", `asked for {"file":"` + p.set.Cwd + `/tb.sp"}`, "ERROR The person said no"} { // (the window can be in another folder)
+		if got := results(t, p); !strings.HasPrefix(got[i], want) {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+}
+
+func TestWorkbenchGoesAway(t *testing.T) {
+	t.Parallel()
+	bench := newFakeBench(t)
+	p := newPage(t, func(set *settings) { set.Workbench = bench.path; set.Approval = modeEdit })
+	p.a.bench.link.Close()
+	time.Sleep(20 * time.Millisecond)
+	got := use(t, p, "circuit_net", `{"net":"vout"}`, "write_file", `{"path":"a.sp","text":"* a\n"}`, "read_file", `{"path":"a.sp"}`)
+	if got[0] != "ERROR the workbench is closed" || got[1] != "Done: a.sp is written." || got[2] != "     1\t* a\n" {
+		t.Errorf("the tools say %q", got)
+	}
+	q := newPage(t, func(set *settings) { set.Workbench = bench.path + ".none" })
+	if len(all[protocol.Warning](q)) != 1 {
+		t.Error("the page does not hear that there is no workbench")
+	}
+}
+
+// The bridge gives the tools of the workbench to any agent; here it is this
+// one again, which gets them from an MCP server.
+func TestServers(t *testing.T) {
+	t.Parallel()
+	bench := newFakeBench(t)
+	broken := 0.5
+	p := newPage(t, func(set *settings) {
+		set.Servers = map[string]serverConfig{
+			"bridge": {ServerConfig: mcpconn.ServerConfig{Command: os.Args[0], Args: []string{"mcp", bench.path}, Env: map[string]string{"AS_CIRCUIT_AGENT": "1"}}},
+			"silent": {ServerConfig: mcpconn.ServerConfig{Command: "sleep", Args: []string{"60"}, StartupTimeoutSec: &broken}},
+			"none":   {ServerConfig: mcpconn.ServerConfig{Command: "there-is-no-such-program"}},
+			"off":    {ServerConfig: mcpconn.ServerConfig{Command: "x", Enabled: new(bool)}},
+		}
+	})
+	up := map[string]string{}
+	for len(up) < 3 {
+		u := next[protocol.McpStartupUpdate](p)
+		if u.Status != protocol.McpStartupStarting {
+			up[u.Server] = u.Status + " " + u.Error
+		}
+	}
+	if up["bridge"] != "ready " {
+		t.Errorf("the bridge is %s", up["bridge"])
+	}
+	has(t, up["silent"], "did not start within 500ms")
+	has(t, up["none"], "there-is-no-such-program")
+	p.do(protocol.ListMcpServers{})
+	list := next[protocol.McpServerList](p).Servers
+	if len(list) != 4 || list[0].Status != protocol.McpServerConnected || len(list[0].Tools) != 2 || list[1].Status != protocol.McpServerFailed || list[2].Status != protocol.McpServerDisabled {
+		t.Errorf("the servers are %+v", list)
+	}
+	got := use(t, p, "mcp__bridge__circuit_net", `{"net":"vout"}`) // it only reads: no question
+	if got[0] != `asked for {"net":"vout"}` {
+		t.Errorf("the tool says %q", got)
+	}
+
+	// One that may change something is asked for first.
+	one := p.a.servers.all[0]
+	p.a.servers.mu.Lock()
+	one.tools[0].Annotations.ReadOnlyHint = false
+	p.a.servers.mu.Unlock()
+	ask := func(action, persist string) string {
+		p.model.then(replied{blocks: []block{uses("t", "mcp__bridge__circuit_net", `{"net":"vin"}`)}}, replied{blocks: []block{says("Done.")}})
+		p.says("Use it")
+		q := next[protocol.ElicitationRequest](p)
+		if q.Kind != protocol.ElicitationToolCall || len(q.ToolParams) != 1 || string(q.ToolParams[0].Value) != `"vin"` {
+			t.Errorf("the person is asked %+v", q)
+		}
+		p.do(protocol.ResolveElicitation{ServerName: q.ServerName, RequestID: q.RequestID, Action: action, Persist: persist})
+		next[protocol.TaskComplete](p)
+		all := p.model.questions()
+		return string(all[len(all)-1].raw)
+	}
+	has(t, ask(protocol.ElicitationDecline, ""), "The person said no to this call.")
+	has(t, ask(protocol.ElicitationAccept, protocol.PersistAlways), `asked for {\"net\":\"vin\"}`)
+	if got := use(t, p, "mcp__bridge__circuit_net", `{"net":"vss"}`); got[0] != `asked for {"net":"vss"}` {
+		t.Errorf("the tool says %q", got)
+	}
+	has(t, read(t, filepath.Join(filepath.Dir(p.set.Sessions), "allowed-tools.json")), `"bridge/circuit_net"`)
+}
+
+// The bridge starts before the window, and lives longer.
+func TestBridge(t *testing.T) {
+	t.Parallel()
+	root, err := os.MkdirTemp("", "r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(root) })
+	folder := filepath.Join(root, fmt.Sprintf("circuit-agent-%d", os.Getuid()))
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "mcp")
+	cmd.Dir = t.TempDir()
+	write(t, filepath.Join(cmd.Dir, "here.sp"), "* here\n")
+	cmd.Env = append(os.Environ(), "AS_CIRCUIT_AGENT=1", "XDG_RUNTIME_DIR="+root, "TMPDIR="+root)
+	news := make(chan struct{}, 10)
+	client := mcp.NewClient(&mcp.Implementation{Name: "test"}, &mcp.ClientOptions{ToolListChangedHandler: func(context.Context, *mcp.ToolListChangedRequest) { news <- struct{}{} }})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	link, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer link.Close()
+	if tools, err := collect(link.Tools(ctx, nil)); err != nil || len(tools) != 0 {
+		t.Errorf("without a window it has %d tools (%v)", len(tools), err)
+	}
+	bench := &fakeBench{path: filepath.Join(folder, "77.tools.sock"), open: map[string]string{}, info: "Netlist: ldo.sp"}
+	door := bench.listen(t)
+	select {
+	case <-news:
+	case <-ctx.Done():
+		t.Fatal("it does not find the window")
+	}
+	for _, c := range []struct{ name, argument, value, want string }{
+		{"circuit_net", "net", "a", `{"net":"a"}`},
+		{"circuit_open", "file", "here.sp", `{"file":"` + cmd.Dir + `/here.sp"}`},
+		{"circuit_open", "file", "in the window.sp", `{"file":"in the window.sp"}`},
+	} {
+		r, err := link.CallTool(ctx, &mcp.CallToolParams{Name: c.name, Arguments: map[string]any{c.argument: c.value}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprint(r.IsError, " ", r.Content[0].(*mcp.TextContent).Text); got != "false asked for "+c.want {
+			t.Errorf("the tool says %s", got)
+		}
+	}
+	prompt, err := link.GetPrompt(ctx, &mcp.GetPromptParams{Name: "explain", Arguments: map[string]string{"about": "the bias"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	has(t, prompt.Messages[0].Content.(*mcp.TextContent).Text, "Netlist: ldo.sp", "Explain what this does.\n\nthe bias")
+	door.Close()
+	_ = door
+}
+
+func TestRelay(t *testing.T) {
+	t.Parallel()
+	folder, err := os.MkdirTemp("", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(folder) })
+	path := filepath.Join(folder, "x.sock")
+	door, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		link, _ := door.Accept()
+		line, _ := bufio.NewReader(link).ReadString('\n')
+		fmt.Fprint(link, "heard "+line)
+		link.Close()
+	}()
+	in, to := io.Pipe()
+	var out strings.Builder
+	go fmt.Fprintln(to, "hello")
+	if err := relay(path, in, &out); err != nil || out.String() != "heard hello\n" {
+		t.Errorf("%q, %v", out.String(), err)
+	}
+}
+
+func TestTerminal(t *testing.T) {
+	t.Parallel()
+	cmd := exec.Command(os.Args[0], "pty", "sh", "-c", `stty size; echo "[$COLUMNS$LINES]"; read x; stty size; echo "got $x"; exit 3`)
+	cmd.Env = append(os.Environ(), "AS_CIRCUIT_AGENT=1", "COLUMNS=91", "LINES=17")
+	in, _ := cmd.StdinPipe()
+	out, _ := cmd.StdoutPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	lines := bufio.NewReader(out)
+	line := func() string { s, _ := lines.ReadString('\n'); return strings.TrimSpace(s) }
+	if got := []string{line(), line()}; !slices.Equal(got, []string{"17 91", "[]"}) {
+		t.Errorf("at first: %q", got)
+	}
+	fmt.Fprintln(in, `{"resize":[100,40]}`)
+	fmt.Fprintln(in, `{"input":"Ωx\r"}`)
+	if got := []string{line(), line(), line()}; !slices.Equal(got, []string{"Ωx", "40 100", "got Ωx"}) {
+		t.Errorf("then: %q", got)
+	}
+	if err := cmd.Wait(); err == nil || cmd.ProcessState.ExitCode() != 3 {
+		t.Errorf("it ends with %v", err)
+	}
+
+	// The page goes away: so does the command.
+	cmd = exec.Command(os.Args[0], "pty", "sleep", "60")
+	cmd.Env = append(os.Environ(), "AS_CIRCUIT_AGENT=1")
+	in, _ = cmd.StdinPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	in.Close()
+	end := make(chan error, 1)
+	go func() { end <- cmd.Wait() }()
+	select {
+	case <-end:
+	case <-time.After(8 * time.Second):
+		t.Error("the command goes on")
+		_ = cmd.Process.Kill()
+	}
+}
+
+func TestComplete(t *testing.T) {
+	t.Parallel()
+	model := newStandIn(t,
+		replied{blocks: []block{says("<insert>b vdd vss inv</insert>")}},
+		replied{blocks: []block{says("<insert>b x vdd vss inv</insert>")}},
+		replied{blocks: []block{says("<insert>b vdd vss inv</insert>")}},
+		replied{blocks: []block{says("I would write nothing.")}},
+	)
+	in, to := io.Pipe()
+	from, out := io.Pipe()
+	end := make(chan error, 1)
+	go func() { end <- complete(testSettings(t, model), in, out) }()
+	lines := bufio.NewReader(from)
+	ask := func(id int, before, after string) filled {
+		raw, _ := json.Marshal(map[string]any{"id": id, "before": before, "after": after, "facts": "inv: in out vdd vss", "cells": map[string]int{"inv": 4}})
+		fmt.Fprintf(to, "%s\n", raw)
+		var f filled
+		line, _ := lines.ReadBytes('\n')
+		_ = json.Unmarshal(line, &f)
+		return f
+	}
+	if f := ask(1, "* t\nx1 a ", "\n.ends\n"); f.ID != 1 || f.Text != "b vdd vss inv" {
+		t.Errorf("filled in: %+v", f)
+	}
+	if f := ask(2, "* t\nx1 a ", "\n.ends\n"); f.Text != "b vdd vss inv" {
+		t.Errorf("filled in: %+v", f)
+	}
+	if f := ask(3, "* t\n", ""); f.Text != "" || f.Error != "" {
+		t.Errorf("filled in: %+v", f)
+	}
+	q := model.questions()
+	if len(q) != 4 || q[0].Output.Effort != "low" {
+		t.Errorf("%d questions, effort %s", len(q), q[0].Output.Effort)
+	}
+	has(t, string(q[0].raw), "<facts>\\ninv: in out vdd vss", "<before>* t\\nx1 a </before>")
+	has(t, string(q[2].raw), "inv has 4 ports and the line has 5 nets.")
+	to.Close()
+	if err := <-end; err != nil {
+		t.Error(err)
+	}
+}
+
+func TestMisfits(t *testing.T) {
+	t.Parallel()
+	cells := map[string]int{"inv": 4, "nand2": 5}
+	for _, c := range []struct {
+		before, text, after string
+		isGood              bool
+	}{
+		{"", "x1 a b vdd vss inv", "", true},
+		{"", "x1 a b vdd vss inv w=1u l = 2u", "", true},
+		{"", "X1 a b vdd vss INV m = 2", "", true},
+		{"", "x1 a b vdd inv w=1u", "", false},
+		{"x1 a b\n+ ", "vdd vss inv", "\n", true},
+		{"x1 a b\n+ c\n+", " vdd vss inv", "\n", false},
+		{"x1 a ", "b ", "vdd vss inv\n", true},
+		{"", "x1 a b vdd vss inv $ x2 a inv\n* x3 a inv\nx4 a b y vdd vss nand2", "", true},
+		{"", "x1 a b unknown\nm1 d g s b nch", "", true},
+		{"", "x", "", true},
+	} {
+		if got := misfits(spot{Before: c.before, After: c.after, Cells: cells}, c.text); (got == "") != c.isGood {
+			t.Errorf("%q + %q: %s", c.before, c.text, got)
+		}
+	}
+	for _, c := range []struct{ text, after, want string }{
+		{"b c inv", "\n.ends\n", "b c inv"},
+		{"b c inv\n.ends", "\n.ends\n", "b c inv"},
+		{"b c inv\n", "\n.ends\n", "b c inv"},
+		{"b c inv", " c inv\n", "b"},
+		{"m1 a b\nm2 c d\n", "", "m1 a b\nm2 c d\n"},
+	} {
+		if got := trimAfter(c.text, c.after); got != c.want {
+			t.Errorf("%q before %q becomes %q, not %q", c.text, c.after, got, c.want)
+		}
+	}
+}

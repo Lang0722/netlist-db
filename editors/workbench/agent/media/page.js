@@ -1,0 +1,159 @@
+// The page of the agent: a terminal (xterm.js) for the program that draws the conversation, and above it a line with what the
+// agent sees. The words of the terminal that name something in the circuit are links.
+"use strict";
+const $ = (id) => document.getElementById(id), tell = (type, more) => api.postMessage({ type, ...more });
+
+// ------------------------------------------------------------------- how it looks
+
+const PALETTES = { // those of VS Code: the workbench has no terminal, and so no colours for one
+  dark: ["#000000", "#cd3131", "#0dbc79", "#e5e510", "#2472c8", "#bc3fbc", "#11a8cd", "#e5e5e5", "#666666", "#f14c4c", "#23d18b", "#f5f543", "#3b8eea", "#d670d6", "#29b8db", "#ffffff"],
+  light: ["#000000", "#cd3131", "#107c10", "#949800", "#0451a5", "#bc05bc", "#0598bc", "#555555", "#666666", "#cd3131", "#14ce14", "#b5ba00", "#0451a5", "#bc05bc", "#0598bc", "#a5a5a5"],
+}, NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightMagenta", "brightCyan", "brightWhite"];
+const css = (name) => getComputedStyle(document.body).getPropertyValue(`--vscode-${name}`).trim();
+function theme() {
+  const isLight = /vscode-(high-contrast-)?light/.test(document.body.className), palette = PALETTES[isLight ? "light" : "dark"], foreground = css("terminal-foreground") || css("editor-foreground") || (isLight ? "#3b3b3b" : "#cccccc");
+  return {
+    background: getComputedStyle(document.body).backgroundColor, foreground, cursor: css("terminalCursor-foreground") || foreground,
+    selectionBackground: css("terminal-selectionBackground") || css("editor-selectionBackground") || "#264f78",
+    ...Object.fromEntries(NAMES.map((name, k) => [name, css(`terminal-ansi${name[0].toUpperCase()}${name.slice(1)}`) || palette[k]])),
+  };
+}
+const font = () => ({ fontFamily: css("editor-font-family") || "monospace", fontSize: parseFloat(css("editor-font-size")) || 13, fontWeight: "normal" });
+
+const term = new Terminal({
+  ...font(), theme: theme(), cursorBlink: true, scrollback: 20000, minimumContrastRatio: 4.5, drawBoldTextInBrightColors: false,
+  linkHandler: { activate: (_, url) => tell("web", { url }), allowNonHttpProtocols: false },
+}), fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open($("screen"));
+new MutationObserver(() => {
+  Object.assign(term.options, { theme: theme(), ...font() });
+  resize();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+
+let size = "", waits;
+function resize() {
+  clearTimeout(waits);
+  if (!$("screen").clientWidth || !$("screen").clientHeight) return; // (it is hidden)
+  fit.fit();
+  const now = `${term.cols} ${term.rows}`;
+  if (now !== size && term.cols > 2) tell("size", { size: [term.cols, term.rows] });
+  size = now;
+}
+new ResizeObserver(() => { clearTimeout(waits); waits = setTimeout(resize, 40); }).observe($("screen"));
+
+// ------------------------------------------------------------------------- keys
+
+let isOver = false;
+const isForEditor = (e) => (/^F\d+$/.test(e.key) && e.key !== "F3") || (e.ctrlKey && ((e.shiftKey && /^[A-Z]$/i.test(e.key)) || ["Tab", "PageUp", "PageDown", "F4"].includes(e.key) || /^(Digit\d|Backquote)$/.test(e.code))) || (e.metaKey && !/^[cv]$/i.test(e.key));
+term.attachCustomKeyEventHandler((e) => {
+  const key = e.key.toLowerCase(), isMain = (e.ctrlKey || e.metaKey) && !e.altKey, own = () => { e.preventDefault(); e.stopPropagation(); return false; };
+  if (isMain && key === "c" && (e.shiftKey || term.hasSelection())) { // (without a selection it stops the agent)
+    if (e.type === "keydown" && term.hasSelection()) { tell("copy", { text: term.getSelection() }); term.clearSelection(); }
+    return own();
+  }
+  if (isMain && key === "v") {
+    if (e.type === "keydown") tell("paste");
+    return own();
+  }
+  if (e.key === "Enter" && isOver) {
+    if (e.type === "keydown") tell("again");
+    return own();
+  }
+  if (e.key === "Enter" && e.shiftKey) { // a new line: a terminal has no code for this key
+    if (e.type === "keydown") tell("input", { text: "\n" });
+    return own();
+  }
+  return !isForEditor(e); // (what this returns false for goes on to the editor)
+});
+term.onData((text) => !isOver && tell("input", { text }));
+term.onBinary((text) => !isOver && tell("input", { text }));
+window.addEventListener("focus", () => { tell("keys", { has: true }); term.focus(); });
+window.addEventListener("blur", () => tell("keys", { has: false }));
+term.parser.registerOscHandler(52, (data) => { // the program copies something
+  const text = data.slice(data.indexOf(";") + 1);
+  if (text !== "?") tell("copy", { text: new TextDecoder().decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0))) });
+  return true;
+});
+
+// ------------------------------------------------------------------------ links
+
+// `ldo.sp:67`, `XLDO.XAMP.MPD2`, `net<3>`, `vdd!`, and what stands alone can be the name of a cell
+const WORD = /[\w~./][\w.\-/~!<>:#$()[\]+*]*/g;
+let asked = 0;
+const waiting = new Map();
+function wordsAt(y) {
+  const line = term.buffer.active.getLine(y - 1);
+  if (!line) return [];
+  const at = []; // the column of each letter: some are two wide
+  let text = "";
+  for (let x = 0; x < line.length; x++) {
+    const cell = line.getCell(x);
+    if (!cell || !cell.getWidth()) continue;
+    const letters = cell.getChars() || " ";
+    text += letters;
+    for (let k = 0; k < letters.length; k++) at.push(x);
+  }
+  const words = [];
+  for (const { 0: whole, index } of text.matchAll(WORD)) {
+    let word = whole.replace(/[.:,]+$/, "");
+    if (!word.includes("(")) word = word.replace(/\).*$/, ""); // (`v(out)` is a name, and `out)` the end of a remark)
+    if (word.length > 1 && /[A-Za-z]/.test(word)) words.push({ word, from: at[index] + 1, to: at[index + word.length - 1] + 1 });
+  }
+  return words.slice(0, 60);
+}
+term.registerLinkProvider({
+  provideLinks(y, done) {
+    const words = wordsAt(y);
+    if (!words.length) return done(undefined);
+    const id = ++asked;
+    waiting.set(id, (known) => done(words.filter(({ word }) => known[word]).map(({ word, from, to }) => ({
+      text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
+      activate: () => tell("open", { word }), hover: () => ($("screen").title = known[word]), leave: () => ($("screen").title = ""),
+    }))));
+    tell("names", { id, words: [...new Set(words.map(({ word }) => word))] });
+  },
+});
+
+// ------------------------------------------------------------- what the plugin says
+
+const button = (text, act, title = "", name = "") => Object.assign(document.createElement("button"), { textContent: text, title, className: name, onclick: () => { tell("act", { act }); term.focus(); } });
+const TAKE = {
+  out: ({ text }) => term.write(text),
+  clear: () => term.reset(),
+  begin() {
+    isOver = false;
+    $("over").hidden = true;
+  },
+  over({ text, acts }) {
+    isOver = true;
+    $("over").replaceChildren(text, " ", ...acts.map((one) => button(...one)));
+    $("over").hidden = false;
+    term.scrollToBottom();
+  },
+  // `parts`: the netlist, the level, and what is selected in it
+  place({ parts, title, acts }) {
+    $("place").replaceChildren(...parts.flatMap((part, k) => [k ? " › " : "", k === parts.length - 1 ? Object.assign(document.createElement("b"), { textContent: part }) : part]));
+    Object.assign($("place"), { title, disabled: !parts.length });
+    $("acts").replaceChildren(...acts.map((one) => button(...one)));
+  },
+  notice({ text, acts = [] }) {
+    $("notice").replaceChildren(text || "", " ", ...acts.map((one) => button(...one)));
+    $("notice").hidden = !text;
+  },
+  paste: ({ text }) => (text ? term.paste(text) : tell("input", { text: "\x16" })), // no text: the program looks for a picture
+  names({ id, known }) {
+    const take = waiting.get(id);
+    waiting.delete(id);
+    if (take) take(known);
+  },
+  focus: () => term.focus(),
+};
+window.addEventListener("message", ({ data }) => TAKE[data.type](data));
+$("place").onclick = () => tell("act", { act: "place" });
+
+// The size is right when the font is there
+document.fonts.ready.then(() => {
+  resize();
+  tell("ready", { size: [term.cols, term.rows] });
+});

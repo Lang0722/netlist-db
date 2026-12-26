@@ -1,0 +1,376 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"agenttui/protocol"
+)
+
+// use runs tools of the agent, one after the other, and returns what the
+// model gets.
+func use(t *testing.T, p *page, calls ...string) []string {
+	t.Helper()
+	var blocks []block
+	for i := 0; i < len(calls); i += 2 {
+		blocks = append(blocks, uses("t"+calls[i]+string(rune('0'+i)), calls[i], calls[i+1]))
+	}
+	p.model.then(replied{blocks: blocks}, replied{blocks: []block{says("Done.")}})
+	p.says("Use them")
+	next[protocol.TaskComplete](p)
+	return results(t, p)
+}
+
+// results are those of the last tools.
+func results(t *testing.T, p *page) []string {
+	t.Helper()
+	q := p.model.questions()
+	last := q[len(q)-1].Messages
+	var m struct {
+		Content []struct {
+			Content []struct{ Text string }
+			IsError bool `json:"is_error"`
+		}
+	}
+	if err := json.Unmarshal(last[len(last)-1], &m); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, r := range m.Content {
+		text := ""
+		if r.IsError {
+			text = "ERROR "
+		}
+		for _, c := range r.Content {
+			text += c.Text
+		}
+		out = append(out, text)
+	}
+	return out
+}
+
+func TestFileTools(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		write(t, filepath.Join(set.Cwd, "ldo.sp"), "* ldo\n.SUBCKT ldo in out\nM1 a b c d nch\n.ENDS\n")
+		write(t, filepath.Join(set.Cwd, "sub", "bias.cir"), strings.Repeat("r1 a b 1k\n", 3000))
+		write(t, filepath.Join(set.Cwd, "sub", "notes.txt"), "m1 is large\n")
+		write(t, filepath.Join(set.Cwd, ".git", "x.sp"), "m1 hidden\n")
+		write(t, filepath.Join(set.Cwd, "wave.tr0"), "\x00\x01m1")
+	})
+	got := use(t, p,
+		"read_file", `{"path":"ldo.sp"}`,
+		"read_file", `{"path":"sub/bias.cir","first":2999,"lines":5}`,
+		"read_file", `{"path":"sub/bias.cir"}`,
+		"read_file", `{"path":"wave.tr0"}`,
+		"read_file", `{"path":"none.sp"}`,
+		"list_files", `{}`,
+		"list_files", `{"names":"*.{sp,cir}"}`,
+		"search", `{"pattern":"^m1","ignore_case":true}`,
+		"search", `{"pattern":"^M1 ","path":"ldo.sp"}`,
+		"search", `{"pattern":"r1"}`,
+		"search", `{"pattern":"("}`,
+	)
+	want := []string{
+		"     1\t* ldo\n     2\t.SUBCKT ldo in out\n     3\tM1 a b c d nch\n     4\t.ENDS\n",
+		"  2999\tr1 a b 1k\n  3000\tr1 a b 1k\n",
+		"",
+		"ERROR this is not a text file",
+		"ERROR " + p.set.Cwd + "/none.sp: no such file or directory",
+		".git/\nldo.sp  (46 B)\nsub/\nwave.tr0  (4 B)\n",
+		"ldo.sp  (46 B)\nsub/bias.cir  (30.0 kB)\n",
+		"ldo.sp:3: M1 a b c d nch\nsub/notes.txt:1: m1 is large\n",
+		"ldo.sp:3: M1 a b c d nch\n",
+		"",
+		"ERROR error parsing regexp: missing closing ): `(`",
+	}
+	for i := range want {
+		if want[i] != "" && got[i] != want[i] {
+			t.Errorf("number %d is %q, not %q", i, got[i], want[i])
+		}
+	}
+	has(t, got[2], "  2000\tr1 a b 1k\n(Lines 1 to 2000 of 3000. `first` reads on.)")
+	has(t, got[9], "sub/bias.cir:200: r1 a b 1k\n(There are more: only the first 200 are here.)")
+}
+
+// What is in another place is read only when the person lets the model.
+func TestReadingElsewhere(t *testing.T) {
+	home, pdk := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	models := filepath.Join(pdk, "models")
+	write(t, filepath.Join(models, "nch.lib"), "* nch\n")
+	write(t, filepath.Join(models, "pch.lib"), "* pch\n")
+	write(t, filepath.Join(home, "notes.txt"), "a secret of the person\n")
+	write(t, filepath.Join(home, ".ssh", "key"), "secret\n")
+	work := filepath.Join(home, "work")
+	write(t, filepath.Join(work, "a.sp"), "m1 d g s b nch\n")
+	for link, to := range map[string]string{"link.lib": "nch.lib", "other.lib": "pch.lib"} {
+		if err := os.Symlink(filepath.Join(models, to), filepath.Join(work, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := newPage(t, func(set *settings) { set.Cwd = work })
+	start := func(calls ...string) {
+		var blocks []block
+		for i := 0; i < len(calls); i += 2 {
+			blocks = append(blocks, uses("t"+string(rune('0'+i)), calls[i], calls[i+1]))
+		}
+		p.model.then(replied{blocks: blocks}, replied{blocks: []block{says("Done.")}})
+		p.says("Look")
+	}
+	answer := func(question, action, persist string) {
+		t.Helper()
+		ask := next[protocol.ElicitationRequest](p)
+		if ask.Message != question {
+			t.Errorf("asked: %s\nnot:   %s", ask.Message, question)
+		}
+		p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: action, Persist: persist})
+	}
+	const file, folder, all = "Read this file? It is not in the folder of the conversation:\n", "Read this folder? It is not in the folder of the conversation:\n", "\n“For this session” allows all of "
+	start(
+		"read_file", `{"path":"link.lib"}`,
+		"search", `{"pattern":"nch"}`,
+		"read_file", `{"path":"`+models+`/pch.lib"}`,
+		"list_files", `{"path":"`+models+`"}`,
+		"read_file", `{"path":"link.lib"}`,
+		"read_file", `{"path":"~/.ssh/key"}`,
+		"read_file", `{"path":"~/notes.txt"}`,
+		"read_file", `{"path":"`+pdk+`/none.lib"}`,
+	)
+	answer(file+models+"/nch.lib"+all+models, protocol.ElicitationAccept, "")
+	answer(file+models+"/pch.lib"+all+models, protocol.ElicitationAccept, protocol.PersistSession)
+	answer(file+home+"/.ssh/key"+all+home+"/.ssh", protocol.ElicitationCancel, "")
+	answer(file+home+"/notes.txt", protocol.ElicitationDecline, "")
+	next[protocol.TaskComplete](p)
+	got := results(t, p)
+	for i, want := range []string{"     1\t* nch\n", "a.sp:1: m1 d g s b nch\nlink.lib:1: * nch\n(Not searched, because they are links to files in other places: 1.",
+		"     1\t* pch\n", "nch.lib  (6 B)\npch.lib  (6 B)\n", "     1\t* nch\n", "ERROR The person said no", "ERROR The person said no", "ERROR " + pdk + "/none.lib: no such file"} {
+		if !strings.HasPrefix(got[i], want) {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+
+	// A yes for a file holds for all of its parts, and before a change the file is read, too.
+	p = newPage(t, func(set *settings) { set.Cwd = work })
+	start(
+		"edit_file", `{"path":"`+models+`/nch.lib","edits":[{"old":"* secret","new":"* x"}]}`,
+		"edit_file", `{"path":"`+models+`/nch.lib","edits":[{"old":"* nch","new":"* NCH"}]}`,
+		"read_file", `{"path":"`+models+`/nch.lib"}`,
+		"list_files", `{"path":"`+models+`"}`,
+	)
+	answer(file+models+"/nch.lib"+all+models, protocol.ElicitationDecline, "")
+	answer(file+models+"/nch.lib"+all+models, protocol.ElicitationAccept, "")
+	ask := next[protocol.ApplyPatchApprovalRequest](p)
+	p.do(protocol.PatchApproval{CallID: ask.CallID, Decision: protocol.DecisionDenied})
+	answer(folder+models, protocol.ElicitationAccept, "")
+	next[protocol.TaskComplete](p)
+	got = results(t, p)
+	for i, want := range []string{"ERROR The person said no: this is not in the folder", "ERROR The person said no to this change", "     1\t* nch\n", "nch.lib  (6 B)\n"} {
+		if !strings.HasPrefix(got[i], want) {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+
+	// In the home folder itself, its hidden files are still asked about.
+	p = newPage(t, func(set *settings) { set.Cwd = home })
+	start("read_file", `{"path":"notes.txt"}`, "search", `{"pattern":"secret"}`, "search", `{"pattern":"secret","path":".ssh"}`)
+	answer(folder+home+"/.ssh", protocol.ElicitationAccept, "")
+	next[protocol.TaskComplete](p)
+	for i, want := range []string{"     1\ta secret of the person\n", "notes.txt:1: a secret of the person\n", ".ssh/key:1: secret\n"} {
+		if got := results(t, p); !strings.HasPrefix(got[i], want) {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+}
+
+func TestWriteFile(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		set.Approval = modeEdit
+		write(t, filepath.Join(set.Cwd, "old.sp"), "* old\r\nm1 a b c d nch\r\n")
+		write(t, filepath.Join(set.Cwd, "real", "x.sp"), "* x\n")
+		if err := os.Symlink("real/x.sp", filepath.Join(set.Cwd, "link.sp")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(filepath.Join(set.Cwd, "real", "x.sp"), 0o640); err != nil {
+			t.Fatal(err)
+		}
+	})
+	got := use(t, p,
+		"write_file", `{"path":"old.sp","text":"* new\n"}`,
+		"edit_file", `{"path":"old.sp","edits":[{"old":"* old\nm1 a b","new":"* old\nm1 x y"}]}`,
+		"write_file", `{"path":"old.sp","text":"* new\n"}`,
+		"edit_file", `{"path":"link.sp","edits":[{"old":"* x","new":"* y"}]}`,
+		"edit_file", `{"path":"link.sp","edits":[{"old":"* y","new":"* y"}]}`,
+		"edit_file", `{"path":"link.sp","edits":[{"old":"* y","new":"* z"},{"old":"y","new":"zz"}]}`,
+	)
+	for i, part := range []string{"ERROR old.sp is there already", "Done: old.sp is changed.", "Done: old.sp is changed.", "Done: link.sp is changed.", "ERROR This changes nothing.", "ERROR Two of the edits are for the same text."} {
+		has(t, got[i], part)
+	}
+	if text := read(t, filepath.Join(p.set.Cwd, "old.sp")); text != "* new\n" {
+		t.Errorf("old.sp is %q", text)
+	}
+	info, err := os.Lstat(filepath.Join(p.set.Cwd, "link.sp"))
+	if err != nil || info.Mode()&os.ModeSymlink == 0 || read(t, filepath.Join(p.set.Cwd, "real", "x.sp")) != "* y\n" {
+		t.Error("the link was replaced by a file")
+	}
+	if info, _ := os.Stat(filepath.Join(p.set.Cwd, "real", "x.sp")); info.Mode().Perm() != 0o640 {
+		t.Errorf("the rights are now %s", info.Mode())
+	}
+	if rest, _ := filepath.Glob(filepath.Join(p.set.Cwd, "*", ".circuit-agent-*")); len(rest) != 0 {
+		t.Errorf("left over: %s", rest)
+	}
+}
+
+// A netlist that does not fit on the disk any more stays as it was.
+func TestWriteOnAFullDisk(t *testing.T) { // (the limit holds for the whole program: not beside others)
+	folder := t.TempDir()
+	path := filepath.Join(folder, "ldo.sp")
+	write(t, path, "* ldo\n")
+	try := func(how string) {
+		t.Helper()
+		var err error
+		fullDisk(t, 100, func() { err = replace(path, strings.Repeat("r1 a b 1k\n", 100)) })
+		if err == nil || !strings.HasPrefix(plain(err).Error(), path+": ") {
+			t.Errorf("%s: the error is %v", how, err)
+		}
+		if text := read(t, path); text != "* ldo\n" {
+			t.Errorf("%s: the netlist is now %q", how, cutText(text, 40))
+		}
+	}
+	try("a new file in its place")
+	if err := os.Link(path, filepath.Join(folder, "other.sp")); err != nil {
+		t.Fatal(err)
+	}
+	try("a file with two names")
+	if all, _ := os.ReadDir(folder); len(all) != 2 {
+		t.Errorf("left over: %v", all)
+	}
+}
+
+func TestDifference(t *testing.T) {
+	t.Parallel()
+	big := strings.Repeat("r1 a b 1k\n", 1000)
+	for _, c := range []struct{ before, after, want string }{
+		{"a\nb\nc\n", "a\nx\nc\n", "@@ -1,3 +1,3 @@\n a\n-b\n+x\n c\n"},
+		{"a\nb", "a\nb\n", "@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+b\n"},
+		{"", "a\n", "@@ -0,0 +1 @@\n+a\n"},
+		{big + "x\n" + big, big + "y\nz\n" + big, "@@ -998,7 +998,8 @@\n r1 a b 1k\n r1 a b 1k\n r1 a b 1k\n-x\n+y\n+z\n r1 a b 1k\n r1 a b 1k\n r1 a b 1k\n"},
+	} {
+		if got := difference(c.before, c.after, nil); got != c.want {
+			t.Errorf("the difference is\n%s\nnot\n%s", got, c.want)
+		}
+	}
+}
+
+func TestCommands(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, "ldo.sp"), "* ldo\n") },
+		replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"cat ldo.sp","reason":"To see it."}`), uses("t2", "exec_command", `{"cmd":"cat ldo.sp ldo.sp"}`), uses("t3", "exec_command", `{"cmd":"cat ldo.sp; echo $ANTHROPIC_API_KEY-"}`)}},
+		replied{blocks: []block{uses("t4", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}},
+	)
+	p.says("Run")
+	q := next[protocol.ExecApprovalRequest](p)
+	if q.Reason != "To see it." || !slices.Equal(q.ProposedPrefix, []string{"cat"}) || q.Cwd != p.set.Cwd {
+		t.Errorf("asked: %+v", q)
+	}
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
+	q = next[protocol.ExecApprovalRequest](p) // for the third: it is more than one command
+	if q.Command[2] != "cat ldo.sp; echo $ANTHROPIC_API_KEY-" || q.ProposedPrefix != nil {
+		t.Errorf("asked: %+v", q)
+	}
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	q = next[protocol.ExecApprovalRequest](p)
+	if end := all[protocol.ExecCommandEnd](p); len(end) != 1 || end[0].AggregatedOutput != "* ldo\n-\n" {
+		t.Errorf("the command has the key: %+v", end)
+	}
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	begin := next[protocol.ExecCommandBegin](p)
+	p.model.then(
+		replied{blocks: []block{uses("t5", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"rm -rf\n"}`), uses("t6", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"\u0003"}`)}},
+		replied{blocks: []block{says("Done.")}})
+	ask := next[protocol.ElicitationRequest](p)
+	has(t, ask.Message, "Type this into `read x; echo got $x; read y`?")
+	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationDecline})
+	next[protocol.TaskComplete](p)
+	text := p.model.questions()
+	has(t, string(text[2].raw), "Process running with session ID "+begin.ProcessID, "<command_sessions>", begin.ProcessID+": running")
+	has(t, string(text[3].raw), "The person said no. Nothing was typed.")
+}
+
+func TestWords(t *testing.T) {
+	t.Parallel()
+	for command, want := range map[string]string{
+		"git status -s":           "git status",
+		"git -C x status":         "",
+		"hspice tb.sp -o out":     "hspice",
+		"'hspice' tb.sp":          "hspice",
+		"ls":                      "ls",
+		"ls; rm x":                "",
+		"ls && rm x":              "",
+		"ls $(rm x)":              "",
+		"ls `rm x`":               "",
+		`grep "a$(rm x)" f`:       "",
+		`grep "a;b" f`:            "grep",
+		"ls > f":                  "",
+		"ls\nrm x":                "",
+		"FOO=1 ls":                "",
+		"./run.sh":                "",
+		"bash -c ls":              "",
+		"bsub hspice tb.sp":       "",
+		"python3 plot.py":         "",
+		"":                        "",
+		`echo 'it is $5; really'`: "echo",
+		`echo 'not closed`:        "",
+		`echo a\;b`:               "",
+	} {
+		if got := strings.Join(prefixOf(command), " "); got != want {
+			t.Errorf("%q offers %q, not %q", command, got, want)
+		}
+	}
+}
+
+func TestShell(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{blocks: []block{says("I see.")}})
+	p.do(protocol.ShellCommand{Command: "echo hello; exit 3"})
+	end := next[protocol.ExecCommandEnd](p)
+	if end.ExitCode != 3 || end.AggregatedOutput != "hello\n" || end.Source != protocol.SourceUserShell {
+		t.Errorf("the command ended with %+v", end)
+	}
+	next[protocol.TaskComplete](p)
+	p.do(protocol.ShellCommand{Command: "sleep 60"})
+	next[protocol.ExecCommandBegin](p)
+	p.do(protocol.Interrupt{})
+	if end := next[protocol.ExecCommandEnd](p); end.ExitCode != -1 {
+		t.Errorf("the command ended with %+v", end)
+	}
+	next[protocol.TurnAborted](p)
+	p.says("What was that?")
+	next[protocol.TaskComplete](p)
+	has(t, string(p.model.questions()[0].Messages[0]), "<user_shell_command>", "echo hello; exit 3", "Exit code: 3", "command aborted by user", "What was that?")
+}
+
+func TestPieces(t *testing.T) {
+	t.Parallel()
+	var live strings.Builder
+	p := &pieces{say: func(s string) { live.WriteString(s) }}
+	for _, b := range []byte("Ω µ ok\n") {
+		if _, err := p.Write([]byte{b}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if live.String() != "Ω µ ok\n" || p.String() != "Ω µ ok\n" {
+		t.Errorf("live %q, kept %q", live.String(), p.String())
+	}
+	for range 100 {
+		_, _ = p.Write([]byte(strings.Repeat("x", 10_000)))
+	}
+	if n := len(p.String()); n > 3*mostKept+10_000 {
+		t.Errorf("%d bytes are kept", n)
+	}
+}
