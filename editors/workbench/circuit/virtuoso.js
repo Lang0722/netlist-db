@@ -8,7 +8,8 @@ const net = require("net");
 const os = require("os");
 const path = require("path");
 
-// `kind`: "off" nobody is there, "token" it does not know this user, "busy", "slow", "skill" an error in Virtuoso, "line"
+// `kind`: "off" nobody is there, "elsewhere" it is on another machine, "token" it does not know this user, "busy", "slow",
+// "skill" an error in Virtuoso, "line"
 class Fault extends Error {
   constructor(kind, text) { super(text); this.kind = kind; }
 }
@@ -64,21 +65,41 @@ const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch (_)
 const json = (file) => { try { return JSON.parse(read(file)) || {}; } catch (_) { return {}; } };
 const userName = () => { try { return os.userInfo().username; } catch (_) { return process.env.USER || ""; } }; // (an account that the system does not find)
 
-// [{ port, key, far: its machine, if it is another one, folder: where that Virtuoso was started }], by the files of the bridge
-function known({ env = process.env, home = os.homedir(), user = userName() } = {}) {
+// [{ port, key, folder: where that Virtuoso was started, far: its machine, if a tunnel leads there, on: its machine, if none
+// does }], by the files of the bridge, and with these `ports`
+function known({ env = process.env, home = os.homedir(), user = userName(), ports = [] } = {}) {
   const own = path.join(home, ".virtuoso-bridge"), found = new Map(), name = (text) => text.replace(/[^\w.@-]/g, "_");
   const add = (state, key) => {
     if (!Number.isInteger(state.port) || !/^[0-9a-f]{64}$/i.test(key = String(key || "").trim())) return;
-    found.set(state.port, { ...found.get(state.port), port: state.port, key: key.toLowerCase(), ...(state.work_dir && { folder: state.work_dir }), ...(state.mode === "remote" && { far: state.daemon_host || state.remote_host }) });
+    found.set(state.port, { ...found.get(state.port), port: state.port, key: key.toLowerCase(), ...(state.work_dir && { folder: state.work_dir }), ...(state.mode === "remote" ? { far: state.daemon_host || state.remote_host } : { on: state.daemon_endpoint_hostname }) });
   };
   const keyHere = () => read(path.join(own, "bridge_token")), keyThere = ({ remote_user: who = "", daemon_host: host, remote_host: other }) => json(path.join(own, "remote_daemons", `${name(`${who}@${host || other}`).slice(0, 128)}.json`)).token;
   const states = env.VB_STATE_DIR || (env.VB_HOME ? path.join(env.VB_HOME, "state") : path.join(env.XDG_STATE_HOME || path.join(home, ".local/state"), "virtuoso_bridge"));
   for (const state of filesIn(states, /^state.*\.json$/).map(json)) add(state, state.mode === "remote" ? keyThere(state) : keyHere());
   // (with VB_AUTO_SESSIONS each Virtuoso of this machine has a file of its own)
-  const runs = path.join(env.RB_SCRATCH_ROOT || env.VB_REMOTE_SCRATCH_ROOT || `/tmp/virtuoso_bridge_${user.replace(/[^\w.-]/g, "_").slice(0, 64)}`, "runs");
+  const scratch = `virtuoso_bridge_${user.replace(/[^\w.-]/g, "_").slice(0, 64)}`, runs = path.join(env.RB_SCRATCH_ROOT || env.VB_REMOTE_SCRATCH_ROOT || `/tmp/${scratch}`, "runs");
   for (const state of filesIn(runs, /^[0-9a-f]{32}\.json$/).map(json)) add(state, keyHere());
+  // (when the bridge is started from another computer over ssh, as most do, its state is there, and on this machine is only
+  // what Virtuoso has loaded: .../a name for that computer/virtuoso_bridge/virtuoso_setup.il)
+  for (const folder of filesIn(path.join(env.VB_REMOTE_SCRATCH_ROOT || "/tmp", scratch), /./).flatMap((one) => filesIn(one, /^virtuoso_bridge/))) {
+    const [, port] = /^setShellEnvVar\("RB_PORT" "(\d+)"\)/m.exec(read(path.join(folder, "virtuoso_setup.il"))) || [], [, on] = /^host=(.+)$/m.exec(read(path.join(folder, "daemon_identity.txt"))) || [];
+    if (port && !found.has(+port)) add({ port: +port, daemon_endpoint_hostname: on }, keyHere());
+  }
+  for (const port of ports) if (!found.has(port)) add({ port }, keyHere());
   return [...found.values()];
 }
+// The ports of the bridges among the processes of this user, wherever their files are: the command ends with address and port
+function running() {
+  return filesIn("/proc", /^\d+$/).flatMap((folder) => {
+    try {
+      const words = fs.statSync(folder).uid === process.getuid() ? fs.readFileSync(path.join(folder, "cmdline"), "utf8").split("\0") : [], k = words.findIndex((word) => /ramic_bridge_daemon\w*\.py$/.test(word)), port = Number(words[k + 2]);
+      return k > 0 && port > 0 ? [port] : [];
+    } catch (_) {
+      return []; // (it has ended)
+    }
+  });
+}
+const nameOf = (machine) => machine.toLowerCase().split(".")[0];
 
 // ------------------------------------------------------------------------------ SKILL
 
@@ -112,14 +133,26 @@ const jumpLine = ({ lib = "", cell, view = "schematic" }, parts = [], nets = [])
 
 class Virtuoso {
   constructor(file, where) {
-    Object.assign(this, { file, where, last: undefined }); // `last`: the port of the one that was used last
+    Object.assign(this, { file, where, last: undefined, ports: [], searched: 0 }); // `last`: the port of the one that was used last
     this.functions = fs.readFileSync(file, "utf8");
     this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
   }
-  // All that answer, first the one that was used last; `faults`: why the others do not
-  async all() {
-    const faults = [], all = await Promise.all(known(this.where).map(async (one) => { const bridge = new Bridge(one); return bridge.hello().then(() => bridge, (e) => void faults.push(e.kind)); }));
-    return Object.assign(all.filter(Boolean).sort((a, b) => (b.port === this.last) - (a.port === this.last)), { faults });
+  // All that answer, first the one that was used last. When none does: `fault`. `isWanted`: the user waits for one
+  async all(isWanted) {
+    const faults = [], ask = async () => (await Promise.all(known({ ...this.where, ports: this.ports }).map((one) => { const bridge = new Bridge(one); return bridge.hello().then(() => bridge, ({ kind }) => void faults.push({ kind, on: one.on })); }))).filter(Boolean);
+    let all = await ask();
+    if (!all.length && (isWanted || Date.now() > this.searched + 60000)) { // (this takes longer, so it is not done each time)
+      this.searched = Date.now();
+      this.ports = running();
+      if (this.ports.length) all = await ask();
+    }
+    const other = faults.find(({ kind, on }) => kind === "off" && on && nameOf(on) !== nameOf(os.hostname()));
+    return Object.assign(all.sort((a, b) => (b.port === this.last) - (a.port === this.last)), { fault: faults.some(({ kind }) => kind === "token") ? new Fault("token", "") : other ? new Fault("elsewhere", other.on) : new Fault("off", "") });
+  }
+  async some() {
+    const all = await this.all(true);
+    if (!all.length) throw all.fault;
+    return all;
   }
   // The functions go to it once, and after that a jump is one line
   async call(bridge, line, seconds = 20) {
@@ -129,10 +162,8 @@ class Virtuoso {
   }
   // Shows a schematic. With several of them open, it is the Virtuoso that has the library
   async jump(from, parts, nets) {
-    const all = await this.all();
-    if (!all.length) throw new Fault(all.faults.includes("token") ? "token" : "off", "");
     let answer;
-    for (const bridge of all) {
+    for (const bridge of await this.some()) {
       const one = await this.call(bridge, jumpLine(from, parts, nets));
       if (one.state !== "absent") { this.last = bridge.port; return one; }
       if (!answer || (one.libs && !answer.libs)) answer = one;
@@ -141,10 +172,8 @@ class Virtuoso {
   }
   // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets }, the names as a netlist has them
   async here() {
-    const all = await this.all();
-    if (!all.length) throw new Fault(all.faults.includes("token") ? "token" : "off", "");
     let answer;
-    for (const bridge of all) {
+    for (const bridge of await this.some()) {
       const one = await this.call(bridge, "CwbHere()");
       if (one && (one.insts || one.nets)) return one;
       answer = answer || one;
@@ -163,4 +192,4 @@ function elementOf(elements, name) {
   return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name && one[0] !== name[0])];
 }
 
-module.exports = { Virtuoso, Bridge, Fault, known, valueOf, quoted, jumpLine, elementOf };
+module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, jumpLine, elementOf };

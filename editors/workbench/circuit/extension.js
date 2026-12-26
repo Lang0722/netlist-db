@@ -741,14 +741,14 @@ function activate(context) {
 
   const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il")), origins = new Origins(), ASKED = 20; // seconds
   const isAllowed = () => context.globalState.get("virtuoso", false);
-  const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
+  const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, on this machine or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
   const FAULTS = {
     off: ["Virtuoso is not connected", HOW],
     token: ["The bridge in Virtuoso does not know this program", `It was started by another user, or with another key, or it is too old. ${HOW}`],
     busy: ["Virtuoso is busy", "It is still at work, or a dialog is open in it: answer that first."],
     slow: [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
   };
-  const faultOf = (e) => FAULTS[e.kind] || ["Virtuoso reports an error", e.message.slice(0, 300)];
+  const faultOf = (e) => FAULTS[e.kind] || (e.kind === "elsewhere" ? ["Virtuoso is on another machine", `The bridge was started on ${e.message}, and this program runs on ${os.hostname()}. Start Circuit Workbench on ${e.message} as well, or let the bridge connect both over ssh, with its setting VB_REMOTE_HOST=${e.message}.`] : ["Virtuoso reports an error", e.message.slice(0, 300)]);
   // What happens there is said where the user looks: below the drawing, or in the line at the bottom of the window
   const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : vscode.window.setStatusBarMessage(text, 10000));
 
@@ -769,7 +769,7 @@ function activate(context) {
   // The first time the user is asked: a program that can give commands to Virtuoso should not do it unasked
   async function allow() {
     if (isAllowed()) return true;
-    const [one] = await virtuoso.all();
+    const [one] = await virtuoso.all(true);
     if (!one) return true; // (`jump` says how to connect it)
     const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading only, selects devices and nets, and zooms to them. It changes and saves nothing.`;
     const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
@@ -829,7 +829,7 @@ function activate(context) {
       if (!e.kind) throw e;
       const [what, why] = faultOf(e), line = "Copy a Line for Virtuoso";
       // (nobody waits for the answer: the box can stay open while the user goes on)
-      vscode.window.showWarningMessage(`${what}. ${why}`, ...(e.kind === "off" ? [line] : [])).then(async (picked) => {
+      vscode.window.showWarningMessage(`${what}. ${why}`, ...(/^(off|elsewhere)$/.test(e.kind) ? [line] : [])).then(async (picked) => {
         if (picked !== line) return;
         await vscode.env.clipboard.writeText(virtuoso.line(from, chosen, nets));
         report("Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge.");

@@ -110,14 +110,19 @@ sends anything.
 
 This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
 version 1.1 or later (`virtuoso-bridge status` says which one it is). Type
-`virtuoso-bridge start` in a terminal, and paste the line that it prints, `load("…")`, into the
-main window of Virtuoso (the CIW). The dot on the button is green when Virtuoso is there, and
-yellow when it does not answer, as while a dialog is open in it. Without the bridge, the
-program gives you a line to paste into the CIW, for that one schematic. Which schematic it is, the
-netlist has to say: hspiceD and the CDL export write the library, the cell and the view above
-each cell. When Virtuoso does not have that library, the program offers the others that have
-the cell. So far this has been tried with the programs of the bridge and with a stand-in for
-Virtuoso, not with Virtuoso itself.
+`virtuoso-bridge start`, on the machine of Virtuoso or on another computer that reaches it over
+ssh, and paste the line that it prints, `load("…")`, into the main window of Virtuoso (the CIW).
+The program finds the bridge when it runs on the same machine as Virtuoso and for the same
+user. When Virtuoso is on another machine, as in a compute farm, start Circuit Workbench there
+as well, or let the bridge connect both over ssh (`VB_REMOTE_HOST`). The dot on the button is
+green when Virtuoso is there, and yellow when it does not answer, as while a dialog is open in
+it. Without the bridge, the program gives you a line to paste into the CIW, for that one
+schematic.
+
+Which schematic it is, the netlist has to say: hspiceD and the CDL export write the library,
+the cell and the view above each cell. When Virtuoso does not have that library, the program
+offers the others that have the cell. So far this has been tried with the programs of the
+bridge and with a stand-in for Virtuoso, not with Virtuoso itself.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
