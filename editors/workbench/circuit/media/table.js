@@ -7,7 +7,7 @@ const COLUMNS = [ // [key, title, words of the title, is it a number]
   ["w", "W", "Width", true], ["l", "L", "Length", true], ["nf", "Fingers", "Fingers (nf)", true], ["nfin", "Fins", "Fins (nfin)", true], ["m", "m", "How many are in parallel", true], ["width", "W × m", "The width of all in parallel", true],
   ["value", "Value", "Resistance, capacitance, voltage …", true],
   // (these are of the operating point. There a PMOS has negative values: here they are without the sign, so that they can be compared)
-  ["region", "Region", "How it works in the simulation"], ["id", "Current", "Its current in the simulation: of a transistor Id or Ic", true], ["vgs", "Vgs", "Gate to source, in the simulation", true], ["vov", "Vov", "Overdrive, Vgs − Vth", true],
+  ["region", "Region", "How it works in the simulation"], ["id", "Current", "Its current in the simulation, without the sign: of a transistor Id or Ic", true], ["vgs", "Vgs", "Gate to source, in the simulation", true], ["vov", "Vov", "Overdrive, Vgs − Vth", true],
   ["vds", "Vds", "Drain to source, in the simulation", true], ["margin", "Margin", "Vds − Vdsat: below zero it is not in saturation", true], ["gm", "gm", "Transconductance", true], ["gmid", "gm/Id", "How much gm there is for the current", true],
   ["nets", "Nets", "What it is connected to"],
 ];

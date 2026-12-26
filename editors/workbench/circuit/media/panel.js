@@ -45,11 +45,11 @@ function Panel(tell) {
     const supplies = at.drawing && e.op && e.op.into ? Schematic.supplyOf(e, at.drawing.isFeed) : [];
     return { supplies, sum: supplies.length ? supplies.reduce((sum, [, x]) => sum + x, 0) : NaN };
   }
-  // The current of an element in a list
+  // The current of an element in a list, as it stands in the drawing: that of a source has a sign
   function currentOf(e) {
     if (!e.op) return undefined;
     const x = e.op.into ? supplyOf(e).sum : e.op.id ?? e.op.ic ?? e.op.i;
-    return x === undefined || Number.isNaN(x) ? undefined : e.op.into ? x : Math.abs(x);
+    return x === undefined || Number.isNaN(x) ? undefined : e.op.into || (x === e.op.i && e.kind !== "resistor") ? x : Math.abs(x);
   }
   const isBulk = (kind, e) => e.op !== undefined && Schematic.bulkOf(e.op, kind === "pmos") > Math.abs(e.op.id); // most of it does not flow through the channel
   const amps = (x, title) => at.level.volts && h("span.volt", { title }, x === undefined ? "" : Words.amperes(x, 3));

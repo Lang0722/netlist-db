@@ -121,9 +121,8 @@ function valueText(all, what, isFeed) {
   const [one] = all;
   if (one.kind === "mosfet" || one.kind === "bjt" || one.kind === "jfet") return (AT_TRANSISTORS.find(([key]) => key === what) || AT_TRANSISTORS[0])[2](all);
   if (one.op.into) { const sum = supplySum(all, isFeed); return sum === undefined ? "" : `supply ${withUnit(sum, "A")}`; }
-  if (one.op.i === undefined) return "";
-  const sum = all.reduce((most, { op }) => most + op.i, 0);
-  return withUnit(one.kind === "resistor" ? Math.abs(sum) : sum, "A");
+  const isDiode = one.op.id !== undefined, sum = isDiode ? sumOf(all, "id") : all.reduce((most, { op }) => most + op.i, 0); // (without a current: NaN)
+  return Number.isNaN(sum) ? "" : withUnit(one.kind === "resistor" ? Math.abs(sum) : sum, "A");
 }
 // What a block takes from each power supply: `[[net, current]]`; NaN: it is not known. (What flows out of a pin feeds others: it
 // is the output of a regulator, or the way back). `isFeed` is the one of the drawing
