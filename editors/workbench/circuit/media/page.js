@@ -663,13 +663,15 @@ async function savePicture(type) {
   if (!at.drawing) return;
   if (type === "svg") { const { text, name } = pictureOf(); return api.postMessage({ type: "save", name: `${name}.svg`, text }); }
   const { sheet, name } = await pixels();
-  api.postMessage({ type: "save", name: `${name}.png`, data: sheet.toDataURL("image/png").split(",")[1] });
+  api.postMessage({ type: "save", name: `${name}.png`, data: pngOf(sheet) });
 }
+const pngOf = (sheet) => sheet.toDataURL("image/png").split(",")[1]; // in base 64. toBlob() waits until the window has nothing else to do: often 7 seconds
 async function copyPicture() {
   if (!at.drawing) return;
   const { sheet } = await pixels();
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": new Promise((done) => sheet.toBlob(done, "image/png")) })]);
+    const bytes = Uint8Array.from(atob(pngOf(sheet)), (c) => c.charCodeAt(0));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
     say("The picture is copied: paste it into a document or a mail.");
   } catch (e) {
     say(`The picture was not copied (${e.message}). Save it as a file instead.`);

@@ -70,6 +70,7 @@ function activate(context) {
 
   let panel, isReady = false; // it listens
   let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
+  let wanted; // what to select as soon as it listens, as in `go`: `{ what, isFromText }`
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => { if (panel && isReady) panel.webview.postMessage(message); };
   const TAKE = { // what the page asks for
@@ -80,7 +81,8 @@ function activate(context) {
       tell({ type: "look", look });
       sendFiles();
       if (level) {
-        send();
+        send(wanted);
+        wanted = undefined;
         if (changes) tell({ type: "changes", changes });
       } else if (coming) tell({ type: "reading", name: coming.name });
     },
@@ -117,8 +119,10 @@ function activate(context) {
     panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true });
     panel.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
     isReady = hasKeys = false;
+    wanted = undefined;
     panel.onDidDispose(() => {
       panel = undefined;
+      isReady = false;
       lenses.fire();
     });
     panel.webview.onDidReceiveMessage((m) => Promise.resolve(m.type in TAKE && TAKE[m.type](m)).catch((e) => vscode.window.showErrorMessage(e.message)));
@@ -130,6 +134,12 @@ function activate(context) {
     // (a flat netlist has no drawing, and its elements would keep the page busy for half a minute)
     const count = level.elements.length, shown = count > 100000 ? { ...level, elements: [], count } : { ...level, count };
     tell({ type: "level", level: shown, deck: path.basename(deck), file: deck, version, extra: engine.more, result, state: { deck, at: level.path }, ...more });
+  }
+
+  // Selects `what` in the open level, for the text
+  function select(what) {
+    if (isReady) tell({ type: "select", what });
+    else wanted = { what, isFromText: true };
   }
 
   // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
@@ -250,12 +260,12 @@ function activate(context) {
     editor.setDecorations(mark, []); // (it is the line that was shown last)
     const { document, selection } = editor, file = document.uri.fsPath, k = selection.active.line;
     const element = !document.isDirty && level.elements.find((e) => e.line === k + 1 && (e.file || level.file) === file);
-    if (element) return tell({ type: "select", what: { part: element.name } });
+    if (element) return select({ part: element.name });
     resting = setTimeout(async () => {
       const asked = engine, to = panel && panel.visible && (await placeOf(document, k));
       if (!to || to.fault || asked !== engine) return;
       if (to.at !== level.path) go(to.at, { what: to.what, isFromText: true });
-      else if (to.what) tell({ type: "select", what: to.what });
+      else if (to.what) select(to.what);
     }, 200);
   }
 
@@ -326,7 +336,7 @@ function activate(context) {
     if (!at && home) at = level && level.top && level.copies ? level.top : home; // above a top cell there is nothing
     if (level && at === level.path && isFromText) {
       open();
-      return tell({ type: "select", what });
+      return select(what);
     }
     const asked = engine, answer = await engine.ask("children", at);
     if (asked !== engine) return;
@@ -337,7 +347,8 @@ function activate(context) {
       open();
     }
     if (panel) panel.title = !level.path ? path.basename(deck) : level.path === level.top ? level.cell : `${level.path.split(".").pop()} : ${level.cell}`;
-    send({ what, isFromText });
+    if (isReady) send({ what, isFromText });
+    else if (!again) wanted = { what, isFromText };
     await showPlace();
     if (again) follow(vscode.window.activeTextEditor);
   }
