@@ -17,6 +17,9 @@ const Words = require("./media/words");
 
 const ENDINGS = ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "netlist", "spf", "dspf"]; // (package.json has them too)
 const above = (at) => at.slice(0, Math.max(0, at.lastIndexOf(".")));
+// A box shows one line of its text only, unless it has a button. So a longer text gets one: all of it can be read
+const box = (kind) => (text, ...buttons) => vscode.window[kind](text, ...(buttons.length || text.length < 55 ? buttons : ["OK"]));
+const [inform, warn, fail] = ["showInformationMessage", "showWarningMessage", "showErrorMessage"].map(box);
 const short = (folder) => (folder === os.homedir() || folder.startsWith(os.homedir() + path.sep) ? "~" + folder.slice(os.homedir().length) : folder);
 
 // VS Code knows a netlist by the ending of its name. This one can have another, or none
@@ -141,7 +144,7 @@ function activate(context) {
       isReady = false;
       lenses.fire();
     });
-    own.webview.onDidReceiveMessage((m) => Promise.resolve(own === panel && m.type in TAKE && TAKE[m.type](m)).catch((e) => vscode.window.showErrorMessage(e.message)));
+    own.webview.onDidReceiveMessage((m) => Promise.resolve(own === panel && m.type in TAKE && TAKE[m.type](m)).catch((e) => fail(e.message)));
     const frame = fs.readFileSync(vscode.Uri.joinPath(media, "page.html").fsPath, "utf8"), nonce = crypto.randomBytes(16).toString("hex");
     own.webview.html = frame.replace(/{{media}}/g, String(own.webview.asWebviewUri(media))).replace(/{{source}}/g, own.webview.cspSource).replace(/{{nonce}}/g, nonce);
     watchPage(own);
@@ -155,7 +158,7 @@ function activate(context) {
     setTimeout(() => own === panel && !isHere && (own.visible ? renew() : watchPage(own)), patience); // (it begins when it is seen)
   }
   function renew() {
-    if (patience > 100000) return vscode.window.showErrorMessage("The page of the schematic does not load. Close this window and start the program again.");
+    if (patience > 100000) return fail("The page of the schematic does not load. Close this window and start the program again.");
     const own = panel, kept = [wanted, late, wantsKeys];
     patience *= 2;
     panel = undefined;
@@ -321,7 +324,7 @@ function activate(context) {
     const group = [activeTabGroup, ...all].find((one) => (uri ? fileOf(one) === uri.fsPath : isCalledNetlist(fileOf(one)) || files.has(fileOf(one)))), file = group && fileOf(group);
     if (!file) return undefined;
     const at = (await vscode.commands.executeCommand("_workbench.getCursors").then((all) => all, () => [])).find((one) => one.file === file);
-    if (!at) return void vscode.window.showInformationMessage("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
+    if (!at) return void inform("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
     const bytes = await fs.promises.readFile(file), starts = [0], textAt = (k) => bytes.toString("utf8", starts[k], (starts[k + 1] || bytes.length + 1) - 1).replace(/\r$/, "");
     for (let k = bytes.indexOf(10); k >= 0; k = bytes.indexOf(10, k + 1)) starts.push(k + 1);
     let line = at.line - 1; // (after changes that are not saved, it is some lines away in the file)
@@ -353,7 +356,7 @@ function activate(context) {
     if (isNet && !net) return;
     const find = async () => {
       const { fault: why, at = "", what } = (await placeOf(document, k, isInto)) || {};
-      if (why) vscode.window.showWarningMessage(why);
+      if (why) warn(why);
       return why && !what ? undefined : { at, what: net ? { net } : what };
     };
     const isOpen = level && files.has(file), isCovered = column === (panel ? panel.viewColumn : vscode.ViewColumn.One);
@@ -507,7 +510,7 @@ function activate(context) {
       await read(file, "", true);
       return vscode.window.showWarningMessage(`${names} has nothing that this netlist lacks, so it is not read with it.`, "Choose Another File").then((isWanted) => isWanted && addFile());
     }
-    vscode.window.showInformationMessage(cells[1] ? `${cells[0] - cells[1]} of ${cells[0]} missing cells are in ${names}. Not there: ${after.slice(0, 3).map((title) => title.split(" ")[2]).join(", ")}${cells[1] > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
+    inform(cells[1] ? `${cells[0] - cells[1]} of ${cells[0]} missing cells are in ${names}. Not there: ${after.slice(0, 3).map((title) => title.split(" ")[2]).join(", ")}${cells[1] > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
   }
 
   // ----------------------------------------------- the operating point of a simulation
@@ -749,6 +752,12 @@ function activate(context) {
     slow: [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
   };
   const faultOf = (e) => FAULTS[e.kind] || (e.kind === "elsewhere" ? ["Virtuoso is not connected", `The bridge was last started on ${e.message}, and this program runs on ${os.hostname()}. If Virtuoso still runs on ${e.message}, start Circuit Workbench there as well. If it runs here now, type in a terminal: virtuoso-bridge start, and paste the line that it prints into the main window of Virtuoso (the CIW).`] : ["Virtuoso reports an error", e.message.slice(0, 300)]);
+  // What Virtuoso says of an error goes to somebody who can do something about it
+  const tellError = (text) => void warn(text, "Copy This Text").then((isWanted) => isWanted && vscode.env.clipboard.writeText(text));
+  const tellFault = (e) => {
+    if (!e.kind) throw e;
+    (/^(skill|line)$/.test(e.kind) ? tellError : warn)(faultOf(e).join(". "));
+  };
   // What happens there is said where the user looks: below the drawing, or in the line at the bottom of the window
   const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : vscode.window.setStatusBarMessage(text, 10000));
 
@@ -798,7 +807,7 @@ function activate(context) {
     const asked = engine, shown = at === level.path ? level : await engine.ask("children", at);
     if (asked !== engine || shown.error) return;
     const file = shown.file || deck, name = shown.cell || path.basename(deck), said = await origins.at(file, shown.line).catch(() => undefined);
-    if (!said && !shown.line) return void vscode.window.showWarningMessage("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
+    if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     let from = said || { cell: shown.cell };
     const chosen = parts.map((part) => shown.elements.find((e) => e.name === part)).filter(Boolean).map((e) => ({ name: e.name, of: e.cell || e.model })), other = []; // what is not as the netlist says
     if (!(await allow())) return;
@@ -823,14 +832,13 @@ function activate(context) {
       if (answer.state === "shown") return tellShown(from, answer, other, await writtenAt(file));
       if (answer.state === "failed") return report(`Virtuoso did not open ${from.cell}. Its main window says why.`);
       report("");
-      vscode.window.showWarningMessage(missingIn(from, name, answer));
+      warn(missingIn(from, name, answer));
     } catch (e) {
       report("");
-      if (!e.kind) throw e;
-      const [what, why] = faultOf(e), line = "Copy a Line for Virtuoso";
+      if (!/^(off|elsewhere)$/.test(e.kind)) return void tellFault(e);
       // (nobody waits for the answer: the box can stay open while the user goes on)
-      vscode.window.showWarningMessage(`${what}. ${why}`, ...(/^(off|elsewhere)$/.test(e.kind) ? [line] : [])).then(async (picked) => {
-        if (picked !== line) return;
+      warn(faultOf(e).join(". "), "Copy a Line for Virtuoso").then(async (isWanted) => {
+        if (!isWanted) return;
         await vscode.env.clipboard.writeText(virtuoso.line(from, chosen, nets));
         report("Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge.");
       });
@@ -860,8 +868,8 @@ function activate(context) {
     if (edited) other.push("it has changes that are not saved");
     else if (saved > written + 60) other.push("it was saved after this netlist was written");
     report(`Virtuoso shows ${cell} of ${lib}${names.length && !trouble ? `, ${many} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
-    if (trouble) vscode.window.showWarningMessage(`The schematic is open in Virtuoso, but it could not select or show all of it: ${errorIn(trouble).slice(0, 300)}`);
-    if (missing && !names.length) vscode.window.showWarningMessage(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
+    if (trouble) tellError(`The schematic is open in Virtuoso, but it could not select or show all of it: ${errorIn(trouble).slice(0, 300)}`);
+    if (missing && !names.length) warn(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
   }
 
   // From the text: what the cursor is on. A net of the line, its device, or the cell
@@ -872,7 +880,7 @@ function activate(context) {
     if (!level || !files.has(document.uri.fsPath)) await read(document.uri.fsPath, "");
     const to = level && (await placeOf(document, editor.selection.active.line));
     if (!to) return;
-    if (to.fault) return void vscode.window.showWarningMessage(to.fault);
+    if (to.fault) return void warn(to.fault);
     const { elements = [] } = await engine.ask("children", to.at), word = wordAt(document, editor.selection.active).toLowerCase(), element = to.what && elements.find((e) => e.name.toLowerCase() === to.what.part.toLowerCase());
     const pin = element && element.name.toLowerCase() !== word && element.pins.find(([, net]) => net.toLowerCase() === word);
     await toVirtuoso({ at: to.at, ...(pin ? { nets: [pin[1]] } : element ? { parts: [element.name] } : {}) });
@@ -881,12 +889,12 @@ function activate(context) {
   // The way back: the schematic that is in front in Virtuoso, with what is selected in it
   async function fromVirtuoso() {
     if (!level || !(await allow())) return;
-    const is = await virtuoso.here().catch((e) => { if (!e.kind) throw e; vscode.window.showWarningMessage(faultOf(e).join(". ")); return false; });
+    const is = await virtuoso.here().catch((e) => { tellFault(e); return false; });
     showLight();
     if (is === false) return;
     if (!is) return report("No schematic is in front in Virtuoso. Click into its window, then try again.");
     const cell = await origins.find([...files], is);
-    if (!cell) return void vscode.window.showWarningMessage(`The schematic in front in Virtuoso is not in this netlist: ${is.cell} of ${is.lib}.`);
+    if (!cell) return void warn(`The schematic in front in Virtuoso is not in this netlist: ${is.cell} of ${is.lib}.`);
     const to = cell.isTop ? { path: "" } : await engine.ask("cell", cell.name, cell.file, cell.line, level.path);
     if (to.error) return report(`${is.cell}: ${to.error}`);
     const { elements = [] } = await engine.ask("children", to.path), parts = (is.insts || []).map((name) => elementOf(elements, name)).filter(Boolean), [net] = is.nets || [];
@@ -899,7 +907,7 @@ function activate(context) {
     const found = await engine.ask("cell", name, file, line, level ? level.path : ""), { definition } = found.error ? {} : await engine.ask("children", found.path);
     if (definition === undefined) return;
     const { rows, total } = await engine.ask("uses", definition, 1000), show = (use) => go(use.path, { what: { part: use.name } });
-    if (rows.length < 2) return rows.length ? show(rows[0]) : vscode.window.showInformationMessage(`No block uses ${name}.`);
+    if (rows.length < 2) return rows.length ? show(rows[0]) : inform(`No block uses ${name}.`);
     const items = rows.map((use) => ({ use, label: `$(chip) ${use.name}`, description: `${use.cell ? `in ${use.cell}` : "at the top level"}${use.copies > 1 ? ` ×${Words.short(use.copies)}` : use.copies ? "" : ", not used"}`, detail: use.path && use.path !== use.cell ? use.path : undefined }));
     const picked = await vscode.window.showQuickPick(items, { title: `Where ${name} is used`, placeHolder: total > rows.length ? `The first ${rows.length} of ${Words.whole(total)} places` : `${total} places: choose one to see it in the drawing`, matchOnDescription: true, matchOnDetail: true });
     if (picked) await show(picked.use);
