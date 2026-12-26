@@ -115,7 +115,7 @@ function values(kind, element) {
   });
   const main = take(isMos(kind) ? MOS : PARAMS[kind] || []), layout = isMos(kind) ? take(LAYOUT) : [];
   if (element.wave) main.push(...waveRows(kind, element), ...take((WAVES[element.wave.toLowerCase()] || [])[2] || []));
-  const more = [...left.values()].map(([name, value]) => [name, typeof value === "number" ? amount(value) : value, name]);
+  const more = [...left.values(), ...(element.bin ? [["Bin of the model", element.bin]] : [])].map(([name, value]) => [name, typeof value === "number" ? amount(value) : value, name]);
   if (element.form && element.form !== "behavioral") main.push(["Form", FORMS[element.form] || element.form, element.form]);
   if ((element.controls || []).length) main.push(kind === "k" ? ["Inductors", element.controls.join(", "), "controls"] : ["Controlled by", element.controls.map((name) => `I(${name})`).join(", "), "controls"]);
   return PARAMS[kind] || isMos(kind) ? { main, more: [...layout, ...more] } : { main: [...main, ...more], more: [] };

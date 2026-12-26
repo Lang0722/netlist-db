@@ -639,7 +639,10 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
             if (!kind.empty()) out.string("device", kind);
             if (device.model != kNoId) {
                 const spice::ModelCard& card = circuit_.models[device.model];
-                out.string("model", card.name);
+                // (what the netlist writes; the simulator takes one bin of it, by the size)
+                const string_view name = card.card == nullptr ? string_view(card.name) : without_bin(card.name);
+                out.string("model", name);
+                if (name.size() < card.name.size()) out.string("bin", string_view(card.name).substr(name.size() + 1));
                 if (card.type() == ModelType::Pmos || card.type() == ModelType::Pnp) out.string("polarity", "p");
                 if (card.type() == ModelType::Nmos || card.type() == ModelType::Npn) out.string("polarity", "n");
             }

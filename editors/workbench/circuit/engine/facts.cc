@@ -1,7 +1,6 @@
 // What a block is made of, and what the netlist simulates.
 #include <algorithm>
 #include <map>
-#include <unordered_map>
 
 #include "navigator.h"
 #include "parts.h"
@@ -97,16 +96,21 @@ string Navigator::devices(string_view path, size_t most) {
 string Navigator::content(string_view path) {
     std::vector<Below> starts;
     if (!starts_at(path, starts)) return error_text("no instance has this path");
-    std::map<std::pair<string_view, string>, Count> all;
-    std::unordered_map<ModelId, std::pair<string_view, Count>> models; // (a flat netlist has millions of devices, and few models)
+    struct Kind { string name; Count count = 0; };
+    std::map<std::pair<string_view, string>, Kind> all; // by the kind and the name in small letters
+    std::map<ModelId, std::pair<string_view, Count>> models; // (a flat netlist has millions of devices, and few models)
+    auto add = [&](string_view kind, string_view name, Count n) {
+        Kind& one = all[{kind, ascii_lower(name)}];
+        if (one.name.empty()) one.name = name;
+        one.count = add_counts(one.count, n);
+    };
     const std::vector<Below> cells = below(starts);
     for (const Below& one : cells) {
         const Cell& cell = circuit_.cells[one.cell];
         for_each_list(cell, [&](const auto& list) {
             for (const auto& d : list) {
                 if (d.model == kNoId) {
-                    Count& n = all[{kind_of(d), ""}];
-                    n = add_counts(n, one.copies);
+                    add(kind_of(d), "", one.copies);
                     continue;
                 }
                 auto& [kind, n] = models[d.model];
@@ -115,25 +119,19 @@ string Navigator::content(string_view path) {
             }
         });
         for (const Call& call : cell.calls) {
-            const string_view kind = device_in(call);
-            if (kind.empty()) continue;
-            Count& n = all[{kind, name_of(circuit_.cells[call.cell])}];
-            n = add_counts(n, one.copies);
+            if (const string_view kind = device_in(call); !kind.empty()) add(kind, name_of(circuit_.cells[call.cell]), one.copies);
         }
     }
-    for (const auto& [model, one] : models) {
-        Count& n = all[{one.first, string(without_bin(circuit_.models[model].name))}];
-        n = add_counts(n, one.second);
-    }
+    for (const auto& [model, one] : models) add(one.first, without_bin(circuit_.models[model].name), one.second);
     JsonWriter out;
     out.begin_object();
     out.key("rows");
     out.begin_array();
-    for (const auto& [name, n] : all) {
+    for (const auto& [key, one] : all) {
         out.begin_object();
-        out.string("kind", name.first);
-        out.string("model", name.second);
-        out.number("count", n);
+        out.string("kind", key.first);
+        out.string("model", one.name);
+        out.number("count", one.count);
         out.end_object();
     }
     out.end_array();

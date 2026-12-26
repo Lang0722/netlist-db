@@ -251,7 +251,7 @@ class Finder {
             const string_view kind = in_.kind_of(device);
             out.string("kind", kind == "instance" ? "block" : kind);
             out.string("name", device.name());
-            out.string("of", device.model == kNoId ? "" : circuit_.models[device.model].name);
+            out.string("of", device.model == kNoId ? "" : without_bin(circuit_.models[device.model].name));
         }
         out.end_object();
     }
