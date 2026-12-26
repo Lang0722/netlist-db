@@ -659,16 +659,23 @@ async function pixels() {
   sheet.getContext("2d").drawImage(image, 0, 0, sheet.width, sheet.height);
   return { sheet, name };
 }
+// Waits while a level is being drawn. false: there is no drawing of it
+async function isDrawn() {
+  for (let last; last !== showing; ) await (last = showing).catch(() => {});
+  if (!at.drawing) say("This level has no drawing.");
+  return at.drawing !== undefined;
+}
 async function savePicture(type) {
-  if (!at.drawing) return;
+  if (!(await isDrawn())) return;
   if (type === "svg") { const { text, name } = pictureOf(); return api.postMessage({ type: "save", name: `${name}.svg`, text }); }
   const { sheet, name } = await pixels();
   api.postMessage({ type: "save", name: `${name}.png`, data: pngOf(sheet) });
 }
 const pngOf = (sheet) => sheet.toDataURL("image/png").split(",")[1]; // in base 64. toBlob() waits until the window has nothing else to do: often 7 seconds
 async function copyPicture() {
-  if (!at.drawing) return;
+  if (!(await isDrawn())) return;
   const { sheet } = await pixels();
+  for (let k = 0; k < 40 && !document.hasFocus(); k++) await new Promise((done) => setTimeout(done, 50)); // (it comes back from the menu a moment later, and without it the clipboard is closed)
   try {
     const bytes = Uint8Array.from(atob(pngOf(sheet)), (c) => c.charCodeAt(0));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
@@ -781,8 +788,11 @@ $("grip").addEventListener("mousedown", (e) => {
   e.preventDefault();
 });
 
+// What a command shows and hides
+const IS_SHOWN = { checks: () => isShown("checks"), properties: () => isShown("properties"), devices: () => look.isTable, text: () => look.isText };
+let showing = Promise.resolve(); // it ends when the last level is drawn
 const TAKE = {
-  level: showLevel, start: showStart, reading: showReading,
+  level: (m) => (showing = showLevel(m)), start: showStart, reading: showReading,
   look: (m) => { look = { ...look, ...m.look }; showLook(); },
   answer: (m) => { const done = questions.get(m.id); questions.delete(m.id); if (done) done(m.answer); },
   result({ result }) {
@@ -806,7 +816,9 @@ const TAKE = {
     if (what) pick(what, what.net !== undefined);
     else if (m.what && at.level) sayNot(m.what);
   },
-  do: (m) => (at.level || m.command === "help") && COMMANDS[m.command](),
+  do({ command, isOpened }) { // `isOpened`: the command has opened the page, which shows some of it already
+    if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();
+  },
   say: (m) => say(m.text),
 };
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));

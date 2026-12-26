@@ -70,9 +70,12 @@ function activate(context) {
 
   let panel, isReady = false; // it listens
   let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
-  let wanted; // what to select as soon as it listens, as in `go`: `{ what, isFromText }`
+  let wanted, late = []; // until it listens: what to select, as in `go`: `{ what, isFromText }`; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
-  const tell = (message) => { if (panel && isReady) panel.webview.postMessage(message); };
+  const tell = (message) => {
+    if (isReady) panel.webview.postMessage(message);
+    else if (message.type === "say" || message.type === "changes") late.push(message); // (`ready` sends all the rest)
+  };
   const TAKE = { // what the page asks for
     ready() {
       isReady = true;
@@ -85,6 +88,7 @@ function activate(context) {
         wanted = undefined;
         if (changes) tell({ type: "changes", changes });
       } else if (coming) tell({ type: "reading", name: coming.name });
+      late.splice(0).forEach(tell);
     },
     ask: async ({ id, question }) => tell({ type: "answer", id, answer: engine ? await engine.ask(...question) : { error: "no netlist is open" } }),
     go: (m) => go(m.path),
@@ -118,8 +122,9 @@ function activate(context) {
     if (restored) restored.webview.options = options;
     panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true });
     panel.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
+    if (level) panel.title = titleOf(level);
     isReady = hasKeys = false;
-    wanted = undefined;
+    [wanted, late] = [undefined, []];
     panel.onDidDispose(() => {
       panel = undefined;
       isReady = false;
@@ -130,6 +135,7 @@ function activate(context) {
     panel.webview.html = frame.replace(/{{media}}/g, String(panel.webview.asWebviewUri(media))).replace(/{{source}}/g, panel.webview.cspSource);
   }
 
+  const titleOf = ({ path: at, top, cell }) => (!at ? path.basename(deck) : at === top ? cell : `${at.split(".").pop()} : ${cell}`);
   function send(more) {
     // (a flat netlist has no drawing, and its elements would keep the page busy for half a minute)
     const count = level.elements.length, shown = count > 100000 ? { ...level, elements: [], count } : { ...level, count };
@@ -143,7 +149,10 @@ function activate(context) {
   }
 
   // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
-  const focus = () => { if (!panel.active || !hasKeys) panel.reveal(); };
+  function focus() {
+    wantsKeys = !isReady; // (then it gets it in `ready`)
+    if (!panel.active || !hasKeys) panel.reveal();
+  }
 
   // The blocks of the netlist on the left, and the keyboard in the drawing
   async function arrange() {
@@ -154,11 +163,12 @@ function activate(context) {
 
   // A command of the page: from a key, the menu or the command palette
   async function command(name) {
-    if (!panel) open();
+    const isOpened = !panel;
+    if (isOpened) open();
     focus();
     for (let k = 0; k < 100 && !isReady; k++) await new Promise((done) => setTimeout(done, 50));
     for (let k = 0; k < 20 && !hasKeys; k++) await new Promise((done) => setTimeout(done, 20)); // (or the find box has the keyboard, and loses it)
-    tell({ type: "do", command: name });
+    tell({ type: "do", command: name, isOpened });
   }
 
   // ------------------------------------------------------------------- the lists of files
@@ -189,14 +199,16 @@ function activate(context) {
   const isText = (tab) => tab.input instanceof vscode.TabInputText && files.has(tab.input.uri.fsPath);
 
   // Shows the line of an element of the open level, or any line. A drawing is wide, and so are the lines of a netlist: the
-  // text is below the drawing. If there are two groups of editors already, they stay where the user has put them.
+  // text is below the drawing. If there are two groups of editors already, they stay where the user has put them. Without a
+  // drawing the text has all the room.
   async function showText({ name, line, file }) {
     const element = level && level.elements.find((e) => e.name === name);
     const uri = vscode.Uri.file(file || (element && element.file) || level.file), n = line || (element ? element.line : level.line) || 1;
-    const at = { viewColumn: vscode.ViewColumn.Two, preserveFocus: true, preview: false };
+    const shown = !panel && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
+    const at = { viewColumn: panel ? vscode.ViewColumn.Two : (shown && shown.viewColumn) || vscode.ViewColumn.Active, preserveFocus: true, preview: false };
     showing++;
     try {
-      if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (look.below || 0.32) }, { size: look.below || 0.32 }] });
+      if (panel && vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (look.below || 0.32) }, { size: look.below || 0.32 }] });
       if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
         const start = new vscode.Position(n - 1, 0);
         return await vscode.commands.executeCommand("vscode.open", uri, { ...at, selection: new vscode.Range(start, start) });
@@ -346,7 +358,7 @@ function activate(context) {
       place = level.path;
       open();
     }
-    if (panel) panel.title = !level.path ? path.basename(deck) : level.path === level.top ? level.cell : `${level.path.split(".").pop()} : ${level.cell}`;
+    if (panel) panel.title = titleOf(level);
     if (isReady) send({ what, isFromText });
     else if (!again) wanted = { what, isFromText };
     await showPlace();
@@ -495,6 +507,7 @@ function activate(context) {
       file = picked.fsPath;
     }
     const name = path.basename(file);
+    open();
     await keepListing(own, { file, point: undefined, isHidden: false });
     const next = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => pointOf(asked, own));
     if (asked !== engine) return;
