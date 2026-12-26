@@ -120,6 +120,11 @@ function valueOf(text) {
   };
   return next();
 }
+// The text in what SKILL keeps of an error: ("eval" 0 t nil ("*Error* eval: undefined function" geSelectFig))
+function errorIn(kept) {
+  const [, text, more] = /\*Error\*\s*((?:[^"\\]|\\.)*)"?\s*(.*?)\)*$/s.exec(kept) || ["", kept, ""];
+  return `${text} ${more}`.replace(/\\(.)/g, "$1").trim();
+}
 // A name of the netlist as a text of SKILL. It never becomes a part of the program
 function quoted(name) {
   if (/[\0-\x1f\x7f]/.test(name)) throw new Fault("line", `${JSON.stringify(name)} is not a name`);
@@ -192,4 +197,4 @@ function elementOf(elements, name) {
   return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name && one[0] !== name[0])];
 }
 
-module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, jumpLine, elementOf };
+module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, jumpLine, elementOf, errorIn };

@@ -11,7 +11,7 @@ const { cellAt, elementAt, wordAt, cellsIn } = require("./text");
 const { Hierarchy, Cells, join, isBlock } = require("./trees");
 const { pictureOf } = require("./picture");
 const { documentOf } = require("./document");
-const { Virtuoso, elementOf } = require("./virtuoso");
+const { Virtuoso, elementOf, errorIn } = require("./virtuoso");
 const { Origins } = require("./origin");
 const Words = require("./media/words");
 
@@ -852,14 +852,15 @@ function activate(context) {
     const said = Date.parse((/^\*\*? Generated on: *(.*\d)\s*$/m.exec(await startOf(deck).catch(() => "")) || [])[1]), { mtimeMs } = await fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
     return Math.min(mtimeMs, Number.isNaN(said) ? Infinity : said) / 1000;
   }
-  function tellShown({ lib, cell }, { found, several, missing, kept, edited, saved }, other, written) {
+  function tellShown({ lib, cell }, { found, several, missing, kept, trouble, edited, saved }, other, written) {
     const names = [...new Set((found || []).map(([, name]) => name))], many = names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
     if (several) other.push(`${several.join(" and ")} have the same name in the netlist`);
     if (missing && names.length) other.push(`not in it: ${missing.join(", ")}`);
-    if (kept) other.push("its selection filter keeps some of them out");
+    if (kept && !trouble) other.push("its selection filter keeps some of them out");
     if (edited) other.push("it has changes that are not saved");
     else if (saved > written + 60) other.push("it was saved after this netlist was written");
-    report(`Virtuoso shows ${cell} of ${lib}${names.length ? `, ${many} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
+    report(`Virtuoso shows ${cell} of ${lib}${names.length && !trouble ? `, ${many} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
+    if (trouble) vscode.window.showWarningMessage(`The schematic is open in Virtuoso, but it could not select or show all of it: ${errorIn(trouble).slice(0, 300)}`);
     if (missing && !names.length) vscode.window.showWarningMessage(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
   }
 

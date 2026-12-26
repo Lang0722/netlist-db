@@ -3,7 +3,7 @@
 ; selects and zooms. It writes nothing into a library and closes nothing.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 2
+unless(boundp('CwbVersion) && CwbVersion == 3
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -103,6 +103,25 @@ procedure(CwbFind(cv insts nets)
         reverse(answer))
 )
 
+; ---------------------------------------------------------------- what can fail
+
+; Once the schematic is open, nothing that goes wrong after it may spoil the
+; jump: versions of Virtuoso differ. The first error is a part of the answer.
+CwbTrouble = nil
+procedure(CwbTry(name args)
+    let((done)
+        done = errset(apply(name args))
+        unless(done || CwbTrouble
+            CwbTrouble = sprintf(nil "%L" errset.errset))
+        car(done))
+)
+
+; What is selected in a window. The function takes the window, or, should it be
+; so in another version, the cell view.
+procedure(CwbSelected(win)
+    car(or(errset(geGetSelSet(win)) errset(geGetSelSet(win~>cellView))))
+)
+
 ; ---------------------------------------------------------------- windows
 
 ; The box around figures.
@@ -140,15 +159,18 @@ procedure(CwbShow()
         win = car(CwbNow)
         figs = caddr(CwbNow)
         when(win && memq(win hiGetWindowList()) && win~>cellView == cadr(CwbNow)
-            geDeselectAll(win)
-            foreach(fig figs unless(geSelectFig(fig) kept = kept + 1))
+            errset(hiSetCurrentWindow(win))
+            unless(errset(geDeselectAll(win))
+                CwbTry('geDeselectAllFig list(win~>cellView)))
+            foreach(fig figs
+                unless(CwbTry('geSelectFig list(fig)) kept = kept + 1))
             box = CwbBox(figs)
             when(box && !CwbSeen(win box)
                 room = max(1.5 0.15 * (caadr(box) - caar(box))
                     0.15 * (cadadr(box) - cadar(box)))
-                hiZoomIn(win list(
+                CwbTry('hiZoomIn list(win list(
                     list(caar(box) - room cadar(box) - room)
-                    list(caadr(box) + room cadadr(box) + room))))
+                    list(caadr(box) + room cadadr(box) + room)))))
             kept))
 )
 
@@ -222,9 +244,10 @@ procedure(CwbJump(lib cell view insts nets)
                     list("views" let(((dd lib != "" && ddGetObj(lib cell)))
                         when(dd dd~>views~>name)))))
             (t
+                CwbTrouble = nil
                 if(win then
                     errset(when(hiGetWindowIconifyState(win) hiDeiconifyWindow(win)))
-                    hiRaiseWindow(win)
+                    CwbTry('hiRaiseWindow list(win))
                 else
                     ; another mode than in memory would raise a dialog too
                     held = CwbHeld(lib cell view)
@@ -234,7 +257,7 @@ procedure(CwbJump(lib cell view insts nets)
                     win = or(CwbWindow(lib cell view) win)
                     new = t)
                 cv = when(win win~>cellView)
-                foreach(one when(cv CwbFind(cv insts nets))
+                foreach(one when(cv CwbTry('CwbFind list(cv insts nets)))
                     if(cadr(one) then
                         found = cons(list(car(one) cadr(car(cadr(one)))
                             car(car(cadr(one)))~>name) found)
@@ -245,8 +268,9 @@ procedure(CwbJump(lib cell view insts nets)
                         missing = cons(car(one) missing)))
                 CwbNow = list(win cv figs)
                 when(figs
-                    kept = CwbShow()
-                    when(new hiEnqueueCmd("CwbShow()")))
+                    kept = CwbTry('CwbShow nil)
+                    when(new unless(errset(hiEnqueueCmd("CwbShow()"))
+                        errset(hiRegTimer("CwbShow()" 2)))))
                 if(cv then
                     list(
                         list("state" "shown")
@@ -256,6 +280,7 @@ procedure(CwbJump(lib cell view insts nets)
                         list("several" several)
                         list("missing" reverse(missing))
                         list("kept" when(kept && kept > 0 kept))
+                        list("trouble" CwbTrouble)
                         list("edited" if(cv~>modifiedButNotSaved t nil))
                         list("saved" CwbSaved(lib cell view)))
                 else
@@ -273,12 +298,12 @@ procedure(CwbHere()
         cv = when(win win~>cellView)
         unless(cv                          ; the CIW is in front, for example
             others = setof(one hiGetWindowList()
-                one~>cellView && geGetSelSet(one))
+                one~>cellView && CwbSelected(one))
             when(length(others) == 1
                 win = car(others)
                 cv = win~>cellView))
         when(cv
-            foreach(fig geGetSelSet(win)
+            foreach(fig CwbSelected(win)
                 cond(
                     ((stringp(fig~>cellName) && stringp(fig~>name))
                         unless(fig~>purpose == "pin"
@@ -293,5 +318,5 @@ procedure(CwbHere()
                 list("nets" mapcar('CwbPlain nets)))))
 )
 
-CwbVersion = 2
+CwbVersion = 3
 ))
