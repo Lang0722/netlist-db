@@ -11,6 +11,8 @@ const { cellAt, elementAt, wordAt, cellsIn } = require("./text");
 const { Hierarchy, Cells, join, isBlock } = require("./trees");
 const { pictureOf } = require("./picture");
 const { documentOf } = require("./document");
+const { Virtuoso, elementOf } = require("./virtuoso");
+const { Origins } = require("./origin");
 const Words = require("./media/words");
 
 const ENDINGS = ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "netlist", "spf", "dspf"]; // (package.json has them too)
@@ -85,6 +87,8 @@ function activate(context) {
       if (wantsKeys) panel.reveal();
       wantsKeys = false;
       tell({ type: "look", look });
+      light = undefined;
+      showLight();
       sendFiles();
       if (level) {
         send(wanted);
@@ -112,6 +116,8 @@ function activate(context) {
     showListing: () => showListing(),
     noListing: () => hideListing(),
     point: (m) => openPoint(m.number),
+    virtuoso: (m) => toVirtuoso(m),
+    fromVirtuoso: () => fromVirtuoso(),
   };
   function keepLook(next) {
     look = next;
@@ -731,6 +737,162 @@ function activate(context) {
     await openNetlist(vscode.Uri.joinPath(to, "ldo.sp"));
   }
 
+  // ------------------------------------------------------------ the real schematic, in Virtuoso
+
+  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il")), origins = new Origins(), ASKED = 20; // seconds
+  const isAllowed = () => context.globalState.get("virtuoso", false);
+  const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
+  const FAULTS = {
+    off: ["Virtuoso is not connected", HOW],
+    token: ["The bridge in Virtuoso does not know this program", `It was started by another user, or with another key, or it is too old. ${HOW}`],
+    busy: ["Virtuoso is busy", "It is still at work, or a dialog is open in it: answer that first."],
+    slow: [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
+  };
+  const faultOf = (e) => FAULTS[e.kind] || ["Virtuoso reports an error", e.message.slice(0, 300)];
+  // What happens there is said where the user looks: below the drawing, or in the line at the bottom of the window
+  const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : vscode.window.setStatusBarMessage(text, 10000));
+
+  // The light on the button: nobody asks for Virtuoso before the user has allowed it, or while another window is in front
+  let light;
+  async function showLight() {
+    if (!isAllowed() || !panel || !panel.visible || !vscode.window.state.focused) return;
+    const [one] = await virtuoso.all().catch(() => []), lane = one && one.daemon.lane, is = !one ? "off" : lane && (!/^(idle|busy)$/.test(lane.state) || (lane.state === "busy" && one.daemon.server_time_ms - lane.since_ms > 2500)) ? "stuck" : "on";
+    const next = { is, where: one && placeOfVirtuoso(one) };
+    if (JSON.stringify(next) === JSON.stringify(light)) return;
+    light = next;
+    tell({ type: "light", light });
+  }
+  const placeOfVirtuoso = ({ far, folder, port }) => [far ? `on ${far}` : "on this machine", folder && `started in ${short(folder)}`, `port ${port}`].filter(Boolean).join(", ");
+  const lighting = setInterval(showLight, 3000);
+  context.subscriptions.push({ dispose: () => clearInterval(lighting) }, vscode.window.onDidChangeWindowState(showLight));
+
+  // The first time the user is asked: a program that can give commands to Virtuoso should not do it unasked
+  async function allow() {
+    if (isAllowed()) return true;
+    const [one] = await virtuoso.all();
+    if (!one) return true; // (`jump` says how to connect it)
+    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading only, selects devices and nets, and zooms to them. It changes and saves nothing.`;
+    const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
+    if (isWanted) await context.globalState.update("virtuoso", true);
+    return isWanted;
+  }
+
+  // Shows the schematic of the level `at` (without it: of the open one), with these devices and nets selected. Virtuoso does one
+  // thing after the other: of all that is asked for while it is at work, only the last one counts, and a double click is one click
+  let atWork, after;
+  async function toVirtuoso({ at = level && level.path, parts = [], nets = [] } = {}) {
+    const wish = { deck, at, parts, nets };
+    after = atWork && JSON.stringify(atWork) === JSON.stringify(wish) ? undefined : wish;
+    if (atWork) return;
+    try {
+      while (after) {
+        [atWork, after] = [after, undefined];
+        await jump(atWork);
+      }
+    } finally {
+      atWork = undefined;
+    }
+  }
+  async function jump({ deck: of, at, parts, nets }) {
+    if (!level || of !== deck) return;
+    const asked = engine, shown = at === level.path ? level : await engine.ask("children", at);
+    if (asked !== engine || shown.error) return;
+    const file = shown.file || deck, name = shown.cell || path.basename(deck), said = await origins.at(file, shown.line).catch(() => undefined);
+    if (!said && !shown.line) return void vscode.window.showWarningMessage("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
+    let from = said || { cell: shown.cell };
+    const chosen = parts.map((part) => shown.elements.find((e) => e.name === part)).filter(Boolean).map((e) => ({ name: e.name, of: e.cell || e.model })), other = []; // what is not as the netlist says
+    if (!(await allow())) return;
+    const ask = (more) => {
+      from = { ...from, ...more };
+      report(`Virtuoso opens ${from.cell} …`);
+      const waiting = setTimeout(() => { report(`Virtuoso has not opened ${from.cell} yet. If a dialog is open in it, answer that first.`); showLight(); }, 3000);
+      return virtuoso.jump(from, chosen, nets).finally(() => clearTimeout(waiting));
+    };
+    try {
+      let answer = await ask();
+      if (answer.state === "absent" && answer.views && answer.views.includes("schematic") && from.view !== "schematic") { // (an extracted view, a layout)
+        other.push(`the netlist was made from its view ${from.view}`);
+        answer = await ask({ view: "schematic" });
+      }
+      if (answer.state === "absent" && answer.libs) {
+        report("");
+        const lib = await whichLibrary(from, answer);
+        if (!lib) return;
+        answer = await ask({ lib });
+      }
+      if (answer.state === "shown") return tellShown(from, answer, other, await writtenAt(file));
+      if (answer.state === "failed") return report(`Virtuoso did not open ${from.cell}. Its main window says why.`);
+      report("");
+      vscode.window.showWarningMessage(missingIn(from, name, answer));
+    } catch (e) {
+      report("");
+      if (!e.kind) throw e;
+      const [what, why] = faultOf(e), line = "Copy a Line for Virtuoso";
+      // (nobody waits for the answer: the box can stay open while the user goes on)
+      vscode.window.showWarningMessage(`${what}. ${why}`, ...(e.kind === "off" ? [line] : [])).then(async (picked) => {
+        if (picked !== line) return;
+        await vscode.env.clipboard.writeText(virtuoso.line(from, chosen, nets));
+        report("Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge.");
+      });
+    } finally {
+      showLight();
+    }
+  }
+  const missingIn = ({ lib, cell, view = "schematic" }, name, { what, views }) => (!lib ? `The netlist does not say from which library ${name} is, and Virtuoso has no schematic of that name. Is it a cell of the PDK?`
+    : what === "library" ? `This Virtuoso does not know the library ${lib}, and no other one has a cell ${cell}. Was it started in another folder?`
+      : what === "cell" ? `The library ${lib} has no cell ${cell}.` : `The cell ${cell} in ${lib} has no view ${view}.${views ? ` It has: ${views.join(", ")}.` : ""}`);
+  // The same cell in other libraries: the netlist can come from a colleague, whose libraries have other names
+  async function whichLibrary({ lib, cell }, { libs, what }) {
+    const title = !lib ? `The netlist does not say from which library ${cell} is` : what === "library" ? `This Virtuoso does not know the library ${lib}` : `The library ${lib} does not have it`;
+    const picked = await vscode.window.showQuickPick(libs.map((label) => ({ label, description: `has a cell ${cell}` })), { title, placeHolder: "Show the one of another library?" });
+    return picked && picked.label;
+  }
+  // When the netlist was written, in seconds: it says so itself, and a copy of it has a newer date
+  async function writtenAt(file) {
+    const said = Date.parse((/^\*\*? Generated on: *(.*\d)\s*$/m.exec(await startOf(deck).catch(() => "")) || [])[1]), { mtimeMs } = await fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
+    return Math.min(mtimeMs, Number.isNaN(said) ? Infinity : said) / 1000;
+  }
+  function tellShown({ lib, cell }, { found, several, missing, kept, edited, saved }, other, written) {
+    const names = [...new Set((found || []).map(([, name]) => name))], many = names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+    if (several) other.push(`${several.join(" and ")} have the same name in the netlist`);
+    if (missing && names.length) other.push(`not in it: ${missing.join(", ")}`);
+    if (kept) other.push("its selection filter keeps some of them out");
+    if (edited) other.push("it has changes that are not saved");
+    else if (saved > written + 60) other.push("it was saved after this netlist was written");
+    report(`Virtuoso shows ${cell} of ${lib}${names.length ? `, ${many} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
+    if (missing && !names.length) vscode.window.showWarningMessage(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
+  }
+
+  // From the text: what the cursor is on. A net of the line, its device, or the cell
+  async function textToVirtuoso(uri) {
+    const editor = textOf(uri) || (await largeText(uri));
+    if (!editor) return;
+    const { document } = editor;
+    if (!level || !files.has(document.uri.fsPath)) await read(document.uri.fsPath, "");
+    const to = level && (await placeOf(document, editor.selection.active.line));
+    if (!to) return;
+    if (to.fault) return void vscode.window.showWarningMessage(to.fault);
+    const { elements = [] } = await engine.ask("children", to.at), word = wordAt(document, editor.selection.active).toLowerCase(), element = to.what && elements.find((e) => e.name.toLowerCase() === to.what.part.toLowerCase());
+    const pin = element && element.name.toLowerCase() !== word && element.pins.find(([, net]) => net.toLowerCase() === word);
+    await toVirtuoso({ at: to.at, ...(pin ? { nets: [pin[1]] } : element ? { parts: [element.name] } : {}) });
+  }
+
+  // The way back: the schematic that is in front in Virtuoso, with what is selected in it
+  async function fromVirtuoso() {
+    if (!level || !(await allow())) return;
+    const is = await virtuoso.here().catch((e) => { if (!e.kind) throw e; vscode.window.showWarningMessage(faultOf(e).join(". ")); return false; });
+    showLight();
+    if (is === false) return;
+    if (!is) return report("No schematic is in front in Virtuoso. Click into its window, then try again.");
+    const cell = await origins.find([...files], is);
+    if (!cell) return void vscode.window.showWarningMessage(`The schematic in front in Virtuoso is not in this netlist: ${is.cell} of ${is.lib}.`);
+    const to = cell.isTop ? { path: "" } : await engine.ask("cell", cell.name, cell.file, cell.line, level.path);
+    if (to.error) return report(`${is.cell}: ${to.error}`);
+    const { elements = [] } = await engine.ask("children", to.path), parts = (is.insts || []).map((name) => elementOf(elements, name)).filter(Boolean), [net] = is.nets || [];
+    await go(to.path, { what: parts.length ? { part: parts[0].name } : net && { net: net === "gnd!" ? "0" : net }, isFromText: true });
+    if (is.insts && !parts.length) report(`${is.insts[0]} is not in the netlist of ${is.cell}`);
+  }
+
   // The places where a cell is used: the only one is opened, and of several the user picks one
   async function whereUsed(name, file, line) {
     const found = await engine.ask("cell", name, file, line, level ? level.path : ""), { definition } = found.error ? {} : await engine.ask("children", found.path);
@@ -805,6 +967,8 @@ function activate(context) {
     registerCommand("circuit.noCompare", noCompare),
     registerCommand("circuit.listing", (uri) => (uri && uri.fsPath ? openWithNetlist(uri.fsPath) : openListing())),
     registerCommand("circuit.noListing", hideListing),
+    registerCommand("circuit.virtuoso", (uri) => (uri && uri.fsPath ? textToVirtuoso(uri) : command("virtuoso"))),
+    registerCommand("circuit.fromVirtuoso", fromVirtuoso),
     registerCommand("circuit.open", () => open()),
     registerCommand("circuit.go", (at) => (panel && level && at === level.path ? open() : go(at))),
     ...PAGE.map((name) => registerCommand(`circuit.${name}`, () => command(name))),

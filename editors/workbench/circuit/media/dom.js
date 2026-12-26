@@ -25,6 +25,7 @@ function make(tag, attributes = {}, ...children) {
 }
 
 const ICONS = {
+  away: "M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4",
   open: "M1.5 12.5V3.5h4.2l1.5 1.8h5.3v1.9M1.5 12.5l2-5.3h11l-2 5.3Z", back: "M9.5 3 4.5 8l5 5M4.5 8h9", forward: "M6.5 3l5 5-5 5M11.5 8h-9", up: "M3 7.5 8 2.5l5 5M8 2.5V13.5",
   find: "M7 2.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6M10.6 10.6l3.6 3.6", plus: "M8 3v10M3 8h10", minus: "M3 8h10", fit: "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4M5.5 5.5h5v5h-5Z",
   checks: "M8 2 14.5 13.5h-13ZM8 6.2v3.6M8 11.6v.4", text: "M2.5 3.5h11M2.5 6.5h8M2.5 9.5h11M2.5 12.5h6", picture: "M1.5 4.5h3l1.2-1.8h4.6l1.2 1.8h3v8.5h-13ZM8 6.2a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8",

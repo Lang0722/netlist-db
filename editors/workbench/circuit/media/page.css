@@ -34,6 +34,10 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .tool:hover:enabled { background: var(--vscode-toolbar-hoverBackground); }
 .tool:disabled { opacity: 0.35; cursor: default; }
 .tool[aria-pressed=true] { background: var(--vscode-toolbar-activeBackground, var(--soft)); box-shadow: inset 0 0 0 1px var(--line); }
+#do-virtuoso::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vscode-charts-green); }
+#do-virtuoso[data-light=""]::after { display: none; }
+#do-virtuoso[data-light=off]::after { background: none; box-shadow: inset 0 0 0 1.5px var(--text); opacity: 0.45; }
+#do-virtuoso[data-light=stuck]::after { background: var(--warning); }
 #zoom { min-width: 44px; justify-content: center; padding: 0 2px; font-variant-numeric: tabular-nums; }
 .gap { width: 1px; height: 18px; margin: 0 5px; background: var(--line); flex: none; }
 .space { flex: 1 1 0; }
@@ -43,7 +47,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .field input::placeholder { color: var(--vscode-input-placeholderForeground); }
 .field input::-webkit-search-cancel-button { display: none; }
 .tight1 :is(#do-text, #do-pictures, #do-fit, #do-up) .word { display: none; }
-.tight2 :is(#do-open, #do-point) .word { display: none; }
+.tight2 :is(#do-open, #do-point, #do-virtuoso) .word { display: none; }
 .tight3 :is(.word, #zoom, .gap) { display: none; }
 .tight3 .tool { padding: 0 5px; }
 #bar.tight4 { flex-wrap: wrap; }

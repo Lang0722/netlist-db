@@ -413,8 +413,13 @@ const COMMANDS = {
   checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? { type: "text", name: at.selection && at.selection.part } : { type: "noText" }); },
-  picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
+// The schematic in Virtuoso, with what is selected here. (Equal devices are drawn as one, and a bus as one wire)
+function toVirtuoso(at_) {
+  const { selection, level } = at, name = selection && selection.part;
+  api.postMessage({ type: "virtuoso", ...(at_ !== undefined ? { at: at_ } : at.now || !selection ? {} : name === undefined ? { nets: bitsOf(selection.net) } : { parts: level.elements.map((e) => e.name).filter((one) => partOf(one) === partOf(name)) }) });
+}
 const isShown = (tab) => look.isSide && panel.tab() === tab;
 function openSide(tab) {
   setLook({ isSide: true });
@@ -447,7 +452,7 @@ function makeBar() {
     button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
     h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), h("span.space"),
     button("zoomOut", "minus", "", "Smaller", "−"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+"), button("fit", "fit", "Fit", "Show the whole drawing", "F"), gap(),
-    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
+    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with the device or net that is selected here", "V"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
 }
 function showBar() {
   if (!$("do-back")) return;
@@ -457,6 +462,9 @@ function showBar() {
   set("up", !isTop());
   for (const id of ["zoomIn", "zoomOut", "fit", "pictures"]) set(id, at.drawing);
   press("text", look.isText);
+  const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: "Virtuoso is not connected" }[is];
+  $("do-virtuoso").dataset.light = is || "";
+  $("do-virtuoso").title = `Show the schematic in Virtuoso, with the device or net that is selected here (V)${words ? `\n${words}` : ""}`;
   press("devices", look.isTable);
   press("point", at.result !== undefined);
   press("properties", isShown("properties"));
@@ -620,14 +628,14 @@ function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
   if (what) pick(what);
-  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]];
+  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]];
   if (!what || !selection) return openMenu(sheet, x, y);
   if (selection.net !== undefined) {
     const full = nameOf(selection.net), isBus = bitsOf(selection.net).length > 1, pin = !isTop() && at.level.ports.find(([name]) => name === selection.net);
-    return openMenu([["Show where it goes", () => openSide("properties")], pin && ["Go up to the net above", () => goUp(selection.net)], "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
+    return openMenu([["Show where it goes", () => openSide("properties")], !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], pin && ["Go up to the net above", () => goUp(selection.net)], "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
   }
   const e = at.level.elements.find((one) => one.name === selection.part), isBlock = e && Schematic.kindOf(e) === "block", path = join(at.level.path, selection.part);
-  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
+  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], !at.now && isBlock && e.cell && ["Open its schematic in Virtuoso", () => toVirtuoso(path)], "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
 }
 const below = (button) => { const r = button.getBoundingClientRect(); return [r.left, r.bottom + 4]; };
 function openFiles(button) {
@@ -718,12 +726,12 @@ function showHelp() {
   const keys = (rows) => h("dl", {}, rows.map(([key, words]) => [h("dt", {}, key.split(" / ").map((k, n) => [n ? " or " : "", h("kbd", {}, k)])), h("dd", {}, words)]));
   $("help").replaceChildren(h("div.sheet", {}, h("button.plain.close", { "aria-label": "Close", title: "Close (Esc)", onclick: closeHelp }, icon("close")), h("h2", {}, "How to read and use this drawing"), h("div.columns", {},
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),
-      h("p.hint", {}, "A netlist has no places, so the program chooses them: it is not the drawing in Virtuoso, but each connection is the one in the netlist. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
+      h("p.hint", {}, "A netlist has no places, so the program chooses them: it is not the drawing in Virtuoso (the key V shows that one), but each connection is the one in the netlist. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
     h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Double-click", "A block: go in. A pin of the cell: go up"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Right drag", "Zoom into a box"]]),
-      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["Esc", "Clear the selection, then the net"]]),
+      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["V", "Show it in Virtuoso"], ["Esc", "Clear the selection, then the net"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
     h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. It is opened for reading: nothing is changed there. The other way, from Virtuoso to here, is a right click on the empty drawing. This needs virtuoso-bridge-lite, version 1.1 or later; without it, a click on the button says what to do."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -754,7 +762,7 @@ window.addEventListener("keydown", (e) => {
     showMenu(at.selection, (r.left + r.right) / 2, (r.top + r.bottom) / 2);
     return e.preventDefault();
   }
-  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help" }[lower(e.key)];
+  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help", v: "virtuoso" }[lower(e.key)];
   if (command) {
     COMMANDS[command]();
     e.preventDefault();
@@ -827,6 +835,7 @@ const TAKE = {
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();
   },
   say: (m) => say(m.text),
+  light: (m) => { at.light = m.light; showBar(); },
 };
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));
 makeBar();

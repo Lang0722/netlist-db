@@ -9,7 +9,7 @@ working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic and to select in it. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
 | `check/glibc.py` | fails when a program of the package needs more than glibc 2.17 |
 | `build.sh` | fetches VS Code and makes the package |
 
@@ -83,6 +83,7 @@ what can be done with it. `?` explains the symbols and the keys.
 | `Ctrl+F` | find |
 | `Ctrl+C` | copy the path of what is selected |
 | `Q` | show or hide the panel on the right |
+| `V` | show it in Virtuoso, see below |
 | `Esc` | clear the selection, then the net |
 
 **From the text to the schematic.** Open a netlist as a text and put the cursor anywhere
@@ -98,6 +99,25 @@ that nothing uses: the list "Cells" on the left has them under "Not used".
 | `F9` | show the schematic of the cell, or of the block on the line |
 | `Shift+F9` | show the net under the cursor |
 | `F12`, `Shift+F12` | go to the definition of a cell, list where it is used |
+
+**The real schematic, in Virtuoso.** The button "Virtuoso", or `V`, opens the schematic that
+this level was written from, selects the device or net there that is selected here, and
+zooms to it. With a right click on a block, the schematic of its cell opens; a right click
+in the text of the netlist shows the device or the net under the cursor. The other way is a
+right click on the empty drawing: "Show here what is selected in Virtuoso". Schematics are
+opened for reading only, and nothing is changed or saved. The first click asks before it
+sends anything.
+
+This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
+version 1.1 or later (`virtuoso-bridge status` says which one it is). Type
+`virtuoso-bridge start` in a terminal, and paste the line that it prints, `load("…")`, into the
+main window of Virtuoso (the CIW). The dot on the button is green when Virtuoso is there, and
+yellow when it does not answer, as while a dialog is open in it. Without the bridge, the
+program gives you a line to paste into the CIW, for that one schematic. Which schematic it is, the
+netlist has to say: hspiceD and the CDL export write the library, the cell and the view above
+each cell. When Virtuoso does not have that library, the program offers the others that have
+the cell. So far this has been tried with the programs of the bridge and with a stand-in for
+Virtuoso, not with Virtuoso itself.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.

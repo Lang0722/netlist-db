@@ -1,0 +1,166 @@
+// The way to a schematic in Virtuoso, and back. The program virtuoso-bridge-lite runs in Virtuoso and takes a line of SKILL
+// from a program of the same user. This file finds it by the files that it keeps, and speaks to it: nothing is started here,
+// and no file is written. The functions that the line calls are in virtuoso.il: they open a schematic for reading, select in
+// it and zoom to it.
+const crypto = require("crypto");
+const fs = require("fs");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+
+// `kind`: "off" nobody is there, "token" it does not know this user, "busy", "slow", "skill" an error in Virtuoso, "line"
+class Fault extends Error {
+  constructor(kind, text) { super(text); this.kind = kind; }
+}
+
+// ------------------------------------------------------------- one bridge: its protocol, version 1
+
+const HERE = "127.0.0.1"; // (for a Virtuoso on another machine, the bridge keeps a tunnel that begins here)
+class Bridge {
+  constructor({ port, key, ...more }) { Object.assign(this, more, { port, sign: (...parts) => { const mac = crypto.createHmac("sha256", key); for (const part of parts) mac.update(`${Buffer.byteLength(part)}:`).update(part); return mac.digest("hex"); } }); }
+
+  exchange(request, nonce, time) {
+    return new Promise((done, fail) => {
+      const parts = [], socket = net.connect({ host: HERE, port: this.port, allowHalfOpen: true }), stop = (kind, text) => { clearTimeout(timer); socket.destroy(); fail(new Fault(kind, text)); };
+      const timer = setTimeout(() => stop("slow", "no answer"), time);
+      socket.on("connect", () => socket.end(JSON.stringify(request)));
+      socket.on("data", (part) => parts.push(part));
+      socket.on("error", (e) => stop(e.code === "ECONNREFUSED" ? "off" : "line", e.message));
+      socket.on("end", () => {
+        const all = Buffer.concat(parts), mark = all.subarray(0, 1), body = all.subarray(65);
+        if (!all.length) return stop("line", "it closed the line");
+        if (all.toString("latin1", 1, 65) !== this.sign("vb1-response", nonce, mark, body)) return stop("token", all.toString("utf8", 1, 300));
+        clearTimeout(timer);
+        socket.destroy();
+        done({ isRight: mark[0] === 2, text: body.toString("utf8") });
+      });
+    });
+  }
+  // Who is there, and what it does now. No SKILL runs for that, so it also answers while Virtuoso waits at a dialog
+  async hello() {
+    const nonce = crypto.randomBytes(16).toString("hex"), { isRight, text } = await this.exchange({ proto: 1, op: "hello", nonce, mac: this.sign("vb1-hello", "1", nonce) }, nonce, 1500);
+    if (!isRight) throw new Fault("line", text);
+    return (this.daemon = JSON.parse(text));
+  }
+  // The value of a line of SKILL. While Virtuoso works for another program, the bridge refuses the line: then it is sent again.
+  // Once it is taken it is not: when that takes too long, it goes on in Virtuoso
+  async run(skill, seconds) {
+    const { instance_bound_requests: isBound, daemon_instance: daemon, lane } = this.daemon || (await this.hello()), end = Date.now() + seconds * 1000;
+    const limit = lane ? seconds : 86400, timeout = limit.toFixed(6); // (version 1.0 interrupts Virtuoso at the end of its time, whatever runs there. So it gets a day)
+    for (let pause = 100; ; pause = Math.min(pause * 2, 1000)) {
+      const nonce = crypto.randomBytes(16).toString("hex"), own = isBound === 1 ? { op: "execute", daemon_instance: daemon, mac: this.sign("vb1-execute", "1", nonce, daemon, timeout, skill) } : { mac: this.sign("vb1-request", "1", nonce, timeout, skill) };
+      const { isRight, text } = await this.exchange({ proto: 1, nonce, skill, timeout: limit, ...own }, nonce, seconds * 1000 + 2000);
+      if (isRight) return valueOf(text);
+      if (!/^BusyError: (IPC lane is busy|daemon connection limit)/.test(text) || Date.now() + pause > end) throw new Fault(/^BusyError/.test(text) ? "busy" : /^TimeoutError|did not answer within/.test(text) ? "slow" : "skill", text);
+      await new Promise((done) => setTimeout(done, pause));
+    }
+  }
+}
+
+// ------------------------------------------------------------------------ all bridges of this user
+
+const filesIn = (folder, like) => { try { return fs.readdirSync(folder).filter((name) => like.test(name)).map((name) => path.join(folder, name)); } catch (_) { return []; } };
+const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch (_) { return ""; } };
+const json = (file) => { try { return JSON.parse(read(file)) || {}; } catch (_) { return {}; } };
+const userName = () => { try { return os.userInfo().username; } catch (_) { return process.env.USER || ""; } }; // (an account that the system does not find)
+
+// [{ port, key, far: its machine, if it is another one, folder: where that Virtuoso was started }], by the files of the bridge
+function known({ env = process.env, home = os.homedir(), user = userName() } = {}) {
+  const own = path.join(home, ".virtuoso-bridge"), found = new Map(), name = (text) => text.replace(/[^\w.@-]/g, "_");
+  const add = (state, key) => {
+    if (!Number.isInteger(state.port) || !/^[0-9a-f]{64}$/i.test(key = String(key || "").trim())) return;
+    found.set(state.port, { ...found.get(state.port), port: state.port, key: key.toLowerCase(), ...(state.work_dir && { folder: state.work_dir }), ...(state.mode === "remote" && { far: state.daemon_host || state.remote_host }) });
+  };
+  const keyHere = () => read(path.join(own, "bridge_token")), keyThere = ({ remote_user: who = "", daemon_host: host, remote_host: other }) => json(path.join(own, "remote_daemons", `${name(`${who}@${host || other}`).slice(0, 128)}.json`)).token;
+  const states = env.VB_STATE_DIR || (env.VB_HOME ? path.join(env.VB_HOME, "state") : path.join(env.XDG_STATE_HOME || path.join(home, ".local/state"), "virtuoso_bridge"));
+  for (const state of filesIn(states, /^state.*\.json$/).map(json)) add(state, state.mode === "remote" ? keyThere(state) : keyHere());
+  // (with VB_AUTO_SESSIONS each Virtuoso of this machine has a file of its own)
+  const runs = path.join(env.RB_SCRATCH_ROOT || env.VB_REMOTE_SCRATCH_ROOT || `/tmp/virtuoso_bridge_${user.replace(/[^\w.-]/g, "_").slice(0, 64)}`, "runs");
+  for (const state of filesIn(runs, /^[0-9a-f]{32}\.json$/).map(json)) add(state, keyHere());
+  return [...found.values()];
+}
+
+// ------------------------------------------------------------------------------ SKILL
+
+// A value as SKILL prints it: a list, a text, a number, `t`, `nil`, or another word: { word }
+function valueOf(text) {
+  const parts = text.match(/"(?:[^"\\]|\\[^])*"|[()]|[^\s()"]+/g) || [], broken = () => new Fault("line", "half an answer");
+  const next = () => {
+    const part = parts.shift();
+    if (part === undefined) throw broken();
+    if (part === "(") {
+      const all = [];
+      while (parts[0] !== ")") all.push(next());
+      parts.shift();
+      return all;
+    }
+    if (part[0] === '"') return part.slice(1, -1).replace(/\\([^])/g, (_, c) => ({ n: "\n", t: "\t" })[c] || c);
+    return part === "nil" ? null : part === "t" ? true : isNaN(part) ? { word: part } : Number(part);
+  };
+  return next();
+}
+// A name of the netlist as a text of SKILL. It never becomes a part of the program
+function quoted(name) {
+  if (/[\0-\x1f\x7f]/.test(name)) throw new Fault("line", `${JSON.stringify(name)} is not a name`);
+  return `"${name.replace(/[\\"]/g, "\\$&")}"`;
+}
+const listOf = (all, write) => (all.length ? `'(${all.map(write).join(" ")})` : "nil");
+// `from`: { lib, cell, view }; `parts`: [{ name, of: its cell or model }]
+const jumpLine = ({ lib = "", cell, view = "schematic" }, parts = [], nets = []) => `CwbJump(${[lib, cell, view].map(quoted).join(" ")} ${listOf(parts, ({ name, of }) => `(${quoted(name)} ${of ? quoted(of) : "nil"})`)} ${listOf(nets, quoted)})`;
+
+// ------------------------------------------------------------------------------ Virtuoso
+
+class Virtuoso {
+  constructor(file, where) {
+    Object.assign(this, { file, where, last: undefined }); // `last`: the port of the one that was used last
+    this.functions = fs.readFileSync(file, "utf8");
+    this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
+  }
+  // All that answer, first the one that was used last; `faults`: why the others do not
+  async all() {
+    const faults = [], all = await Promise.all(known(this.where).map(async (one) => { const bridge = new Bridge(one); return bridge.hello().then(() => bridge, (e) => void faults.push(e.kind)); }));
+    return Object.assign(all.filter(Boolean).sort((a, b) => (b.port === this.last) - (a.port === this.last)), { faults });
+  }
+  // The functions go to it once, and after that a jump is one line
+  async call(bridge, line, seconds = 20) {
+    const answer = await bridge.run(`if(boundp('CwbVersion) && CwbVersion == ${this.version} ${line} 'define)`, seconds);
+    const value = answer && answer.word === "define" ? await bridge.run(`${this.functions}\n${line}`, seconds) : answer;
+    return value && Object.fromEntries(value);
+  }
+  // Shows a schematic. With several of them open, it is the Virtuoso that has the library
+  async jump(from, parts, nets) {
+    const all = await this.all();
+    if (!all.length) throw new Fault(all.faults.includes("token") ? "token" : "off", "");
+    let answer;
+    for (const bridge of all) {
+      const one = await this.call(bridge, jumpLine(from, parts, nets));
+      if (one.state !== "absent") { this.last = bridge.port; return one; }
+      if (!answer || (one.libs && !answer.libs)) answer = one;
+    }
+    return answer;
+  }
+  // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets }, the names as a netlist has them
+  async here() {
+    const all = await this.all();
+    if (!all.length) throw new Fault(all.faults.includes("token") ? "token" : "off", "");
+    let answer;
+    for (const bridge of all) {
+      const one = await this.call(bridge, "CwbHere()");
+      if (one && (one.insts || one.nets)) return one;
+      answer = answer || one;
+    }
+    return answer;
+  }
+  // For somebody who has no bridge: to paste into the main window of Virtuoso
+  line(from, parts, nets) {
+    return `load(${quoted(this.file)}) ${jumpLine(from, parts, nets)}`;
+  }
+}
+
+// The element that a netlister wrote for a device of this name: M0 became m0, or xm0 when it is a cell of the PDK
+function elementOf(elements, name) {
+  const all = elements.map((e) => e.name.toLowerCase()), k = all.indexOf(name);
+  return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name && one[0] !== name[0])];
+}
+
+module.exports = { Virtuoso, Bridge, Fault, known, valueOf, quoted, jumpLine, elementOf };

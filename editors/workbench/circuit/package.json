@@ -2,7 +2,7 @@
   "name": "circuit",
   "displayName": "Circuit",
   "description": "Shows a netlist as a circuit: its hierarchy, a drawn schematic of each level, nets through all levels, what looks like a mistake, and the operating point of a simulation",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "publisher": "netlist-db",
   "license": "MIT",
   "engines": {
@@ -49,6 +49,8 @@
       { "command": "circuit.properties", "title": "Properties", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.devices", "title": "Devices in a Table", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.text", "title": "Text of the Netlist", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.virtuoso", "title": "Show in Virtuoso", "category": "Circuit", "icon": "$(link-external)" },
+      { "command": "circuit.fromVirtuoso", "title": "Show What Is Selected in Virtuoso", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.fit", "title": "Show the Whole Drawing", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.zoomIn", "title": "Zoom In", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.zoomOut", "title": "Zoom Out", "category": "Circuit", "enablement": "circuit.isOpen" },
@@ -86,6 +88,8 @@
         { "command": "circuit.properties", "group": "3_look@3" },
         { "command": "circuit.devices", "group": "3_look@4" },
         { "command": "circuit.text", "group": "3_look@5" },
+        { "command": "circuit.virtuoso", "group": "3_look@6", "when": "circuit.isOpen" },
+        { "command": "circuit.fromVirtuoso", "group": "3_look@7", "when": "circuit.isOpen" },
         { "command": "circuit.fit", "group": "4_view@1" },
         { "command": "circuit.zoomIn", "group": "4_view@2" },
         { "command": "circuit.zoomOut", "group": "4_view@3" },
@@ -128,7 +132,8 @@
       ],
       "editor/context": [
         { "command": "circuit.schematic", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0" },
-        { "command": "circuit.showNet", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.5" }
+        { "command": "circuit.showNet", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.5" },
+        { "command": "circuit.virtuoso", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.7" }
       ]
     },
     "keybindings": [
