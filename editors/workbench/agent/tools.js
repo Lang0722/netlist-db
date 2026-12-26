@@ -23,7 +23,9 @@ const ABOUT = `The person has a netlist open in the Circuit Workbench and sees i
 
 A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. circuit_find takes both.
 
-When you explain a place, show it with circuit_show: the person then sees it lit in the drawing. Do that for the place that matters most, not for each one that you mention.`;
+When you explain a place, show it with circuit_show: the person then sees it lit in the drawing. Do that for the place that matters most, not for each one that you mention.
+
+The drawing here is made from the netlist. The schematic that the designer drew is in Virtuoso: the button Virtuoso above the drawing opens it there, with what is selected here, and a right click on the empty drawing shows here what is selected there. Only the person can do that: tell them how when they want to go from one to the other.`;
 
 // Commands of the person, by their names after the slash
 const PROMPTS = [

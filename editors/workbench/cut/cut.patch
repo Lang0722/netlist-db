@@ -1451,14 +1451,23 @@ index f03de33f..a209d09e 100644
  ];
  
 diff --git a/src/main.js b/src/main.js
-index 90de17b2..cea777a3 100644
+index 90de17b2..7749e64a 100644
 --- a/src/main.js
 +++ b/src/main.js
-@@ -29,4 +29,7 @@ const product = require('../product.json');
+@@ -29,4 +29,16 @@ const product = require('../product.json');
  const { app, protocol, crashReporter, Menu } = require('electron');
  
 +// No spell checker: its dictionaries would be fetched from the internet at every start
 +app.on('session-created', session => session.setSpellCheckerLanguages([]));
++
++// While the program starts, a thread of Electron reads the environment. A variable that is added in that moment can
++// end the program: in a C library before 2.41, getenv is not safe against setenv. So the variables that the start
++// sets are added here, before there is that thread. To replace one later is safe
++const reserved = ['LC_ALL', 'VSCODE_NLS_CONFIG', 'VSCODE_CODE_CACHE_PATH', 'VSCODE_IPC_HOOK', 'VSCODE_PID'].filter(name => process.env[name] === undefined);
++reserved.forEach(name => process.env[name] = '');
++if (reserved.includes('LC_ALL')) {
++	app.once('ready', () => delete process.env['LC_ALL']); // it is Electron that sets it, for a moment only
++}
 +
  // Enable portable support
  const portable = bootstrapNode.configurePortable(product);
@@ -1711,7 +1720,7 @@ index 4417e6b5..5a75c0c9 100644
 -	}
  }
 diff --git a/src/vs/code/electron-main/main.ts b/src/vs/code/electron-main/main.ts
-index 8548fa7c..14471c8d 100644
+index 8548fa7c..ffd3577c 100644
 --- a/src/vs/code/electron-main/main.ts
 +++ b/src/vs/code/electron-main/main.ts
 @@ -4,5 +4,4 @@
@@ -1720,6 +1729,14 @@ index 8548fa7c..14471c8d 100644
 -import 'vs/platform/update/common/update.config.contribution';
  
  import { app, dialog } from 'electron';
+@@ -385,4 +384,7 @@ class CodeMain {
+ 			// Send environment over...
+ 			logService.trace('Sending env to running instance...');
++			if (!process.env['VSCODE_PID']) {
++				delete process.env['VSCODE_PID']; // it is only reserved, see main.js
++			}
+ 			await otherInstanceLaunchMainService.start(environmentMainService.args, process.env as IProcessEnvironment);
+ 
 diff --git a/src/vs/code/node/cli.ts b/src/vs/code/node/cli.ts
 index 211d1dbf..5f417b19 100644
 --- a/src/vs/code/node/cli.ts

@@ -14,6 +14,9 @@ const { newsOf, toolsOf } = require("./tools");
 const KEY = "anthropicKey", NETLIST = { language: "spice" }, SCHEME = "agent-change";
 const KEPT = 4 * 2 ** 20; // letters of the terminal, for a page that begins anew
 const join = (above, name) => (above ? `${above}.${name}` : name);
+// A box shows one line of its text only, unless it has a button. So a longer text gets one: all of it can be read
+const box = (kind) => (text, ...buttons) => vscode.window[kind](text, ...(buttons.length || text.length < 55 ? buttons : ["OK"]));
+const [inform, warn, fail] = ["showInformationMessage", "showWarningMessage", "showErrorMessage"].map(box);
 
 async function activate(context) {
   const circuit = vscode.extensions.getExtension("netlist-db.circuit").exports;
@@ -86,7 +89,7 @@ async function activate(context) {
     write, changed: async ({ path: file }) => ({ note: await news(file) }),
   };
   const isServed = answerAt(files.tools, (question) => { if (!(question.ask in ANSWERS)) throw new Error(`there is no question ${question.ask}`); return ANSWERS[question.ask](question); })
-    .then((one) => context.subscriptions.push(one), (e) => vscode.window.showWarningMessage(`The agent cannot ask about the circuit: ${e.message}`));
+    .then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
 
   // The drawing takes the keyboard when it is shown. If it was on the page of the agent, it comes back
   async function keepKeys(act) {
@@ -119,15 +122,15 @@ async function activate(context) {
     try {
       await context.secrets.store(KEY, key.trim());
     } catch (e) {
-      return vscode.window.showErrorMessage(`The key could not be kept: ${e.message}. Start the program with ANTHROPIC_API_KEY set instead.`);
+      return fail(`The key could not be kept: ${e.message}. Start the program with ANTHROPIC_API_KEY set instead.`);
     }
     await renew();
-    vscode.window.showInformationMessage("The agent has its key now.");
+    inform("The agent has its key now.");
   }
   async function removeKey() {
     await context.secrets.delete(KEY);
     await renew();
-    vscode.window.showInformationMessage("The key of the agent is removed.");
+    inform("The key of the agent is removed.");
   }
 
   function writeSettings() {
@@ -282,7 +285,7 @@ async function activate(context) {
     page = view;
     isHere = hasKeys = false;
     view.webview.options = { enableScripts: true, localResourceRoots: [media] };
-    view.webview.onDidReceiveMessage((m) => Promise.resolve(view === page && m.type in TAKE && TAKE[m.type](m)).catch((e) => vscode.window.showErrorMessage(e.message)));
+    view.webview.onDidReceiveMessage((m) => Promise.resolve(view === page && m.type in TAKE && TAKE[m.type](m)).catch((e) => fail(e.message)));
     view.onDidDispose(() => view === page && (page = undefined, isHere = hasKeys = false));
     const load = () => {
       const nonce = crypto.randomBytes(16).toString("hex");
@@ -386,7 +389,7 @@ async function activate(context) {
   }
   async function writeHere() {
     const now = cursor();
-    if (!now) return vscode.window.showInformationMessage("Put the cursor in the text of the netlist where something is missing.");
+    if (!now) return void inform("Put the cursor in the text of the netlist where something is missing.");
     const name = path.relative(folder || folderNow(), now.file), at = `${name.startsWith("..") ? now.file : name}:${now.line}`;
     const text = await vscode.window.showInputBox({ title: `What Is Missing at ${path.basename(now.file)}:${now.line}?`, prompt: "The agent writes it, and shows you the change first. Leave it empty if the text says it already.", placeHolder: "for example: a cascode for the mirror above, same sizes" });
     if (text !== undefined) return run("complete", `${at}${text.trim() ? ` ${text.trim()}` : ""}`);
@@ -438,8 +441,8 @@ async function activate(context) {
     return text ? [new vscode.InlineCompletionItem(text, new vscode.Range(position, position))] : undefined;
   }
   async function refuse(error) {
-    const isKey = error.includes("Set the Key for Claude");
-    if ((await vscode.window.showWarningMessage(isKey ? "The agent has no key for Claude that works, so it cannot complete the netlist." : `The netlist was not completed: ${error}`, ...(isKey ? ["Set the Key"] : []))) && isKey) setKey();
+    if (!error.includes("Set the Key for Claude")) return void warn(`The netlist was not completed: ${error}`);
+    if (await warn("The agent has no key for Claude that works, so it cannot complete the netlist.", "Set the Key")) setKey();
   }
 
   // A diagnostic of the netlist can be given to the agent, where the other corrections are

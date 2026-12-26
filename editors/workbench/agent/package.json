@@ -54,7 +54,7 @@
         { "command": "agent.testbench", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@3" }
       ],
       "editor/context": [
-        { "command": "agent.explain", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.7" },
+        { "command": "agent.explain", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.75" },
         { "command": "agent.writeHere", "when": "editorLangId == spice", "group": "navigation@0.8" }
       ]
     },
