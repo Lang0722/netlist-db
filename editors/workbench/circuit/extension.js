@@ -577,7 +577,7 @@ function activate(context) {
   const isTop = (row) => row.first.toLowerCase() === row.cell.toLowerCase(); // (of a netlist of definitions alone)
 
   // Over the name of a cell or a block in the text: its schematic, small. The other plugin says what the line means
-  const small = new Map(); // by the cell, its values and the colours
+  const small = new Map(), space = vscode.env.appName === "Circuit Workbench" ? 300 : 140; // by the cell, its values and the colours. (An unmodified VS Code cuts a tip after 250 pixels)
   const hover = {
     async provideHover(document, position) {
       const word = wordAt(document, position).toLowerCase(), k = position.line;
@@ -587,11 +587,11 @@ function activate(context) {
       const inside = await engine.ask("children", to.at), { kind } = vscode.window.activeColorTheme, isDark = kind !== vscode.ColorThemeKind.Light && kind !== vscode.ColorThemeKind.HighContrastLight;
       if (inside.error) return undefined;
       const key = JSON.stringify([isDark, inside.ports, inside.elements]);
-      if (!small.has(key)) small.set(key, pictureOf(inside, { width: 470, height: 215, isDark }).catch(() => undefined));
+      if (!small.has(key)) small.set(key, pictureOf(inside, { width: 480, height: space, isDark }).catch(() => undefined));
       if (small.size > 50) small.delete(small.keys().next().value);
       const picture = await small.get(key), text = new vscode.MarkdownString();
-      if (picture) text.appendMarkdown(`![schematic](data:image/svg+xml;base64,${Buffer.from(picture.svg).toString("base64")}|width=${picture.width},height=${picture.height})\n\n`);
       text.appendText(`${inside.cell}: ${Words.some(inside.mosfets, "transistor")}  `).appendMarkdown(`[Show schematic](command:circuit.schematic?${encodeURIComponent(JSON.stringify([String(document.uri), k + 1, !isStart]))} "F9")`);
+      if (picture) text.appendMarkdown(`\n\n![schematic](data:image/svg+xml;base64,${Buffer.from(picture.svg).toString("base64")}|width=${picture.width},height=${picture.height})`);
       text.isTrusted = { enabledCommands: ["circuit.schematic"] };
       return text.value.length < 1e5 ? new vscode.Hover(text) : undefined; // (VS Code would cut it)
     },

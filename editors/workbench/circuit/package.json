@@ -2,7 +2,7 @@
   "name": "circuit",
   "displayName": "Circuit",
   "description": "Shows a netlist as a circuit: its hierarchy, a drawn schematic of each level, nets through all levels, and what looks like a mistake",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "netlist-db",
   "license": "MIT",
   "engines": {

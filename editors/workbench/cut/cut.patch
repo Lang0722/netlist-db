@@ -2245,16 +2245,51 @@ index bbcc79d0..6ce0316f 100644
 +		when: ContextKeyExpr.not('activeWebviewPanelId')
  	}
  }));
+diff --git a/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts b/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
+index 5890340..8c7a9ee 100644
+--- a/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
++++ b/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
+@@ -294,5 +294,5 @@ export class ContentHoverWidget extends ResizableContentWidget {
+ 
+ 	private _updateMaxDimensions() {
+-		const height = Math.max(this._editor.getLayoutInfo().height / 4, 250, ContentHoverWidget._lastDimensions.height);
++		const height = Math.max(this._editor.getLayoutInfo().height / 4, 420, ContentHoverWidget._lastDimensions.height); // (a tip can have a schematic)
+ 		const width = Math.max(this._editor.getLayoutInfo().width * 0.66, 500, ContentHoverWidget._lastDimensions.width);
+ 		this._setHoverWidgetMaxDimensions(width, height);
 diff --git a/src/vs/platform/actions/common/actions.ts b/src/vs/platform/actions/common/actions.ts
-index dc32c772..2eb1d530 100644
+index dc32c77..036ce4e 100644
 --- a/src/vs/platform/actions/common/actions.ts
 +++ b/src/vs/platform/actions/common/actions.ts
+@@ -7,5 +7,5 @@ import { IAction, SubmenuAction } from 'vs/base/common/actions';
+ import { ThemeIcon } from 'vs/base/common/themables';
+ import { Event, MicrotaskEmitter } from 'vs/base/common/event';
+-import { DisposableStore, IDisposable, toDisposable } from 'vs/base/common/lifecycle';
++import { Disposable, DisposableStore, IDisposable, toDisposable } from 'vs/base/common/lifecycle';
+ import { LinkedList } from 'vs/base/common/linkedList';
+ import { ICommandAction, ICommandActionTitle, Icon, ILocalizedString } from 'vs/platform/action/common/action';
 @@ -87,4 +87,5 @@ export class MenuId {
  	static readonly MenubarDebugMenu = new MenuId('MenubarDebugMenu');
  	static readonly MenubarEditMenu = new MenuId('MenubarEditMenu');
 +	static readonly MenubarCircuitMenu = new MenuId('MenubarCircuitMenu');
  	static readonly MenubarCopy = new MenuId('MenubarCopy');
  	static readonly MenubarFileMenu = new MenuId('MenubarFileMenu');
+@@ -350,4 +351,8 @@ export interface IMenuRegistry {
+ }
+ 
++// What the menu of a right click in a text leaves out: a netlist is no program (all of it is in the Command Palette)
++const notInText = new Set(['editor.action.revealDeclaration', 'editor.action.changeAll', 'editor.action.refactor', 'editor.action.sourceAction', 'workbench.action.showCommands',
++	'references-view.findReferences', 'references-view.showCallHierarchy', 'references-view.showTypeHierarchy', 'EditorContextPeek']);
++
+ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
+ 
+@@ -382,4 +387,7 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
+ 
+ 	appendMenuItem(id: MenuId, item: IMenuItem | ISubmenuItem): IDisposable {
++		if (id === MenuId.EditorContext && notInText.has(isIMenuItem(item) ? item.command.id : item.submenu.id)) {
++			return Disposable.None;
++		}
+ 		let list = this._menuItems.get(id);
+ 		if (!list) {
 diff --git a/src/vs/platform/environment/common/argv.ts b/src/vs/platform/environment/common/argv.ts
 index f8d2ed05..13ea34ef 100644
 --- a/src/vs/platform/environment/common/argv.ts

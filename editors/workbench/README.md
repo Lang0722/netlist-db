@@ -211,8 +211,8 @@ terminal, the debugger, tasks, the testing view, source control, the merge
 editor, notebooks, comments, remote windows and tunnels, the browser version, the
 timeline, the welcome pages, Emmet, profile export, language detection, and 71
 of the 89 bundled plugins. The menus "Selection" and "Go" made room for "Circuit",
-and what only a programmer needs has left the other menus and the status bar; the
-command palette still has it.
+and what only a programmer needs has left the other menus, the right click in a text
+and the status bar; the command palette still has it.
 
 In: the explorer, the editor with all that language plugins add to it, search,
 the extensions view, the settings and the keyboard shortcuts, the command
