@@ -29,11 +29,11 @@ class Shape {
 // The code of the page, loaded when it is needed first. (There the files share their names: `needs` are those that one takes)
 const media = path.join(__dirname, "media");
 const load = (file, name, needs = {}) => vm.compileFunction(`${fs.readFileSync(path.join(media, file), "utf8")}\nreturn ${name};`, Object.keys(needs), { filename: path.join(media, file) })(...Object.values(needs));
-let tools;
+let tools, elk;
 function toolsOf() {
   if (tools) return tools;
   const make = (tag, attributes = {}, ...inside) => new Shape(tag, attributes, inside), Schematic = require("./media/schematic.js"), Words = require("./media/words.js");
-  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Devices: load("table.js", "Devices", { Schematic, Words }), elk: new (require("./media/elk.bundled.js"))() });
+  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
 }
 
 const COLOURS = { // as the page has them in the two usual themes

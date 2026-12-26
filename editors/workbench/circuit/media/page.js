@@ -148,6 +148,15 @@ const table = Table({
 function update() {
   panel.update(at);
   table.update(atNow());
+  tellPicked();
+}
+// The plugin knows what is selected: others can do something with it
+let told;
+function tellPicked() {
+  if (!at.level) return;
+  const { selection } = atNow(), what = selection && (selection.net !== undefined ? { net: selection.net, full: nameOf(selection.net) } : selection), now = JSON.stringify([openLevel().path, what]);
+  if (now !== told) api.postMessage({ type: "picked", at: openLevel().path, what });
+  told = now;
 }
 const atNow = () => (at.now ? { ...at, level: at.now, selection: undefined } : at); // (the table is always of the netlist)
 
@@ -607,19 +616,21 @@ function openMenu(items, x, y) {
   const first = $("menu").querySelector("button:not(:disabled)");
   if (first) first.focus();
 }
+let offers = []; // what other plugins do with the selection: `[title, key]`
+const offered = () => (at.now ? [] : offers.map(([title, key], number) => [title, () => api.postMessage({ type: "offer", number }), key]));
 const closeMenu = () => ($("menu").hidden = true);
 function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
   if (what) pick(what);
-  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]];
-  if (!what || !selection) return openMenu(sheet, x, y);
+  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
+  if (!what || !selection) return openMenu([...sheet, more.length > 0 && "-", ...more], x, y);
   if (selection.net !== undefined) {
     const full = nameOf(selection.net), isBus = bitsOf(selection.net).length > 1, pin = !isTop() && at.level.ports.find(([name]) => name === selection.net);
-    return openMenu([["Show where it goes", () => openSide("properties")], pin && ["Go up to the net above", () => goUp(selection.net)], "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
+    return openMenu([["Show where it goes", () => openSide("properties")], pin && ["Go up to the net above", () => goUp(selection.net)], ...more, "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
   }
   const e = at.level.elements.find((one) => one.name === selection.part), isBlock = e && Schematic.kindOf(e) === "block", path = join(at.level.path, selection.part);
-  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
+  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], ...more, "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
 }
 const below = (button) => { const r = button.getBoundingClientRect(); return [r.left, r.bottom + 4]; };
 function openFiles(button) {
@@ -818,7 +829,7 @@ const TAKE = {
   do({ command, isOpened }) { // `isOpened`: the command has opened the page, which shows some of it already
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();
   },
-  say: (m) => say(m.text),
+  say: (m) => say(m.text), offers: (m) => (offers = m.offers),
 };
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));
 makeBar();
