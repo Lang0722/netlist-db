@@ -540,15 +540,16 @@ class Checker {
             const size_t d = place_of(cell->def);
             if (d == kNowhere) continue;
             const auto [place, is_new] = cells.try_emplace(cell);
+            std::vector<Part>& transistors = place->second;
             if (is_new) {
                 size_t part = 0;
                 in_.for_each_part(*cell, [&](const ElementLine& line, const std::vector<NodeId>&, string_view kind) {
-                    if (kind == "nmos" || kind == "pmos") place->second.push_back({part, kind == "pmos", &line});
+                    if (kind == "nmos" || kind == "pmos") transistors.push_back({part, kind == "pmos", &line});
                     ++part;
                 });
             }
             bool has_values = false;
-            for (const Part& one : place->second) {
+            for (const Part& one : transistors) {
                 const double sign = one.is_pmos ? -1 : 1, vbs = sign * results.value(k, one.part, "vbs"), vbd = vbs - sign * results.value(k, one.part, "vds");
                 has_values = has_values || !std::isnan(vbs);
                 // (forward, and more than a leakage)
