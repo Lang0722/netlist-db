@@ -236,6 +236,9 @@ the computer.
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
+If the computer reaches the internet only through a proxy, name it in the setting `http.proxy`,
+or start the program with `HTTPS_PROXY` set. The address of a gateway goes into `agent.baseUrl`.
+
 `agent.model` names the model. The one that is set, `claude-opus-5-6`, needs an account that
 keeps the data for 30 days; with zero data retention, take `claude-opus-5-5`. When a safety
 check stops an answer, the server asks another model of Claude for it.

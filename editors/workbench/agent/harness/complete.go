@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
@@ -104,7 +105,7 @@ func (b *brain) fill(ctx context.Context, set settings, s spot) (string, error) 
 		raw, _ := jsonOf(map[string]any{"role": role, "content": []json.RawMessage{textBlock(text)}})
 		return raw
 	}
-	question := question{model: set.Model, effort: "low", system: completePrompt, output: 16_000, messages: []json.RawMessage{
+	question := question{model: set.Model, effort: "low", system: completePrompt, output: 16_000, patience: 5 * time.Second, messages: []json.RawMessage{
 		message("user", "<facts>\n"+s.Facts+"\n</facts>\n\n<before>"+s.Before+"</before>\n<after>"+s.After+"</after>"),
 	}}
 	for try := 0; ; try++ {

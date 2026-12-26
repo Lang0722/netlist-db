@@ -370,6 +370,18 @@ func TestComplete(t *testing.T) {
 	}
 }
 
+// Nobody waits half a minute for a completion. And where the way out is
+// closed, the error says what can help.
+func TestCompleteUnreachable(t *testing.T) {
+	t.Parallel()
+	set, began := settings{Model: defaultModel, BaseURL: "http://127.0.0.1:1"}, time.Now()
+	_, err := newBrain(set).fill(context.Background(), set, spot{Before: "x1 a "})
+	if took := time.Since(began); err == nil || took > 8*time.Second {
+		t.Fatalf("after %s: %v", took, err)
+	}
+	has(t, inWords(err), "127.0.0.1:1 cannot be reached: ", "connection refused. ", "http.proxy", "agent.baseUrl")
+}
+
 func TestMisfits(t *testing.T) {
 	t.Parallel()
 	cells := map[string]int{"inv": 4, "nand2": 5}

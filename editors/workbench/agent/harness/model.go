@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -57,8 +59,16 @@ type traits struct {
 	fallback bool     // another model can answer what it declines
 }
 
+// The way out. Where a firewall swallows everything, the usual half a minute
+// for a connection is long.
+var way = func() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: 10 * time.Second}).DialContext
+	return &http.Client{Transport: transport}
+}()
+
 func newBrain(set settings) *brain {
-	options := []option.RequestOption{option.WithMaxRetries(0)} // ask tries again itself, and says so
+	options := []option.RequestOption{option.WithHTTPClient(way), option.WithMaxRetries(0)} // ask tries again itself, and says so
 	if set.BaseURL != "" {
 		options = append(options, option.WithBaseURL(set.BaseURL))
 	}
@@ -169,8 +179,9 @@ type question struct {
 	system   string
 	tools    []json.RawMessage
 	messages []json.RawMessage
-	output   int64 // at most so many tokens; 0: what the model can
-	noTools  bool  // answer in words
+	output   int64         // at most so many tokens; 0: what the model can
+	noTools  bool          // answer in words
+	patience time.Duration // for so long it is tried again; 0: for all tries
 }
 
 // An answer of the model.
@@ -227,6 +238,7 @@ func (b *brain) ask(ctx context.Context, q question, see viewer) (*answer, error
 	if err != nil {
 		return nil, err
 	}
+	began := time.Now()
 	for try := 1; ; try++ {
 		a, err := b.stream(ctx, q, can, see)
 		if err == nil {
@@ -235,12 +247,13 @@ func (b *brain) ask(ctx context.Context, q question, see viewer) (*answer, error
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		if try == tries || !passes(err) {
+		pause := pauseAfter(err, try)
+		if try == tries || !passes(err) || (q.patience > 0 && time.Since(began)+pause > q.patience) {
 			return nil, err
 		}
-		pause := pauseAfter(err, try)
+		what, _, _ := strings.Cut(strings.TrimSuffix(inWords(err), "."), ". ") // (what can help comes when nothing is tried any more)
 		see.again()
-		see.waits(fmt.Sprintf("%s. Trying again in %.0f s (%d of %d)", strings.TrimSuffix(inWords(err), "."), pause.Seconds(), try, tries-1))
+		see.waits(fmt.Sprintf("%s. Trying again in %.0f s (%d of %d)", what, pause.Seconds(), try, tries-1))
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -460,11 +473,18 @@ const noKey = "There is no key for Claude yet. Set one with the command “Agent
 func inWords(err error) string {
 	var api *anthropic.Error
 	var certificate *tls.CertificateVerificationError
+	var away *url.Error
 	switch {
 	case hasNoKey(err):
 		return noKey
 	case errors.As(err, &certificate):
 		return "The certificate of the server is not known here (" + certificate.Error() + "). A company's proxy needs its certificate in SSL_CERT_FILE."
+	case errors.As(err, &away):
+		where := away.URL
+		if to, e := url.Parse(where); e == nil {
+			where = to.Host
+		}
+		return where + " cannot be reached: " + away.Err.Error() + ". If this network has a proxy, name it in the setting http.proxy or in HTTPS_PROXY. The address of a gateway goes into agent.baseUrl."
 	case !errors.As(err, &api):
 		return err.Error()
 	}

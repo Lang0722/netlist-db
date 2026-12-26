@@ -470,7 +470,10 @@ async function activate(context) {
     circuit.offer({ title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain() }),
     circuit.onDidMove(sendPlace),
     vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
-    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("agent") && (hasSaid ? (completer.dispose(), sendNotice()) : renew())));
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (["agent.baseUrl", "http.proxy"].some((name) => e.affectsConfiguration(name)) || (e.affectsConfiguration("agent") && !hasSaid)) return renew(); // (the way to Claude: without the new one the conversation could not go on)
+      if (e.affectsConfiguration("agent")) { completer.dispose(); sendNotice(); }
+    }));
   lastText = vscode.window.activeTextEditor;
 }
 
