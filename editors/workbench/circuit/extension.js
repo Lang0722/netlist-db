@@ -748,7 +748,7 @@ function activate(context) {
     busy: ["Virtuoso is busy", "It is still at work, or a dialog is open in it: answer that first."],
     slow: [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
   };
-  const faultOf = (e) => FAULTS[e.kind] || (e.kind === "elsewhere" ? ["Virtuoso is on another machine", `The bridge was started on ${e.message}, and this program runs on ${os.hostname()}. Start Circuit Workbench on ${e.message} as well, or let the bridge connect both over ssh, with its setting VB_REMOTE_HOST=${e.message}.`] : ["Virtuoso reports an error", e.message.slice(0, 300)]);
+  const faultOf = (e) => FAULTS[e.kind] || (e.kind === "elsewhere" ? ["Virtuoso is not connected", `The bridge was last started on ${e.message}, and this program runs on ${os.hostname()}. If Virtuoso still runs on ${e.message}, start Circuit Workbench there as well. If it runs here now, type in a terminal: virtuoso-bridge start, and paste the line that it prints into the main window of Virtuoso (the CIW).`] : ["Virtuoso reports an error", e.message.slice(0, 300)]);
   // What happens there is said where the user looks: below the drawing, or in the line at the bottom of the window
   const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : vscode.window.setStatusBarMessage(text, 10000));
 

@@ -8,7 +8,7 @@ const net = require("net");
 const os = require("os");
 const path = require("path");
 
-// `kind`: "off" nobody is there, "elsewhere" it is on another machine, "token" it does not know this user, "busy", "slow",
+// `kind`: "off" nobody is there, "elsewhere" it was on another machine the last time, "token" it does not know this user, "busy", "slow",
 // "skill" an error in Virtuoso, "line"
 class Fault extends Error {
   constructor(kind, text) { super(text); this.kind = kind; }
