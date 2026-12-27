@@ -58,7 +58,12 @@ In this folder, `editors/workbench/agent`:
 | `chat.js` | The plugin's side of the chat: it draws a change, keeps the log for a page that begins anew, and sends the answers. |
 | `cite.js` | What a person can point at in a message, and the note about it at the end of the message. |
 | `terminal.js`, `texts.js` | The plugin's side of the terminal page, and a change side by side with the text. |
-| `extension.js` | `ownCommand` (which agent runs), `agentEnvironment`, `write` (step 5), `run` and `say` (the commands). |
+| `face.js` | What the plugin expects of a page. `chat.js` and `terminal.js` have these parts. |
+| `extension.js` | Puts the plugin together. Its first comment lists the parts. |
+| `setup.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings and the key. |
+| `conversation.js` | When a conversation begins, goes on with other settings, and ends. |
+| `answers.js` | What the backend can ask the window, and `write` (step 5). |
+| `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
 | `tools.js` | The tools for the circuit, the texts of the commands (`PROMPTS`), and what the model has to know about the tools (`ABOUT`). |
 | `names.js` | What a name in an answer means: the links on the page. |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
@@ -382,10 +387,10 @@ To put it into the package:
    builds the agent (`go build … agenttui/cmd/agenttui`), and
    `workbench-backend` where `{circuit-agent,agenttui,LICENSES.txt}` is
    copied. `circuit-agent` stays: the page and the tools need it.
-3. In `extension.js`, let `ownCommand` return it when the setting is empty:
+3. In `setup.js`, let `ownCommand` return it when the setting is empty:
 
    ```js
-   const ownCommand = () => (setting("command").length ? setting("command") : [context.asAbsolutePath("bin/workbench-backend")]), isOwn = () => Boolean(ownCommand());
+   const ownCommand = () => (setting("command").length ? setting("command") : [path.join(__dirname, "bin/workbench-backend")]), isOwn = () => Boolean(ownCommand());
    ```
 
 The settings and commands of the built-in agent that yours does not use
@@ -482,7 +487,7 @@ On the terminal page, agenttui sends all but the commands of the plugin.
 - `Alt+\`, the completion at the cursor. It is a program of its own,
   `circuit-agent complete`, and off for a backend of your own ("Write Here
   with the Agent" works). To answer it, too: `complete.js` starts the
-  program, `Completer` in `extension.js` names it, and the first comment
+  program, `completer` in `setup.js` names it, and the first comment
   in `harness/complete.go` has the form of a question.
 
 ## Parts of cli-tui in the built-in agent

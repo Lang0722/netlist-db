@@ -10,8 +10,7 @@ const firstLine = (difference) => { const [, start] = /^@@ -\d+(?:,\d+)? \+(\d+)
 const uriOf = ({ input }) => (input instanceof vscode.TabInputTextDiff ? input.modified : input instanceof vscode.TabInputText ? input.uri : undefined);
 const editorOf = (file) => vscode.window.visibleTextEditors.find(({ document, viewColumn }) => viewColumn && document.uri.scheme === "file" && document.uri.fsPath === file);
 
-// `fullOf(name)`: the path of a file that the agent names; `textOf(file)`: its text now, as the editor has it
-function textsOf({ circuit, fullOf, textOf }) {
+function textsOf({ circuit, files: { fullOf, textOf } }) {
   const proposed = new Map(); // the new texts, by the addresses that the editor has for them
   let written = Promise.resolve(); // the last new file is in the place of its text before
 

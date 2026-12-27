@@ -2,8 +2,9 @@
 // and is kept for a page that begins anew. A change that the agent proposes goes into the drawing, too, before it is written
 // (`propose` of the circuit plugin), and the page gets what it changes in the circuit. The other page is terminal.js.
 const path = require("path");
-const { agentOf, keyOf } = require("./talk");
 const { changed, reversed } = require("./change");
+const { FACE } = require("./face");
+const { agentOf, keyOf } = require("./talk");
 const { differenceOf } = require("./tools");
 
 const LATEST = 3000; // ms that a change which nobody is asked about waits at most until it is drawn
@@ -14,8 +15,7 @@ const OWN = ["model", "approvals", "permissions", "compact", "init", "review"]; 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const list = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0]);
 
-// `window`: what the pages need of the plugin (the end of extension.js)
-function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, namesIn, leadsTo, openName, conversation, begin, anew, speak, run, act, pageIsReady, isTyping }) {
+function chatOf({ circuit, cites, commands, conversation, files: { fullOf, put, textOf }, links, pageIsReady, texts, tools, view: { isTyping, tell } }) {
   let log = [], isReady = false, announced = [];
   const cards = new Map(); // the changes of this conversation, by their ids: { id, changes, is, begun, drawn }, `is` as the page has it
   const questions = new Map(); // what the person has not answered: { m, helper }
@@ -160,7 +160,7 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
   }
   // `given` has what the person says: `decision` (and `prefix`), `action` (`content`, `persist`), or `index` (`text`)
   function answer({ key, ...given }) {
-    const { m, helper } = questions.get(key) || {}, one = conversation();
+    const { m, helper } = questions.get(key) || {}, one = conversation.now;
     if (!m || !one) return;
     const [type, of] = { apply_patch_approval_request: ["patch_approval", { call_id: m.call_id }], exec_approval_request: ["exec_approval", { call_id: m.call_id }], elicitation_request: ["resolve_elicitation", { server_name: m.server_name, request_id: m.request_id }], selection_request: ["selection_response", { id: m.id }] }[m.type];
     one.send({ type, ...of, ...given, ...(helper && { thread_id: helper }), session_id: one.session });
@@ -173,14 +173,14 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
   function send(shown, sent = shown) {
     const open = [...questions], more = remarks();
     for (const [key, { m }] of open) answer({ key, ...(m.type === "elicitation_request" ? { action: "cancel" } : m.type === "selection_request" ? { index: -1 } : { decision: "abort" }) });
-    speak(shown + more, sent + more, !open.length);
+    conversation.speak(shown + more, sent + more, !open.length);
   }
   async function say({ parts }) {
-    const text = cites.textOf(parts), [, name, rest = ""] = /^\/(\w+)(?:\s+([^]*))?$/.exec(text) || [], one = conversation();
+    const text = cites.textOf(parts), [, name, rest = ""] = /^\/(\w+)(?:\s+([^]*))?$/.exec(text) || [], one = conversation.now;
     if (!text) return undefined;
-    if (/^(new|clear)$/.test(name)) return anew();
+    if (/^(new|clear)$/.test(name)) return conversation.anew();
     if (/^(resume|earlier)$/.test(name)) return earlier();
-    if (tools.prompts.some((prompt) => prompt.name === name)) return run(name, rest);
+    if (tools.prompts.some((prompt) => prompt.name === name)) return commands.run(name, rest);
     if (one && [...OWN, ...announced].includes(name)) return one.send({ type: "slash_command", name, args: rest, session_id: one.session });
     return send(text);
   }
@@ -190,9 +190,9 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
   }
   // (the conversation can still be on its way)
   async function ask(op) {
-    if (!conversation()) begin();
-    for (let k = 0; !(conversation() && conversation().session) && k < 200; k++) await wait(50);
-    if (conversation()) conversation().send({ ...op, session_id: conversation().session });
+    if (!conversation.now) conversation.begin();
+    for (let k = 0; !(conversation.now && conversation.now.session) && k < 200; k++) await wait(50);
+    if (conversation.now) conversation.now.send({ ...op, session_id: conversation.now.session });
   }
 
   let looks = 0, checked = {}, places = 0; // `checked`: how many checks there are, for this version of the netlist and these values of a simulation
@@ -207,14 +207,12 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
   }
 
   return {
-    file: "chat.html",
-    isReady: () => true,
+    ...FACE, file: "chat.html",
     clear, event, asks, answered, place, seen, earlier, ask,
     start: (options) => agentOf(options),
     given: (shown) => keep("given", { text: shown }),
     waits: (all) => tell("waits", { all }),
     over: (more) => keep("over", more),
-    say: send,
     busy(is) {
       tell("busy", { is });
       if (!is) circuit.openDraft(true);
@@ -224,29 +222,28 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
       if (isReady) tell("cite", { cite: one });
       else late.push(one);
     },
-    left: () => (isReady = false), // the page is gone
+    left: () => (isReady = false),
+    whole: () => path.basename(circuit.state().deck),
+    async noteOf(name) { const one = await cites.named(name); return one ? cites.noteOf([one]) : ""; },
     take: {
       ready() {
         isReady = true;
         pageIsReady();
-        if (!conversation() && !log.some(({ type }) => type === "over")) begin();
-        tell("all", { log, isBusy: Boolean(conversation() && conversation().isBusy) });
-        if (conversation()) tell("waits", { all: conversation().waiting.map(([shown]) => shown) });
+        if (!conversation.now && !log.some(({ type }) => type === "over")) conversation.begin();
+        tell("all", { log, isBusy: conversation.isBusy });
+        if (conversation.now) tell("waits", { all: conversation.now.waiting.map(([shown]) => shown) });
         for (const one of late.splice(0)) tell("cite", { cite: one });
       },
-      say, answer, undo,
-      typing: isTyping,
-      unsay: ({ k }) => conversation() && conversation().unsay(k),
+      say, answer, undo, typing: isTyping, act: commands.act, open: links.open,
+      unsay: ({ k }) => conversation.now && conversation.now.unsay(k),
       resume: ({ id }) => ask({ type: "resume_session", id }),
       lines: ({ of }) => cards.has(of) && texts.show(of, cards.get(of).changes),
       find: async ({ id, text }) => tell("found", { id, rows: await cites.find(text) }),
-      names: async ({ id, units }) => { const known = []; for (const { words, text, isName } of units) known.push(await namesIn(words, text, isName)); tell("names", { id, known }); },
-      open: openName,
+      names: async ({ id, units }) => { const known = []; for (const { words, text, isName } of units) known.push(await links.known(words, text, isName)); tell("names", { id, known }); },
       async glance(m) { // the mouse is on a name: the drawing shows where that is
-        const mine = ++looks, one = m.isOver ? undefined : await leadsTo(m);
+        const mine = ++looks, one = m.isOver ? undefined : await links.placeOf(m);
         if (mine === looks) circuit.glance(one && one.at, one && one.what);
       },
-      act: (m) => act(m.act),
     },
   };
 }
