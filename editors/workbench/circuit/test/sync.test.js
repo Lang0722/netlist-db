@@ -143,13 +143,32 @@ it("a new net that has the name of another one gets a free name there", async (t
   assert.deepEqual([wires().sort(), d.again()], [["mm0 net4 inn net1", "mm1 net3 inp net1", "mm20 net1 clk net1_2", "mm7 net1_2 clk gnd!"], []]);
 });
 
-it("new parts of an instance that the schematic has: each one is compared", async (t) => {
-  const libraries = samples(), text = netlist(new Cadence(samples()), "comp_lib", "tb_comp"), { strongarm: { schematic: { parts, wires, labels, ...rest }, ...more } } = libraries.comp_lib, pins = [["OUTP", [1040, 40], [0, 40]], ["CLK", [1000, 0], [-40, 0]], ["gnd!", [1040, -40], [0, -40]], ["gnd!", [1040, 0], [40, 0]]];
+// The samples with M30<0:1> in strongarm: one instance is two devices of the netlist
+function withTwo() {
+  const libraries = samples(), { strongarm: { schematic: { parts, wires, labels, ...rest }, ...more } } = libraries.comp_lib, pins = [["OUTP", [1040, 40], [0, 40]], ["CLK", [1000, 0], [-40, 0]], ["gnd!", [1040, -40], [0, -40]], ["gnd!", [1040, 0], [40, 0]]];
   libraries.comp_lib.strongarm = { ...more, schematic: { ...rest, parts: { ...parts, "M30<0:1>": ["tech", "nch", [1000, 0], "R0", { w: "4u", fw: "4u" }] }, wires: [...wires, ...pins.map(([, [x, y], [dx, dy]]) => [[x, y], [x + dx, y + dy]])], labels: [...labels, ...pins.map(([net, [x, y], [dx, dy]], k) => [net, [x + dx / 2, y + dy / 2 + (dx ? 7 : 0)], wires.length + k])] } };
-  const d = await desk(t, { libraries, text });
+  return libraries;
+}
+it("new parts of an instance that the schematic has: each one is compared", async (t) => {
+  const d = await desk(t, { libraries: withTwo(), text: netlist(new Cadence(samples()), "comp_lib", "tb_comp") });
   await d.change([M7, `${M7}\nmm30<0> outp clk gnd! gnd! nch l=30e-9 w=4e-6 m=1\nmm30<1> outp clk gnd! gnd! nch l=30e-9 w=9e-6 m=1`]);
   await d.sync.look();
   assert.deepEqual(d.list(), ["strongarm mm30<0> new mm30<0>:  -> nch l=30e-9 w=4e-6 done", "strongarm mm30<1> new mm30<1>:  -> nch l=30e-9 w=9e-6 other [w=4u]"]);
+});
+
+it("an instance goes when all of its parts are gone, and until then none of them is told as done", async (t) => {
+  const d = await desk(t, { libraries: withTwo() }), all = (state) => ["mm30<0>", "mm30<1>"].map((name) => `strongarm ${name} gone ${name}: nch l=30e-9 w=4e-6 ->  ${state}`);
+  await d.change(["mm30<0> outp clk gnd! gnd! nch l=30e-9 w=4e-6 m=1\nmm30<1> outp clk gnd! gnd! nch l=30e-9 w=4e-6 m=1\n", ""]);
+  for (let k = 0; k < 2; k++) { // (what a look finds done is not told again)
+    await d.sync.look();
+    assert.deepEqual(d.list(), all("do"));
+    await d.read();
+  }
+  await d.sync.look();
+  await d.sync.change();
+  assert.deepEqual(d.list(), all("is"));
+  await d.sync.keep();
+  assert.deepEqual(d.again(), []);
 });
 
 it("one of two devices with one name is changed by hand", async (t) => {

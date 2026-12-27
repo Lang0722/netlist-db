@@ -64,6 +64,7 @@ class Plan {
     }
     const left = new Set(skip.map(low)), turn = (row) => turns.get(row) || 0;
     this.todo = [...cell.rows].filter(({ element }) => !left.has(low(element))).sort((a, b) => order[a.is] - order[b.is] || turn(b) - turn(a));
+    this.devices = new Map(this.todo.map((row) => [row, this.deviceOf(row)])); // (all of them before the first one is changed on paper)
     for (const row of this.todo) this.look(row, rows.get(row));
   }
   // (first by the names that the devices have. A name is free when its device is dropped or has another one)
@@ -90,6 +91,11 @@ class Plan {
   namesOf(row) {
     const isNamed = this.isNamed.get(row), all = [row.is === "gone" ? "" : row.element, row.is === "new" ? "" : row.was || row.element];
     return (isNamed === undefined ? all : isNamed === null ? [] : [all[isNamed ? 0 : 1]]).filter(Boolean);
+  }
+  // The device of the schematic for a row, `part`, and all that Virtuoso has found for its name
+  deviceOf(row) {
+    const names = this.namesOf(row), hits = names.length ? this.hits(names[0]) : [], element = row.is === "gone" ? undefined : this.elements.get(low(row.element));
+    return { hits, part: hits.length === 1 ? this.sheet.part(hits[0]) : hits.length ? undefined : names.map((name) => this.partOf({ ...element, name })).find(Boolean) };
   }
   // The devices that Virtuoso has found for a name of the netlist
   hits(name) { return (this.found.get(low(name)) || []).filter((one) => !this.sheet.part(one)?.isIgnored); }
@@ -153,16 +159,15 @@ class Plan {
   }
 
   look(row, to) {
-    const element = row.is === "gone" ? undefined : this.elements.get(low(row.element)), names = this.namesOf(row), hits = names.length ? this.hits(names[0]) : [], many = `${hits.length} devices of the schematic have this name`;
-    const part = hits.length === 1 ? this.sheet.part(hits[0]) : hits.length ? undefined : names.map((name) => this.partOf({ ...element, name })).find(Boolean);
+    const { part, hits } = this.devices.get(row), element = this.elements.get(low(row.element)), many = `${hits.length} devices of the schematic have this name`;
     to.part = part && part.name;
     const whole = { what: /^(new|gone)$/.test(row.is) ? row.is : "device", name: row.element, was: row.is === "gone" ? row.about : "", now: row.is === "new" ? row.about : "" };
     if (this.isNamed.get(row) === null) return this.add(to, whole, () => { throw new Refusal("its name goes from one device to another, and the schematic does not tell which one has it"); });
     // it can stand for several devices of the netlist: a step for it is right when all of them are changed alike. The first one does it
-    const twins = part && part.count > 1 ? this.todo.filter((one) => this.partOf(this.elements.get(low(one.element)) || { name: one.element }) === part) : [row], way = ({ is, was, of, values, pins }) => (was ? NaN : JSON.stringify([is, of, values, pins]));
+    const twins = part && part.count > 1 ? this.todo.filter((one) => this.devices.get(one).part === part) : [row], way = ({ is, was, of, values, pins }) => (was ? NaN : JSON.stringify([is, of, values, pins]));
     this.isAll = twins.length === ((part && part.count) || 1) && (twins.length === 1 || twins.every((one) => way(one) === way(row)));
     const [first] = this.isAll && row.is !== "new" ? this.rows.filter((one) => one !== to && one.items.length && twins.includes(one.row)) : [];
-    if (first) return void to.items.push(...first.items);
+    if (first) return void to.items.push(...first.items.map((one) => (one.what === whole.what ? { ...one, ...whole } : one)));
     if (row.is === "new") return this.add(to, whole, () => (part ? this.same(row, element, part) : hits.length ? { state: "other", here: many } : this.create(row, element)));
     if (row.is === "gone") return this.add(to, whole, () => {
       if (hits.length > 1) throw new Refusal(many);
