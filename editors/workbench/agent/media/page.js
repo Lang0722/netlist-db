@@ -79,6 +79,7 @@ term.parser.registerOscHandler(52, (data) => { // the program copies something
 // ------------------------------------------------------------------------ links
 
 let asked = 0, take, answer; // the last question about names: its number, what takes the answer, and the answer until it is taken
+let looked = {}; // where the terminal has looked for links the last time: the line, and its text then
 // What can be a name in a line of the terminal (told.js), and the columns where it is
 function wordsAt(y) {
   const line = term.buffer.active.getLine(y - 1);
@@ -97,6 +98,7 @@ function wordsAt(y) {
 term.registerLinkProvider({
   provideLinks(y, done) {
     const { text, words } = wordsAt(y), id = ++asked;
+    looked = { y, text };
     answer = undefined;
     if (!words.length) return done(undefined);
     take = (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
@@ -106,22 +108,27 @@ term.registerLinkProvider({
     tell("names", { id, text, words: [...new Set(words.map(({ word }) => word))] });
   },
 });
-// The terminal takes an answer only while the pointer is on it, and looks for a link where the pointer was when it asked. So the
-// answer waits for a pointer that has left; and for one that has gone on in the line, the terminal hears of a move: to the cell
-// beside it, and back
 const cells = document.querySelector(".xterm-screen");
 let pointer;
+// The terminal hears of a move of the pointer: to the cell beside it (or to the one in the next line), and back
+function stir(isToLine) {
+  const { clientX: x, clientY: y } = pointer, { left, top, width, height } = cells.getBoundingClientRect(), wide = width / term.cols, high = height / term.rows;
+  const beside = isToLine ? [x, y - top < high ? y + high : y - high] : [x - left < wide ? x + wide : x - wide, y];
+  for (const [clientX, clientY] of [beside, [x, y]]) cells.dispatchEvent(new MouseEvent("mousemove", { clientX, clientY }));
+}
+// The terminal takes an answer only while the pointer is on it, and looks for a link where the pointer was when it asked. So the
+// answer waits for a pointer that has left; and for one that has gone on in the line, the terminal hears of a move
 function giveNames() {
   if (!answer || !pointer) return;
   take(answer);
   answer = undefined;
-  if (pointer.buttons || $("screen").title) return; // (it is on a link)
-  const { clientX, clientY } = pointer, { left, width } = cells.getBoundingClientRect(), wide = width / term.cols;
-  for (const x of [clientX - left < wide ? clientX + wide : clientX - wide, clientX]) cells.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY }));
+  if (!pointer.buttons && !$("screen").title) stir(); // (with a title it is on a link)
 }
 cells.addEventListener("mousemove", (e) => {
   if (!e.isTrusted) return;
   pointer = e;
+  // The terminal keeps what it has found in a line until the pointer goes to another one, also when the line has a new text by then
+  if (looked.y && !e.buttons && wordsAt(looked.y).text !== looked.text) stir(true);
   giveNames();
 });
 cells.addEventListener("mouseleave", () => (pointer = undefined));
