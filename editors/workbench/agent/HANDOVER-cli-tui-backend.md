@@ -161,6 +161,13 @@ CGO_ENABLED=0 go build -o workbench-backend ./cmd/workbench-backend
 `CGO_ENABLED=0` makes a program that needs no library, so it also runs on
 CentOS 7.
 
+- **A Go module of your own** can hold this program, too. It finds cli-tui
+  with a `replace`:
+
+  ```bash
+  go mod edit -replace agenttui=/path/to/cli-tui && go mod tidy
+  ```
+
 - **Another language.** Speak the JSON lines and skip this step:
   `examples/echo_agent.py` works as it is (it needs Python 3.9).
 - **A harness that runs already** and listens at a Unix socket needs no
@@ -463,6 +470,13 @@ example" on the first page). The demo keeps its conversations in
 | `background`, then "New Conversation" | the two commands that ran are gone |
 | `workflow` | the run in `/workflows` |
 | "Earlier Conversations" | the list of the saved ones; Enter opens one |
+
+To see what goes back and forth, let a shell keep a copy. (It holds all
+that was said and read, so delete it afterwards.)
+
+```json
+"agent.command": ["sh", "-c", "tee ~/ops.jsonl | /path/to/workbench-backend 2> ~/backend.log | tee ~/events.jsonl"]
+```
 
 ## Limits
 
