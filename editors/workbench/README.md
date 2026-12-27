@@ -10,23 +10,31 @@ working title.
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic and to select in it. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `check/glibc.py` | fails when a program of the package needs more than glibc 2.17 |
-| `build.sh` | fetches VS Code and makes the package |
+| `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
+| `build.sh` | makes the package, without network |
+| `vendor.sh` | fetches what the program is made of, for another version of it |
 
-The source of VS Code is not in this repository; `build.sh` fetches it.
+The source of VS Code, Electron, the compiler and all else that the build needs is in
+[`third_party/workbench`](../../third_party/workbench/README.md).
 
 ## Build
 
-On Ubuntu 22.04 or later, with 8 GB of memory and 8 GB of disk (CentOS 7 runs
-the package, but cannot build it):
+On an x86_64 Linux, CentOS 7 or later, with 6 GB of memory and 3 GB of disk:
 
 ```
-sudo apt install git curl cmake make pkg-config python3-venv binutils libx11-dev libxkbfile-dev
 editors/workbench/build.sh
 ```
 
-The package is `editors/workbench/out/circuit-workbench-linux-x64.tar.gz`. It
-also holds the HSPICE plugin of `editors/vscode` with its language server.
+It needs no network, and nothing but bash, tar, gzip and xz: the compiler and Node come
+with this repository, and it takes no notice of what the setup of other tools has put
+into your shell. The package is
+`editors/workbench/out/circuit-workbench-linux-x64.tar.gz`. It also holds the HSPICE
+plugin of `editors/vscode` with its language server.
+
+The first build takes some minutes, the next one does only what has changed: after a
+change in `circuit/` it takes seconds. What earlier builds made stays in `out/`; delete
+that folder when it gets too large. When the repository is on a network drive, let the
+build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
 
 ## Install
 
@@ -238,7 +246,8 @@ bulk tell an NMOS from a PMOS.
 glibc 2.17. Electron 29, in VS Code 1.90, asks for 2.18, and Electron 30 for
 2.25. Microsoft's own download of 1.89.1 does not start on CentOS 7 either:
 two of its native modules ask for glibc 2.28. `build.sh` compiles the native
-modules for 2.17.
+modules for 2.17, with a compiler that brings the headers and link libraries of that
+glibc and runs on CentOS 7 itself.
 
 The base is frozen, so nothing has to be merged later. The other side of it:
 the browser part (Chromium 120) and Node 18 get no more security fixes. Open

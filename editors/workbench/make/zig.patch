@@ -1,0 +1,25 @@
+diff --git a/lib/libc/glibc/include/errno.h b/lib/libc/glibc/include/errno.h
+index c361a78..eb372df 100644
+--- a/lib/libc/glibc/include/errno.h
++++ b/lib/libc/glibc/include/errno.h
+@@ -23,12 +23,19 @@ extern int rtld_errno attribute_hidden;
+ # elif IS_IN_LIB && !IS_IN (rtld)
+ 
+ #  undef  errno
+-#  if IS_IN (libc)
++#  ifdef LIBC_NONSHARED
++/* Changed for the Circuit Workbench, 2026-12-27: this code becomes a part of the
++   program, so it sets the errno of the C library that the program runs with.  It
++   had one of its own, which nobody reads: a stat that failed gave no reason.  */
++#   define errno (*__errno_location ())
++#  elif IS_IN (libc)
+ #   define errno __libc_errno
+ #  else
+ #   define errno errno		/* For #ifndef errno tests.  */
+ #  endif
++#  ifndef LIBC_NONSHARED
+ extern __thread int errno attribute_tls_model_ie;
++#  endif
+ 
+ # endif	/* IS_IN_LIB */
+ 

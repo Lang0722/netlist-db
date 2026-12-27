@@ -1,6 +1,8 @@
-# GoogleTest, copied from its release: not a part of the language statistics
+# copied from others: not a part of the language statistics
 /third_party/** linguist-vendored
 # written by tests/expected.py and tools/gen_unicode_tables.py: folded in a
 # diff on GitHub
 /tests/expected/*.txt linguist-generated
 /src/text/unicode_tables.inc linguist-generated
+# archives: no use in looking for differences in them, or in packing one with the help of another
+/third_party/workbench/*.tar.xz binary -delta

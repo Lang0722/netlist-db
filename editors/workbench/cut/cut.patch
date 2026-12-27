@@ -1,164 +1,145 @@
-diff --git a/build/gulpfile.compile.js b/build/gulpfile.compile.js
-index c4947e76..f98c2573 100644
---- a/build/gulpfile.compile.js
-+++ b/build/gulpfile.compile.js
-@@ -15,5 +15,4 @@ function makeCompileBuildTask(disableMangle) {
- 	return task.series(
- 		util.rimraf('out-build'),
--		util.buildWebNodePaths('out-build'),
- 		compilation.compileApiProposalNamesTask,
- 		compilation.compileTask('src', 'out-build', true, { disableMangle }),
-diff --git a/build/gulpfile.extensions.js b/build/gulpfile.extensions.js
-index 55904959..7a160d7b 100644
---- a/build/gulpfile.extensions.js
-+++ b/build/gulpfile.extensions.js
-@@ -30,44 +30,8 @@ const ext = require('./lib/extensions');
- const compilations = [
- 	'extensions/configuration-editing/tsconfig.json',
--	'extensions/css-language-features/client/tsconfig.json',
--	'extensions/css-language-features/server/tsconfig.json',
--	'extensions/debug-auto-launch/tsconfig.json',
--	'extensions/debug-server-ready/tsconfig.json',
--	'extensions/emmet/tsconfig.json',
--	'extensions/extension-editing/tsconfig.json',
--	'extensions/git/tsconfig.json',
--	'extensions/git-base/tsconfig.json',
--	'extensions/github/tsconfig.json',
--	'extensions/github-authentication/tsconfig.json',
--	'extensions/grunt/tsconfig.json',
--	'extensions/gulp/tsconfig.json',
--	'extensions/html-language-features/client/tsconfig.json',
--	'extensions/html-language-features/server/tsconfig.json',
--	'extensions/ipynb/tsconfig.json',
--	'extensions/jake/tsconfig.json',
- 	'extensions/json-language-features/client/tsconfig.json',
- 	'extensions/json-language-features/server/tsconfig.json',
--	'extensions/markdown-language-features/preview-src/tsconfig.json',
--	'extensions/markdown-language-features/server/tsconfig.json',
--	'extensions/markdown-language-features/tsconfig.json',
--	'extensions/markdown-math/tsconfig.json',
--	'extensions/media-preview/tsconfig.json',
--	'extensions/merge-conflict/tsconfig.json',
--	'extensions/microsoft-authentication/tsconfig.json',
--	'extensions/notebook-renderers/tsconfig.json',
--	'extensions/npm/tsconfig.json',
--	'extensions/php-language-features/tsconfig.json',
- 	'extensions/references-view/tsconfig.json',
- 	'extensions/search-result/tsconfig.json',
--	'extensions/simple-browser/tsconfig.json',
--	'extensions/tunnel-forwarding/tsconfig.json',
--	'extensions/typescript-language-features/test-workspace/tsconfig.json',
--	'extensions/typescript-language-features/web/tsconfig.json',
--	'extensions/typescript-language-features/tsconfig.json',
--	'extensions/vscode-api-tests/tsconfig.json',
--	'extensions/vscode-colorize-tests/tsconfig.json',
--	'extensions/vscode-test-resolver/tsconfig.json',
--
--	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
- ];
- 
-diff --git a/build/gulpfile.js b/build/gulpfile.js
-index e945c06e..73f7f23c 100644
---- a/build/gulpfile.js
-+++ b/build/gulpfile.js
-@@ -21,16 +21,16 @@ gulp.task(watchApiProposalNamesTask);
- 
- // SWC Client Transpile
--const transpileClientSWCTask = task.define('transpile-client-swc', task.series(util.rimraf('out'), util.buildWebNodePaths('out'), transpileTask('src', 'out', true)));
-+const transpileClientSWCTask = task.define('transpile-client-swc', task.series(util.rimraf('out'), transpileTask('src', 'out', true)));
- gulp.task(transpileClientSWCTask);
- 
- // Transpile only
--const transpileClientTask = task.define('transpile-client', task.series(util.rimraf('out'), util.buildWebNodePaths('out'), transpileTask('src', 'out')));
-+const transpileClientTask = task.define('transpile-client', task.series(util.rimraf('out'), transpileTask('src', 'out')));
- gulp.task(transpileClientTask);
- 
- // Fast compile for development time
--const compileClientTask = task.define('compile-client', task.series(util.rimraf('out'), util.buildWebNodePaths('out'), compileApiProposalNamesTask, compileTask('src', 'out', false)));
-+const compileClientTask = task.define('compile-client', task.series(util.rimraf('out'), compileApiProposalNamesTask, compileTask('src', 'out', false)));
- gulp.task(compileClientTask);
- 
--const watchClientTask = task.define('watch-client', task.series(util.rimraf('out'), util.buildWebNodePaths('out'), task.parallel(watchTask('out', false), watchApiProposalNamesTask)));
-+const watchClientTask = task.define('watch-client', task.series(util.rimraf('out'), task.parallel(watchTask('out', false), watchApiProposalNamesTask)));
- gulp.task(watchClientTask);
- 
-diff --git a/build/gulpfile.vscode.js b/build/gulpfile.vscode.js
-index e1507e04..76733cd9 100644
---- a/build/gulpfile.vscode.js
-+++ b/build/gulpfile.vscode.js
-@@ -32,5 +32,5 @@ const { config } = require('./lib/electron');
- const createAsar = require('./lib/asar').createAsar;
- const minimist = require('minimist');
--const { compileBuildTask } = require('./gulpfile.compile');
-+const { compileBuildTaskPullRequest: compileBuildTask } = require('./gulpfile.compile');
- const { compileExtensionsBuildTask, compileExtensionMediaBuildTask } = require('./gulpfile.extensions');
- const { promisify } = require('util');
-@@ -43,7 +43,4 @@ const vscodeEntryPoints = [
- 	buildfile.base,
- 	buildfile.workerExtensionHost,
--	buildfile.workerNotebook,
--	buildfile.workerLanguageDetection,
--	buildfile.workerLocalFileSearch,
- 	buildfile.workerProfileAnalysis,
- 	buildfile.workbenchDesktop,
-@@ -67,13 +64,6 @@ const vscodeResources = [
- 	'out-build/vs/base/parts/sandbox/electron-sandbox/preload-aux.js',
- 	'out-build/vs/workbench/browser/media/*-theme.css',
--	'out-build/vs/workbench/contrib/debug/**/*.json',
--	'out-build/vs/workbench/contrib/externalTerminal/**/*.scpt',
--	'out-build/vs/workbench/contrib/terminal/browser/media/fish_xdg_data/fish/vendor_conf.d/*.fish',
--	'out-build/vs/workbench/contrib/terminal/browser/media/*.ps1',
--	'out-build/vs/workbench/contrib/terminal/browser/media/*.sh',
--	'out-build/vs/workbench/contrib/terminal/browser/media/*.zsh',
- 	'out-build/vs/workbench/contrib/webview/browser/pre/*.js',
- 	'out-build/vs/**/markdown.css',
--	'out-build/vs/workbench/contrib/tasks/**/*.json',
- 	'!**/test/**'
- ];
-@@ -123,6 +113,4 @@ const optimizeVSCodeTask = task.define('optimize-vscode', task.series(
- 			manual: [
- 				{ src: [...windowBootstrapFiles, 'out-build/vs/code/electron-sandbox/workbench/workbench.js'], out: 'vs/code/electron-sandbox/workbench/workbench.js' },
--				{ src: [...windowBootstrapFiles, 'out-build/vs/code/electron-sandbox/issue/issueReporter.js'], out: 'vs/code/electron-sandbox/issue/issueReporter.js' },
--				{ src: [...windowBootstrapFiles, 'out-build/vs/code/electron-sandbox/processExplorer/processExplorer.js'], out: 'vs/code/electron-sandbox/processExplorer/processExplorer.js' }
- 			]
- 		}
 diff --git a/build/lib/compilation.js b/build/lib/compilation.js
-index b44cbefe..35afedbd 100644
+index b44cbefe..9cc272a9 100644
 --- a/build/lib/compilation.js
 +++ b/build/lib/compilation.js
-@@ -13,5 +13,4 @@ const fs = require("fs");
- const gulp = require("gulp");
+@@ -5,25 +5,17 @@
+  *--------------------------------------------------------------------------------------------*/
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.watchApiProposalNamesTask = exports.compileApiProposalNamesTask = void 0;
+-exports.transpileTask = transpileTask;
++exports.compileApiProposalNamesTask = void 0;
+ exports.compileTask = compileTask;
+-exports.watchTask = watchTask;
+ const es = require("event-stream");
+ const fs = require("fs");
+-const gulp = require("gulp");
++const gulp = require("vinyl-fs");
  const path = require("path");
 -const monacodts = require("./monaco-api");
  const nls = require("./nls");
  const reporter_1 = require("./reporter");
-@@ -107,8 +106,4 @@ function compileTask(src, out, build, options = {}) {
-         const compile = createCompile(src, build, true, false);
+ const util = require("./util");
+-const fancyLog = require("fancy-log");
+-const ansiColors = require("ansi-colors");
+ const os = require("os");
+-const ts = require("typescript");
+ const File = require("vinyl");
+ const task = require("./task");
+-const index_1 = require("./mangle/index");
+ const postcss_1 = require("./postcss");
+-const watch = require('./watch');
+ // --- gulp-tsb: compile and transpile --------------------------------
+ const reporter = (0, reporter_1.createReporter)();
+@@ -42,5 +34,5 @@ function getTypeScriptCompilerOptions(src) {
+     return options;
+ }
+-function createCompile(src, build, emitError, transpileOnly) {
++function createCompile(src, build, emitError) {
+     const tsb = require('./tsb');
+     const sourcemaps = require('gulp-sourcemaps');
+@@ -50,13 +42,7 @@ function createCompile(src, build, emitError, transpileOnly) {
+         overrideOptions.inlineSourceMap = true;
+     }
+-    const compilation = tsb.create(projectPath, overrideOptions, {
+-        verbose: false,
+-        transpileOnly: Boolean(transpileOnly),
+-        transpileWithSwc: typeof transpileOnly !== 'boolean' && transpileOnly.swc
+-    }, err => reporter(err));
++    const compilation = tsb.create(projectPath, overrideOptions, { verbose: false }, err => reporter(err));
+     function pipeline(token) {
+-        const bom = require('gulp-bom');
+         const tsFilter = util.filter(data => /\.ts$/.test(data.path));
+-        const isUtf8Test = (f) => /(\/|\\)test(\/|\\).*utf8/.test(f.path);
+         const isRuntimeJs = (f) => f.path.endsWith('.js') && !f.path.includes('fixtures');
+         const isCSS = (f) => f.path.endsWith('.css') && !f.path.includes('fixtures');
+@@ -65,5 +51,4 @@ function createCompile(src, build, emitError, transpileOnly) {
+         const input = es.through();
+         const output = input
+-            .pipe(util.$if(isUtf8Test, bom())) // this is required to preserve BOM in test files that loose it otherwise
+             .pipe(util.$if(!build && isRuntimeJs, util.appendOwnPathSourceURL()))
+             .pipe(util.$if(isCSS, (0, postcss_1.gulpPostcss)([postcssNesting()], err => reporter(String(err)))))
+@@ -74,9 +59,9 @@ function createCompile(src, build, emitError, transpileOnly) {
+             .pipe(util.$if(build, nls.nls()))
+             .pipe(noDeclarationsFilter.restore)
+-            .pipe(util.$if(!transpileOnly, sourcemaps.write('.', {
++            .pipe(sourcemaps.write('.', {
+             addComment: false,
+             includeContent: !!build,
+             sourceRoot: overrideOptions.sourceRoot
+-        })))
++        }))
+             .pipe(tsFilter.restore)
+             .pipe(reporter.end(!!emitError));
+@@ -89,49 +74,12 @@ function createCompile(src, build, emitError, transpileOnly) {
+     return pipeline;
+ }
+-function transpileTask(src, out, swc) {
+-    const task = () => {
+-        const transpile = createCompile(src, false, true, { swc });
+-        const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
+-        return srcPipe
+-            .pipe(transpile())
+-            .pipe(gulp.dest(out));
+-    };
+-    task.taskName = `transpile-${path.basename(src)}`;
+-    return task;
+-}
+-function compileTask(src, out, build, options = {}) {
++function compileTask(src, out, build) {
+     const task = () => {
+         if (os.totalmem() < 4_000_000_000) {
+             throw new Error('compilation requires 4GB of RAM');
+         }
+-        const compile = createCompile(src, build, true, false);
++        const compile = createCompile(src, build, true);
          const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
 -        const generator = new MonacoGenerator(false);
 -        if (src === 'src') {
 -            generator.execute();
 -        }
-         // mangle: TypeScript to TypeScript
-         let mangleStream = es.through();
-@@ -133,5 +128,4 @@ function compileTask(src, out, build, options = {}) {
+-        // mangle: TypeScript to TypeScript
+-        let mangleStream = es.through();
+-        if (build && !options.disableMangle) {
+-            let ts2tsMangler = new index_1.Mangler(compile.projectPath, (...data) => fancyLog(ansiColors.blue('[mangler]'), ...data), { mangleExports: true, manglePrivateFields: true });
+-            const newContentsByFileName = ts2tsMangler.computeNewFileContents(new Set(['saveState']));
+-            mangleStream = es.through(async function write(data) {
+-                const tsNormalPath = ts.normalizePath(data.path);
+-                const newContents = (await newContentsByFileName).get(tsNormalPath);
+-                if (newContents !== undefined) {
+-                    data.contents = Buffer.from(newContents.out);
+-                    data.sourceMap = newContents.sourceMap && JSON.parse(newContents.sourceMap);
+-                }
+-                this.push(data);
+-            }, async function end() {
+-                // free resources
+-                (await newContentsByFileName).clear();
+-                this.push(null);
+-                ts2tsMangler = undefined;
+-            });
+-        }
          return srcPipe
-             .pipe(mangleStream)
+-            .pipe(mangleStream)
 -            .pipe(generator.stream)
              .pipe(compile())
              .pipe(gulp.dest(out));
-@@ -145,8 +139,5 @@ function watchTask(out, build) {
-         const src = gulp.src('src/**', { base: 'src' });
-         const watchSrc = watch('src/**', { base: 'src', readDelay: 200 });
--        const generator = new MonacoGenerator(true);
--        generator.execute();
-         return watchSrc
--            .pipe(generator.stream)
-             .pipe(util.incremental(compile, src, true))
-             .pipe(gulp.dest(out));
-@@ -155,81 +146,4 @@ function watchTask(out, build) {
+@@ -140,96 +88,4 @@ function compileTask(src, out, build, options = {}) {
      return task;
  }
+-function watchTask(out, build) {
+-    const task = () => {
+-        const compile = createCompile('src', build, false, false);
+-        const src = gulp.src('src/**', { base: 'src' });
+-        const watchSrc = watch('src/**', { base: 'src', readDelay: 200 });
+-        const generator = new MonacoGenerator(true);
+-        generator.execute();
+-        return watchSrc
+-            .pipe(generator.stream)
+-            .pipe(util.incremental(compile, src, true))
+-            .pipe(gulp.dest(out));
+-    };
+-    task.taskName = `watch-${path.basename(out)}`;
+-    return task;
+-}
 -const REPO_SRC_FOLDER = path.join(__dirname, '../../src');
 -class MonacoGenerator {
 -    _isWatch;
@@ -238,213 +219,527 @@ index b44cbefe..35afedbd 100644
 -}
  function generateApiProposalNames() {
      let eol;
-diff --git a/build/lib/compilation.ts b/build/lib/compilation.ts
-index b88d0d29..0fa52bc2 100644
---- a/build/lib/compilation.ts
-+++ b/build/lib/compilation.ts
-@@ -8,5 +8,4 @@ import * as fs from 'fs';
- import * as gulp from 'gulp';
- import * as path from 'path';
--import * as monacodts from './monaco-api';
- import * as nls from './nls';
- import { createReporter } from './reporter';
-@@ -125,8 +124,4 @@ export function compileTask(src: string, out: string, build: boolean, options: {
- 		const compile = createCompile(src, build, true, false);
- 		const srcPipe = gulp.src(`${src}/**`, { base: `${src}` });
--		const generator = new MonacoGenerator(false);
--		if (src === 'src') {
--			generator.execute();
--		}
- 
- 		// mangle: TypeScript to TypeScript
-@@ -155,5 +150,4 @@ export function compileTask(src: string, out: string, build: boolean, options: {
- 		return srcPipe
- 			.pipe(mangleStream)
--			.pipe(generator.stream)
- 			.pipe(compile())
- 			.pipe(gulp.dest(out));
-@@ -172,9 +166,5 @@ export function watchTask(out: string, build: boolean): task.StreamTask {
- 		const watchSrc = watch('src/**', { base: 'src', readDelay: 200 });
- 
--		const generator = new MonacoGenerator(true);
--		generator.execute();
--
- 		return watchSrc
--			.pipe(generator.stream)
- 			.pipe(util.incremental(compile, src, true))
- 			.pipe(gulp.dest(out));
-@@ -184,91 +174,4 @@ export function watchTask(out: string, build: boolean): task.StreamTask {
+@@ -284,11 +140,3 @@ exports.compileApiProposalNamesTask = task.define('compile-api-proposal-names',
+         .pipe(apiProposalNamesReporter.end(true));
+ });
+-exports.watchApiProposalNamesTask = task.define('watch-api-proposal-names', () => {
+-    const task = () => gulp.src('src/vscode-dts/**')
+-        .pipe(generateApiProposalNames())
+-        .pipe(apiProposalNamesReporter.end(true));
+-    return watch('src/vscode-dts/**', { readDelay: 200 })
+-        .pipe(util.debounce(task))
+-        .pipe(gulp.dest('src'));
+-});
+ //# sourceMappingURL=compilation.js.map
+\ No newline at end of file
+diff --git a/build/lib/optimize.js b/build/lib/optimize.js
+index d48235eb..560a0421 100644
+--- a/build/lib/optimize.js
++++ b/build/lib/optimize.js
+@@ -10,5 +10,5 @@ exports.optimizeTask = optimizeTask;
+ exports.minifyTask = minifyTask;
+ const es = require("event-stream");
+-const gulp = require("gulp");
++const gulp = require("vinyl-fs");
+ const concat = require("gulp-concat");
+ const filter = require("gulp-filter");
+@@ -19,5 +19,4 @@ const pump = require("pump");
+ const VinylFile = require("vinyl");
+ const bundle = require("./bundle");
+-const i18n_1 = require("./i18n");
+ const stats_1 = require("./stats");
+ const util = require("./util");
+@@ -191,9 +190,5 @@ function optimizeAMDTask(opts) {
+         addComment: true,
+         includeContent: true
+-    }))
+-        .pipe(opts.languages && opts.languages.length ? (0, i18n_1.processNlsFiles)({
+-        fileHeader: bundledFileHeader,
+-        languages: opts.languages
+-    }) : es.through());
++    }));
  }
- 
--const REPO_SRC_FOLDER = path.join(__dirname, '../../src');
--
--class MonacoGenerator {
--	private readonly _isWatch: boolean;
--	public readonly stream: NodeJS.ReadWriteStream;
--
--	private readonly _watchedFiles: { [filePath: string]: boolean };
--	private readonly _fsProvider: monacodts.FSProvider;
--	private readonly _declarationResolver: monacodts.DeclarationResolver;
--
--	constructor(isWatch: boolean) {
--		this._isWatch = isWatch;
--		this.stream = es.through();
--		this._watchedFiles = {};
--		const onWillReadFile = (moduleId: string, filePath: string) => {
--			if (!this._isWatch) {
--				return;
--			}
--			if (this._watchedFiles[filePath]) {
--				return;
--			}
--			this._watchedFiles[filePath] = true;
--
--			fs.watchFile(filePath, () => {
--				this._declarationResolver.invalidateCache(moduleId);
--				this._executeSoon();
--			});
--		};
--		this._fsProvider = new class extends monacodts.FSProvider {
--			public readFileSync(moduleId: string, filePath: string): Buffer {
--				onWillReadFile(moduleId, filePath);
--				return super.readFileSync(moduleId, filePath);
--			}
--		};
--		this._declarationResolver = new monacodts.DeclarationResolver(this._fsProvider);
--
--		if (this._isWatch) {
--			fs.watchFile(monacodts.RECIPE_PATH, () => {
--				this._executeSoon();
--			});
--		}
--	}
--
--	private _executeSoonTimer: NodeJS.Timeout | null = null;
--	private _executeSoon(): void {
--		if (this._executeSoonTimer !== null) {
--			clearTimeout(this._executeSoonTimer);
--			this._executeSoonTimer = null;
--		}
--		this._executeSoonTimer = setTimeout(() => {
--			this._executeSoonTimer = null;
--			this.execute();
--		}, 20);
--	}
--
--	private _run(): monacodts.IMonacoDeclarationResult | null {
--		const r = monacodts.run3(this._declarationResolver);
--		if (!r && !this._isWatch) {
--			// The build must always be able to generate the monaco.d.ts
--			throw new Error(`monaco.d.ts generation error - Cannot continue`);
--		}
--		return r;
--	}
--
--	private _log(message: any, ...rest: any[]): void {
--		fancyLog(ansiColors.cyan('[monaco.d.ts]'), message, ...rest);
--	}
--
--	public execute(): void {
--		const startTime = Date.now();
--		const result = this._run();
--		if (!result) {
--			// nothing really changed
--			return;
--		}
--		if (result.isTheSame) {
--			return;
--		}
--
--		fs.writeFileSync(result.filePath, result.content);
--		fs.writeFileSync(path.join(REPO_SRC_FOLDER, 'vs/editor/common/standalone/standaloneEnums.ts'), result.enums);
--		this._log(`monaco.d.ts is changed - total time took ${Date.now() - startTime} ms`);
--		if (!this._isWatch) {
--			this.stream.emit('error', 'monaco.d.ts is no longer up to date. Please run gulp watch and commit the new file.');
--		}
--	}
+ function optimizeCommonJSTask(opts) {
+@@ -239,7 +234,6 @@ function optimizeTask(opts) {
+     };
+ }
+-function minifyTask(src, sourceMapBaseUrl) {
++function minifyTask(src) {
+     const esbuild = require('esbuild');
+-    const sourceMappingURL = sourceMapBaseUrl ? ((f) => `${sourceMapBaseUrl}/${f.relative}.map`) : undefined;
+     return cb => {
+         const cssnano = require('cssnano');
+@@ -278,8 +272,7 @@ function minifyTask(src, sourceMapBaseUrl) {
+             return sourcePath;
+         }), sourcemaps.write('./', {
+-            sourceMappingURL,
+             sourceRoot: undefined,
+             includeContent: true,
+-            addComment: true
++            addComment: false
+         }), gulp.dest(src + '-min'), (err) => cb(err));
+     };
+diff --git a/build/lib/tsb/index.js b/build/lib/tsb/index.js
+index 8b8116d5..5a9a0206 100644
+--- a/build/lib/tsb/index.js
++++ b/build/lib/tsb/index.js
+@@ -16,5 +16,4 @@ const fs_1 = require("fs");
+ const log = require("fancy-log");
+ const colors = require("ansi-colors");
+-const transpiler_1 = require("./transpiler");
+ class EmptyDuplex extends stream_1.Duplex {
+     _write(_chunk, _encoding, callback) { callback(); }
+@@ -69,40 +68,6 @@ function create(projectPath, existingOptions, config, onError = _defaultOnError)
+         });
+     }
+-    // TRANSPILE ONLY stream doing just TS to JS conversion
+-    function createTranspileStream(transpiler) {
+-        return through(function (file) {
+-            // give the file to the compiler
+-            if (file.isStream()) {
+-                this.emit('error', 'no support for streams');
+-                return;
+-            }
+-            if (!file.contents) {
+-                return;
+-            }
+-            if (!config.transpileOnlyIncludesDts && file.path.endsWith('.d.ts')) {
+-                return;
+-            }
+-            if (!transpiler.onOutfile) {
+-                transpiler.onOutfile = file => this.queue(file);
+-            }
+-            transpiler.transpile(file);
+-        }, function () {
+-            transpiler.join().then(() => {
+-                this.queue(null);
+-                transpiler.onOutfile = undefined;
+-            });
+-        });
+-    }
+-    let result;
+-    if (config.transpileOnly) {
+-        const transpiler = !config.transpileWithSwc
+-            ? new transpiler_1.TscTranspiler(logFn, printDiagnostic, projectPath, cmdLine)
+-            : new transpiler_1.SwcTranspiler(logFn, printDiagnostic, projectPath, cmdLine);
+-        result = (() => createTranspileStream(transpiler));
+-    }
+-    else {
+-        const _builder = builder.createTypeScriptBuilder({ logFn }, projectPath, cmdLine);
+-        result = ((token) => createCompileStream(_builder, token));
+-    }
++    const _builder = builder.createTypeScriptBuilder({ logFn }, projectPath, cmdLine);
++    const result = ((token) => createCompileStream(_builder, token));
+     result.src = (opts) => {
+         let _pos = 0;
+diff --git a/build/lib/util.js b/build/lib/util.js
+index ed52776c..0a0dddad 100644
+--- a/build/lib/util.js
++++ b/build/lib/util.js
+@@ -5,134 +5,16 @@
+  *--------------------------------------------------------------------------------------------*/
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.incremental = incremental;
+-exports.debounce = debounce;
+-exports.fixWin32DirectoryPermissions = fixWin32DirectoryPermissions;
+-exports.setExecutableBit = setExecutableBit;
+ exports.toFileUri = toFileUri;
+-exports.skipDirectories = skipDirectories;
+-exports.cleanNodeModules = cleanNodeModules;
+ exports.loadSourcemaps = loadSourcemaps;
+-exports.stripSourceMappingURL = stripSourceMappingURL;
+ exports.$if = $if;
+ exports.appendOwnPathSourceURL = appendOwnPathSourceURL;
+-exports.rewriteSourceMappingURL = rewriteSourceMappingURL;
+ exports.rimraf = rimraf;
+-exports.rreddir = rreddir;
+-exports.ensureDir = ensureDir;
+-exports.rebase = rebase;
+ exports.filter = filter;
+-exports.versionStringToNumber = versionStringToNumber;
+-exports.streamToPromise = streamToPromise;
+-exports.getElectronVersion = getElectronVersion;
+-exports.acquireWebNodePaths = acquireWebNodePaths;
+-exports.createExternalLoaderConfig = createExternalLoaderConfig;
+-exports.buildWebNodePaths = buildWebNodePaths;
+ const es = require("event-stream");
+-const _debounce = require("debounce");
+-const _filter = require("gulp-filter");
+-const rename = require("gulp-rename");
+ const path = require("path");
+ const fs = require("fs");
+ const _rimraf = require("rimraf");
+-const VinylFile = require("vinyl");
+ const url_1 = require("url");
+ const ternaryStream = require("ternary-stream");
+-const root = path.dirname(path.dirname(__dirname));
+-const NoCancellationToken = { isCancellationRequested: () => false };
+-function incremental(streamProvider, initial, supportsCancellation) {
+-    const input = es.through();
+-    const output = es.through();
+-    let state = 'idle';
+-    let buffer = Object.create(null);
+-    const token = !supportsCancellation ? undefined : { isCancellationRequested: () => Object.keys(buffer).length > 0 };
+-    const run = (input, isCancellable) => {
+-        state = 'running';
+-        const stream = !supportsCancellation ? streamProvider() : streamProvider(isCancellable ? token : NoCancellationToken);
+-        input
+-            .pipe(stream)
+-            .pipe(es.through(undefined, () => {
+-            state = 'idle';
+-            eventuallyRun();
+-        }))
+-            .pipe(output);
+-    };
+-    if (initial) {
+-        run(initial, false);
+-    }
+-    const eventuallyRun = _debounce(() => {
+-        const paths = Object.keys(buffer);
+-        if (paths.length === 0) {
+-            return;
+-        }
+-        const data = paths.map(path => buffer[path]);
+-        buffer = Object.create(null);
+-        run(es.readArray(data), true);
+-    }, 500);
+-    input.on('data', (f) => {
+-        buffer[f.path] = f;
+-        if (state === 'idle') {
+-            eventuallyRun();
+-        }
+-    });
+-    return es.duplex(input, output);
 -}
- 
- function generateApiProposalNames() {
-diff --git a/build/lib/extensions.js b/build/lib/extensions.js
-index 6a6c0a7b..d9cace91 100644
---- a/build/lib/extensions.js
-+++ b/build/lib/extensions.js
-@@ -305,5 +305,5 @@ function packageLocalExtensionsStream(forWeb, disableMangle) {
-         const productionDependencies = (0, dependencies_1.getProductionDependencies)('extensions/');
-         const dependenciesSrc = productionDependencies.map(d => path.relative(root, d.path)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`]).flat();
--        result = es.merge(localExtensionsStream, gulp.src(dependenciesSrc, { base: '.' })
-+        result = es.merge(localExtensionsStream, gulp.src(dependenciesSrc.length ? dependenciesSrc : ['extensions/node_modules/.none'], { base: '.', allowEmpty: true })
-             .pipe(util2.cleanNodeModules(path.join(root, 'build', '.moduleignore')))
-             .pipe(util2.cleanNodeModules(path.join(root, 'build', `.moduleignore.${process.platform}`))));
-@@ -390,12 +390,5 @@ function translatePackageJSON(packageJSON, packageNLSPath) {
- const extensionsPath = path.join(root, 'extensions');
- // Additional projects to run esbuild on. These typically build code for webviews
--const esbuildMediaScripts = [
--    'markdown-language-features/esbuild-notebook.js',
--    'markdown-language-features/esbuild-preview.js',
--    'markdown-math/esbuild.js',
--    'notebook-renderers/esbuild.js',
--    'ipynb/esbuild.js',
--    'simple-browser/esbuild-preview.js',
--];
-+const esbuildMediaScripts = [];
- async function webpackExtensions(taskName, isWatch, webpackConfigLocations) {
-     const webpack = require('webpack');
-diff --git a/build/lib/extensions.ts b/build/lib/extensions.ts
-index 6edfdcb6..da747153 100644
---- a/build/lib/extensions.ts
-+++ b/build/lib/extensions.ts
-@@ -359,5 +359,5 @@ export function packageLocalExtensionsStream(forWeb: boolean, disableMangle: boo
- 		result = es.merge(
- 			localExtensionsStream,
--			gulp.src(dependenciesSrc, { base: '.' })
-+			gulp.src(dependenciesSrc.length ? dependenciesSrc : ['extensions/node_modules/.none'], { base: '.', allowEmpty: true })
- 				.pipe(util2.cleanNodeModules(path.join(root, 'build', '.moduleignore')))
- 				.pipe(util2.cleanNodeModules(path.join(root, 'build', `.moduleignore.${process.platform}`))));
-@@ -469,12 +469,5 @@ const extensionsPath = path.join(root, 'extensions');
- 
- // Additional projects to run esbuild on. These typically build code for webviews
--const esbuildMediaScripts = [
--	'markdown-language-features/esbuild-notebook.js',
--	'markdown-language-features/esbuild-preview.js',
--	'markdown-math/esbuild.js',
--	'notebook-renderers/esbuild.js',
--	'ipynb/esbuild.js',
--	'simple-browser/esbuild-preview.js',
--];
-+const esbuildMediaScripts: string[] = [];
- 
- export async function webpackExtensions(taskName: string, isWatch: boolean, webpackConfigLocations: { configPath: string; outputRoot?: string }[]) {
-diff --git a/build/lib/mangle/index.js b/build/lib/mangle/index.js
-index bb6b414e..74d19d4b 100644
---- a/build/lib/mangle/index.js
-+++ b/build/lib/mangle/index.js
-@@ -265,10 +265,7 @@ const skippedExportMangledFiles = [
-     // entry points
-     ...[
--        buildfile.entrypoint('vs/server/node/server.main', []),
-         buildfile.entrypoint('vs/workbench/workbench.desktop.main', []),
-         buildfile.base,
-         buildfile.workerExtensionHost,
--        buildfile.workerNotebook,
--        buildfile.workerLanguageDetection,
-         buildfile.workerLocalFileSearch,
-         buildfile.workerProfileAnalysis,
-diff --git a/build/lib/mangle/index.ts b/build/lib/mangle/index.ts
-index 4a7544f1..3fdb14c4 100644
---- a/build/lib/mangle/index.ts
-+++ b/build/lib/mangle/index.ts
-@@ -302,10 +302,7 @@ const skippedExportMangledFiles = [
- 	// entry points
- 	...[
--		buildfile.entrypoint('vs/server/node/server.main', []),
- 		buildfile.entrypoint('vs/workbench/workbench.desktop.main', []),
- 		buildfile.base,
- 		buildfile.workerExtensionHost,
--		buildfile.workerNotebook,
--		buildfile.workerLanguageDetection,
- 		buildfile.workerLocalFileSearch,
- 		buildfile.workerProfileAnalysis,
+-function debounce(task, duration = 500) {
+-    const input = es.through();
+-    const output = es.through();
+-    let state = 'idle';
+-    const run = () => {
+-        state = 'running';
+-        task()
+-            .pipe(es.through(undefined, () => {
+-            const shouldRunAgain = state === 'stale';
+-            state = 'idle';
+-            if (shouldRunAgain) {
+-                eventuallyRun();
+-            }
+-        }))
+-            .pipe(output);
+-    };
+-    run();
+-    const eventuallyRun = _debounce(() => run(), duration);
+-    input.on('data', () => {
+-        if (state === 'idle') {
+-            eventuallyRun();
+-        }
+-        else {
+-            state = 'stale';
+-        }
+-    });
+-    return es.duplex(input, output);
+-}
+-function fixWin32DirectoryPermissions() {
+-    if (!/win32/.test(process.platform)) {
+-        return es.through();
+-    }
+-    return es.mapSync(f => {
+-        if (f.stat && f.stat.isDirectory && f.stat.isDirectory()) {
+-            f.stat.mode = 16877;
+-        }
+-        return f;
+-    });
+-}
+-function setExecutableBit(pattern) {
+-    const setBit = es.mapSync(f => {
+-        if (!f.stat) {
+-            f.stat = { isFile() { return true; } };
+-        }
+-        f.stat.mode = /* 100755 */ 33261;
+-        return f;
+-    });
+-    if (!pattern) {
+-        return setBit;
+-    }
+-    const input = es.through();
+-    const filter = _filter(pattern, { restore: true });
+-    const output = input
+-        .pipe(filter)
+-        .pipe(setBit)
+-        .pipe(filter.restore);
+-    return es.duplex(input, output);
+-}
+ function toFileUri(filePath) {
+     const match = filePath.match(/^([a-z])\:(.*)$/i);
+@@ -142,22 +24,4 @@ function toFileUri(filePath) {
+     return 'file://' + filePath.replace(/\\/g, '/');
+ }
+-function skipDirectories() {
+-    return es.mapSync(f => {
+-        if (!f.isDirectory()) {
+-            return f;
+-        }
+-    });
+-}
+-function cleanNodeModules(rulePath) {
+-    const rules = fs.readFileSync(rulePath, 'utf8')
+-        .split(/\r?\n/g)
+-        .map(line => line.trim())
+-        .filter(line => line && !/^#/.test(line));
+-    const excludes = rules.filter(line => !/^!/.test(line)).map(line => `!**/node_modules/${line}`);
+-    const includes = rules.filter(line => /^!/.test(line)).map(line => `**/node_modules/${line.substr(1)}`);
+-    const input = es.through();
+-    const output = es.merge(input.pipe(_filter(['**', ...excludes])), input.pipe(_filter(includes)));
+-    return es.duplex(input, output);
+-}
+ function loadSourcemaps() {
+     const input = es.through();
+@@ -201,14 +65,4 @@ function loadSourcemaps() {
+     return es.duplex(input, output);
+ }
+-function stripSourceMappingURL() {
+-    const input = es.through();
+-    const output = input
+-        .pipe(es.mapSync(f => {
+-        const contents = f.contents.toString('utf8');
+-        f.contents = Buffer.from(contents.replace(/\n\/\/# sourceMappingURL=(.*)$/gm, ''), 'utf8');
+-        return f;
+-    }));
+-    return es.duplex(input, output);
+-}
+ /** Splits items in the stream based on the predicate, sending them to onTrue if true, or onFalse otherwise */
+ function $if(test, onTrue, onFalse = es.through()) {
+@@ -231,15 +85,4 @@ function appendOwnPathSourceURL() {
+     return es.duplex(input, output);
+ }
+-function rewriteSourceMappingURL(sourceMappingURLBase) {
+-    const input = es.through();
+-    const output = input
+-        .pipe(es.mapSync(f => {
+-        const contents = f.contents.toString('utf8');
+-        const str = `//# sourceMappingURL=${sourceMappingURLBase}/${path.dirname(f.relative).replace(/\\/g, '/')}/$1`;
+-        f.contents = Buffer.from(contents.replace(/\n\/\/# sourceMappingURL=(.*)$/gm, str));
+-        return f;
+-    }));
+-    return es.duplex(input, output);
+-}
+ function rimraf(dir) {
+     const result = () => new Promise((c, e) => {
+@@ -261,33 +104,4 @@ function rimraf(dir) {
+     return result;
+ }
+-function _rreaddir(dirPath, prepend, result) {
+-    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+-    for (const entry of entries) {
+-        if (entry.isDirectory()) {
+-            _rreaddir(path.join(dirPath, entry.name), `${prepend}/${entry.name}`, result);
+-        }
+-        else {
+-            result.push(`${prepend}/${entry.name}`);
+-        }
+-    }
+-}
+-function rreddir(dirPath) {
+-    const result = [];
+-    _rreaddir(dirPath, '', result);
+-    return result;
+-}
+-function ensureDir(dirPath) {
+-    if (fs.existsSync(dirPath)) {
+-        return;
+-    }
+-    ensureDir(path.dirname(dirPath));
+-    fs.mkdirSync(dirPath);
+-}
+-function rebase(count) {
+-    return rename(f => {
+-        const parts = f.dirname ? f.dirname.split(/[\/\\]/) : [];
+-        f.dirname = parts.slice(count).join(path.sep);
+-    });
+-}
+ function filter(fn) {
+     const result = es.through(function (data) {
+@@ -302,107 +116,3 @@ function filter(fn) {
+     return result;
+ }
+-function versionStringToNumber(versionStr) {
+-    const semverRegex = /(\d+)\.(\d+)\.(\d+)/;
+-    const match = versionStr.match(semverRegex);
+-    if (!match) {
+-        throw new Error('Version string is not properly formatted: ' + versionStr);
+-    }
+-    return parseInt(match[1], 10) * 1e4 + parseInt(match[2], 10) * 1e2 + parseInt(match[3], 10);
+-}
+-function streamToPromise(stream) {
+-    return new Promise((c, e) => {
+-        stream.on('error', err => e(err));
+-        stream.on('end', () => c());
+-    });
+-}
+-function getElectronVersion() {
+-    const yarnrc = fs.readFileSync(path.join(root, '.yarnrc'), 'utf8');
+-    const electronVersion = /^target "(.*)"$/m.exec(yarnrc)[1];
+-    const msBuildId = /^ms_build_id "(.*)"$/m.exec(yarnrc)[1];
+-    return { electronVersion, msBuildId };
+-}
+-function acquireWebNodePaths() {
+-    const root = path.join(__dirname, '..', '..');
+-    const webPackageJSON = path.join(root, '/remote/web', 'package.json');
+-    const webPackages = JSON.parse(fs.readFileSync(webPackageJSON, 'utf8')).dependencies;
+-    const distroWebPackageJson = path.join(root, '.build/distro/npm/remote/web/package.json');
+-    if (fs.existsSync(distroWebPackageJson)) {
+-        const distroWebPackages = JSON.parse(fs.readFileSync(distroWebPackageJson, 'utf8')).dependencies;
+-        Object.assign(webPackages, distroWebPackages);
+-    }
+-    const nodePaths = {};
+-    for (const key of Object.keys(webPackages)) {
+-        const packageJSON = path.join(root, 'node_modules', key, 'package.json');
+-        const packageData = JSON.parse(fs.readFileSync(packageJSON, 'utf8'));
+-        // Only cases where the browser is a string are handled
+-        let entryPoint = typeof packageData.browser === 'string' ? packageData.browser : packageData.main;
+-        // On rare cases a package doesn't have an entrypoint so we assume it has a dist folder with a min.js
+-        if (!entryPoint) {
+-            // TODO @lramos15 remove this when jschardet adds an entrypoint so we can warn on all packages w/out entrypoint
+-            if (key !== 'jschardet') {
+-                console.warn(`No entry point for ${key} assuming dist/${key}.min.js`);
+-            }
+-            entryPoint = `dist/${key}.min.js`;
+-        }
+-        // Remove any starting path information so it's all relative info
+-        if (entryPoint.startsWith('./')) {
+-            entryPoint = entryPoint.substring(2);
+-        }
+-        else if (entryPoint.startsWith('/')) {
+-            entryPoint = entryPoint.substring(1);
+-        }
+-        // Search for a minified entrypoint as well
+-        if (/(?<!\.min)\.js$/i.test(entryPoint)) {
+-            const minEntryPoint = entryPoint.replace(/\.js$/i, '.min.js');
+-            if (fs.existsSync(path.join(root, 'node_modules', key, minEntryPoint))) {
+-                entryPoint = minEntryPoint;
+-            }
+-        }
+-        nodePaths[key] = entryPoint;
+-    }
+-    // @TODO lramos15 can we make this dynamic like the rest of the node paths
+-    // Add these paths as well for 1DS SDK dependencies.
+-    // Not sure why given the 1DS entrypoint then requires these modules
+-    // they are not fetched from the right location and instead are fetched from out/
+-    nodePaths['@microsoft/dynamicproto-js'] = 'lib/dist/umd/dynamicproto-js.min.js';
+-    nodePaths['@microsoft/applicationinsights-shims'] = 'dist/umd/applicationinsights-shims.min.js';
+-    nodePaths['@microsoft/applicationinsights-core-js'] = 'browser/applicationinsights-core-js.min.js';
+-    return nodePaths;
+-}
+-function createExternalLoaderConfig(webEndpoint, commit, quality) {
+-    if (!webEndpoint || !commit || !quality) {
+-        return undefined;
+-    }
+-    webEndpoint = webEndpoint + `/${quality}/${commit}`;
+-    const nodePaths = acquireWebNodePaths();
+-    Object.keys(nodePaths).map(function (key, _) {
+-        nodePaths[key] = `../node_modules/${key}/${nodePaths[key]}`;
+-    });
+-    const externalLoaderConfig = {
+-        baseUrl: `${webEndpoint}/out`,
+-        recordStats: true,
+-        paths: nodePaths
+-    };
+-    return externalLoaderConfig;
+-}
+-function buildWebNodePaths(outDir) {
+-    const result = () => new Promise((resolve, _) => {
+-        const root = path.join(__dirname, '..', '..');
+-        const nodePaths = acquireWebNodePaths();
+-        // Now we write the node paths to out/vs
+-        const outDirectory = path.join(root, outDir, 'vs');
+-        fs.mkdirSync(outDirectory, { recursive: true });
+-        const headerWithGeneratedFileWarning = `/*---------------------------------------------------------------------------------------------
+-	 *  Copyright (c) Microsoft Corporation. All rights reserved.
+-	 *  Licensed under the MIT License. See License.txt in the project root for license information.
+-	 *--------------------------------------------------------------------------------------------*/
+-
+-	// This file is generated by build/npm/postinstall.js. Do not edit.`;
+-        const fileContents = `${headerWithGeneratedFileWarning}\nself.webPackagePaths = ${JSON.stringify(nodePaths, null, 2)};`;
+-        fs.writeFileSync(path.join(outDirectory, 'webPackagePaths.js'), fileContents, 'utf8');
+-        resolve();
+-    });
+-    result.taskName = 'build-web-node-paths';
+-    return result;
+-}
+ //# sourceMappingURL=util.js.map
+\ No newline at end of file
+diff --git a/build/package.json b/build/package.json
+index a92ae344..549b6e2d 100644
+--- a/build/package.json
++++ b/build/package.json
+@@ -4,66 +4,8 @@
+   "license": "MIT",
+   "devDependencies": {
+-    "@azure/cosmos": "^3",
+-    "@azure/identity": "^3.4.1",
+-    "@azure/storage-blob": "^12.17.0",
+-    "@electron/get": "^2.0.0",
+-    "@types/ansi-colors": "^3.2.0",
+-    "@types/byline": "^4.2.32",
+-    "@types/debounce": "^1.0.0",
+-    "@types/debug": "^4.1.5",
+-    "@types/fancy-log": "^1.3.0",
+-    "@types/fs-extra": "^9.0.12",
+-    "@types/glob": "^7.1.1",
+-    "@types/gulp": "^4.0.5",
+-    "@types/gulp-concat": "^0.0.32",
+-    "@types/gulp-filter": "^3.0.32",
+-    "@types/gulp-gzip": "^0.0.31",
+-    "@types/gulp-json-editor": "^2.2.31",
+-    "@types/gulp-rename": "^0.0.33",
+-    "@types/gulp-sourcemaps": "^0.0.32",
+-    "@types/mime": "0.0.29",
+-    "@types/minimatch": "^3.0.3",
+-    "@types/minimist": "^1.2.1",
+-    "@types/mkdirp": "^1.0.1",
+-    "@types/mocha": "^9.1.1",
+-    "@types/node": "18.x",
+-    "@types/pump": "^1.0.1",
+-    "@types/rimraf": "^2.0.4",
+-    "@types/through": "^0.0.29",
+-    "@types/through2": "^2.0.36",
+-    "@types/tmp": "^0.2.1",
+-    "@types/workerpool": "^6.4.0",
+-    "@types/xml2js": "0.0.33",
+-    "@vscode/iconv-lite-umd": "0.7.0",
+-    "@vscode/vsce": "^2.16.0",
+-    "byline": "^5.0.0",
+-    "colors": "^1.4.0",
+-    "commander": "^7.0.0",
+-    "debug": "^4.3.2",
+-    "electron-osx-sign": "^0.4.16",
+     "esbuild": "0.20.0",
+-    "extract-zip": "^2.0.1",
+-    "gulp-merge-json": "^2.1.1",
+-    "gulp-shell": "^0.8.0",
+     "jsonc-parser": "^2.3.0",
+-    "mime": "^1.4.1",
+-    "mkdirp": "^1.0.4",
+     "source-map": "0.6.1",
+-    "ternary-stream": "^3.0.0",
+-    "through2": "^4.0.2",
+-    "tmp": "^0.2.1",
+-    "vscode-universal-bundler": "^0.0.2",
+-    "workerpool": "^6.4.0",
+-    "yauzl": "^2.10.0"
+-  },
+-  "scripts": {
+-    "compile": "../node_modules/.bin/tsc -p tsconfig.build.json",
+-    "watch": "../node_modules/.bin/tsc -p tsconfig.build.json --watch",
+-    "npmCheckJs": "../node_modules/.bin/tsc --noEmit"
+-  },
+-  "optionalDependencies": {
+-    "tree-sitter": "^0.20.5",
+-    "tree-sitter-typescript": "^0.20.3",
+-    "vscode-gulp-watch": "^5.0.3"
++    "ternary-stream": "^3.0.0"
+   }
+ }
 diff --git a/extensions/configuration-editing/package.json b/extensions/configuration-editing/package.json
 index b80a187e..3bce7282 100644
 --- a/extensions/configuration-editing/package.json
@@ -1215,54 +1510,139 @@ index 7df9aa20..a295b6b0 100644
 +		"url": "https://github.com/microsoft/vscode.git"
 +	}
  }
-diff --git a/extensions/package.json b/extensions/package.json
-index ef529f4a..1b064f8c 100644
---- a/extensions/package.json
-+++ b/extensions/package.json
-@@ -1,17 +1,16 @@
- {
--  "name": "vscode-extensions",
--  "version": "0.0.1",
--  "license": "MIT",
--  "description": "Dependencies shared by all extensions",
--  "dependencies": {
--    "typescript": "5.4.5"
--  },
--  "scripts": {
--    "postinstall": "node ./postinstall.mjs"
--  },
--  "devDependencies": {
--    "@parcel/watcher": "2.1.0",
--    "esbuild": "0.20.0",
--    "vscode-grammar-updater": "^1.1.0"
--  }
-+	"name": "vscode-extensions",
-+	"version": "0.0.1",
-+	"license": "MIT",
-+	"description": "Dependencies shared by all extensions",
-+	"dependencies": {},
-+	"scripts": {
-+		"postinstall": "node ./postinstall.mjs"
-+	},
-+	"devDependencies": {
-+		"@parcel/watcher": "2.1.0",
-+		"esbuild": "0.20.0",
-+		"vscode-grammar-updater": "^1.1.0",
-+		"typescript": "5.4.5"
-+	}
+diff --git a/extensions/shared.webpack.config.js b/extensions/shared.webpack.config.js
+index 81eb0ffd..0f0ed53a 100644
+--- a/extensions/shared.webpack.config.js
++++ b/extensions/shared.webpack.config.js
+@@ -13,5 +13,4 @@ const fs = require('fs');
+ const merge = require('merge-options');
+ const CopyWebpackPlugin = require('copy-webpack-plugin');
+-const { NLSBundlePlugin } = require('vscode-nls-dev/lib/webpack-bundler');
+ const { DefinePlugin, optimize } = require('webpack');
+ 
+@@ -41,21 +40,9 @@ function withNodeDefaults(/**@type WebpackConfig & { context: string }*/extConfi
+ 				exclude: /node_modules/,
+ 				use: [{
+-					// vscode-nls-dev loader:
+-					// * rewrite nls-calls
+-					loader: 'vscode-nls-dev/lib/webpack-loader',
+-					options: {
+-						base: path.join(extConfig.context, 'src')
+-					}
+-				}, {
+ 					// configure TypeScript loader:
+ 					// * enable sources maps for end-to-end source maps
+ 					loader: 'ts-loader',
+ 					options: tsLoaderOptions
+-				}, {
+-					loader: path.resolve(__dirname, 'mangle-loader.js'),
+-					options: {
+-						configFile: path.join(extConfig.context, 'tsconfig.json')
+-					},
+-				},]
++				}]
+ 			}]
+ 		},
+@@ -88,9 +75,4 @@ function withNodeDefaults(/**@type WebpackConfig & { context: string }*/extConfi
+  */
+ function nodePlugins(context) {
+-	// Need to find the top-most `package.json` file
+-	const folderName = path.relative(__dirname, context).split(/[\\\/]/)[0];
+-	const pkgPath = path.join(__dirname, folderName, 'package.json');
+-	const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+-	const id = `${pkg.publisher}.${pkg.name}`;
+ 	return [
+ 		new CopyWebpackPlugin({
+@@ -98,6 +80,5 @@ function nodePlugins(context) {
+ 				{ from: 'src', to: '.', globOptions: { ignore: ['**/test/**', '**/*.ts'] }, noErrorOnMissing: true }
+ 			]
+-		}),
+-		new NLSBundlePlugin(id)
++		})
+ 	];
  }
+@@ -135,10 +116,4 @@ function withBrowserDefaults(/**@type WebpackConfig & { context: string }*/extCo
+ 						}
+ 					},
+-					{
+-						loader: path.resolve(__dirname, 'mangle-loader.js'),
+-						options: {
+-							configFile: path.join(extConfig.context, additionalOptions?.configFile ?? 'tsconfig.json')
+-						},
+-					},
+ 				]
+ 			}, {
 diff --git a/package.json b/package.json
-index 5f0902d4..5b92fd55 100644
+index 5f0902d4..bf175323 100644
 --- a/package.json
 +++ b/package.json
-@@ -68,6 +68,4 @@
-   },
+@@ -9,65 +9,5 @@
+   "main": "./out/main",
+   "private": true,
+-  "scripts": {
+-    "test": "echo Please run any of the test scripts from the scripts folder.",
+-    "test-browser": "npx playwright install && node test/unit/browser/index.js",
+-    "test-browser-no-install": "node test/unit/browser/index.js",
+-    "test-node": "mocha test/unit/node/index.js --delay --ui=tdd --timeout=5000 --exit",
+-    "test-extension": "vscode-test",
+-    "preinstall": "node build/npm/preinstall.js",
+-    "postinstall": "node build/npm/postinstall.js",
+-    "compile": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js compile",
+-    "watch": "npm-run-all -lp watch-client watch-extensions",
+-    "watchd": "deemon yarn watch",
+-    "watch-webd": "deemon yarn watch-web",
+-    "kill-watchd": "deemon --kill yarn watch",
+-    "kill-watch-webd": "deemon --kill yarn watch-web",
+-    "restart-watchd": "deemon --restart yarn watch",
+-    "restart-watch-webd": "deemon --restart yarn watch-web",
+-    "watch-client": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js watch-client",
+-    "watch-clientd": "deemon yarn watch-client",
+-    "kill-watch-clientd": "deemon --kill yarn watch-client",
+-    "watch-extensions": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js watch-extensions watch-extension-media",
+-    "watch-extensionsd": "deemon yarn watch-extensions",
+-    "kill-watch-extensionsd": "deemon --kill yarn watch-extensions",
+-    "precommit": "node build/hygiene.js",
+-    "gulp": "node --max-old-space-size=8192 ./node_modules/gulp/bin/gulp.js",
+-    "electron": "node build/lib/electron",
+-    "7z": "7z",
+-    "update-grammars": "node build/npm/update-all-grammars.mjs",
+-    "update-localization-extension": "node build/npm/update-localization-extension.js",
+-    "smoketest": "node build/lib/preLaunch.js && cd test/smoke && yarn compile && node test/index.js",
+-    "smoketest-no-compile": "cd test/smoke && node test/index.js",
+-    "download-builtin-extensions": "node build/lib/builtInExtensions.js",
+-    "download-builtin-extensions-cg": "node build/lib/builtInExtensionsCG.js",
+-    "monaco-compile-check": "tsc -p src/tsconfig.monaco.json --noEmit",
+-    "tsec-compile-check": "node node_modules/tsec/bin/tsec -p src/tsconfig.tsec.json",
+-    "vscode-dts-compile-check": "tsc -p src/tsconfig.vscode-dts.json && tsc -p src/tsconfig.vscode-proposed-dts.json",
+-    "valid-layers-check": "node build/lib/layersChecker.js",
+-    "update-distro": "node build/npm/update-distro.mjs",
+-    "web": "echo 'yarn web' is replaced by './scripts/code-server' or './scripts/code-web'",
+-    "compile-cli": "gulp compile-cli",
+-    "compile-web": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js compile-web",
+-    "watch-web": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js watch-web",
+-    "watch-cli": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js watch-cli",
+-    "eslint": "node build/eslint",
+-    "stylelint": "node build/stylelint",
+-    "playwright-install": "node build/azure-pipelines/common/installPlaywright.js",
+-    "compile-build": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js compile-build",
+-    "compile-extensions-build": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js compile-extensions-build",
+-    "minify-vscode": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js minify-vscode",
+-    "minify-vscode-reh": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js minify-vscode-reh",
+-    "minify-vscode-reh-web": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js minify-vscode-reh-web",
+-    "hygiene": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js hygiene",
+-    "core-ci": "node --max-old-space-size=8095 ./node_modules/gulp/bin/gulp.js core-ci",
+-    "core-ci-pr": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js core-ci-pr",
+-    "extensions-ci": "node --max-old-space-size=8095 ./node_modules/gulp/bin/gulp.js extensions-ci",
+-    "extensions-ci-pr": "node --max-old-space-size=4095 ./node_modules/gulp/bin/gulp.js extensions-ci-pr",
+-    "perf": "node scripts/code-perf.js",
+-    "update-build-ts-version": "yarn add typescript@next && tsc -p ./build/tsconfig.build.json"
+-  },
    "dependencies": {
 -    "@microsoft/1ds-core-js": "^3.2.13",
 -    "@microsoft/1ds-post-js": "^3.2.13",
      "@parcel/watcher": "2.1.0",
      "@vscode/iconv-lite-umd": "0.7.0",
-@@ -78,27 +76,15 @@
+@@ -78,27 +18,15 @@
      "@vscode/sqlite3": "5.1.6-vscode",
      "@vscode/sudo-prompt": "9.3.1",
 -    "@vscode/vscode-languagedetection": "1.0.21",
@@ -1290,13 +1670,126 @@ index 5f0902d4..5b92fd55 100644
 -    "tas-client-umd": "0.1.8",
      "v8-inspect-profiler": "^0.1.1",
      "vscode-oniguruma": "1.7.0",
-@@ -109,4 +95,6 @@
+@@ -109,113 +37,40 @@
    },
    "devDependencies": {
+-    "@playwright/test": "^1.40.1",
+-    "@swc/core": "1.3.62",
+-    "@types/cookie": "^0.3.3",
+-    "@types/debug": "^4.1.5",
+     "@types/graceful-fs": "4.1.2",
+-    "@types/gulp-svgmin": "^1.2.1",
+     "@types/http-proxy-agent": "^2.0.1",
+     "@types/kerberos": "^1.1.2",
+     "@types/minimist": "^1.2.1",
+-    "@types/mocha": "^9.1.1",
+     "@types/node": "18.x",
+-    "@types/sinon": "^10.0.2",
+-    "@types/sinon-test": "^2.4.2",
+     "@types/trusted-types": "^1.0.6",
+-    "@types/vscode-notebook-renderer": "^1.72.0",
+-    "@types/webpack": "^5.28.5",
+     "@types/wicg-file-system-access": "^2020.9.6",
+     "@types/windows-foreground-love": "^0.3.0",
+-    "@types/winreg": "^1.2.30",
+     "@types/yauzl": "^2.10.0",
+     "@types/yazl": "^2.4.2",
+-    "@typescript-eslint/eslint-plugin": "^6.21.0",
+-    "@typescript-eslint/experimental-utils": "^5.57.0",
+-    "@typescript-eslint/parser": "^6.21.0",
+-    "@vscode/gulp-electron": "^1.36.0",
+-    "@vscode/l10n-dev": "0.0.30",
+-    "@vscode/telemetry-extractor": "^1.10.2",
+-    "@vscode/test-cli": "^0.0.6",
+-    "@vscode/test-electron": "^2.3.8",
+-    "@vscode/test-web": "^0.0.50",
+-    "@vscode/v8-heap-parser": "^0.1.0",
+-    "@vscode/vscode-perf": "^0.0.14",
 +    "@xterm/headless": "5.6.0-beta.17",
 +    "@xterm/xterm": "5.6.0-beta.17",
-     "@playwright/test": "^1.40.1",
-     "@swc/core": "1.3.62",
+     "ansi-colors": "^3.2.3",
+-    "asar": "^3.0.3",
+-    "chromium-pickle-js": "^0.2.0",
+-    "cookie": "^0.4.0",
+     "copy-webpack-plugin": "^11.0.0",
+-    "css-loader": "^6.9.1",
+     "cssnano": "^6.0.3",
+-    "debounce": "^1.0.0",
+-    "deemon": "^1.8.0",
+     "electron": "28.2.8",
+-    "eslint": "8.36.0",
+-    "eslint-plugin-header": "3.1.1",
+-    "eslint-plugin-jsdoc": "^46.5.0",
+-    "eslint-plugin-local": "^1.0.0",
+     "event-stream": "3.3.4",
+     "fancy-log": "^1.3.3",
+-    "file-loader": "^6.2.0",
+-    "glob": "^5.0.13",
+-    "gulp": "^4.0.0",
+-    "gulp-azure-storage": "^0.12.1",
+-    "gulp-bom": "^3.0.0",
+-    "gulp-buffer": "0.0.2",
+     "gulp-concat": "^2.6.1",
+-    "gulp-eslint": "^5.0.0",
+     "gulp-filter": "^5.1.0",
+-    "gulp-flatmap": "^1.0.2",
+-    "gulp-gunzip": "^1.0.0",
+-    "gulp-gzip": "^1.4.2",
+-    "gulp-json-editor": "^2.5.0",
+-    "gulp-plumber": "^1.2.0",
+-    "gulp-rename": "^1.2.0",
+-    "gulp-replace": "^0.5.4",
+     "gulp-sourcemaps": "^3.0.0",
+     "gulp-svgmin": "^4.1.0",
+-    "gulp-untar": "^0.0.7",
+-    "husky": "^0.13.1",
+-    "innosetup": "6.0.5",
+-    "istanbul-lib-coverage": "^3.2.0",
+-    "istanbul-lib-instrument": "^6.0.1",
+-    "istanbul-lib-report": "^3.0.0",
+-    "istanbul-lib-source-maps": "^4.0.1",
+-    "istanbul-reports": "^3.1.5",
+     "lazy.js": "^0.4.2",
+     "merge-options": "^1.0.1",
+-    "mime": "^1.4.1",
+     "minimatch": "^3.0.4",
+-    "minimist": "^1.2.6",
+-    "mkdirp": "^1.0.4",
+-    "mocha": "^10.2.0",
+-    "mocha-junit-reporter": "^2.2.1",
+-    "mocha-multi-reporters": "^1.5.1",
+-    "npm-run-all": "^4.1.5",
+-    "opn": "^6.0.0",
+-    "p-all": "^1.0.0",
+-    "path-browserify": "^1.0.1",
+     "postcss": "^8.4.33",
+     "postcss-nesting": "^12.0.2",
+     "pump": "^1.0.1",
+-    "rcedit": "^1.1.0",
+     "rimraf": "^2.2.8",
+-    "sinon": "^12.0.1",
+-    "sinon-test": "^3.1.3",
+     "source-map": "0.6.1",
+-    "source-map-support": "^0.3.2",
+-    "style-loader": "^3.3.2",
++    "through": "^2.3.8",
+     "ts-loader": "^9.4.2",
+-    "ts-node": "^10.9.1",
+-    "tsec": "0.2.7",
+     "typescript": "^5.5.0-dev.20240408",
+-    "typescript-formatter": "7.1.0",
+-    "util": "^0.12.4",
+-    "vscode-nls-dev": "^3.3.1",
+-    "webpack": "^5.91.0",
+-    "webpack-cli": "^5.1.4",
+-    "webpack-stream": "^7.0.0",
+-    "xml2js": "^0.5.0",
+-    "yaserver": "^0.4.0"
++    "vinyl": "^2.2.1",
++    "vinyl-fs": "^3.0.3",
++    "webpack": "^5.91.0"
+   },
+   "repository": {
 diff --git a/product.json b/product.json
 index ad46ae24..6d4dc08c 100644
 --- a/product.json
@@ -1471,6 +1964,34 @@ index 90de17b2..7749e64a 100644
 +
  // Enable portable support
  const portable = bootstrapNode.configurePortable(product);
+diff --git a/src/tsconfig.json b/src/tsconfig.json
+index 1e0c8b14..d619df07 100644
+--- a/src/tsconfig.json
++++ b/src/tsconfig.json
+@@ -9,16 +9,6 @@
+ 		"outDir": "../out/vs",
+ 		"types": [
+-			"mocha",
+-			"semver",
+-			"sinon",
+-			"winreg",
+ 			"trusted-types",
+ 			"wicg-file-system-access"
+-		],
+-		"plugins": [
+-			{
+-				"name": "tsec",
+-				"exemptionConfig": "./tsec.exemptions.json"
+-			}
+ 		]
+ 	},
+@@ -31,6 +21,4 @@
+ 		"./cli.js",
+ 		"./main.js",
+-		"./server-main.js",
+-		"./server-cli.js",
+ 		"./typings",
+ 		"./vs/**/*.ts",
 diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
 index 4417e6b5..5a75c0c9 100644
 --- a/src/vs/code/electron-main/app.ts
@@ -2263,7 +2784,7 @@ index bbcc79d0..6ce0316f 100644
  	}
  }));
 diff --git a/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts b/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
-index 5890340..8c7a9ee 100644
+index 58903400..8c7a9eec 100644
 --- a/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
 +++ b/src/vs/editor/contrib/hover/browser/contentHoverWidget.ts
 @@ -294,5 +294,5 @@ export class ContentHoverWidget extends ResizableContentWidget {
@@ -2274,7 +2795,7 @@ index 5890340..8c7a9ee 100644
  		const width = Math.max(this._editor.getLayoutInfo().width * 0.66, 500, ContentHoverWidget._lastDimensions.width);
  		this._setHoverWidgetMaxDimensions(width, height);
 diff --git a/src/vs/platform/actions/common/actions.ts b/src/vs/platform/actions/common/actions.ts
-index dc32c77..036ce4e 100644
+index dc32c772..036ce4e1 100644
 --- a/src/vs/platform/actions/common/actions.ts
 +++ b/src/vs/platform/actions/common/actions.ts
 @@ -7,5 +7,5 @@ import { IAction, SubmenuAction } from 'vs/base/common/actions';
@@ -2503,30 +3024,6 @@ index c3812e86..150620be 100644
 -
  export function parseSharedProcessDebugPort(args: NativeParsedArgs, isBuilt: boolean): IDebugParams {
  	return parseDebugParams(args['inspect-sharedprocess'], args['inspect-brk-sharedprocess'], 5879, isBuilt, args.extensionEnvironment);
-diff --git a/src/vs/platform/environment/test/node/nativeModules.integrationTest.ts b/src/vs/platform/environment/test/node/nativeModules.integrationTest.ts
-index 68128a21..4b262714 100644
---- a/src/vs/platform/environment/test/node/nativeModules.integrationTest.ts
-+++ b/src/vs/platform/environment/test/node/nativeModules.integrationTest.ts
-@@ -14,9 +14,4 @@ function testErrorMessage(module: string): string {
- flakySuite('Native Modules (all platforms)', () => {
- 
--	test('kerberos', async () => {
--		const kerberos = await import('kerberos');
--		assert.ok(typeof kerberos.initializeClient === 'function', testErrorMessage('kerberos'));
--	});
--
- 	test('native-is-elevated', async () => {
- 		const isElevated = await import('native-is-elevated');
-@@ -40,9 +35,4 @@ flakySuite('Native Modules (all platforms)', () => {
- 	});
- 
--	(process.type === 'renderer' ? test.skip /* TODO@electron module is not context aware yet and thus cannot load in Electron renderer used by tests */ : test)('node-pty', async () => {
--		const nodePty = await import('node-pty');
--		assert.ok(typeof nodePty.spawn === 'function', testErrorMessage('node-pty'));
--	});
--
- 	(process.type === 'renderer' ? test.skip /* TODO@electron module is not context aware yet and thus cannot load in Electron renderer used by tests */ : test)('@vscode/spdlog', async () => {
- 		const spdlog = await import('@vscode/spdlog');
 diff --git a/src/vs/platform/launch/electron-main/launchMainService.ts b/src/vs/platform/launch/electron-main/launchMainService.ts
 index 1fcb9473..2a759369 100644
 --- a/src/vs/platform/launch/electron-main/launchMainService.ts
@@ -3300,17 +3797,14 @@ diff --git a/src/vs/workbench/browser/parts/editor/editorCommands.ts b/src/vs/wo
 index 89795c71..095f96e9 100644
 --- a/src/vs/workbench/browser/parts/editor/editorCommands.ts
 +++ b/src/vs/workbench/browser/parts/editor/editorCommands.ts
-@@ -12,7 +12,7 @@ import { Schemas, matchesScheme } from 'vs/base/common/network';
- import { extname } from 'vs/base/common/resources';
+@@ -13,5 +13,5 @@ import { extname } from 'vs/base/common/resources';
  import { isNumber, isObject, isString, isUndefined } from 'vs/base/common/types';
  import { URI, UriComponents } from 'vs/base/common/uri';
 -import { isDiffEditor } from 'vs/editor/browser/editorBrowser';
 +import { getCodeEditor, isDiffEditor } from 'vs/editor/browser/editorBrowser';
  import { EditorContextKeys } from 'vs/editor/common/editorContextKeys';
  import { localize, localize2 } from 'vs/nls';
- import { Categories } from 'vs/platform/action/common/actionCommonCategories';
-@@ -362,6 +362,23 @@ function registerEditorGroupsLayoutCommands(): void {
- 			returns: 'An editor layout object, in the same format as vscode.setEditorLayout'
+@@ -363,4 +363,21 @@ function registerEditorGroupsLayoutCommands(): void {
  		}
  	});
 +
@@ -3332,7 +3826,6 @@ index 89795c71..095f96e9 100644
 +	});
  }
  
- function registerOpenEditorAPICommands(): void {
 diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
 index 77d8a445..6eae8e96 100644
 --- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
@@ -5060,92 +5553,6 @@ index c46d2f81..af26b891 100644
 -		}
  		return null;
  	}
-diff --git a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionRecommendationsService.test.ts b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionRecommendationsService.test.ts
-index 4e62c458..a8ee81d5 100644
---- a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionRecommendationsService.test.ts
-+++ b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionRecommendationsService.test.ts
-@@ -44,6 +44,4 @@ import { IFileService } from 'vs/platform/files/common/files';
- import { IProductService } from 'vs/platform/product/common/productService';
- import { ExtensionRecommendationsService } from 'vs/workbench/contrib/extensions/browser/extensionRecommendationsService';
--import { NoOpWorkspaceTagsService } from 'vs/workbench/contrib/tags/browser/workspaceTagsService';
--import { IWorkspaceTagsService } from 'vs/workbench/contrib/tags/common/workspaceTags';
- import { ExtensionsWorkbenchService } from 'vs/workbench/contrib/extensions/browser/extensionsWorkbenchService';
- import { IExtensionService } from 'vs/workbench/services/extensions/common/extensions';
-@@ -64,5 +62,4 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/uti
- import { DisposableStore } from 'vs/base/common/lifecycle';
- import { timeout } from 'vs/base/common/async';
--import { IUpdateService, State } from 'vs/platform/update/common/update';
- import { IUriIdentityService } from 'vs/platform/uriIdentity/common/uriIdentity';
- import { UriIdentityService } from 'vs/platform/uriIdentity/common/uriIdentityService';
-@@ -242,5 +239,4 @@ suite('ExtensionRecommendationsService Test', () => {
- 		instantiationService.stub(ITelemetryService, NullTelemetryService);
- 		instantiationService.stub(IURLService, NativeURLService);
--		instantiationService.stub(IWorkspaceTagsService, new NoOpWorkspaceTagsService());
- 		instantiationService.stub(IStorageService, disposableStore.add(new TestStorageService()));
- 		instantiationService.stub(ILogService, new NullLogService());
-@@ -287,5 +283,4 @@ suite('ExtensionRecommendationsService Test', () => {
- 		});
- 
--		instantiationService.stub(IUpdateService, { onStateChange: Event.None, state: State.Uninitialized });
- 		instantiationService.set(IExtensionsWorkbenchService, disposableStore.add(instantiationService.createInstance(ExtensionsWorkbenchService)));
- 		instantiationService.stub(IExtensionTipsService, disposableStore.add(instantiationService.createInstance(TestExtensionTipsService)));
-diff --git a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsActions.test.ts b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsActions.test.ts
-index 00c2b9a6..4e81c1d1 100644
---- a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsActions.test.ts
-+++ b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsActions.test.ts
-@@ -49,5 +49,4 @@ import { INativeWorkbenchEnvironmentService } from 'vs/workbench/services/enviro
- import { IWorkbenchEnvironmentService } from 'vs/workbench/services/environment/common/environmentService';
- import { IUserDataSyncEnablementService } from 'vs/platform/userDataSync/common/userDataSync';
--import { UserDataSyncEnablementService } from 'vs/platform/userDataSync/common/userDataSyncEnablementService';
- import { IContextKeyService } from 'vs/platform/contextkey/common/contextkey';
- import { MockContextKeyService } from 'vs/platform/keybinding/test/common/mockKeybindingService';
-@@ -57,5 +56,4 @@ import { platform } from 'vs/base/common/platform';
- import { arch } from 'vs/base/common/process';
- import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/utils';
--import { IUpdateService, State } from 'vs/platform/update/common/update';
- import { IFileService } from 'vs/platform/files/common/files';
- import { FileService } from 'vs/platform/files/common/fileService';
-@@ -141,7 +139,6 @@ function setupTest(disposables: Pick<DisposableStore, 'add'>) {
- 	(<TestExtensionEnablementService>instantiationService.get(IWorkbenchExtensionEnablementService)).reset();
- 
--	instantiationService.stub(IUserDataSyncEnablementService, disposables.add(instantiationService.createInstance(UserDataSyncEnablementService)));
-+	instantiationService.stub(IUserDataSyncEnablementService, { isEnabled: () => false });
- 
--	instantiationService.stub(IUpdateService, { onStateChange: Event.None, state: State.Uninitialized });
- 	instantiationService.set(IExtensionsWorkbenchService, disposables.add(instantiationService.createInstance(ExtensionsWorkbenchService)));
- 	instantiationService.stub(IWorkspaceTrustManagementService, disposables.add(new TestWorkspaceTrustManagementService()));
-diff --git a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsViews.test.ts b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsViews.test.ts
-index 7ff4ea1b..2ea9c590 100644
---- a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsViews.test.ts
-+++ b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsViews.test.ts
-@@ -49,5 +49,4 @@ import { IProductService } from 'vs/platform/product/common/productService';
- import { CancellationToken } from 'vs/base/common/cancellation';
- import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/utils';
--import { IUpdateService, State } from 'vs/platform/update/common/update';
- import { IFileService } from 'vs/platform/files/common/files';
- import { FileService } from 'vs/platform/files/common/fileService';
-@@ -193,5 +192,4 @@ suite('ExtensionsViews Tests', () => {
- 		await (<TestExtensionEnablementService>instantiationService.get(IWorkbenchExtensionEnablementService)).setEnablement([localDisabledLanguage], EnablementState.DisabledGlobally);
- 
--		instantiationService.stub(IUpdateService, { onStateChange: Event.None, state: State.Uninitialized });
- 		instantiationService.set(IExtensionsWorkbenchService, disposableStore.add(instantiationService.createInstance(ExtensionsWorkbenchService)));
- 		testableView = disposableStore.add(instantiationService.createInstance(ExtensionsListView, {}, { id: '', title: '' }));
-diff --git a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts
-index e42cf861..4d6a5f18 100644
---- a/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts
-+++ b/src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts
-@@ -52,5 +52,4 @@ import { toDisposable } from 'vs/base/common/lifecycle';
- import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/utils';
- import { Mutable } from 'vs/base/common/types';
--import { IUpdateService, State } from 'vs/platform/update/common/update';
- import { IFileService } from 'vs/platform/files/common/files';
- import { FileService } from 'vs/platform/files/common/fileService';
-@@ -137,5 +136,4 @@ suite('ExtensionsWorkbenchServiceTest', () => {
- 		instantiationService.stubPromise(INotificationService, 'prompt', 0);
- 		(<TestExtensionEnablementService>instantiationService.get(IWorkbenchExtensionEnablementService)).reset();
--		instantiationService.stub(IUpdateService, { onStateChange: Event.None, state: State.Uninitialized });
- 	});
- 
 diff --git a/src/vs/workbench/contrib/files/browser/files.contribution.ts b/src/vs/workbench/contrib/files/browser/files.contribution.ts
 index 4af58b0b..99d49686 100644
 --- a/src/vs/workbench/contrib/files/browser/files.contribution.ts
@@ -7040,461 +7447,6 @@ index 76699070..ac6e3a45 100644
 +				options.initialAIButtonVisibility ?? false
  			)
  		);
-diff --git a/src/vs/workbench/contrib/search/test/browser/searchActions.test.ts b/src/vs/workbench/contrib/search/test/browser/searchActions.test.ts
-index 9b3b9e4f..66637d82 100644
---- a/src/vs/workbench/contrib/search/test/browser/searchActions.test.ts
-+++ b/src/vs/workbench/contrib/search/test/browser/searchActions.test.ts
-@@ -17,6 +17,5 @@ import { FileMatch, FileMatchOrMatch, FolderMatch, Match, SearchModel } from 'vs
- import { MockObjectTree } from 'vs/workbench/contrib/search/test/browser/mockSearchTree';
- import { ILabelService } from 'vs/platform/label/common/label';
--import { INotebookEditorService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorService';
--import { createFileUriFromPathFromRoot, stubModelService, stubNotebookEditorService } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
-+import { createFileUriFromPathFromRoot, stubModelService, stubEditorServices } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
- import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/utils';
- 
-@@ -30,5 +29,5 @@ suite('Search Actions', () => {
- 		instantiationService = new TestInstantiationService();
- 		instantiationService.stub(IModelService, stubModelService(instantiationService, (e) => store.add(e)));
--		instantiationService.stub(INotebookEditorService, stubNotebookEditorService(instantiationService, (e) => store.add(e)));
-+		stubEditorServices(instantiationService, (e) => store.add(e));
- 		instantiationService.stub(IKeybindingService, {});
- 		instantiationService.stub(ILabelService, { getUriBasenameLabel: (uri: URI) => '' });
-diff --git a/src/vs/workbench/contrib/search/test/browser/searchModel.test.ts b/src/vs/workbench/contrib/search/test/browser/searchModel.test.ts
-index 17f9e88b..e1492ebf 100644
---- a/src/vs/workbench/contrib/search/test/browser/searchModel.test.ts
-+++ b/src/vs/workbench/contrib/search/test/browser/searchModel.test.ts
-@@ -5,5 +5,4 @@
- import * as assert from 'assert';
- import * as sinon from 'sinon';
--import * as arrays from 'vs/base/common/arrays';
- import { DeferredPromise, timeout } from 'vs/base/common/async';
- import { CancellationToken, CancellationTokenSource } from 'vs/base/common/cancellation';
-@@ -18,5 +17,5 @@ import { IAITextQuery, IFileMatch, IFileQuery, IFileSearchStats, IFolderQuery, I
- import { ITelemetryService } from 'vs/platform/telemetry/common/telemetry';
- import { NullTelemetryService } from 'vs/platform/telemetry/common/telemetryUtils';
--import { CellMatch, MatchInNotebook, SearchModel } from 'vs/workbench/contrib/search/browser/searchModel';
-+import { SearchModel } from 'vs/workbench/contrib/search/browser/searchModel';
- import { IThemeService } from 'vs/platform/theme/common/themeService';
- import { TestThemeService } from 'vs/platform/theme/test/common/testThemeService';
-@@ -26,16 +25,8 @@ import { IUriIdentityService } from 'vs/platform/uriIdentity/common/uriIdentity'
- import { UriIdentityService } from 'vs/platform/uriIdentity/common/uriIdentityService';
- import { ILabelService } from 'vs/platform/label/common/label';
--import { INotebookEditorService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorService';
- import { IEditorGroupsService } from 'vs/workbench/services/editor/common/editorGroupsService';
- import { TestEditorGroupsService, TestEditorService } from 'vs/workbench/test/browser/workbenchTestServices';
--import { NotebookEditorWidgetService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorServiceImpl';
- import { createFileUriFromPathFromRoot, getRootName } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
--import { INotebookCellMatchWithModel, INotebookFileMatchWithModel, contentMatchesToTextSearchMatches, webviewMatchesToTextSearchMatches } from 'vs/workbench/contrib/search/browser/notebookSearch/searchNotebookHelpers';
--import { CellKind } from 'vs/workbench/contrib/notebook/common/notebookCommon';
--import { ICellViewModel } from 'vs/workbench/contrib/notebook/browser/notebookBrowser';
--import { FindMatch, IReadonlyTextBuffer } from 'vs/editor/common/model';
--import { ResourceMap, ResourceSet } from 'vs/base/common/map';
--import { INotebookService } from 'vs/workbench/contrib/notebook/common/notebookService';
--import { INotebookSearchService } from 'vs/workbench/contrib/search/common/notebookSearch';
-+import { ResourceSet } from 'vs/base/common/map';
- import { IContextKeyService } from 'vs/platform/contextkey/common/contextkey';
- import { MockContextKeyService } from 'vs/platform/keybinding/test/common/mockKeybindingService';
-@@ -90,7 +81,6 @@ suite('SearchModel', () => {
- 		instantiationService.stub(ITelemetryService, NullTelemetryService);
- 		instantiationService.stub(ILabelService, { getUriBasenameLabel: (uri: URI) => '' });
--		instantiationService.stub(INotebookService, { getNotebookTextModels: () => [] });
- 		instantiationService.stub(IModelService, stubModelService(instantiationService));
--		instantiationService.stub(INotebookEditorService, stubNotebookEditorService(instantiationService));
-+		stubEditorServices(instantiationService);
- 		instantiationService.stub(ISearchService, {});
- 		instantiationService.stub(ISearchService, 'textSearch', Promise.resolve({ results: [] }));
-@@ -251,38 +241,4 @@ suite('SearchModel', () => {
- 
- 
--	function notebookSearchServiceWithInfo(results: INotebookFileMatchWithModel[], tokenSource: CancellationTokenSource | undefined): INotebookSearchService {
--		return <INotebookSearchService>{
--			_serviceBrand: undefined,
--			notebookSearch(query: ITextQuery, token: CancellationToken | undefined, searchInstanceID: string, onProgress?: (result: ISearchProgressItem) => void): {
--				openFilesToScan: ResourceSet;
--				completeData: Promise<ISearchComplete>;
--				allScannedFiles: Promise<ResourceSet>;
--			} {
--				const disposable = token?.onCancellationRequested(() => tokenSource?.cancel());
--				if (disposable) {
--					store.add(disposable);
--				}
--				const localResults = new ResourceMap<INotebookFileMatchWithModel | null>(uri => uri.path);
--
--				results.forEach(r => {
--					localResults.set(r.resource, r);
--				});
--
--				if (onProgress) {
--					arrays.coalesce([...localResults.values()]).forEach(onProgress);
--				}
--				return {
--					openFilesToScan: new ResourceSet([...localResults.keys()]),
--					completeData: Promise.resolve({
--						messages: [],
--						results: arrays.coalesce([...localResults.values()]),
--						limitHit: false
--					}),
--					allScannedFiles: Promise.resolve(new ResourceSet()),
--				};
--			}
--		};
--	}
--
- 	test('Search Model: Search adds to results', async () => {
- 		const results = [
-@@ -292,5 +248,4 @@ suite('SearchModel', () => {
- 			aRawMatch('/2', new TextSearchMatch('preview 2', lineOneRange))];
- 		instantiationService.stub(ISearchService, searchServiceWithResults(results, { limitHit: false, messages: [], results }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject: SearchModel = instantiationService.createInstance(SearchModel);
-@@ -317,123 +272,4 @@ suite('SearchModel', () => {
- 
- 
--	test('Search Model: Search can return notebook results', async () => {
--		const results = [
--			aRawMatch('/2',
--				new TextSearchMatch('test', new OneLineRange(1, 1, 5)),
--				new TextSearchMatch('this is a test', new OneLineRange(1, 11, 15))),
--			aRawMatch('/3', new TextSearchMatch('test', lineOneRange))];
--		instantiationService.stub(ISearchService, searchServiceWithResults(results, { limitHit: false, messages: [], results }));
--		sinon.stub(CellMatch.prototype, 'addContext');
--
--		const mdInputCell = {
--			cellKind: CellKind.Markup, textBuffer: <IReadonlyTextBuffer>{
--				getLineContent(lineNumber: number): string {
--					if (lineNumber === 1) {
--						return '# Test';
--					} else {
--						return '';
--					}
--				}
--			},
--			id: 'mdInputCell'
--		} as ICellViewModel;
--
--		const findMatchMds = [new FindMatch(new Range(1, 3, 1, 7), ['Test'])];
--
--		const codeCell = {
--			cellKind: CellKind.Code, textBuffer: <IReadonlyTextBuffer>{
--				getLineContent(lineNumber: number): string {
--					if (lineNumber === 1) {
--						return 'print("test! testing!!")';
--					} else {
--						return '';
--					}
--				}
--			},
--			id: 'codeCell'
--		} as ICellViewModel;
--
--		const findMatchCodeCells =
--			[new FindMatch(new Range(1, 8, 1, 12), ['test']),
--			new FindMatch(new Range(1, 14, 1, 18), ['test']),
--			];
--		const webviewMatches = [{
--			index: 0,
--			searchPreviewInfo: {
--				line: 'test! testing!!',
--				range: {
--					start: 1,
--					end: 5
--				}
--			}
--		},
--		{
--			index: 1,
--			searchPreviewInfo: {
--				line: 'test! testing!!',
--				range: {
--					start: 7,
--					end: 11
--				}
--			}
--		}
--		];
--		const cellMatchMd: INotebookCellMatchWithModel = {
--			cell: mdInputCell,
--			index: 0,
--			contentResults: contentMatchesToTextSearchMatches(findMatchMds, mdInputCell),
--			webviewResults: []
--		};
--
--		const cellMatchCode: INotebookCellMatchWithModel = {
--			cell: codeCell,
--			index: 1,
--			contentResults: contentMatchesToTextSearchMatches(findMatchCodeCells, codeCell),
--			webviewResults: webviewMatchesToTextSearchMatches(webviewMatches),
--		};
--
--		const notebookSearchService = instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([aRawMatchWithCells('/1', cellMatchMd, cellMatchCode)], undefined));
--		const notebookSearch = sinon.spy(notebookSearchService, "notebookSearch");
--		const model: SearchModel = instantiationService.createInstance(SearchModel);
--		store.add(model);
--		await model.search({ contentPattern: { pattern: 'test' }, type: QueryType.Text, folderQueries }).asyncResults;
--		const actual = model.searchResult.matches();
--
--		assert(notebookSearch.calledOnce);
--
--		assert.strictEqual(3, actual.length);
--		assert.strictEqual(URI.file(`${getRootName()}/1`).toString(), actual[0].resource.toString());
--		const notebookFileMatches = actual[0].matches();
--
--		assert.ok(notebookFileMatches[0].range().equalsRange(new Range(1, 3, 1, 7)));
--		assert.ok(notebookFileMatches[1].range().equalsRange(new Range(1, 8, 1, 12)));
--		assert.ok(notebookFileMatches[2].range().equalsRange(new Range(1, 14, 1, 18)));
--		assert.ok(notebookFileMatches[3].range().equalsRange(new Range(1, 2, 1, 6)));
--		assert.ok(notebookFileMatches[4].range().equalsRange(new Range(1, 8, 1, 12)));
--
--		notebookFileMatches.forEach(match => match instanceof MatchInNotebook);
--		assert((notebookFileMatches[0] as MatchInNotebook).cell?.id === 'mdInputCell');
--		assert((notebookFileMatches[1] as MatchInNotebook).cell?.id === 'codeCell');
--		assert((notebookFileMatches[2] as MatchInNotebook).cell?.id === 'codeCell');
--		assert((notebookFileMatches[3] as MatchInNotebook).cell?.id === 'codeCell');
--		assert((notebookFileMatches[4] as MatchInNotebook).cell?.id === 'codeCell');
--
--		const mdCellMatchProcessed = (notebookFileMatches[0] as MatchInNotebook).cellParent;
--		const codeCellMatchProcessed = (notebookFileMatches[1] as MatchInNotebook).cellParent;
--
--		assert(mdCellMatchProcessed.contentMatches.length === 1);
--		assert(codeCellMatchProcessed.contentMatches.length === 2);
--		assert(codeCellMatchProcessed.webviewMatches.length === 2);
--
--		assert(mdCellMatchProcessed.contentMatches[0] === notebookFileMatches[0]);
--		assert(codeCellMatchProcessed.contentMatches[0] === notebookFileMatches[1]);
--		assert(codeCellMatchProcessed.contentMatches[1] === notebookFileMatches[2]);
--		assert(codeCellMatchProcessed.webviewMatches[0] === notebookFileMatches[3]);
--		assert(codeCellMatchProcessed.webviewMatches[1] === notebookFileMatches[4]);
--
--		assert.strictEqual(URI.file(`${getRootName()}/2`).toString(), actual[1].resource.toString());
--		assert.strictEqual(URI.file(`${getRootName()}/3`).toString(), actual[2].resource.toString());
--	});
--
- 	test('Search Model: Search reports telemetry on search completed', async () => {
- 		const target = instantiationService.spy(ITelemetryService, 'publicLog');
-@@ -445,5 +281,4 @@ suite('SearchModel', () => {
- 				new TextSearchMatch('preview 2', lineOneRange))];
- 		instantiationService.stub(ISearchService, searchServiceWithResults(results, { limitHit: false, messages: [], results }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject: SearchModel = instantiationService.createInstance(SearchModel);
-@@ -463,5 +298,4 @@ suite('SearchModel', () => {
- 
- 		instantiationService.stub(ISearchService, searchServiceWithResults([], { limitHit: false, messages: [], results: [] }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject = instantiationService.createInstance(SearchModel);
-@@ -486,5 +320,4 @@ suite('SearchModel', () => {
- 			[aRawMatch('/1', new TextSearchMatch('some preview', lineOneRange))],
- 			{ results: [], stats: testSearchStats, messages: [] }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject = instantiationService.createInstance(SearchModel);
-@@ -510,5 +343,4 @@ suite('SearchModel', () => {
- 
- 		instantiationService.stub(ISearchService, searchServiceWithError(new Error('This error should be thrown by this test.')));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject = instantiationService.createInstance(SearchModel);
-@@ -533,5 +365,4 @@ suite('SearchModel', () => {
- 
- 		instantiationService.stub(ISearchService, searchServiceWithDeferredPromise(deferredPromise.p));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject = instantiationService.createInstance(SearchModel);
-@@ -558,5 +389,4 @@ suite('SearchModel', () => {
- 				new TextSearchMatch('preview 2', lineOneRange))];
- 		instantiationService.stub(ISearchService, searchServiceWithResults(results, { limitHit: false, messages: [], results: [] }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 		const testObject: SearchModel = instantiationService.createInstance(SearchModel);
- 		store.add(testObject);
-@@ -574,10 +404,8 @@ suite('SearchModel', () => {
- 		store.add(tokenSource);
- 		instantiationService.stub(ISearchService, canceleableSearchService(tokenSource));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], tokenSource));
- 		const testObject: SearchModel = instantiationService.createInstance(SearchModel);
- 		store.add(testObject);
- 		testObject.search({ contentPattern: { pattern: 'somestring' }, type: QueryType.Text, folderQueries });
- 		instantiationService.stub(ISearchService, searchServiceWithResults([]));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 		testObject.search({ contentPattern: { pattern: 'somestring' }, type: QueryType.Text, folderQueries });
- 
-@@ -591,5 +419,4 @@ suite('SearchModel', () => {
- 				new TextSearchMatch('preview 1', new OneLineRange(1, 4, 11)))];
- 		instantiationService.stub(ISearchService, searchServiceWithResults(results, { limitHit: false, messages: [], results }));
--		instantiationService.stub(INotebookSearchService, notebookSearchServiceWithInfo([], undefined));
- 
- 		const testObject: SearchModel = instantiationService.createInstance(SearchModel);
-@@ -622,8 +449,4 @@ suite('SearchModel', () => {
- 	}
- 
--	function aRawMatchWithCells(resource: string, ...cells: INotebookCellMatchWithModel[]) {
--		return { resource: createFileUriFromPathFromRoot(resource), cellResults: cells };
--	}
--
- 	function stubModelService(instantiationService: TestInstantiationService): IModelService {
- 		instantiationService.stub(IThemeService, new TestThemeService());
-@@ -636,11 +459,8 @@ suite('SearchModel', () => {
- 	}
- 
--	function stubNotebookEditorService(instantiationService: TestInstantiationService): INotebookEditorService {
-+	function stubEditorServices(instantiationService: TestInstantiationService): void {
- 		instantiationService.stub(IEditorGroupsService, new TestEditorGroupsService());
- 		instantiationService.stub(IContextKeyService, new MockContextKeyService());
- 		instantiationService.stub(IEditorService, store.add(new TestEditorService()));
--		const notebookEditorWidgetService = instantiationService.createInstance(NotebookEditorWidgetService);
--		store.add(notebookEditorWidgetService);
--		return notebookEditorWidgetService;
- 	}
- });
-diff --git a/src/vs/workbench/contrib/search/test/browser/searchResult.test.ts b/src/vs/workbench/contrib/search/test/browser/searchResult.test.ts
-index e71fab4b..39cb7833 100644
---- a/src/vs/workbench/contrib/search/test/browser/searchResult.test.ts
-+++ b/src/vs/workbench/contrib/search/test/browser/searchResult.test.ts
-@@ -6,5 +6,5 @@ import * as assert from 'assert';
- import * as sinon from 'sinon';
- import { TestInstantiationService } from 'vs/platform/instantiation/test/common/instantiationServiceMock';
--import { Match, FileMatch, SearchResult, SearchModel, FolderMatch, CellMatch } from 'vs/workbench/contrib/search/browser/searchModel';
-+import { Match, FileMatch, SearchResult, SearchModel, FolderMatch } from 'vs/workbench/contrib/search/browser/searchModel';
- import { URI } from 'vs/base/common/uri';
- import { IFileMatch, TextSearchMatch, OneLineRange, ITextSearchMatch, QueryType } from 'vs/workbench/services/search/common/search';
-@@ -25,12 +25,7 @@ import { ILogService, NullLogService } from 'vs/platform/log/common/log';
- import { ILabelService } from 'vs/platform/label/common/label';
- import { MockLabelService } from 'vs/workbench/services/label/test/common/mockLabelService';
--import { INotebookEditorService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorService';
- import { IEditorGroupsService } from 'vs/workbench/services/editor/common/editorGroupsService';
- import { TestEditorGroupsService, TestEditorService } from 'vs/workbench/test/browser/workbenchTestServices';
--import { NotebookEditorWidgetService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorServiceImpl';
--import { ICellViewModel } from 'vs/workbench/contrib/notebook/browser/notebookBrowser';
--import { CellKind } from 'vs/workbench/contrib/notebook/common/notebookCommon';
- import { addToSearchResult, createFileUriFromPathFromRoot, getRootName } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
--import { INotebookCellMatchWithModel, INotebookFileMatchWithModel } from 'vs/workbench/contrib/search/browser/notebookSearch/searchNotebookHelpers';
- import { IContextKeyService } from 'vs/platform/contextkey/common/contextkey';
- import { MockContextKeyService } from 'vs/platform/keybinding/test/common/mockKeybindingService';
-@@ -49,5 +44,5 @@ suite('SearchResult', () => {
- 		instantiationService.stub(ITelemetryService, NullTelemetryService);
- 		instantiationService.stub(IModelService, stubModelService(instantiationService));
--		instantiationService.stub(INotebookEditorService, stubNotebookEditorService(instantiationService));
-+		stubEditorServices(instantiationService);
- 		const fileService = new FileService(new NullLogService());
- 		store.add(fileService);
-@@ -239,46 +234,4 @@ suite('SearchResult', () => {
- 	});
- 
--	test('Test that notebook matches get added correctly', function () {
--		const testObject = aSearchResult();
--		const cell1 = { cellKind: CellKind.Code } as ICellViewModel;
--		const cell2 = { cellKind: CellKind.Code } as ICellViewModel;
--
--		sinon.stub(CellMatch.prototype, 'addContext');
--
--		const addFileMatch = sinon.spy(FolderMatch.prototype, "addFileMatch");
--		const fileMatch1 = aRawFileMatchWithCells('/1',
--			{
--				cell: cell1,
--				index: 0,
--				contentResults: [
--					new TextSearchMatch('preview 1', new OneLineRange(1, 1, 4)),
--				],
--				webviewResults: [
--					new TextSearchMatch('preview 1', new OneLineRange(1, 4, 11)),
--					new TextSearchMatch('preview 2', lineOneRange)
--				]
--			},);
--		const fileMatch2 = aRawFileMatchWithCells('/2',
--			{
--				cell: cell2,
--				index: 0,
--				contentResults: [
--					new TextSearchMatch('preview 1', new OneLineRange(1, 1, 4)),
--				],
--				webviewResults: [
--					new TextSearchMatch('preview 1', new OneLineRange(1, 4, 11)),
--					new TextSearchMatch('preview 2', lineOneRange)
--				]
--			});
--		const target = [fileMatch1, fileMatch2];
--
--		addToSearchResult(testObject, target);
--		assert.strictEqual(6, testObject.count());
--		assert.deepStrictEqual(fileMatch1.cellResults[0].contentResults, (addFileMatch.getCall(0).args[0][0] as INotebookFileMatchWithModel).cellResults[0].contentResults);
--		assert.deepStrictEqual(fileMatch1.cellResults[0].webviewResults, (addFileMatch.getCall(0).args[0][0] as INotebookFileMatchWithModel).cellResults[0].webviewResults);
--		assert.deepStrictEqual(fileMatch2.cellResults[0].contentResults, (addFileMatch.getCall(0).args[0][1] as INotebookFileMatchWithModel).cellResults[0].contentResults);
--		assert.deepStrictEqual(fileMatch2.cellResults[0].webviewResults, (addFileMatch.getCall(0).args[0][1] as INotebookFileMatchWithModel).cellResults[0].webviewResults);
--	});
--
- 	test('Dispose disposes matches', function () {
- 		const target1 = sinon.spy();
-@@ -554,11 +507,4 @@ suite('SearchResult', () => {
- 	}
- 
--	function aRawFileMatchWithCells(resource: string, ...cellMatches: INotebookCellMatchWithModel[]): INotebookFileMatchWithModel {
--		return {
--			resource: createFileUriFromPathFromRoot(resource),
--			cellResults: cellMatches
--		};
--	}
--
- 	function stubModelService(instantiationService: TestInstantiationService): IModelService {
- 		instantiationService.stub(IThemeService, new TestThemeService());
-@@ -571,11 +517,8 @@ suite('SearchResult', () => {
- 	}
- 
--	function stubNotebookEditorService(instantiationService: TestInstantiationService): INotebookEditorService {
-+	function stubEditorServices(instantiationService: TestInstantiationService): void {
- 		instantiationService.stub(IEditorGroupsService, new TestEditorGroupsService());
- 		instantiationService.stub(IContextKeyService, new MockContextKeyService());
- 		instantiationService.stub(IEditorService, store.add(new TestEditorService()));
--		const notebookEditorWidgetService = instantiationService.createInstance(NotebookEditorWidgetService);
--		store.add(notebookEditorWidgetService);
--		return notebookEditorWidgetService;
- 	}
- 
-diff --git a/src/vs/workbench/contrib/search/test/browser/searchTestCommon.ts b/src/vs/workbench/contrib/search/test/browser/searchTestCommon.ts
-index b6e7dc04..6efda926 100644
---- a/src/vs/workbench/contrib/search/test/browser/searchTestCommon.ts
-+++ b/src/vs/workbench/contrib/search/test/browser/searchTestCommon.ts
-@@ -16,6 +16,4 @@ import { MockContextKeyService } from 'vs/platform/keybinding/test/common/mockKe
- import { IThemeService } from 'vs/platform/theme/common/themeService';
- import { TestThemeService } from 'vs/platform/theme/test/common/testThemeService';
--import { INotebookEditorService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorService';
--import { NotebookEditorWidgetService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorServiceImpl';
- import { SearchResult } from 'vs/workbench/contrib/search/browser/searchModel';
- import { IEditorGroupsService } from 'vs/workbench/services/editor/common/editorGroupsService';
-@@ -55,5 +53,5 @@ export function stubModelService(instantiationService: TestInstantiationService,
- }
- 
--export function stubNotebookEditorService(instantiationService: TestInstantiationService, addDisposable: (e: IDisposable) => void): INotebookEditorService {
-+export function stubEditorServices(instantiationService: TestInstantiationService, addDisposable: (e: IDisposable) => void): void {
- 	instantiationService.stub(IEditorGroupsService, new TestEditorGroupsService());
- 	instantiationService.stub(IContextKeyService, new MockContextKeyService());
-@@ -61,7 +59,4 @@ export function stubNotebookEditorService(instantiationService: TestInstantiatio
- 	addDisposable(es);
- 	instantiationService.stub(IEditorService, es);
--	const notebookEditorWidgetService = instantiationService.createInstance(NotebookEditorWidgetService);
--	addDisposable(notebookEditorWidgetService);
--	return notebookEditorWidgetService;
- }
- 
-diff --git a/src/vs/workbench/contrib/search/test/browser/searchViewlet.test.ts b/src/vs/workbench/contrib/search/test/browser/searchViewlet.test.ts
-index 4feb3d34..7114f5f8 100644
---- a/src/vs/workbench/contrib/search/test/browser/searchViewlet.test.ts
-+++ b/src/vs/workbench/contrib/search/test/browser/searchViewlet.test.ts
-@@ -20,6 +20,5 @@ import { MockLabelService } from 'vs/workbench/services/label/test/common/mockLa
- import { IFileMatch, ITextSearchMatch, OneLineRange, QueryType, SearchSortOrder } from 'vs/workbench/services/search/common/search';
- import { TestContextService } from 'vs/workbench/test/common/workbenchTestServices';
--import { INotebookEditorService } from 'vs/workbench/contrib/notebook/browser/services/notebookEditorService';
--import { createFileUriFromPathFromRoot, getRootName, stubModelService, stubNotebookEditorService } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
-+import { createFileUriFromPathFromRoot, getRootName, stubModelService, stubEditorServices } from 'vs/workbench/contrib/search/test/browser/searchTestCommon';
- import { ensureNoDisposablesAreLeakedInTestSuite } from 'vs/base/test/common/utils';
- 
-@@ -32,5 +31,5 @@ suite('Search - Viewlet', () => {
- 		instantiation.stub(ILanguageConfigurationService, TestLanguageConfigurationService);
- 		instantiation.stub(IModelService, stubModelService(instantiation, (e) => store.add(e)));
--		instantiation.stub(INotebookEditorService, stubNotebookEditorService(instantiation, (e) => store.add(e)));
-+		stubEditorServices(instantiation, (e) => store.add(e));
- 
- 		instantiation.set(IWorkspaceContextService, new TestContextService(TestWorkspace));
 diff --git a/src/vs/workbench/contrib/searchEditor/browser/searchEditor.ts b/src/vs/workbench/contrib/searchEditor/browser/searchEditor.ts
 index c0f0f27d..62c8a4b8 100644
 --- a/src/vs/workbench/contrib/searchEditor/browser/searchEditor.ts
@@ -8073,243 +8025,6 @@ index 5e3f8d5d..4bf64827 100644
 +		super(lifecycleService, contextService, extensionService, paneCompositeService, editorService, accessibilityService, telemetryService, layoutService);
  		this.setPerformanceMarks('main', _environmentService.window.perfMarks);
  	}
-diff --git a/src/vs/workbench/test/browser/parts/editor/editorInput.test.ts b/src/vs/workbench/test/browser/parts/editor/editorInput.test.ts
-index 4c1b74c3..80f36437 100644
---- a/src/vs/workbench/test/browser/parts/editor/editorInput.test.ts
-+++ b/src/vs/workbench/test/browser/parts/editor/editorInput.test.ts
-@@ -16,5 +16,4 @@ import { EditorInput } from 'vs/workbench/common/editor/editorInput';
- import { TextResourceEditorInput } from 'vs/workbench/common/editor/textResourceEditorInput';
- import { FileEditorInput } from 'vs/workbench/contrib/files/browser/editors/fileEditorInput';
--import { MergeEditorInput, MergeEditorInputData } from 'vs/workbench/contrib/mergeEditor/browser/mergeEditorInput';
- import { UntitledTextEditorInput } from 'vs/workbench/services/untitled/common/untitledTextEditorInput';
- import { TestEditorInput, TestServiceAccessor, workbenchInstantiationService } from 'vs/workbench/test/browser/workbenchTestServices';
-@@ -165,27 +164,4 @@ suite('EditorInput', () => {
- 	});
- 
--	test('Untyped inputs properly match MergeEditorInput', () => {
--		const mergeData: MergeEditorInputData = { uri: testResource, description: undefined, detail: undefined, title: undefined };
--		const mergeEditorInput = instantiationService.createInstance(MergeEditorInput, testResource, mergeData, mergeData, testResource);
--
--		assert.ok(!mergeEditorInput.matches(untypedResourceEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedTextResourceEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedResourceSideBySideEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedUntitledResourceEditorinput));
--		assert.ok(!mergeEditorInput.matches(untypedResourceDiffEditorInput));
--		assert.ok(mergeEditorInput.matches(untypedResourceMergeEditorInput));
--
--		stripOverrides();
--
--		assert.ok(!mergeEditorInput.matches(untypedResourceEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedTextResourceEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedResourceSideBySideEditorInput));
--		assert.ok(!mergeEditorInput.matches(untypedUntitledResourceEditorinput));
--		assert.ok(!mergeEditorInput.matches(untypedResourceDiffEditorInput));
--		assert.ok(mergeEditorInput.matches(untypedResourceMergeEditorInput));
--
--		mergeEditorInput.dispose();
--	});
--
- 	test('Untyped inputs properly match UntitledTextEditorInput', () => {
- 		const untitledModel = accessor.untitledTextEditorService.create({ associatedResource: { authority: '', path: '/path', fragment: '', query: '' } });
-diff --git a/src/vs/workbench/test/browser/parts/editor/editorModel.test.ts b/src/vs/workbench/test/browser/parts/editor/editorModel.test.ts
-index f293125a..be7dda64 100644
---- a/src/vs/workbench/test/browser/parts/editor/editorModel.test.ts
-+++ b/src/vs/workbench/test/browser/parts/editor/editorModel.test.ts
-@@ -28,5 +28,4 @@ import { TestThemeService } from 'vs/platform/theme/test/common/testThemeService
- import { EditorModel } from 'vs/workbench/common/editor/editorModel';
- import { Mimes } from 'vs/base/common/mime';
--import { LanguageDetectionService } from 'vs/workbench/services/languageDetection/browser/languageDetectionWorkerServiceImpl';
- import { IWorkbenchEnvironmentService } from 'vs/workbench/services/environment/common/environmentService';
- import { TestEditorService, TestEnvironmentService } from 'vs/workbench/test/browser/workbenchTestServices';
-@@ -105,5 +104,5 @@ suite('EditorModel', () => {
- 		const modelService = stubModelService(instantiationService);
- 
--		const model = disposables.add(new MyTextEditorModel(modelService, languageService, disposables.add(instantiationService.createInstance(LanguageDetectionService)), instantiationService.createInstance(TestAccessibilityService)));
-+		const model = disposables.add(new MyTextEditorModel(modelService, languageService, { _serviceBrand: undefined, isEnabledForLanguage: () => false, detectLanguage: async () => undefined }, instantiationService.createInstance(TestAccessibilityService)));
- 		await model.resolve();
- 
-diff --git a/src/vs/workbench/test/browser/workbenchTestServices.ts b/src/vs/workbench/test/browser/workbenchTestServices.ts
-index dcee3d47..43168f34 100644
---- a/src/vs/workbench/test/browser/workbenchTestServices.ts
-+++ b/src/vs/workbench/test/browser/workbenchTestServices.ts
-@@ -37,5 +37,4 @@ import { TestWorkspace } from 'vs/platform/workspace/test/common/testWorkspace';
- import { IEnvironmentService } from 'vs/platform/environment/common/environment';
- import { IThemeService } from 'vs/platform/theme/common/themeService';
--import { ThemeIcon } from 'vs/base/common/themables';
- import { TestThemeService } from 'vs/platform/theme/test/common/testThemeService';
- import { ITextResourceConfigurationService, ITextResourcePropertiesService } from 'vs/editor/common/services/textResourceConfiguration';
-@@ -63,5 +62,5 @@ import { DeferredPromise, timeout } from 'vs/base/common/async';
- import { PaneComposite, PaneCompositeDescriptor } from 'vs/workbench/browser/panecomposite';
- import { IStorageService, StorageScope, StorageTarget } from 'vs/platform/storage/common/storage';
--import { IProcessEnvironment, isLinux, isWindows, OperatingSystem } from 'vs/base/common/platform';
-+import { isLinux, isWindows, OperatingSystem } from 'vs/base/common/platform';
- import { LabelService } from 'vs/workbench/services/label/common/labelService';
- import { Part } from 'vs/workbench/browser/part';
-@@ -122,8 +121,5 @@ import { SideBySideEditor } from 'vs/workbench/browser/parts/editor/sideBySideEd
- import { IEnterWorkspaceResult, IRecent, IRecentlyOpened, IWorkspaceFolderCreationData, IWorkspacesService } from 'vs/platform/workspaces/common/workspaces';
- import { IWorkspaceTrustManagementService, IWorkspaceTrustRequestService } from 'vs/platform/workspace/common/workspaceTrust';
--import { IExtensionTerminalProfile, IShellLaunchConfig, ITerminalBackend, ITerminalLogService, ITerminalProfile, TerminalIcon, TerminalLocation, TerminalShellType } from 'vs/platform/terminal/common/terminal';
--import { ICreateTerminalOptions, IDeserializedTerminalEditorInput, ITerminalConfigurationService, ITerminalEditorService, ITerminalGroup, ITerminalGroupService, ITerminalInstance, ITerminalInstanceService, TerminalEditorLocation } from 'vs/workbench/contrib/terminal/browser/terminal';
- import { assertIsDefined } from 'vs/base/common/types';
--import { IRegisterContributedProfileArgs, IShellLaunchConfigResolveOptions, ITerminalProfileProvider, ITerminalProfileResolverService, ITerminalProfileService } from 'vs/workbench/contrib/terminal/common/terminal';
- import { EditorResolverService } from 'vs/workbench/services/editor/browser/editorResolverService';
- import { FILE_EDITOR_INPUT_ID } from 'vs/workbench/contrib/files/common/files';
-@@ -140,7 +136,5 @@ import { IPaneCompositePart } from 'vs/workbench/browser/parts/paneCompositePart
- import { ILanguageConfigurationService } from 'vs/editor/common/languages/languageConfigurationRegistry';
- import { TestLanguageConfigurationService } from 'vs/editor/test/common/modes/testLanguageConfigurationService';
--import { TerminalEditorInput } from 'vs/workbench/contrib/terminal/browser/terminalEditorInput';
- import { IGroupModelChangeEvent } from 'vs/workbench/common/editor/editorGroupModel';
--import { env } from 'vs/base/common/process';
- import { isValidBasename } from 'vs/base/common/extpath';
- import { TestAccessibilityService } from 'vs/platform/accessibility/test/common/testAccessibilityService';
-@@ -163,5 +157,4 @@ import { IUserDataProfileService } from 'vs/workbench/services/userDataProfile/c
- import { EnablementState, IResourceExtension, IScannedExtension, IWebExtensionsScannerService, IWorkbenchExtensionEnablementService, IWorkbenchExtensionManagementService } from 'vs/workbench/services/extensionManagement/common/extensionManagement';
- import { ILocalExtension, IGalleryExtension, InstallOptions, IExtensionIdentifier, UninstallOptions, IExtensionsControlManifest, IGalleryMetadata, IExtensionManagementParticipant, Metadata, InstallExtensionResult, InstallExtensionInfo } from 'vs/platform/extensionManagement/common/extensionManagement';
--import { Codicon } from 'vs/base/common/codicons';
- import { IRemoteExtensionsScannerService } from 'vs/platform/remote/common/remoteExtensionsScanner';
- import { IRemoteSocketFactoryService, RemoteSocketFactoryService } from 'vs/platform/remote/common/remoteSocketFactoryService';
-@@ -175,8 +168,4 @@ import { IContextMenuService, IContextViewService } from 'vs/platform/contextvie
- import { ContextViewService } from 'vs/platform/contextview/browser/contextViewService';
- import { CustomEditorLabelService, ICustomEditorLabelService } from 'vs/workbench/services/editor/common/customEditorLabelService';
--import { TerminalConfigurationService } from 'vs/workbench/contrib/terminal/browser/terminalConfigurationService';
--import { TerminalLogService } from 'vs/platform/terminal/common/terminalLogService';
--import { IEnvironmentVariableService } from 'vs/workbench/contrib/terminal/common/environmentVariable';
--import { EnvironmentVariableService } from 'vs/workbench/contrib/terminal/common/environmentVariableService';
- import { ContextMenuService } from 'vs/platform/contextview/browser/contextMenuService';
- 
-@@ -346,13 +335,4 @@ export function workbenchInstantiationService(
- 	instantiationService.stub(IWorkspaceTrustManagementService, disposables.add(new TestWorkspaceTrustManagementService()));
- 	instantiationService.stub(IWorkspaceTrustRequestService, disposables.add(new TestWorkspaceTrustRequestService(false)));
--	instantiationService.stub(ITerminalInstanceService, new TestTerminalInstanceService());
--	instantiationService.stub(ITerminalEditorService, new TestTerminalEditorService());
--	instantiationService.stub(ITerminalGroupService, new TestTerminalGroupService());
--	instantiationService.stub(ITerminalInstanceService, new TestTerminalInstanceService());
--	instantiationService.stub(ITerminalProfileService, new TestTerminalProfileService());
--	instantiationService.stub(ITerminalProfileResolverService, new TestTerminalProfileResolverService());
--	instantiationService.stub(ITerminalConfigurationService, disposables.add(instantiationService.createInstance(TerminalConfigurationService)));
--	instantiationService.stub(ITerminalLogService, disposables.add(instantiationService.createInstance(TerminalLogService)));
--	instantiationService.stub(IEnvironmentVariableService, disposables.add(instantiationService.createInstance(EnvironmentVariableService)));
- 	instantiationService.stub(IElevatedFileService, new BrowserElevatedFileService());
- 	instantiationService.stub(IRemoteSocketFactoryService, new RemoteSocketFactoryService());
-@@ -1936,118 +1916,4 @@ export class TestWorkspacesService implements IWorkspacesService {
- }
- 
--export class TestTerminalInstanceService implements ITerminalInstanceService {
--	onDidCreateInstance = Event.None;
--	declare readonly _serviceBrand: undefined;
--
--	convertProfileToShellLaunchConfig(shellLaunchConfigOrProfile?: IShellLaunchConfig | ITerminalProfile, cwd?: string | URI): IShellLaunchConfig { throw new Error('Method not implemented.'); }
--	preparePathForTerminalAsync(path: string, executable: string | undefined, title: string, shellType: TerminalShellType, remoteAuthority: string | undefined): Promise<string> { throw new Error('Method not implemented.'); }
--	createInstance(options: ICreateTerminalOptions, target: TerminalLocation): ITerminalInstance { throw new Error('Method not implemented.'); }
--	async getBackend(remoteAuthority?: string): Promise<ITerminalBackend | undefined> { throw new Error('Method not implemented.'); }
--	didRegisterBackend(remoteAuthority?: string): void { throw new Error('Method not implemented.'); }
--	getRegisteredBackends(): IterableIterator<ITerminalBackend> { throw new Error('Method not implemented.'); }
--}
--
--export class TestTerminalEditorService implements ITerminalEditorService {
--	_serviceBrand: undefined;
--	activeInstance: ITerminalInstance | undefined;
--	instances: readonly ITerminalInstance[] = [];
--	onDidDisposeInstance = Event.None;
--	onDidFocusInstance = Event.None;
--	onDidChangeInstanceCapability = Event.None;
--	onDidChangeActiveInstance = Event.None;
--	onDidChangeInstances = Event.None;
--	openEditor(instance: ITerminalInstance, editorOptions?: TerminalEditorLocation): Promise<void> { throw new Error('Method not implemented.'); }
--	detachInstance(instance: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	splitInstance(instanceToSplit: ITerminalInstance, shellLaunchConfig?: IShellLaunchConfig): ITerminalInstance { throw new Error('Method not implemented.'); }
--	revealActiveEditor(preserveFocus?: boolean): Promise<void> { throw new Error('Method not implemented.'); }
--	resolveResource(instance: ITerminalInstance): URI { throw new Error('Method not implemented.'); }
--	reviveInput(deserializedInput: IDeserializedTerminalEditorInput): TerminalEditorInput { throw new Error('Method not implemented.'); }
--	getInputFromResource(resource: URI): TerminalEditorInput { throw new Error('Method not implemented.'); }
--	setActiveInstance(instance: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	focusActiveInstance(): Promise<void> { throw new Error('Method not implemented.'); }
--	getInstanceFromResource(resource: URI | undefined): ITerminalInstance | undefined { throw new Error('Method not implemented.'); }
--	focusFindWidget(): void { throw new Error('Method not implemented.'); }
--	hideFindWidget(): void { throw new Error('Method not implemented.'); }
--	findNext(): void { throw new Error('Method not implemented.'); }
--	findPrevious(): void { throw new Error('Method not implemented.'); }
--}
--
--export class TestTerminalGroupService implements ITerminalGroupService {
--	_serviceBrand: undefined;
--	activeInstance: ITerminalInstance | undefined;
--	instances: readonly ITerminalInstance[] = [];
--	groups: readonly ITerminalGroup[] = [];
--	activeGroup: ITerminalGroup | undefined;
--	activeGroupIndex: number = 0;
--	lastAccessedMenu: 'inline-tab' | 'tab-list' = 'inline-tab';
--	onDidChangeActiveGroup = Event.None;
--	onDidDisposeGroup = Event.None;
--	onDidShow = Event.None;
--	onDidChangeGroups = Event.None;
--	onDidChangePanelOrientation = Event.None;
--	onDidDisposeInstance = Event.None;
--	onDidFocusInstance = Event.None;
--	onDidChangeInstanceCapability = Event.None;
--	onDidChangeActiveInstance = Event.None;
--	onDidChangeInstances = Event.None;
--	createGroup(instance?: any): ITerminalGroup { throw new Error('Method not implemented.'); }
--	getGroupForInstance(instance: ITerminalInstance): ITerminalGroup | undefined { throw new Error('Method not implemented.'); }
--	moveGroup(source: ITerminalInstance, target: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	moveGroupToEnd(source: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	moveInstance(source: ITerminalInstance, target: ITerminalInstance, side: 'before' | 'after'): void { throw new Error('Method not implemented.'); }
--	unsplitInstance(instance: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	joinInstances(instances: ITerminalInstance[]): void { throw new Error('Method not implemented.'); }
--	instanceIsSplit(instance: ITerminalInstance): boolean { throw new Error('Method not implemented.'); }
--	getGroupLabels(): string[] { throw new Error('Method not implemented.'); }
--	setActiveGroupByIndex(index: number): void { throw new Error('Method not implemented.'); }
--	setActiveGroupToNext(): void { throw new Error('Method not implemented.'); }
--	setActiveGroupToPrevious(): void { throw new Error('Method not implemented.'); }
--	setActiveInstanceByIndex(terminalIndex: number): void { throw new Error('Method not implemented.'); }
--	setContainer(container: HTMLElement): void { throw new Error('Method not implemented.'); }
--	showPanel(focus?: boolean): Promise<void> { throw new Error('Method not implemented.'); }
--	hidePanel(): void { throw new Error('Method not implemented.'); }
--	focusTabs(): void { throw new Error('Method not implemented.'); }
--	focusHover(): void { throw new Error('Method not implemented.'); }
--	setActiveInstance(instance: ITerminalInstance): void { throw new Error('Method not implemented.'); }
--	focusActiveInstance(): Promise<void> { throw new Error('Method not implemented.'); }
--	getInstanceFromResource(resource: URI | undefined): ITerminalInstance | undefined { throw new Error('Method not implemented.'); }
--	focusFindWidget(): void { throw new Error('Method not implemented.'); }
--	hideFindWidget(): void { throw new Error('Method not implemented.'); }
--	findNext(): void { throw new Error('Method not implemented.'); }
--	findPrevious(): void { throw new Error('Method not implemented.'); }
--	updateVisibility(): void { throw new Error('Method not implemented.'); }
--}
--
--export class TestTerminalProfileService implements ITerminalProfileService {
--	_serviceBrand: undefined;
--	availableProfiles: ITerminalProfile[] = [];
--	contributedProfiles: IExtensionTerminalProfile[] = [];
--	profilesReady: Promise<void> = Promise.resolve();
--	onDidChangeAvailableProfiles = Event.None;
--	getPlatformKey(): Promise<string> { throw new Error('Method not implemented.'); }
--	refreshAvailableProfiles(): void { throw new Error('Method not implemented.'); }
--	getDefaultProfileName(): string | undefined { throw new Error('Method not implemented.'); }
--	getDefaultProfile(): ITerminalProfile | undefined { throw new Error('Method not implemented.'); }
--	getContributedDefaultProfile(shellLaunchConfig: IShellLaunchConfig): Promise<IExtensionTerminalProfile | undefined> { throw new Error('Method not implemented.'); }
--	registerContributedProfile(args: IRegisterContributedProfileArgs): Promise<void> { throw new Error('Method not implemented.'); }
--	getContributedProfileProvider(extensionIdentifier: string, id: string): ITerminalProfileProvider | undefined { throw new Error('Method not implemented.'); }
--	registerTerminalProfileProvider(extensionIdentifier: string, id: string, profileProvider: ITerminalProfileProvider): IDisposable { throw new Error('Method not implemented.'); }
--}
--
--export class TestTerminalProfileResolverService implements ITerminalProfileResolverService {
--	_serviceBrand: undefined;
--	defaultProfileName = '';
--	resolveIcon(shellLaunchConfig: IShellLaunchConfig): void { }
--	async resolveShellLaunchConfig(shellLaunchConfig: IShellLaunchConfig, options: IShellLaunchConfigResolveOptions): Promise<void> { }
--	async getDefaultProfile(options: IShellLaunchConfigResolveOptions): Promise<ITerminalProfile> { return { path: '/default', profileName: 'Default', isDefault: true }; }
--	async getDefaultShell(options: IShellLaunchConfigResolveOptions): Promise<string> { return '/default'; }
--	async getDefaultShellArgs(options: IShellLaunchConfigResolveOptions): Promise<string | string[]> { return []; }
--	getDefaultIcon(): TerminalIcon & ThemeIcon { return Codicon.terminal; }
--	async getEnvironment(): Promise<IProcessEnvironment> { return env; }
--	getSafeConfigValue(key: string, os: OperatingSystem): unknown | undefined { return undefined; }
--	getSafeConfigValueFullKey(key: string): unknown | undefined { return undefined; }
--	createProfileFromShellAndShellArgs(shell?: unknown, shellArgs?: unknown): Promise<string | ITerminalProfile> { throw new Error('Method not implemented.'); }
--}
--
- export class TestQuickInputService implements IQuickInputService {
- 	declare readonly _serviceBrand: undefined;
 diff --git a/src/vs/workbench/workbench.common.main.ts b/src/vs/workbench/workbench.common.main.ts
 index 351f7cc5..8fdccd5f 100644
 --- a/src/vs/workbench/workbench.common.main.ts
