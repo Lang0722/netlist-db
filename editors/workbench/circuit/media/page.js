@@ -399,7 +399,7 @@ function showAhead() {
 // The open level as the other version has it, or as it is now. The view stays, so that one can go to and fro and see what moves
 async function showVersion(isBefore, what = at.selection, isPicked) {
   const change = changeHere(), now = openLevel(), shown = at.level;
-  if (!change || isBefore === (at.now !== undefined)) return what && isPicked && pick(here(what), true);
+  if ((!change && isBefore) || isBefore === (at.now !== undefined)) return what && isPicked && pick(here(what), true); // (without `change` the comparison is over: then it goes back to the netlist)
   let level = now;
   if (isBefore) {
     const same = await ask("was", "children", now.path); // (another instance can have had this path)
@@ -929,7 +929,8 @@ const TAKE = {
   do({ command, isOpened }) { // `isOpened`: the command has opened the page, which shows some of it already
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();
   },
-  say: (m) => say(m.text), offers: (m) => (offers = m.offers),
+  say(m) { const now = () => say(m.text); showing.then(now, now); }, // (a level that is being drawn would write over it)
+  offers: (m) => (offers = m.offers),
   light: (m) => { at.light = m.light; showBar(); },
   ahead: (m) => { at.ahead = m.ahead; showAhead(); panel.update(at); },
 };
