@@ -117,7 +117,12 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   const readAgain = async () => now.deck && read(now.deck, "", true);
   // (the version that the netlist is compared with can change as well)
   const watchAll = watcher(1000, readAgain), watch = () => watchAll([...now.files, ...(now.other ? [now.other] : [])]);
-  context.subscriptions.push({ dispose() { watchAll([]); if (now.engine) now.engine.dispose(); } },
+  function end() {
+    watchAll([]);
+    for (const one of [now.engine, now.coming]) if (one) one.dispose();
+    now.coming = undefined; // (its answer is not used)
+  }
+  context.subscriptions.push({ dispose: end },
     vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && readAgain()));
   return {
     open: openNetlist, read, readAgain, failed, addFile, watch,

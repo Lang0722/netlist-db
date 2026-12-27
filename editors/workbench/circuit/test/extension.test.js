@@ -303,6 +303,17 @@ test("the program that reads the netlist stops: the person can have it read agai
   assert.equal((await page.gets("level", ({ version }) => version === 2)).level.path, "");
 });
 
+test("the window is closed while a netlist is read: the program that reads it stops, too", async (t) => {
+  const { w, at } = await start(t, { first: [] }), { Engine } = require("../client"), asked = Engine.prototype.ask;
+  let own;
+  Engine.prototype.ask = function (...question) { own = this; return asked.apply(this, question); };
+  const opening = w.circuit.open(at("ldo.sp"));
+  w.close();
+  assert.equal(own.process.killed, true);
+  await opening; // (nobody hears of it)
+  assert.deepEqual(w.boxes, []);
+});
+
 test("a file with the cells that are missing is read with the netlist from then on", async (t) => {
   const [cells, bench] = [`${LDO.split("* -").slice(0, 3).join("* -")}\n.subckt pair a b\nX1 a b core\nX2 b a core\n.ends\n`, "* a bench\nX1 a b vdd 0 div2\nX2 a c other\nX3 c a other\nX4 a c pair\nV1 vdd 0 1\n.op\n.end\n"];
   const { w, page, at } = await start(t, { files: { "bench.sp": bench, "cells.cdl": cells, "nothing.cdl": ".subckt x a\nR1 a 0 1\n.ends\n" } });
