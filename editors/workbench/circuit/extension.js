@@ -59,25 +59,31 @@ function whyNot(text, isEmpty) {
 function activate(context) {
   const settings = vscode.workspace.getConfiguration("circuit");
   const tool = settings.get("engine") || context.asAbsolutePath("bin/circuit-engine");
-  let deck, engine; // the netlist that is open, and the engine that has read it
-  let coming; // the engine that is reading
-  let files = new Set(); // all files of the netlist
-  let version = 0; // counts how often a netlist was read
-  let home; // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
-  let level; // the engine's answer for the level that is open
-  let place = ""; // where the user went: `level` is above it while the netlist does not have the instance
-  let fault; // why the last netlist was not opened
-  let unread; // why the open netlist could not be read again
-  let other, changes; // the file of the version that the netlist is compared with, and what is different
-  let result, points = 0; // the operating point that is shown, as the page wants it; counts how often one was opened
-  let picked; // what is selected in the drawing: `{ at, what }`, the path of the level and `{ part }` or `{ net, full }`
-  let draft; // what somebody proposes, while it is drawn in place of the netlist (`propose`)
-  let before; // the netlist `{ file, at }` that a new one has taken the place of
+  // What is open. While something is awaited it can change: so it is asked for again after that
+  const now = {
+    deck: undefined, engine: undefined, // the netlist that is open, and the engine that has read it
+    coming: undefined, // the engine that is reading
+    files: new Set(), // all files of the netlist
+    rows: [], // its cells: the answer to `cells`
+    version: 0, // counts how often a netlist was read
+    home: undefined, // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
+    level: undefined, // the engine's answer for the level that is open
+    place: "", // where the user went: `level` is above it while the netlist does not have the instance
+    fault: undefined, // why the last netlist was not opened
+    unread: undefined, // why the open netlist could not be read again
+    before: undefined, // the netlist `{ file, at }` that a new one has taken the place of
+    other: undefined, changes: undefined, // the file of the version that the netlist is compared with, and what is different
+    result: undefined, // the operating point that is shown, as the page wants it
+    draft: undefined, // what somebody proposes, while it is drawn in place of the netlist (`propose`)
+    picked: undefined, // what is selected in the drawing: `{ at, what }`, the path of the level and `{ part }` or `{ net, full }`
+    get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
+  };
+  let points = 0; // counts how often an operating point was opened
   const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run }`; the user goes elsewhere
   const hierarchy = new Hierarchy(), cells = new Cells();
   const tree = vscode.window.createTreeView("circuit.hierarchy", { treeDataProvider: hierarchy, showCollapseAll: true }), list = vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells });
   const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
-  context.subscriptions.push(tree, list, mark, moved, { dispose() { watch([]); listings.watch([]); for (const one of [engine, comparing, draft && draft.engine]) if (one) one.dispose(); } });
+  context.subscriptions.push(tree, list, mark, moved, { dispose() { watch([]); listings.watch([]); for (const one of [now.engine, comparing, now.draft && now.draft.engine]) if (one) one.dispose(); } });
 
   // ------------------------------------------------------------------------ the page
 
@@ -103,20 +109,20 @@ function activate(context) {
       sendFiles();
       sendOffers();
       told = undefined;
-      if (shown().level) {
+      if (now.shown.level) {
         send(wanted);
         wanted = undefined;
         sendAhead();
-      } else if (coming) tell({ type: "reading", name: coming.name });
+      } else if (now.coming) tell({ type: "reading", name: now.coming.name });
       late.splice(0).forEach(tell);
     },
-    ask: async ({ id, question }) => tell({ type: "answer", id, answer: draft || engine ? await (draft || engine).ask(...question) : { error: "no netlist is open" } }),
+    ask: async ({ id, question }) => tell({ type: "answer", id, answer: now.draft || now.engine ? await (now.draft || now.engine).ask(...question) : { error: "no netlist is open" } }),
     go: (m) => go(m.path),
-    decide: (m) => draft && draft.id === m.id && draft.by.decide(m.is),
-    goBack: () => (draft && draft.isNew ? endProposal(draft.id) : before && openNetlist(before.file, before.at)),
+    decide: (m) => now.draft && now.draft.id === m.id && now.draft.by.decide(m.is),
+    goBack: () => (now.draft && now.draft.isNew ? endProposal(now.draft.id) : now.before && openNetlist(now.before.file, now.before.at)),
     open: (m) => openNetlist(m.path),
     example: () => openExample(),
-    text: (m) => level && textOfShown(m),
+    text: (m) => now.level && textOfShown(m),
     noText: () => hideText(),
     look: (m) => keepLook({ ...look, ...m.look }),
     keys(m) {
@@ -126,7 +132,7 @@ function activate(context) {
       passKeys();
     },
     picked(m) {
-      picked = m;
+      now.picked = m;
       moved.fire();
     },
     offer: (m) => offers[m.number] && offers[m.number].run(),
@@ -134,7 +140,7 @@ function activate(context) {
     save: (m) => save(m),
     document: () => saveDocument(),
     addFile: () => addFile(),
-    leaveFile: (m) => keepMore(deck, moreOf(deck).filter((file) => file !== m.path)).then(() => read(deck, "", true)),
+    leaveFile: (m) => keepMore(now.deck, moreOf(now.deck).filter((file) => file !== m.path)).then(() => read(now.deck, "", true)),
     compare: () => compare(),
     noCompare: () => noCompare(),
     listing: () => openListing(),
@@ -159,13 +165,13 @@ function activate(context) {
     if (restored) restored.webview.options = options;
     const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One, preserveFocus: elsewhere === Infinity }, { ...options, retainContextWhenHidden: true }));
     own.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
-    if (shown().level) own.title = titleOf(shown());
+    if (now.shown.level) own.title = titleOf(now.shown);
     isHere = isReady = hasKeys = false;
     [wanted, late] = [undefined, []];
     own.onDidChangeViewState(() => Date.now() - gotKeys < 200 && setTimeout(passKeys, 100)); // (no hand is as fast as that: the text came right after the keyboard)
     own.onDidDispose(() => {
       if (own !== panel) return;
-      panel = picked = undefined;
+      panel = now.picked = undefined;
       isReady = false;
       lenses.fire();
     });
@@ -192,15 +198,13 @@ function activate(context) {
     own.dispose();
   }
 
-  // What the page has in front: the netlist, or what is proposed
-  const shown = () => draft || { deck, level, version, result, changes, home };
   const titleOf = ({ deck: file, level: { path: at, top, cell } }) => (!at ? path.basename(file) : at === top ? cell : `${at.split(".").pop()} : ${cell}`);
   let told; // the differences that the page has
   function send(more) {
-    const { deck: file, level: on, version, result, changes, checks } = shown(), from = draft ? draft.isNew && deck : before && before.file;
+    const { deck: file, level: on, version, result, changes, checks } = now.shown, from = now.draft ? now.draft.isNew && now.deck : now.before && now.before.file;
     // (a flat netlist has no drawing, and its elements would keep the page busy for half a minute)
     const count = on.elements.length, level = count > 100000 ? { ...on, elements: [], count } : { ...on, count };
-    tell({ type: "level", level, deck: path.basename(file), file, version, extra: engine && engine.more, result, state: { deck, at: draft && draft.isNew ? place : on.path }, from: from ? path.basename(from) : undefined, draft: draft && draftOf(draft), ...(changes !== told && { changes: changes || null, checks }), ...more });
+    tell({ type: "level", level, deck: path.basename(file), file, version, extra: now.engine && now.engine.more, result, state: { deck: now.deck, at: now.draft && now.draft.isNew ? now.place : on.path }, from: from ? path.basename(from) : undefined, draft: now.draft && draftOf(now.draft), ...(changes !== told && { changes: changes || null, checks }), ...more });
     told = changes;
   }
 
@@ -252,7 +256,7 @@ function activate(context) {
   const row = (file, folder) => ({ path: file, name: path.basename(file), place: folder });
   function sendFiles() {
     const [folder] = vscode.workspace.workspaceFolders || [];
-    tell({ type: "start", recent: recent().map((file) => row(file, short(path.dirname(file)))), here: here.map((file) => row(file, path.dirname(vscode.workspace.asRelativePath(file, false)).replace(/^\.$/, ""))), folder: folder && folder.name, fault, isOpening: (engine || coming || draft) !== undefined });
+    tell({ type: "start", recent: recent().map((file) => row(file, short(path.dirname(file)))), here: here.map((file) => row(file, path.dirname(vscode.workspace.asRelativePath(file, false)).replace(/^\.$/, ""))), folder: folder && folder.name, fault: now.fault, isOpening: (now.engine || now.coming || now.draft) !== undefined });
   }
   // The newest netlists of the folder. It can be a tree of a million files on a slow disk: so not for long
   async function findHere() {
@@ -269,7 +273,7 @@ function activate(context) {
 
   let probing = false; // the cursor in the text is moved by the page
   let showing = 0; // texts that this program is opening or closing
-  const isText = (tab) => tab.input instanceof vscode.TabInputText && files.has(tab.input.uri.fsPath);
+  const isText = (tab) => tab.input instanceof vscode.TabInputText && now.files.has(tab.input.uri.fsPath);
 
   // The column for a text. A drawing is wide, and so are the lines of a netlist: the text is below the drawing. If there are
   // two groups of editors already, they stay where the user has put them. Without a drawing the text has all the room.
@@ -280,8 +284,8 @@ function activate(context) {
   }
   // Shows the line of an element of the open level, or any line
   async function showText({ name, line, file }) {
-    const element = level && level.elements.find((e) => e.name === name);
-    const uri = vscode.Uri.file(file || (element && element.file) || level.file), n = line || (element ? element.line : level.line) || 1;
+    const element = now.level && now.level.elements.find((e) => e.name === name);
+    const uri = vscode.Uri.file(file || (element && element.file) || now.level.file), n = line || (element ? element.line : now.level.line) || 1;
     const shown = !panel && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
     showing++;
     try {
@@ -303,12 +307,12 @@ function activate(context) {
   }
   // The same in the text of what is drawn. Of a proposal somebody else has it
   function textOfShown({ name, line, file }) {
-    if (!draft) return showText({ name, line, file });
-    const { level: on } = draft, one = on.elements.find((e) => e.name === name);
-    return draft.by.showText(file || (one && one.file) || on.file, line || (one ? one.line : on.line) || 1);
+    if (!now.draft) return showText({ name, line, file });
+    const { level: on } = now.draft, one = on.elements.find((e) => e.name === name);
+    return now.draft.by.showText(file || (one && one.file) || on.file, line || (one ? one.line : on.line) || 1);
   }
   async function hideText() { // (a text with edits that are not saved stays)
-    if (draft) draft.by.hideText();
+    if (now.draft) now.draft.by.hideText();
     const below = vscode.window.tabGroups.all.filter((group) => !panel || group.viewColumn !== panel.viewColumn), tabs = below.flatMap((group) => group.tabs).filter((tab) => isText(tab) && !tab.isDirty);
     if (!tabs.length) return;
     const { orientation, groups } = await vscode.commands.executeCommand("vscode.getEditorLayout"), [above, text] = groups.map((g) => g.size);
@@ -338,8 +342,8 @@ function activate(context) {
     const cell = cellAt(document, k), element = elementAt(document, k), file = document.uri.fsPath;
     if (!cell && !element) return undefined;
     // (without a cell: it is at the top level, or in a file that a cell includes)
-    const { line } = cell || (document.isDirty && (await savedAt(file, element))) || element, on = draft && document.uri.scheme !== "file" ? draft : engine; // (the text that is proposed is no file)
-    const found = await on.ask("cell", (cell && cell.name) || "", file, line, level ? shown().level.path : "");
+    const { line } = cell || (document.isDirty && (await savedAt(file, element))) || element, on = now.draft && document.uri.scheme !== "file" ? now.draft : now.engine; // (the text that is proposed is no file)
+    const found = await on.ask("cell", (cell && cell.name) || "", file, line, now.level ? now.shown.level.path : "");
     if (found.error) return cell && { fault: `The netlist has no cell ${cell.name || ""}: it is in a part of the file that is not used, or it is not saved yet.` };
     const name = cell ? element && element.name : found.element, at = found.path;
     if (!name || !isInto) return { at, what: name && { part: name } };
@@ -352,28 +356,28 @@ function activate(context) {
   let resting; // the cursor is at rest for a moment
   function follow(editor) {
     clearTimeout(resting);
-    if (probing || !level || !editor || !files.has(editor.document.uri.fsPath)) return;
+    if (probing || !now.level || !editor || !now.files.has(editor.document.uri.fsPath)) return;
     editor.setDecorations(mark, []); // (it is the line that was shown last)
-    const { document, selection } = editor, file = document.uri.fsPath, k = selection.active.line, { level: on } = shown(), isOf = (document.uri.scheme === "file") === (draft === undefined); // the lines are those of what is shown
+    const { document, selection } = editor, file = document.uri.fsPath, k = selection.active.line, { level: on } = now.shown, isOf = (document.uri.scheme === "file") === (now.draft === undefined); // the lines are those of what is shown
     const element = isOf && !document.isDirty && on.elements.find((e) => e.line === k + 1 && (e.file || on.file) === file);
     if (element) return select({ part: element.name });
     resting = setTimeout(async () => {
-      const asked = engine, to = panel && panel.visible && (await placeOf(document, k));
-      if (!to || to.fault || asked !== engine) return;
-      if (to.at !== shown().level.path) go(to.at, { what: to.what, isFromText: true });
+      const asked = now.engine, to = panel && panel.visible && (await placeOf(document, k));
+      if (!to || to.fault || asked !== now.engine) return;
+      if (to.at !== now.shown.level.path) go(to.at, { what: to.what, isFromText: true });
       else if (to.what) select(to.what);
     }, 200);
   }
 
   const textOf = (uri) => {
-    const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || files.has(document.uri.fsPath)));
+    const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || now.files.has(document.uri.fsPath)));
     return all.find((editor) => editor === vscode.window.activeTextEditor) || all[0];
   };
   // VS Code hands a text above 50 MB to no plugin. The one of this program tells where its cursor is (cut/cut.patch), and the
   // file has the lines: so this is like an editor of VS Code, as far as `showSchematic` needs one
   async function largeText(uri) {
     const { activeTabGroup, all } = vscode.window.tabGroups, fileOf = ({ activeTab: tab }) => (tab && tab.input instanceof vscode.TabInputText ? tab.input.uri.fsPath : "");
-    const group = [activeTabGroup, ...all].find((one) => (uri ? fileOf(one) === uri.fsPath : isCalledNetlist(fileOf(one)) || files.has(fileOf(one)))), file = group && fileOf(group);
+    const group = [activeTabGroup, ...all].find((one) => (uri ? fileOf(one) === uri.fsPath : isCalledNetlist(fileOf(one)) || now.files.has(fileOf(one)))), file = group && fileOf(group);
     if (!file) return undefined;
     const at = (await vscode.commands.executeCommand("_workbench.getCursors").then((all) => all, () => [])).find((one) => one.file === file);
     if (!at) return void inform("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
@@ -411,14 +415,14 @@ function activate(context) {
       if (why) warn(why);
       return why && !what ? undefined : { at, what: net ? { net } : what };
     };
-    const isOpen = level && files.has(file), isCovered = column === (panel ? panel.viewColumn : vscode.ViewColumn.One);
+    const isOpen = now.level && now.files.has(file), isCovered = column === (panel ? panel.viewColumn : vscode.ViewColumn.One);
     if (isOpen) {
       const to = await find();
       if (!to) return;
       await go(to.at, { what: to.what, isFromText: true });
       focus();
     } else await read(file, find);
-    if (!isCovered || !level || !files.has(file)) return;
+    if (!isCovered || !now.level || !now.files.has(file)) return;
     // The text was where the drawing is now: it goes below it, so that both are seen
     keepLook({ ...look, isText: true });
     tell({ type: "look", look });
@@ -431,7 +435,7 @@ function activate(context) {
 
   // The text of a cell, from the lists on the left
   async function showCellText(row) {
-    const { file = deck, line, error } = await engine.ask("children", row.path || row.first);
+    const { file = now.deck, line, error } = await now.engine.ask("children", row.path || row.first);
     if (error) return;
     keepLook({ ...look, isText: true });
     tell({ type: "look", look });
@@ -440,7 +444,7 @@ function activate(context) {
 
   // A netlist as a whole
   function showFile(file) {
-    if (!file || !level || file.fsPath !== deck) return openNetlist(file);
+    if (!file || !now.level || file.fsPath !== now.deck) return openNetlist(file);
     open(); // (it is open: the place and the view stay)
     focus();
   }
@@ -450,31 +454,31 @@ function activate(context) {
   // Opens the level `at`. `what`: `{ part }` or `{ net }` to select in it. `isFromText`: the text asks for it, and stays as it
   // is. `again`: the netlist was read again, and the user is at work in one of its files
   async function go(at, { again, what, isFromText } = {}) {
-    if (!engine && !draft) return;
-    const one = again ? undefined : draft, asked = engine, { level: open_, home: first } = one || { level, home };
+    if (!now.engine && !now.draft) return;
+    const one = again ? undefined : now.draft, asked = now.engine, { level: open_, home: first } = one || now;
     if (!at && first) at = open_ && open_.top && open_.copies ? open_.top : first; // above a top cell there is nothing
     if (open_ && at === open_.path && isFromText) {
       open();
       return select(what);
     }
-    const answer = await (one || engine).ask("children", at);
-    if (asked !== engine || (one && one !== draft)) return;
+    const answer = await (one || now.engine).ask("children", at);
+    if (asked !== now.engine || (one && one !== now.draft)) return;
     if (answer.error) {
       if (!open_ && at !== (first || "")) await go(first || ""); // (nothing is drawn yet, and the page waits for a level)
       return tell({ type: "say", text: `${at}: ${answer.error}` });
     }
-    const next = { ...answer, file: answer.file || (one || { deck }).deck };
+    const next = { ...answer, file: answer.file || (one || now).deck };
     if (one) one.level = next;
-    else level = next;
-    if (!again && !one) place = level.path;
+    else now.level = next;
+    if (!again && !one) now.place = now.level.path;
     arrive({ again, what, isFromText });
   }
   // The level that is open now goes to the page
   function arrive({ again, what, isFromText }) {
     moved.fire();
     if (!again) open();
-    else if (draft) return; // (what is proposed stays in front)
-    if (panel) panel.title = titleOf(shown());
+    else if (now.draft) return; // (what is proposed stays in front)
+    if (panel) panel.title = titleOf(now.shown);
     if (isReady) send({ what, isFromText });
     else if (!again) wanted = { what, isFromText };
     showPlace(); // (nothing waits for it: after F9 the keyboard has to be in the drawing before the next key)
@@ -482,7 +486,7 @@ function activate(context) {
   }
   // The open level is marked in the tree, and its cell in the list of cells. (Not in one that is hidden: that would show it)
   async function showPlace() {
-    const { level: on } = shown(), node = on && on.path && tree.visible && (await hierarchy.find(on.path));
+    const { level: on } = now.shown, node = on && on.path && tree.visible && (await hierarchy.find(on.path));
     if (node && tree.visible) await tree.reveal(node, { select: true, focus: false, expand: false }).then(undefined, () => {}); // (the tree can be a new one by now)
     const row = on && on.cell && list.visible && cells.find(on.cell, on.copies > 0);
     if (row) await list.reveal(row, { select: true, focus: false }).then(undefined, () => {});
@@ -490,7 +494,7 @@ function activate(context) {
 
   async function openNetlist(file, at = "") {
     if (!file) {
-      const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: deck && vscode.Uri.file(path.dirname(deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
+      const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: now.deck && vscode.Uri.file(path.dirname(now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
       if (!picked) return;
       file = picked;
     }
@@ -501,10 +505,10 @@ function activate(context) {
   // `at`: the level to open, or a function that finds `{ at, what }` when the netlist is read. `again`: after a change of the
   // one that is open; then the place stays, and so do the view and the cursor
   async function read(file, at, again) {
-    if (coming && again && !coming.again) return; // another netlist is on its way
-    if (coming) coming.dispose(); // (its answer is not used)
+    if (now.coming && again && !now.coming.again) return; // another netlist is on its way
+    if (now.coming) now.coming.dispose(); // (its answer is not used)
     const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now(), stamp = stampOf(file).catch(() => undefined);
-    const next = (coming = new Engine(tool, file, (why) => next === engine && lost(why), more));
+    const next = (now.coming = new Engine(tool, file, (why) => next === now.engine && lost(why), more));
     Object.assign(next, { again, name, more });
     if (!again) {
       open();
@@ -513,8 +517,8 @@ function activate(context) {
     const answer = next.ask("cells");
     if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
     const point = await pointOf(next, file), [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
-    if (next !== coming) return;
-    coming = undefined;
+    if (next !== now.coming) return;
+    now.coming = undefined;
     next.took = Date.now() - began;
     const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
     if (why) {
@@ -522,41 +526,40 @@ function activate(context) {
       return failed(file, again, ...why);
     }
     if (!again) await hideText(); // of the netlist that was open
-    if (draft && (!again || (draft.isDone && !draft.isNew))) leaveDraft(); // (now the netlist has what was proposed)
-    files = new Set(await next.ask("files"));
-    if (engine) engine.dispose();
-    if (!again) before = undefined;
-    [engine, deck, fault, unread, result, rows] = [next, file, undefined, undefined, point, all];
-    version++;
+    if (now.draft && (!again || (now.draft.isDone && !now.draft.isNew))) leaveDraft(); // (now the netlist has what was proposed)
+    now.files = new Set(await next.ask("files"));
+    if (now.engine) now.engine.dispose();
+    if (!again) now.before = undefined;
+    [now.engine, now.deck, now.fault, now.unread, now.result, now.rows] = [next, file, undefined, undefined, point, all];
+    now.version++;
     if (!again) {
-      [level, other, changes] = [];
+      [now.level, now.other, now.changes] = [];
       remember(file).then(sendFiles);
     }
-    watch([...files, ...(other ? [other] : [])]);
-    listings.watch(listingsFor(deck));
-    vscode.workspace.textDocuments.filter((d) => files.has(d.uri.fsPath)).forEach(asNetlist);
-    home = homeOf(top);
+    watch([...now.files, ...(now.other ? [now.other] : [])]);
+    listings.watch(listingsFor(now.deck));
+    vscode.workspace.textDocuments.filter((d) => now.files.has(d.uri.fsPath)).forEach(asNetlist);
+    now.home = homeOf(top);
     tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some(isBlock) ? undefined : "This netlist has no blocks: all of it is in one level.";
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
-    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...files].map((file) => [file, true]))); // (for the keys in a text: `asNetlist` does not reach a large one)
-    vscode.commands.executeCommand("setContext", "circuit.hasPoint", result !== undefined);
+    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...now.files].map((file) => [file, true]))); // (for the keys in a text: `asNetlist` does not reach a large one)
+    vscode.commands.executeCommand("setContext", "circuit.hasPoint", now.result !== undefined);
     showLists();
     lenses.fire();
     if (again) {
-      await go(await placeAgain() || home || "", { again });
-      if (draft && !draft.isNew) await proposeAgain();
+      await go(await placeAgain() || now.home || "", { again });
+      if (now.draft && !now.draft.isNew) await proposeAgain();
       findAhead(next, stamp);
-      return other && compare(other, true);
+      return now.other && compare(now.other, true);
     }
     await arrange(elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
-    await go((to && to.at) || home || "", to && { what: to.what, isFromText: typeof at === "function" });
+    await go((to && to.at) || now.home || "", to && { what: to.what, isFromText: typeof at === "function" });
     findAhead(next, stamp);
   }
-  let rows = []; // the answer to `cells`
   function showLists() {
-    hierarchy.show(draft || engine);
-    cells.show(draft ? draft.cells : rows);
+    hierarchy.show(now.draft || now.engine);
+    cells.show(now.draft ? now.draft.cells : now.rows);
     showMarks();
   }
   // In a netlist of definitions alone: its largest top cell
@@ -570,17 +573,17 @@ function activate(context) {
   const moreOf = (file) => context.globalState.get("more", {})[file] || [];
   const keepMore = (file, list) => keepOf("more", file, list.length ? list : undefined);
   async function addFile() {
-    if (!engine) return;
-    const was = moreOf(deck), lacks = async () => {
-      const rows = ((await engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind));
+    if (!now.engine) return;
+    const was = moreOf(now.deck), lacks = async () => {
+      const rows = ((await now.engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind));
       return { all: rows.map((c) => `${c.title} ${c.kind === "no_cell" ? "" : c.more}`).join("\n"), cells: [...new Set(rows.flatMap((c) => (/^The cell (.+) is missing$/.exec(c.title) || []).slice(1)))] };
     };
-    const picked = await vscode.window.showOpenDialog({ title: "Choose the File That Has the Missing Cells", openLabel: "Read It Too", canSelectMany: true, defaultUri: vscode.Uri.file(path.dirname(was[was.length - 1] || deck)), filters: { "All files": ["*"], Netlists: ENDINGS } });
+    const picked = await vscode.window.showOpenDialog({ title: "Choose the File That Has the Missing Cells", openLabel: "Read It Too", canSelectMany: true, defaultUri: vscode.Uri.file(path.dirname(was[was.length - 1] || now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } });
     if (!picked) return;
-    const file = deck, before = await lacks(), names = picked.map((uri) => path.basename(uri.fsPath)).join(", ");
+    const file = now.deck, before = await lacks(), names = picked.map((uri) => path.basename(uri.fsPath)).join(", ");
     await keepMore(file, [...new Set([...was, ...picked.map((uri) => uri.fsPath)])].filter((one) => one !== file));
     await read(file, "", true);
-    if (deck !== file || !engine) return;
+    if (now.deck !== file || !now.engine) return;
     const after = await lacks(), still = after.cells;
     if (before.all === after.all) { // (nothing of it was needed)
       await keepMore(file, was);
@@ -622,20 +625,20 @@ function activate(context) {
   }
   // The open level gets the values of `next`, or none
   async function takePoint(next) {
-    result = next;
-    listings.watch(listingsFor(deck));
-    vscode.commands.executeCommand("setContext", "circuit.hasPoint", result !== undefined);
-    hierarchy.show(draft || engine);
-    if (level) await go(level.path, { again: true });
-    if (draft && !draft.isNew) await proposeAgain();
+    now.result = next;
+    listings.watch(listingsFor(now.deck));
+    vscode.commands.executeCommand("setContext", "circuit.hasPoint", now.result !== undefined);
+    hierarchy.show(now.draft || now.engine);
+    if (now.level) await go(now.level.path, { again: true });
+    if (now.draft && !now.draft.isNew) await proposeAgain();
   }
 
   // `file`: the listing; without one the user chooses it
   async function openListing(file) {
-    if (!level) return vscode.window.showInformationMessage("First open the netlist that was simulated, then the listing of the simulation.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
-    const was = listingOf(deck), own = deck, asked = engine;
+    if (!now.level) return vscode.window.showInformationMessage("First open the netlist that was simulated, then the listing of the simulation.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
+    const was = listingOf(now.deck), own = now.deck, asked = now.engine;
     if (!file) {
-      const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Listing That HSPICE Has Written for ${path.basename(deck)}`, openLabel: "Show Its Values", defaultUri: vscode.Uri.file(path.dirname(was.file || deck)), filters: { "Listings of HSPICE": ["lis", "list", "out", "log"], "All files": ["*"] } })) || [];
+      const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Listing That HSPICE Has Written for ${path.basename(now.deck)}`, openLabel: "Show Its Values", defaultUri: vscode.Uri.file(path.dirname(was.file || now.deck)), filters: { "Listings of HSPICE": ["lis", "list", "out", "log"], "All files": ["*"] } })) || [];
       if (!picked) return;
       file = picked.fsPath;
     }
@@ -643,7 +646,7 @@ function activate(context) {
     open();
     await keepListing(own, { file, point: undefined, isHidden: false });
     const next = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => pointOf(asked, own));
-    if (asked !== engine) return;
+    if (asked !== now.engine) return;
     if (next) {
       await takePoint(next);
       return tell({ type: "say", text: `The operating point of ${name} is shown: ${Words.points(next.points)[next.open]}` });
@@ -654,37 +657,37 @@ function activate(context) {
   }
   // The one that was hidden, or lies beside the netlist
   async function showListing() {
-    if (!level || result) return;
-    const asked = engine;
-    await keepListing(deck, { isHidden: false });
-    const next = await pointOf(asked, deck);
-    if (asked === engine) await (next ? takePoint(next) : openListing());
+    if (!now.level || now.result) return;
+    const asked = now.engine;
+    await keepListing(now.deck, { isHidden: false });
+    const next = await pointOf(asked, now.deck);
+    if (asked === now.engine) await (next ? takePoint(next) : openListing());
   }
   async function hideListing() {
-    if (!result) return;
-    await keepListing(deck, { isHidden: true });
-    await engine.ask("results", "");
+    if (!now.result) return;
+    await keepListing(now.deck, { isHidden: true });
+    await now.engine.ask("results", "");
     await takePoint();
   }
   async function openPoint(number) {
-    const asked = engine, answer = result && (await asked.ask("point", number));
-    if (!answer || asked !== engine) return;
+    const asked = now.engine, answer = now.result && (await asked.ask("point", number));
+    if (!answer || asked !== now.engine) return;
     if (answer.error) return pointAgain(); // (the listing was changed)
-    await keepListing(deck, { point: Words.points(answer.points)[number] });
-    await takePoint({ ...result, ...answer, id: ++points });
+    await keepListing(now.deck, { point: Words.points(answer.points)[number] });
+    await takePoint({ ...now.result, ...answer, id: ++points });
   }
   // The simulator has written the listing anew. While it has no operating point yet, the values that it had before stay
   async function pointAgain() {
-    const asked = engine, next = asked && (await pointOf(asked, deck));
-    if (asked !== engine) return;
+    const asked = now.engine, next = asked && (await pointOf(asked, now.deck));
+    if (asked !== now.engine) return;
     if (next) await takePoint(next);
-    else if (result) tell({ type: "result", result: (result = { ...result, isBusy: true }) });
+    else if (now.result) tell({ type: "result", result: (now.result = { ...now.result, isBusy: true }) });
   }
 
   // A listing that is opened like a netlist: its netlist lies beside it
   async function openWithNetlist(file) {
     const start = file.slice(0, -4), own = [start, ...ENDINGS.map((one) => `${start}.${one}`)].find((one) => fs.existsSync(one) && fs.statSync(one).isFile());
-    if (!own || (level && own === deck)) return openListing(file);
+    if (!own || (now.level && own === now.deck)) return openListing(file);
     await keepListing(own, { file, isHidden: false });
     await read(own, "");
   }
@@ -693,49 +696,49 @@ function activate(context) {
 
   // `file`: the other version; without one the user chooses it. `again`: one of the two was read again
   async function compare(file, again) {
-    if (!engine) return vscode.window.showInformationMessage("First open the netlist, then choose the version to compare it with.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
+    if (!now.engine) return vscode.window.showInformationMessage("First open the netlist, then choose the version to compare it with.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
     if (!file) {
-      const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Version to Compare ${path.basename(deck)} With`, openLabel: "Compare", defaultUri: vscode.Uri.file(path.dirname(other || deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
+      const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Version to Compare ${path.basename(now.deck)} With`, openLabel: "Compare", defaultUri: vscode.Uri.file(path.dirname(now.other || now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
       if (!picked) return;
       file = picked.fsPath;
     }
-    const name = path.basename(file), asked = engine, what = `${path.basename(deck)} was not compared with ${name}`;
+    const name = path.basename(file), asked = now.engine, what = `${path.basename(now.deck)} was not compared with ${name}`;
     const say = async (why, more) => {
       tell({ type: "say", text: what });
       if (await vscode.window.showErrorMessage(`${what}: ${why}${more ? `. ${more}` : ""}`, "Choose Another File")) compare();
     };
-    if (file === deck) return say("it is the netlist that is open");
+    if (file === now.deck) return say("it is the netlist that is open");
     if (!again) {
-      if (draft) await endProposal(draft.id);
+      if (now.draft) await endProposal(now.draft.id);
       open();
       tell({ type: "say", text: `Comparing with ${name} …` });
     }
     const why = whyNot(await startOf(file).catch(() => ""));
     if (why) return again ? undefined : say(...why); // (it is being written)
     const answer = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Comparing with ${name}` }, () => asked.ask("compare", file));
-    if (asked !== engine) return;
+    if (asked !== now.engine) return;
     if (answer.error) return again ? undefined : say(answer.error);
-    other = file;
-    changes = { ...answer, name, place: short(path.dirname(file)), version };
-    watch([...files, other]);
+    now.other = file;
+    now.changes = { ...answer, name, place: short(path.dirname(file)), version: now.version };
+    watch([...now.files, now.other]);
     tellChanges(!again);
   }
   function noCompare() {
-    [other, changes] = [];
-    watch([...files]);
+    [now.other, now.changes] = [];
+    watch([...now.files]);
     tellChanges();
   }
   function tellChanges(isNew) {
     showMarks();
-    if (draft) return; // (they come when that is over)
-    tell({ type: "changes", changes, isNew });
-    told = changes;
+    if (now.draft) return; // (they come when that is over)
+    tell({ type: "changes", changes: now.changes, isNew });
+    told = now.changes;
   }
   function showMarks() {
-    const { changes: all } = shown();
+    const { changes: all } = now.shown;
     hierarchy.compare(all);
     cells.compare(all);
-    vscode.commands.executeCommand("setContext", "circuit.isCompared", changes !== undefined);
+    vscode.commands.executeCommand("setContext", "circuit.isCompared", now.changes !== undefined);
   }
 
   // ------------------------------------------------------------------ what is proposed
@@ -749,21 +752,21 @@ function activate(context) {
   // The answer is what is different: `{ changes, checks, was }`, with the checks of both; for a new netlist `{ isNew, top, simulation }`,
   // what is in it and what it simulates; or `{ why }` it cannot be told
   async function propose(by) {
-    const asked = engine, texts = (await by.texts()) || {}, names = Object.keys(texts), [name] = names;
+    const asked = now.engine, texts = (await by.texts()) || {}, names = Object.keys(texts), [name] = names;
     if (!names.length) return { why: "it does not fit the text" };
-    const next = names.some((one) => files.has(one)) ? await asChange(texts) : names.length === 1 && !fs.existsSync(name) && (isCalledNetlist(name) || COMMAND.test(texts[name])) && !whyNot(texts[name]) ? await asNew(name, texts) : { why: "it is not in the netlist that is open" };
+    const next = names.some((one) => now.files.has(one)) ? await asChange(texts) : names.length === 1 && !fs.existsSync(name) && (isCalledNetlist(name) || COMMAND.test(texts[name])) && !whyNot(texts[name]) ? await asNew(name, texts) : { why: "it is not in the netlist that is open" };
     if (next.why) return next;
-    if (asked !== engine) { // (it was read again meanwhile)
+    if (asked !== now.engine) { // (it was read again meanwhile)
       if (next.engine) next.engine.dispose();
       return propose(by);
     }
     const { changes: all, checks, was, isNew, top, simulation } = next, facts = { changes: all, checks, was, isNew, top, simulation };
     if (isNothing(all)) return facts; // the circuit is the same
-    const old = draft, isAgain = old && old.id === by.id, { at, what } = await startOfDraft(next, (old && !old.isNew ? old : { level }).level), first = await next.ask("children", at);
-    if (asked !== engine) return propose(by);
+    const old = now.draft, isAgain = old && old.id === by.id, { at, what } = await startOfDraft(next, (old && !old.isNew ? old : now).level), first = await next.ask("children", at);
+    if (asked !== now.engine) return propose(by);
     if (old && old.engine) old.engine.dispose();
-    draft = { ...next, by, id: by.id, version: `${version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
-    if (all) draft.changes = { ...all, version: draft.version };
+    now.draft = { ...next, by, id: by.id, version: `${now.version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
+    if (all) now.draft.changes = { ...all, version: now.draft.version };
     if (by.isDecided && !isAgain) await endProposal(by.id, true);
     showLists();
     arrive({ what: isAgain ? undefined : what, isFromText: true });
@@ -771,8 +774,8 @@ function activate(context) {
   }
   const isNothing = (all) => all && !all.cells.length && !all.new.length && !all.gone.length;
   async function proposeAgain() {
-    const { by } = draft, { why, changes: all } = await propose(by);
-    if ((why || isNothing(all)) && draft && draft.by === by) await endProposal(by.id);
+    const { by } = now.draft, { why, changes: all } = await propose(by);
+    if ((why || isNothing(all)) && now.draft && now.draft.by === by) await endProposal(by.id);
   }
 
   async function withTexts(texts, act) {
@@ -785,13 +788,13 @@ function activate(context) {
     }
   }
   async function asChange(texts) {
-    const asked = engine, changes = await withTexts(texts, (all) => asked.ask("propose", ...all.flat()));
+    const asked = now.engine, changes = await withTexts(texts, (all) => asked.ask("propose", ...all.flat()));
     if (changes.error) return { why: changes.error };
     const ask = (...question) => (question[0] === "was" ? asked.ask(...question.slice(1)) : asked.ask("would", ...question));
     // (the values of the simulation stay, or the drawing would be another one; some of the checks look at them)
-    const read = result && (await ask("results", result.file)), point = read && !read.error && read.open !== result.open ? await ask("point", result.open) : read;
+    const read = now.result && (await ask("results", now.result.file)), point = read && !read.error && read.open !== now.result.open ? await ask("point", now.result.open) : read;
     const [was, checks, cells, top] = await Promise.all([asked.ask("checks"), ask("checks"), ask("cells"), ask("children", "")]);
-    return { changes, was, checks, cells, ask, deck, home: homeOf(top), result: point && !point.error ? { ...result, ...point } : undefined };
+    return { changes, was, checks, cells, ask, deck: now.deck, home: homeOf(top), result: point && !point.error ? { ...now.result, ...point } : undefined };
   }
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => { const one = new Engine(tool, file, () => {}, [], all); await one.ask("cells"); return one; }), ask = (...question) => own.ask(...question);
@@ -812,7 +815,7 @@ function activate(context) {
 
   // It is over: the netlist is shown again. `isWanted`: it is written now, so it stays until the netlist has it
   async function endProposal(id, isWanted) {
-    const one = draft;
+    const one = now.draft;
     if (!one || one.id !== id) return;
     if (isWanted && !one.isDone) {
       one.isDone = true;
@@ -822,57 +825,57 @@ function activate(context) {
     if (isWanted) return;
     leaveDraft();
     showLists();
-    if (level) return go(await placeAgain() || home || "", { again: true });
+    if (now.level) return go(await placeAgain() || now.home || "", { again: true });
     if (panel) panel.title = "Circuit";
     sendFiles(); // (nothing was open before)
   }
   function leaveDraft() {
-    const one = draft;
-    draft = undefined;
+    const one = now.draft;
+    now.draft = undefined;
     clearTimeout(one.timer);
     if (one.engine) one.engine.dispose();
     else {
-      engine.ask("propose"); // (it can forget it)
-      if (one.level) place = one.level.path; // the person can have gone elsewhere in it
+      now.engine.ask("propose"); // (it can forget it)
+      if (one.level) now.place = one.level.path; // the person can have gone elsewhere in it
     }
   }
   // A new netlist that was proposed is there now. It is opened when nobody is at work any more: until then the questions are
   // about the one that is open
   async function openDraft(isIdle) {
-    const one = draft;
+    const one = now.draft;
     if (!one || !one.isNew || !fs.existsSync(one.deck)) return;
     clearTimeout(one.timer);
     if (!isIdle) return void tell({ type: "draft", draft: draftOf(Object.assign(one, { isDone: true, isSaved: true })) });
-    const from = level && { file: deck, at: level.path };
+    const from = now.level && { file: now.deck, at: now.level.path };
     await openNetlist(one.deck, one.level.path);
-    if (deck !== one.deck || !from) return;
-    before = from;
+    if (now.deck !== one.deck || !from) return;
+    now.before = from;
     tell({ type: "from", from: path.basename(from.file) });
   }
 
   // The place in the netlist that was read again: the same instance, the same cell when the instance is gone, or a level above
   async function placeAgain() {
-    if (!place || !(await engine.ask("children", place)).error) return place;
-    const cell = level && level.path === place && level.cell && (await engine.ask("cell", level.cell, level.file, level.line || 0, above(place)));
-    if (cell && !cell.error) return (place = cell.path);
-    let at = above(place);
-    while (at && (await engine.ask("children", at)).error) at = above(at);
+    if (!now.place || !(await now.engine.ask("children", now.place)).error) return now.place;
+    const cell = now.level && now.level.path === now.place && now.level.cell && (await now.engine.ask("cell", now.level.cell, now.level.file, now.level.line || 0, above(now.place)));
+    if (cell && !cell.error) return (now.place = cell.path);
+    let at = above(now.place);
+    while (at && (await now.engine.ask("children", at)).error) at = above(at);
     return at;
   }
   function failed(file, again, why, more = "") {
     const name = path.basename(file);
-    if (!level) { // the start page says it
-      fault = `${name} was not opened: ${why}`;
+    if (!now.level) { // the start page says it
+      now.fault = `${name} was not opened: ${why}`;
       return remember(file, true).then(sendFiles);
     }
     const what = `${name} was not ${again ? "read again" : "opened"}`;
-    if (again) unread = why;
+    if (again) now.unread = why;
     tell({ type: "say", text: what });
     // (without a button VS Code would cut a long text)
     vscode.window.showErrorMessage(`${what}: ${why}${more && `. ${more}`}`, "Open Another Netlist").then((isWanted) => isWanted && openNetlist());
   }
   async function lost(why) {
-    if (await vscode.window.showErrorMessage(`The program that reads the netlist stopped: ${why}`, "Read It Again")) read(deck, "", true);
+    if (await vscode.window.showErrorMessage(`The program that reads the netlist stopped: ${why}`, "Read It Again")) read(now.deck, "", true);
   }
 
   // Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now
@@ -891,7 +894,7 @@ function activate(context) {
       for (const file of watched) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
     };
   }
-  const watch = watcher(1000, () => read(deck, "", true)), listings = { watch: watcher(3500, pointAgain) };
+  const watch = watcher(1000, () => read(now.deck, "", true)), listings = { watch: watcher(3500, pointAgain) };
 
   // ------------------------------------------------------------- pictures and tables, the example
 
@@ -899,7 +902,7 @@ function activate(context) {
   let folder; // of the last one
   async function save({ name, text, data }) {
     const ending = name.split(".").pop(), [kind, what] = KINDS[ending];
-    const uri = await vscode.window.showSaveDialog({ title: `Save the ${Words.start(what)}`, defaultUri: vscode.Uri.file(path.join(folder || path.dirname(deck), name)), filters: { [kind]: [ending] } });
+    const uri = await vscode.window.showSaveDialog({ title: `Save the ${Words.start(what)}`, defaultUri: vscode.Uri.file(path.join(folder || path.dirname(now.deck), name)), filters: { [kind]: [ending] } });
     if (!uri) return;
     await vscode.workspace.fs.writeFile(uri, Buffer.from(text === undefined ? data : text, text === undefined ? "base64" : "utf8"));
     folder = path.dirname(uri.fsPath);
@@ -908,19 +911,19 @@ function activate(context) {
 
   // The schematics of the open level and of all levels below it, or of the whole netlist, in one file
   async function saveDocument() {
-    if (!level) return;
-    const file = deck, asked = engine, ask = (...question) => asked.ask(...question), own = level.path && level.path !== level.top && level.cell;
-    const picked = own ? await vscode.window.showQuickPick([{ label: `$(chip) ${level.cell}`, description: "and all cells in it", at: level.path }, { label: "$(library) The whole netlist", at: "" }], { title: "Save the Schematics in One File", placeHolder: "Which schematics?" }) : { at: level.top || "" };
+    if (!now.level) return;
+    const file = now.deck, asked = now.engine, ask = (...question) => asked.ask(...question), own = now.level.path && now.level.path !== now.level.top && now.level.cell;
+    const picked = own ? await vscode.window.showQuickPick([{ label: `$(chip) ${now.level.cell}`, description: "and all cells in it", at: now.level.path }, { label: "$(library) The whole netlist", at: "" }], { title: "Save the Schematics in One File", placeHolder: "Which schematics?" }) : { at: now.level.top || "" };
     if (!picked) return;
-    const name = (picked.at && level.cell) || path.basename(file).replace(/\.\w+$/, "");
+    const name = (picked.at && now.level.cell) || path.basename(file).replace(/\.\w+$/, "");
     const uri = await vscode.window.showSaveDialog({ title: "Save the Schematics in One File", defaultUri: vscode.Uri.file(path.join(folder || path.dirname(file), `${name.replace(/[^\w.-]+/g, "_")}_schematics.html`)), filters: { "Page for a browser": ["html"] } });
     if (!uri) return;
-    const netlist = { name: path.basename(file), time: (await fs.promises.stat(file)).mtime }, differences = changes && changes.version === version ? changes : undefined;
-    const point = result && { words: `${result.name}, ${Words.points(result.points)[result.open]}`, beside: look.beside };
+    const netlist = { name: path.basename(file), time: (await fs.promises.stat(file)).mtime }, differences = now.changes && now.changes.version === now.version ? now.changes : undefined;
+    const point = now.result && { words: `${now.result.name}, ${Words.points(now.result.points)[now.result.open]}`, beside: look.beside };
     const made = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Drawing", cancellable: true }, (progress, token) => {
       let last = 0;
       const count = (done, all) => { progress.report({ message: `${Words.whole(done)} of ${Words.some(all, "schematic")}`, increment: ((done - last) / all) * 100 }); last = done; };
-      return documentOf(ask, { path: picked.at, netlist, changes: differences, point }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === engine ? e.message : "the netlist was read again" }));
+      return documentOf(ask, { path: picked.at, netlist, changes: differences, point }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === now.engine ? e.message : "the netlist was read again" }));
     });
     if (!made || !made.count) return tell({ type: "say", text: made && !made.why ? "There is no schematic in it." : `The schematics were not saved${made ? `: ${made.why}` : "."}` });
     await vscode.workspace.fs.writeFile(uri, Buffer.from(made.text));
@@ -986,8 +989,8 @@ function activate(context) {
   // Shows the schematic of the level `at` (without it: of the open one), with these devices and nets selected. Virtuoso does one
   // thing after the other: of all that is asked for while it is at work, only the last one counts, and a double click is one click
   let atWork, after;
-  async function toVirtuoso({ at = level && (draft && !draft.isNew ? draft : { level }).level.path, parts = [], nets = [] } = {}) {
-    const wish = { deck, at, parts, nets };
+  async function toVirtuoso({ at = now.level && (now.draft && !now.draft.isNew ? now.draft : now).level.path, parts = [], nets = [] } = {}) {
+    const wish = { deck: now.deck, at, parts, nets };
     after = atWork && JSON.stringify(atWork) === JSON.stringify(wish) ? undefined : wish;
     if (atWork) return;
     try {
@@ -1000,10 +1003,10 @@ function activate(context) {
     }
   }
   async function jump({ deck: of, at, parts, nets }) {
-    if (!level || of !== deck) return;
-    const asked = engine, shown = at === level.path ? level : await engine.ask("children", at);
-    if (asked !== engine || shown.error) return;
-    const file = shown.file || deck, name = shown.cell || path.basename(deck), said = await origins.at(file, shown.line).catch(() => undefined);
+    if (!now.level || of !== now.deck) return;
+    const asked = now.engine, shown = at === now.level.path ? now.level : await now.engine.ask("children", at);
+    if (asked !== now.engine || shown.error) return;
+    const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck), said = await origins.at(file, shown.line).catch(() => undefined);
     if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     let from = said || { cell: shown.cell };
     const chosen = parts.map((part) => shown.elements.find((e) => e.name === part)).filter(Boolean).map((e) => ({ name: e.name, of: e.cell || e.model })), other = []; // what is not as the netlist says
@@ -1054,7 +1057,7 @@ function activate(context) {
   }
   // When the netlist was written, in seconds: it says so itself, and a copy of it has a newer date
   async function writtenAt(file) {
-    const said = Date.parse((/^\*\*? Generated on: *(.*\d)\s*$/m.exec(await startOf(deck).catch(() => "")) || [])[1]), { mtimeMs } = await fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
+    const said = Date.parse((/^\*\*? Generated on: *(.*\d)\s*$/m.exec(await startOf(now.deck).catch(() => "")) || [])[1]), { mtimeMs } = await fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
     return Math.min(mtimeMs, Number.isNaN(said) ? Infinity : said) / 1000;
   }
   function tellShown({ lib, cell }, { found, several, missing, kept, trouble, edited, saved }, other, written) {
@@ -1086,17 +1089,17 @@ function activate(context) {
     if (comparing) comparing.dispose(); // (its netlist is not the one that is open now)
     comparing = undefined;
     const since = (texts) => withTexts(Object.fromEntries(Object.entries(texts).map(([file, text]) => [file, Buffer.from(text, "latin1")])), async (all) => {
-      const one = own.took < 400 || own !== engine ? own : (comparing = new Engine(tool, deck, () => {}, own.more)), told = await one.ask("since", ...all.flat());
+      const one = own.took < 400 || own !== now.engine ? own : (comparing = new Engine(tool, now.deck, () => {}, own.more)), told = await one.ask("since", ...all.flat());
       if (one !== own) one.dispose();
       return told;
     });
-    return stepAhead("read", { deck, files: [...files], stamp, since, ask: (...question) => own.ask(...question), isOpen: () => own === engine });
+    return stepAhead("read", { deck: now.deck, files: [...now.files], stamp, since, ask: (...question) => own.ask(...question), isOpen: () => own === now.engine });
   }
   const isYes = async (question, detail, words) => (await vscode.window.showInformationMessage(question, { modal: true, detail }, words)) === words;
   const AHEAD = { // what the page asks for; `lookBack`: the window is in front again
     read: (netlist) => sync.read(netlist),
     look: async () => (await allow()) && sync.look(),
-    change: async ({ skip }) => (await allowUpdate(skip)) && sync.change(skip, level && level.definition),
+    change: async ({ skip }) => (await allowUpdate(skip)) && sync.change(skip, now.level && now.level.definition),
     keep: ({ ids }) => sync.keep(ids),
     async back({ ids }) {
       const names = Words.names(sync.view().unsaved.filter(({ id }) => ids.includes(id)).map(({ name }) => name), 9);
@@ -1132,7 +1135,7 @@ function activate(context) {
   }
   // Another netlist to compare with: as Virtuoso wrote it, and nobody has changed it
   async function takeBase() {
-    const [uri] = (await vscode.window.showOpenDialog({ title: "The netlist as Virtuoso wrote it", openLabel: "Compare with This", defaultUri: vscode.Uri.file(path.dirname(deck)) })) || [];
+    const [uri] = (await vscode.window.showOpenDialog({ title: "The netlist as Virtuoso wrote it", openLabel: "Compare with This", defaultUri: vscode.Uri.file(path.dirname(now.deck)) })) || [];
     if (!uri) return;
     const { cells, top } = await origins.of(uri.fsPath);
     if (cells.length || top) await sync.take(uri.fsPath);
@@ -1144,36 +1147,36 @@ function activate(context) {
     const editor = textOf(uri) || (await largeText(uri));
     if (!editor) return;
     const { document } = editor;
-    if (!level || !files.has(document.uri.fsPath)) await read(document.uri.fsPath, "");
-    const to = level && (await placeOf(document, editor.selection.active.line));
+    if (!now.level || !now.files.has(document.uri.fsPath)) await read(document.uri.fsPath, "");
+    const to = now.level && (await placeOf(document, editor.selection.active.line));
     if (!to) return;
     if (to.fault) return void warn(to.fault);
-    const { elements = [] } = await engine.ask("children", to.at), word = wordAt(document, editor.selection.active).toLowerCase(), element = to.what && elements.find((e) => e.name.toLowerCase() === to.what.part.toLowerCase());
+    const { elements = [] } = await now.engine.ask("children", to.at), word = wordAt(document, editor.selection.active).toLowerCase(), element = to.what && elements.find((e) => e.name.toLowerCase() === to.what.part.toLowerCase());
     const pin = element && element.name.toLowerCase() !== word && element.pins.find(([, net]) => net.toLowerCase() === word);
     await toVirtuoso({ at: to.at, ...(pin ? { nets: [pin[1]] } : element ? { parts: [element.name] } : {}) });
   }
 
   // The way back: the schematic that is in front in Virtuoso, with what is selected in it
   async function fromVirtuoso() {
-    if (!level || !(await allow())) return;
+    if (!now.level || !(await allow())) return;
     const is = await virtuoso.here().catch((e) => { tellFault(e); return false; });
     showLight();
     if (is === false) return;
     if (!is) return report("No schematic is in front in Virtuoso. Click into its window, then try again.");
-    const cell = await origins.find([...files], is);
+    const cell = await origins.find([...now.files], is);
     if (!cell) return void warn(`The schematic in front in Virtuoso is not in this netlist: ${is.cell} of ${is.lib}.`);
-    const to = cell.isTop ? { path: "" } : await engine.ask("cell", cell.name, cell.file, cell.line, level.path);
+    const to = cell.isTop ? { path: "" } : await now.engine.ask("cell", cell.name, cell.file, cell.line, now.level.path);
     if (to.error) return report(`${is.cell}: ${to.error}`);
-    const { elements = [] } = await engine.ask("children", to.path), parts = (is.insts || []).map((name) => elementOf(elements, name)).filter(Boolean), [net] = is.nets || [];
+    const { elements = [] } = await now.engine.ask("children", to.path), parts = (is.insts || []).map((name) => elementOf(elements, name)).filter(Boolean), [net] = is.nets || [];
     await go(to.path, { what: parts.length ? { part: parts[0].name } : net && { net: net === "gnd!" ? "0" : net }, isFromText: true });
     if (is.insts && !parts.length) report(`${is.insts[0]} is not in the netlist of ${is.cell}`);
   }
 
   // The places where a cell is used: the only one is opened, and of several the user picks one
   async function whereUsed(name, file, line) {
-    const found = await engine.ask("cell", name, file, line, level ? level.path : ""), { definition } = found.error ? {} : await engine.ask("children", found.path);
+    const found = await now.engine.ask("cell", name, file, line, now.level ? now.level.path : ""), { definition } = found.error ? {} : await now.engine.ask("children", found.path);
     if (definition === undefined) return;
-    const { rows, total } = await engine.ask("uses", definition, 1000), show = (use) => go(use.path, { what: { part: use.name } });
+    const { rows, total } = await now.engine.ask("uses", definition, 1000), show = (use) => go(use.path, { what: { part: use.name } });
     if (rows.length < 2) return rows.length ? show(rows[0]) : inform(`No block uses ${name}.`);
     const items = rows.map((use) => ({ use, label: `$(chip) ${use.name}`, description: `${use.cell ? `in ${use.cell}` : "at the top level"}${use.copies > 1 ? ` ×${Words.short(use.copies)}` : use.copies ? "" : ", not used"}`, detail: use.path && use.path !== use.cell ? use.path : undefined }));
     const picked = await vscode.window.showQuickPick(items, { title: `Where ${name} is used`, placeHolder: total > rows.length ? `The first ${rows.length} of ${Words.whole(total)} places` : `${total} places: choose one to see it in the drawing`, matchOnDescription: true, matchOnDetail: true });
@@ -1186,7 +1189,7 @@ function activate(context) {
   const lens = {
     onDidChangeCodeLenses: lenses.event,
     provideCodeLenses(document) {
-      const { uri } = document, isOpen = files.has(uri.fsPath), above = (line, title, command = "", ...given) => new vscode.CodeLens(new vscode.Range(line - 1, 0, line - 1, 0), { title, command, arguments: given });
+      const { uri } = document, isOpen = now.files.has(uri.fsPath), above = (line, title, command = "", ...given) => new vscode.CodeLens(new vscode.Range(line - 1, 0, line - 1, 0), { title, command, arguments: given });
       const all = isOpen && panel ? [] : [above(1, "$(circuit-board) Show this netlist as a schematic", "circuit.show", uri)];
       for (const { name, line } of cellsIn(document)) {
         all.push(above(line, "$(circuit-board) Show schematic", "circuit.schematic", uri, line));
@@ -1203,10 +1206,10 @@ function activate(context) {
   const hover = {
     async provideHover(document, position) {
       const word = wordAt(document, position).toLowerCase(), k = position.line;
-      if (!word || !engine || !files.has(document.uri.fsPath)) return undefined;
+      if (!word || !now.engine || !now.files.has(document.uri.fsPath)) return undefined;
       const cell = cellAt(document, k), isStart = cell && cell.line === k + 1 && cell.name.toLowerCase() === word, to = await placeOf(document, k, !isStart);
       if (!to || to.fault || (!isStart && ![to.block, to.cell].some((name) => name && name.toLowerCase() === word))) return undefined;
-      const inside = await engine.ask("children", to.at), { kind } = vscode.window.activeColorTheme, isDark = kind !== vscode.ColorThemeKind.Light && kind !== vscode.ColorThemeKind.HighContrastLight;
+      const inside = await now.engine.ask("children", to.at), { kind } = vscode.window.activeColorTheme, isDark = kind !== vscode.ColorThemeKind.Light && kind !== vscode.ColorThemeKind.HighContrastLight;
       if (inside.error) return undefined;
       const key = JSON.stringify([isDark, inside.ports, inside.elements]);
       if (!small.has(key)) small.set(key, pictureOf(inside, { width: 480, height: space, isDark }).catch(() => undefined));
@@ -1235,7 +1238,7 @@ function activate(context) {
     registerCommand("circuit.whereUsed", whereUsed),
     registerCommand("circuit.cellText", showCellText),
     registerCommand("circuit.example", openExample),
-    registerCommand("circuit.readAgain", () => deck && read(deck, "", true)),
+    registerCommand("circuit.readAgain", () => now.deck && read(now.deck, "", true)),
     registerCommand("circuit.addFile", addFile),
     registerCommand("circuit.document", saveDocument),
     registerCommand("circuit.compare", () => compare()),
@@ -1246,12 +1249,12 @@ function activate(context) {
     registerCommand("circuit.virtuoso", (uri) => (uri && uri.fsPath ? textToVirtuoso(uri) : command("virtuoso"))),
     registerCommand("circuit.fromVirtuoso", fromVirtuoso),
     registerCommand("circuit.open", () => open()),
-    registerCommand("circuit.go", (at) => (panel && level && at === shown().level.path ? open() : go(at))),
+    registerCommand("circuit.go", (at) => (panel && now.level && at === now.shown.level.path ? open() : go(at))),
     ...PAGE.map((name) => registerCommand(`circuit.${name}`, () => command(name))),
     vscode.languages.registerCodeLensProvider({ language: "spice", scheme: "file" }, lens),
     vscode.languages.registerHoverProvider({ language: "spice", scheme: "file" }, hover),
-    vscode.workspace.onDidSaveTextDocument((document) => files.has(document.uri.fsPath) && read(deck, "", true)),
-    vscode.workspace.onDidOpenTextDocument((document) => files.has(document.uri.fsPath) && asNetlist(document)),
+    vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && read(now.deck, "", true)),
+    vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)),
     vscode.window.registerWebviewPanelSerializer("circuit.schematic", {
       async deserializeWebviewPanel(restored, state) { // the drawing was open at the end of the last session
         const hadKeys = restored.active;
@@ -1261,8 +1264,8 @@ function activate(context) {
           if (hadKeys && isReady) panel.reveal();
           else wantsKeys = hadKeys ? Date.now() : 0;
         }
-        if (!state || !state.deck || level || coming) return;
-        place = state.at;
+        if (!state || !state.deck || now.level || now.coming) return;
+        now.place = state.at;
         const isThere = await fs.promises.access(state.deck).then(() => true, () => false);
         if (isThere) await read(state.deck, "", true);
         else failed(state.deck, false, "it is not there any more");
@@ -1296,7 +1299,7 @@ function activate(context) {
       await arrange();
     } else if (uri && uri.scheme === "file" && !tab.isDirty && (await isNetlist(uri.fsPath))) {
       await openNetlist(uri);
-      if (level) await vscode.window.tabGroups.close(tab, true);
+      if (now.level) await vscode.window.tabGroups.close(tab, true);
     }
   }
   begin();
@@ -1306,15 +1309,15 @@ function activate(context) {
   // `vscode.extensions.getExtension("netlist-db.circuit").exports`
   return {
     // What is open; undefined: nothing. `selected` is `{ part }`, or `{ net, full }` with its name in all levels
-    state: () => level && { deck, files: [...files], version, level, result, changes, selected: picked && picked.at === level.path ? picked.what : undefined },
+    state: () => now.level && { deck: now.deck, files: [...now.files], version: now.version, level: now.level, result: now.result, changes: now.changes, selected: now.picked && now.picked.at === now.level.path ? now.picked.what : undefined },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
-    ask: async (...question) => (engine ? engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
+    ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     open: openNetlist, compare, showText, columnOfText,
     // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
     async showLine(one) {
       await showText(one);
-      const editor = panel && panel.visible && files.has(one.file) && vscode.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === one.file), to = editor && (await placeOf(editor.document, one.line - 1));
+      const editor = panel && panel.visible && now.files.has(one.file) && vscode.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === one.file), to = editor && (await placeOf(editor.document, one.line - 1));
       if (to && !to.fault) await go(to.at, { what: to.what, isFromText: true });
     },
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
@@ -1322,18 +1325,18 @@ function activate(context) {
     leaveKeys: (since) => void (elsewhere = since),
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     async read() {
-      if (deck) await read(deck, "", true);
-      while (coming) await new Promise((done) => setTimeout(done, 50)); // (the change was seen, too, and it is read once more)
-      return unread;
+      if (now.deck) await read(now.deck, "", true);
+      while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (the change was seen, too, and it is read once more)
+      return now.unread;
     },
     // Where a line of a text is in the circuit: `{ at, what }`, the level and the element in it; undefined: nowhere
     async placeOf(document, line) {
-      const found = level && (await placeOf(document, line));
+      const found = now.level && (await placeOf(document, line));
       return found && !found.fault ? found : undefined;
     },
     // Opens a level and selects `{ part }` or `{ net }` in it. Answers why it does not
     async show(at, what) {
-      const { error } = engine ? await (draft || engine).ask("children", at) : { error: "no netlist is open" };
+      const { error } = now.engine ? await (now.draft || now.engine).ask("children", at) : { error: "no netlist is open" };
       if (error) return error;
       await go(at, { what, isFromText: true });
       if (look.isText) await textOfShown({ name: what && what.part });
