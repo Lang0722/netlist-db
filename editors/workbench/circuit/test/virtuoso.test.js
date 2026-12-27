@@ -1,0 +1,92 @@
+// The functions of ../virtuoso.il that change a schematic, one by one
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { Fault, valueOf, written } = require("../virtuoso");
+const { Cadence } = require("./cadence");
+const { samples, calls } = require("./library");
+const { SkillError } = require("./skill");
+
+const skill = fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8"), HERE = `"comp_lib" "strongarm" "schematic"`, WIDTH = '("value" "M7" (("w" "4u" "8u")))';
+function start() {
+  const v = calls(new Cadence(samples()));
+  v.ask(skill);
+  const ask = (line) => Object.fromEntries(valueOf(v.ask(line))), own = () => v.held("comp_lib", "strongarm", "schematic");
+  return { v, ask, own, file: v.file("comp_lib", "strongarm", "schematic"), read: () => ask(`CwbRead(${HERE} nil nil t 'hspiceD)`), change: (steps, shown = "nil") => ask(`CwbChange(${HERE} '(${steps}) ${shown})`), state: () => ask(`CwbStates('((${HERE})))`).states[0].slice(0, 2), has: (name) => own().insts.some((one) => one.name === name) };
+}
+
+test("the names that it uses are its own", () => {
+  assert.deepEqual([...skill.matchAll(/^procedure\((\w+)/gm)].map(([, name]) => name).filter((name) => !/^Cwb[A-Z]/.test(name)), []);
+  assert.deepEqual([...new Cadence(samples()).unknown(skill)].filter((name) => name !== "CwbVersion"), []); // (functions that the stand-in does not know, and variables that are not local)
+});
+
+test("a schematic that is open for reading is changed, looked at, changed again and saved", () => {
+  const { v, ask, own, file, read, change, state } = start();
+  v.ask(`CwbJump(${HERE} nil nil)`);
+  assert.equal(own().mode, "r");
+  assert.deepEqual([change('("drop" "M8")').state, own().mode, state()], ["changed", "a", [true, true]]);
+  const { edited, ours } = read();
+  assert.deepEqual([edited, ours], [true, true]);
+  assert.equal(change(WIDTH, `'("M7")`).state, "changed");
+  assert.deepEqual([file.what.parts.M7[4].w, "M8" in file.what.parts], ["4u", true]); // (not saved)
+  assert.equal(ask(`CwbKeep(${HERE})`).state, "saved");
+  assert.deepEqual([own().mode, state(), file.what.parts.M7[4].w, file.what.parts.M7[4].fw, "M8" in file.what.parts], ["r", [true, null], "8u", "8u", false]); // (the width of a finger follows from the form)
+});
+
+test("taken back, and open as it was before", () => {
+  const { v, ask, own, change, state, has } = start();
+  v.ask(`CwbJump(${HERE} nil nil)`);
+  change('("drop" "M8")');
+  assert.deepEqual([ask(`CwbBack(${HERE})`).state, own().mode, has("M8"), state()], ["back", "r", true, [true, null]]);
+});
+
+test("a schematic that somebody has open, or that nobody may write, is not touched", () => {
+  const { v, file, change } = start();
+  file.lock = "LoginName anna\nHostName ws12\nProcessIdentifier 4711\n";
+  assert.deepEqual([change('("drop" "M8")').state, v.windows.length], ["locked", 0]);
+  file.lock = "";
+  file.isReadOnly = true;
+  assert.equal(change('("drop" "M8")').state, "locked");
+});
+
+test("what the designer has changed there and not saved stays", () => {
+  const { v, read, change, has } = start();
+  v.ask(`dbDeleteObject(car(setof(i geOpen(?lib "comp_lib" ?cell "strongarm" ?view "schematic" ?viewType "schematic" ?mode "a")~>cellView~>instances i~>name == "M9")))`);
+  const { edited, ours } = read();
+  assert.deepEqual([edited, ours, change('("drop" "M8")').state, has("M8"), has("M9")], [true, null, "edited", true, false]);
+});
+
+test("all steps have to fit, or none is done", () => {
+  const { v, change, own } = start(), { state, wrong } = change('("drop" "M9") ("value" "M7" (("w" "5u" "8u"))) ("drop" "M77") ("make" "M8" "tech" "pch" "symbol" (0 0) "R0") ("cut" ((1 2) (3 4)))');
+  assert.deepEqual([state, wrong.map(([what, name]) => [what, name])], ["moved", [["value", "M7"], ["drop", "M77"], ["make", "M8"], ["cut", [[1, 2], [3, 4]]]]]);
+  assert.deepEqual([own(), v.windows.length], [undefined, 0]);
+});
+
+test("a step that fails in the middle: the schematic is as it was", () => {
+  const { v, change, own, state, has } = start();
+  v.ask(`CwbJump(${HERE} nil nil)`);
+  const { state: is, trouble } = change('("drop" "M8") ("make" "M20" "tech" "none" "symbol" (0 0) "R0")');
+  assert.deepEqual([is, has("M8"), own().mode, state()], ["failed", true, "r", [true, null]]);
+  assert.match(trouble, /no symbol none in tech/);
+});
+
+test("the check finds an error: it is not saved", () => {
+  const { ask, change, state } = start();
+  assert.equal(change('("label" "other" (-80 7) "lowerLeft" "R0" 0.0625 ((-80 0) (-40 0)))').errors, 1); // (the net has two names)
+  assert.deepEqual([ask(`CwbKeep(${HERE})`).state, state()], ["errors", [true, true]]);
+});
+
+test("a form whose callback fails", () => {
+  const { v, change, own } = start();
+  v.functions.techWidth = [[], () => { throw new SkillError("techWidth", "no such device"); }];
+  const { state, trouble } = change(WIDTH, `'("M7")`);
+  assert.equal(state, "changed");
+  assert.match(trouble, /techWidth: no such device/);
+  assert.equal(own().isEdited, true);
+});
+
+test("values as they stand in a line of SKILL", () => {
+  for (const [value, text] of [['a "b" \\c', '"a \\"b\\" \\\\c"'], ["two\nlines", '"two\\nlines"'], [[1, [], [-2.5, null, true]], "(1 nil (-2.5 nil t))"], [{ float: 3 }, "3.0"], [{ float: 1e-7 }, "1e-7"]]) assert.equal(written(value), text);
+  for (const value of ["bell\x07", NaN, Infinity]) assert.throws(() => written(value), Fault);
+});

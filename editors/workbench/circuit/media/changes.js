@@ -3,10 +3,27 @@
 //
 // `parts` are the small parts of the panel. The page gives the functions of `tell`: go(path, what), before(change, what) shows
 // the cell as the other version has it, compare() asks for another file, noCompare() ends it.
+const SIGNS = { changed: ["~", "It is different"], new: ["+", "It is new"], gone: ["−", "It is gone"], renamed: ["=", "It has another name"] };
+const signOf = (is) => h(`span.sign.${is}`, { title: SIGNS[is][1] }, SIGNS[is][0]);
+const fromTo = (words, was, now) => h("span.diff", {}, `${words} `, was && h("s", {}, was), was && now && " → ", now && h("b", {}, now), !now && was && " is gone", !was && now && " is new");
+// What is different in the cell itself: its parameters and its pins
+function ownRows({ ports: all, defaults = [] }) {
+  const rows = [...defaults.map(([name, was, now]) => fromTo(name, was, now))];
+  if (all) {
+    for (const pin of all.new) rows.push(fromTo("Pin", "", pin));
+    for (const pin of all.gone) rows.push(fromTo("Pin", pin, ""));
+    for (const [, was, now] of all.renamed || []) rows.push(fromTo("Pin", was, now));
+    if (all.order) rows.push(h("span.diff", {}, "The pins are in another order"));
+  }
+  return rows;
+}
+// `name=1u` of the netlist, and its commands: [[name, was, now]], [[was, now]]
+function commandRows({ params, lines }) {
+  const line = (was, now, ...words) => h("div.change", {}, signOf(was && now ? "changed" : now ? "new" : "gone"), h("span.diffs", {}, words));
+  return [...params.map(([name, was, now]) => line(was, now, fromTo(name, was, now))), ...lines.map(([was, now]) => line(was, now, was && h("span.diff", {}, h("s", {}, was)), now && h("span.diff", {}, h("b", {}, now))))];
+}
+
 function Changes({ row, section, list, link }, tell) {
-  const SIGNS = { changed: ["~", "It is different"], new: ["+", "It is new"], gone: ["−", "It is gone"], renamed: ["=", "It has another name"] };
-  const sign = (is) => h(`span.sign.${is}`, { title: SIGNS[is][1] }, SIGNS[is][0]);
-  const fromTo = (words, was, now) => h("span.diff", {}, `${words} `, was && h("s", {}, was), was && now && " → ", now && h("b", {}, now), !now && was && " is gone", !was && now && " is new");
   const nameOf = (one) => one.cell || "The top level";
   const at = (change) => (change.path ? [`${change.path}`, change.copies > 1 && ` ×${Words.short(change.copies)}`] : "");
 
@@ -14,17 +31,11 @@ function Changes({ row, section, list, link }, tell) {
     const { is, kind } = one, what = { part: one.element };
     const diffs = [...Words.changes(one).map((row) => (row[0] === "Name" ? h("span.diff", {}, "was ", h("s", {}, one.was)) : fromTo(...row))), one.layout && h("span.diff", {}, "Values of the layout (ad, as, pd, ps …)")];
     return h("button.change", { onclick: () => (is === "gone" ? tell.before(change, what) : tell.go(change.path, what)), title: is === "gone" ? "Show where it was" : `Show it in ${change.path || "the top level"}`, data: { is, part: one.element } },
-      sign(is), h("span.what", {}, h("b", {}, one.element), h("span.kind", {}, Words.tag(kind))), h("span.diffs", {}, is === "new" || is === "gone" ? h("span.diff", {}, Words.about(one)) : diffs));
+      signOf(is), h("span.what", {}, h("b", {}, one.element), h("span.kind", {}, Words.tag(kind))), h("span.diffs", {}, is === "new" || is === "gone" ? h("span.diff", {}, Words.about(one)) : diffs));
   }
 
-  function ports({ ports: all, defaults = [] }) {
-    const rows = [...defaults.map(([name, was, now]) => fromTo(name, was, now))];
-    if (all) {
-      for (const pin of all.new) rows.push(fromTo("Pin", "", pin));
-      for (const pin of all.gone) rows.push(fromTo("Pin", pin, ""));
-      for (const [, was, now] of all.renamed || []) rows.push(fromTo("Pin", was, now));
-      if (all.order) rows.push(h("span.diff", {}, "The pins are in another order"));
-    }
+  function ports(change) {
+    const rows = ownRows(change);
     return rows.length > 0 && h("div.change", {}, h("span.sign.changed", {}, "~"), h("span.what", {}, "The cell itself"), h("span.diffs", {}, rows));
   }
 
@@ -50,8 +61,7 @@ function Changes({ row, section, list, link }, tell) {
   return function content(changes, open, here, isDraft) {
     const { cells, params, lines } = changes, { new: added, gone } = changes, isSame = !cells.length && !added.length && !gone.length && !params.length && !lines.length;
     const sum = [[cells.length, "different"], [added.length, "new"], [gone.length, "gone"], [changes.same, "the same"]].filter(([n]) => n > 0).map(([n, is], k) => `${k ? Words.whole(n) : Words.some(n, "cell")} ${n === 1 ? "is" : "are"} ${is}`);
-    const line = (was, now, ...words) => h("div.change", {}, sign(was && now ? "changed" : now ? "new" : "gone"), h("span.diffs", {}, words));
-    const commands = [...params.map(([name, was, now]) => line(was, now, fromTo(name, was, now))), ...lines.map(([was, now]) => line(was, now, was && h("span.diff", {}, h("s", {}, was)), now && h("span.diff", {}, h("b", {}, now))))];
+    const commands = commandRows({ params, lines });
     return [isDraft ? h("p", {}, "This is proposed. The netlist does not have it yet.") : h("div.versions", {}, h("p", {}, "This netlist, compared with"), h("p", {}, h("b", { title: changes.file }, changes.name), h("small", {}, ` ${changes.place}`)), h("p", {}, link(["Choose another file …"], () => tell.compare()), " · ", link(["Stop comparing"], () => tell.noCompare()))),
       isSame ? h("p.good", {}, icon("ok"), "The circuit is the same.") : h("p.sum", {}, `${sum.join(", ")}.`),
       commands.length > 0 && section("Simulation and parameters", commands.length, commands),

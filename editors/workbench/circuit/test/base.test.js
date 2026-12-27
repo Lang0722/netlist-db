@@ -1,0 +1,155 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { Base, stampOf, pick, withStatements } = require("../base");
+
+const WAS = `** Generated for: hspiceD
+** Generated on: Mar  3 10:12:45 2025
+** Design library name: comp_lib
+** Design cell name: top
+** Design view name: schematic
+.PARAM vdd=0.9
+.TEMP 27
+
+** Library name: comp_lib
+** Cell name: buf
+** View name: schematic
+.subckt buf in out vdd vss
+m0 out in vss vss nch l=30e-9
++ w=1e-6
+* a comment in it
++ m=1
+m1 out in vdd vdd pch l=30e-9 w=2e-6 m=1
+.ends buf
+
+** Library name: comp_lib
+** Cell name: top
+** View name: schematic
+xi0 a b vdd! 0 buf
+c0 b 0 1e-15
+v0 vdd! 0 DC=vdd
+.END
+`;
+const change = (text, ...all) => all.reduce((one, [from, to]) => { assert.ok(one.includes(from), from); return one.replace(from, to); }, text);
+
+const into = (old, now, wanted) => withStatements(old, pick(now, wanted));
+const done = async (base, file, ...wanted) => base.done(file, await base.pick(file, wanted, await stampOf(file)));
+
+test("statements of the new text take the place of the old ones", () => {
+  const now = change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"], ["m1 out in vdd vdd pch l=30e-9 w=2e-6 m=1\n", "m1 out in vdd vdd pch l=30e-9 w=2e-6 m=1\nc5 out vss 5e-15\n"], ["c0 b 0 1e-15\n", ""], ["v0 vdd!", "r7 b 0 1000\nv0 vdd!"], [".TEMP 27", ".TEMP 85"]);
+  const all = [["buf", "m0"], ["buf", "c5"], ["", "c0"], ["", "r7"]].map(([cell, element]) => ({ cell, element }));
+  const text = into(WAS, now, all);
+  assert.equal(text, change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"], [".ends buf", "c5 out vss 5e-15\n.ends buf"], ["c0 b 0 1e-15\n", ""], ["v0 vdd! 0 DC=vdd\n", "v0 vdd! 0 DC=vdd\nr7 b 0 1000\n"])); // (.TEMP is no element)
+  assert.equal(into(WAS, now, all.slice(0, 1)), change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"]));
+});
+
+test("an element with another name, and one in capitals", () => {
+  const now = change(WAS, ["c0 b 0 1e-15", "cload b 0 2e-15"]);
+  assert.equal(into(WAS, now, [{ cell: "", element: "CLOAD", was: "C0" }]), now);
+});
+
+test("a cell that the old text does not have", () => {
+  assert.equal(into(WAS, WAS.replace(/\bbuf\b/g, "other"), [{ cell: "other", element: "m9" }]), WAS); // (nothing of it is new)
+  assert.equal(into(WAS, `${WAS}.subckt other a b\nr1 a b 1\n.ends\n`, [{ cell: "other", element: "r1" }]), undefined);
+});
+
+async function start(t, text = WAS, rest = 5) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "base-")), file = path.join(folder, "netlist"), kept = path.join(folder, "kept");
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  let time = Date.parse("Mar  3 10:12:50 2025");
+  const write = (next, at = (time += 60000)) => { fs.writeFileSync(file, next); fs.utimesSync(file, new Date(at), new Date(at)); };
+  write(text, time);
+  const base = new Base(kept, rest), brief = ({ made, isSure, isSame, isUnknown } = {}) => (isUnknown ? "unknown" : made === undefined ? undefined : [made.slice(7, 15), isSure, isSame]);
+  return { folder, file, kept, write, base, is: async (one = base) => brief(await one.of(file)) };
+}
+
+test("what Virtuoso wrote is kept while the netlist is changed", async (t) => {
+  const { file, kept, write, base, is } = await start(t);
+  assert.deepEqual(await is(), ["10:12:45", true, true]);
+  const now = change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"], ["c0 b 0 1e-15", "c0 b 0 2e-15"]);
+  write(now);
+  assert.deepEqual(await is(), ["10:12:45", true, false]);
+  assert.deepEqual(await is(new Base(kept)), ["10:12:45", true, false]); // (the next session)
+  assert.equal(await base.text(file), WAS);
+  // one of the two changes has come into the schematic
+  assert.equal(await done(base, file, { cell: "buf", element: "m0" }), true);
+  assert.equal(await base.text(file), change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"]));
+  await done(base, file, { cell: "", element: "c0" });
+  assert.deepEqual(await is(), ["10:12:45", true, true]);
+  // the one that was changed back
+  write(WAS);
+  assert.deepEqual(await is(), ["10:12:45", true, false]);
+  await base.take(file, undefined, true);
+  assert.deepEqual(await is(), ["10:12:45", true, true]);
+  assert.equal(fs.statSync(path.join(kept, fs.readdirSync(kept)[0])).mode & 0o777, 0o600);
+});
+
+test("the netlist is changed once more before a change is noted", async (t) => {
+  const { file, write, base, is } = await start(t), load = (value) => change(WAS, ["c0 b 0 1e-15", `c0 b 0 ${value}`]), c0 = [{ cell: "", element: "c0" }];
+  await is();
+  write(load("2e-15"));
+  const { stamp } = await base.of(file), first = await base.pick(file, c0, stamp);
+  write(load("3e-15"));
+  assert.equal(await base.pick(file, c0, stamp), undefined); // (nobody knows if the schematic has this one)
+  // what stands in a schematic that is not saved: one after the other
+  assert.equal(await base.text(file, [first]), load("2e-15"));
+  assert.equal(await base.text(file, [first, await base.pick(file, c0, await stampOf(file))]), load("3e-15"));
+  assert.equal(await base.text(file), WAS);
+  await base.done(file, first);
+  assert.equal(await base.text(file), load("2e-15"));
+});
+
+test("a new netlist of Virtuoso takes the place of the old one", async (t) => {
+  const { file, write, base, is } = await start(t), next = change(WAS, ["10:12:45", "10:20:00"], ["w=2e-6", "w=4e-6"]);
+  await is();
+  write(next, Date.parse("Mar  3 10:20:01 2025"));
+  assert.deepEqual(await is(), ["10:20:00", true, true]);
+  assert.equal(await base.text(file), next);
+});
+
+test("a netlist that was changed before it was seen", async (t) => {
+  const { file, write, base, is } = await start(t);
+  write(WAS, Date.parse("Mar  5 09:00:00 2025"));
+  assert.deepEqual(await is(), ["10:12:45", false, true]);
+  await base.take(file, change(WAS, ["w=2e-6", "w=9e-6"]), true); // the designer has the one that Virtuoso wrote
+  assert.deepEqual(await is(), ["10:12:45", true, false]);
+});
+
+test("half a netlist is not kept", async (t) => {
+  const { file, write, base } = await start(t, WAS.slice(0, 500), 60);
+  write(WAS.slice(0, 500), Date.now());
+  const asked = base.of(file);
+  await new Promise((done) => setTimeout(done, 20));
+  write(WAS.slice(0, 700), Date.now());
+  await new Promise((done) => setTimeout(done, 60));
+  write(WAS, Date.now());
+  assert.equal((await asked).isSame, true);
+  assert.equal(await base.text(file), WAS);
+});
+
+test("another window has kept something new", async (t) => {
+  const { file, kept, write, base, is } = await start(t), other = new Base(kept);
+  await is();
+  write(change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]));
+  assert.deepEqual([await is(), await is(other)], [["10:12:45", true, false], ["10:12:45", true, false]]);
+  await new Promise((done) => setTimeout(done, 15)); // (the time of a file has only milliseconds on some disks)
+  await done(other, file, { cell: "", element: "c0" });
+  assert.deepEqual(await is(), ["10:12:45", true, true]);
+});
+
+test("netlists that do not say when they were written, or by whom", async (t) => {
+  const { file, write, base, is } = await start(t, WAS.replace(/^\*\* Generated.*\n/gm, ""));
+  assert.equal(await is(), "unknown");
+  await base.take(file, WAS, true);
+  assert.deepEqual(await is(), ["", true, false]);
+  write("* made by hand\nr1 a b 1k\n");
+  assert.equal(await is(), undefined);
+});
+
+test("only the last netlists are kept", async (t) => {
+  const { folder, kept, base } = await start(t);
+  for (let k = 0; k < 43; k++) { const file = path.join(folder, `n${k}`); fs.writeFileSync(file, WAS); fs.utimesSync(file, new Date("2025-03-03"), new Date("2025-03-03")); await base.of(file); }
+  assert.equal(fs.readdirSync(kept).length, 40);
+});

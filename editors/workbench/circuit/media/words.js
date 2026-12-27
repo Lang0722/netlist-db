@@ -80,6 +80,11 @@ const WAVES = {
 };
 WAVES.pwlz = WAVES.pl = WAVES.pwl;
 const unitOf = (kind) => (kind === "isource" ? AMPERES : VOLTS)[0];
+// What is different at one place among the arguments of a waveform, as `changes` tells it: ["Rise time", "10 ps", "20 ps"]
+function waveChange(kind, wave, k, was, now) {
+  const isPoint = /^pwlz?$/.test(wave), [what, sign] = isPoint ? [k % 2 ? `Value ${(k + 1) / 2}` : `Time ${k / 2 + 1}`, k % 2 ? "~" : "s"] : ((WAVES[wave] || [])[1] || [])[k] || [`Value ${k + 1}`, ""];
+  return [what, ...[was, now].map((text) => (text === "" ? "" : amount(number(text) ?? text, sign.replace("~", unitOf(kind)))))];
+}
 function waveRows(kind, { wave, values: numbers, numbers: count }) {
   const name = wave.toLowerCase(), [words, places] = WAVES[name] || [name, []], unit = unitOf(kind), rows = [["Waveform", words, wave]];
   if (places) return [...rows, ...places.slice(0, numbers.length).map(([what, sign], k) => [what, amount(numbers[k], sign.replace("~", unit)), wave])];
@@ -238,6 +243,6 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, about, changes, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
+return { kind, tag, pin, amount, number, values, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

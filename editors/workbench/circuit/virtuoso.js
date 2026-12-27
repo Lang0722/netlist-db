@@ -1,7 +1,8 @@
 // The way to a schematic in Virtuoso, and back. The program virtuoso-bridge-lite runs in Virtuoso and takes a line of SKILL
 // from a program of the same user. This file finds it by the files that it keeps, and speaks to it: nothing is started here,
 // and no file is written. The functions that the line calls are in virtuoso.il: they open a schematic for reading, select in
-// it and zoom to it.
+// it and zoom to it. Three of them do more, and each of these is asked for by the user: `change` leaves a schematic changed and not
+// saved, `keep` checks and saves it, `back` takes the change back.
 const crypto = require("crypto");
 const fs = require("fs");
 const net = require("net");
@@ -133,14 +134,27 @@ function quoted(name) {
   return `"${name.replace(/[\\"]/g, "\\$&")}"`;
 }
 const listOf = (all, write) => (all.length ? `'(${all.map(write).join(" ")})` : "nil");
+// Any value as it stands in a list of SKILL: a text, a number, { float: a number that has to have a point }, a list
+function written(one) {
+  if (one === undefined || one === null || one === false) return "nil";
+  if (one === true) return "t";
+  if (typeof one === "string") return one.split(/([\n\t])/).map((part, k) => (k % 2 ? { "\n": "\\n", "\t": "\\t" }[part] : quoted(part).slice(1, -1))).join("").replace(/^[^]*$/, '"$&"');
+  if (Array.isArray(one)) return one.length ? `(${one.map(written).join(" ")})` : "nil";
+  const x = typeof one === "object" ? one.float : one, text = String(x);
+  if (!Number.isFinite(x)) throw new Fault("line", `${text} is not a number`);
+  return typeof one === "object" && /^-?\d+$/.test(text) ? `${text}.0` : text;
+}
+const inLines = (all) => (all.length ? `'(${all.map((one) => `\n${written(one)}`).join("")})` : "nil");
 // `from`: { lib, cell, view }; `parts`: [{ name, of: its cell or model }]
 const jumpLine = ({ lib = "", cell, view = "schematic" }, parts = [], nets = []) => `CwbJump(${[lib, cell, view].map(quoted).join(" ")} ${listOf(parts, ({ name, of }) => `(${quoted(name)} ${of ? quoted(of) : "nil"})`)} ${listOf(nets, quoted)})`;
+
+const nameIn = ({ lib, cell, view }) => [lib, cell, view].map(quoted).join(" ");
 
 // ------------------------------------------------------------------------------ Virtuoso
 
 class Virtuoso {
   constructor(file, where) {
-    Object.assign(this, { file, where, last: undefined, ports: [], searched: 0 }); // `last`: the port of the one that was used last
+    Object.assign(this, { file, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the port of the one that was used last; `homes`: of the one in which a schematic was read
     this.functions = fs.readFileSync(file, "utf8");
     this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
   }
@@ -167,15 +181,40 @@ class Virtuoso {
     const value = answer && answer.word === "define" ? await bridge.run(`${this.functions}\n${line}`, seconds) : answer;
     return value && Object.fromEntries(value);
   }
-  // Shows a schematic. With several of them open, it is the Virtuoso that has the library
-  async jump(from, parts, nets) {
+  // With several of them open, it is the Virtuoso that has the library
+  async first(from, line, seconds) {
     let answer;
     for (const bridge of await this.some()) {
-      const one = await this.call(bridge, jumpLine(from, parts, nets));
-      if (one.state !== "absent") { this.last = bridge.port; return one; }
+      const one = await this.call(bridge, line, seconds);
+      if (one.state !== "absent") {
+        this.homes.set(nameIn({ view: "schematic", ...from }), (this.last = bridge.port));
+        return one;
+      }
       if (!answer || (one.libs && !answer.libs)) answer = one;
     }
     return answer;
+  }
+  // Shows a schematic
+  jump(from, parts, nets) { return this.first(from, jumpLine(from, parts, nets)); }
+
+  // ---- a schematic is changed: always in the Virtuoso in which it was read
+
+  // The schematic as it is. `parts`: [[a word of the netlist, its cell or model]], whose forms are asked for as well; `sim`: the netlister that wrote it
+  read(from, parts, sim) { return this.first(from, `CwbRead(${nameIn(from)} ${inLines(parts)} ${listOf(parts, ([word]) => quoted(word))} t '${sim})`, 90); }
+  async there(from, line, seconds) {
+    const port = this.homes.get(nameIn(from)), bridge = (await this.some()).find((one) => one.port === port);
+    if (!bridge) throw new Fault("off", "");
+    return this.call(bridge, line, seconds);
+  }
+  // Symbols for new devices, `wanted`: [[lib, name, view]]
+  symbols(from, wanted, sim) { return this.there(from, `CwbSymbols(${inLines(wanted)} '${sim})`, 90); }
+  change(from, steps, shown) { return this.there(from, `CwbChange(${nameIn(from)} ${inLines(steps)} ${listOf(shown, quoted)})`, 180); }
+  keep(from) { return this.there(from, `CwbKeep(${nameIn(from)})`, 90); }
+  back(from) { return this.there(from, `CwbBack(${nameIn(from)})`, 60); }
+  // Is it open, has it changes that are not saved, and when was it saved
+  async state(from) {
+    const [[isOpen, isEdited, saved]] = (await this.there(from, `CwbStates('((${nameIn(from)})))`)).states;
+    return { isOpen, isEdited, saved };
   }
   // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets }, the names as a netlist has them
   async here() {
@@ -199,4 +238,4 @@ function elementOf(elements, name) {
   return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name && one[0] !== name[0])];
 }
 
-module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, jumpLine, elementOf, errorIn };
+module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, elementOf, errorIn };

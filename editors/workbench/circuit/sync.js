@@ -1,0 +1,274 @@
+// What was changed in a netlist goes into the schematics in Virtuoso that it was written from. base.js knows what Virtuoso wrote,
+// the engine what is different since then, update.js what has to be done for that in a schematic, and virtuoso.il does it. This
+// file brings them together and keeps where it stands. The page shows that (media/ahead.js), and the designer asks for each step:
+// to look, to change, to save, to take it back.
+const fs = require("fs");
+const { errorIn } = require("./virtuoso");
+const { Plan, asked, connected } = require("./update");
+
+const LARGE = 20000; // elements of a cell
+const isGone = ({ kind }) => /^(off|elsewhere|token)$/.test(kind); // (a fault: no Virtuoso answers)
+const idOf = ({ lib, cell, view }) => [lib, cell, view].join("/"), some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
+// Another name of the lines, or other values of the layout (ad, pd …): the kit works these out from the sizes
+const isLayout = (row) => row.is === "changed" && !row.of && !row.values && !row.pins;
+const has = ({ items }, ...states) => items.some(({ state }) => states.includes(state));
+
+// Why a schematic cannot be changed from here now: [what it is, what to do]
+function whyNot({ edited, ours, lock, writable, current }) {
+  const [, who = "Somebody"] = /^LoginName\s+(\S+)/m.exec(lock || "") || [], [, where] = /^HostName\s+(\S+)/m.exec(lock || "") || [];
+  if (edited && !ours) return ["It has changes in Virtuoso that are not saved", "They were not made from here. Save them in Virtuoso or discard them, then look again."];
+  if (lock) return [`${who} has it open to edit it${where ? ` on ${where}` : ""}`, "Only one can change it at a time. Look again when it is closed there."];
+  if (!writable) return ["You may not write it", "If its library is under version control, check it out first, then look again."];
+  if (!current) return ["It was changed without a check", "Choose Check and Save in Virtuoso, then look again."];
+  return undefined;
+}
+// Why Virtuoso does not have it
+const whyAbsent = ({ lib, cell, view }, { what, views }) => (what === "library" ? [`This Virtuoso does not know the library ${lib}`, "Was it started in another folder?"] : what === "cell" ? [`The library ${lib} has no cell ${cell}`, ""]
+  : what === "view" ? [`The cell ${cell} has no view ${view}`, views ? `It has: ${views.join(", ")}.` : ""] : [`The netlist was written from the view ${view}`, "That is not a schematic, so its devices are other ones."]);
+// What the answer to a change means for the designer: ["good" | "note" | "warning" | "error", title, text]. `left`: devices that are not as
+// the netlist has them, although that was asked for
+function saidOf({ state, errors, warnings, trouble: kept }, no, left) {
+  const trouble = kept ? errorIn(kept).slice(0, 300) : "";
+  if (state === "moved") return ["warning", "Nothing is changed yet: it was changed in Virtuoso meanwhile", "The list shows it as it is now. Look at it, then choose the button again."];
+  if (state === "locked") return no ? undefined : ["error", "Virtuoso does not let it be changed", "Its main window says why."];
+  if (state === "failed") return ["error", "Virtuoso could not make the change, so the schematic is as it was", trouble || "Its main window says why."];
+  if (errors) return ["error", `The check of Virtuoso finds ${some(errors, "error")} in it`, "They are marked in the schematic. It cannot be saved with them."];
+  if (trouble) return ["warning", "Virtuoso reports an error", trouble];
+  if (left.length) return ["warning", `Virtuoso has not taken all of it as it is in the netlist: ${left.slice(0, 5).join(", ")}`, "The list shows what the schematic has now."];
+  return warnings ? ["note", `The check of Virtuoso finds ${some(warnings, "warning")} in it`, "They are marked in the schematic."] : undefined;
+}
+
+// `sheets`: the schematics with something to do. A sheet belongs to one reading of the netlist: { id, name, cell: the engine's rows, level,
+// file, stamp, why it cannot be looked at, from: { lib, cell, view }, done: the rows that the saved schematic has, put: Map(row:
+// its statement in the netlist) of those that were seen in it }, and after a look { look, symbols, plan, no: why it cannot be
+// changed, check, said }.
+//
+// `unsaved`: Map(id: { id, name, from, deck, sheets }), the schematics that are changed and not saved. What was put into them counts as
+// theirs, so a value that is changed once more goes there, too
+class Sync {
+  // `virtuoso`, `base`, `origins`: the parts of it. `faultOf(e)`: what a fault of the way to Virtuoso is, in words. `tell(ahead)`: the page
+  // has something new to show (`view`)
+  constructor(parts) { Object.assign(this, parts, { netlist: undefined, about: undefined, sheets: [], unsaved: new Map(), atWork: undefined, now: "", isSlow: false, fault: undefined }); }
+  say() { this.tell(this.view()); }
+
+  // ------------------------------------------------------------- what is different
+
+  // The netlist was read, or read again: { deck, files, stamp, ask, since, isOpen }. `stamp`: of the netlist before it was read;
+  // `ask` asks the engine, `since(texts)` tells what is different since files of it had these texts, and `isOpen()` is false when
+  // another one is open
+  async read(netlist) {
+    const isOther = !this.netlist || this.netlist.deck !== netlist.deck, isOld = () => this.netlist !== netlist || !netlist.isOpen();
+    this.netlist = netlist;
+    if (isOther) {
+      Object.assign(this, { about: undefined, sheets: [], fault: undefined });
+      this.say();
+    }
+    const reading = (this.reading = {}), stamp = await netlist.stamp, known = (await Promise.all(netlist.files.map(async (file) => ({ file, ...(await this.base.of(file).catch(() => undefined)), ...(file === netlist.deck && { stamp }) })))).filter((one) => one.made !== undefined || one.isUnknown);
+    const texts = {}, sheets = [], names = {}, stamps = new Map(known.map((one) => [one.file, one.stamp])), open = [...this.unsaved.values()].filter(({ deck }) => deck === netlist.deck);
+    for (const { file, isSame, isUnknown } of known) {
+      const put = open.flatMap((one) => one.sheets).filter((sheet) => sheet.file === file && sheet.put.size).map((sheet) => [...sheet.put.values()]);
+      if (!isUnknown && (!isSame || put.length)) texts[file] = await this.base.text(file, put);
+      for (const one of (await this.origins.of(file).catch(() => ({ cells: [] }))).cells) names[one.name] = one;
+    }
+    if (isOld()) return;
+    const told = Object.keys(texts).length ? await netlist.since(texts) : { cells: [], new: [], gone: [], params: [], lines: [] };
+    // (one that is not saved is shown, too, when nothing is left to do in it)
+    const cells = (told.cells || []).filter(({ rows, ports, defaults = [] }) => ports || defaults.length || !rows.every(isLayout)), others = open.map((one) => one.sheets[one.sheets.length - 1].cell).filter(({ definition }) => !cells.some((one) => one.definition === definition));
+    for (const cell of [...cells, ...others.map(({ cell: name, definition, path, copies }) => ({ cell: name, definition, path, copies, rows: [], count: 0 }))]) {
+      const level = await netlist.ask("children", cell.path), file = level.file || netlist.deck, from = level.error ? undefined : await this.origins.at(file, level.line).catch(() => undefined), name = cell.cell || (from && from.cell) || "The top level";
+      const why = level.error ? ["It cannot be read", level.error] : !from || !from.lib ? ["The netlist does not say which schematic this is", "So its changes are to be made by hand."] : cell.count > cell.rows.length || level.elements.length > LARGE ? ["It is too different", "These are too many changes to bring over one by one."] : undefined;
+      sheets.push({ id: from ? idOf(from) : name, name, cell, level, file, stamp: stamps.get(file), why, from: from && { lib: from.lib, cell: from.cell, view: from.view || "schematic" }, done: new Set(), put: new Map() });
+    }
+    if (isOld() || this.reading !== reading) return;
+    Object.assign(this, { sheets, names, fault: told.error && ["The changes of this netlist are not known", told.error] });
+    this.about = known.length ? { files: known, new: told.new || [], params: told.params || [], lines: told.lines || [] } : undefined;
+    this.say();
+  }
+  // The right netlist to compare with: another file, which Virtuoso wrote, or the netlist as it is now
+  async take(file) {
+    const { files } = this.about, text = file && (await fs.promises.readFile(file, "latin1"));
+    if (text) await this.base.take((files.find(({ made }) => made && text.slice(0, 65536).includes(made)) || files[0]).file, text, true);
+    else for (const one of files) if (one.isUnknown || !one.isSame) await this.base.take(one.file, undefined, true);
+    await this.read(this.netlist);
+  }
+
+  // What the page shows; undefined: Virtuoso has not written the netlist. `count`: how many changes are not in the schematics
+  view() {
+    const { about, atWork, now, isSlow, fault } = this, unsaved = [...this.unsaved.values()].map(({ id, name }) => ({ id, name }));
+    if (!about) return unsaved.length || fault ? { count: 0, sheets: [], unsaved, atWork, now, isSlow, fault, new: [], params: [], lines: [] } : undefined;
+    const sheets = this.sheets.map((sheet) => this.viewOf(sheet)), dated = about.files.filter(({ isUnknown }) => !isUnknown);
+    return { sheets, unsaved, atWork, now, isSlow, fault, new: about.new, params: about.params, lines: about.lines, count: sheets.reduce((sum, { rows, ports, defaults }) => sum + rows.filter(({ state, isDone }) => !isDone && state !== "is").length + (ports ? 1 : 0) + (defaults || []).length, about.new.length),
+      isUnknown: !dated.length, isSure: dated.every(({ isSure }) => isSure), made: dated.map(({ made }) => made)[0], seen: Math.max(...dated.map(({ seen }) => seen)) };
+  }
+  viewOf(sheet) {
+    const { id, name, cell, from, why, isAbsent, plan, no, said, check } = sheet, before = (this.unsaved.get(id) || { sheets: [] }).sheets.filter((one) => one !== sheet);
+    const rowsOf = ({ cell: { rows }, plan: own, done }) => { const found = new Map((own ? own.rows : []).map((one) => [one.row, one])); return rows.filter((row) => !isLayout(row)).map((row) => {
+      const { items = [], part } = found.get(row) || {}, state = has({ items }, "do") ? "do" : has({ items }, "other") ? "other" : has({ items }, "hand") || (why && !isAbsent) ? "hand" : items.length ? "is" : undefined;
+      return [row, { ...row, items, part, state, isDone: done.has(row) }];
+    }); };
+    const rows = [...rowsOf(sheet), ...before.flatMap((one) => rowsOf(one).filter(([row, { state }]) => one.put.has(row) && state === "is"))].map(([, one]) => one);
+    return { id, name, lib: from && from.lib, path: cell.path, copies: cell.copies, definition: cell.definition, ports: cell.ports, defaults: cell.defaults, rows, isLooked: plan !== undefined || why !== undefined, isUnsaved: this.unsaved.has(id), why, no, said, check };
+  }
+
+  // ------------------------------------------------------------- the steps
+
+  // One after the other. Virtuoso can be busy, or a dialog is open in it: then this takes a while
+  async work(doing, act) {
+    if (this.atWork) return;
+    Object.assign(this, { atWork: doing, now: "", fault: undefined });
+    this.say();
+    const slow = setTimeout(() => { this.isSlow = true; this.say(); }, 5000);
+    try { await act(); } catch (e) {
+      if (!e.kind) throw e;
+      if (isGone(e)) await this.lose();
+      this.fault = this.faultOf(e);
+    } finally {
+      clearTimeout(slow);
+      Object.assign(this, { atWork: undefined, now: "", isSlow: false });
+      this.say();
+    }
+  }
+  at({ name }) {
+    this.now = name;
+    this.say();
+  }
+  // Nobody is there any more. What was not saved is gone, too, or the next look finds it
+  async lose() {
+    this.unsaved.clear();
+    await this.read(this.netlist);
+  }
+
+  look() {
+    return this.work("look", async () => {
+      for (const one of await this.closed()) await this.over(one);
+      for (const sheet of this.sheets.filter(({ why, isAbsent }) => !why || isAbsent)) {
+        if (!this.sheets.includes(sheet)) break; // (the netlist was read again)
+        sheet.said = undefined;
+        await this.lookAt(sheet);
+      }
+    });
+  }
+  async lookAt(sheet) {
+    const { from, cell, level, id } = sheet;
+    Object.assign(sheet, { plan: undefined, why: undefined, no: undefined, check: undefined, isAbsent: false });
+    this.at(sheet);
+    sheet.sim = sheet.sim || (await simOf(sheet.file));
+    const look = await this.virtuoso.read(from, asked(cell, level), sheet.sim);
+    if (look.state !== "read") return void Object.assign(sheet, { isAbsent: true, why: look.state === "absent" ? whyAbsent(from, look) : ["Virtuoso did not open it", "Its main window says why."] });
+    Object.assign(sheet, { look, symbols: {}, no: whyNot(look) });
+    sheet.plan = await this.plan(sheet);
+    if (look.edited && look.ours) this.hold(sheet); else this.unsaved.delete(id);
+    // what is different although the netlist has not changed there: somebody has changed the schematic
+    const rows = new Set(sheet.plan.rows.filter(({ items }) => items.some(({ state }) => state !== "is")).map(({ row }) => row.element.toLowerCase())), isOther = (name) => !rows.has(name.toLowerCase()), { devices, wrong, missing } = connected(level, look);
+    sheet.check = { devices, isAll: !wrong.length && !missing.length, wrong: wrong.filter(({ name }) => isOther(name)), missing: missing.filter(isOther) };
+    if (!look.edited || look.ours) await this.note(sheet, sheet.plan.rows.filter(({ items }) => items.length && items.every(({ state }) => state === "is")).map(({ row }) => row), !look.edited);
+  }
+  // The schematic has these rows. When it is saved, they are not different any more
+  async note({ file, stamp, cell, put, done }, rows, isSaved) {
+    const fresh = rows.filter((row) => !put.has(row)), picked = fresh.length ? await this.base.pick(file, fresh.map(({ element, was }) => ({ cell: cell.cell || "", element, was })), stamp) : undefined;
+    for (const [k, one] of (picked || []).entries()) put.set(fresh[k], one);
+    const all = rows.filter((row) => put.has(row) && !done.has(row));
+    if (isSaved && all.length && (await this.base.done(file, all.map((row) => put.get(row))))) for (const row of all) done.add(row);
+  }
+  // The designer has done it there by hand
+  async settle(id, element) {
+    const sheet = this.sheets.find((one) => one.id === id);
+    if (sheet) await this.note(sheet, sheet.cell.rows.filter((row) => row.element === element), true);
+    this.say();
+  }
+  // What has to be done in a schematic. It can need symbols that nobody has looked at yet
+  async plan({ cell, level, look, from, symbols, sim }, skip) {
+    for (let k = 0; ; k++) {
+      const plan = new Plan({ cell, level, look, origins: this.names, symbols, skip }), wanted = [...plan.wanted];
+      if (!wanted.length || k === 5) return plan;
+      const { symbols: found } = await this.virtuoso.symbols(from, wanted.map(([, one]) => one), sim);
+      wanted.forEach(([key], n) => { const [lib, name, view, box, body, pins, form] = found[n] || []; symbols[key] = lib ? { lib, cell: name, view, box, body, pins, form } : null; });
+    }
+  }
+
+  // `skip`: { id of a schematic: the elements whose changes are left out }. The one with the cell `last` comes last: then it is in
+  // front in Virtuoso
+  change(skip = {}, last) {
+    return this.work("change", async () => {
+      for (const sheet of this.sheets.filter(({ plan, no }) => plan && !no).sort((a, b) => (a.cell.definition === last) - (b.cell.definition === last))) {
+        if (!this.sheets.includes(sheet)) break; // (the netlist was read again: the designer has not seen what is to be done now)
+        const plan = await this.plan(sheet, skip[sheet.id]), wanted = new Set(plan.rows.filter((one) => has(one, "do")).map(({ row }) => row));
+        if (!plan.steps.length) continue;
+        this.at(sheet);
+        sheet.plan = undefined; // (when the answer does not come, nobody knows how it is)
+        const is = await this.virtuoso.change(sheet.from, plan.steps, [...plan.shown]);
+        if (is.state === "changed") this.hold(sheet);
+        await this.lookAt(sheet);
+        sheet.said = saidOf(is, sheet.no, is.state === "changed" && sheet.plan ? sheet.plan.rows.filter((one) => wanted.has(one.row) && has(one, "do", "other")).map(({ part, row }) => part || row.element) : []);
+      }
+    });
+  }
+  hold(sheet) {
+    const { id, name, from } = sheet, one = this.unsaved.get(id) || { id, name, from, deck: this.netlist.deck, sheets: [] };
+    if (!one.sheets.includes(sheet)) one.sheets.push(sheet);
+    this.unsaved.set(id, one);
+  }
+
+  // `ids`: which ones of `unsaved`
+  keep(ids) {
+    return this.each("keep", ids, async (one) => {
+      const is = await this.virtuoso.keep(one.from);
+      if (is.state === "errors") return ["error", `The check of Virtuoso finds ${some(is.errors, "error")}, so it is not saved`, "They are marked in the schematic. Correct them there, or take the change back."];
+      if (is.state === "failed") return ["error", "Virtuoso did not save it", "Its main window says why."];
+      await this.over(one);
+      return is.state === "saved" ? ["good", "It is checked and saved", ""] : undefined;
+    });
+  }
+  back(ids) {
+    return this.each("back", ids, async (one) => {
+      const is = await this.virtuoso.back(one.from);
+      if (is.state !== "back") return ["error", "Virtuoso did not take it back", "Its main window says why."];
+      await this.over(one);
+      return ["good", "The change is taken back", "The schematic is as it was saved."];
+    });
+  }
+  each(doing, ids, act) {
+    return this.work(doing, async () => {
+      for (const one of [...this.unsaved.values()]) {
+        if (ids && !ids.includes(one.id)) continue;
+        this.at(one);
+        const said = await act(one), own = this.sheets.find(({ id }) => id === one.id);
+        if (own) own.said = said;
+        else if (said && said[0] === "error") this.fault = [`${one.name}: ${said[1]}`, said[2]]; // (another netlist is open)
+      }
+    });
+  }
+  // It is not open there with our change any more. Was that saved, or thrown away? The schematic tells it. Of a netlist that was
+  // read again since then the differences were counted from a schematic with that change: so it is compared once more
+  async over({ id, deck, sheets }) {
+    this.unsaved.delete(id);
+    for (const sheet of sheets) await this.lookAt(sheet);
+    if (deck !== this.netlist.deck || sheets.every((one) => this.sheets.includes(one))) return;
+    await this.read(this.netlist);
+    const own = this.sheets.find((one) => one.id === id && !one.why);
+    if (own) await this.lookAt(own);
+  }
+  // Those that the designer has saved in Virtuoso itself, or closed without that
+  async closed() {
+    const all = [];
+    for (const one of [...this.unsaved.values()]) { const { isOpen, isEdited } = await this.virtuoso.state(one.from); if (!isOpen || !isEdited) all.push(one); }
+    return all;
+  }
+  // The designer comes back from Virtuoso
+  async lookBack() {
+    if (this.atWork || !this.unsaved.size) return;
+    const all = await this.closed().catch((e) => e);
+    if (this.atWork) return;
+    if (Array.isArray(all)) return all.length ? this.work("look", async () => { for (const one of all) await this.over(one); }) : undefined;
+    if (!all.kind) throw all;
+    if (isGone(all)) await this.lose();
+  }
+}
+// The netlister that has written a file
+async function simOf(file) {
+  const one = await fs.promises.open(file), start = Buffer.alloc(4096);
+  await one.read(start, 0, start.length, 0).finally(() => one.close());
+  return /^\*+\s*auCdl\b/im.test(start.toString("latin1")) ? "auCdl" : "hspiceD";
+}
+
+module.exports = { Sync };

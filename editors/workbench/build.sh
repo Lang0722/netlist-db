@@ -72,7 +72,7 @@ commit=$(cd "$repo"; git diff --quiet HEAD 2> /dev/null && git rev-parse HEAD) |
 package() {
   local app=$1/circuit-workbench plugins=$1/circuit-workbench/resources/app/extensions
   cp -al "$work/$editor/program" "$app" # as links: the files of the editor are there once
-  tar -C "$here" -cf - --exclude=circuit/engine circuit | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
+  tar -C "$here" -cf - --exclude=circuit/engine --exclude=circuit/test circuit | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
   mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$plugins/circuit-agent/media"
   mkdir "$plugins/hspice-netlist"; tar -C "$repo/editors/vscode" -cf - --exclude=./node_modules --exclude=./server . | tar -xf - -C "$plugins/hspice-netlist"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"

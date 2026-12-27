@@ -25,6 +25,7 @@
 //     propose<TAB>PATH<TAB>TEXT...   what would be different with these texts in place of files of the netlist, as many as
 //                                    there are; without one: nothing is proposed any more
 //     would<TAB>QUESTION             the answer of the netlist with these texts
+//     since<TAB>PATH<TAB>TEXT...     what has changed since files of the netlist had these texts; none of it is kept
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -55,6 +56,13 @@ std::vector<std::string> fields_of(const std::string& line) {
     }
     fields.resize(std::max<std::size_t>(fields.size(), 6));
     return fields;
+}
+
+// The pairs PATH TEXT behind a question
+view::Texts texts_of(const std::vector<std::string>& field) {
+    view::Texts texts;
+    for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) texts.emplace_back(field[k], field[k + 1]);
+    return texts;
 }
 
 // A loaded netlist
@@ -125,11 +133,13 @@ int main(int argc, char** argv) {
             was = read(earlier, texts, fault);
             text = was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
         } else if (field[0] == "propose") {
-            view::Texts proposed;
-            for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) proposed.emplace_back(field[k], field[k + 1]);
+            const view::Texts proposed = texts_of(field);
             would = {};
             if (!proposed.empty()) would = read(files, proposed, fault);
             text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator);
+        } else if (field[0] == "since") {
+            const Version earlier = read(files, texts_of(field), fault);
+            text = earlier.navigator == nullptr ? view::error_text(fault) : view::changes(*earlier.navigator, *now.navigator);
         } else if (field[0] == "was") {
             text = other(was, "no other version is open");
         } else if (field[0] == "would") {

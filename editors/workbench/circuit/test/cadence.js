@@ -1,0 +1,329 @@
+// A stand-in for Virtuoso: libraries with schematics, symbols and forms, windows, and the functions that virtuoso.il calls. It
+// is written after what the reference and the examples of virtuoso-bridge-lite say of them, and it is strict where Virtuoso is
+// not kind: a dialog that would hold all of it is an error here. What is connected follows from the drawing alone: `schCheck`
+// works it out from the wires, the pins and the names.
+const { Skill, SkillError, Thing, sym, real, list, items, amount, print } = require("./skill");
+
+const UNIT = 160; // (of the database in a unit of the drawing: the grid of 0.0625 is 10 of them)
+const TURN = { R0: ([x, y]) => [x, y], R90: ([x, y]) => [-y, x], R180: ([x, y]) => [-x, -y], R270: ([x, y]) => [y, -x], MX: ([x, y]) => [x, -y], MY: ([x, y]) => [-x, y], MXR90: ([x, y]) => [y, x], MYR90: ([x, y]) => [-y, -x] };
+const put = (at, orient, point) => { const [x, y] = TURN[orient](point); return [x + at[0], y + at[1]]; };
+const boxOf = (points) => [[Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y))], [Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, y]) => y))]];
+const out = ([x, y]) => [real(x / UNIT), real(y / UNIT)], outBox = (box) => box.map(out), into = (who, point) => {
+  if (!Array.isArray(point) || point.length !== 2 || !point.every((one) => typeof one === "number" || one.value !== undefined)) throw new SkillError(who, "a point should be two numbers", point);
+  return point.map((one) => amount(one) * UNIT);
+};
+const isIn = ([x, y], [[x1, y1], [x2, y2]]) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+const isOn = ([x, y], [[x1, y1], [x2, y2]]) => (x - x1) * (y2 - y1) === (y - y1) * (x2 - x1) && isIn([x, y], boxOf([[x1, y1], [x2, y2]]));
+const pieces = (points) => points.slice(1).map((one, k) => [points[k], one]);
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const copy = (one) => JSON.parse(JSON.stringify(one));
+
+const HALF = 4, square = ([x, y]) => [[x - HALF, y - HALF], [x + HALF, y + HALF]]; // (a pin)
+const PIN = { input: "ipin", output: "opin", inputOutput: "iopin" };
+
+class Cadence extends Skill {
+  // { library: { cell: { form, rules, VIEW: … } } }. A symbol: { body: box, pins: { name: place } }; a schematic: { parts: { name:
+  // [library, cell, place, orientation, values, properties] }, wires: [points], labels: [[text, place, number of its wire]], ports: { name:
+  // [direction, place] }, dots: [place] }. Places are in units of the database. Of two things it is not known what Virtuoso does,
+  // so both ways can be tried: does a label go with its wire (`labelsFollow`), and is a net on all of I1<0:1> told as <*2>net?
+  constructor(libraries, { labelsFollow = true, isRepeated = true } = {}) {
+    super();
+    Object.assign(this, { libraries, labelsFollow, isRepeated, files: new Map(), memory: [], windows: [], current: null, waiting: [], forms: new Map(), clock: 1741000000, asked: [], hidden: new Set(), filtered: () => false });
+    libraries.basic ||= Object.fromEntries(Object.values(PIN).map((name) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] } } }]));
+    for (const [lib, cells] of Object.entries(libraries)) for (const [cell, one] of Object.entries(cells)) for (const [view, what] of Object.entries(one)) {
+      if (view === "form" || view === "rules") continue;
+      this.files.set(this.path(lib, cell, view), { type: what.pins ? "schematicSymbol" : what.parts ? "schematic" : "text", what: copy(what), time: this.clock, isReadOnly: false, lock: "" });
+    }
+    Object.assign(this.functions, functionsOf(this));
+  }
+  path(lib, cell, view) { return `/work/${lib}/${cell}/${view}/sch.oa`; }
+  file(lib, cell, view) { return this.files.get(this.path(lib, cell, view)); }
+
+  // As a program of the bridge has it run: the value as a text. What was put off is done after that
+  ask(text) {
+    this.asked.push(text);
+    const value = print(this.run(text));
+    for (const one of this.waiting.splice(0)) this.run(one);
+    return value;
+  }
+
+  // ------------------------------------------------------------------- cell views
+  held(lib, cell, view) { return this.memory.find((one) => one.lib === lib && one.cell === cell && one.view === view); }
+  open(lib, cell, view, mode) {
+    const file = this.file(lib, cell, view);
+    if (!file || (mode === "a" && (file.isReadOnly || file.lock))) return null;
+    let cv = this.held(lib, cell, view);
+    if (!cv) this.memory.push((cv = this.load({ lib, cell, view, mode, count: 0, isEdited: false }, file)));
+    if (mode === "a") cv.mode = "a";
+    cv.count++;
+    return cv;
+  }
+  close(cv) {
+    if (--cv.count > 0 || this.windows.some((win) => win.cv === cv)) return;
+    this.memory.splice(this.memory.indexOf(cv), 1);
+    this.empty(cv);
+    cv.thing.isGone = true;
+  }
+  empty(cv) { for (const one of [...(cv.insts || []), ...(cv.shapes || []), ...(cv.pins || [])]) one.thing.isGone = true; }
+  load(cv, { type, what }) {
+    const { lib, cell, view } = cv, facts = { objType: "cellView", libName: lib, cellName: cell, viewName: view, cellViewType: type, DBUPerUU: real(UNIT), mode: () => cv.mode, modifiedButNotSaved: () => (cv.isEdited ? true : null), bBox: () => outBox(cv.box()) };
+    cv.thing ||= new Thing("db", facts);
+    cv.thing.cv = cv;
+    if (type === "schematicSymbol") {
+      cv.what = what;
+      cv.box = () => boxOf([...what.body, ...(what.texts || []).flat(), ...Object.values(what.pins).flatMap((at) => square(at))]);
+      Object.assign(facts, {
+        terminals: list(Object.entries(what.pins).map(([name, at]) => { const one = new Thing("db", { name, numBits: 1, pins: () => [new Thing("db", { figs: () => [new Thing("db", { objType: "rect", master: null, bBox: outBox(square(at)) })] })] }); return one; })),
+        shapes: [new Thing("db", { objType: "rect", layerName: "instance", purpose: "drawing", bBox: outBox(what.body) }), new Thing("db", { objType: "rect", layerName: "pin", purpose: "drawing", bBox: outBox(what.body) })],
+      });
+      return cv;
+    }
+    this.empty(cv);
+    Object.assign(cv, { insts: [], shapes: [], pins: [], nets: new Map(), isChecked: true });
+    cv.box = () => boxOf([[0, 0], ...cv.insts.flatMap((one) => one.box()), ...cv.shapes.flatMap((one) => one.points || [])]);
+    Object.assign(facts, {
+      instances: () => list(cv.insts.map(({ thing }) => thing)), shapes: () => list(cv.shapes.map(({ thing }) => thing)), nets: () => list([...cv.nets.values()].map(({ thing }) => thing)), terminals: () => list(cv.pins.map(({ thing }) => thing)),
+    });
+    for (const [name, [library, master, at, orient = "R0", values = {}, props = {}]] of Object.entries(what.parts)) this.place(cv, { name, lib: library, cell: master, view: "symbol", at, orient, values: { ...values }, props });
+    for (const [name, [way, at]] of Object.entries(what.ports || {})) {
+      const inst = this.place(cv, { name: `PIN_${name}`, lib: "basic", cell: PIN[way], view: "symbol", at, orient: "R0", values: {}, purpose: "pin" }), pin = { name, inst, net: null };
+      pin.thing = new Thing("db", { name, numBits: 1, direction: way, net: () => pin.net && pin.net.thing, pins: () => [new Thing("db", { figs: () => [inst.thing] })] });
+      cv.pins.push(pin);
+    }
+    const wires = (what.wires || []).map((points) => this.wire(cv, points));
+    for (const [name, k] of Object.entries(what.nets || {})) wires[k].net = this.net(cv, name, []);
+    for (const [text, at, k, more = {}] of what.labels || []) this.label(cv, k === undefined ? null : wires[k], { text, at, justify: "lowerLeft", orient: "R0", height: 0.0625, ...more });
+    for (const at of what.dots || []) this.shape(cv, { kind: "dot", at }, { objType: "ellipse", purpose: "drawing", bBox: outBox([[at[0] - 2, at[1] - 2], [at[0] + 2, at[1] + 2]]) });
+    for (const at of what.texts || []) this.shape(cv, { kind: "text" }, { objType: "label", layerName: "text", purpose: "drawing", theLabel: "a note", xy: out(at), bBox: outBox([at, at]) });
+    this.check(cv);
+    cv.isEdited = false;
+    return cv;
+  }
+  place(cv, inst) {
+    inst.master = this.open(inst.lib, inst.cell, inst.view, "r"); // (a device holds its symbol in memory)
+    if (!inst.master) throw new Error(`the stand-in has no ${inst.lib}/${inst.cell}/${inst.view}`);
+    inst.terms = new Map();
+    inst.box = () => { const [[x1, y1], [x2, y2]] = inst.master.box(); return boxOf([[x1, y1], [x1, y2], [x2, y1], [x2, y2]].map((one) => put(inst.at, inst.orient, one))); };
+    inst.thing = new Thing("db", {
+      objType: "inst", name: () => inst.name, libName: () => inst.lib, cellName: () => inst.cell, viewName: () => inst.view, purpose: inst.purpose || "drawing", xy: () => out(inst.at), orient: () => inst.orient, transform: () => [out(inst.at), inst.orient], numInst: () => (/<(\d+):(\d+)>$/.exec(inst.name) || [0, 0, 0]).slice(1).reduce((a, b) => Math.abs(a - b)) + 1,
+      bBox: () => outBox(inst.box()), master: () => inst.master.thing, net: null, prop: () => list(Object.entries(inst.props || {}).map(([name, value]) => new Thing("db", { name, value }))),
+      instTerms: () => list([...inst.terms].map(([name, net]) => { const n = inst.thing.facts.numInst(); return new Thing("db", { name, net: () => (this.isRepeated && n > 1 && !/[<,]/.test(net.name) ? new Thing("db", { objType: "net", name: `<*${n}>${net.name}`, numBits: n }) : net.thing) }); })),
+    }, {
+      name: (name) => { this.edit(cv, "inst~>name"); inst.name = name; },
+      master: ({ cv: symbol }) => { this.edit(cv, "inst~>master"); symbol.count++; this.close(inst.master); Object.assign(inst, { master: symbol, lib: symbol.lib, cell: symbol.cell, view: symbol.view }); },
+    });
+    inst.thing.inst = inst;
+    inst.cv = cv;
+    cv.insts.push(inst);
+    return inst;
+  }
+  shape(cv, one, facts) {
+    one.thing = new Thing("db", { layerName: "wire", cellName: null, name: null, master: null, net: () => (one.net ? one.net.thing : null), ...facts });
+    one.thing.shape = one;
+    one.cv = cv;
+    cv.shapes.push(one);
+    return one;
+  }
+  wire(cv, points, width = 0) { return this.shape(cv, { kind: "wire", points }, { objType: width ? "path" : "line", purpose: width ? "wide" : "drawing", points: points.map(out), bBox: outBox(boxOf(points)) }); }
+  label(cv, wire, { text, at, justify, orient, height }) { return this.shape(cv, { kind: "label", text, at, wire }, { objType: "label", purpose: "label", theLabel: text, xy: out(at), justify, orient, height: real(height), parent: () => (wire && !wire.thing.isGone ? wire.thing : null), bBox: outBox([at, [at[0] + 6 * text.length, at[1] + 10]]) }); }
+  edit(cv, who) {
+    if (cv.mode === "r") throw new SkillError(who, "cellview is not editable", cv.thing);
+    Object.assign(cv, { isEdited: true, isChecked: false });
+  }
+  // What is saved is what is read again
+  save(cv) {
+    const file = this.file(cv.lib, cv.cell, cv.view), wires = cv.shapes.filter(({ kind }) => kind === "wire");
+    if (file.isReadOnly || cv.mode === "r") return false;
+    file.what = copy({
+      parts: Object.fromEntries(cv.insts.filter(({ purpose }) => !purpose).map((one) => [one.name, [one.lib, one.cell, one.at, one.orient, one.values, one.props]])), ports: Object.fromEntries(cv.pins.map(({ name, thing, inst }) => [name, [thing.facts.direction, inst.at]])),
+      wires: wires.map(({ points }) => points), nets: Object.fromEntries(wires.flatMap(({ net }, k) => (net && /^net\d+$/.test(net.name) ? [[net.name, k]] : []))), dots: cv.shapes.filter(({ kind }) => kind === "dot").map(({ at }) => at),
+      labels: cv.shapes.filter(({ kind }) => kind === "label").map(({ text, at, wire, thing: { facts } }) => [text, at, wires.includes(wire) ? wires.indexOf(wire) : undefined, { justify: facts.justify, orient: facts.orient, height: facts.height.value }]),
+    });
+    file.time = ++this.clock;
+    cv.isEdited = false;
+    return true;
+  }
+
+  // ------------------------------------------------------------------- what is connected
+  // [errors, warnings]. A wire that ends on another one or on a pin is connected with it; two wires that only cross are not,
+  // except where a dot is. Equal names are one net
+  check(cv) {
+    const wires = cv.shapes.filter(({ kind }) => kind === "wire"), dots = cv.shapes.filter(({ kind }) => kind === "dot"), labels = cv.shapes.filter(({ kind }) => kind === "label");
+    const pins = cv.insts.flatMap((inst) => Object.entries(inst.master.what.pins).map(([name, at]) => ({ inst, name, at: put(inst.at, inst.orient, at) })));
+    const group = new Map([...wires, ...pins].map((one) => [one, one])), top = (one) => { while (group.get(one) !== one) one = group.get(one); return one; }, join = (a, b) => group.set(top(a), top(b));
+    const passes = (wire, at) => pieces(wire.points).some((one) => isOn(at, one)), ends = ({ points }) => [points[0], points[points.length - 1]];
+    wires.forEach((a) => wires.forEach((b) => a !== b && ends(a).some((at) => passes(b, at)) && join(a, b)));
+    for (const { at } of dots) { const all = wires.filter((one) => passes(one, at)); all.slice(1).forEach((one) => join(one, all[0])); }
+    for (const pin of pins) for (const wire of wires) if (passes(wire, pin.at) || ends(wire).some((at) => isIn(at, square(pin.at)))) join(wire, pin);
+    pins.forEach((a, k) => pins.slice(k + 1).forEach((b) => same(a.at, b.at) && join(a, b)));
+    const names = new Map(), name = (one, text) => names.set(top(one), new Set([...(names.get(top(one)) || []), text]));
+    for (const { text, wire } of labels) if (wire && !wire.thing.isGone) name(wire, text);
+    for (const pin of pins) if (pin.inst.purpose === "pin") name(pin, pin.inst.name.slice(4)); else if (/!$/.test(pin.name)) name(pin, pin.name);
+    const all = new Map();
+    for (const one of [...wires, ...pins]) all.set(top(one), [...(all.get(top(one)) || []), one]);
+    // a net without a name keeps the one that it had, or gets the next free number
+    const taken = new Set([...names.values()].flatMap((one) => [...one])), before = (one) => (one.points ? one.net : one.inst.terms.get(one.name)), found = new Map();
+    let errors = 0, warnings = 0, number = 1;
+    const later = [];
+    for (const [key, members] of all) {
+      const [first, ...others] = names.get(key) || [];
+      errors += others.length;
+      const old = first || members.map(before).filter(Boolean).map((net) => net.name).find((one) => /^net\d+$/.test(one) && !taken.has(one));
+      if (old) { taken.add(old); found.set(old, [...(found.get(old) || []), ...members]); } else later.push(members);
+    }
+    for (const members of later) { while (taken.has(`net${number}`)) number++; taken.add(`net${number}`); found.set(`net${number}`, members); }
+    cv.nets = new Map([...found].map(([text, members]) => [text, this.net(cv, text, members)]));
+    for (const inst of cv.insts) inst.terms = new Map();
+    for (const pin of cv.pins) pin.net = null;
+    for (const net of cv.nets.values()) {
+      const own = net.members.filter(({ inst }) => inst);
+      if (own.length < 2) warnings++;
+      for (const one of net.members) if (one.points) one.net = net; else { one.inst.terms.set(one.name, net); const pin = cv.pins.find(({ inst }) => inst === one.inst); if (pin) pin.net = net; }
+    }
+    for (const label of labels) label.net = label.wire && label.wire.net;
+    cv.isChecked = true;
+    return [errors, warnings];
+  }
+  net(cv, name, members) {
+    const net = cv.nets.get(name) || { name };
+    net.members = members;
+    net.thing ||= new Thing("db", { objType: "net", name, numBits: 1, figs: () => list([...net.members.filter(({ points }) => points), ...cv.shapes.filter((one) => one.kind === "label" && one.net === net)].map(({ thing }) => thing)) });
+    return net;
+  }
+
+  // ------------------------------------------------------------------- forms
+  form(lib, cell) {
+    const { form, rules = {} } = (this.libraries[lib] || {})[cell] || {}, key = `${lib}/${cell}`;
+    if (!form) return null;
+    if (!this.forms.has(key)) this.forms.set(key, this.cdf(form, rules, (one) => one.value));
+    return this.forms.get(key);
+  }
+  cdf(form, rules, valueOf) {
+    const all = form.map((one) => {
+      const param = { ...one, now: valueOf(one) };
+      param.thing = new Thing("cdfParam", { name: one.name, value: () => param.now, defValue: one.value, paramType: one.type || "string", callback: one.callback || null, editable: one.locked ? "nil" : null, units: one.units || null }, { value: (value) => { param.now = value; } });
+      return param;
+    });
+    const plist = (map) => [null, ...Object.entries(map).flatMap(([name, value]) => [sym(name), value])];
+    const thing = new Thing("cdf", { parameters: list(all.map((one) => one.thing)), simInfo: plist(Object.fromEntries(Object.entries(rules).map(([name, { propMapping = {}, termOrder = [] }]) => [name, plist({ propMapping: plist(Object.fromEntries(Object.entries(propMapping).map(([a, b]) => [a, sym(b)]))), termOrder: list(termOrder.map(sym)) })]))) });
+    thing.facts = new Proxy(thing.facts, { has: () => true, get: (facts, name) => (name in facts ? facts[name] : (all.find((one) => one.name === name) || { thing: null }).thing) }); // (a form gives its parameters by name, and nil for others)
+    return Object.assign(thing, { all });
+  }
+}
+
+const functionsOf = (v) => {
+  const theWindow = (cv) => v.windows.find((win) => win.cv === cv), show = (lib, cell, view, mode) => {
+    const cv = v.open(lib, cell, view, mode), win = { cv, box: [[-1000, -1000], [1000, 1000]], isNew: true, chosen: [] };
+    win.thing = new Thing("window", { cellView: () => cv.thing });
+    win.thing.win = win;
+    v.windows.push(win);
+    v.current = win;
+    return win;
+  };
+  const libOf = (lib) => (lib instanceof Thing ? lib.facts.name : lib), dialog = (text) => { throw new Error(`Virtuoso waits at a dialog: ${text}`); };
+  const time = (path) => { const file = v.files.get(path); return file ? file.time : null; };
+  return {
+    // ---- libraries
+    ddGetObj: [["text|dd", "text?", "text?", "text?"], (lib, cell, view, file) => {
+      lib = libOf(lib);
+      const cells = v.libraries[lib], views = cells && cell && cells[cell], all = views && Object.keys(views).filter((name) => name !== "form" && name !== "rules");
+      if (!cells || (cell && !views) || (view && !all.includes(view))) return null;
+      const one = (name) => new Thing("dd", { name });
+      if (file) return new Thing("dd", { readPath: v.path(lib, cell, view), lib, cell, view });
+      return new Thing("dd", view ? { name: view } : cell ? { name: cell, lib, views: () => list(all.map(one)) } : { name: lib, cells: () => list(Object.keys(cells).map(one)) });
+    }],
+    ddGetLibList: [[], () => Object.keys(v.libraries).map((name) => new Thing("dd", { name }))],
+    ddMapGetFileViewType: [["dd"], ({ facts }) => v.file(facts.lib, facts.cell, facts.view).type],
+    fileTimeModified: [["text"], (path) => { if (time(path) === null) throw new SkillError("fileTimeModified", "no such file", path); return time(path); }],
+    isWritable: [["text"], (path) => (v.files.get(path) && !v.files.get(path).isReadOnly ? true : null)],
+    isFile: [["text"], (path) => (path.endsWith(".cdslck") ? (v.files.get(path.slice(0, -7)).lock ? true : null) : v.files.has(path) ? true : null)],
+    infile: [["text"], (path) => Object.assign(new Thing("port", {}), { lines: v.files.get(path.slice(0, -7)).lock.match(/[^\n]*\n|[^\n]+$/g) || [] })],
+    gets: [["symbol", "port"], (name, port) => { const line = port.lines.shift() || null; v.values.set(name.name, line); return line; }],
+    close: [["port"], (port) => { port.isGone = true; return true; }],
+    // ---- cell views
+    dbOpenCellViewByType: [["text|dd", "text", "text", "text|nil?", "text?"], (lib, cell, view, type, mode = "r") => {
+      const file = v.file(libOf(lib), cell, view);
+      if (file && type && type !== file.type) throw new SkillError("dbOpenCellViewByType", "the view type does not match", type);
+      const cv = v.open(libOf(lib), cell, view, mode);
+      return cv && cv.thing;
+    }],
+    dbClose: [["db"], ({ cv }) => { v.close(cv); return true; }],
+    dbGetOpenCellViews: [[], () => list(v.memory.map(({ thing }) => thing))],
+    dbReopen: [["db", "text"], ({ cv }, mode) => {
+      if (mode === "a" && (v.file(cv.lib, cv.cell, cv.view).isReadOnly || v.file(cv.lib, cv.cell, cv.view).lock)) return null;
+      if (cv.isEdited) dialog("save the changes?");
+      cv.mode = mode;
+      return true;
+    }],
+    dbRefreshCellView: [["db"], ({ cv }) => { v.load(cv, v.file(cv.lib, cv.cell, cv.view)); return true; }],
+    dbIsConnCurrent: [["db"], ({ cv }) => (cv.isChecked ? true : null)],
+    dbSave: [["db"], ({ cv }) => (v.save(cv) ? true : null)],
+    dbProduceMemName: [["text"], (name) => {
+      const [, base, ranges] = /^([^<]*)<([\d:,]+)>$/.exec(name) || [];
+      if (!ranges) throw new SkillError("dbProduceMemName", "bad name", name);
+      return ranges.split(",").flatMap((one) => { const [a, b = a] = one.split(":").map(Number); return Array.from({ length: Math.abs(a - b) + 1 }, (_, k) => `${base}<${a + k * Math.sign(b - a)}>`); });
+    }],
+    dbTransformBBox: [["list", "list"], (box, [at, orient]) => outBox(boxOf(box.map((one) => put(into("dbTransformBBox", at), orient, into("dbTransformBBox", one)))))],
+    dbDeleteObject: [["db"], (thing) => {
+      const { inst, shape } = thing;
+      if (!inst && !shape) throw new Error("the stand-in deletes only devices, wires, labels and dots");
+      const { cv } = inst || shape;
+      v.edit(cv, "dbDeleteObject");
+      thing.isGone = true;
+      if (inst) cv.insts.splice(cv.insts.indexOf(inst), 1);
+      else {
+        cv.shapes.splice(cv.shapes.indexOf(shape), 1);
+        if (shape.kind === "wire" && v.labelsFollow) for (const one of cv.shapes.filter(({ wire }) => wire === shape)) { one.thing.isGone = true; cv.shapes.splice(cv.shapes.indexOf(one), 1); }
+      }
+      return true;
+    }],
+    dbCreateInst: [["db", "db", "text", "list", "text"], ({ cv }, { cv: master }, name, at, orient) => {
+      v.edit(cv, "dbCreateInst");
+      if (!TURN[orient]) throw new SkillError("dbCreateInst", "bad orientation", orient);
+      return cv.insts.some((one) => one.name === name) ? null : v.place(cv, { name, lib: master.lib, cell: master.cell, view: master.view, at: into("dbCreateInst", at), orient, values: {} }).thing;
+    }],
+    schCreateWire: [["db", "text", "text", "list", "number", "number", "number", "text|nil?", "text|nil?"], ({ cv }, how, way, points, _x, _y, width) => {
+      v.edit(cv, "schCreateWire");
+      if (!["draw", "route"].includes(how) || !["full", "flight", "direct"].includes(way) || points.length < 2) throw new SkillError("schCreateWire", "bad arguments", how, way, points);
+      const all = points.map((one) => into("schCreateWire", one));
+      if (all.flat().some((one) => one % 10)) throw new SkillError("schCreateWire", "a point is not on the grid", points);
+      return pieces(all).map((one) => v.wire(cv, one, amount(width)).thing);
+    }],
+    schCreateWireLabel: [["db", "db|nil", "list", "text", "text", "text", "text", "number", "any"], ({ cv }, wire, at, text, justify, orient, _font, height) => {
+      v.edit(cv, "schCreateWireLabel");
+      if (!/^(lower|center|upper)(Left|Center|Right)$/.test(justify) || !TURN[orient]) throw new SkillError("schCreateWireLabel", "bad arguments", justify, orient);
+      return v.label(cv, wire && wire.shape, { text, at: into("schCreateWireLabel", at), justify, orient, height: amount(height) }).thing;
+    }],
+    schCheck: [["db"], ({ cv }) => { v.edit(cv, "schCheck"); return v.check(cv); }],
+    // ---- windows
+    hiGetWindowList: [[], () => list(v.windows.map(({ thing }) => thing))],
+    hiGetCurrentWindow: [[], () => (v.current ? v.current.thing : null)],
+    hiSetCurrentWindow: [["window"], ({ win }) => { v.current = win; return true; }],
+    hiGetWindowIconifyState: [["window"], ({ win }) => (v.hidden.has(win) ? [[0, 0]] : null)],
+    hiDeiconifyWindow: [["window"], ({ win }) => { v.hidden.delete(win); return true; }],
+    hiRaiseWindow: [["window"], ({ win }) => { v.windows.splice(v.windows.indexOf(win), 1); v.windows.unshift(win); return true; }],
+    hiGetViewBBox: [["window"], ({ win }) => outBox(win.box)],
+    hiZoomIn: [["window", "list"], ({ win }, box) => { if (!win.isNew) win.box = box.map((one) => into("hiZoomIn", one)); return true; }],
+    hiRedraw: [["window"], ({ win }) => { win.drawn = win.cv.shapes.length + win.cv.insts.length; return true; }],
+    hiEnqueueCmd: [["text"], (text) => { v.windows.forEach((win) => { win.isNew = false; }); v.waiting.push(text); return true; }],
+    hiRegTimer: [["text", "whole"], (text) => { v.waiting.push(text); return true; }],
+    geOpen: [null, (...given) => {
+      const { lib, cell, view, viewType, mode } = Object.fromEntries(given.flatMap((one, k) => (k % 2 ? [[given[k - 1].name, one]] : []))), held = v.held(lib, cell, view), file = v.file(lib, cell, view);
+      if (!file || viewType !== file.type) dialog("there is no such view");
+      if (held && held.mode !== mode && theWindow(held)) dialog("change the edit mode?");
+      if (mode === "a" && (file.isReadOnly || file.lock)) dialog("it cannot be edited");
+      return show(lib, cell, view, mode).thing;
+    }],
+    geGetSelSet: [["window?"], ({ win } = v.current.thing) => list(win.chosen.filter((one) => !one.isGone))],
+    geDeselectAll: [["window?"], ({ win } = v.current.thing) => { win.chosen = []; return true; }],
+    geDeselectAllFig: [["db|window?"], (one = v.current.thing) => { (one.win || theWindow(one.cv)).chosen = []; return true; }],
+    geSelectFig: [["db"], (fig) => { if (v.filtered(fig)) return null; const win = theWindow((fig.inst || fig.shape).cv); win.chosen.push(fig); return true; }],
+    // ---- forms
+    cdfGetCellCDF: [["dd"], ({ facts }) => v.form(facts.lib, facts.name)],
+    cdfGetInstCDF: [["db"], ({ inst }) => { const { form, rules = {} } = v.libraries[inst.lib][inst.cell]; return form ? v.cdf(form, rules, (one) => (one.name in inst.values ? inst.values[one.name] : one.value)) : null; }],
+    // (it takes what stands in the form of the cell at this moment)
+    cdfUpdateInstParam: [["db"], ({ inst }) => { v.edit(inst.cv, "cdfUpdateInstParam"); for (const { name, value, now } of v.form(inst.lib, inst.cell).all) if (now !== value || name in inst.values) inst.values[name] = now; return true; }],
+  };
+};
+
+module.exports = { Cadence, UNIT, TURN, put };

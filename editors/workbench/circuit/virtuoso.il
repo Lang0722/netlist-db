@@ -1,9 +1,10 @@
 ; From a netlist to the schematic it was written from, and back.
 ; Circuit Workbench sends this to Virtuoso. It opens a schematic for reading,
-; selects and zooms. It writes nothing into a library and closes nothing.
+; selects and zooms (CwbJump). It changes one only in CwbChange, which leaves
+; it unsaved, and saves one only in CwbKeep. The user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 3
+unless(boundp('CwbVersion) && CwbVersion == 4
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -35,8 +36,8 @@ procedure(CwbWords(word)
     let((tail)
         tail = substring(word 2)
         cond(
-            ((!tail) list(list(word)))
-            ((substring(tail 1 1) == substring(word 1 1))
+            (!tail list(list(word)))
+            (substring(tail 1 1) == substring(word 1 1)
                 list(list(word) list(tail)))
             (t list(list(word tail)))))
 )
@@ -218,7 +219,48 @@ procedure(CwbSaved(lib cell view)
         when(file car(errset(fileTimeModified(file~>readPath)))))
 )
 
+; Why there is no such schematic, and where else there is one.
+procedure(CwbAbsent(kind lib cell view)
+    list(
+        list("state" "absent")
+        list("what" cond(
+            (kind kind)
+            (lib == "" || !ddGetObj(lib) "library")
+            (!ddGetObj(lib cell) "cell")
+            (t "view")))
+        list("libs" CwbElsewhere(cell view))
+        list("views" let(((dd lib != "" && ddGetObj(lib cell)))
+            when(dd dd~>views~>name))))
+)
+
 ; ---------------------------------------------------------------- the jump
+
+; The window with a cell view, in front of the others: (window, is it new).
+procedure(CwbFront(lib cell view)
+    let((win held)
+        win = CwbWindow(lib cell view)
+        if(win then
+            errset(when(hiGetWindowIconifyState(win) hiDeiconifyWindow(win)))
+            CwbTry('hiRaiseWindow list(win))
+            list(win nil)
+        else
+            ; another mode than in memory would raise a dialog
+            held = CwbHeld(lib cell view)
+            win = geOpen(?lib lib ?cell cell ?view view
+                ?viewType "schematic"
+                ?mode if(held && held~>mode != "r" "a" "r"))
+            list(or(CwbWindow(lib cell view) win) t)))
+)
+
+; Select figures in it. A new window needs that a second time.
+procedure(CwbPoint(win cv figs new)
+    CwbNow = list(win cv figs)
+    when(figs
+        let(((kept CwbTry('CwbShow nil)))
+            when(new unless(errset(hiEnqueueCmd("CwbShow()"))
+                errset(hiRegTimer("CwbShow()" 2))))
+            when(kept && kept > 0 kept)))
+)
 
 ; Show a cell view, select the instances and nets named as in the netlist.
 ;   lib     "" when the netlist does not say it: the answer has the libraries
@@ -227,65 +269,41 @@ procedure(CwbSaved(lib cell view)
 ;   nets    '("out_0" ...)
 ; The answer is a list of (word value).
 procedure(CwbJump(lib cell view insts nets)
-    let((kind win new held cv figs found several missing kept)
+    let((kind win new cv figs found several missing kept)
         kind = CwbKind(lib cell view)
-        win = when(kind CwbWindow(lib cell view))
-        cond(
+        if(kind != "schematic" then
             ; geOpen would raise a dialog here, and that holds all of Virtuoso
-            ((kind != "schematic")
+            CwbAbsent(kind lib cell view)
+        else
+            CwbTrouble = nil
+            win = CwbFront(lib cell view)
+            new = cadr(win)
+            win = car(win)
+            cv = when(win win~>cellView)
+            foreach(one when(cv CwbTry('CwbFind list(cv insts nets)))
+                if(cadr(one) then
+                    found = cons(list(car(one) cadr(car(cadr(one)))
+                        car(car(cadr(one)))~>name) found)
+                    when(length(cadr(one)) > 1
+                        several = append(several mapcar('cadr cadr(one))))
+                    figs = append(caddr(one) figs)
+                else
+                    missing = cons(car(one) missing)))
+            kept = CwbPoint(win cv figs new)
+            if(cv then
                 list(
-                    list("state" "absent")
-                    list("what" cond(
-                        (kind kind)
-                        ((lib == "" || !ddGetObj(lib)) "library")
-                        ((!ddGetObj(lib cell)) "cell")
-                        (t "view")))
-                    list("libs" CwbElsewhere(cell view))
-                    list("views" let(((dd lib != "" && ddGetObj(lib cell)))
-                        when(dd dd~>views~>name)))))
-            (t
-                CwbTrouble = nil
-                if(win then
-                    errset(when(hiGetWindowIconifyState(win) hiDeiconifyWindow(win)))
-                    CwbTry('hiRaiseWindow list(win))
-                else
-                    ; another mode than in memory would raise a dialog too
-                    held = CwbHeld(lib cell view)
-                    win = geOpen(?lib lib ?cell cell ?view view
-                        ?viewType "schematic"
-                        ?mode if(held && held~>mode != "r" "a" "r"))
-                    win = or(CwbWindow(lib cell view) win)
-                    new = t)
-                cv = when(win win~>cellView)
-                foreach(one when(cv CwbTry('CwbFind list(cv insts nets)))
-                    if(cadr(one) then
-                        found = cons(list(car(one) cadr(car(cadr(one)))
-                            car(car(cadr(one)))~>name) found)
-                        when(length(cadr(one)) > 1
-                            several = append(several mapcar('cadr cadr(one))))
-                        figs = append(caddr(one) figs)
-                    else
-                        missing = cons(car(one) missing)))
-                CwbNow = list(win cv figs)
-                when(figs
-                    kept = CwbTry('CwbShow nil)
-                    when(new unless(errset(hiEnqueueCmd("CwbShow()"))
-                        errset(hiRegTimer("CwbShow()" 2)))))
-                if(cv then
-                    list(
-                        list("state" "shown")
-                        list("new" new)
-                        list("mode" cv~>mode)
-                        list("found" reverse(found))
-                        list("several" several)
-                        list("missing" reverse(missing))
-                        list("kept" when(kept && kept > 0 kept))
-                        list("trouble" CwbTrouble)
-                        list("edited" if(cv~>modifiedButNotSaved t nil))
-                        list("saved" CwbSaved(lib cell view)))
-                else
-                    list(list("state" "failed"))))
-        ))
+                    list("state" "shown")
+                    list("new" new)
+                    list("mode" cv~>mode)
+                    list("found" reverse(found))
+                    list("several" several)
+                    list("missing" reverse(missing))
+                    list("kept" kept)
+                    list("trouble" CwbTrouble)
+                    list("edited" if(cv~>modifiedButNotSaved t nil))
+                    list("saved" CwbSaved(lib cell view)))
+            else
+                list(list("state" "failed")))))
 )
 
 ; ---------------------------------------------------------------- the way back
@@ -305,10 +323,10 @@ procedure(CwbHere()
         when(cv
             foreach(fig CwbSelected(win)
                 cond(
-                    ((stringp(fig~>cellName) && stringp(fig~>name))
+                    (stringp(fig~>cellName) && stringp(fig~>name)
                         unless(fig~>purpose == "pin"
                             insts = append(CwbMembers(fig~>name) insts)))
-                    ((fig~>net)
+                    (fig~>net
                         nets = append(CwbMembers(fig~>net~>name) nets))))
             list(
                 list("lib" cv~>libName)
@@ -318,5 +336,501 @@ procedure(CwbHere()
                 list("nets" mapcar('CwbPlain nets)))))
 )
 
-CwbVersion = 3
+; ---------------------------------------------------------------- a schematic in numbers
+
+; A place in whole units of the database: so nothing is rounded on the way.
+CwbUnit = 160.0
+procedure(CwbAt(point)
+    list(round(car(point) * CwbUnit) round(cadr(point) * CwbUnit))
+)
+procedure(CwbCorners(box)
+    list(CwbAt(car(box)) CwbAt(cadr(box)))
+)
+procedure(CwbPlace(at)
+    list(car(at) / CwbUnit cadr(at) / CwbUnit)
+)
+
+; The pins of a symbol: (name net box ...). A wire meets the pin in its boxes.
+;   nets        the net of each pin, or nil
+;   transform   where the device is, or nil: as in the symbol
+procedure(CwbPins(master nets transform)
+    let((box)
+        foreach(mapcar term master~>terminals
+            cons(term~>name cons(when(nets nets[term~>name])
+                foreach(mapcar pin setof(one term~>pins car(one~>figs))
+                    box = car(pin~>figs)~>bBox
+                    CwbCorners(if(transform dbTransformBBox(box transform) box)))))))
+)
+
+; The box in which a symbol is drawn, without the texts beside it: the one that
+; selects the device in a schematic.
+procedure(CwbBody(master)
+    let((shape)
+        shape = car(setof(one master~>shapes one~>layerName == "instance"))
+        if(shape shape~>bBox master~>bBox))
+)
+
+; A device: (name lib cell view place orientation number box body pins action).
+; The action is what the designer has told the netlisters, "ignore" for example.
+procedure(CwbDevice(inst)
+    let((nets)
+        nets = makeTable("CwbNets" nil)
+        foreach(term inst~>instTerms
+            nets[term~>name] = term~>net~>name)
+        list(inst~>name inst~>libName inst~>cellName inst~>viewName
+            CwbAt(inst~>xy) inst~>orient or(inst~>numInst 1)
+            CwbCorners(inst~>bBox)
+            when(inst~>master CwbCorners(dbTransformBBox(
+                CwbBody(inst~>master) inst~>transform)))
+            CwbPins(inst~>master nets inst~>transform)
+            car(setof(one inst~>prop one~>name == "nlAction"))~>value))
+)
+
+; A pin of the schematic itself: (name net number box ...).
+procedure(CwbPort(term)
+    let((boxes)
+        foreach(pin term~>pins
+            foreach(fig pin~>figs
+                if(fig~>master then
+                    foreach(one CwbPins(fig~>master nil fig~>transform)
+                        boxes = append(cddr(one) boxes))
+                else
+                    boxes = cons(CwbCorners(fig~>bBox) boxes))))
+        cons(term~>name cons(term~>net~>name cons(or(term~>numBits 1) boxes))))
+)
+
+; Wires (points net wide), labels (text place justification orientation
+; height wire), the number of the wire counted from 0, and dots (box).
+procedure(CwbDrawing(cv)
+    let((numbers wires labels dots (count 0))
+        numbers = makeTable("CwbNumbers" nil)
+        foreach(shape cv~>shapes
+            when(shape~>layerName == "wire"
+                cond(
+                    (member(shape~>objType '("line" "path"))
+                        numbers[shape] = count
+                        count = count + 1
+                        wires = cons(list(mapcar('CwbAt shape~>points)
+                            shape~>net~>name
+                            if(shape~>objType == "path" t nil)) wires))
+                    (shape~>objType == "label"
+                        labels = cons(shape labels))
+                    (shape~>objType != "textDisplay"
+                        dots = cons(CwbCorners(shape~>bBox) dots)))))
+        list(
+            list("wires" reverse(wires))
+            list("labels" foreach(mapcar label labels
+                list(label~>theLabel CwbAt(label~>xy) label~>justify
+                    label~>orient label~>height
+                    when(label~>parent numbers[label~>parent]))))
+            list("dots" dots)
+            list("ports" mapcar('CwbPort cv~>terminals))))
+)
+
+; By which rules the netlister SIM writes the devices of a cell.
+procedure(CwbRules(cell sim)
+    when(cell && cell~>simInfo get(cell~>simInfo sim))
+)
+
+; The form of a device: its parameters (name value type locked), and what the
+; netlister makes of them.
+procedure(CwbForm(cdf cell sim)
+    let((rules)
+        rules = CwbRules(cell sim)
+        list(
+            foreach(mapcar param cdf~>parameters
+                list(param~>name param~>value param~>paramType
+                    param~>editable == "nil"))
+            list(rules~>propMapping rules~>termOrder)))
+)
+procedure(CwbCell(lib cell)
+    let((dd)
+        dd = ddGetObj(lib cell)
+        when(dd cdfGetCellCDF(dd)))
+)
+
+; In which order the netlister writes the pins, for the cell of each device:
+; (lib cell order).
+procedure(CwbOrders(insts sim)
+    let((seen key orders)
+        seen = makeTable("CwbSeen" nil)
+        foreach(inst insts
+            key = strcat(inst~>libName "/" inst~>cellName)
+            unless(seen[key]
+                seen[key] = t
+                orders = cons(list(inst~>libName inst~>cellName
+                    CwbRules(CwbCell(inst~>libName inst~>cellName) sim)
+                        ~>termOrder) orders)))
+        orders)
+)
+
+; Who has a file open to change it, as Virtuoso notes it beside the file.
+procedure(CwbLock(file)
+    let((port line text)
+        port = when(isFile(strcat(file ".cdslck")) infile(strcat(file ".cdslck")))
+        when(port
+            text = ""
+            while(gets(line port) text = strcat(text line))
+            close(port))
+        text)
+)
+
+; A schematic that this program has changed, while that is not saved:
+; (lib cell view, the mode that it had before).
+CwbOurs = nil
+procedure(CwbIsOurs(lib cell view)
+    car(setof(one CwbOurs
+        car(one) == lib && cadr(one) == cell && caddr(one) == view))
+)
+procedure(CwbForget(lib cell view)
+    CwbOurs = remq(CwbIsOurs(lib cell view) CwbOurs)
+)
+
+; A schematic as it is, for somebody who wants to change it. It stays as it is,
+; and no window is opened.
+;   insts    '(("xm0" "nch_mac") ...)   as in CwbJump
+;   formed   '("xm0" ...)               whose forms are asked for
+;   all      all devices with their pins, and the drawing
+;   sim      the netlister that has written the netlist, 'hspiceD or 'auCdl
+procedure(CwbRead(lib cell view insts formed all sim)
+    let((kind held cv file found parts forms is)
+        kind = CwbKind(lib cell view)
+        held = CwbHeld(lib cell view)
+        cv = when(kind == "schematic"
+            or(held dbOpenCellViewByType(lib cell view nil "r")))
+        cond(
+            (kind != "schematic" CwbAbsent(kind lib cell view))
+            (!cv list(list("state" "failed")))
+            (t
+                unwindProtect(
+                    progn(
+                        CwbUnit = float(or(cv~>DBUPerUU 160))
+                        found = CwbFind(cv insts nil)
+                        foreach(one found
+                            foreach(hit cadr(one)
+                                unless(memq(car(hit) parts)
+                                    parts = cons(car(hit) parts)
+                                    when(member(car(one) formed)
+                                        forms = cons(list(car(hit)~>name
+                                            CwbForm(
+                                                cdfGetInstCDF(car(hit))
+                                                CwbCell(car(hit)~>libName
+                                                    car(hit)~>cellName)
+                                                sim)) forms)))))
+                        when(all parts = CwbParts(cv))
+                        file = ddGetObj(lib cell view "*")~>readPath
+                        is = errset(dbIsConnCurrent(cv))
+                        append(
+                            list(
+                                list("state" "read")
+                                list("unit" CwbUnit)
+                                list("mode" when(held held~>mode))
+                                list("edited" if(cv~>modifiedButNotSaved t nil))
+                                list("ours" if(CwbIsOurs(lib cell view) t nil))
+                                list("current" if(is if(car(is) t nil) t))
+                                list("writable" isWritable(file) == t)
+                                list("lock" unless(held && held~>mode != "r"
+                                    CwbLock(file)))
+                                list("saved" CwbSaved(lib cell view))
+                                list("found" foreach(mapcar one found
+                                    list(car(one) foreach(mapcar hit cadr(one)
+                                        list(car(hit)~>name cadr(hit))))))
+                                list("parts" mapcar('CwbDevice parts))
+                                list("orders" CwbOrders(parts sim))
+                                list("forms" forms))
+                            when(all CwbDrawing(cv))))
+                    unless(held dbClose(cv))))))
+)
+
+; A symbol for a new device, by the name that a netlist has for it:
+; (lib cell view box body pins form), or nil. Netlists are in lower case, so a name
+; in other capitals fits too. Without a library all of them are searched.
+procedure(CwbSymbol(lib name view sim)
+    let((cell cv)
+        if(lib != "" then
+            cell = when(ddGetObj(lib)
+                if(ddGetObj(lib name) name
+                    car(setof(one ddGetObj(lib)~>cells~>name
+                        lowerCase(one) == lowerCase(name)))))
+            unless(cell && ddGetObj(lib cell view) cell = nil)
+        else
+            foreach(one ddGetLibList()
+                foreach(word list(name upperCase(name))
+                    when(!cell && ddGetObj(one~>name word view)
+                        cell = word
+                        lib = one~>name))))
+        cv = when(cell dbOpenCellViewByType(lib cell view nil "r"))
+        when(cv
+            unwindProtect(
+                progn(
+                    CwbUnit = float(or(cv~>DBUPerUU 160))
+                    list(lib cell view CwbCorners(cv~>bBox)
+                        CwbCorners(CwbBody(cv)) CwbPins(cv nil nil)
+                        CwbForm(CwbCell(lib cell) CwbCell(lib cell) sim)))
+                dbClose(cv))))
+)
+; For each of '((lib name view) ...).
+procedure(CwbSymbols(wanted sim)
+    list(list("symbols" foreach(mapcar one wanted
+        CwbSymbol(car(one) cadr(one) caddr(one) sim))))
+)
+
+; ---------------------------------------------------------------- a change
+
+; Set parameters of a device as its form does: ((name value) ...). The PDK looks
+; for them in the form of the cell, so that has the values of the device
+; meanwhile, and its own ones again after that.
+procedure(CwbSet(inst pairs)
+    let((own cell before cdfgData cdfgForm param)
+        own = cdfGetInstCDF(inst)
+        cell = CwbCell(inst~>libName inst~>cellName)
+        unless(own && cell error("%s has no form" inst~>name))
+        before = foreach(mapcar one cell~>parameters list(one one~>value))
+        unwindProtect(
+            progn(
+                foreach(one cell~>parameters
+                    param = get(own one~>name)
+                    when(param one~>value = param~>value))
+                cdfgData = cell
+                cdfgForm = cell
+                foreach(pair pairs
+                    param = get(cell car(pair))
+                    unless(param error("%s has no parameter %s"
+                        inst~>name car(pair)))
+                    param~>value = cadr(pair))
+                foreach(pair pairs
+                    param = get(cell car(pair))
+                    when(stringp(param~>callback) && param~>callback != ""
+                        CwbTry('evalstring list(param~>callback))))
+                cdfUpdateInstParam(inst))
+            foreach(pair before
+                param = car(pair)
+                param~>value = cadr(pair)))
+        t)
+)
+
+; A change is a list of steps:
+;   ("value" device ((parameter old new) ...))   ("fill" device ((parameter new) ...))
+;   ("symbol" device lib cell view)              ("name" device new)
+;   ("make" device lib cell view place orientation)              ("drop" device)
+;   ("wire" points)   ("cut" points)             ("undot" box)
+;   ("label" text place justification orientation height points)
+;   ("unlabel" text place)
+
+; The name of a device, of a wire by its points, of a label by its text and
+; place, of a dot by its box.
+procedure(CwbNamed(kind what)
+    sprintf(nil "%s %L" kind what)
+)
+; The name of what a step is about.
+procedure(CwbAbout(step)
+    let((kind)
+        kind = car(step)
+        cond(
+            (kind == "wire" || kind == "cut" CwbNamed("wire" cadr(step)))
+            (kind == "label" || kind == "unlabel"
+                CwbNamed("label" list(cadr(step) caddr(step))))
+            (kind == "undot" CwbNamed("dot" cadr(step)))
+            (t CwbNamed("device" cadr(step)))))
+)
+; All that a schematic has, by these names.
+procedure(CwbKnown(cv)
+    let((known key)
+        known = makeTable("CwbKnown" nil)
+        foreach(inst cv~>instances
+            known[CwbNamed("device" inst~>name)] = list(inst))
+        foreach(shape cv~>shapes
+            when(shape~>layerName == "wire"
+                key = cond(
+                    (member(shape~>objType '("line" "path"))
+                        CwbNamed("wire" mapcar('CwbAt shape~>points)))
+                    (shape~>objType == "label"
+                        CwbNamed("label" list(shape~>theLabel CwbAt(shape~>xy))))
+                    (t CwbNamed("dot" CwbCorners(shape~>bBox))))
+                known[key] = cons(shape known[key])))
+        known)
+)
+
+; Has a parameter this value? Numbers are compared as they are printed.
+procedure(CwbHolds(param value)
+    param && sprintf(nil "%L" param~>value) == sprintf(nil "%L" value)
+)
+; Does a step still fit? What it changes has to be there with its old values,
+; and what it makes must not.
+procedure(CwbFits(known step)
+    let((kind all form)
+        kind = car(step)
+        all = known[CwbAbout(step)]
+        cond(
+            (kind == "value"
+                form = when(all cdfGetInstCDF(car(all)))
+                form && !setof(three caddr(step)
+                    !CwbHolds(get(form car(three)) cadr(three))))
+            (kind == "name"
+                all && !known[CwbNamed("device" caddr(step))])
+            (kind == "make" !all)
+            (member(kind '("fill" "wire" "label")) t)
+            (t all)))
+)
+
+; Do one step.
+procedure(CwbStep(cv known step)
+    let((kind name inst master made)
+        kind = car(step)
+        name = CwbAbout(step)
+        inst = car(known[name])
+        cond(
+            (kind == "value"
+                CwbSet(inst foreach(mapcar three caddr(step)
+                    list(car(three) caddr(three)))))
+            (kind == "fill" CwbSet(inst caddr(step)))
+            (kind == "name"
+                inst~>name = caddr(step)
+                known[CwbNamed("device" caddr(step))] = list(inst))
+            (kind == "symbol" || kind == "make"
+                master = dbOpenCellViewByType(nth(2 step) nth(3 step) nth(4 step)
+                    nil "r")
+                unless(master error("no symbol %s in %s" nth(3 step) nth(2 step)))
+                if(kind == "make" then
+                    made = dbCreateInst(cv master cadr(step)
+                        CwbPlace(nth(5 step)) nth(6 step))
+                    unless(made error("%s was not placed" cadr(step)))
+                    known[name] = list(made)
+                else
+                    inst~>master = master)
+                dbClose(master))
+            (kind == "wire"
+                made = schCreateWire(cv "draw" "full"
+                    mapcar('CwbPlace cadr(step)) 0 0 0 nil nil)
+                unless(made error("a wire was not drawn"))
+                known[name] = if(listp(made) made list(made)))
+            (kind == "label"
+                made = schCreateWireLabel(cv
+                    car(known[CwbNamed("wire" nth(6 step))])
+                    CwbPlace(nth(2 step)) cadr(step) nth(3 step) nth(4 step)
+                    "stick" nth(5 step) nil)
+                unless(made error("the label %s was not written" cadr(step))))
+            (t foreach(one known[name] dbDeleteObject(one)))))
+)
+
+; Draw the windows of a cell view anew: a change of the database is not seen
+; before that.
+procedure(CwbRedraw(cv)
+    foreach(win hiGetWindowList()
+        when(win~>cellView == cv errset(hiRedraw(win))))
+)
+
+; Back to what is saved, in the mode that it had before.
+procedure(CwbRestore(lib cell view mode)
+    let((cv)
+        cv = CwbHeld(lib cell view)
+        when(cv && cv~>modifiedButNotSaved
+            dbRefreshCellView(cv)
+            cv = CwbHeld(lib cell view))
+        when(cv
+            when(mode == "r" errset(dbReopen(cv "r")))
+            CwbRedraw(cv))
+        CwbForget(lib cell view))
+)
+
+; Change a schematic, check it, and show the devices SHOWN in it. It is not
+; saved. If a step does not fit, nothing is changed; if one goes wrong, all is
+; as it was saved.
+procedure(CwbChange(lib cell view steps shown)
+    let((held mode ours edited cv known wrong win new done checked)
+        held = CwbHeld(lib cell view)
+        ours = when(held && held~>modifiedButNotSaved CwbIsOurs(lib cell view))
+        mode = if(ours nth(3 ours) if(held held~>mode "r"))
+        edited = held && held~>modifiedButNotSaved && !ours
+        ; (this asks nothing, unlike geOpen: it is nil when nobody may change
+        ; the schematic, or somebody else does it now)
+        cv = unless(edited dbOpenCellViewByType(lib cell view nil "a"))
+        cond(
+            (edited list(list("state" "edited")))
+            (!cv
+                list(list("state" "locked")
+                    list("lock" CwbLock(ddGetObj(lib cell view "*")~>readPath))))
+            (t
+                CwbTrouble = nil
+                CwbUnit = float(or(cv~>DBUPerUU 160))
+                known = CwbKnown(cv)
+                wrong = setof(step steps !CwbFits(known step))
+                unless(wrong
+                    win = CwbFront(lib cell view)
+                    new = cadr(win)
+                    win = car(win))
+                cond(
+                    (wrong || !win
+                        unless(ours when(mode == "r" errset(dbReopen(cv "r"))))
+                        dbClose(cv)
+                        list(
+                            list("state" if(wrong "moved" "failed"))
+                            list("wrong" wrong)))
+                    (t
+                        done = errset(progn(
+                            foreach(step steps CwbStep(cv known step))
+                            checked = schCheck(cv)
+                            t))
+                        unless(done
+                            CwbTrouble = sprintf(nil "%L" errset.errset))
+                        if(done then
+                            unless(ours
+                                CwbForget(lib cell view)
+                                CwbOurs = cons(list(lib cell view mode) CwbOurs))
+                            CwbRedraw(cv)
+                            CwbPoint(win cv setof(inst cv~>instances
+                                member(inst~>name shown)) new)
+                        else
+                            CwbRestore(lib cell view mode))
+                        dbClose(cv)
+                        list(
+                            list("state" if(done "changed" "failed"))
+                            list("errors" car(checked))
+                            list("warnings" cadr(checked))
+                            list("trouble" CwbTrouble)))))))
+)
+
+; Check and save it. With an error it is not saved.
+procedure(CwbKeep(lib cell view)
+    let((cv ours checked)
+        cv = CwbHeld(lib cell view)
+        ours = CwbIsOurs(lib cell view)
+        if(!cv || !cv~>modifiedButNotSaved then
+            CwbForget(lib cell view)
+            list(list("state" if(cv "saved" "closed"))
+                list("saved" CwbSaved(lib cell view)))
+        else
+            checked = schCheck(cv)
+            cond(
+                (car(checked) && car(checked) > 0
+                    list(list("state" "errors") list("errors" car(checked))))
+                (!dbSave(cv) list(list("state" "failed")))
+                (t
+                    when(ours && nth(3 ours) == "r" errset(dbReopen(cv "r")))
+                    CwbForget(lib cell view)
+                    CwbRedraw(cv)
+                    list(list("state" "saved")
+                        list("saved" CwbSaved(lib cell view)))))))
+)
+
+; Take back all that is not saved in it.
+procedure(CwbBack(lib cell view)
+    let((ours cv)
+        ours = CwbIsOurs(lib cell view)
+        CwbRestore(lib cell view when(ours nth(3 ours)))
+        cv = CwbHeld(lib cell view)
+        list(list("state" if(cv && cv~>modifiedButNotSaved "failed" "back"))))
+)
+
+; Whether changes of '((lib cell view) ...) are saved: (is it open, has it
+; changes that are not saved, when was it saved) for each.
+procedure(CwbStates(views)
+    list(list("states" foreach(mapcar one views
+        let((cv)
+            cv = CwbHeld(car(one) cadr(one) caddr(one))
+            list(if(cv t nil) if(cv && cv~>modifiedButNotSaved t nil)
+                CwbSaved(car(one) cadr(one) caddr(one)))))))
+)
+
+CwbVersion = 4
 ))
