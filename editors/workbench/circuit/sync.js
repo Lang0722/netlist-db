@@ -5,8 +5,9 @@
 const fs = require("fs");
 const { errorIn } = require("./virtuoso");
 const { Plan, asked, connected } = require("./update");
+const { low, chainsOf, netsOf } = require("./names");
 
-const LARGE = 20000; // elements of a cell
+const LARGE = 20000; // elements of a cell, or nets of it with another name (the engine tells no more of these)
 const isGone = ({ kind }) => /^(off|elsewhere|token)$/.test(kind); // (a fault: no Virtuoso answers)
 const idOf = ({ lib, cell, view }) => [lib, cell, view].join("/"), some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 // Another name of the lines, or other values of the layout (ad, pd …): the kit works these out from the sizes
@@ -79,7 +80,7 @@ class Sync {
     const cells = (told.cells || []).filter(({ rows, ports, defaults = [] }) => ports || defaults.length || !rows.every(isLayout)), others = open.map((one) => one.sheets[one.sheets.length - 1].cell).filter(({ definition }) => !cells.some((one) => one.definition === definition));
     for (const cell of [...cells, ...others.map(({ cell: name, definition, path, copies }) => ({ cell: name, definition, path, copies, rows: [], count: 0 }))]) {
       const level = await netlist.ask("children", cell.path), file = level.file || netlist.deck, from = level.error ? undefined : await this.origins.at(file, level.line).catch(() => undefined), name = cell.cell || (from && from.cell) || "The top level";
-      const why = level.error ? ["It cannot be read", level.error] : !from || !from.lib ? ["The netlist does not say which schematic this is", "So its changes are to be made by hand."] : cell.count > cell.rows.length || level.elements.length > LARGE ? ["It is too different", "These are too many changes to bring over one by one."] : undefined;
+      const why = level.error ? ["It cannot be read", level.error] : !from || !from.lib ? ["The netlist does not say which schematic this is", "So its changes are to be made by hand."] : cell.count > cell.rows.length || level.elements.length > LARGE || (cell.nets || []).length >= LARGE ? ["It is too different", "These are too many changes to bring over one by one."] : undefined;
       sheets.push({ id: from ? idOf(from) : name, name, cell, level, file, stamp: stamps.get(file), why, from: from && { lib: from.lib, cell: from.cell, view: from.view || "schematic" }, done: new Set(), put: new Map() });
     }
     if (isOld() || this.reading !== reading) return;
@@ -163,21 +164,29 @@ class Sync {
     sheet.plan = await this.plan(sheet);
     if (look.edited && look.ours) this.hold(sheet); else this.unsaved.delete(id);
     // what is different although the netlist has not changed there: somebody has changed the schematic
-    const rows = new Set(sheet.plan.rows.filter(({ items }) => items.some(({ state }) => state !== "is")).map(({ row }) => row.element.toLowerCase())), isOther = (name) => !rows.has(name.toLowerCase()), { devices, wrong, missing } = connected(level, look);
+    const rows = new Set(sheet.plan.rows.filter(({ items }) => items.some(({ state }) => state !== "is")).map(({ row }) => row.element.toLowerCase())), isOther = (name) => !rows.has(name.toLowerCase()), { devices, wrong, missing } = connected(cell, level, look);
     sheet.check = { devices, isAll: !wrong.length && !missing.length, wrong: wrong.filter(({ name }) => isOther(name)), missing: missing.filter(isOther) };
     if (!look.edited || look.ours) await this.note(sheet, sheet.plan.rows.filter(({ items }) => items.length && items.every(({ state }) => state === "is")).map(({ row }) => row), !look.edited);
   }
-  // The schematic has these rows. When it is saved, they are not different any more
-  async note({ file, stamp, cell, put, done }, rows, isSaved) {
-    const fresh = rows.filter((row) => !put.has(row)), picked = fresh.length ? await this.base.pick(file, fresh.map(({ element, was }) => ({ cell: cell.cell || "", element, was })), stamp) : undefined;
+  // The schematic has these rows. When it is saved, they are not different any more, and the netlist that Virtuoso wrote gets them. The
+  // nets have the names from before in it, as on the devices without a change: or one net would be two. And names that went from one
+  // device to another are changed together: or two devices would have one name
+  async note({ file, stamp, cell, level, put, done }, all, isSaved) {
+    const parts = chainsOf(cell.rows).flatMap(({ rows }) => (rows.every((row) => all.includes(row)) ? [] : rows)), rows = all.filter((row) => !parts.includes(row));
+    const fresh = rows.filter((row) => !put.has(row)), { before } = netsOf(cell, level), pins = new Map(before.size && fresh.length ? level.elements.map((one) => [low(one.name), one.pins.map(([, net]) => [net, before.get(low(net)) || net])]) : []);
+    const picked = fresh.length ? await this.base.pick(file, fresh.map(({ element, was, is }) => ({ cell: cell.cell || "", element, was, isGone: is === "gone", nets: pins.get(low(element)) })), stamp) : undefined;
     for (const [k, one] of (picked || []).entries()) put.set(fresh[k], one);
-    const all = rows.filter((row) => put.has(row) && !done.has(row));
-    if (isSaved && all.length && (await this.base.done(file, all.map((row) => put.get(row))))) for (const row of all) done.add(row);
+    const left = rows.filter((row) => put.has(row) && !done.has(row));
+    if (isSaved && left.length && (await this.base.done(file, left.map((row) => put.get(row))))) for (const row of left) done.add(row);
   }
-  // The designer has done it there by hand
+  // The designer has done it there by hand. When its name went from one device to another, that is so for all of them. (Is one of these
+  // still to be changed from here, as far as is known? Then a look tells how it is)
   async settle(id, element) {
-    const sheet = this.sheets.find((one) => one.id === id);
-    if (sheet) await this.note(sheet, sheet.cell.rows.filter((row) => row.element === element), true);
+    const sheet = this.sheets.find((one) => one.id === id), isIt = (row) => row.element === element;
+    if (!sheet) return;
+    const rows = new Set([...sheet.cell.rows.filter(isIt), ...chainsOf(sheet.cell.rows).flatMap(({ rows: all }) => (all.some(isIt) ? all : []))]);
+    if (((sheet.plan || {}).rows || []).some((one) => rows.has(one.row) && has(one, "do"))) return this.look();
+    await this.note(sheet, [...rows], true);
     this.say();
   }
   // What has to be done in a schematic. It can need symbols that nobody has looked at yet

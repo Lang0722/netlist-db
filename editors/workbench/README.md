@@ -161,6 +161,8 @@ them on the right, for each schematic and in the words of the circuit, `M7`: W 4
 | a pin on another net | the wire that only this pin had goes, and a short wire with the name of the net comes |
 | a new device | stands in a free place near what it is connected to, with a name at each pin and its values as the netlist writes them, formulas too |
 | a device less | it goes, with the wires that only it had |
+| another name of a device | the device gets it, also when another one had it before: `M9` is gone, and `M8` is `M9` now |
+| another name of a net | nothing: the net keeps the name that it has there. A new net whose name the schematic has for another one gets a free one, such as `net1_2`, and the list says so |
 
 By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, a
 `.global` net whose name does not end with `!`, and what is from ADE: analyses, options,
@@ -421,7 +423,7 @@ netlist had.
 |---|---|
 | `base.js` | keeps the netlist as Virtuoso wrote it, with what has come into the schematics since then |
 | `engine/changes.h` | tells what is different between two states of a netlist, in the words of the circuit |
-| `names.js`, `form.js` | what something is called there: `xi1_0` is `I1<0>`, and `w=4e-6` is `4u` in the field `Wfg` of the form |
+| `names.js`, `form.js` | what something is called there: `xi1_0` is `I1<0>`, a net with another name in the netlist has its old one there, and `w=4e-6` is `4u` in the field `Wfg` of the form |
 | `wires.js` | makes each change of the wires on paper first, works out what is connected then, and refuses one that would connect anything else |
 | `update.js` | makes of all this the steps for one schematic, and says why something cannot be done |
 | `virtuoso.js`, `virtuoso.il` | the way to Virtuoso, and what runs there. It looks again whether each step fits before it does the first one |

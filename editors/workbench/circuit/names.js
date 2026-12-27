@@ -49,4 +49,48 @@ function nameFor(word, others) {
   return !like || like[1] !== low(like[1]) ? name.toUpperCase() : name;
 }
 
-module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor };
+// ----------------------------------------------------------------------- a name that goes from one device to another
+
+// M9 is gone, and what was M8 is M9 now. The rows of the engine that hang together in this way are a chain: each device gets the
+// name that the next one had. (`isRing`: so does the last one, as when two have exchanged their names)
+function chainsOf(rows) {
+  const before = new Map(rows.filter(({ is }) => is !== "new").map((row) => [low(row.was || row.element), row])), after = new Map(rows.filter(({ is }) => is !== "gone").map((row) => [low(row.element), row]));
+  const other = (row, one) => (one === row ? undefined : one), next = (row) => (row.is === "gone" ? undefined : other(row, before.get(low(row.element)))), last = (row) => (row.is === "new" ? undefined : other(row, after.get(low(row.was || row.element))));
+  const left = new Set(rows.filter((row) => next(row) || last(row))), chains = [];
+  for (const isRing of [false, true]) for (const row of left) {
+    if (!isRing && last(row)) continue; // (the beginning of its chain comes yet, or it has none)
+    const chain = [];
+    for (let one = row; one && left.delete(one); one = next(one)) chain.push(one);
+    chains.push({ rows: chain, isRing });
+  }
+  return chains;
+}
+// How far a schematic is with these: Map(row: has its device the new name there, or is it gone). `has(name)`: a device has this name.
+// One name of a chain is free there: the devices before it are still as they were, and those behind it are done. None is free as long
+// as the device at the end has to go, or when the new one at the beginning has come. null: the names do not tell it
+function howFar(chains, has) {
+  return new Map(chains.flatMap(({ rows, isRing }) => {
+    const isNew = rows[0].is === "new", isGone = rows[rows.length - 1].is === "gone", names = [...(isNew ? [] : [rows[0].was || rows[0].element]), ...rows.filter(({ is }) => is !== "gone").map(({ element }) => element)];
+    const free = names.flatMap((name, k) => (has(name) ? [] : [k])), place = isRing || free.length > 1 ? undefined : free.length ? free[0] : isNew === isGone ? undefined : isNew ? -1 : names.length;
+    return rows.map((row, k) => [row, place === undefined ? null : place <= (isNew ? k - 1 : k)]);
+  }));
+}
+
+// ----------------------------------------------------------------------- a net that has another name
+
+// The nets of a cell of the engine whose names are not the same in the netlist now and when Virtuoso wrote it. The schematic has the
+// names from before: { before: Map(name now: name then), after: Map(name then: name now, "" when it is gone), fresh: a Set of the names
+// of new nets }. A new net can have the name that another one had: `before` has a free one for it. `level`: the cell as it is now
+function netsOf({ nets = [], ports: { renamed = [] } = {} }, { elements }) {
+  const all = [...nets, ...renamed], after = new Map(all.filter(([, was]) => was).map(([, was, now]) => [low(was), now])), before = new Map(all.filter(([, was, now]) => was && now).map(([, was, now]) => [low(now), was]));
+  const fresh = all.filter(([, was]) => !was).map(([, , now]) => now), taken = fresh.filter((net) => after.has(low(net))), names = new Set(taken.length ? elements.flatMap(({ pins }) => pins.map(([, net]) => low(net))) : []);
+  for (const net of taken) {
+    const [, base, bit = ""] = /^(.*?)(<\d+>)?$/.exec(net), name = (k) => `${base}_${k}${bit}`;
+    let k = 2;
+    while (after.has(low(name(k))) || names.has(low(name(k)))) k++;
+    before.set(low(net), name(k));
+  }
+  return { before, after, fresh: new Set(fresh.map(low)) };
+}
+
+module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor, chainsOf, howFar, netsOf };

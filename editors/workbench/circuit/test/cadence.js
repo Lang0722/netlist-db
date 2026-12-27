@@ -109,7 +109,7 @@ class Cadence extends Skill {
       bBox: () => outBox(inst.box()), master: () => inst.master.thing, net: null, prop: () => list(Object.entries(inst.props || {}).map(([name, value]) => new Thing("db", { name, value }))),
       instTerms: () => list([...inst.terms].map(([name, net]) => { const n = inst.thing.facts.numInst(); return new Thing("db", { name, net: () => (this.isRepeated && n > 1 && !/[<,]/.test(net.name) ? new Thing("db", { objType: "net", name: `<*${n}>${net.name}`, numBits: n }) : net.thing) }); })),
     }, {
-      name: (name) => { this.edit(cv, "inst~>name"); inst.name = name; },
+      name: (name) => { this.edit(cv, "inst~>name"); if (cv.insts.some((one) => one !== inst && one.name === name)) throw new SkillError("inst~>name", "another instance has this name", name); inst.name = name; },
       master: ({ cv: symbol }) => { this.edit(cv, "inst~>master"); symbol.count++; this.close(inst.master); Object.assign(inst, { master: symbol, lib: symbol.lib, cell: symbol.cell, view: symbol.view }); },
     });
     inst.thing.inst = inst;

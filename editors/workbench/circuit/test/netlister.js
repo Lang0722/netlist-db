@@ -65,14 +65,15 @@ function read(text) {
   return cells;
 }
 const numbers = (text) => String(text).split(" ").map((one) => (one !== "" && !isNaN(one) ? Number(Number(one).toPrecision(5)) : one)).join(" ");
-// What is different: a list of words, empty when both are the same circuit
+// What is different: a list of words, empty when both are the same circuit. (Drain and source, or the ends of a capacitor, can change
+// places)
 function differences(a, b) {
-  const found = [], key = (pins) => pins.join(" ");
+  const found = [], key = (pins) => pins.join(" "), place = (device, k) => ((/^m/.test(device) && k === 2) || (/^[cr]/.test(device) && k === 1) ? 0 : k);
   for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const [one, two] = [a[name], b[name]];
     if (!one || !two) { found.push(`${name} is in one of them only`); continue; }
     // the pins on each net; the ports and the global nets by their names
-    const nets = ({ devices, ports }, all) => { const at = new Map(ports.map((port) => [port, [`port ${port}`]])); for (const [device, { of, nets: pins }] of devices) pins.forEach((net, k) => at.set(net, [...(at.get(net) || (/!$/.test(net) ? [net] : [])), `${device}.${all[of] ? all[of].ports[k] : k}`])); return new Set([...at.values()].map((pins) => key(pins.sort()))); };
+    const nets = ({ devices, ports }, all) => { const at = new Map(ports.map((port) => [port, [`port ${port}`]])); for (const [device, { of, nets: pins }] of devices) pins.forEach((net, k) => at.set(net, [...(at.get(net) || (/!$/.test(net) ? [net] : [])), `${device}.${all[of] ? all[of].ports[k] : place(device, k)}`])); return new Set([...at.values()].map((pins) => key(pins.sort()))); };
     const [m, n] = [nets(one, a), nets(two, b)];
     for (const pins of m) if (!n.has(pins)) found.push(`${name}: only in the first: ${pins}`);
     for (const pins of n) if (!m.has(pins)) found.push(`${name}: only in the second: ${pins}`);

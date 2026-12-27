@@ -68,6 +68,79 @@ it("devices and wires: a new one, one that goes away, another net", async (t) =>
   assert.deepEqual([d.again(), Object.keys(d.schematic("strongarm").parts).includes("M8"), sheetOf(d, "strongarm").check.isAll], [[], false, true]);
 });
 
+// Names that go from one device or net to another. One press brings all of it over, a further one finds nothing to do, and when it is
+// saved nothing is left
+const M9 = "mm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", M8 = "mm8 outp clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", M0 = "mm0 net4 inn net1 gnd! nch l=60e-9 w=6e-6 m=1", M7 = "mm7 net1 clk gnd! gnd! nch l=30e-9 w=4e-6 m=2";
+for (const [title, changes, list, lib = samples] of [
+  ["M9 is M10 now, and M8 is M9 and wider", [["mm9 outn", "mm10 outn"], [M8, M8.replace("mm8", "mm9").replace("w=1e-6", "w=3e-6")]], ["mm10 name mm9 -> mm10", "mm9 value w: 1e-6 -> 3e-6", "mm9 name mm8 -> mm9"]],
+  ["M9 is gone, and M8 is M9 now", [[`${M9}\n`, ""], ["mm8 outp", "mm9 outp"]], ["mm9 name mm8 -> mm9", "mm9 gone mm9: pch l=30e-9 w=1e-6 -> "]],
+  ["M0 is M50 now, and another M0 is new", [[M0, `${M0.replace("mm0", "mm50")}\n${M0.replace("net4", "outp")}`]], ["mm50 name mm0 -> mm50", "mm0 new mm0:  -> nch l=60e-9 w=6e-6"]],
+  ["two have each other's names, and one of them is wider", [[M0, M0.replace("mm0", "mm7")], [M7, M7.replace("mm7", "mm0").replace("4e-6", "7e-6")]]],
+  ["drain and source stand the other way round, and are on other nets", [["mm0 net4 inn net1 gnd!", "mm0 net1 clk gnd! gnd!"]]],
+  ["the ends of a capacitor, too", [["c0 q<0> gnd! 5e-15", "c0 vdd! q<0> 5e-15"]], ["c0 pin 1: 0 -> vdd!"]],
+  ["a cascode: the net above it has a new name", [["mm1 net3 inp net1", "mm20 net20 clk net1 gnd! nch l=30e-9 w=4e-6 m=1\nmm1 net3 inp net20"], ["mm0 net4 inn net1", "mm0 net4 inn net20"]]],
+  ["a net has another name, all that is on it is changed, and a capacitor is new there", [[M7, `${M7.replace("net1", "tail").replace("4e-6", "8e-6")}\nc9 tail gnd! 1e-15`], ["mm1 net3 inp net1 gnd! nch l=60e-9 w=6e-6", "mm1 net3 inp tail gnd! nch l=60e-9 w=5e-6"], [M0, M0.replace("net1", "tail").replace("6e-6", "5e-6")]],
+    ["mm7 value w: 4e-6 -> 8e-6", "c9 new c9:  -> c=1e-15", "mm1 value w: 6e-6 -> 5e-6", "mm0 value w: 6e-6 -> 5e-6"]],
+  ["the same for a net that has its name in Virtuoso, too", [["xi0 clk vin vip net10", "xi0 clk vcm net10 vip"], ["v0 vip vin DC=1e-3", "v0 vip vcm DC=2e-3"], ["v4 vin gnd! DC=500e-3", "v4 vcm gnd! DC=600e-3\nc9 vcm gnd! 1e-15"]],
+    ["xi0 pin inp: vip -> net10", "xi0 pin outn: net10 -> vip", "v0 value dc: 1e-3 -> 2e-3", "v4 value dc: 500e-3 -> 600e-3", "c9 new c9:  -> c=1e-15"]],
+  ["two nets have each other's names", [["mm1 net3 inp net1", "mm1 net4 inp net1"], [M0, M0.replace("net4", "net3").replace("6e-6", "5e-6")], ["mm3 outn outp net3", "mm3 outn outp net4"], ["mm2 outp outn net4", "mm2 outp outn net3"]], ["mm0 value w: 6e-6 -> 5e-6"]],
+]) it(`names: ${title}`, async (t) => {
+  for (const options of [{}, { labelsFollow: true }, { isRepeated: true }]) {
+    const d = await desk(t, { libraries: lib(), options }), inShort = () => d.list().map((line) => line.replace(/^\S+ /, ""));
+    await d.change(...changes);
+    await d.sync.look();
+    if (list) assert.deepEqual(inShort().sort(), list.map((line) => `${line} do`).sort());
+    assert.deepEqual(inShort().filter((line) => !/ do( |$)/.test(line)), []);
+    await d.sync.change();
+    assert.deepEqual([d.view().fault, d.again(), inShort().filter((line) => !/ is( |$)/.test(line))], [undefined, [], []]);
+    const { length } = d.virtuoso.lines;
+    await d.sync.change();
+    assert.equal(d.virtuoso.lines.length, length);
+    await d.sync.keep();
+    assert.equal(d.view().sheets.every(({ check }) => check.isAll), true);
+    await d.read();
+    await d.sync.look();
+    assert.deepEqual([d.view().count, d.view().sheets, d.again()], [0, [], []]);
+  }
+});
+
+it("two devices have each other's names, and nothing else is changed: that is for the designer", async (t) => {
+  const d = await desk(t);
+  await d.change([M0, M0.replace("mm0", "mm7")], [M7, M7.replace("mm7", "mm0")]);
+  await d.sync.look();
+  assert.deepEqual(d.list(), ["strongarm mm0 name mm7 -> mm0 hand (the schematic has another M0)", "strongarm mm7 name mm0 -> mm7 hand (the schematic has another M7)"]);
+  await d.sync.settle(IDS.strongarm, "mm0"); // (that is so for both)
+  assert.deepEqual([d.view().count, sheetOf(d, "strongarm").rows.map(({ isDone }) => isDone)], [0, [true, true]]);
+  await d.read();
+  assert.deepEqual([d.view().count, d.view().sheets], [0, []]);
+});
+
+it("names that go on, and one of the devices has something left for the designer", async (t) => {
+  const d = await desk(t), kept = async () => (await d.sync.base.text(d.file)).split("\n").filter((line) => /^mm(4|8|9|10) /.test(line)).map((line) => line.split(" ")[0]), left = "strongarm mm9 value delvto:  -> 10e-3 hand (its form has no field for delvto)", names = ["mm8 name mm4 -> mm8", "mm10 name mm9 -> mm10", "mm9 name mm8 -> mm9"].map((line) => `strongarm ${line}`);
+  await d.change(["mm9 outn", "mm10 outn"], [M8, `${M8.replace("mm8", "mm9")} delvto=10e-3`], ["mm4 outp", "mm8 outp"]);
+  await d.sync.look();
+  assert.deepEqual(d.list().sort(), [...names.map((line) => `${line} do`), left].sort());
+  await d.sync.settle(IDS.strongarm, "mm9"); // (that cannot be: the other M9 is there still)
+  assert.deepEqual([d.view().count, await kept()], [3, ["mm4", "mm9", "mm8"]]);
+  for (const step of ["change", "keep", "read", "look"]) await (step === "read" ? d.read() : d.sync[step]());
+  // the kept netlist has them all as they were, and not two with one name
+  assert.deepEqual([d.list().sort(), d.view().count, await kept()], [[...names.map((line) => `${line} is`), left].sort(), 1, ["mm4", "mm9", "mm8"]]);
+  await d.sync.settle(IDS.strongarm, "mm9");
+  assert.deepEqual([d.view().count, await kept()], [0, ["mm8", "mm10", "mm9"]]);
+  await d.read();
+  assert.deepEqual([d.view().count, d.view().sheets], [0, []]);
+});
+
+it("a new net that has the name of another one gets a free name there", async (t) => {
+  const d = await desk(t), wires = () => d.netlist().split("\n").filter((line) => /^mm(20|0|1|7) /.test(line)).slice(0, 4).map((line) => line.split(" ").slice(0, 4).join(" "));
+  await d.change(["mm1 net3 inp net1", "mm20 tail clk net1 gnd! nch l=30e-9 w=4e-6 m=1\nmm1 net3 inp tail"], ["mm0 net4 inn net1", "mm0 net4 inn tail"], ["mm9 outn clk", "mm9 outn net4"]);
+  await d.sync.look();
+  assert.deepEqual(d.list().sort(), ["mm20 new mm20:  -> nch l=30e-9 w=4e-6 do {The schematic has another net1, so this one is net1_2 there}", "mm7 pin d: net1 -> net1 do {The schematic has another net1, so this one is net1_2 there}", "mm9 pin g: clk -> net4 do"].map((line) => `strongarm ${line}`));
+  await d.sync.change();
+  await d.sync.keep();
+  assert.deepEqual([wires().sort(), d.again()], [["mm0 net4 inn net1", "mm1 net3 inp net1", "mm20 net1 clk net1_2", "mm7 net1_2 clk gnd!"], []]);
+});
+
 it("one of two devices with one name is changed by hand", async (t) => {
   const d = await desk(t);
   await d.change(["xi1<0> net10 q<0> inv", "xi1<0> net10 q<1> inv"]);
@@ -430,10 +503,24 @@ it("random changes, in both ways in which Virtuoso can treat labels and buses", 
     lines[k] = words.join(" ");
     return lines.join("\n");
   };
-  for (let round = 0; round < 16; round++) {
+  // Some transistors of a cell get each other's names: the last one that of the first, or a new one, or it is gone. A new transistor can
+  // have the name that is free then. The same with the nets inside of the cell
+  const renamed = (text) => {
+    const mixed = (all) => all.map((what) => [chance(1e6), what]).sort((a, b) => a[0] - b[0]).map(([, what]) => what);
+    const start = one([".subckt strongarm ", ".subckt inv "]), lines = text.split("\n"), from = lines.findIndex((line) => line.startsWith(start)), to = lines.findIndex((line, k) => k > from && /^\.ends/.test(line)), ports = lines[from].split(" ").slice(2);
+    const devices = lines.slice(from + 1, to).filter((line) => /^mm/.test(line)).map((line) => line.split(" ")), some = mixed(devices).slice(0, chance(2) * (2 + chance(3))), names = some.map(([name]) => name), last = one(["the first", "new", "gone"]);
+    for (const [k, words] of some.entries()) { words[0] = names[k + 1] || (last === "the first" ? names[0] : `mm${60 + chance(30)}`); if (chance(2)) words[7] = `w=${1 + chance(90)}e-7`; }
+    const all = devices.filter((words) => last !== "gone" || words !== some[some.length - 1]);
+    if (some.length && last !== "the first" && chance(2)) { const fresh = [names[0], ...some[0].slice(1)]; fresh[1 + chance(4)] = one(all)[1 + chance(4)]; all.push(fresh); }
+    const inner = [...new Set(all.flatMap((words) => words.slice(1, 5)))].filter((net) => !ports.includes(net) && !/!$/.test(net)), nets = mixed(inner).slice(0, chance(4)), isRing = chance(2) > 0, now = new Map(nets.map((net, k) => [net, nets[k + 1] || (isRing ? nets[0] : "tail")]));
+    for (const words of all) for (let pin = 1; pin < 5; pin++) words[pin] = now.get(words[pin]) || words[pin];
+    if (nets.length && !isRing) one(all)[1 + chance(3)] = nets[0]; // (a new net, with the name that is free)
+    return [...lines.slice(0, from + 1), ...lines.slice(from + 1, to).filter((line) => !/^mm/.test(line)), ...all.map((words) => words.join(" ")), ...lines.slice(to)].join("\n");
+  };
+  for (let round = 0; round < 40; round++) {
     const d = await desk(t, { libraries: round % 8 > 3 ? sized() : samples(), options: { labelsFollow: round % 2 > 0, isRepeated: round % 4 > 1 } });
-    let text = d.was;
-    for (let n = 1 + chance(5); n; n--) text = mutate(text);
+    let text = round < 16 ? d.was : renamed(d.was);
+    for (let n = round < 16 ? 1 + chance(5) : chance(2); n; n--) text = mutate(text);
     d.write(text.replace(/~/g, " ")); // (a formula with blanks is one word above)
     await d.read();
     await d.sync.look();
@@ -445,6 +532,9 @@ it("random changes, in both ways in which Virtuoso can treat labels and buses", 
     await d.sync.keep();
     assert.equal(unsaved(d), "", `round ${round}: ${JSON.stringify(d.view().sheets.map(({ said }) => said))}`);
     if (!byHands.length) { whole++; assert.deepEqual(d.again().filter((line) => !/is in one of them only/.test(line)), [], `round ${round}: ${before.join("; ")}`); }
+    await d.read();
+    await d.sync.look();
+    assert.deepEqual(d.list().filter((line) => / do( |$)/.test(line) || (!byHands.length && !/ is( |$)/.test(line))), [], `round ${round}: ${before.join("; ")}`);
   }
-  assert.ok(whole > 9, `${whole} of 16 came over as a whole`);
+  assert.ok(whole > 25, `${whole} of 40 came over as a whole`);
 });

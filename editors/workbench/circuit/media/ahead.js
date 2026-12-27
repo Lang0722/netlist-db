@@ -31,8 +31,8 @@ function Ahead({ section, list, link }, tell) {
   const small = (...words) => h("span.diff.small", {}, words);
 
   // One thing that is different in an element, `item` of update.js: from what to what, and how it is in the schematic
-  function itemOf(row, { state, what, name, was, now, words, why, here, note }, isOne) {
-    const say = (to) => Words.changes({ kind: row.kind, element: row.element, ...(what === "value" ? { values: [[name, was, to]] } : what === "pin" ? { pins: [[name, was, to]] } : what === "model" ? { of: [was, to] } : { was }) })[0] || ["Name", was, to];
+  function itemOf(row, { state, what, name, was, now, isNow, words, why, here, note }, isOne) {
+    const say = (to) => Words.changes({ kind: row.kind, element: row.element, ...(what === "value" ? { values: [[name, was, to]] } : what === "pin" ? { pins: [[name, was, to, isNow]] } : what === "model" ? { of: [was, to] } : { was }) })[0] || ["Name", was, to];
     const isAll = what === "new" || what === "gone" || what === "device", [title, from, to] = isAll ? [] : words || say(now);
     return [isAll ? row.is !== "changed" && h("span.diff", {}, Words.about(row)) : fromTo(title, from, to),
       state === "other" && small(isAll ? `The schematic has it with ${here}` : `The schematic has ${(words ? here : say(here)[2]) || "nothing"} there`), state === "hand" && small(`By hand: ${why}`), state === "is" && !isOne && small("The schematic has it"), note && small(note)];

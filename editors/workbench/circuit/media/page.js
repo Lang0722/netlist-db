@@ -231,10 +231,11 @@ function wayTo(level, draft, changes) {
   const isDone = at.draft && at.draft.isDone, [was, is] = [at.draft && !at.now, draft || isDone], { cells } = (draft ? changes : at.changes) || { cells: [] }, cell = was === is ? undefined : cells.find((c) => c.definition === (is ? level : own).definition);
   return { nameIn: namesIn(cell, !is), isDone: isDone && !draft };
 }
-// The names of the elements in the other version of a cell, from those that they have now if `isBefore`
+// The names of the elements in the other version of a cell, from those that they have now if `isBefore`. "": that version does not have
+// it, also when another element has this name there
 function namesIn(change, isBefore) {
-  const rows = new Map(change ? change.rows.filter((r) => r.was).map((r) => (isBefore ? [r.element, r.was] : [r.was, r.element])) : []);
-  return (name) => rows.get(name) || name;
+  const rows = change ? change.rows : [], names = new Map(isBefore ? rows.filter((r) => r.was || r.is === "new").map((r) => [r.element, r.was || ""]) : rows.filter((r) => r.was || r.is === "gone").map((r) => [r.was || r.element, r.was ? r.element : ""]));
+  return (name) => names.get(name) ?? name;
 }
 
 // `what`: what to select in it. `isFromText`: the cursor in the text has asked for it, so the text stays as it is. `changes` and
@@ -351,8 +352,8 @@ function showCrumbs() {
 const changeHere = () => (at.changes && at.changes.version === at.version ? at.changes.cells.find((c) => c.definition === openLevel().definition) : undefined);
 // The name that an element of the other version has now; undefined: it is gone
 function nowOf(name) {
-  const other = ((changeHere() || {}).rows || []).find((r) => r.was === name), same = at.now.elements.find((e) => lower(e.name) === lower(name));
-  return other ? other.element : same && same.name;
+  const own = lower(namesIn(changeHere(), false)(name)), one = at.now.elements.find((e) => lower(e.name) === own);
+  return one && one.name;
 }
 function showCompared() {
   const { changes, now, draft } = at, change = changeHere(), isShown_ = changes !== undefined && changes.version === at.version && at.level.count > 0, isNew = isShown_ && changes.new.some((c) => c.definition === openLevel().definition);

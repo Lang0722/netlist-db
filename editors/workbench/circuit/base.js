@@ -50,11 +50,21 @@ function statementsOf(text, cells) {
   return { at, ends, last };
 }
 const keyOf = (cell, element) => `${cell} ${element}`.toLowerCase(), cellsOf = (list) => new Set(list.map(({ cell }) => low(cell)));
-// The statements of some elements, [{ cell: its name, or "" for the top level, element, was: its name before }], with their `lines`. An
-// element that is not in the text has none
+// The statements of some elements, [{ cell: its name, or "" for the top level, element, was: its name before, isGone, nets }], with their
+// `lines`. One that is gone has none, also when another element has its name now. `nets`: [[the name of its net, the one that it
+// gets]] in the order of the statement, for those that have another name in the text that it goes into
 function pick(text, wanted) {
   const all = `${text}\n`, { at } = statementsOf(all, cellsOf(wanted));
-  return wanted.map((one) => { const [from, to] = at.get(keyOf(one.cell, one.element)) || []; return { ...one, lines: to ? all.slice(from, to - 1).split("\n") : [] }; });
+  return wanted.map(({ nets, isGone, ...one }) => { const [from, to] = (!isGone && at.get(keyOf(one.cell, one.element))) || []; return { ...one, lines: to ? withNets(all.slice(from, to - 1).split("\n"), nets) : [] }; });
+}
+// (what stands between the nets, such as the VCVS of a source, stays, and so does what comes after them)
+function withNets(lines, nets = []) {
+  let k = -1; // (the name of the element is the first word)
+  return lines.map((line) => (/^\s*[*$]/.test(line) ? line : line.replace(/[^\s+]\S*/g, (word) => {
+    const place = k < 0 ? k : nets.findIndex(([net], n) => n >= k && low(net) === low(word));
+    if (k < 0 || place >= 0) k = place + 1;
+    return place < 0 ? word : nets[place][1];
+  })));
 }
 // A text with these statements in place of its own ones; undefined when it does not have the cell
 function withStatements(text, picked) {

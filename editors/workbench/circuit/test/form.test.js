@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Form, inForm, isSame, waveOf, written } = require("../form");
-const { plain, loose, spread, bare, nameFor } = require("../names");
 
 test("a value in a form, where M is a million, and one of a netlist, where m is a thousandth", () => {
   assert.deepEqual(["4u", "30n", "1K Ohms", "1M", "10m", "1e-06", 0.5, "wn*2", ""].map(inForm), [4e-6, 3e-8, 1000, 1e6, 0.01, 1e-6, 0.5, undefined, undefined]);
@@ -40,12 +39,4 @@ test("a waveform by its arguments", () => {
   assert.deepEqual(waveOf("PWL 0 0 1n 0.9").values.map(([name, , value]) => `${name}=${value}`), ["points=2", "time 1=0", "value 1=0", "time 2=1n", "value 2=0.9"]);
   assert.equal(waveOf("PL 0 0 0.9 1n").values, undefined); // (the value comes first there)
   assert.equal(waveOf("SFFM 0 1 1k").values, undefined);
-});
-
-test("names of devices and nets", () => {
-  assert.deepEqual([plain("I1<0>"), loose("net$1"), loose("a_b")], ["i1_0", "net_1", "a_b"]);
-  for (const [text, all] of [["I1<1:0>", "I1<1> I1<0>"], ["a,b<0:1>", "a b<0> b<1>"], ["<*2>a", "a a"], ["<*2>(a,b)", "a b a b"], ["d<0:6:2>", "d<0> d<2> d<4> d<6>"], ["d<0:1*2>", "d<0> d<0> d<1> d<1>"], ["d<(0:1)*2>", "d<0> d<1> d<0> d<1>"], ["vdd!", "vdd!"]]) assert.equal(spread(text).join(" "), all);
-  assert.deepEqual([bare("<*4>vss"), bare("a,b"), bare(null)], ["vss", "a,b", null]);
-  // a new device is called like the others: MM7 in the netlist is M7, C0 is C0
-  assert.deepEqual([nameFor("mm20", [["mm7", "M7"]]), nameFor("m20", [["m7", "M7"]]), nameFor("c5", [["mm7", "M7"], ["c0", "C0"]]), nameFor("mtail", [["mm1", "mm1"]])], ["M20", "M20", "C5", "mtail"]);
 });

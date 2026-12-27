@@ -51,6 +51,18 @@ test("an element with another name, and one in capitals", () => {
   assert.equal(into(WAS, now, [{ cell: "", element: "CLOAD", was: "C0" }]), now);
 });
 
+test("an element that is gone, and another one has its name now", () => {
+  const now = change(WAS, ["m1 out in vdd vdd pch l=30e-9 w=2e-6 m=1\n", ""], ["m0 out", "m1 out"]);
+  assert.equal(into(WAS, now, [{ cell: "buf", element: "m1", was: "m0" }, { cell: "buf", element: "m1", isGone: true }]), now);
+});
+
+test("the nets keep the names of the text that a statement goes into", () => {
+  const lines = (text, ...nets) => pick(text, [{ cell: "", element: text.split(" ")[0], nets }])[0].lines.join("\n");
+  assert.equal(lines("mm7 tail clk Net1 0 nch l=30e-9 w=tail", ["tail", "net1"], ["clk", "clk"], ["net1", "net7"], ["0", "0"]), "mm7 net1 clk net7 0 nch l=30e-9 w=tail"); // (w is a parameter)
+  assert.equal(lines("e1 a 0\n* a is b\n+ VCVS a b 2 max=1", ["a", "b"], ["0", "0"], ["a", "b"], ["b", "a"]), "e1 b 0\n* a is b\n+ VCVS b a 2 max=1");
+  assert.equal(lines("c0 a b 1e-15"), "c0 a b 1e-15");
+});
+
 test("a cell whose name is in the next line", () => {
   const [was, now] = [WAS, change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"])].map((text) => text.replace(".subckt buf in", ".subckt\n+ buf in"));
   assert.equal(into(was, now, [{ cell: "buf", element: "m0" }]), now);
@@ -143,7 +155,7 @@ test("half a netlist is not kept", async (t) => {
 });
 
 test("another window has kept something new", async (t) => {
-  const { file, kept, write, base, is } = await start(t), other = new Base(kept);
+  const { file, kept, write, is } = await start(t), other = new Base(kept);
   await is();
   write(change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]));
   assert.deepEqual([await is(), await is(other)], [["10:12:45", true, false], ["10:12:45", true, false]]);

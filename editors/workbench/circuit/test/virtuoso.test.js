@@ -86,6 +86,13 @@ test("all steps have to fit, or none is done", () => {
   assert.deepEqual([own(), v.windows.length], [undefined, 0]);
 });
 
+test("the name of a device that goes, or gets another one, is free for the next", () => {
+  const { change, own } = start(), named = (name) => own().insts.filter((one) => one.name === name).length;
+  assert.deepEqual(change('("name" "M8" "M9") ("drop" "M9")').wrong.map(([what, name]) => [what, name]), [["name", "M8"]]); // (it is not free yet)
+  assert.equal(change('("drop" "M9") ("name" "M8" "M9") ("name" "M7" "M8") ("make" "M7" "tech" "nch" "symbol" (1200 0) "R0")').state, "changed");
+  assert.deepEqual([["M7", "M8", "M9"].map(named), own().insts.find(({ name }) => name === "M9").at], [[1, 1, 1], [520, 440]]); // (M9 is where M8 was)
+});
+
 test("a step that fails in the middle: the schematic is as it was", () => {
   const { v, change, own, state, has } = start();
   v.ask(`CwbJump(${HERE} nil nil)`);

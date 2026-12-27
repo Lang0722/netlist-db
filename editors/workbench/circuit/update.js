@@ -8,7 +8,7 @@
 const Words = require("./media/words");
 const { Form, pair, isSame, waveOf } = require("./form");
 const { Sheet, Refusal } = require("./wires");
-const { low, plain, spread, isMade, isName, isNet, Names, cut, nameFor } = require("./names");
+const { low, plain, spread, isMade, isName, isNet, Names, cut, nameFor, chainsOf, howFar, netsOf } = require("./names");
 
 // ----------------------------------------------------------------------- devices
 
@@ -26,6 +26,12 @@ const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, valu
 });
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
+// Drain and source, or the ends of a resistor, can change places, and it is the same circuit (for the engine, too): the place of the
+// other end for that of one
+function otherEnd({ kind, pins }, k) {
+  const ends = pins.length === 4 && /^([np]mos|mosfet)$/.test(kind) ? [0, 2] : pins.length === 2 && /^(resistor|capacitor)$/.test(kind) ? [0, 1] : [];
+  return ends.includes(k) ? ends[0] + ends[1] - k : undefined;
+}
 
 // ----------------------------------------------------------------------- the plan
 
@@ -37,7 +43,7 @@ const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bul
 // devices to look at after it, wanted: { "lib/name/view": [lib, name, view] } }
 class Plan {
   constructor({ cell, level, look, origins = {}, symbols = {}, skip = [] }) {
-    Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map() });
+    Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), ...netsOf(cell, level) });
     this.forms = new Map((look.forms || []).map(([name, form]) => [name, new Form(form)]));
     this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => spread(one.word || one))]));
     this.found = new Map((look.found || []).map(([word, hits]) => [low(word), (hits || []).map(([name]) => name)]));
@@ -48,14 +54,21 @@ class Plan {
     this.elements = new Map(level.elements.map((one) => [low(one.name), one]));
     const changed = new Set(cell.rows.map(({ element }) => low(element)));
     this.steady = level.elements.filter(({ name }) => !changed.has(low(name))).map((element) => ({ element, part: this.partOf(element) })).filter(({ part }) => part); // (devices without a change)
-    // devices that go make room, and new ones come last
-    const order = { gone: 0, renamed: 1, changed: 2, new: 3 }, rows = new Map(cell.rows.map((row) => [row, { row, items: [], part: undefined }]));
+    // devices that go make room, one gives its name away before another one gets it, and new ones come last
+    const order = { gone: 0, renamed: 1, changed: 1, new: 2 }, rows = new Map(cell.rows.map((row) => [row, { row, items: [], part: undefined }])), chains = chainsOf(cell.rows), turns = new Map(chains.flatMap((chain) => chain.rows.map((row, k) => [row, k])));
     this.rows = [...rows.values()];
-    const left = new Set(skip.map(low));
-    this.todo = [...cell.rows].filter(({ element }) => !left.has(low(element))).sort((a, b) => order[a.is] - order[b.is]);
+    this.isNamed = howFar(chains, (name) => this.hits(name).length > 0 || this.partOf({ name }) !== undefined);
+    for (const chain of chains) if (this.isNamed.get(chain.rows[0]) === null) { // (then the nets tell it, when they fit one of both only)
+      const both = chain.rows.filter(({ was }) => was), [isOld, isNew] = [both.every((row) => this.isAt(row, row.was)), both.every((row) => this.isAt(row, row.element))];
+      if (isOld !== isNew) for (const row of chain.rows) this.isNamed.set(row, isNew);
+    }
+    const left = new Set(skip.map(low)), turn = (row) => turns.get(row) || 0;
+    this.todo = [...cell.rows].filter(({ element }) => !left.has(low(element))).sort((a, b) => order[a.is] - order[b.is] || turn(b) - turn(a));
     for (const row of this.todo) this.look(row, rows.get(row));
   }
-  get steps() { return [...this.values, ...this.sheet.steps, ...this.names, ...this.fills]; }
+  // (first by the names that the devices have. A name is free when its device is dropped or has another one)
+  get steps() { const isDrop = ([kind]) => kind === "drop", { steps } = this.sheet; return [...this.values, ...steps.filter(isDrop), ...this.names, ...steps.filter((step) => !isDrop(step)), ...this.fills]; }
+  isTaken(name) { return this.names.some(([, , now]) => now === name) || (this.sheet.part(name) !== undefined && !this.names.some(([, was]) => was === name)); }
 
   // An item, or the reason why it is to be done by hand
   add(to, item, run) {
@@ -70,6 +83,13 @@ class Plan {
     return this.symbols[key];
   }
 
+  // The names under which the schematic can have the device of a row: the one that it has now, and the one that it had
+  namesOf(row) {
+    const isNamed = this.isNamed.get(row), all = [row.is === "gone" ? "" : row.element, row.is === "new" ? "" : row.was || row.element];
+    return (isNamed === undefined ? all : isNamed === null ? [] : [all[isNamed ? 0 : 1]]).filter(Boolean);
+  }
+  // The devices that Virtuoso has found for a name of the netlist
+  hits(name) { return (this.found.get(low(name)) || []).filter((one) => !this.sheet.part(one)?.isIgnored); }
   // The device of the schematic for one of the netlist. (XM0 and M0 can both be xm0: then it is the one made of the same)
   partOf({ name, model, cell }) {
     const all = [...new Set([...this.members.of(name), ...this.members.of(cut(name))])].filter((part) => !part.isIgnored);
@@ -90,27 +110,51 @@ class Plan {
     return only((one) => plain(one.name) === plain(name)) || (PINS[name] && only((one) => PINS[name].test(one.name))) || (order[k] && only((one) => one.name === order[k])) || (net && only((one) => one.net === net));
   }
   orderOf(part) { return this.orders.get(`${part.lib}/${part.cell}`); }
+  // Is the device with this name on the nets that the netlist has for a changed element, or had?
+  isAt({ element: word, pins = [] }, name) {
+    const element = this.elements.get(low(word)), part = this.partOf({ ...element, name }), bits = part ? this.bits(part, name) : [], known = (find) => { try { return find(); } catch (e) { if (!(e instanceof Refusal)) throw e; } };
+    const here = element.pins.map(([pin], k) => this.pin(bits, pin, k, part && this.orderOf(part))), nets = element.pins.map(([pin, net]) => [known(() => this.net(net)), ...pins.filter(([one]) => one === pin).map(([, was]) => known(() => this.oldNet(was)))]);
+    return part !== undefined && [(k) => k, (k) => otherEnd(element, k) ?? k].some((place) => nets.every((all, k) => !here[place(k)] || all.includes(here[place(k)].net)));
+  }
 
-  // The net of the schematic for a net of the netlist. A name that Virtuoso has made (net12) can be another net after the
-  // schematic was changed: the devices on it tell which one it is. `isNew`: it may be one that is not there yet
+  // The net of the schematic for a net of the netlist as it is now. `isNew`: it may be one that is not there yet
   net(net, isNew) {
-    if (this.made.has(net)) return this.made.get(net);
-    const name = net === "0" ? "gnd!" : net, same = this.nets.of(name), seen = this.steady.filter(({ element }) => element.pins.some(([, one]) => one === net)).map(({ element, part }) => new Set(this.bits(part, element.name).map((one) => one.net)));
-    if (same.length > 1) throw new Refusal(`${same.join(" and ")} are both ${net} in the netlist`);
-    if (same.length && (!isMade(same[0]) || seen.every((all) => all.has(same[0])))) return same[0];
-    const all = seen.length ? [...seen[0]].filter((one) => one && isMade(one) && seen.every((nets) => nets.has(one))) : [];
-    if (all.length === 1) return all[0];
-    if (same.length || seen.length) throw new Refusal(`it is not clear which net of the schematic is ${net}`);
-    if (!isNew) return undefined;
+    const was = this.before.get(low(net)) || net, name = was === "0" ? "gnd!" : was, there = this.made.get(net) || this.find(was, net);
+    if (there || !isNew) return there;
     if (!isNet(name)) throw new Refusal(`${name} cannot be the name of a net in Virtuoso`);
+    if (this.nets.of(name).length) throw new Refusal(`the schematic has another ${name}`);
     this.made.set(net, name);
     return name;
   }
+  // The same by the name that it had when Virtuoso wrote the netlist
+  oldNet(net) { return this.find(net, this.after.get(low(net)) ?? net); }
+  // By its name then, which the schematic has, and by the one that it has now ("": it is gone): somebody can have given it that one
+  // there, too. A name that Virtuoso has made (net12), or that was made here for a new net, can be another net after the schematic was
+  // changed: the devices without a change tell which one it is, and on a new net are none
+  find(was, now) {
+    const isNew = this.fresh.has(low(now)), isGiven = (name) => !isMade(name) && !(isNew && was !== now);
+    const named = (net) => (net ? this.nets.of(net === "0" ? "gnd!" : net) : []), same = named(was).length || this.after.has(low(now)) ? named(was) : named(now), seen = this.steady.filter(({ element }) => element.pins.some(([, one]) => one === now)).map(({ element, part }) => new Set(this.bits(part, element.name).map((one) => one.net)));
+    if (same.length > 1) throw new Refusal(`${same.join(" and ")} are both ${now || was} in the netlist`);
+    if (same.length && (isGiven(same[0]) || (seen.length ? seen.every((all) => all.has(same[0])) : !this.hasOther(same[0], isNew)))) return same[0];
+    const all = seen.length ? [...seen[0]].filter((one) => one && isMade(one) && seen.every((nets) => nets.has(one))) : [];
+    if (all.length === 1) return all[0];
+    if (seen.length || (same.length && !isNew)) throw new Refusal(`it is not clear which net of the schematic is ${now || was}`);
+    return undefined;
+  }
+  // (new nets that get another name than in the netlist)
+  noteOn(nets) { return nets.filter((net) => this.fresh.has(low(net)) && this.before.has(low(net))).map((net) => `The schematic has another ${net}, so this one is ${this.net(net)} there`)[0]; }
+  // Is a device on this net of the schematic that has no change? `orUnknown`: or one that the netlist does not have
+  hasOther(net, orUnknown) {
+    const own = new Set((orUnknown ? this.cell.rows.flatMap(({ element, was = element }) => [element, was]) : []).map((name) => this.partOf({ name }))), still = new Set(this.steady.map(({ part }) => part));
+    return this.sheet.parts.some((part) => (orUnknown ? !own.has(part) : still.has(part)) && part.pins.some((pin) => pin.net && spread(pin.net).includes(net)));
+  }
 
   look(row, to) {
-    const element = this.elements.get(low(row.element)), hits = (this.found.get(low(row.element)) || []).filter((name) => !this.sheet.part(name)?.isIgnored), part = hits.length === 1 ? this.sheet.part(hits[0]) : hits.length ? undefined : this.partOf(element || { name: row.element }) || (row.was && this.partOf({ ...element, name: row.was })), many = `${hits.length} devices of the schematic have this name`;
+    const element = row.is === "gone" ? undefined : this.elements.get(low(row.element)), names = this.namesOf(row), hits = names.length ? this.hits(names[0]) : [], many = `${hits.length} devices of the schematic have this name`;
+    const part = hits.length === 1 ? this.sheet.part(hits[0]) : hits.length ? undefined : names.map((name) => this.partOf({ ...element, name })).find(Boolean);
     to.part = part && part.name;
-    const whole = { what: row.is, name: row.element, was: row.is === "gone" ? row.about : "", now: row.is === "new" ? row.about : "" };
+    const whole = { what: /^(new|gone)$/.test(row.is) ? row.is : "device", name: row.element, was: row.is === "gone" ? row.about : "", now: row.is === "new" ? row.about : "" };
+    if (this.isNamed.get(row) === null) return this.add(to, whole, () => { throw new Refusal("its name goes from one device to another, and the schematic does not tell which one has it"); });
     // it can stand for several devices of the netlist: a step for it is right when all of them are changed alike. The first one does it
     const twins = part && part.count > 1 ? this.todo.filter((one) => this.partOf(this.elements.get(low(one.element)) || { name: one.element }) === part) : [row], way = ({ is, was, of, values, pins }) => (was ? NaN : JSON.stringify([is, of, values, pins]));
     this.isAll = twins.length === ((part && part.count) || 1) && (twins.length === 1 || twins.every((one) => way(one) === way(row)));
@@ -124,11 +168,11 @@ class Plan {
       this.sheet.remove(part);
       return { state: "do" };
     });
-    if (!part) return this.add(to, { ...whole, what: "device" }, () => { throw new Refusal(hits.length ? many : "the schematic has no such device"); });
+    if (!part) return this.add(to, whole, () => { throw new Refusal(hits.length ? many : "the schematic has no such device"); });
     const before = this.steps.length, form = this.forms.get(part.name) || new Form();
     if (row.of) this.add(to, { what: "model", name: "", was: row.of[0], now: row.of[1] }, () => this.model(row, part, form));
     if (row.values) this.change(row, element, to, part, form);
-    for (const [name, was, now] of row.pins || []) this.add(to, { what: "pin", name, was, now }, () => this.move(element, part, name, was, now));
+    for (const [name, was, now, isNow] of row.pins || []) this.add(to, { what: "pin", name, was, now, isNow }, () => this.move(element, part, name, was, now));
     if (this.steps.length > before) this.shown.add(part.name);
     if (row.was) this.add(to, { what: "name", name: "", was: row.was, now: row.element }, () => this.rename(row, part));
   }
@@ -175,14 +219,17 @@ class Plan {
   }
 
   // A pin on another net
-  move({ name: word, cell, pins }, part, name, was, now) {
-    const k = pins.findIndex(([one]) => one === name), [from, to] = [this.net(was), this.net(now, true)], bits = this.bits(part, word), one = this.pin(bits, name, k, this.orderOf(part), from) || this.pin(bits, name, k, [], to);
+  move(element, part, name, was, now) {
+    const { name: word, cell, pins } = element, k = pins.findIndex(([one]) => one === name), end = otherEnd(element, k), [from, to] = [this.oldNet(was), this.net(now, true)], bits = this.bits(part, word), at = (name, k) => this.pin(bits, name, k, this.orderOf(part), from) || this.pin(bits, name, k, [], to);
+    let one = at(name, k);
     if (!one) throw new Refusal(cell && !bits.some((one) => plain(one.name) === plain(name)) ? `the symbol of ${part.cell} has no pin ${name} yet` : `it is not clear which pin of ${part.name} this is`);
+    // (the other end has its place there: then it is that one which goes to another net)
+    if (end !== undefined && one.net !== to && one.net !== from && one.net === this.net(pins[end][1])) one = at(pins[end][0], end) || one;
     if (one.net === to) return { state: "is" };
     if (one.net !== from && one.net !== null) return { state: "other", here: one.net };
     this.whole(part);
     this.sheet.connect(one.pin, to);
-    return { state: "do" };
+    return { state: "do", note: this.noteOn([now]) };
   }
 
   rename(row, part) {
@@ -190,7 +237,7 @@ class Plan {
     if ([plain(word), plain(cut(word))].includes(plain(part.name))) return { state: "is" };
     this.whole(part);
     if (!isName(name)) throw new Refusal(`${name} cannot be the name of a device in Virtuoso`);
-    if (this.sheet.part(name) || this.names.some(([, , other]) => other === name)) throw new Refusal(`the schematic has another ${name}`);
+    if (this.isTaken(name)) throw new Refusal(`the schematic has another ${name}`);
     this.names.push(["name", part.name, name]);
     this.shown.delete(part.name);
     this.shown.add(name);
@@ -206,8 +253,7 @@ class Plan {
     if (symbol.pins.some(([pin]) => spread(pin).length > 1)) throw new Refusal("its symbol has pins of buses");
     const name = nameFor(element.name, this.steady.map((one) => [one.element.name, one.part.name])), own = new Form(symbol.form), form = (sample && this.forms.get(sample.name)) || own, nets = {};
     if (!isName(name)) throw new Refusal(`${name} cannot be the name of a device in Virtuoso`);
-    const other = this.sheet.part(name);
-    if (other) throw new Refusal(other.isIgnored ? `the schematic has ${name}, but the netlister is told to ignore it` : `the schematic has another ${name}`);
+    if (this.isTaken(name)) throw new Refusal(this.sheet.part(name)?.isIgnored ? `the schematic has ${name}, but the netlister is told to ignore it` : `the schematic has another ${name}`);
     const pins = symbol.pins.map(([pin]) => ({ name: pin, net: sample ? sample.pins.find((one) => one.name === pin)?.net : undefined }));
     element.pins.forEach(([pin, net], k) => {
       const one = this.pin(pins, pin, k, own.order, twin && twin.pins[k] ? this.net(twin.pins[k][1]) : undefined);
@@ -222,7 +268,7 @@ class Plan {
     this.sheet.add(name, symbol, nets, this.neighbour(element));
     if (pairs.length) this.fills.push(["fill", name, pairs]);
     this.shown.add(name);
-    return { state: "do", ...(left.length && { note: `Then set ${left.join(", ")} in its form` }) };
+    return { state: "do", note: [this.noteOn(element.pins.map(([, net]) => net)), left.length && `Then set ${left.join(", ")} in its form`].filter(Boolean).join(". ") || undefined };
   }
   // The device that shares the most nets with it, without ground and supplies
   neighbour(element) {
@@ -238,23 +284,25 @@ class Plan {
   }
 
   check() {
-    const pins = [], missing = [], nets = new Map(), is = new Map(), taken = new Map();
+    const pins = [], ends = new Map(), missing = [], nets = new Map(), is = new Map(), taken = new Map();
     for (const element of this.level.elements) {
       const part = this.partOf(element), bits = part && this.bits(part, element.name);
-      if (!part) missing.push(element.name);
-      else element.pins.forEach(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); if (one) pins.push({ name: element.name, pin, net, here: one.net }); });
+      if (!part) { missing.push(element.name); continue; }
+      const all = element.pins.map(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); return one && { name: element.name, pin, net, here: one.net }; });
+      all.forEach((one, k) => { if (one) { pins.push(one); ends.set(one, all[otherEnd(element, k)]); } });
     }
     for (const { net, here } of pins) { if (!nets.has(net)) nets.set(net, new Map()); nets.get(net).set(here, (nets.get(net).get(here) || 0) + 1); }
     // the net with its name, or the one that most of its pins have; names that are the same count more than others
-    const best = [...nets].map(([net, all]) => { const [same] = this.nets.of(net === "0" ? "gnd!" : net), isSure = all.has(same) && !isMade(same), [here, n] = isSure ? [same, Infinity] : [...all].sort((a, b) => b[1] - a[1])[0]; return [net, here, n]; }).sort((a, b) => b[2] - a[2]);
+    const best = [...nets].map(([net, all]) => { const [same] = this.nets.of(net === "0" ? "gnd!" : this.before.get(low(net)) || net), isSure = all.has(same) && !isMade(same), [here, n] = isSure ? [same, Infinity] : [...all].sort((a, b) => b[1] - a[1] || (b[0] === same) - (a[0] === same))[0]; return [net, here, n]; }).sort((a, b) => b[2] - a[2]);
     for (const [net, here] of best) { is.set(net, here); if (here !== null && !taken.has(here)) taken.set(here, net); }
-    return { devices: this.level.elements.length - missing.length, wrong: pins.filter(({ net, here }) => here === null || is.get(net) !== here || taken.get(here) !== net), missing };
+    const isRight = (net, here) => here !== null && is.get(net) === here && taken.get(here) === net, isTurned = (one, other) => other !== undefined && isRight(one.net, other.here) && isRight(other.net, one.here);
+    return { devices: this.level.elements.length - missing.length, wrong: pins.filter((one) => !isRight(one.net, one.here) && !isTurned(one, ends.get(one))), missing };
   }
 }
 
 // Is a schematic connected as the netlist says? Each net of the netlist has to be one net there, and none of them another one's:
 // { devices: how many were compared, wrong: [{ name, pin, net, here }], missing: devices that the schematic does not have }
-const connected = (level, look) => new Plan({ cell: { rows: [] }, level, look }).check();
+const connected = (cell, level, look) => new Plan({ cell: { ...cell, rows: [] }, level, look }).check();
 
 // The devices whose forms the plan needs: [[word of the netlist, its cell or model]]. With both, CwbFind takes the right one of
 // two that fit

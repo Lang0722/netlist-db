@@ -661,8 +661,9 @@ procedure(CwbHolds(param value)
     param && sprintf(nil "%L" param~>value) == sprintf(nil "%L" value)
 )
 ; Does a step still fit? What it changes has to be there with its old values,
-; and what it makes must not.
-procedure(CwbFits(known step)
+; and what it makes must not. FREE are names of devices that the steps before it
+; drop, or give another name.
+procedure(CwbFits(known step free)
     let((kind all form)
         kind = car(step)
         all = known[CwbAbout(step)]
@@ -672,10 +673,21 @@ procedure(CwbFits(known step)
                 form && !setof(three caddr(step)
                     !CwbHolds(get(form car(three)) cadr(three))))
             (kind == "name"
-                all && !known[CwbNamed("device" caddr(step))])
-            (kind == "make" !all)
+                all && (member(caddr(step) free)
+                    || !known[CwbNamed("device" caddr(step))]))
+            (kind == "make" !all || member(cadr(step) free))
             (member(kind '("fill" "wire" "label")) t)
             (t all)))
+)
+
+; The steps that do not fit.
+procedure(CwbMisfits(known steps)
+    let((free wrong)
+        foreach(step steps
+            unless(CwbFits(known step free) wrong = cons(step wrong))
+            when(member(car(step) '("drop" "name"))
+                free = cons(cadr(step) free)))
+        reverse(wrong))
 )
 
 ; Do one step.
@@ -759,7 +771,7 @@ procedure(CwbChange(lib cell view steps shown)
                 CwbTrouble = nil
                 CwbUnit = float(or(cv~>DBUPerUU 160))
                 known = CwbKnown(cv)
-                wrong = setof(step steps !CwbFits(known step))
+                wrong = CwbMisfits(known steps)
                 unless(wrong
                     win = CwbFront(lib cell view)
                     new = cadr(win)
