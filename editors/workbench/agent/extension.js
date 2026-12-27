@@ -207,11 +207,17 @@ async function activate(context) {
     sendNotice();
   }
   const anew = () => { goesOn = undefined; return begin(); };
+  // What the next one goes on with: the conversation, and the messages that wait for the end of a turn
+  function kept() {
+    if (!one) return goesOn;
+    queue.push(...one.waiting);
+    return hasSaid && one.session ? one.session : undefined;
+  }
   // The same conversation with other settings, or with a key
-  const renew = async () => { completer.dispose(); sendNotice(); if (one) await begin(hasSaid && one.session ? one.session : undefined); };
+  const renew = async () => { completer.dispose(); sendNotice(); if (one) await begin(kept()); };
   let isDue = false; // that waits until the agent has done what it was told
   function renewWhenDone() {
-    isDue = Boolean(one && (one.isBusy || one.waiting));
+    isDue = Boolean(one && (one.isBusy || one.waiting.length));
     if (!isDue) renew();
   }
   function over(why) {
@@ -323,7 +329,7 @@ async function activate(context) {
   // The other page, with the same conversation
   function turn() {
     if (wantedFace() === face) return;
-    const { session } = (hasSaid && one) || {};
+    const session = kept();
     if (one) one.dispose();
     one = undefined;
     beginning++;

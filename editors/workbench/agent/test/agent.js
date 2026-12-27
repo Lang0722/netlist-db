@@ -38,6 +38,7 @@ eachLine(process.stdin, (line) => {
     say("agent_message", { message: `The helper has heard ${op.decision}` });
     setTimeout(() => { say("task_complete"); say("task_started", {}, { thread_id: "t1" }); }, 300); // (a helper can go on alone)
   } else if (op.type === "interrupt") say("turn_aborted", { reason: "interrupted" });
+  else if (op.type === "slash_command" && op.args === "end") process.exit(4); // (while it works)
   else if (op.type === "shutdown") process.exit(0);
 });
 process.stdin.on("end", () => process.exit(0));

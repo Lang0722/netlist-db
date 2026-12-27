@@ -103,6 +103,10 @@ function agentOf({ command, cwd, env, earlier, tell }) {
     echoes = [...echoes, sent.trim()].slice(-5);
   }
   const waits = () => tell.waits && tell.waits(queue.map(({ shown }) => shown));
+  function drop() {
+    queue.length = 0;
+    waits();
+  }
   function next() {
     if (!isReady || isBusy || isOver || !queue.length) return;
     give(queue.shift());
@@ -115,6 +119,7 @@ function agentOf({ command, cwd, env, earlier, tell }) {
     if (isOver) return;
     isOver = true;
     clearTimeout(late);
+    drop();
     end(agent);
   }
 
@@ -142,13 +147,12 @@ function agentOf({ command, cwd, env, earlier, tell }) {
       waits();
     },
     stop() {
-      queue.length = 0;
-      waits();
+      drop();
       send(agent.stdin, { type: "interrupt" });
     },
     helperOf: (key) => open.get(key), // the one that has asked this; undefined: it is answered
     get isBusy() { return isBusy; },
-    get waiting() { return queue.length; },
+    get waiting() { return queue.map(({ shown, sent }) => [shown, sent]); }, // (for another one that goes on with this conversation)
     get session() { return session; },
     dispose,
   };
@@ -219,7 +223,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     say: (...all) => (agent ? agent.say(...all) : void early.push(all)),
     stop: () => agent && agent.stop(),
     get isBusy() { return Boolean(agent && agent.isBusy); },
-    get waiting() { return agent ? agent.waiting : early.length; },
+    get waiting() { return agent ? agent.waiting : early.map(([shown, sent]) => [shown, sent]); },
     get session() { return agent ? agent.session : ""; },
     dispose,
   };

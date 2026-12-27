@@ -231,6 +231,7 @@ function chatOf({ circuit, tools, cites, texts, tell, fullOf, textOf, put, names
         pageIsReady();
         if (!conversation() && !log.some(({ type }) => type === "over")) begin();
         tell("all", { log, isBusy: Boolean(conversation() && conversation().isBusy) });
+        if (conversation()) tell("waits", { all: conversation().waiting.map(([shown]) => shown) });
         for (const one of late.splice(0)) tell("cite", { cite: one });
       },
       say, answer, undo,

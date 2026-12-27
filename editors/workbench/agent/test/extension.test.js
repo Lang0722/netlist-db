@@ -81,6 +81,21 @@ test("messages wait for the end of a turn, and it can be stopped", { skip }, asy
   assert.deepEqual([page.last("waits").all, page.last("busy").is], [[], false]); // (what waited is gone, too: the person wants it to stop)
 });
 
+test("messages that wait go on with the conversation when the way to Claude changes", { skip }, async (t) => {
+  const [first, other] = [await claude(t, [{ name: "exec_command", input: { cmd: "make" } }]), await claude(t, ["Both are fine."])], { w, page, says, hears } = await start(t, { settings: { "agent.baseUrl": first.url } });
+  says("Is it up to date?");
+  await hears("exec_approval_request");
+  await w.run("agent.checks");
+  await page.gets("waits", ({ all }) => all.length === 1);
+  // a page that begins anew shows them, too
+  page.begin();
+  assert.deepEqual((await page.gets("waits")).all, ["/checks"]);
+  w.set({ "agent.baseUrl": other.url });
+  assert.equal((await hears("agent_message")).message, "Both are fine.");
+  assert.match(JSON.stringify(other.asked[0].messages), /Is it up to date\?[^]*Go through the checks of the open netlist/);
+  assert.deepEqual(page.last("waits").all, []);
+});
+
 test("the agent ends: the page says why, and the next message begins a new conversation", { skip }, async (t) => {
   const { w, page, says, hears, answers } = await start(t);
   await hears("session_configured");
@@ -96,6 +111,14 @@ test("the agent ends: the page says why, and the next message begins a new conve
   page.tells("act", { act: "again" });
   await page.gets("begin");
   await hears("session_configured");
+  // what waits for the end of a turn does not stay on the page
+  says("wait");
+  await page.gets("busy", ({ is }) => is);
+  await w.run("agent.checks");
+  await page.gets("waits", ({ all }) => all.length === 1);
+  says("/model end");
+  assert.equal((await page.gets("over")).text, "The agent has ended: code 4.");
+  assert.deepEqual(page.last("waits").all, []);
 });
 
 test("a question: the person gets a note if the page is not seen, and a message is an answer, too", { skip }, async (t) => {

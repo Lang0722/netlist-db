@@ -40,14 +40,14 @@ test("typing and messages of the plugin", { skip }, async (t) => {
   await until(() => plain(seen.text).includes("I got: hello there"), "the answer");
   assert.equal(one.session, "s1");
   one.say("/explain X1.M3", "Explain it: X1.M3");
-  assert.equal(one.waiting, 0);
+  assert.deepEqual(one.waiting, []);
   await until(() => plain(seen.text).includes("I got: Explain it: X1.M3"), "the answer to a message of the plugin");
   assert.ok(plain(seen.text).includes("/explain X1.M3"), "the page shows the message");
   assert.ok(!plain(seen.text).includes("› Explain it"), "and not once more what the agent got");
   // two at once: the second waits
   one.say("wait");
   one.say("after it");
-  assert.equal(one.waiting, 1);
+  assert.equal(one.waiting.length, 1);
   await until(() => one.isBusy, "a turn");
   await new Promise((done) => setTimeout(done, 200));
   assert.ok(!plain(seen.text).includes("after it"));
