@@ -1,0 +1,102 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/jsonschema-go/jsonschema"
+)
+
+// A tool that the model can call.
+type tool struct {
+	name, about string
+	schema      json.RawMessage
+	files       []string // arguments that name a file
+	run         func(*turn, call) (result, error)
+}
+
+// What came of a call. An error of the tool is one of these too: the model
+// is told, and goes on.
+type result struct {
+	content []json.RawMessage
+	isError bool
+}
+
+func done(text string) result {
+	if text == "" {
+		text = "(nothing)"
+	}
+	return result{content: []json.RawMessage{textBlock(strings.ToValidUTF8(text, string(utf8.RuneError)))}}
+}
+
+// wrong is a result that tells what went wrong.
+func wrong(text string) result {
+	r := done(text)
+	r.isError = true
+	return r
+}
+
+func failed(format string, args ...any) result { return wrong(fmt.Sprintf(format, args...)) }
+
+// raw is the tool as the API gets it. Eager: its input comes as it is
+// written and not in one piece at the end.
+func (x *tool) raw(isEager bool) json.RawMessage {
+	raw, _ := jsonOf(struct {
+		Name   string          `json:"name"`
+		About  string          `json:"description"`
+		Schema json.RawMessage `json:"input_schema"`
+		Eager  bool            `json:"eager_input_streaming,omitempty"`
+	}{x.name, x.about, x.schema, isEager})
+	return raw
+}
+
+// check compares an input with the schema. The API does not do it.
+func (x *tool) check(input json.RawMessage) error {
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(x.schema, &schema); err != nil {
+		return nil // a server's own dialect: the server checks
+	}
+	resolved, err := schema.Resolve(nil)
+	if err != nil {
+		return nil
+	}
+	var value any
+	if err := json.Unmarshal(input, &value); err != nil {
+		return err
+	}
+	return resolved.Validate(value)
+}
+
+// toolbox is what there is now. The order is always the same: the first
+// words of every question are the tools, and the cache wants them alike.
+func (a *agent) toolbox() []*tool {
+	var all []*tool
+	if a.bench != nil {
+		all = append(all, a.bench.tools...)
+	}
+	all = append(all, fileTools...)
+	if a.set.mayRun() {
+		all = append(all, commandTools...)
+	}
+	return append(all, a.servers.tools()...)
+}
+
+// decode reads the input of a call that fits its schema.
+func decode(c call, to any) error {
+	in := json.NewDecoder(bytes.NewReader(c.input))
+	return in.Decode(to)
+}
+
+func (a *agent) mode() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.talk.choice.Approval
+}
+
+// within tells whether a path is in this folder.
+func within(path, folder string) bool {
+	return path == folder || strings.HasPrefix(path, strings.TrimSuffix(folder, "/")+"/")
+}

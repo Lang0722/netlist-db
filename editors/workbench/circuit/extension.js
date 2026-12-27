@@ -9,7 +9,7 @@ const path = require("path");
 const { Engine } = require("./client");
 const { cellAt, elementAt, wordAt, cellsIn } = require("./text");
 const { Hierarchy, Cells, join, isBlock } = require("./trees");
-const { pictureOf } = require("./picture");
+const { pictureOf, toolsOf } = require("./picture");
 const { documentOf } = require("./document");
 const { Virtuoso, elementOf, errorIn } = require("./virtuoso");
 const { Origins } = require("./origin");
@@ -65,17 +65,21 @@ function activate(context) {
   let level; // the engine's answer for the level that is open
   let place = ""; // where the user went: `level` is above it while the netlist does not have the instance
   let fault; // why the last netlist was not opened
+  let unread; // why the open netlist could not be read again
   let other, changes; // the file of the version that the netlist is compared with, and what is different
   let result, points = 0; // the operating point that is shown, as the page wants it; counts how often one was opened
+  let picked; // what is selected in the drawing: `{ at, what }`, the path of the level and `{ part }` or `{ net, full }`
+  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run }`; the user goes elsewhere
   const hierarchy = new Hierarchy(), cells = new Cells();
   const tree = vscode.window.createTreeView("circuit.hierarchy", { treeDataProvider: hierarchy, showCollapseAll: true }), list = vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells });
   const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
-  context.subscriptions.push(tree, list, mark, { dispose() { watch([]); listings.watch([]); if (engine) engine.dispose(); } });
+  context.subscriptions.push(tree, list, mark, moved, { dispose() { watch([]); listings.watch([]); if (engine) engine.dispose(); } });
 
   // ------------------------------------------------------------------------ the page
 
   let panel, isHere = false, isReady = false; // its page has begun; it listens
-  let hasKeys = false, wantsKeys = false; // it has the keyboard; it gets the keyboard as soon as it listens
+  let hasKeys = false, wantsKeys = 0; // it has the keyboard; since when it waits for it (it gets it as soon as it listens)
+  let elsewhere = 0; // when the person was last in the page of another plugin. Infinity: the keyboard stays where it is
   let wanted, late = []; // until it listens: what to select, as in `go`: `{ what, isFromText }`; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => {
@@ -87,12 +91,13 @@ function activate(context) {
     broken: () => renew(),
     ready() {
       isReady = true;
-      if (wantsKeys) panel.reveal();
-      wantsKeys = false;
+      if (wantsKeys > elsewhere) panel.reveal();
+      wantsKeys = 0;
       tell({ type: "look", look });
       light = undefined;
       showLight();
       sendFiles();
+      sendOffers();
       if (level) {
         send(wanted);
         wanted = undefined;
@@ -108,6 +113,11 @@ function activate(context) {
     noText: () => hideText(),
     look: (m) => keepLook({ ...look, ...m.look }),
     keys: (m) => void (hasKeys = m.has),
+    picked(m) {
+      picked = m;
+      moved.fire();
+    },
+    offer: (m) => offers[m.number] && offers[m.number].run(),
     copy: (m) => vscode.env.clipboard.writeText(m.text),
     save: (m) => save(m),
     document: () => saveDocument(),
@@ -122,6 +132,7 @@ function activate(context) {
     virtuoso: (m) => toVirtuoso(m),
     fromVirtuoso: () => fromVirtuoso(),
   };
+  const sendOffers = () => tell({ type: "offers", offers: offers.map(({ title, key }) => [title, key]) });
   function keepLook(next) {
     look = next;
     return context.globalState.update("look", look);
@@ -133,14 +144,14 @@ function activate(context) {
     if (!column) patience = 10000;
     const media = vscode.Uri.joinPath(context.extensionUri, "media"), options = { enableScripts: true, localResourceRoots: [media] };
     if (restored) restored.webview.options = options;
-    const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One }, { ...options, retainContextWhenHidden: true }));
+    const own = (panel = restored || vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: column || vscode.ViewColumn.One, preserveFocus: elsewhere === Infinity }, { ...options, retainContextWhenHidden: true }));
     own.iconPath = vscode.Uri.joinPath(media, "circuit.svg");
     if (level) own.title = titleOf(level);
     isHere = isReady = hasKeys = false;
     [wanted, late] = [undefined, []];
     own.onDidDispose(() => {
       if (own !== panel) return;
-      panel = undefined;
+      panel = picked = undefined;
       isReady = false;
       lenses.fire();
     });
@@ -182,12 +193,17 @@ function activate(context) {
 
   // The keyboard goes to the page, if it is not there: VS Code takes it away for a moment, and a key that is pressed then is lost
   function focus() {
-    wantsKeys = !isReady; // (then it gets it in `ready`)
+    wantsKeys = isReady ? 0 : Date.now(); // (then it gets it in `ready`)
     if (!panel.active || !hasKeys) panel.reveal();
   }
 
-  // The blocks of the netlist on the left, and the keyboard in the drawing
-  async function arrange() {
+  // The blocks of the netlist on the left, and the keyboard in the drawing. `isElsewhere`: the person has gone on to another
+  // page while a large netlist was read, and types there
+  async function arrange(isElsewhere) {
+    if (isElsewhere) {
+      const [node] = tree.visible ? [] : await hierarchy.getChildren();
+      return node && tree.reveal(node, { select: false, focus: false, expand: false }).then(undefined, () => {});
+    }
     if (tree.visible) return panel && focus();
     await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
     if (panel) panel.reveal();
@@ -230,17 +246,21 @@ function activate(context) {
   let showing = 0; // texts that this program is opening or closing
   const isText = (tab) => tab.input instanceof vscode.TabInputText && files.has(tab.input.uri.fsPath);
 
-  // Shows the line of an element of the open level, or any line. A drawing is wide, and so are the lines of a netlist: the
-  // text is below the drawing. If there are two groups of editors already, they stay where the user has put them. Without a
-  // drawing the text has all the room.
+  // The column for a text. A drawing is wide, and so are the lines of a netlist: the text is below the drawing. If there are
+  // two groups of editors already, they stay where the user has put them. Without a drawing the text has all the room.
+  async function columnOfText() {
+    if (!panel) return vscode.ViewColumn.Active;
+    if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (look.below || 0.32) }, { size: look.below || 0.32 }] });
+    return vscode.ViewColumn.Two;
+  }
+  // Shows the line of an element of the open level, or any line
   async function showText({ name, line, file }) {
     const element = level && level.elements.find((e) => e.name === name);
     const uri = vscode.Uri.file(file || (element && element.file) || level.file), n = line || (element ? element.line : level.line) || 1;
     const shown = !panel && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
-    const at = { viewColumn: panel ? vscode.ViewColumn.Two : (shown && shown.viewColumn) || vscode.ViewColumn.Active, preserveFocus: true, preview: false };
     showing++;
     try {
-      if (panel && vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (look.below || 0.32) }, { size: look.below || 0.32 }] });
+      const at = { viewColumn: (shown && shown.viewColumn) || (await columnOfText()), preserveFocus: true, preview: false };
       if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
         const start = new vscode.Position(n - 1, 0);
         return await vscode.commands.executeCommand("vscode.open", uri, { ...at, selection: new vscode.Range(start, start) });
@@ -408,6 +428,7 @@ function activate(context) {
     if (asked !== engine) return;
     if (answer.error) return tell({ type: "say", text: `${at}: ${answer.error}` });
     level = { ...answer, file: answer.file || deck };
+    moved.fire();
     if (!again) {
       place = level.path;
       open();
@@ -441,7 +462,7 @@ function activate(context) {
   async function read(file, at, again) {
     if (coming && again && !coming.again) return; // another netlist is on its way
     if (coming) coming.dispose(); // (its answer is not used)
-    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one));
+    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now();
     const next = (coming = new Engine(tool, file, (why) => next === engine && lost(why), more));
     Object.assign(next, { again, name, more });
     if (!again) {
@@ -461,7 +482,7 @@ function activate(context) {
     if (!again) await hideText(); // of the netlist that was open
     files = new Set(await next.ask("files"));
     if (engine) engine.dispose();
-    [engine, deck, fault, result] = [next, file, undefined, point];
+    [engine, deck, fault, unread, result] = [next, file, undefined, undefined, point];
     version++;
     if (!again) {
       [level, other, changes] = [];
@@ -483,7 +504,7 @@ function activate(context) {
       await go(await placeAgain() || home || "", { again });
       return other && compare(other, true);
     }
-    await arrange();
+    await arrange(elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
     await go((to && to.at) || home || "", to && { what: to.what, isFromText: typeof at === "function" });
   }
@@ -670,6 +691,7 @@ function activate(context) {
       return remember(file, true).then(sendFiles);
     }
     const what = `${name} was not ${again ? "read again" : "opened"}`;
+    if (again) unread = why;
     tell({ type: "say", text: what });
     // (without a button VS Code would cut a long text)
     vscode.window.showErrorMessage(`${what}: ${why}${more && `. ${more}`}`, "Open Another Netlist").then((isWanted) => isWanted && openNetlist());
@@ -992,7 +1014,7 @@ function activate(context) {
         if (!tree.visible && context.workspaceState.get("isInFront", true)) { // an unmodified VS Code starts with the Explorer
           await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
           if (hadKeys && isReady) panel.reveal();
-          else wantsKeys = hadKeys;
+          else wantsKeys = hadKeys ? Date.now() : 0;
         }
         if (!state || !state.deck || level || coming) return;
         place = state.at;
@@ -1033,6 +1055,51 @@ function activate(context) {
     }
   }
   begin();
+
+  // ------------------------------------------------------------------ for other plugins
+
+  // `vscode.extensions.getExtension("netlist-db.circuit").exports`
+  return {
+    // What is open; undefined: nothing. `selected` is `{ part }`, or `{ net, full }` with its name in all levels
+    state: () => level && { deck, files: [...files], version, level, result, changes, selected: picked && picked.at === level.path ? picked.what : undefined },
+    onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
+    ask: async (...question) => (engine ? engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
+    library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
+    open: openNetlist, compare, showText, columnOfText,
+    // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
+    async showLine(one) {
+      await showText(one);
+      const editor = panel && panel.visible && files.has(one.file) && vscode.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === one.file), to = editor && (await placeOf(editor.document, one.line - 1));
+      if (to && !to.fault) await go(to.at, { what: to.what, isFromText: true });
+    },
+    // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
+    // Infinity: whatever is shown leaves it where it is, until this is called again
+    leaveKeys: (since) => void (elsewhere = since),
+    // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
+    async read() {
+      if (deck) await read(deck, "", true);
+      while (coming) await new Promise((done) => setTimeout(done, 50)); // (the change was seen, too, and it is read once more)
+      return unread;
+    },
+    // Where a line of a text is in the circuit: `{ at, what }`, the level and the element in it; undefined: nowhere
+    async placeOf(document, line) {
+      const found = level && (await placeOf(document, line));
+      return found && !found.fault ? found : undefined;
+    },
+    // Opens a level and selects `{ part }` or `{ net }` in it. Answers why it does not
+    async show(at, what) {
+      const { error } = engine ? await engine.ask("children", at) : { error: "no netlist is open" };
+      if (error) return error;
+      await go(at, { what, isFromText: true });
+      if (look.isText) await showText({ name: what && what.part });
+    },
+    // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for
+    offer(one) {
+      offers.push(one);
+      sendOffers();
+      return new vscode.Disposable(() => { offers.splice(offers.indexOf(one), 1); sendOffers(); });
+    },
+  };
 }
 
 module.exports = { activate };

@@ -15,6 +15,7 @@
 //     simulation
 //     checks
 //     cells
+//     ports                          those of each cell
 //     files
 //     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
 //     point<TAB>NUMBER               opens another one of them
@@ -86,6 +87,7 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
            : question == "simulation" ? of.simulation()
            : question == "checks"   ? of.checks()
            : question == "cells"    ? of.cells()
+           : question == "ports"    ? of.ports()
            : question == "files"    ? of.files()
            : question == "results"  ? of.results(field[1])
            : question == "point"    ? of.point(number(1))

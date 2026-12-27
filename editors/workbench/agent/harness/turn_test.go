@@ -1,0 +1,307 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"agenttui/protocol"
+)
+
+func TestTalk(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil,
+		replied{blocks: []block{{raw: `{"type":"thinking","thinking":"","signature":"c2ln"}`}, says("It is a bandgap.")}},
+		replied{blocks: []block{says("Yes.")}})
+	p.says("What is this?")
+	if got := next[protocol.AgentMessage](p).Message; got != "It is a bandgap." {
+		t.Errorf("the answer is %q", got)
+	}
+	if text := all[protocol.AgentMessageDelta](p); len(text) != 2 {
+		t.Errorf("the answer comes in %d pieces, not 2", len(text))
+	}
+	if n := next[protocol.TokenCount](p); n.TotalTokens != 1150 || n.ContextWindow != 1_000_000 {
+		t.Errorf("tokens: %+v", n)
+	}
+	if last := next[protocol.TaskComplete](p).LastAgentMessage; last != "It is a bandgap." {
+		t.Errorf("the turn ends with %q", last)
+	}
+	p.says("Sure?")
+	next[protocol.TaskComplete](p)
+
+	q := p.model.questions()
+	if len(q) != 2 {
+		t.Fatalf("%d questions", len(q))
+	}
+	if q[0].Model != "claude-opus-5-6" || q[0].Output.Effort != "medium" {
+		t.Errorf("model %s, effort %s", q[0].Model, q[0].Output.Effort)
+	}
+	has(t, string(q[0].raw), `"thinking":{"display":"updates","type":"adaptive"}`, `"fallbacks":"default"`, `"stream":true`, `"max_tokens":128000`, `"compact_20260112"`, "Folder: "+p.set.Cwd)
+	has(t, strings.Join(q[0].Header.Values("anthropic-beta"), ","), "server-side-fallback-2026-07-01", "compact-2026-01-12", "thinking-display-updates-2026-08-18")
+	// The second question begins with the first, byte by byte.
+	if !bytes.Equal(q[0].System, q[1].System) || !same(q[0].Tools, q[1].Tools) {
+		t.Error("the system prompt or the tools changed")
+	}
+	if len(q[1].Messages) != 3 || !bytes.Equal(q[0].Messages[0], q[1].Messages[0]) {
+		t.Errorf("the messages changed:\n%s\n%s", q[0].Messages, q[1].Messages)
+	}
+	if want := `{"role":"assistant","content":[{"signature":"c2ln","thinking":"","type":"thinking"},{"text":"It is a bandgap.","type":"text"}]}`; string(q[1].Messages[1]) != want {
+		t.Errorf("the answer goes back as\n%s", q[1].Messages[1])
+	}
+	if n := strings.Count(string(q[1].Messages[2]), "<workbench>"); n != 0 {
+		t.Error("the model hears twice where the person is")
+	}
+}
+
+func same(a, b []json.RawMessage) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !bytes.Equal(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func TestNotesBetweenCalls(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil,
+		replied{blocks: []block{notes("I look at the files first."), uses("t1", "list_files", `{}`)}},
+		replied{blocks: []block{says("Empty.")}})
+	p.says("What is here?")
+	next[protocol.TaskComplete](p)
+	said := all[protocol.AgentMessage](p)
+	if len(said) != 2 || said[0].Message != "I look at the files first." {
+		t.Errorf("the page shows %+v", said)
+	}
+	if looks := all[protocol.ExecCommandBegin](p); len(looks) != 1 || looks[0].Parsed[0].Kind != protocol.CmdListFiles {
+		t.Errorf("the look is shown as %+v", looks)
+	}
+	has(t, string(p.model.questions()[1].raw), `"thinking":"I look at the files first."`, `"tool_use_id":"t1"`)
+}
+
+func TestInstructions(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		write(t, filepath.Join(set.Cwd, "AGENTS.md"), "The top of the repository.")
+		write(t, filepath.Join(set.Cwd, "blocks", "ldo", "AGENTS.md"), "The LDO.")
+		if err := os.Mkdir(filepath.Join(set.Cwd, ".git"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		set.Cwd = filepath.Join(set.Cwd, "blocks", "ldo")
+	}, replied{blocks: []block{says("Hello.")}})
+	p.says("Hi")
+	next[protocol.TaskComplete](p)
+	text := string(p.model.questions()[0].Messages[0])
+	has(t, text, "The top of the repository.", "The LDO.")
+	if strings.Index(text, "The top") > strings.Index(text, "The LDO") {
+		t.Error("the instructions of the nearest folder come last")
+	}
+}
+
+func TestEdit(t *testing.T) {
+	t.Parallel()
+	edit := func(id, from, to string) block {
+		raw, _ := json.Marshal(map[string]any{"path": "a.sp", "edits": []any{map[string]string{"old": from, "new": to}}, "reason": "Wider."})
+		return uses(id, "edit_file", string(raw))
+	}
+	p := newPage(t, func(set *settings) {
+		write(t, filepath.Join(set.Cwd, "a.sp"), "* title\nm1 d g s b nch w=1u\nm2 d g s b nch w=1u\n.end\n")
+	},
+		replied{blocks: []block{edit("t1", "w=1u", "w=2u")}},                               // stands twice
+		replied{blocks: []block{edit("t2", "m1 d g s b nch w=1u", "m1 d g s b nch w=2u")}}, // approved
+		replied{blocks: []block{edit("t3", "m2 d g s b nch w=1u", "m2 d g s b nch w=3u")}}, // refused
+		replied{blocks: []block{says("Fine.")}},
+		replied{blocks: []block{edit("t4", "m2 d g s b nch w=1u", "m2 d g s b nch w=4u"), uses("t5", "list_files", `{}`)}}, // aborted
+		replied{blocks: []block{says("Then not.")}},
+	)
+	path := filepath.Join(p.set.Cwd, "a.sp")
+	p.says("Make them wider")
+	q := next[protocol.ApplyPatchApprovalRequest](p)
+	if q.Reason != "Wider." || q.Changes[path].UnifiedDiff != "@@ -1,4 +1,4 @@\n * title\n-m1 d g s b nch w=1u\n+m1 d g s b nch w=2u\n m2 d g s b nch w=1u\n .end\n" {
+		t.Errorf("the person is asked for %+v", q)
+	}
+	has(t, string(p.model.questions()[1].raw), "stands 2 times in a.sp, first in the lines 2, 3", `"is_error":true`)
+	if read(t, path) != "* title\nm1 d g s b nch w=1u\nm2 d g s b nch w=1u\n.end\n" {
+		t.Error("the file changed before the answer")
+	}
+	p.do(protocol.PatchApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	if end := next[protocol.PatchApplyEnd](p); !end.Success {
+		t.Errorf("the change failed: %+v", end)
+	}
+	q = next[protocol.ApplyPatchApprovalRequest](p)
+	p.do(protocol.PatchApproval{CallID: q.CallID, Decision: protocol.DecisionDenied})
+	next[protocol.TaskComplete](p)
+	if got := read(t, path); got != "* title\nm1 d g s b nch w=2u\nm2 d g s b nch w=1u\n.end\n" {
+		t.Errorf("the file is now\n%s", got)
+	}
+	has(t, string(p.model.questions()[2].raw), "Done: a.sp is changed.")
+	has(t, string(p.model.questions()[3].raw), "The person said no to this change. Nothing was changed.")
+
+	p.says("Again")
+	q = next[protocol.ApplyPatchApprovalRequest](p)
+	p.do(protocol.PatchApproval{CallID: q.CallID, Decision: protocol.DecisionAbort})
+	next[protocol.TurnAborted](p)
+	p.says("Leave it")
+	next[protocol.TaskComplete](p)
+	last := p.model.questions()[5]
+	has(t, string(last.Messages[len(last.Messages)-1]), `"tool_use_id":"t4"`, "will say what to do instead", `"tool_use_id":"t5"`, "Not run: the person stopped the work here.", "Leave it")
+}
+
+func TestModes(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{modeRead, modeEdit} {
+		p := newPage(t, func(set *settings) { set.Approval = mode },
+			replied{blocks: []block{uses("t1", "write_file", `{"path":"tb/new.sp","text":"* new\n"}`), uses("t2", "write_file", `{"path":"/tmp/outside-of-it/new.sp","text":"* new\n"}`), uses("t3", "exec_command", `{"cmd":"echo hello"}`)}},
+			replied{blocks: []block{says("Done.")}})
+		p.says("Write it")
+		if mode == modeEdit { // it asks only for what is not in the folder, and for commands
+			q := next[protocol.ApplyPatchApprovalRequest](p)
+			if len(q.Changes) != 1 || q.Changes["/tmp/outside-of-it/new.sp"].Content != "* new\n" {
+				t.Errorf("asked for %+v", q)
+			}
+			if begin := all[protocol.PatchApplyBegin](p); len(begin) != 1 || !begin[0].AutoApproved {
+				t.Errorf("the first change is shown as %+v", begin)
+			}
+			p.do(protocol.PatchApproval{CallID: q.CallID, Decision: protocol.DecisionDenied})
+			run := next[protocol.ExecApprovalRequest](p)
+			p.do(protocol.ExecApproval{CallID: run.CallID, Decision: protocol.DecisionDenied})
+		}
+		next[protocol.TaskComplete](p)
+		text := string(p.model.questions()[1].raw)
+		if mode == modeRead {
+			if n := strings.Count(text, "The person lets you only look"); n != 3 {
+				t.Errorf("%d of 3 are refused", n)
+			}
+			if _, err := os.Stat(filepath.Join(p.set.Cwd, "tb")); err == nil {
+				t.Error("something was written")
+			}
+		} else if read(t, filepath.Join(p.set.Cwd, "tb", "new.sp")) != "* new\n" {
+			t.Error("the file is not written")
+		}
+	}
+}
+
+func TestInterrupt(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{blocks: []block{says("It is a long story: once")}, hangs: true}, replied{blocks: []block{says("Short.")}})
+	p.says("Tell me")
+	next[protocol.AgentMessageDelta](p)
+	next[protocol.AgentMessageDelta](p)
+	p.do(protocol.Interrupt{})
+	next[protocol.TurnAborted](p)
+	if said := all[protocol.AgentMessage](p); len(said) != 1 || said[0].Message != "It is a long story: once" {
+		t.Errorf("the page keeps %+v", said)
+	}
+	p.says("Shorter")
+	next[protocol.TaskComplete](p)
+	q := p.model.questions()[1]
+	if len(q.Messages) != 1 {
+		t.Fatalf("the answer that was cut off is in the conversation: %s", q.Messages)
+	}
+	has(t, string(q.Messages[0]), "Tell me", "The person stopped you here. They saw this much", "It is a long story: once", "Shorter")
+}
+
+func TestErrors(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil,
+		replied{status: 529, kind: "overloaded_error"},
+		replied{blocks: []block{says("Half an ans")}, inside: "overloaded_error"},
+		replied{blocks: []block{says("A whole answer.")}},
+		replied{status: 401, kind: "authentication_error"},
+		replied{status: 400, kind: "invalid_request_error"},
+	)
+	p.says("Hi")
+	next[protocol.TaskComplete](p)
+	waits := all[protocol.StreamError](p)
+	if len(waits) < 3 || !strings.HasPrefix(waits[0].Message, "The model is overloaded. Trying again in ") {
+		t.Errorf("the page hears %+v", waits)
+	}
+	said := all[protocol.AgentMessage](p)
+	if len(said) != 2 || said[0].Message != "Half an ans …" || said[1].Message != "A whole answer." {
+		t.Errorf("the page shows %+v", said)
+	}
+	p.says("Hi")
+	if e := next[protocol.Error](p); !strings.Contains(e.Message, "The key for Claude is not accepted") {
+		t.Errorf("the page hears %q", e.Message)
+	}
+	next[protocol.TaskComplete](p)
+	p.says("Hi")
+	has(t, next[protocol.Error](p).Message, "told by the test")
+	next[protocol.TaskComplete](p)
+}
+
+func TestRefusal(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{blocks: []block{says("Well, ")}, stop: "refusal"}, replied{blocks: []block{says("Yes?")}})
+	p.says("Do it")
+	has(t, next[protocol.Error](p).Message, "safety check")
+	next[protocol.TaskComplete](p)
+	p.says("Something else")
+	next[protocol.TaskComplete](p)
+	q := p.model.questions()[1]
+	if len(q.Messages) != 1 {
+		t.Errorf("the refused answer is in the conversation: %s", q.Messages)
+	}
+	has(t, string(q.Messages[0]), "stopped by a safety classifier", "Something else")
+}
+
+func TestCutOffAndBroken(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil,
+		replied{blocks: []block{says("I write"), uses("t1", "write_file", `{"path":"a.sp","text":"* `)}, stop: "max_tokens"},
+		replied{blocks: []block{uses("t2", "write_file", `{"path":"a.sp","text":"* " oops}`), uses("t3", "write_file", `{"path":7}`), uses("t4", "no_such_tool", `{}`)}},
+		replied{blocks: []block{says("Oh.")}})
+	p.says("Write a.sp")
+	has(t, next[protocol.Warning](p).Message, "cut off")
+	next[protocol.TaskComplete](p)
+	p.says("go on")
+	next[protocol.TaskComplete](p)
+	q := p.model.questions()
+	has(t, string(q[1].raw), `"tool_use_id":"t1"`, "This call did not run")
+	last := string(q[2].Messages[len(q[2].Messages)-1])
+	has(t, last, `INVALID_JSON`, `oops`, "The input does not fit the tool", `There is no tool \"no_such_tool\" now.`)
+	if _, err := os.Stat(filepath.Join(p.set.Cwd, "a.sp")); err == nil {
+		t.Error("a file was written")
+	}
+}
+
+func TestSteer(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil,
+		replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}},
+		replied{blocks: []block{says("Both done.")}})
+	p.says("Run it")
+	q := next[protocol.ExecApprovalRequest](p)
+	p.says("And be quick")
+	time.Sleep(50 * time.Millisecond)
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	next[protocol.TaskComplete](p)
+	last := p.model.questions()[1].Messages
+	has(t, string(last[len(last)-1]), `"tool_use_id":"t1"`, "hello", "And be quick")
+	if len(p.model.questions()) != 2 {
+		t.Error("it is a turn of its own")
+	}
+}
+
+func TestSmallModels(t *testing.T) {
+	t.Parallel()
+	b := newBrain(settings{BaseURL: "http://localhost:1"})
+	raw, _ := json.Marshal(b.params(question{model: "claude-haiku-4-5", effort: "high", messages: nil}, guess("claude-haiku-4-5")))
+	if text := string(raw); strings.Contains(text, "thinking") || strings.Contains(text, "effort") || strings.Contains(text, "fallback") || !strings.Contains(text, `"max_tokens":32000`) {
+		t.Errorf("an old model is asked with %s", raw)
+	}
+	raw, _ = json.Marshal(b.params(question{model: "another", effort: "high"}, guess("another")))
+	if text := string(raw); strings.Contains(text, "display") || strings.Contains(text, "fallback") || !strings.Contains(text, `"adaptive"`) {
+		t.Errorf("a gateway is asked with %s", raw)
+	}
+	if effortFor("xhigh", []string{"low", "medium", "high"}) != "high" || effortFor("low", nil) != "" || effortFor("low", []string{"medium"}) != "medium" {
+		t.Error("the effort is not the nearest one")
+	}
+}

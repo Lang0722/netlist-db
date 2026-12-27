@@ -1,7 +1,8 @@
 # What the Circuit Workbench is made of
 
 `editors/workbench/build.sh` builds the program from this folder and from the
-sources of this repository, and fetches nothing.
+sources of this repository, and fetches nothing. The Go modules of the agent are
+beside its source, where Go looks for them.
 
 | File | What | Version | From | Licence |
 | --- | --- | --- | --- | --- |
@@ -12,7 +13,10 @@ sources of this repository, and fetches nothing.
 | `modules.tar.xz`, `editor/` | The npm modules that VS Code needs while it runs and to be built, and ripgrep, its search program | as in the files `yarn.lock` of VS Code; ripgrep 13.0.0-10 | https://registry.npmjs.org, https://github.com/microsoft/ripgrep-prebuilt | of each module in its folder; nearly all MIT, ISC or BSD. `jschardet`: LGPL 2.1; `caniuse-lite`: CC BY 4.0, by caniuse.com |
 | `modules.tar.xz`, `circuit/` | elkjs, which places the symbols of a drawing | 0.12.2 | https://github.com/kieler/elkjs | EPL 2.0 |
 | `modules.tar.xz`, `hspice-netlist/` | The npm modules of the HSPICE plugin | as in `editors/vscode/package-lock.json` | https://registry.npmjs.org | MIT, ISC |
+| `go.tar.xz` | Go, which compiles the programs of the agent. Without its own source, its tests and the tools that a build does not run | 1.27.5 | https://proxy.golang.org, the module `golang.org/toolchain` | BSD 3-clause |
+| `xterm.tar.xz` | xterm.js, the terminal that the page of the agent is | 6.0.0, its addon-fit 0.11.0 | https://github.com/xtermjs/xterm.js | MIT |
 | `x11/` | Eleven headers of X11, for the module that reads the keyboard | libX11 1.8.7, xorgproto 2023.2, libxkbfile 1.1.0 | the packages `libx11-dev`, `x11proto-dev` and `libxkbfile-dev` of Ubuntu 24.04 | MIT and alike, in each file |
+| `editors/workbench/agent/harness/vendor/` | The Go modules of the agent, and cli-tui, whose program draws its page | as in `go.mod` beside it | https://proxy.golang.org, https://github.com/Lang0722/cli-tui | of each module in its folder: MIT, BSD and Apache 2.0. cli-tui belongs to the owner of this repository |
 
 `SHA256SUMS` has the checksums of the archives, and the build compares them.
 
@@ -21,3 +25,7 @@ fetches everything, compares it with the checksums in it, and packs it anew. An
 archive whose content is the same comes out the same, so git shows what is new.
 After a change of `cut/removed.txt`, of a list of modules in `cut/cut.patch` or of
 the modules of the HSPICE plugin it has to run too.
+
+For the modules of the agent, change `editors/workbench/agent/harness/go.mod` and
+run `go mod tidy && go mod vendor` there. When the two do not fit, the build stops
+and says so.

@@ -1,22 +1,23 @@
 #!/bin/bash
 # Builds the Circuit Workbench for Linux x64 and glibc 2.17 (CentOS 7 and later). It fetches nothing: all that the
-# program is made of is in this repository, in third_party/workbench.
+# program is made of is in this repository, in third_party/workbench and agent/harness/vendor.
 #
 #     editors/workbench/build.sh [WORK_DIR]        default: editors/workbench/out
 #
-# Cuts VS Code down to the file editor and the plugin system, adds the circuit plugin and the HSPICE plugin, and packs
-# WORK_DIR/circuit-workbench-linux-x64.tar.gz. Needs an x86_64 Linux, CentOS 7 or later, with bash, tar, gzip and xz;
-# 6 GB of memory and 3 GB of disk.
+# Cuts VS Code down to the file editor and the plugin system, adds the circuit plugin, the agent and the HSPICE plugin,
+# and packs WORK_DIR/circuit-workbench-linux-x64.tar.gz. Needs an x86_64 Linux, CentOS 7 or later, with bash, tar, gzip
+# and xz; 6 GB of memory and 3 GB of disk.
 #
 # Each step makes a folder in WORK_DIR whose name ends with a checksum of all that it is made from. So the next build
-# does only what has changed. Nothing is deleted: when old folders take too much space, delete WORK_DIR.
+# does only what has changed. WORK_DIR/latest has a link to the newest folder of each step. Nothing is deleted: when old
+# folders take too much space, delete WORK_DIR.
 set -euo pipefail
 # the tools for chip design set libraries, headers and programs of their own in the shell of their users: the build sees none of it
 [ -n "${WORKBENCH_BUILD:-}" ] || exec env -i WORKBENCH_BUILD=1 PATH="/usr/bin:/bin:$PATH" HOME="${HOME:-/}" TMPDIR="${TMPDIR:-/tmp}" LC_ALL=C bash "$0" "$@"
-umask 022 # (whoever the package is for can read it)
+umask 022 # (what is made here can be read by all, and so can the package: its files can come from a clone that is private)
 stop() { echo "$*" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$repo/third_party/workbench
-mkdir -p "${1:-$here/out}/cache"; work=$(cd "${1:-$here/out}" && pwd); export ZIG_GLOBAL_CACHE_DIR=$work/cache
+mkdir -p "${1:-$here/out}"/{cache,latest}; work=$(cd "${1:-$here/out}" && pwd); export ZIG_GLOBAL_CACHE_DIR=$work/cache
 [ "$(uname -sm)" = "Linux x86_64" ] || stop "This builds only on Linux x86_64."
 for tool in tar gzip xz; do command -v $tool > /dev/null || stop "$tool is not installed."; done
 
@@ -25,11 +26,12 @@ sum() { sha256sum | cut -c1-12; }
 files() { (cd "$repo"; find third_party/workbench/SHA256SUMS "$@" -type f ! -path 'editors/vscode/node_modules/*' ! -path 'editors/vscode/server/*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) | sum; }
 # step NAME CHECKSUM COMMAND...: the folder NAME-CHECKSUM, made by the command, which gets an empty folder to fill
 step() {
-  local to=$work/$1-$2 new; shift 2
+  local name=$1 to=$work/$1-$2 new; shift 2
   if [ ! -d "$to" ]; then new=$(mktemp -d "$work/unfinished.XXXXXX"); chmod 755 "$new"; "$@" "$new"; mv "$new" "$to"; fi
+  ln -sfn "../${to##*/}" "$work/latest/$name"
 }
 
-printf '\n== unpack the compiler, Node, Electron, the source of VS Code and the npm modules\n'
+printf '\n== unpack the compilers, Node, Electron, the source of VS Code and the npm modules\n'
 (cd "$parts"; sha256sum --check --quiet SHA256SUMS) || stop "The files in third_party/workbench are not complete."
 unpack() { tar --warning=no-timestamp -xJf "$parts/$1" -C "$2"; } # (all files in there are of 1970)
 while read -r checksum file; do name=${file%%.*}; declare "$name=$work/$name-${checksum:0:12}"; step "$name" "${checksum:0:12}" unpack "$file" & done < "$parts/SHA256SUMS"
@@ -39,6 +41,18 @@ zig=$zig/zig headers=$node node=$node/bin/node
 printf '\n== engine and language server\n'
 id=$(files CMakeLists.txt include src tools/netlist_lsp.cc editors/workbench/circuit/engine editors/workbench/make/compile.sh); engine=engine-$id
 step engine "$id" "$here/make/compile.sh" engine "$zig"
+
+printf '\n== the programs of the agent\n'
+agent() (
+  cd "$here/agent/harness"; cores=$(nproc)
+  # (Go keeps notes in HOME. Without cgo a program needs no library at all)
+  export HOME=$work/cache GOCACHE=$work/cache/go GOTMPDIR=$work/cache GOROOT=$go GOENV=off GOTOOLCHAIN=local GOPROXY=off GOMAXPROCS=$((cores < 16 ? cores : 16)) CGO_ENABLED=0
+  "$go/bin/go" build -mod=vendor -trimpath -buildvcs=false -ldflags "-s -w" -o "$1/" . agenttui/cmd/agenttui
+  { printf '==== Go\n\n'; cat "$go/LICENSE"
+    find vendor -type f \( -name 'LICENSE*' -o -name 'NOTICE*' -o -name 'COPYING*' \) | sort | while read -r file; do printf '\n==== %s\n\n' "${file#vendor/}"; cat "$file"; done; } > "$1/LICENSES.txt"
+)
+id=$(files editors/workbench/agent/harness editors/workbench/build.sh); agent=agent-$id
+step agent "$id" agent
 
 printf '\n== VS Code, cut down to the file editor and the plugin system\n'
 editor() {
@@ -50,7 +64,7 @@ editor() {
 id=$(files third_party/workbench/x11 editors/workbench/cut/cut.patch editors/workbench/make); editor=editor-$id
 step editor "$id" editor
 
-printf '\n== the two plugins\n'
+printf '\n== the three plugins\n'
 cmp --quiet "$repo/editors/vscode/package-lock.json" "$modules/hspice-netlist/package-lock.json" ||
   stop "editors/vscode/package-lock.json names other modules than third_party/workbench has. Run editors/workbench/vendor.sh."
 # the build id, by which the editor also knows its code cache: the commit, or a checksum if this is not exactly a commit
@@ -59,14 +73,16 @@ package() {
   local app=$1/circuit-workbench plugins=$1/circuit-workbench/resources/app/extensions
   cp -al "$work/$editor/program" "$app" # as links: the files of the editor are there once
   tar -C "$here" -cf - --exclude=circuit/engine circuit | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
+  mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$plugins/circuit-agent/media"
   mkdir "$plugins/hspice-netlist"; tar -C "$repo/editors/vscode" -cf - --exclude=./node_modules --exclude=./server . | tar -xf - -C "$plugins/hspice-netlist"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
+  mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"
   sed -i "s/@@COMMIT@@/$commit/; s/@@DATE@@/$(date -u +%FT%TZ)/" "$app/resources/app/product.json"
   printf '\n== check: nothing in the package may ask for more than glibc 2.17\n'
   "$node" "$here/make/glibc.js" "$app"
-  tar -C "$1" --owner=0 --group=0 -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
+  tar -C "$1" --owner=0 --group=0 --mode=a+rX,go-w -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
 }
-id=$(echo "$engine $editor $commit $(files editors/workbench/circuit editors/vscode editors/workbench/build.sh)" | sum); program=$work/program-$id
+id=$(echo "$engine $agent $editor $commit $(files editors/workbench/{circuit,agent} editors/vscode editors/workbench/build.sh)" | sum)
 step program "$id" package
-ln -f "$program/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
-printf '\nTo start it: %s\n' "$program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"
+ln -f "$work/program-$id/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
+printf '\nTo start it: %s\n' "$work/latest/program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"

@@ -75,6 +75,7 @@ class Navigator {
     // The answers. Each is a JSON text; an error is `{"error": "..."}`.
     std::string children(std::string_view path); // empty: the top level
     std::string cells() const;
+    std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
     // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a kind
     std::string net(std::string_view path, std::string_view name, std::size_t most);
@@ -156,6 +157,7 @@ class Navigator {
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
 
     void write_params(JsonWriter& out, const spice::ElementLine& line) const;
+    void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;
     // The devices of a cell, and its blocks if they are asked for

@@ -2,14 +2,16 @@
 
 A program for circuit designers: it shows an HSPICE, SPICE or CDL netlist as a
 schematic, follows a net through all levels, finds things by name and points at
-mistakes. Underneath is VS Code, cut down to the file editor and the plugin
-system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name is only a
-working title.
+mistakes. An agent beside the drawing explains the netlist, and completes or
+changes it when you agree. Underneath is VS Code, cut down to the file editor and
+the plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name
+is only a working title.
 
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic and to select in it. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
@@ -25,16 +27,17 @@ On an x86_64 Linux, CentOS 7 or later, with 6 GB of memory and 3 GB of disk:
 editors/workbench/build.sh
 ```
 
-It needs no network, and nothing but bash, tar, gzip and xz: the compiler and Node come
+It needs no network, and nothing but bash, tar, gzip and xz: the compilers and Node come
 with this repository, and it takes no notice of what the setup of other tools has put
 into your shell. The package is
 `editors/workbench/out/circuit-workbench-linux-x64.tar.gz`. It also holds the HSPICE
-plugin of `editors/vscode` with its language server.
+plugin of `editors/vscode` with its language server. To try the program without
+unpacking that, start `out/latest/program/circuit-workbench/bin/circuit-workbench`.
 
 The first build takes some minutes, the next one does only what has changed: after a
-change in `circuit/` it takes seconds. What earlier builds made stays in `out/`; delete
-that folder when it gets too large. When the repository is on a network drive, let the
-build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
+change in `circuit/` or `agent/` it takes seconds. What earlier builds made stays in
+`out/`; delete that folder when it gets too large. When the repository is on a network
+drive, let the build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
 
 ## Install
 
@@ -59,7 +62,8 @@ Code 1.89: of a plugin that needs a later one, take an older release.
 The editor calls no server on its own but the plugin store: for the extensions
 view, and for updates of the plugins that are installed. In a closed network,
 set `extensions.autoCheckUpdates` and `extensions.autoUpdate` to `false`; then
-nothing is called.
+nothing is called. The agent calls its model when you ask it something, see
+[below](#the-agent).
 
 ## Use
 
@@ -198,8 +202,92 @@ A file that only defines cells, as a CDL export or a cell library does, opens at
 largest top cell, and the list on the left starts with all the cells that no other cell
 calls.
 
-The circuit plugin also runs in an unmodified VS Code; only the menu "Circuit" is
-missing there, and its commands are in the command palette.
+Both plugins, the circuit and the agent, also run in an unmodified VS Code; only the menu
+"Circuit" is missing there, and its commands are in the command palette. The page of the
+agent is at the bottom there: "View: Move Panel Right" gives it more height.
+
+## The agent
+
+Circuit → "Show the Agent" opens its page to the right of the drawing. Ask there what a block
+does, why a check stands there, or which transistors are not in saturation. The agent does
+not have to guess from the text: it can ask the program for the circuit, with its levels, nets
+and calculated sizes, for the checks, the operating point, and what is different in another
+version. It is told what you have selected, so "what is this for?" is a whole question.
+
+The names in its answers are links: `XLDO.XAMP.MPD2` goes to the device in the drawing, and the
+button "Virtuoso" shows it from there in the real schematic; `ldo.sp:67` goes to the line, in the
+text and in the drawing. A short name such as `mm1` means the one of the cell that the answer is
+about, whatever is open meanwhile: the tip at the name tells where it goes.
+
+| | |
+|---|---|
+| `Ctrl+F9`, or a right click | explain what is selected: a device, a net, a block, a cell, lines of the text |
+| `Alt+\` in the text | complete the netlist at the cursor. `Tab` takes what it proposes, `Esc` drops it |
+| Circuit → "Write Here with the Agent" | say what is missing at the cursor, and the agent writes it |
+| Circuit → "Write a Test Bench" | a netlist of its own for the selected cell, with supplies, inputs, loads, analyses and measures |
+| Circuit → "Go Through the Checks" | what is a mistake, what is intended, and how to correct it |
+| the light bulb at a mistake in the text | ask the agent about it |
+| `/`, `?` on its page | the list of its commands, and of its keys. `/review` looks for mistakes in what you changed, `/init` writes a file `AGENTS.md` with what an agent has to know about the folder, `/resume` opens an earlier conversation |
+
+**It asks first.** Each change is shown before it is made, side by side with the text: `y`
+takes it, and `Esc` refuses it and lets you say what to do instead. After a change the drawing
+follows, and the agent hears which checks are new and which are gone. You can undo it like
+your own typing, and what you have not saved stays unsaved. The agent also asks before each
+command that it runs, a simulation for example, and before it reads a file that is neither in
+the folder nor open here. `/approvals`, or the setting `agent.approval`, lets it only look, or
+change the files in the folder without a question.
+
+**The first time.** The answers come from Claude. That needs an account of the Claude
+Console, which bills what the agent uses. Sign in once in a terminal, or give the agent a key
+with "Set the Key for Claude", in the menu of its page; the key goes into the secret store of
+the computer.
+
+```
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+If the computer reaches the internet only through a proxy, name it in the setting `http.proxy`,
+or start the program with `HTTPS_PROXY` set. The address of a gateway goes into `agent.baseUrl`.
+
+`agent.model` names the model. The one that is set, `claude-opus-5-6`, needs an account that
+keeps the data for 30 days; with zero data retention, take `claude-opus-5-5`. When a safety
+check stops an answer, the server asks another model of Claude for it.
+
+**What leaves the computer.** Nothing before you ask the agent something, or press `Alt+\`.
+Then the model gets your question and what the agent reads to answer it: the place that you
+have open, parts of the netlist, lists of devices, results of a simulation, files. For `Alt+\`
+it is the cell around the cursor, with the names of the cells, models and parameters; with
+`agent.complete` set to `typing`, that goes out whenever you pause at the end of a line. All of
+it goes to `api.anthropic.com`, or to the address in `agent.baseUrl`, a gateway of your company
+for example. Ask whether your netlists, and what a foundry gave you, may go there. The
+conversations are kept in `~/.local/share/circuit-agent/sessions`. If you want no agent,
+disable "Circuit Agent" in the extensions view, where `@builtin` lists it.
+
+**More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
+an address. The agent asks before it uses a tool that does not say that it only reads.
+
+**Another agent.** `agent.command` puts an agent of your own in the place of this one: a
+program that speaks the protocol of cli-tui on its input and output. `circuit-agent mcp` gives
+it the tools for the circuit, over MCP. It does not get the key that you gave to the agent
+here, and `Alt+\` does not ask it. How to connect a backend of cli-tui, step by step, and how
+to put it into the package: [`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md).
+An agent that runs elsewhere can have these tools, too:
+"Let Another Agent Ask About the Circuit" shows the line that adds them to Claude Code.
+
+**To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in, and
+`vendor/` beside it has a copy of that, which `build.sh` takes. To have the newest one, or a copy
+of your own, and to run the tests after a first build:
+
+```
+cd editors/workbench/agent/harness                 # needs Go 1.26 or later
+go mod edit -replace agenttui=github.com/Lang0722/cli-tui@main
+go mod edit -replace agenttui=/path/to/cli-tui     # or this
+go mod tidy && go mod vendor                       # after each change of go.mod, or of that copy
+go test ./...
+cd .. ; out=$(realpath ../out/latest)
+CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
+  AGENTTUI=$out/agent/agenttui node --test test/*.test.js
+```
 
 ## The schematic
 
@@ -271,13 +359,15 @@ In: the explorer, the editor with all that language plugins add to it, search,
 the extensions view, the settings and the keyboard shortcuts, the command
 palette, themes, output, problems, and the plugin interface. A plugin that
 calls a part that is out gets an error that says so ("This editor has no
-notebooks."), and the rest of it works.
+notebooks."), and the rest of it works. The panel with the output, the problems
+and the agent opens on the right, not at the bottom: a conversation needs height.
 
 The program does not ask whether you trust the authors of a folder, as VS Code does. A
 folder is not trusted until you say so: its settings cannot name a program to start,
 and a plugin that asks for trust stays off in it. Then the status bar says "Some Plugins
 Are Off", and a click there leads to the button that trusts the folder. The circuit
-view and the HSPICE plugin work without it.
+view and the HSPICE plugin work without it, and so does the agent, but it asks before each
+change there, whatever `agent.approval` says.
 
 A part that is missed can come back: its files leave `removed.txt`, and its
 lines in `cut.patch` go back to what VS Code has. None was brought back yet.
@@ -306,6 +396,10 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   is not possible, the net has no voltage, and the line above the drawing says so.
 - The file with all schematics has up to 500 cells, and no drawing of a level with more
   than 500 elements.
+- The agent was tried with a server that stands in for Claude and gives prepared answers:
+  its page, its tools, the changes and the completion work with that. How well Claude
+  explains and completes a netlist with them is not tried yet, nor `agent.command` with more
+  than a small test program. Of what cli-tui can show, it has no workflows and no web search.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
-  machine, not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.
+  machine, the agent too, but not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

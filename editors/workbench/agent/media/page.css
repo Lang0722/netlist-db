@@ -1,0 +1,24 @@
+html, body { height: 100%; margin: 0; padding: 0; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--vscode-panel-background, var(--vscode-editor-background)); color: var(--vscode-foreground); font: var(--vscode-font-size) var(--vscode-font-family); }
+
+header, #notice, #over { flex: none; display: flex; align-items: center; gap: 2px; padding: 3px 8px 3px 12px; }
+header { border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-widget-border, transparent)); min-height: 22px; }
+button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 4px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
+button:hover { background: var(--vscode-toolbar-hoverBackground); }
+button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+#place { flex: 0 1 auto; margin-left: -7px; overflow: hidden; text-overflow: ellipsis; text-align: left; color: var(--vscode-descriptionForeground); }
+#place b { font-weight: 600; color: var(--vscode-foreground); }
+#place:disabled { cursor: default; background: none; }
+#acts { flex: none; margin-left: auto; display: flex; }
+#acts button { color: var(--vscode-textLink-foreground); }
+#acts button.stop { color: var(--vscode-foreground); }
+
+#notice, #over { flex-wrap: wrap; background: var(--vscode-editorWidget-background); border-bottom: 1px solid var(--vscode-panel-border, transparent); }
+#over { border-bottom: 0; border-top: 1px solid var(--vscode-panel-border, transparent); }
+#notice button, #over button { color: var(--vscode-textLink-foreground); }
+[hidden] { display: none !important; }
+
+main { flex: 1; min-height: 0; padding: 6px 0 4px 12px; }
+.xterm { height: 100%; }
+.xterm .xterm-viewport { background: transparent !important; }
+.xterm-underline-1 { text-underline-offset: 2px; }

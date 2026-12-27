@@ -1,12 +1,12 @@
 #!/bin/bash
 # Fetches what the Circuit Workbench is made of, and packs it into third_party/workbench. build.sh needs only that
 # folder, and no network. So this script runs when something in it has to change: a version below, a list of modules
-# in cut/cut.patch, or cut/removed.txt.
+# in cut/cut.patch, or cut/removed.txt. The Go modules of the agent are not in it: "go mod vendor" in agent/harness.
 #
 #     editors/workbench/vendor.sh [WORK_DIR]        default: editors/workbench/out/vendor
 #
 # The archives come out the same each time, so git shows which ones are new. Deletes nothing: what it fetched stays in
-# WORK_DIR. Needs a network, git, curl, python3 and xz, and 4 GB of memory.
+# WORK_DIR. Needs a network, git, curl, python3 and xz, and 5 GB of memory.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$repo/third_party/workbench
 mkdir -p "${1:-$here/out/vendor}/get"; work=$(cd "${1:-$here/out/vendor}" && pwd); get=$work/get; new=$(mktemp -d "$work/run.XXXXXX")
@@ -47,6 +47,11 @@ get node.LICENSE a6871483905199033882d66453649675f0e88ffaa07f9f8acb257ce7504bc75
 unzip node.whl "$new/node"; cp "$get/node.LICENSE" "$new/node/nodejs_wheel/LICENSE"; chmod +x "$new/node/nodejs_wheel/bin/node"; PATH=$new/node/nodejs_wheel/bin:$PATH
 node "$here/make/patch.js" "$new/zig/ziglang" "$here/make/zig.patch" # (a mistake of this version of zig)
 
+say "Go: compiles the programs of the agent. From where Go itself fetches another version of it"
+GO=1.27.5
+get go.zip 4759eb3a2fe575e774414e1d470f4ba6306dabcd41721064d788ef09836a1476 https://proxy.golang.org/golang.org/toolchain/@v/v0.0.1-go$GO.linux-amd64.zip
+unzip go.zip "$new/go"
+
 say "VS Code, without the files of cut/removed.txt"
 VSCODE=1.89.1 COMMIT=dc96b837cf6bb4af9cd736aa3af08cf8279f7685
 [ -d "$get/vscode.git" ] || git clone --quiet --bare --depth 1 --branch $VSCODE https://github.com/microsoft/vscode "$get/vscode.git"
@@ -76,6 +81,13 @@ tar -xzf "$get/elkjs.tgz" -C "$media" --strip-components=2 package/lib/elk.bundl
 cp "$repo/editors/vscode"/package{,-lock}.json "$hspice" # build.sh compares the lock file
 (cd "$hspice"; node "$new/node/nodejs_wheel/lib/node_modules/npm/bin/npm-cli.js" ci --omit=dev --ignore-scripts --no-audit --no-fund --silent)
 
+say "for the page of the agent xterm.js, the terminal that it is"
+XTERM=6.0.0 FIT=0.11.0
+get xterm.tgz 4d0c037501adc300edfb67202832e7d0845a4b162ed6d4948e029aad20e450cd193624915c5a63c44b2f73f66073992ae68989f95d1af3f908336583dec30e62 https://registry.npmjs.org/@xterm/xterm/-/xterm-$XTERM.tgz
+get addon-fit.tgz 8d87204fac6d558867860c61dd08180e79cd3184dc7fc1256f1c45cd7d08668faf69b42a48f0230b7735c09aca079135f55c107a2f3d40289964ff3a0c23c5ee https://registry.npmjs.org/@xterm/addon-fit/-/addon-fit-$FIT.tgz
+mkdir "$new/xterm"; for file in xterm/lib/xterm.js xterm/css/xterm.css addon-fit/lib/addon-fit.js; do tar -xzf "$get/${file%%/*}.tgz" -C "$new/xterm" --strip-components=2 "package/${file#*/}"; done
+for name in xterm addon-fit; do tar -xzOf "$get/$name.tgz" package/LICENSE > "$new/xterm/$name.LICENSE"; done
+
 say "pack, without what the build never reads"
 # out of Electron: its own example, and texts in 54 other languages; the editor is English
 pack electron "$new/electron" ! -path './resources/*' ! -name version \( ! -path './locales/*' -o -name en-US.pak \) &
@@ -86,6 +98,12 @@ pack zig "$new/zig/ziglang" -path ./LICENSE -o -path ./zig -o \( "${targets[@]}"
 # out of the modules: what only their developers need, and programs for other systems
 pack modules "$new/modules" ! -path '*/.bin/*' ! -name '*.map' ! -name '*.flow' ! -name 'sqlite-autoconf-*' ! -path './hspice-netlist/package.json' \
   ! -path '*/@vscode/windows-process-tree/build/*' ! -path '*/@parcel/watcher/prebuilds/*' ! -path '*/typescript/bin/*' \( ! -path '*/typescript/lib/*' -o -name 'lib*.d.ts' -o -name 'typescript.*' \) &
-(pack node "$new/node/nodejs_wheel" -path ./LICENSE -o -path ./bin/node -o -path './include/node/*' ! -path './include/node/openssl/*'; pack vscode "$new/vscode" -true) &
+{
+  pack node "$new/node/nodejs_wheel" -path ./LICENSE -o -path ./bin/node -o -path './include/node/*' ! -path './include/node/openssl/*'
+  # out of Go: its own source, tests, and the tools that a build does not run
+  pack go "$new/go/golang.org/toolchain@v0.0.1-go$GO.linux-amd64" -path ./LICENSE -o -path ./PATENTS -o -path ./VERSION -o -path ./go.env -o -path ./bin/go -o -path './pkg/include/*' \
+    -o -path './pkg/tool/*/asm' -o -path './pkg/tool/*/compile' -o -path './pkg/tool/*/link' -o -path './src/*' ! -path './src/cmd/*' ! -path '*/testdata/*' ! -name '*_test.go'
+  pack vscode "$new/vscode" -true; pack xterm "$new/xterm" -true
+} &
 for job in $(jobs -p); do wait "$job"; done
 (cd "$parts"; sha256sum ./*.tar.xz | sed 's|\./||' > SHA256SUMS; ls -l ./*.tar.xz)

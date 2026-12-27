@@ -578,14 +578,7 @@ string Navigator::children(string_view path) {
         out.key("passed"); // to this instance
         write_params(out, *at.way.back()->line);
     }
-    if (cell.def != nullptr && !cell.def->def->params.empty()) {
-        out.key("defaults"); // of its parameters
-        out.begin_object();
-        for (const KeyValue& p : cell.def->def->params) {
-            out.string(text_of(cell.def->file->text, p.key), string(text_of(cell.def->file->text, p.value.text())));
-        }
-        out.end_object();
-    }
+    write_defaults(out, cell);
     out.key("globals"); // the nets of all levels
     out.begin_array();
     for (string_view name : circuit_.shared_nodes) out.string(name);
@@ -626,6 +619,16 @@ string Navigator::children(string_view path) {
     }
     out.end_object();
     return out.take();
+}
+
+void Navigator::write_defaults(JsonWriter& out, const Cell& cell) const {
+    if (cell.def == nullptr || cell.def->def->params.empty()) return;
+    out.key("defaults"); // of its parameters
+    out.begin_object();
+    for (const KeyValue& p : cell.def->def->params) {
+        out.string(text_of(cell.def->file->text, p.key), string(text_of(cell.def->file->text, p.value.text())));
+    }
+    out.end_object();
 }
 
 void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const {
@@ -760,6 +763,31 @@ string Navigator::cells() const {
         out.number("mosfets", below_[one.cell]);
         out.string("first", one.path);
         if (const string_view kind = device_in(cell); !kind.empty()) out.string("device", kind);
+        out.end_object();
+    }
+    out.end_array();
+    return out.take();
+}
+
+string Navigator::ports() const {
+    JsonWriter out;
+    out.begin_array();
+    for (const Definition& one : definitions_) {
+        const Cell& cell = circuit_.cells[one.cell];
+        if (cell.def == nullptr) continue;
+        out.begin_object();
+        out.string("cell", def_name(cell.def));
+        out.key("ports");
+        out.begin_array();
+        const std::vector<unsigned>& ways = reach_[one.cell];
+        for (size_t k = 0; k < ways.size(); ++k) {
+            out.begin_array();
+            out.string(port_name(cell, k));
+            out.string(direction(ways[k]));
+            out.end_array();
+        }
+        out.end_array();
+        write_defaults(out, cell);
         out.end_object();
     }
     out.end_array();
