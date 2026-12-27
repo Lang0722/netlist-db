@@ -109,13 +109,14 @@ const nameOf = (machine) => machine.toLowerCase().split(".")[0];
 // A value as SKILL prints it: a list, a text, a number, `t`, `nil`, or another word: { word }
 function valueOf(text) {
   const parts = text.match(/"(?:[^"\\]|\\[^])*"|[()]|[^\s()"]+/g) || [], broken = () => new Fault("line", "half an answer");
+  let at = 0; // (parts.shift() would move all the others each time: that took a minute for a schematic with 2000 devices)
   const next = () => {
-    const part = parts.shift();
+    const part = parts[at++];
     if (part === undefined) throw broken();
     if (part === "(") {
       const all = [];
-      while (parts[0] !== ")") all.push(next());
-      parts.shift();
+      while (parts[at] !== ")") all.push(next());
+      at++;
       return all;
     }
     if (part[0] === '"') return part.slice(1, -1).replace(/\\([^])/g, (_, c) => ({ n: "\n", t: "\t" })[c] || c);

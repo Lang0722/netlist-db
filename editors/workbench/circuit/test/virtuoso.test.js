@@ -116,6 +116,14 @@ test("a form whose callback fails", () => {
   assert.equal(own().isEdited, true);
 });
 
+test("the answer for a large schematic is read in a moment", () => {
+  const device = (k) => `("M${k}" "nch" (${k}.5 -160) nil t R0 (("w" "4u") ("l" "30n")))`, text = `(("state" "read") ("parts" (${Array.from({ length: 15000 }, (_, k) => device(k)).join(" ")})))`, start = performance.now();
+  const { state, parts } = Object.fromEntries(valueOf(text)), time = performance.now() - start;
+  assert.deepEqual([state, parts.length, parts[14999]], ["read", 15000, ["M14999", "nch", [14999.5, -160], null, true, { word: "R0" }, [["w", "4u"], ["l", "30n"]]]]);
+  assert.ok(time < 3000, `${time} ms`); // (it takes about 0.1 s, and took more than a minute when each word was taken out of the array)
+  for (const part of ["", "(", '("a" (1 2)', text.slice(0, -1)]) assert.throws(() => valueOf(part), /half an answer/);
+});
+
 test("values as they stand in a line of SKILL", () => {
   for (const [value, text] of [['a "b" \\c', '"a \\"b\\" \\\\c"'], ["two\nlines", '"two\\nlines"'], [[1, [], [-2.5, null, true]], "(1 nil (-2.5 nil t))"], [{ float: 3 }, "3.0"], [{ float: 1e-7 }, "1e-7"]]) assert.equal(written(value), text);
   for (const value of ["bell\x07", NaN, Infinity]) assert.throws(() => written(value), Fault);
