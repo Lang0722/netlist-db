@@ -165,10 +165,11 @@ them on the right, for each schematic and in the words of the circuit, `M7`: W 4
 | another name of a net | nothing: the net keeps the name that it has there. A new net whose name the schematic has for another one gets a free one, such as `net1_2`, and the list says so |
 
 By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, a
-`.global` net whose name does not end with `!`, and what is from ADE: analyses, options,
-parameters. The list has them as well, and says of every other change that cannot be made from
-here why not. Only the circuit goes there. Where things stand in the drawing here does not: in
-Virtuoso your own drawing stays, and only what is in the list changes.
+`.global` net whose name does not end with `!`, a value or a waveform that the form of a new
+device has no field for, and what is from ADE: analyses, options, parameters. The list has them
+as well, and says of every other change that cannot be made from here why not. Only the circuit
+goes there. Where things stand in the drawing here does not: in Virtuoso your own drawing stays,
+and only what is in the list changes.
 
 Nothing is written over that somebody else has done. What was changed in the schematic since the
 netlist was written is left alone, and the list shows both. A schematic that is open for editing

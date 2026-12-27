@@ -34,6 +34,12 @@ test("a form that has the width of one finger", () => {
   assert.equal(form.change("w", "4e-6", "8e-6", { fingers: [4, 8] }).state, "hand"); // (the same for each finger: the old one, or the new one?)
 });
 
+test("a value of a new device goes into the field that a device like it uses", () => {
+  const form = new Form([[field("wtot", 8e-6, "float"), field("fw", "4u"), field("nf", 1, "int"), field("ad", "1p", "string", true)]]), put = (...of) => { const { place, to, why } = form.put(...of); return why || [place.name, to]; };
+  assert.deepEqual([put("w", "wn*2", { old: "4e-6" }), put("w", "wn*2"), put("w", "2e-6")], [["fw", "wn*2"], "its form does not take this value", ["wtot", { float: 2e-6 }]]);
+  assert.deepEqual([put("nf", "2"), put("nf", "nfn"), put("ad", "2p"), put("tc1", "1e-3")], [["nf", 2], "its form does not take this value", "its form does not let this be changed", "its form has no field for tc1"]);
+});
+
 test("a waveform by its arguments", () => {
   assert.deepEqual(waveOf("PULSE 0 0.9 1n 20p").values.map(([name, , value]) => `${name}=${value}`), ["v1=0", "v2=0.9", "td=1n", "tr=20p", "tf=", "pw=", "per="]);
   assert.deepEqual(waveOf("PWL 0 0 1n 0.9").values.map(([name, , value]) => `${name}=${value}`), ["points=2", "time 1=0", "value 1=0", "time 2=1n", "value 2=0.9"]);

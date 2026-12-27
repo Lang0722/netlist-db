@@ -36,6 +36,8 @@ const USUAL = {
   w: ["w", "wtot", "totalW", "totalWidth", "fw", "Wfg", "wf", "fingerWidth", "fingerW"], l: ["l", "lr", "length"], m: MANY, multi: MANY, mult: MANY, nf: FINGERS, ng: FINGERS,
   r: ["r", "resistance", "resValue"], c: ["c", "capacitance", "capValue"], dc: ["vdc", "idc", "dc"], ac: ["acm", "mag"], acphase: ["acp", "phase"], gain: ["egain", "ggain", "fgain", "hgain", "gain"], area: ["area"],
 };
+// One device, or one finger: that is what a form without a field for it means
+const isOne = (name, value) => [MANY, FINGERS].includes(USUAL[name.toLowerCase()]) && Words.number(value) === 1;
 // A source over time: its arguments in the order of the netlist, with the names of their fields
 const LEVELS = ["v1 i1 val0", "v2 i2 val1"], WAVES = {
   pulse: [...LEVELS, "td delay", "tr rise", "tf fall", "pw width", "per period"], sin: ["vo io sinedc", "va ia ampl", "freq", "td delay", "theta damp", "sinephase"], exp: [...LEVELS, "td1", "tau1", "td2", "tau2"],
@@ -86,13 +88,15 @@ class Form {
     if (to !== undefined) return { state: "do", place: open, to };
     return places.length ? { state: "other", here: String(places[0].value ?? "") } : { state: "hand", why: `its form has no field for ${name}` };
   }
-  // The field in which another device has a value
-  placeOf(name, value, usual) {
-    const open = this.places(name, usual).filter((one) => !one.isLocked);
-    return (value !== undefined && open.find((one) => isSame(one.value, value))) || open[0];
+  // Where a value of a new device goes: { place, to: what the field gets }, or { why } it has to be set by hand. `old`: the value that
+  // the device has whose form this is, which tells the field
+  put(name, value, { old, usual, own } = {}) {
+    const places = this.places(name, usual), open = places.filter((one) => !one.isLocked), place = (old !== undefined && open.find((one) => isSame(one.value, old))) || open[0], to = place && this.write(place, value, own);
+    if (to !== undefined) return { place, to };
+    return { why: place ? "its form does not take this value" : places.length ? "its form does not let this be changed" : `its form has no field for ${name}` };
   }
 }
 // A change of a field for CwbChange: (name old new)
 const pair = ({ name, type, value }, to) => [name, type === "float" && typeof value === "number" ? { float: value } : value, to];
 
-module.exports = { Form, pair, inForm, isSame, written, waveOf };
+module.exports = { Form, pair, inForm, isOne, isSame, written, waveOf };

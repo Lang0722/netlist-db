@@ -6,6 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const { desk, tool } = require("./desk");
 const { samples, sized } = require("./library");
+const { Cadence } = require("./cadence");
+const { netlist } = require("./netlister");
 
 const WIDTH = ["net1 clk gnd! gnd! nch l=30e-9 w=4e-6", "net1 clk gnd! gnd! nch l=30e-9 w=8e-6"], LOAD = ["c0 q<0> gnd! 5e-15", "c0 q<0> gnd! 7e-15"]; // of mm7 in strongarm, and of c0 in tb_comp
 const at = (name) => `"comp_lib" "${name}" "schematic"`, IDS = { strongarm: "comp_lib/strongarm/schematic", tb_comp: "comp_lib/tb_comp/schematic" };
@@ -139,6 +141,15 @@ it("a new net that has the name of another one gets a free name there", async (t
   await d.sync.change();
   await d.sync.keep();
   assert.deepEqual([wires().sort(), d.again()], [["mm0 net4 inn net1", "mm1 net3 inp net1", "mm20 net1 clk net1_2", "mm7 net1_2 clk gnd!"], []]);
+});
+
+it("new parts of an instance that the schematic has: each one is compared", async (t) => {
+  const libraries = samples(), text = netlist(new Cadence(samples()), "comp_lib", "tb_comp"), { strongarm: { schematic: { parts, wires, labels, ...rest }, ...more } } = libraries.comp_lib, pins = [["OUTP", [1040, 40], [0, 40]], ["CLK", [1000, 0], [-40, 0]], ["gnd!", [1040, -40], [0, -40]], ["gnd!", [1040, 0], [40, 0]]];
+  libraries.comp_lib.strongarm = { ...more, schematic: { ...rest, parts: { ...parts, "M30<0:1>": ["tech", "nch", [1000, 0], "R0", { w: "4u", fw: "4u" }] }, wires: [...wires, ...pins.map(([, [x, y], [dx, dy]]) => [[x, y], [x + dx, y + dy]])], labels: [...labels, ...pins.map(([net, [x, y], [dx, dy]], k) => [net, [x + dx / 2, y + dy / 2 + (dx ? 7 : 0)], wires.length + k])] } };
+  const d = await desk(t, { libraries, text });
+  await d.change([M7, `${M7}\nmm30<0> outp clk gnd! gnd! nch l=30e-9 w=4e-6 m=1\nmm30<1> outp clk gnd! gnd! nch l=30e-9 w=9e-6 m=1`]);
+  await d.sync.look();
+  assert.deepEqual(d.list(), ["strongarm mm30<0> new mm30<0>:  -> nch l=30e-9 w=4e-6 done", "strongarm mm30<1> new mm30<1>:  -> nch l=30e-9 w=9e-6 other [w=4u]"]);
 });
 
 it("one of two devices with one name is changed by hand", async (t) => {
@@ -458,13 +469,27 @@ it("waveforms: a formula with blanks is one value, and a PWL goes over as a whol
   await d.sync.look();
   const [{ rows }] = d.view().sheets;
   assert.deepEqual(d.list().filter((line) => /v1/.test(line)), ["tb_comp v1 value v2: 900e-3 -> 0.9*vh do", "tb_comp v1 value pw: 480e-12 ->  do", "tb_comp v1 value per: 1e-9 ->  do"]);
-  assert.deepEqual(rows.filter(({ is }) => is === "new").map(({ element, items: [{ state, note }] }) => [element, state, note]), [["v5", "do", undefined], ["v6", "do", undefined], ["v7", "do", "Then set the waveform in its form"]]);
+  assert.deepEqual(rows.filter(({ is }) => is === "new").map(({ element, items }) => [element, ...items.map(({ state, why }) => why || state)]), [["v5", "do"], ["v6", "do"], ["v7", "do", "its form cannot hold this waveform"]]);
   await d.sync.change();
   await d.sync.keep();
   const { V1, V5, V6, V7 } = d.schematic("tb_comp").parts;
   assert.deepEqual([V1[4], V5[4], V7[4]], [{ v1: "0", v2: "0.9*vh", td: "1n", tr: "20p", tf: "20p", pw: "", per: "" }, { sinedc: "vh/2", va: "400m", freq: "1G" }, {}]);
   assert.deepEqual(V6[4], { tvpairs: "4", t1: "0", v1: "0", t2: "1n", v2: "vh/2", t3: "2n", v3: "0", t4: "3n", v4: "vh/2" });
-  assert.deepEqual(d.again().map((line) => line.slice(0, 9)), [": v7 wave"]); // (that one is left to the designer)
+  // that one is left to the designer: it stays in the list until they have done it
+  assert.deepEqual([d.again().map((line) => line.slice(0, 9)), d.view().count], [[": v7 wave"], 1]);
+  await d.read();
+  await d.sync.look();
+  assert.deepEqual(d.view().sheets[0].rows.map(({ element, state, items }) => [element, state, ...items.map((one) => one.state)]), [["v7", "hand", "is", "hand"]]);
+  await d.sync.settle(IDS.tb_comp, "v7");
+  await d.read();
+  assert.deepEqual([d.view().count, d.view().sheets], [0, []]);
+});
+
+it("values that the form of a new device does not have, or does not take", async (t) => {
+  const d = await desk(t), of = (name) => d.list().filter((line) => line.includes(` ${name} value `)).map((line) => line.replace(/^.* value /, ""));
+  await d.change(["c1 q<1> gnd! 5e-15", "c1 q<1> gnd! 5e-15\nc7 q<1> gnd! 5e-15 tc1=1e-3 m=1\nv7 n7 gnd! DC=1 m=1\nxi7 net10 q7 inv wn=1e-6"]);
+  await d.sync.look();
+  assert.deepEqual([of("c7"), of("v7"), of("xi7")], [["tc1:  -> 1e-3 hand (its form has no field for tc1)"], [], ["wn:  -> 1e-6 hand (its form has no field for wn)"]]); // (m=1 is so without a field)
 });
 
 it("values of the layout, commands, parameters and new cells", async (t) => {

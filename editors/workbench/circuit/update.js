@@ -6,7 +6,7 @@
 //   "other"  it has something else (`here`): somebody has changed it there, and that is not written over
 //   "hand"   it has to be done in Virtuoso itself, and `why`
 const Words = require("./media/words");
-const { Form, pair, isSame, waveOf } = require("./form");
+const { Form, pair, isOne, isSame, waveOf } = require("./form");
 const { Sheet, Refusal } = require("./wires");
 const { low, plain, spread, isMade, isName, isNet, Names, cut, nameFor, chainsOf, howFar, netsOf } = require("./names");
 
@@ -18,11 +18,11 @@ const alike = (one, all) => all.find((other) => other.kind === one.kind && madeO
 // The symbols that all have, for a device without a model when the schematic has none like it
 const ANALOG = { capacitor: "cap", resistor: "res", inductor: "ind", vsource: "vdc", isource: "idc", "vsource pulse": "vpulse", "vsource sin": "vsin", "vsource pwl": "vpwl", "vsource exp": "vexp", "isource pulse": "ipulse", "isource sin": "isin", "isource pwl": "ipwl", "isource exp": "iexp" };
 // The values of a new device as its line has them, also formulas: [[name, value, the usual names of its field]]. Those of a waveform
-// each have a field. Without a value: a waveform that the form does not have, or not all points of it (which is another signal)
+// each have a field. When the form cannot hold it, or not all points of it, it stays as a whole, and last comes why
 const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, value]) => {
-  if (name !== "waveform") return [[name, value]];
+  if (name !== "waveform") return isOne(name, value) && !form.places(name).length ? [] : [[name, value]];
   const { kind, values } = waveOf(value), isWhole = values && (kind !== "pwl" || values.every(([word, usual]) => form.places(word, usual).length));
-  return isWhole ? values.filter(([, , one]) => one !== "").map(([word, usual, one]) => [word, one, usual]) : [["the waveform"]];
+  return isWhole ? values.filter(([, , one]) => one !== "").map(([word, usual, one]) => [word, one, usual]) : [[name, value, undefined, "its form cannot hold this waveform"]];
 });
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
@@ -70,9 +70,12 @@ class Plan {
   get steps() { const isDrop = ([kind]) => kind === "drop", { steps } = this.sheet; return [...this.values, ...steps.filter(isDrop), ...this.names, ...steps.filter((step) => !isDrop(step)), ...this.fills]; }
   isTaken(name) { return this.names.some(([, , now]) => now === name) || (this.sheet.part(name) !== undefined && !this.names.some(([, was]) => was === name)); }
 
-  // An item, or the reason why it is to be done by hand
+  // An item, or the reason why it is to be done by hand. `left`: values that have to be set by hand all the same, [[name, value, why]]
   add(to, item, run) {
-    try { to.items.push({ ...item, ...run() }); } catch (e) {
+    try {
+      const { left = [], ...is } = run();
+      to.items.push({ ...item, ...is }, ...left.map(([name, now, why]) => ({ what: "value", name, was: "", now, state: "hand", why })));
+    } catch (e) {
       if (!(e instanceof Refusal)) throw e;
       to.items.push({ ...item, state: "hand", why: e.message });
     }
@@ -158,7 +161,7 @@ class Plan {
     // it can stand for several devices of the netlist: a step for it is right when all of them are changed alike. The first one does it
     const twins = part && part.count > 1 ? this.todo.filter((one) => this.partOf(this.elements.get(low(one.element)) || { name: one.element }) === part) : [row], way = ({ is, was, of, values, pins }) => (was ? NaN : JSON.stringify([is, of, values, pins]));
     this.isAll = twins.length === ((part && part.count) || 1) && (twins.length === 1 || twins.every((one) => way(one) === way(row)));
-    const [first] = this.isAll ? this.rows.filter((one) => one !== to && one.items.length && twins.includes(one.row)) : [];
+    const [first] = this.isAll && row.is !== "new" ? this.rows.filter((one) => one !== to && one.items.length && twins.includes(one.row)) : [];
     if (first) return void to.items.push(...first.items);
     if (row.is === "new") return this.add(to, whole, () => (part ? this.same(row, element, part) : hits.length ? { state: "other", here: many } : this.create(row, element)));
     if (row.is === "gone") return this.add(to, whole, () => {
@@ -261,14 +264,14 @@ class Plan {
       nets[one.name] = this.net(net, true);
     });
     const pairs = [], left = [], old = twin ? { ...twin.params, ...twin.given } : {};
-    for (const [key, value, usual] of valuesOf(row, form)) {
-      const place = value !== undefined && form.placeOf(key, usual ? undefined : old[key], usual), to = place ? form.write(place, value, this.own) : undefined;
-      if (to === undefined) left.push(key); else pairs.push([place.name, to]);
+    for (const [key, value, usual, isNot] of valuesOf(row, form)) {
+      const { place, to, why } = isNot ? { why: isNot } : form.put(key, value, { old: usual ? undefined : old[key], usual, own: this.own });
+      if (why) left.push([key, value, why]); else pairs.push([place.name, to]);
     }
     this.sheet.add(name, symbol, nets, this.neighbour(element));
     if (pairs.length) this.fills.push(["fill", name, pairs]);
     this.shown.add(name);
-    return { state: "do", note: [this.noteOn(element.pins.map(([, net]) => net)), left.length && `Then set ${left.join(", ")} in its form`].filter(Boolean).join(". ") || undefined };
+    return { state: "do", left, note: this.noteOn(element.pins.map(([, net]) => net)) };
   }
   // The device that shares the most nets with it, without ground and supplies
   neighbour(element) {
@@ -277,10 +280,14 @@ class Plan {
   }
   // A new device of the netlist that the schematic has already: is it the same?
   same(row, element, part) {
-    const bits = this.bits(part, element.name), form = this.forms.get(part.name) || new Form(), differs = [];
+    const bits = this.bits(part, element.name), form = this.forms.get(part.name) || new Form(), differs = [], left = [];
     element.pins.forEach(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); if (one && one.net !== this.net(net)) differs.push(`${pin} on ${one.net || "nothing"}`); });
-    for (const [key, value, usual] of valuesOf(row, form)) { const places = value === undefined ? [] : form.places(key, usual); if (places.length && !places.some((one) => isSame(one.value, value))) differs.push(`${key}=${places[0].value || "?"}`); }
-    return differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" };
+    for (const [key, value, usual, isNot] of valuesOf(row, form)) {
+      const places = form.places(key, usual), why = isNot || form.put(key, value, { usual }).why;
+      if (places.some((one) => isSame(one.value, value))) continue;
+      if (why) left.push([key, value, why]); else differs.push(`${key}=${places[0].value || "?"}`);
+    }
+    return { left, ...(differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" }) };
   }
 
   check() {
