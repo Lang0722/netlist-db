@@ -152,6 +152,21 @@ it("the designer saves it in Virtuoso, or closes it there", async (t) => {
   assert.deepEqual([unsaved(d), d.list(), d.view().count], ["", ["tb_comp c0 value c: 5e-15 -> 7e-15 do", "strongarm mm7 value w: 4e-6 -> 8e-6 done"], 1]);
 });
 
+it("the designer saves it in Virtuoso and goes on there: that is never thrown away, and not saved from here", async (t) => {
+  for (const next of ["lookBack", "look", "back", "keep"]) {
+    const d = await desk(t), cv = () => d.v.held("comp_lib", "strongarm", "schematic");
+    await d.change(WIDTH);
+    await d.sync.look();
+    await d.sync.change();
+    d.v.save(cv());
+    byHand.edit(d, "strongarm", "M9");
+    await d.sync[next]();
+    const { no, said = [] } = sheetOf(d, "strongarm");
+    assert.deepEqual([unsaved(d), no[0], cv().insts.some(({ name }) => name === "M9"), cv().isEdited, widthOf(d)], ["", "It has changes in Virtuoso that are not saved", false, true, "8u"], next);
+    assert.equal(said[1], next === "back" ? "It was saved in Virtuoso meanwhile, so it is not taken back" : undefined);
+  }
+});
+
 it("the check of Virtuoso finds errors, so it is not saved", async (t) => {
   const d = await desk(t), [form, check] = d.v.functions.schCheck;
   await d.change(WIDTH);

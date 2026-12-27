@@ -4,7 +4,7 @@
 ; it unsaved, and saves one only in CwbKeep. The user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 4
+unless(boundp('CwbVersion) && CwbVersion == 5
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -476,14 +476,19 @@ procedure(CwbLock(file)
 )
 
 ; A schematic that this program has changed, while that is not saved:
-; (lib cell view, the mode that it had before).
+; (lib cell view, the mode that it had before, when it was saved the last time).
 CwbOurs = nil
+; Its entry, or nil. Once the designer has saved it in Virtuoso itself our change
+; is not open any more: what is not saved after that is their own work.
 procedure(CwbIsOurs(lib cell view)
-    car(setof(one CwbOurs
-        car(one) == lib && cadr(one) == cell && caddr(one) == view))
+    let((ours)
+        ours = car(setof(one CwbOurs
+            car(one) == lib && cadr(one) == cell && caddr(one) == view))
+        when(ours && nth(4 ours) == CwbSaved(lib cell view) ours))
 )
 procedure(CwbForget(lib cell view)
-    CwbOurs = remq(CwbIsOurs(lib cell view) CwbOurs)
+    CwbOurs = setof(one CwbOurs
+        car(one) != lib || cadr(one) != cell || caddr(one) != view)
 )
 
 ; A schematic as it is, for somebody who wants to change it. It stays as it is,
@@ -776,7 +781,8 @@ procedure(CwbChange(lib cell view steps shown)
                         if(done then
                             unless(ours
                                 CwbForget(lib cell view)
-                                CwbOurs = cons(list(lib cell view mode) CwbOurs))
+                                CwbOurs = cons(list(lib cell view mode
+                                    CwbSaved(lib cell view)) CwbOurs))
                             CwbRedraw(cv)
                             CwbPoint(win cv setof(inst cv~>instances
                                 member(inst~>name shown)) new)
@@ -790,15 +796,15 @@ procedure(CwbChange(lib cell view steps shown)
                             list("trouble" CwbTrouble)))))))
 )
 
-; Check and save it. With an error it is not saved.
+; Check and save our change. With an error it is not saved. "closed": it is not
+; open there any more, so there is nothing to save.
 procedure(CwbKeep(lib cell view)
     let((cv ours checked)
         cv = CwbHeld(lib cell view)
         ours = CwbIsOurs(lib cell view)
-        if(!cv || !cv~>modifiedButNotSaved then
+        if(!ours || !cv || !cv~>modifiedButNotSaved then
             CwbForget(lib cell view)
-            list(list("state" if(cv "saved" "closed"))
-                list("saved" CwbSaved(lib cell view)))
+            list(list("state" "closed"))
         else
             checked = schCheck(cv)
             cond(
@@ -806,31 +812,37 @@ procedure(CwbKeep(lib cell view)
                     list(list("state" "errors") list("errors" car(checked))))
                 (!dbSave(cv) list(list("state" "failed")))
                 (t
-                    when(ours && nth(3 ours) == "r" errset(dbReopen(cv "r")))
+                    when(nth(3 ours) == "r" errset(dbReopen(cv "r")))
                     CwbForget(lib cell view)
                     CwbRedraw(cv)
                     list(list("state" "saved")
                         list("saved" CwbSaved(lib cell view)))))))
 )
 
-; Take back all that is not saved in it.
+; Take our change back, and with it all that is not saved in the schematic.
+; "closed": the designer has saved it there, so nothing is thrown away.
 procedure(CwbBack(lib cell view)
     let((ours cv)
         ours = CwbIsOurs(lib cell view)
-        CwbRestore(lib cell view when(ours nth(3 ours)))
-        cv = CwbHeld(lib cell view)
-        list(list("state" if(cv && cv~>modifiedButNotSaved "failed" "back"))))
+        if(ours then
+            CwbRestore(lib cell view nth(3 ours))
+            cv = CwbHeld(lib cell view)
+            list(list("state" if(cv && cv~>modifiedButNotSaved "failed" "back")))
+        else
+            CwbForget(lib cell view)
+            list(list("state" "closed"))))
 )
 
 ; Whether changes of '((lib cell view) ...) are saved: (is it open, has it
-; changes that are not saved, when was it saved) for each.
+; changes that are not saved, are they ours, when was it saved) for each.
 procedure(CwbStates(views)
     list(list("states" foreach(mapcar one views
         let((cv)
             cv = CwbHeld(car(one) cadr(one) caddr(one))
             list(if(cv t nil) if(cv && cv~>modifiedButNotSaved t nil)
+                if(CwbIsOurs(car(one) cadr(one) caddr(one)) t nil)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 4
+CwbVersion = 5
 ))

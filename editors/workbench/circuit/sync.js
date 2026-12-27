@@ -226,9 +226,9 @@ class Sync {
   back(ids) {
     return this.each("back", ids, async (one) => {
       const is = await this.virtuoso.back(one.from);
-      if (is.state !== "back") return ["error", "Virtuoso did not take it back", "Choose Discard Edits in the menu File there, then look again."];
+      if (is.state === "failed") return ["error", "Virtuoso did not take it back", "Choose Discard Edits in the menu File there, then look again."];
       await this.over(one);
-      return ["good", "The change is taken back", "The schematic is as it was saved."];
+      return is.state === "back" ? ["good", "The change is taken back", "The schematic is as it was saved."] : ["warning", "It was saved in Virtuoso meanwhile, so it is not taken back", "Change the netlist back, and update the schematic again."];
     });
   }
   each(doing, ids, act) {
@@ -252,10 +252,11 @@ class Sync {
     const own = this.sheets.find((one) => one.id === id && !one.why);
     if (own) await this.lookAt(own);
   }
-  // Those that the designer has saved in Virtuoso itself, or closed without that
+  // Those that the designer has saved in Virtuoso itself, or closed without that. (After they have saved it they can be at work in it:
+  // what is not saved then is theirs)
   async closed() {
     const all = [];
-    for (const one of [...this.unsaved.values()]) { const { isOpen, isEdited } = await this.virtuoso.state(one.from); if (!isOpen || !isEdited) all.push(one); }
+    for (const one of [...this.unsaved.values()]) { const { isOpen, isEdited, isOurs } = await this.virtuoso.state(one.from); if (!isOpen || !isEdited || !isOurs) all.push(one); }
     return all;
   }
   // The designer comes back from Virtuoso

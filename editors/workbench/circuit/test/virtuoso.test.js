@@ -13,7 +13,8 @@ function start() {
   const v = calls(new Cadence(samples()));
   v.ask(skill);
   const ask = (line) => Object.fromEntries(valueOf(v.ask(line))), own = () => v.held("comp_lib", "strongarm", "schematic");
-  return { v, ask, own, file: v.file("comp_lib", "strongarm", "schematic"), read: () => ask(`CwbRead(${HERE} nil nil t 'hspiceD)`), change: (steps, shown = "nil") => ask(`CwbChange(${HERE} '(${steps}) ${shown})`), state: () => ask(`CwbStates('((${HERE})))`).states[0].slice(0, 2), has: (name) => own().insts.some((one) => one.name === name) };
+  return { v, ask, own, file: v.file("comp_lib", "strongarm", "schematic"), read: () => ask(`CwbRead(${HERE} nil nil t 'hspiceD)`), change: (steps, shown = "nil") => ask(`CwbChange(${HERE} '(${steps}) ${shown})`), state: () => ask(`CwbStates('((${HERE})))`).states[0].slice(0, 2), has: (name) => own().insts.some((one) => one.name === name),
+    byHand: { save: () => v.save(own()), drop: (name) => v.functions.dbDeleteObject[1](own().insts.find((one) => one.name === name).thing) } }; // (what the designer does there)
 }
 
 test("the names that it uses are its own", () => {
@@ -63,6 +64,20 @@ test("what the designer has changed there and not saved stays", () => {
   v.ask(`dbDeleteObject(car(setof(i geOpen(?lib "comp_lib" ?cell "strongarm" ?view "schematic" ?viewType "schematic" ?mode "a")~>cellView~>instances i~>name == "M9")))`);
   const { edited, ours } = read();
   assert.deepEqual([edited, ours, change('("drop" "M8")').state, has("M8"), has("M9")], [true, null, "edited", true, false]);
+});
+
+test("the designer saves our change there and goes on: what is not saved then is their own work", () => {
+  const { ask, own, file, read, change, state, has, byHand } = start();
+  change('("drop" "M8")');
+  byHand.save();
+  assert.deepEqual([ask(`CwbStates('((${HERE})))`).states[0].slice(0, 3), "M8" in file.what.parts], [[true, null, null], false]);
+  byHand.drop("M9");
+  const { edited, ours } = read();
+  assert.deepEqual([edited, ours], [true, null]);
+  for (const [line, is] of [[() => change('("make" "M20" "tech" "none" "symbol" (0 0) "R0")'), "edited"], [() => ask(`CwbBack(${HERE})`), "closed"], [() => ask(`CwbKeep(${HERE})`), "closed"]]) assert.deepEqual([line().state, has("M9"), state(), "M9" in file.what.parts], [is, false, [true, true], true]);
+  // and when that is saved, too, the next change is one of ours again
+  byHand.save();
+  assert.deepEqual([change(WIDTH).state, read().ours, ask(`CwbBack(${HERE})`).state, own().isEdited], ["changed", true, "back", false]);
 });
 
 test("all steps have to fit, or none is done", () => {

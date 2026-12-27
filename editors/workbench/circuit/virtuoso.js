@@ -211,10 +211,10 @@ class Virtuoso {
   change(from, steps, shown) { return this.there(from, `CwbChange(${nameIn(from)} ${inLines(steps)} ${listOf(shown, quoted)})`, 180); }
   keep(from) { return this.there(from, `CwbKeep(${nameIn(from)})`, 90); }
   back(from) { return this.there(from, `CwbBack(${nameIn(from)})`, 60); }
-  // Is it open, has it changes that are not saved, and when was it saved
+  // Is it open, has it changes that are not saved, is one from here among them, and when was it saved
   async state(from) {
-    const [[isOpen, isEdited, saved]] = (await this.there(from, `CwbStates('((${nameIn(from)})))`)).states;
-    return { isOpen, isEdited, saved };
+    const [[isOpen, isEdited, isOurs, saved]] = (await this.there(from, `CwbStates('((${nameIn(from)})))`)).states;
+    return { isOpen, isEdited, isOurs, saved };
   }
   // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets }, the names as a netlist has them
   async here() {
