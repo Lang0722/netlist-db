@@ -259,7 +259,7 @@ func (b *workbench) changed(ctx context.Context, path string) string {
 }
 
 // newestWorkbench finds the window that was opened last. Each has a socket
-// NUMBER.tools.sock in a folder that only the person can enter.
+// PLACE-NUMBER.tools.sock in a folder that only the person can enter.
 func newestWorkbench() (string, error) {
 	uid := os.Getuid()
 	var folders []string
@@ -283,7 +283,7 @@ func newestWorkbench() (string, error) {
 			}
 			link, err := net.DialTimeout("unix", path, time.Second)
 			if err != nil {
-				continue // left over from a window that crashed
+				continue // of a window that crashed, or on another machine with the same folder
 			}
 			link.Close()
 			newest, when = path, info.ModTime()

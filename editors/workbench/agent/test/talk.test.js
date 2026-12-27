@@ -6,7 +6,7 @@ const net = require("net");
 const os = require("os");
 const path = require("path");
 const { talk } = require("../talk");
-const { answerAt, eachLine, parse, send, clean } = require("../lines");
+const { answerAt, eachLine, parse, send, ownName, clean } = require("../lines");
 
 const tools = { agent: process.env.CIRCUIT_AGENT, page: process.env.AGENTTUI }, skip = !(tools.agent && tools.page) && "CIRCUIT_AGENT and AGENTTUI are not set";
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-"));
@@ -131,7 +131,12 @@ test("questions at a socket", async () => {
   assert.deepEqual(got, [{ id: 1, answer: 4 }, { id: 2, error: "what is it?" }, { error: "what is undefined?" }]);
   end.dispose();
   assert.ok(!fs.existsSync(file));
-  for (const name of ["999999999.tools.sock", `${process.pid}.tools.sock`, "note.txt"]) fs.writeFileSync(path.join(folder, name), "");
+});
+
+test("what a window that is gone has left", () => {
+  const gone = ownName(999999999), elsewhere = gone.replace(/^./, (first) => (first === "0" ? "1" : "0")); // (nobody has this number)
+  const names = [gone, ownName(), elsewhere, "999999999", "note"].map((name) => `${name}.tools.sock`);
+  for (const name of names) fs.writeFileSync(path.join(folder, name), "");
   clean(folder);
-  assert.deepEqual(["999999999.tools.sock", `${process.pid}.tools.sock`, "note.txt"].map((name) => fs.existsSync(path.join(folder, name))), [false, true, true]);
+  assert.deepEqual(names.filter((name) => !fs.existsSync(path.join(folder, name))), [`${gone}.tools.sock`]);
 });

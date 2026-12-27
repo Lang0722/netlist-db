@@ -1,4 +1,5 @@
 // What the parts of the agent say to each other: a line of JSON each, over pipes and sockets. And the folder of the sockets.
+const crypto = require("crypto");
 const fs = require("fs");
 const net = require("net");
 const os = require("os");
@@ -32,7 +33,7 @@ function privateFolder() {
   const uid = process.getuid();
   let why;
   for (const above of [process.env.XDG_RUNTIME_DIR, os.tmpdir(), "/tmp"]) {
-    if (!above || above.length > 60) continue; // (the name of a socket has 107 bytes at most)
+    if (!above || above.length > 50) continue; // (the name of a socket has 107 bytes at most)
     const folder = path.join(above, `circuit-agent-${uid}`);
     try {
       fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -47,11 +48,21 @@ function privateFolder() {
   throw why;
 }
 
-// Removes what programs that are gone have left there: `1234.tools.sock`
+// Other machines can have the same folder, on a network disk, and so can containers. But the number of a program says something
+// only here: on this machine until it starts again, and in this container. So the name of a file has the place, too:
+// `1a2b3c4d-1234.tools.sock`
+const HERE = (() => {
+  const read = (how, file) => { try { return String(how(file)); } catch { return ""; } };
+  const place = [os.hostname(), read(fs.readFileSync, "/proc/sys/kernel/random/boot_id"), read(fs.readlinkSync, "/proc/self/ns/pid")];
+  return crypto.createHash("sha256").update(place.join(" ")).digest("hex").slice(0, 8);
+})();
+const ownName = (pid = process.pid) => `${HERE}-${pid}`;
+
+// Removes what programs that are gone have left there. Whether one on another machine is gone cannot be seen from here
 function clean(folder) {
   for (const name of fs.readdirSync(folder)) {
-    const [, pid] = /^(\d+)\./.exec(name) || [];
-    if (!pid || +pid === process.pid) continue;
+    const [, place, pid] = /^([0-9a-f]{8})-(\d+)\./.exec(name) || [];
+    if (place !== HERE || +pid === process.pid) continue;
     try {
       process.kill(+pid, 0);
     } catch (e) {
@@ -92,4 +103,4 @@ function listen(server, file) {
   });
 }
 
-module.exports = { eachLine, parse, send, privateFolder, clean, answerAt, listen };
+module.exports = { eachLine, parse, send, privateFolder, ownName, clean, answerAt, listen };

@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { answerAt, clean, privateFolder } = require("./lines");
+const { answerAt, clean, ownName, privateFolder } = require("./lines");
 const { changed } = require("./change");
 const { Completer, spotOf } = require("./complete");
 const { talk } = require("./talk");
@@ -23,7 +23,7 @@ async function activate(context) {
   const circuit = vscode.extensions.getExtension("netlist-db.circuit").exports;
   const setting = (name) => vscode.workspace.getConfiguration("agent").get(name);
   const programs = { agent: context.asAbsolutePath("bin/circuit-agent"), page: context.asAbsolutePath("bin/agenttui") };
-  const folderOfAll = privateFolder(), base = path.join(folderOfAll, String(process.pid)), files = { tools: `${base}.tools.sock`, settings: `${base}.settings.json` };
+  const folderOfAll = privateFolder(), base = path.join(folderOfAll, ownName()), files = { tools: `${base}.tools.sock`, settings: `${base}.settings.json` };
   clean(folderOfAll);
   context.subscriptions.push({ dispose() { if (one) one.dispose(); completer.dispose(); fs.rmSync(files.settings, { force: true }); } });
 
