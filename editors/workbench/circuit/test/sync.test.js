@@ -468,6 +468,57 @@ it("a new cell in a place that is hard to read, and a new pin of a cell", async 
   await d.sync.keep();
   assert.match(d.again().join(), /en/); // (what is left is to be done by hand)
 });
+it("a cell gets other pins: the designer changes its symbol, and then a new pin is connected", async (t) => {
+  const PINS = "strongarm clk inn inp outn outp", CALL = "xi0 clk vin vip net10", rows = (state) => ["en:  -> clk", "trim:  -> vtrim"].map((what) => `tb_comp xi0 pin ${what} ${state.replace("NAME", what.split(":")[0])}`);
+  for (const termOrder of [[], ["CLK", "INN", "INP", "OUTN", "OUTP"]]) { // (one from before says nothing about a new pin)
+    const libraries = samples();
+    Object.assign(libraries.comp_lib.strongarm, { form: [], rules: { hspiceD: { termOrder } } });
+    const d = await desk(t, { libraries }), { pins } = d.v.file("comp_lib", "strongarm", "symbol").what, look = () => { d.v.memory.length = 0; return d.sync.look(); };
+    await d.change([PINS, "strongarm clk en inn trim inp outn outp"], [CALL, "xi0 clk clk vin vtrim vip net10"]); // (one on the net of another pin, one on a new net)
+    await look();
+    assert.deepEqual(d.list(), rows("hand (the symbol of strongarm has no pin NAME yet)"));
+    Object.assign(pins, { EN: [40, -80], TRIM: [80, -80] });
+    await look();
+    assert.deepEqual(d.list(), rows("do"));
+    await d.sync.change();
+    await d.sync.keep();
+    assert.deepEqual([d.list(), d.again()], [rows("done"), []]);
+    await d.sync.take(); // (the netlist as it is now, and then one of them goes again)
+    await d.change([" trim ", " "], [" vtrim ", " "]);
+    await look();
+    assert.deepEqual(d.list(), ["tb_comp xi0 pin trim: vtrim ->  hand (the symbol of strongarm still has this pin)"]);
+    delete pins.TRIM;
+    await look();
+    assert.deepEqual(d.list(), ["tb_comp xi0 pin trim: vtrim ->  done"]);
+  }
+});
+
+it("neither the names of the pins nor their order are known: a net tells which one it is, if no other pin can be on it", async (t) => {
+  const libraries = samples(), { schematic } = libraries.comp_lib.tb_comp, isOfC1 = ([, [x]]) => x > 720, rows = (...states) => [`c0 pin 1: q<0> -> net10 ${states[0]}`, `c1 pin 2: 0 -> q<1> ${states[1]}`].map((line) => `tb_comp ${line}`);
+  delete libraries.analogLib.cap.rules;
+  libraries.comp_lib.tb_comp = { schematic: { ...schematic, labels: schematic.labels.map((one) => (isOfC1(one) ? ["gnd!", ...one.slice(1)] : one)) } }; // (both of its ends are on ground)
+  const d = await desk(t, { libraries });
+  await d.change(["c0 q<0> gnd!", "c0 net10 gnd!"], ["c1 gnd! gnd!", "c1 gnd! q<1>"]);
+  await d.sync.look();
+  assert.deepEqual(d.list(), rows("do", "hand (it is not clear which pin of C1 this is)"));
+  d.schematic("tb_comp").labels.find(isOfC1)[0] = "q<1>"; // the designer does it in Virtuoso: the end that is on ground still is not the one
+  d.v.memory.length = 0;
+  await d.sync.look();
+  assert.deepEqual(d.list(), rows("do", "done"));
+});
+
+it("the pins of a device of a kit have other names in its cell: the order tells them, also with an expression for the bulk", async (t) => {
+  const libraries = samples(), cell = ".subckt nch 1 2 3 4 l=1 w=1 m=1\nr1 1 3 1k\n.ends\n\n";
+  libraries.tech.nch.rules.hspiceD.termOrder = ["D", "G", "S", ["progn", "bn"]];
+  const d = await desk(t, { libraries, isKit: true, text: netlist(new Cadence(samples()), "comp_lib", "tb_comp").replace("** Library", `${cell}** Library`) });
+  await d.change(["mm7 net1 clk gnd! gnd!", "mm7 net1 clk net3 gnd!"]); // (two pins were on ground, so the net does not tell it)
+  await d.sync.look();
+  assert.deepEqual(d.list(), ["strongarm mm7 pin 3: 0 -> net3 do"]);
+  await d.sync.change();
+  await d.sync.keep();
+  assert.match(d.netlist(), /^mm7 net1 clk net3 gnd! /m);
+});
+
 it("a cell with a parameter: formulas go over as they are written, also those of a new device", async (t) => {
   const d = await desk(t, { libraries: sized() }), partsOf = (name) => d.schematic(name).parts;
   await d.change(["gnd! gnd! nch l=30e-9 w='wn' m=1", "gnd! gnd! nch l=30e-9 w='2 * wn' m=1\nmm5 y a gnd! gnd! nch l=30e-9 w='wn\n+ + 1u' m=1"],

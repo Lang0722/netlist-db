@@ -183,6 +183,29 @@ std::vector<Written> defaults_of(const Cell& cell) {
     return all;
 }
 
+// The pins that belong together in two versions, by their places there; `kNone`: it is new, or gone
+using Pairs = std::vector<std::pair<size_t, size_t>>;
+Pairs pairs_by_place(size_t was, size_t now) {
+    Pairs all;
+    for (size_t k = 0; k < std::max(was, now); ++k) all.emplace_back(k < was ? k : kNone, k < now ? k : kNone);
+    return all;
+}
+// Those with the same name; and if there are as many as before, also one that has another name now, by its place
+Pairs pairs_by_name(const std::vector<string>& was, const std::vector<string>& now) {
+    if (was == now) return pairs_by_place(was.size(), now.size());
+    std::unordered_map<string, size_t> places;
+    for (size_t k = 0; k < was.size(); ++k) places.emplace(was[k], k);
+    std::vector<size_t> partner(now.size(), kNone);
+    std::vector<bool> is_used(was.size(), false);
+    const auto take = [&](size_t j, size_t k) { if (partner[k] == kNone && !is_used[j]) partner[k] = j, is_used[j] = true; };
+    for (size_t k = 0; k < now.size(); ++k) if (const auto one = places.find(now[k]); one != places.end()) take(one->second, k);
+    if (was.size() == now.size()) for (size_t k = 0; k < now.size(); ++k) take(k, k);
+    Pairs all;
+    for (size_t k = 0; k < now.size(); ++k) all.emplace_back(partner[k], k);
+    for (size_t k = 0; k < was.size(); ++k) if (!is_used[k]) all.emplace_back(k, kNone);
+    return all;
+}
+
 using Row = std::array<string, 3>; // [what, was, now]
 struct PinRow { Row row; string is_now; }; // (what the old net is called now; empty: as before, or it is gone)
 
@@ -328,48 +351,24 @@ const string& Changes::name(Side& side, NodeId node) {
     return place->second;
 }
 
-// The pins of two versions of an element that belong together, by their places: by name, and those that only have another
-// name by their place
+// The pins of two versions of an element that belong together. (Those of a block have names if its line has as many as its cell)
 std::vector<std::pair<size_t, size_t>> Changes::pins(const Element& a, const Element& b) {
-    const size_t n = a.nodes->size(), m = b.nodes->size();
-    std::vector<std::pair<size_t, size_t>> all;
-    if (a.callee == nullptr && b.callee == nullptr) {
-        for (size_t k = 0; k < std::max(n, m); ++k) all.emplace_back(k < n ? k : kNone, k < m ? k : kNone);
+    const auto has_names = [](const Element& e) { return e.callee != nullptr && e.callee->def->ports.size() == e.nodes->size(); };
+    const auto names = [](const Element& e) {
+        std::vector<string> all;
+        for (size_t k = 0; k < e.nodes->size(); ++k) all.push_back(ascii_lower(pin_name(e, k)));
         return all;
-    }
-    std::unordered_map<string, size_t> places;
-    for (size_t k = 0; k < n; ++k) places.emplace(ascii_lower(pin_name(a, k)), k);
-    std::vector<bool> is_used(n, false);
-    std::vector<size_t> left;
-    for (size_t k = 0; k < m; ++k) {
-        const auto one = places.find(ascii_lower(pin_name(b, k)));
-        if (one == places.end() || is_used[one->second]) left.push_back(k);
-        else all.emplace_back(one->second, k), is_used[one->second] = true;
-    }
-    for (size_t k : left) {
-        const bool has_place = k < n && !is_used[k];
-        all.emplace_back(has_place ? k : kNone, k);
-        if (has_place) is_used[k] = true;
-    }
-    for (size_t k = 0; k < n; ++k) if (!is_used[k]) all.emplace_back(k, kNone);
-    return all;
+    };
+    return has_names(a) && has_names(b) ? pairs_by_name(names(a), names(b)) : pairs_by_place(a.nodes->size(), b.nodes->size());
 }
 
 void Changes::pair_ports(Side& a, Side& b) {
-    port_pairs_.clear();
-    auto port = [](Side& side, size_t k) { return ascii_lower(side.in.port_name(side.cell, k)); };
-    const size_t n = a.ports.size(), m = b.ports.size();
-    std::unordered_map<string, size_t> places;
-    for (size_t k = 0; k < n; ++k) places.emplace(port(a, k), k);
-    std::vector<size_t> partner(m, kNone);
-    std::vector<bool> is_used(n, false);
-    for (size_t k = 0; k < m; ++k) {
-        const auto one = places.find(port(b, k));
-        if (one != places.end() && !is_used[one->second]) partner[k] = one->second, is_used[one->second] = true;
-    }
-    for (size_t k = 0; k < m; ++k) if (partner[k] == kNone && n == m && !is_used[k]) partner[k] = k, is_used[k] = true;
-    for (size_t k = 0; k < m; ++k) port_pairs_.emplace_back(partner[k], k);
-    for (size_t k = 0; k < n; ++k) if (!is_used[k]) port_pairs_.emplace_back(k, kNone);
+    const auto names = [](Side& side) {
+        std::vector<string> all;
+        for (size_t k = 0; k < side.ports.size(); ++k) all.push_back(ascii_lower(side.in.port_name(side.cell, k)));
+        return all;
+    };
+    port_pairs_ = pairs_by_name(names(a), names(b));
 }
 
 // ------------------------------------------------------------------------- elements and nets that belong together

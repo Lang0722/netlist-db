@@ -24,6 +24,7 @@ const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, valu
   const { kind, values } = waveOf(value), isWhole = values && (kind !== "pwl" || values.every(([word, usual]) => form.places(word, usual).length));
   return isWhole ? values.filter(([, , one]) => one !== "").map(([word, usual, one]) => [word, one, usual]) : [[name, value, undefined, "its form cannot hold this waveform"]];
 });
+const only = (all) => (all.length === 1 ? all[0] : undefined);
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
 // Drain and source, or the ends of a resistor, can change places, and it is the same circuit (for the engine, too): the place of the
@@ -45,7 +46,8 @@ class Plan {
   constructor({ cell, level, look, origins = {}, symbols = {}, skip = [] }) {
     Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), ...netsOf(cell, level) });
     this.forms = new Map((look.forms || []).map(([name, form]) => [name, new Form(form)]));
-    this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => spread(one.word || one))]));
+    // (an entry like progn(bn), for a bulk that is no pin, is a list)
+    this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => (Array.isArray(one) ? [""] : spread(one.word || one)))]));
     this.found = new Map((look.found || []).map(([word, hits]) => [low(word), (hits || []).map(([name]) => name)]));
     this.origins = new Map(Object.entries(origins).map(([name, one]) => [low(name), one]));
     this.own = Object.keys(level.defaults || {}).map(low); // the parameters of the cell
@@ -112,18 +114,25 @@ class Plan {
       return names.map((one, k) => ({ name: one, pin, net: nets[(which * names.length + k) % nets.length] }));
     });
   }
-  // The pin for one of the netlist: by its name, by the usual names of a transistor, by the order in which they are written, or by
-  // its net
-  pin(bits, name, k, order = [], net) {
-    const only = (is) => { const all = bits.filter(is); return all.length === 1 ? all[0] : undefined; };
-    return only((one) => plain(one.name) === plain(name)) || (PINS[name] && only((one) => PINS[name].test(one.name))) || (order[k] && only((one) => one.name === order[k])) || (net && only((one) => one.net === net));
+  // The pins in the schematic for those of an element, of these `bits`: by the name, by the usual names of a transistor, or by the
+  // order in which they are written. One that has the name of a pin is no other one, and the order of a cell can be from a time when
+  // it had more pins or less
+  pinsOf({ cell, pins }, bits, order = []) {
+    const named = pins.map(([name]) => only(bits.filter((one) => plain(one.name) === plain(name)))), free = bits.filter((one) => !named.includes(one)), isOld = cell && order.length !== pins.length;
+    return pins.map(([name], k) => named[k] || (PINS[name] && only(free.filter((one) => PINS[name].test(one.name)))) || (isOld ? undefined : only(free.filter((one) => one.name === order[k]))));
   }
   orderOf(part) { return this.orders.get(`${part.lib}/${part.cell}`); }
+  // The nets of the schematic on which each pin of a changed element can be: as the netlist has it now, and as it had it before
+  netsFor({ pins = [] }, element) {
+    const known = (find) => { try { return find(); } catch (e) { if (!(e instanceof Refusal)) throw e; } };
+    return element.pins.map(([pin, net]) => [known(() => this.net(net)), ...pins.filter(([one]) => one === pin).map(([, was]) => known(() => this.oldNet(was)))]);
+  }
   // Is the device with this name on the nets that the netlist has for a changed element, or had?
-  isAt({ element: word, pins = [] }, name) {
-    const element = this.elements.get(low(word)), part = this.partOf({ ...element, name }), bits = part ? this.bits(part, name) : [], known = (find) => { try { return find(); } catch (e) { if (!(e instanceof Refusal)) throw e; } };
-    const here = element.pins.map(([pin], k) => this.pin(bits, pin, k, part && this.orderOf(part))), nets = element.pins.map(([pin, net]) => [known(() => this.net(net)), ...pins.filter(([one]) => one === pin).map(([, was]) => known(() => this.oldNet(was)))]);
-    return part !== undefined && [(k) => k, (k) => otherEnd(element, k) ?? k].some((place) => nets.every((all, k) => !here[place(k)] || all.includes(here[place(k)].net)));
+  isAt(row, name) {
+    const element = this.elements.get(low(row.element)), part = this.partOf({ ...element, name });
+    if (!part) return false;
+    const here = this.pinsOf(element, this.bits(part, name), this.orderOf(part)), nets = this.netsFor(row, element);
+    return [(k) => k, (k) => otherEnd(element, k) ?? k].some((place) => nets.every((all, k) => !here[place(k)] || all.includes(here[place(k)].net)));
   }
 
   // The net of the schematic for a net of the netlist as it is now. `isNew`: it may be one that is not there yet
@@ -180,7 +189,7 @@ class Plan {
     const before = this.steps.length, form = this.forms.get(part.name) || new Form();
     if (row.of) this.add(to, { what: "model", name: "", was: row.of[0], now: row.of[1] }, () => this.model(row, part, form));
     if (row.values) this.change(row, element, to, part, form);
-    for (const [name, was, now, isNow] of row.pins || []) this.add(to, { what: "pin", name, was, now, isNow }, () => this.move(element, part, name, was, now));
+    for (const [name, was, now, isNow] of row.pins || []) this.add(to, { what: "pin", name, was, now, isNow }, () => this.move(row, element, part, [name, was, now]));
     if (this.steps.length > before) this.shown.add(part.name);
     if (row.was) this.add(to, { what: "name", name: "", was: row.was, now: row.element }, () => this.rename(row, part));
   }
@@ -226,15 +235,24 @@ class Plan {
     return { state: "do" };
   }
 
-  // A pin on another net
-  move(element, part, name, was, now) {
-    const { name: word, cell, pins } = element, k = pins.findIndex(([one]) => one === name), end = otherEnd(element, k), [from, to] = [this.oldNet(was), this.net(now, true)], bits = this.bits(part, word), at = (name, k) => this.pin(bits, name, k, this.orderOf(part), from) || this.pin(bits, name, k, [], to);
-    let one = at(name, k);
-    if (!one) throw new Refusal(cell && !bits.some((one) => plain(one.name) === plain(name)) ? `the symbol of ${part.cell} has no pin ${name} yet` : `it is not clear which pin of ${part.name} this is`);
+  // A pin on another net. `was` is empty for a new pin of a cell, and `now` for one that is gone: the symbol gets these by hand
+  move(row, element, part, [name, was, now]) {
+    const { pins } = element, k = pins.findIndex(([one]) => one === name), end = otherEnd(element, k), bits = this.bits(part, element.name), all = this.pinsOf(element, bits, this.orderOf(part)), free = bits.filter((one) => !all.includes(one));
+    if (!now) {
+      if (free.length) throw new Refusal(`the symbol of ${part.cell} still has this pin`);
+      return { state: "is" };
+    }
+    if (!was && !all[k]) throw new Refusal(`the symbol of ${part.cell} has no pin ${name} yet`);
+    // (without its name and an order its net tells it, when no other pin that is left can be on that one)
+    const [from, to] = [was ? this.oldNet(was) : undefined, this.net(now, true)], nets = this.netsFor(row, element), isElse = (net) => nets.some((some, n) => n !== k && !all[n] && some.includes(net));
+    let one = all[k] || [from, to].filter((net) => net && !isElse(net)).map((net) => only(free.filter((other) => other.net === net))).find(Boolean);
+    if (!one) throw new Refusal(`it is not clear which pin of ${part.name} this is`);
     // (the other end has its place there: then it is that one which goes to another net)
-    if (end !== undefined && one.net !== to && one.net !== from && one.net === this.net(pins[end][1])) one = at(pins[end][0], end) || one;
+    if (end !== undefined && one.net !== to && one.net !== from && one.net === this.net(pins[end][1])) one = all[end] || one;
     if (one.net === to) return { state: "is" };
-    if (one.net !== from && one.net !== null) return { state: "other", here: one.net };
+    // (a new pin hangs free until it is connected, and Virtuoso has a net of its own for it)
+    const isFree = one.net === null || (!was && isMade(one.net) && this.sheet.pins().filter(({ net }) => net === one.net).length === 1);
+    if (one.net !== from && !isFree) return { state: "other", here: one.net };
     this.whole(part);
     this.sheet.connect(one.pin, to);
     return { state: "do", note: this.noteOn([now]) };
@@ -262,9 +280,10 @@ class Plan {
     const name = nameFor(element.name, this.steady.map((one) => [one.element.name, one.part.name])), own = new Form(symbol.form), form = (sample && this.forms.get(sample.name)) || own, nets = {};
     if (!isName(name)) throw new Refusal(`${name} cannot be the name of a device in Virtuoso`);
     if (this.isTaken(name)) throw new Refusal(this.sheet.part(name)?.isIgnored ? `the schematic has ${name}, but the netlister is told to ignore it` : `the schematic has another ${name}`);
-    const pins = symbol.pins.map(([pin]) => ({ name: pin, net: sample ? sample.pins.find((one) => one.name === pin)?.net : undefined }));
+    const pins = symbol.pins.map(([pin]) => ({ name: pin, net: sample ? sample.pins.find((one) => one.name === pin)?.net : undefined })), all = this.pinsOf(element, pins, own.order), free = pins.filter((one) => !all.includes(one));
     element.pins.forEach(([pin, net], k) => {
-      const one = this.pin(pins, pin, k, own.order, twin && twin.pins[k] ? this.net(twin.pins[k][1]) : undefined);
+      const there = twin && twin.pins[k] && this.net(twin.pins[k][1]), one = all[k] || (there && only(free.filter((other) => other.net === there)));
+      if (!one && element.cell && all.some(Boolean)) throw new Refusal(`its symbol has no pin ${pin} yet`);
       if (!one || one.name in nets) throw new Refusal(`it is not clear which pin of its symbol is ${Words.pin(row.kind, pin)}`);
       nets[one.name] = this.net(net, true);
     });
@@ -285,8 +304,8 @@ class Plan {
   }
   // A new device of the netlist that the schematic has already: is it the same?
   same(row, element, part) {
-    const bits = this.bits(part, element.name), form = this.forms.get(part.name) || new Form(), differs = [], left = [];
-    element.pins.forEach(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); if (one && one.net !== this.net(net)) differs.push(`${pin} on ${one.net || "nothing"}`); });
+    const here = this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)), form = this.forms.get(part.name) || new Form(), differs = [], left = [];
+    element.pins.forEach(([pin, net], k) => { if (here[k] && here[k].net !== this.net(net)) differs.push(`${pin} on ${here[k].net || "nothing"}`); });
     for (const [key, value, usual, isNot] of valuesOf(row, form)) {
       const places = form.places(key, usual), why = isNot || form.put(key, value, { usual }).why;
       if (places.some((one) => isSame(one.value, value))) continue;
@@ -298,9 +317,9 @@ class Plan {
   check() {
     const pins = [], ends = new Map(), missing = [], nets = new Map(), is = new Map(), taken = new Map();
     for (const element of this.level.elements) {
-      const part = this.partOf(element), bits = part && this.bits(part, element.name);
+      const part = this.partOf(element);
       if (!part) { missing.push(element.name); continue; }
-      const all = element.pins.map(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); return one && { name: element.name, pin, net, here: one.net }; });
+      const here = this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)), all = element.pins.map(([pin, net], k) => here[k] && { name: element.name, pin, net, here: here[k].net });
       all.forEach((one, k) => { if (one) { pins.push(one); ends.set(one, all[otherEnd(element, k)]); } });
     }
     for (const { net, here } of pins) { if (!nets.has(net)) nets.set(net, new Map()); nets.get(net).set(here, (nets.get(net).get(here) || 0) + 1); }

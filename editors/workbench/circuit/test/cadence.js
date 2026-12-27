@@ -205,7 +205,7 @@ class Cadence extends Skill {
       return param;
     });
     const plist = (map) => [null, ...Object.entries(map).flatMap(([name, value]) => [sym(name), value])];
-    const thing = new Thing("cdf", { parameters: list(all.map((one) => one.thing)), simInfo: plist(Object.fromEntries(Object.entries(rules).map(([name, { propMapping = {}, termOrder = [] }]) => [name, plist({ propMapping: plist(Object.fromEntries(Object.entries(propMapping).map(([a, b]) => [a, sym(b)]))), termOrder: list(termOrder.map(sym)) })]))) });
+    const thing = new Thing("cdf", { parameters: list(all.map((one) => one.thing)), simInfo: plist(Object.fromEntries(Object.entries(rules).map(([name, { propMapping = {}, termOrder = [] }]) => [name, plist({ propMapping: plist(Object.fromEntries(Object.entries(propMapping).map(([a, b]) => [a, sym(b)]))), termOrder: list(termOrder.map((one) => (Array.isArray(one) ? list(one.map(sym)) : sym(one)))) })]))) });
     thing.facts = new Proxy(thing.facts, { has: () => true, get: (facts, name) => (name in facts ? facts[name] : (all.find((one) => one.name === name) || { thing: null }).thing) }); // (a form gives its parameters by name, and nil for others)
     return Object.assign(thing, { all });
   }

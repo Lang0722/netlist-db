@@ -13,7 +13,7 @@ const it = (name, run) => test(name, { skip: !tool }, run), PORTS = ["inp", "inn
 // A netlist with cells, { name: [its lines] }
 const textOf = (cells) => `* a version\n.global vdd! gnd!\n${Object.entries(cells).map(([name, lines]) => `.subckt ${name} ${PORTS.join(" ")}\n${lines.join("\n")}\n.ends\n`).join("")}.model nch nmos\n.model pch pmos\n${Object.keys(cells).map((name, k) => `x${k} a b c d e ${name}`).join("\n")}\n.end\n`;
 async function changesOf(t, was, now) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "changes-")), [a, b] = [was, now].map((cells, k) => { const file = path.join(folder, `version${k}`); fs.writeFileSync(file, textOf(cells)); return file; }), engine = new Engine(tool, b, () => {});
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "changes-")), [a, b] = [was, now].map((cells, k) => { const file = path.join(folder, `version${k}`); fs.writeFileSync(file, typeof cells === "string" ? cells : textOf(cells)); return file; }), engine = new Engine(tool, b, () => {});
   t.after(() => { engine.dispose(); fs.rmSync(folder, { recursive: true }); });
   await engine.ask("cells");
   return engine.ask("since", b, a);
@@ -52,4 +52,21 @@ it("a pin on another net, when nets have other names as well", async (t) => {
   assert.deepEqual(rows.map(({ is, element }) => `${is} ${element}`).sort(), ["changed mm2", "gone c1", "new mm3"]);
   assert.deepEqual([mm2.pins, nets], [[["s", "net1", "net1", "tail"]], [["", "", "net1"], ["", "net1", "tail"], ["", "net4", ""]]]); // (both are net1, and it is not the same net)
   assert.deepEqual(Words.changes(mm2), [["Source", "net1 (now tail)", "net1"]]);
+});
+
+it("a cell gets other pins: the same is told of them in the cell and where it is used", async (t) => {
+  const text = ([ports, nets]) => `* a version\n.subckt amp ${ports}\nr1 b c 1k\n.ends\nx1 ${nets} amp\n${[1, 2, 3, 4, 5].map((k) => `r${k} n${k} 0 ${k}k\n`).join("")}.end\n`;
+  for (const [was, now, ports, pins] of [
+    // as many as before: one that has another name now is still the same pin, when it stands in its place
+    [["a b c", "n1 n2 n3"], ["q b c", "n4 n2 n3"], [[], [], [["", "a", "q"]]], [["q", "n1", "n4"]]],
+    [["a b c", "n1 n2 n3"], ["b c q", "n2 n3 n4"], [["q"], ["a"], undefined], [["q", "", "n4"], ["a", "n1", ""]]],
+    // more or less of them: then no place tells anything
+    [["a b c", "n1 n2 n3"], ["q b c r", "n4 n2 n3 n5"], [["q", "r"], ["a"], undefined], [["q", "", "n4"], ["r", "", "n5"], ["a", "n1", ""]]],
+    [["a b c d", "n1 n2 n3 n4"], ["q b c", "n5 n2 n3"], [["q"], ["a", "d"], undefined], [["q", "", "n5"], ["a", "n1", ""], ["d", "n4", ""]]],
+    // the line has not as many nets as the cell has pins, so nobody knows their names
+    [["n2 b c", "n1 n2 n3"], ["n2 b c", "n1 n2 n3 n4"], undefined, [["n4", "", "n4"]]],
+  ]) {
+    const { cells } = await changesOf(t, text(was), text(now)), { ports: own } = cells.find(({ cell }) => cell === "amp") || {}, x1 = cells.flatMap(({ rows }) => rows).find(({ element }) => element === "x1");
+    assert.deepEqual([own && [own.new, own.gone, own.renamed], x1.pins], [ports, pins], now.join());
+  }
 });
