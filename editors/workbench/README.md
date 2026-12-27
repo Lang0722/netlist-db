@@ -421,7 +421,7 @@ netlist had.
 | `update.js` | makes of all this the steps for one schematic, and says why something cannot be done |
 | `virtuoso.js`, `virtuoso.il` | the way to Virtuoso, and what runs there. It looks again whether each step fits before it does the first one |
 | `sync.js` | brings them together; `media/ahead.js` shows it |
-| `test/` | a small SKILL (`skill.js`), a stand-in for Virtuoso on it (`cadence.js`, with the libraries in `library.js`) and a netlister. The tests change a netlist, bring that into the stand-in, write the netlist anew and compare the two |
+| `test/` | a small SKILL (`skill.js`), a stand-in for Virtuoso on it (`cadence.js`, with the libraries in `library.js`) and a netlister. The tests change a netlist, bring that into the stand-in, write the netlist anew and compare the two. `window.js` is a stand-in for VS Code: in it the plugins run as a whole, with the real programs |
 
 ```
 cd editors/workbench/circuit                       # after a first build

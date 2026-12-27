@@ -68,4 +68,4 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
   return own;
 }
 
-module.exports = { desk, tool };
+module.exports = { desk, tool, Direct };

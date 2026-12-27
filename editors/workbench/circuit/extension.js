@@ -327,7 +327,7 @@ function activate(context) {
 
   // The element on its line in the file itself: the text has edits that are not saved, and its lines are in other places
   async function savedAt(file, { name, line }) {
-    const lines = (await fs.promises.readFile(file, "latin1").catch(() => "")).split("\n"), saved = { lineCount: lines.length, lineAt: (k) => ({ text: lines[k] }) };
+    const lines = (await fs.promises.readFile(file, "latin1").catch(() => "")).split(/\r?\n/), saved = { lineCount: lines.length, lineAt: (k) => ({ text: lines[k] }) };
     const all = lines.flatMap((text, k) => { const one = text.slice(0, 200).trimStart().toLowerCase().startsWith(name.toLowerCase()) && elementAt(saved, k); return one && one.name.toLowerCase() === name.toLowerCase() && !cellAt(saved, k) ? [one] : []; });
     return all.reduce((best, one) => (best && Math.abs(best.line - line) <= Math.abs(one.line - line) ? best : one), undefined);
   }
@@ -459,7 +459,10 @@ function activate(context) {
     }
     const answer = await (one || engine).ask("children", at);
     if (asked !== engine || (one && one !== draft)) return;
-    if (answer.error) return tell({ type: "say", text: `${at}: ${answer.error}` });
+    if (answer.error) {
+      if (!open_ && at !== (first || "")) await go(first || ""); // (nothing is drawn yet, and the page waits for a level)
+      return tell({ type: "say", text: `${at}: ${answer.error}` });
+    }
     const next = { ...answer, file: answer.file || (one || { deck }).deck };
     if (one) one.level = next;
     else level = next;
@@ -568,20 +571,23 @@ function activate(context) {
   const keepMore = (file, list) => keepOf("more", file, list.length ? list : undefined);
   async function addFile() {
     if (!engine) return;
-    const was = moreOf(deck), lacks = async () => ((await engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind)).map((c) => (c.kind === "no_cell" ? c.title : `${c.title} ${c.more}`));
+    const was = moreOf(deck), lacks = async () => {
+      const rows = ((await engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind));
+      return { all: rows.map((c) => `${c.title} ${c.kind === "no_cell" ? "" : c.more}`).join("\n"), cells: [...new Set(rows.flatMap((c) => (/^The cell (.+) is missing$/.exec(c.title) || []).slice(1)))] };
+    };
     const picked = await vscode.window.showOpenDialog({ title: "Choose the File That Has the Missing Cells", openLabel: "Read It Too", canSelectMany: true, defaultUri: vscode.Uri.file(path.dirname(was[was.length - 1] || deck)), filters: { "All files": ["*"], Netlists: ENDINGS } });
     if (!picked) return;
     const file = deck, before = await lacks(), names = picked.map((uri) => path.basename(uri.fsPath)).join(", ");
     await keepMore(file, [...new Set([...was, ...picked.map((uri) => uri.fsPath)])].filter((one) => one !== file));
     await read(file, "", true);
     if (deck !== file || !engine) return;
-    const after = await lacks(), cells = [before, after].map((all) => all.filter((title) => title.startsWith("The cell")).length);
-    if (String(before) === String(after)) { // (nothing of it was needed)
+    const after = await lacks(), still = after.cells;
+    if (before.all === after.all) { // (nothing of it was needed)
       await keepMore(file, was);
       await read(file, "", true);
       return vscode.window.showWarningMessage(`${names} has nothing that this netlist lacks, so it is not read with it.`, "Choose Another File").then((isWanted) => isWanted && addFile());
     }
-    inform(cells[1] ? `${cells[0] - cells[1]} of ${cells[0]} missing cells are in ${names}. Not there: ${after.slice(0, 3).map((title) => title.split(" ")[2]).join(", ")}${cells[1] > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
+    inform(still.length ? `${before.cells.filter((name) => !still.includes(name)).length} of ${before.cells.length} missing cells are in ${names}. Still missing: ${still.slice(0, 3).join(", ")}${still.length > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
   }
 
   // ----------------------------------------------- the operating point of a simulation

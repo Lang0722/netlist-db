@@ -232,10 +232,10 @@ class Virtuoso {
   }
 }
 
-// The element that a netlister wrote for a device of this name: M0 became m0, or xm0 when it is a cell of the PDK
+// The element that a netlister wrote for a device of this name: M0 became m0 or mm0, or xm0 when it is a cell of the PDK
 function elementOf(elements, name) {
   const all = elements.map((e) => e.name.toLowerCase()), k = all.indexOf(name);
-  return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name && one[0] !== name[0])];
+  return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name)];
 }
 
 module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, elementOf, errorIn };

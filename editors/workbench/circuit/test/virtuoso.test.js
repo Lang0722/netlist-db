@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { Fault, valueOf, written } = require("../virtuoso");
+const { Fault, valueOf, written, elementOf } = require("../virtuoso");
 const { Cadence } = require("./cadence");
 const { samples, calls } = require("./library");
 const { SkillError } = require("./skill");
@@ -112,4 +112,9 @@ test("a form whose callback fails", () => {
 test("values as they stand in a line of SKILL", () => {
   for (const [value, text] of [['a "b" \\c', '"a \\"b\\" \\\\c"'], ["two\nlines", '"two\\nlines"'], [[1, [], [-2.5, null, true]], "(1 nil (-2.5 nil t))"], [{ float: 3 }, "3.0"], [{ float: 1e-7 }, "1e-7"]]) assert.equal(written(value), text);
   for (const value of ["bell\x07", NaN, Infinity]) assert.throws(() => written(value), Fault);
+});
+
+test("the element of the netlist that an instance became", () => {
+  const of = (name, ...names) => (elementOf(names.map((one) => ({ name: one })), name) || {}).name;
+  assert.deepEqual([of("m9", "mm8", "mm9"), of("m9", "mm9", "M9"), of("m9", "xm9"), of("i1_0", "XI1_0"), of("m9", "m90")], ["mm9", "M9", "xm9", "XI1_0", undefined]);
 });
