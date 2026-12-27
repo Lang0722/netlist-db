@@ -624,6 +624,7 @@ function openMenu(items, x, y) {
   if (first) first.focus();
 }
 const closeMenu = () => ($("menu").hidden = true);
+$("menu").addEventListener("mouseover", ({ target }) => { const over = target.closest("button:enabled"); if (over) over.focus(); }); // (one entry is marked, by the mouse or by the arrow keys)
 function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
