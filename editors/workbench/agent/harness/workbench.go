@@ -40,7 +40,6 @@ type workbench struct {
 
 	about   string // for the model: what the tools are for
 	tools   []*tool
-	reads   map[string]bool // tools that change nothing
 	prompts []benchPrompt
 }
 
@@ -57,7 +56,7 @@ func openWorkbench(path string) (*workbench, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := &workbench{link: link, waiting: map[int]chan reply{}, reads: map[string]bool{}}
+	b := &workbench{link: link, waiting: map[int]chan reply{}}
 	go b.listen()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -77,8 +76,7 @@ func openWorkbench(path string) (*workbench, error) {
 	}
 	b.about, b.prompts = has.About, has.Prompts
 	for _, x := range has.Tools {
-		b.reads[x.Name] = x.ReadOnly
-		b.tools = append(b.tools, &tool{name: x.Name, about: x.Description, schema: x.Schema, files: x.Files, run: func(t *turn, c call) (result, error) {
+		b.tools = append(b.tools, &tool{name: x.Name, about: x.Description, schema: x.Schema, files: x.Files, isLook: x.ReadOnly, run: func(t *turn, c call) (result, error) {
 			input, files := withFull(c.input, x.Files, t.a.full)
 			for _, path := range files {
 				if refusal, err := t.mayRead(path); refusal != "" {

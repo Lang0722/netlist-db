@@ -302,6 +302,31 @@ func TestCommands(t *testing.T) {
 	has(t, string(text[3].raw), "The person said no. Nothing was typed.")
 }
 
+// Who lets the agent only look can still have a command running. The model may
+// follow and stop it, but not type into it: that is as good as a command.
+func TestTypingWhileOnlyLooking(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}}, replied{blocks: []block{says("It waits.")}})
+	p.says("Run")
+	q := next[protocol.ExecApprovalRequest](p)
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	session := `{"session_id":` + next[protocol.ExecCommandBegin](p).ProcessID
+	next[protocol.TaskComplete](p)
+	p.model.then(replied{blocks: []block{uses("t2", "write_stdin", session+`,"chars":"one\n"}`)}}, replied{blocks: []block{says("Done.")}})
+	p.says("Type")
+	ask := next[protocol.ElicitationRequest](p)
+	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationAccept, Persist: protocol.PersistSession})
+	next[protocol.TaskComplete](p)
+	has(t, results(t, p)[0], "got one")
+
+	p.lets(modeRead)
+	got := use(t, p, "write_stdin", session+`,"chars":"two\n"}`, "write_stdin", session+`,"chars":"\u0003"}`)
+	if !strings.HasPrefix(got[0], "ERROR The person lets you only look") {
+		t.Errorf("typing gives %q", got[0])
+	}
+	has(t, got[1], "Process exited")
+}
+
 func TestWords(t *testing.T) {
 	t.Parallel()
 	for command, want := range map[string]string{

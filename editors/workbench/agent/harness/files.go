@@ -42,7 +42,7 @@ var fileTools = []*tool{
 			"first":{"type":"integer","minimum":1,"description":"The first line to read. Default 1."},
 			"lines":{"type":"integer","minimum":1,"description":"How many lines to read. Default and most: 2000."}},
 			"required":["path"],"additionalProperties":false}`),
-		run: readFile,
+		isLook: true, run: readFile,
 	},
 	{
 		name:  "list_files",
@@ -51,7 +51,7 @@ var fileTools = []*tool{
 			"path":{"type":"string","description":"The folder. Default: the folder of the conversation."},
 			"names":{"type":"string","description":"A pattern for the names, such as *.sp or *.{sp,cir}."}},
 			"additionalProperties":false}`),
-		run: listFiles,
+		isLook: true, run: listFiles,
 	},
 	{
 		name:  "search",
@@ -62,7 +62,7 @@ var fileTools = []*tool{
 			"names":{"type":"string","description":"Only files with such a name, for example *.sp."},
 			"ignore_case":{"type":"boolean","description":"HSPICE does not tell upper from lower case, so this is often wanted."}},
 			"required":["pattern"],"additionalProperties":false}`),
-		run: search,
+		isLook: true, run: search,
 	},
 	{
 		name:  "edit_file",

@@ -114,7 +114,7 @@ func here(path string) string {
 
 func (b *bridged) offer(bench *workbench) {
 	for _, x := range bench.tools {
-		b.server.AddTool(&mcp.Tool{Name: x.name, Description: x.about, InputSchema: x.schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: bench.reads[x.name]}},
+		b.server.AddTool(&mcp.Tool{Name: x.name, Description: x.about, InputSchema: x.schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: x.isLook}},
 			func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				input := q.Params.Arguments
 				if len(input) == 0 {

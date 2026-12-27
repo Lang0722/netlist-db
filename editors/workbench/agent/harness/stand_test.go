@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -263,6 +264,19 @@ func (p *page) do(op protocol.Op) {
 }
 
 func (p *page) says(text string) { p.t.Helper(); p.do(protocol.UserInput{Text: text}) }
+
+// lets chooses what the agent may do, in the menu of the page.
+func (p *page) lets(mode string) {
+	p.t.Helper()
+	p.do(protocol.SlashCommand{Name: "approvals"})
+	q := next[protocol.SelectionRequest](p)
+	i := slices.IndexFunc(q.Items, func(x protocol.SelectionItem) bool { return x.Name == modeNamed(mode).name })
+	if i < 0 {
+		p.t.Fatalf("%q is not in the menu %+v", mode, q.Items)
+	}
+	p.do(protocol.SelectionResponse{ID: q.ID, Index: i})
+	next[protocol.SessionUpdated](p)
+}
 
 // next waits for an event of this type. What came before it is in p.heard.
 func next[T protocol.EventMsg](p *page) T {

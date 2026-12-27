@@ -205,6 +205,13 @@ func TestServers(t *testing.T) {
 		t.Errorf("the tool says %q", got)
 	}
 	has(t, read(t, filepath.Join(filepath.Dir(p.set.Sessions), "allowed-tools.json")), `"bridge/circuit_net"`)
+
+	// But not when the agent may only look: then only what changes nothing runs.
+	p.lets(modeRead)
+	got = use(t, p, "mcp__bridge__circuit_net", `{"net":"vss"}`, "mcp__bridge__circuit_open", `{"file":"a.sp"}`)
+	if !strings.HasPrefix(got[0], "ERROR The person lets you only look") || !strings.HasPrefix(got[1], "asked for ") {
+		t.Errorf("the tools say %q", got)
+	}
 }
 
 // The bridge starts before the window, and lives longer.

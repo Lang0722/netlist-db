@@ -29,13 +29,12 @@ const (
 type mode struct{ id, name, about, permissions, approval string }
 
 var modes = []mode{
-	{modeRead, "Only look", "The agent answers questions. It changes no file and runs no command.", "read-only", "never"},
+	{modeRead, "Only look", "The agent answers questions. It changes no file and runs no command. Of your servers, it uses only the tools that change nothing.", "read-only", "never"},
 	{modeAsk, "Ask before changes", "Every change of a file and every command is shown first.", "workspace-write", "on-request"},
 	{modeEdit, "Change files without asking", "Changes of files are made at once. Commands are still shown first.", "workspace-write", "commands only"},
 }
 
-// What the model can tell the person when they let it only look.
-const allow = "(They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
+const onlyLook = "The person lets you only look, and this can change something: it was not done. Tell them what you would do. (They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
 
 func modeNamed(id string) *mode {
 	for i := range modes {
@@ -115,6 +114,16 @@ func (w *always) add(key string) error {
 	return err
 }
 
+// mayUse comes before all others, for each tool: when the person lets the
+// agent only look, no tool runs that does not say of itself that it changes
+// nothing. A yes from before does not count then.
+func (t *turn) mayUse(x *tool) (refusal string) {
+	if t.a.mode() == modeRead && !x.isLook {
+		return onlyLook
+	}
+	return ""
+}
+
 // elicit puts a question of a tool to the person. It is false when the turn
 // was stopped first.
 func (t *turn) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitation, bool) {
@@ -184,9 +193,6 @@ func (t *turn) isFree(path string) bool {
 // mayChange asks for a change of a file. isSeen: the person was asked now.
 func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
 	a := t.a
-	if a.mode() == modeRead {
-		return false, "The person lets you only look: no file can be changed now. Tell them what you would change. " + allow, nil
-	}
 	a.mu.Lock()
 	isAllowed := a.allow.files[path]
 	folder := a.talk.choice.Cwd
@@ -215,9 +221,6 @@ func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileCh
 // and the command.
 func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err error) {
 	a := t.a
-	if a.mode() == modeRead {
-		return "The person lets you only look: no command can run now. Tell them what you would run. " + allow, nil
-	}
 	if a.isAllowed(command, folder) {
 		return "", nil
 	}
@@ -259,6 +262,9 @@ func (a *agent) isAllowed(command, folder string) bool {
 // can be a command itself.
 func (t *turn) mayType(session int, command, text string) (refusal string, err error) {
 	a := t.a
+	if a.mode() == modeRead {
+		return onlyLook, nil
+	}
 	a.mu.Lock()
 	isAllowed := a.allow.running[session]
 	a.mu.Unlock()
@@ -287,7 +293,7 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 	a.mu.Lock()
 	isAllowed := a.allow.tools[key]
 	a.mu.Unlock()
-	if isAllowed || a.always.has(key) || (x.Annotations != nil && x.Annotations.ReadOnlyHint) {
+	if isAllowed || a.always.has(key) || onlyReads(x) {
 		return "", nil
 	}
 	answer, ok := t.elicit(protocol.ElicitationRequest{

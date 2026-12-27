@@ -84,7 +84,7 @@
         },
         "agent.approval": {
           "type": "string", "enum": ["read", "ask", "edit"], "default": "ask", "order": 3,
-          "enumDescriptions": ["It only reads: it changes no file and runs no command", "It asks before each change of a file and each command", "It changes files in the folder without a question, and asks before each command. In a folder that you do not trust, it asks before each change"],
+          "enumDescriptions": ["It only reads: it changes no file and runs no command, and of your servers it uses only the tools that change nothing", "It asks before each change of a file and each command", "It changes files in the folder without a question, and asks before each command. In a folder that you do not trust, it asks before each change"],
           "description": "What the agent may do. It can read the folder and the files that you have open; it asks before it reads others"
         },
         "agent.commands": { "type": "boolean", "default": true, "order": 4, "description": "The agent can start programs, a simulator for example. It asks each time" },

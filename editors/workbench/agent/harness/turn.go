@@ -381,11 +381,15 @@ func (t *turn) use(c call) (result, error) {
 		raw, _ := jsonOf(map[string]string{"INVALID_JSON": c.broken})
 		return wrong(string(raw)), nil
 	}
-	i := slices.IndexFunc(t.a.toolbox(), func(x *tool) bool { return x.name == c.name })
+	box := t.a.toolbox() // (a server can end or change its tools at any time)
+	i := slices.IndexFunc(box, func(x *tool) bool { return x.name == c.name })
 	if i < 0 {
 		return failed("There is no tool %q now.", c.name), nil
 	}
-	x := t.a.toolbox()[i]
+	x := box[i]
+	if refusal := t.mayUse(x); refusal != "" {
+		return wrong(refusal), nil
+	}
 	if err := x.check(c.input); err != nil {
 		return failed("The input does not fit the tool: %v", err), nil
 	}

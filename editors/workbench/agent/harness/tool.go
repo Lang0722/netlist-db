@@ -18,6 +18,7 @@ type tool struct {
 	name, about string
 	schema      json.RawMessage
 	files       []string // arguments that name a file
+	isLook      bool     // it changes nothing (see mayUse)
 	run         func(*turn, call) (result, error)
 }
 

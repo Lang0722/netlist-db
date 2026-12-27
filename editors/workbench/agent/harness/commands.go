@@ -40,7 +40,7 @@ var commandTools = []*tool{
 			"yield_time_ms":{"type":"integer","description":"How long to wait: up to 30000 after typing, 5000 to 300000 without."},
 			"max_output_tokens":{"type":"integer","description":"How much of the output to return. Default 10000."}},
 			"required":["session_id"],"additionalProperties":false}`),
-		run: writeStdin,
+		isLook: true, run: writeStdin, // (but typing is not: see mayType)
 	},
 }
 

@@ -271,12 +271,15 @@ func (s *servers) tools() []*tool {
 			if about == "" {
 				about = titled(x)
 			}
-			out = append(out, &tool{name: name, about: about, schema: schema, run: func(t *turn, c call) (result, error) { return s.call(t, one, x, c) }})
+			out = append(out, &tool{name: name, about: about, schema: schema, isLook: onlyReads(x), run: func(t *turn, c call) (result, error) { return s.call(t, one, x, c) }})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b *tool) int { return strings.Compare(a.name, b.name) })
 	return out
 }
+
+// onlyReads is what a server says of its tool. Most say nothing.
+func onlyReads(x *mcp.Tool) bool { return x.Annotations != nil && x.Annotations.ReadOnlyHint }
 
 // call runs a tool of a server, if the person lets it.
 func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error) {
