@@ -159,6 +159,18 @@ test("a text with changes that are not saved: the cursor still finds its element
   assert.deepEqual([level.path, what], ["XLDO", { part: "XBIAS" }]);
 });
 
+test("a text that VS Code does not open: the drawing goes along with the cursor after that, too", async (t) => {
+  const { w, page, text, put, last } = await start(t), editor = await text(), { workspace } = w, { openTextDocument } = workspace;
+  await pause(200); // (the page has moved the cursor)
+  workspace.openTextDocument = async () => { throw new Error("File seems to be binary and cannot be opened as text"); };
+  page.tells("text", { name: "XOSC" });
+  await until(() => w.boxes.some(({ text }) => /binary/.test(text)), "the message");
+  workspace.openTextDocument = openTextDocument;
+  await pause(200);
+  put(editor, "MNB mid");
+  await until(() => last() === "XOSC.XEN", "the cell of the cursor");
+});
+
 test("F9 in a text: the schematic of what the cursor is on", async (t) => {
   const { w, at, put } = await start(t, { first: [] }), editor = await w.show(at("ldo.sp"));
   // a netlist that is not open yet. The text was where the drawing is now: it goes below

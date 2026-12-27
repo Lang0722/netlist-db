@@ -13,7 +13,7 @@ const asNetlist = async (document) => {
 
 function editorsOf({ context, now, view }) {
   const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
-  let probing = false; // the cursor in the text is moved by the page
+  let probing = 0; // texts in which the page is moving the cursor
   let showing = 0; // texts that this program is opening or closing
   const isText = (tab) => tab.input instanceof vscode.TabInputText && now.files.has(tab.input.uri.fsPath);
 
@@ -30,21 +30,21 @@ function editorsOf({ context, now, view }) {
     const uri = vscode.Uri.file(file || (element && element.file) || now.level.file), n = line || (element ? element.line : now.level.line) || 1;
     const shown = !view.isOpen && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
     showing++;
+    probing++;
     try {
       const at = { viewColumn: (shown && shown.viewColumn) || (await columnOfText()), preserveFocus: true, preview: false };
       if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
         const start = new vscode.Position(n - 1, 0);
         return await vscode.commands.executeCommand("vscode.open", uri, { ...at, selection: new vscode.Range(start, start) });
       }
-      probing = true;
       const document = await asNetlist(await vscode.workspace.openTextDocument(uri)), editor = await vscode.window.showTextDocument(document, at);
       const { range } = document.lineAt(Math.min(n, document.lineCount) - 1); // (it can have edits that are not saved)
       editor.selection = new vscode.Selection(range.start, range.start);
       editor.setDecorations(mark, [range]);
       editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
-      setTimeout(() => (probing = false), 150);
     } finally {
       showing--;
+      setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
     }
   }
   // The same in the text of what is drawn. Of a proposal somebody else has it
@@ -106,7 +106,7 @@ function editorsOf({ context, now, view }) {
 
   context.subscriptions.push(mark, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
   return {
-    get isProbing() { return probing; }, column: columnOfText, show: showText, showShown: textOfShown, hide: hideText, close, lineOf, unmark: (editor) => editor.setDecorations(mark, []),
+    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, showShown: textOfShown, hide: hideText, close, lineOf, unmark: (editor) => editor.setDecorations(mark, []),
     // The one with the text `uri`, or without that the one where the person is
     find: async (uri) => textOf(uri) || largeText(uri),
   };
