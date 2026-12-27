@@ -14,15 +14,17 @@ function statementAt(lines, k) {
   }
   return [text, k];
 }
+// Its words. `name=value` is one of them, also in w = '2*l + 1u'
+const wordsOf = (statement) => statement.replace(/\s*=\s*/g, "=").match(/(?:'[^']*'|"[^"]*"|\S)+/g) || [];
 // The cells that a text defines: `{ cell, ports: [[name]], defaults, from, to }` with their lines from 0
 function cellsOf(text) {
   const lines = text.split(/\r?\n/), all = [], open = [];
   for (let k = 0; k < lines.length; k++) {
     if (/^\s*\.(ends|eom)\b/i.test(lines[k]) && open.length) open.pop().to = k;
-    if (!/^\s*\.(subckt|macro)\s/i.test(lines[k])) continue;
-    const words = statementAt(lines, k)[0].replace(/\s*=\s*/g, "=").trim().split(/\s+/).slice(1), rest = words.slice(1), first = rest.findIndex((word) => word.includes("=")), given = first < 0 ? [] : rest.slice(first);
+    if (!/^\s*\.(subckt|macro)\b/i.test(lines[k])) continue;
+    const words = wordsOf(statementAt(lines, k)[0]).slice(1), rest = words.slice(1), first = rest.findIndex((word) => word.includes("=")), given = rest.filter((word) => word.includes("="));
     if (!words.length) continue;
-    const one = { cell: words[0], ports: (first < 0 ? rest : rest.slice(0, first)).map((name) => [name]), defaults: Object.fromEntries(given.map((word) => word.split("="))), from: k, to: lines.length };
+    const one = { cell: words[0], ports: (first < 0 ? rest : rest.slice(0, first)).map((name) => [name]), defaults: Object.fromEntries(given.map((word) => /^([^=]*)=(.*)$/.exec(word).slice(1))), from: k, to: lines.length };
     all.push(one);
     open.push(one);
   }
@@ -43,13 +45,13 @@ function spotOf(text, at, known = {}) {
   const cells = [...all.values()].map((one, k) => [rank(one), k, one]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , one]) => one), listed = cells.slice(0, CELLS);
   const headOf = ({ cell, ports, defaults = {} }) => {
     const ways = Object.entries({ in: "in", out: "out", supply: "supply" }).map(([way, word]) => [word, ports.filter(([, is]) => is === way).map(([name]) => name)]).filter(([, names]) => names.length);
-    return `${[".subckt", cell, ...ports.map(([name]) => name), ...Object.entries(defaults).map(([name, x]) => `${name}=${x}`)].join(" ")}${ways.length ? ` $ ${ways.map(([word, names]) => `${word}: ${names.join(" ")}`).join("; ")}` : ""}`;
+    return `${[".subckt", cell, ...ports.map(([name]) => name), ...Object.entries(defaults).map(([name, x]) => `${name}=${/^[^'"]*\s/.test(x) ? `'${x}'` : x}`)].join(" ")}${ways.length ? ` $ ${ways.map(([word, names]) => `${word}: ${names.join(" ")}`).join("; ")}` : ""}`;
   };
   let nets = [];
   if (here && (startOf(here.from) < at - before.length || startOf(Math.min(here.to, lines.length)) > at + AFTER)) { // a part of the cell is not in `before` and `after`
     const found = new Set(), cardinal = { m: 4, r: 2, c: 2, l: 2, d: 2, v: 2, i: 2, q: 3, j: 3 };
     for (let k = here.from + 1; k < here.to && found.size < NETS;) {
-      const [card, next] = statementAt(lines, k), all = card.trim().replace(/\s*=\s*/g, "=").split(/\s+/), kind = lower(all[0] || "")[0], names = all.slice(1).filter((word) => !word.includes("="));
+      const [card, next] = statementAt(lines, k), all = wordsOf(card), kind = lower(all[0] || "")[0], names = all.slice(1).filter((word) => !word.includes("="));
       for (const net of kind === "x" ? names.slice(0, -1) : names.slice(0, cardinal[kind] || 0)) found.add(net);
       k = next;
     }

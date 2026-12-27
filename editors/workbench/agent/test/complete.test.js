@@ -12,6 +12,17 @@ test("the cells of a text", () => {
   assert.deepEqual(all.map(({ cell, ports, defaults, from, to }) => [cell, ports.flat().join(" "), defaults, from, to]), [["a", "x y z", { w: "1u", l: "2" }, 0, 4], ["B", "", {}, 5, 7], ["open", "p", {}, 8, 9]]);
 });
 
+test("a cell whose name is in the next line, and formulas with blanks", () => {
+  const text = ".subckt\n+ inv a y\nM1 y a 0 0 nch\n.ends\n.subckt buf a y w = '2*l + 1u' l=1u r=\"a==b ? 1 : 2\"\nX1 a mid inv w='w * 2'\nX2 mid y \n.ends", all = cellsOf(text);
+  assert.deepEqual(all.map(({ cell, ports, defaults, from, to }) => [cell, ports.flat().join(" "), defaults, from, to]), [["inv", "a y", {}, 0, 3], ["buf", "a y", { w: "'2*l + 1u'", l: "1u", r: '"a==b ? 1 : 2"' }, 4, 7]]);
+  assert.match(spotOf(text, text.indexOf("M1 y")).facts, /^The cursor is in this cell:\n\.subckt inv a y\n/);
+  assert.match(spotOf(text, text.indexOf("X2 mid y") + 9).facts, /^The cursor is in this cell:\n\.subckt buf a y w='2\*l \+ 1u' l=1u r="a==b \? 1 : 2"\n/);
+  // the nets of a long cell are not the words of its formulas
+  assert.match(spotOf("X1 a b ", 7, { ports: [{ cell: "buf", ports: [["a", "in"], ["y", "out"]], defaults: { w: "2*l + 1u", l: "1u" } }] }).facts, /in order:\n\.subckt buf a y w='2\*l \+ 1u' l=1u \$ in: a; out: y$/); // (the engine tells a formula without its quotes)
+  const long = [".subckt big in out", ...Array.from({ length: 900 }, (_, k) => `X${k} n${k} out inv w='w * 2 + ${k}'`), "X1000 ", ".ends"].join("\n");
+  assert.match(spotOf(long, long.indexOf("X1000 ") + 6).facts, /Nets of this cell: n0 out n1 n2 n3 /);
+});
+
 test("what is told about a place", () => {
   const at = text.indexOf("MPD out pdb"), { before, after, facts, cells } = spotOf(text, at);
   assert.equal(before + after, text.slice(0, at + 3000));
