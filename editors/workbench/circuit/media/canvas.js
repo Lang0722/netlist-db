@@ -2,12 +2,28 @@
 //
 // What is picked is `{ part }`, `{ net, isPin }` or `{ check }`, with the names of the drawing, or undefined. The page
 // gives the functions of `tell`: pick(what), enter(what) after a double click, menu(what, x, y), hover(what, event),
-// zoomed(k), top(): so much of the sheet is covered at its upper edge.
+// zoomed(k). What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
+  const MARGIN = 30, TOP = 10; // around the whole drawing; more at the top, for what lies there (`#compared`)
   let drawing, world, nodes, runs, size; // `runs`: the wires by the place on the sheet
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
+
+  // All that is new until the next picture glides there from what this one shows. `way`: how the two drawings belong together
+  // (Motion.glide)
+  let left;
+  function leave(way) {
+    if (!left) {
+      left = world && Motion.isWanted() ? { ...Motion.seen(world, view), drawing, size } : {};
+      requestAnimationFrame(() => {
+        const was = left;
+        left = undefined;
+        if (was.world && world) Motion.glide(sheet, was, { world, view, drawing, size }, was.way);
+      });
+    }
+    if (way) left.way = way;
+  }
 
   // ------------------------------------------------------------- the view
 
@@ -22,17 +38,17 @@ function Canvas(tell) {
   // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
   // the selected part, or the upper left corner. `fit` asks for all of it.
   function look() {
-    const w = sheet.clientWidth, top = tell.top(), height = sheet.clientHeight - top;
+    const w = sheet.clientWidth, height = sheet.clientHeight - TOP;
     if (!world || !w || isMoved) return apply();
-    const k = Math.min(1.7, (w - 60) / size.width, (height - 60) / size.height);
+    const k = Math.min(1.7, (w - 2 * MARGIN) / size.width, (height - 2 * MARGIN) / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
       const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), part = sheet.querySelector(".selected");
-      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: top + 20 - Math.max(size.y, first.y - 120) * 0.75 };
+      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: TOP + 20 - Math.max(size.y, first.y - 120) * 0.75 };
       apply();
       if (part) bringIn(part.getBoundingClientRect());
     } else {
-      view = { k, x: (w - size.width * k) / 2 - size.x * k, y: top + (height - size.height * k) / 2 - size.y * k };
+      view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
       apply();
     }
   }
@@ -41,8 +57,7 @@ function Canvas(tell) {
   function bringIn(r) {
     const s = sheet.getBoundingClientRect();
     if (r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom) return;
-    view.x += (s.left + s.right - r.left - r.right) / 2;
-    view.y += (s.top + s.bottom - r.top - r.bottom) / 2;
+    view = { ...view, x: view.x + (s.left + s.right - r.left - r.right) / 2, y: view.y + (s.top + s.bottom - r.top - r.bottom) / 2 };
     isMoved = true;
     apply();
   }
@@ -55,6 +70,7 @@ function Canvas(tell) {
   }
 
   function fit() {
+    leave();
     [isMoved, isAll] = [false, true];
     look();
   }
@@ -82,11 +98,13 @@ function Canvas(tell) {
     return best;
   }
 
-  // `was`: what `state()` said when this level was left, or undefined. `point`: the texts of an operating point
-  function show(next, was, point) {
+  // `was`: what `state()` said when this level was left, or undefined. `point`: the texts of an operating point. `way`: as in
+  // `leave`
+  function show(next, was, point, way) {
+    leave(way);
     drawing = next;
     world = undefined;
-    [nodes, runs] = [new Map(), new Map()];
+    [nodes, runs, shown] = [new Map(), new Map(), {}];
     sheet.replaceChildren();
     if (!drawing) return;
     ({ world, nodes } = Symbols.draw(drawing, point));
@@ -106,9 +124,10 @@ function Canvas(tell) {
     return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll };
   }
 
-  function light(cls, nets) {
+  function light(cls, nets, part) {
     for (const n of sheet.querySelectorAll("." + cls)) n.classList.remove(cls);
     for (const net of nets) for (const n of (nodes && nodes.get(net)) || []) n.classList.add(cls);
+    if (part !== undefined && partOf(part)) partOf(part).classList.add(cls);
   }
   const partOf = (name) => sheet.querySelector(`.part[data-name="${CSS.escape(name)}"]`);
   // `mates`: other parts that belong to it
@@ -123,6 +142,7 @@ function Canvas(tell) {
   function reveal(what, isClose) {
     const node = what.part !== undefined ? partOf(what.part) : ((nodes && nodes.get(what.net)) || [])[0];
     if (!node) return;
+    leave();
     if (isClose && view.k < READABLE) zoomTo(0.9);
     const r = node.getBoundingClientRect();
     if (what.part !== undefined) return bringIn(r);
@@ -146,11 +166,21 @@ function Canvas(tell) {
     return name && [name.x, name.y - 16];
   }
 
+  // The marks that are there already stay as they are; a drawing that glides goes on, and the new ones appear in it
+  let shown = {}; // what the marks of this drawing were made from, by their group
+  function isNew(id, all, way) {
+    const now = JSON.stringify(all);
+    if (!world || shown[id] === now) return false;
+    shown[id] = now;
+    if (left || !Motion.isMoving()) leave(way);
+    for (const n of sheet.querySelectorAll(`#${id}`)) n.remove();
+    return true;
+  }
+
   // `checks`: `{ level, part, net, isBroken }`, those that matter most first
   function mark(checks) {
-    if (!world) return;
+    if (!isNew("marks", checks)) return;
     for (const n of sheet.querySelectorAll(".broken")) n.classList.remove("broken");
-    for (const n of sheet.querySelectorAll("#marks")) n.remove();
     const marks = make("g", { id: "marks" }), taken = new Set();
     checks.forEach((check, k) => {
       const place = taken.size < 1000 && placeOf(check), part = check.isBroken && partOf(check.part);
@@ -159,20 +189,25 @@ function Canvas(tell) {
       taken.add(String(place));
       const badge = Symbols.badge(check.level);
       badge.setAttribute("transform", `translate(${place})`);
-      badge.dataset.check = k;
+      Object.assign(badge.dataset, { check: k, on: check.part || check.net });
       marks.append(badge);
     });
     world.append(marks);
   }
 
   // `parts`: `{ part, is }`, those that are different from another version of the netlist
-  function compare(parts) {
-    if (!world) return;
-    for (const n of sheet.querySelectorAll("#halos")) n.remove();
+  function compare(parts, way) {
+    if (!isNew("halos", parts, way)) return;
+    for (const n of sheet.querySelectorAll(".marked")) n.classList.remove("marked");
     const halos = make("g", { id: "halos" }), done = new Set();
     for (const { part, is } of parts) {
       const p = !done.has(part) && drawing.parts.find((one) => one.name === part);
-      if (p) halos.append(Symbols.halo(p, is));
+      if (p) {
+        const halo = Symbols.halo(p, is);
+        halo.dataset.on = part;
+        halos.append(halo);
+        if (partOf(part)) partOf(part).classList.add("marked");
+      }
       done.add(part);
     }
     world.prepend(halos);
@@ -201,6 +236,7 @@ function Canvas(tell) {
     if (!drag || !e.buttons || !world) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     if (!isDragged && Math.hypot(dx, dy) < 4) return;
+    if (!isDragged) Motion.end();
     isDragged = true;
     if (drag.button === 2) { // a box: what is in it gets as large as the window
       const [x, y] = spot(e);
@@ -223,6 +259,7 @@ function Canvas(tell) {
     const [x, y] = spot(e), [w, height] = [Math.abs(x - was.at[0]), Math.abs(y - was.at[1])];
     if (!world || w < 8 || height < 8) return;
     const k = Math.min(MOST, view.k * Math.min(sheet.clientWidth / w, sheet.clientHeight / height)), [cx, cy] = [(x + was.at[0]) / 2, (y + was.at[1]) / 2];
+    leave();
     view = { k, x: sheet.clientWidth / 2 - ((cx - view.x) * k) / view.k, y: sheet.clientHeight / 2 - ((cy - view.y) * k) / view.k };
     isMoved = true;
     apply();
@@ -232,6 +269,7 @@ function Canvas(tell) {
   sheet.addEventListener("contextmenu", (e) => e.preventDefault()); // (it comes before the button is up)
   sheet.addEventListener("wheel", (e) => {
     e.preventDefault();
+    Motion.end();
     zoomTo(view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), ...spot(e));
   }, { passive: false });
   let near; // what the mouse was on
@@ -249,7 +287,10 @@ function Canvas(tell) {
     light("near", []);
     tell.hover();
   });
-  new ResizeObserver(look).observe(sheet);
+  new ResizeObserver(() => {
+    if (Motion.isMoving() && !isMoved) leave(); // (it goes on to the new middle)
+    look();
+  }).observe(sheet);
 
-  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => zoomTo(view.k * factor), isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
+  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
 }

@@ -2,12 +2,15 @@
 #include "load.h"
 
 #include <deque>
+#include <filesystem>
 #include <string_view>
 #include <unordered_set>
 
+#include "deck/paths.h"
 #include "dspf/read.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
+#include "spice/text.h"
 
 namespace view {
 
@@ -116,17 +119,41 @@ private:
     Keys asked_;
 };
 
+// One path for a file however it is written, also for one that does not exist
+string plain(const string& path) {
+    std::error_code error;
+    const std::filesystem::path found = std::filesystem::weakly_canonical(path, error);
+    return error ? path : found.string();
+}
+
+SupplyText supply_of(const Texts& texts) {
+    if (texts.empty()) return nullptr;
+    Texts known = texts;
+    for (auto& one : known) one.first = plain(one.first);
+    return [known = std::move(known)](const string& path, SuppliedText& supplied) {
+        const string file = plain(path);
+        for (const auto& [name, text] : known) {
+            if (name != file) continue;
+            string bytes;
+            if (read_file(text, bytes, supplied.error)) supplied.text = decode_text(std::move(bytes));
+            return true;
+        }
+        return false;
+    };
+}
+
 } // namespace
 
-std::unique_ptr<query::Session> load(const std::vector<string>& files, query::LoadError& error) {
+std::unique_ptr<query::Session> load(const std::vector<string>& files, const Texts& texts, query::LoadError& error) {
     query::LoadOptions options;
     options.path = files[0];
+    options.texts = supply_of(texts);
     if (files.size() == 1) return query::Session::load(options, error);
     if (query::Session::parse(options, {}, error) == nullptr) return nullptr; // (it says why the netlist cannot be read)
     const auto parsed = std::make_shared<query::Parsed>();
     dspf::IncludedReads reads;
     ParseOptions how;
-    how.supply = [&](const string& path, SuppliedText& text) { return reads.supply(path, text); };
+    how.supply = [&](const string& path, SuppliedText& text) { return reads.supply(path, text) || (options.texts && options.texts(path, text)); };
     parsed->deck = parse_deck(files, how);
     parsed->netlist = build_netlist(parsed->deck, 0);
     std::vector<Netlist> others;

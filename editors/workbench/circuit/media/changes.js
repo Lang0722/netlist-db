@@ -14,7 +14,7 @@ function Changes({ row, section, list, link }, tell) {
     const { is, kind } = one, what = { part: one.element };
     const diffs = [...Words.changes(one).map((row) => (row[0] === "Name" ? h("span.diff", {}, "was ", h("s", {}, one.was)) : fromTo(...row))), one.layout && h("span.diff", {}, "Values of the layout (ad, as, pd, ps …)")];
     return h("button.change", { onclick: () => (is === "gone" ? tell.before(change, what) : tell.go(change.path, what)), title: is === "gone" ? "Show where it was" : `Show it in ${change.path || "the top level"}`, data: { is, part: one.element } },
-      sign(is), h("span.what", {}, h("b", {}, one.element), h("span.kind", {}, Words.tag(kind))), h("span.diffs", {}, is === "new" || is === "gone" ? h("span.diff", {}, one.about) : diffs));
+      sign(is), h("span.what", {}, h("b", {}, one.element), h("span.kind", {}, Words.tag(kind))), h("span.diffs", {}, is === "new" || is === "gone" ? h("span.diff", {}, Words.about(one)) : diffs));
   }
 
   function ports({ ports: all, defaults = [] }) {
@@ -46,13 +46,13 @@ function Changes({ row, section, list, link }, tell) {
   }
 
   // `changes`: the answer of the engine, with the `name` and the `place` of the other file. `open`: which groups are open.
-  // `here`: the number of the cell that is open
-  return function content(changes, open, here) {
+  // `here`: the number of the cell that is open. `isDraft`: it is what somebody proposes
+  return function content(changes, open, here, isDraft) {
     const { cells, params, lines } = changes, { new: added, gone } = changes, isSame = !cells.length && !added.length && !gone.length && !params.length && !lines.length;
     const sum = [[cells.length, "different"], [added.length, "new"], [gone.length, "gone"], [changes.same, "the same"]].filter(([n]) => n > 0).map(([n, is], k) => `${k ? Words.whole(n) : Words.some(n, "cell")} ${n === 1 ? "is" : "are"} ${is}`);
     const line = (was, now, ...words) => h("div.change", {}, sign(was && now ? "changed" : now ? "new" : "gone"), h("span.diffs", {}, words));
     const commands = [...params.map(([name, was, now]) => line(was, now, fromTo(name, was, now))), ...lines.map(([was, now]) => line(was, now, was && h("span.diff", {}, h("s", {}, was)), now && h("span.diff", {}, h("b", {}, now))))];
-    return [h("div.versions", {}, h("p", {}, "This netlist, compared with"), h("p", {}, h("b", { title: changes.file }, changes.name), h("small", {}, ` ${changes.place}`)), h("p", {}, link(["Choose another file …"], () => tell.compare()), " · ", link(["Stop comparing"], () => tell.noCompare()))),
+    return [isDraft ? h("p", {}, "This is proposed. The netlist does not have it yet.") : h("div.versions", {}, h("p", {}, "This netlist, compared with"), h("p", {}, h("b", { title: changes.file }, changes.name), h("small", {}, ` ${changes.place}`)), h("p", {}, link(["Choose another file …"], () => tell.compare()), " · ", link(["Stop comparing"], () => tell.noCompare()))),
       isSame ? h("p.good", {}, icon("ok"), "The circuit is the same.") : h("p.sum", {}, `${sum.join(", ")}.`),
       commands.length > 0 && section("Simulation and parameters", commands.length, commands),
       cells.map((change) => cell(change, open, cells.length < 7 || change.definition === here)),

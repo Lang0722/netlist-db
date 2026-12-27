@@ -1,6 +1,6 @@
 // The panel on the right: what the selected thing is, and what looks like a mistake in the netlist.
 //
-// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, result, changes, now }.
+// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, result, changes, now, draft }.
 // If there is a `now`, `level` is the one of the other version that the netlist is compared with. The page gives the functions
 // of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), table({ isDeep, filter }),
 // addFile(), leaveFile(path), close(), and those of changes.js.
@@ -75,11 +75,12 @@ function Panel(tell) {
   const textLink = (line, file) => !at.now && h("p.foot", {}, link([icon("text"), `Show in the netlist, line ${Words.whole(line)}`], () => tell.text(line, file)));
   const checksOf = (test) => (at.checks && !at.now ? at.checks.rows.filter((c) => c.definition === at.level.definition && test(c)) : []);
   // What is different in an element of the open level
+  const DRAFT = { new: "Proposed: a new one", gone: "Proposed: it goes away", changed: "Proposed", renamed: "Proposed: another name" };
   function changeOf(kind, name) {
     const cell = tell.changeHere(), one = cell && cell.rows.find((r) => (at.now ? r.is !== "new" && (r.was || r.element) === name : r.is !== "gone" && r.element === name));
     if (!one) return undefined;
     const rows = Words.changes(one);
-    return h(`section.was.${one.is}`, {}, h("h3", {}, one.is === "new" ? `Not in ${at.changes.name}` : one.is === "gone" ? "Not in this netlist any more" : at.now ? "It is different now" : `Different in ${at.changes.name}`), rows.length > 0 && facts(rows.map(([words, was, now]) => [words, (at.now ? now : was) || "nothing"])));
+    return h(`section.was.${one.is}`, {}, h("h3", {}, at.draft ? DRAFT[one.is] : one.is === "new" ? `Not in ${at.changes.name}` : one.is === "gone" ? "Not in this netlist any more" : at.now ? "It is different now" : `Different in ${at.changes.name}`), rows.length > 0 && facts(rows.map(([words, was, now]) => [words, at.draft ? [was && h("s", {}, was), was && " → ", h("b", {}, now || "nothing")] : (at.now ? now : was) || "nothing"])));
   }
   const tied = (text) => String(text || "").replace(/(\d) (?=[a-zµΩ]{1,3}\b|[µΩ])/gi, "$1\u00a0"); // (no new line between a number and its unit)
   const card = (c) => h(`div.card.${c.level}`, {}, icon(c.level), h("div", {}, h("b", {}, c.title), h("p", {}, tied(c.more))));
@@ -246,7 +247,7 @@ function Panel(tell) {
     if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
     const tabOf = (id, words, extra) => h("button.tab", { role: "tab", "aria-selected": String(tab === id), onclick: () => show(id) }, words, extra);
-    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition) : selection && selection.part !== undefined ? element(selection.part) : selection ? net(selection.net) : level();
+    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition, at.draft) : selection && selection.part !== undefined ? element(selection.part) : selection ? net(selection.net) : level();
     side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", changes.cells.length > 0 && h("span.count", {}, Words.whole(changes.cells.length))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
     side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
