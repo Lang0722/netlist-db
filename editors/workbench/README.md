@@ -17,6 +17,8 @@ is only a working title.
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
 
+In both plugins `extension.js` only puts the parts together. Its first comment lists them.
+
 The source of VS Code, Electron, the compiler and all else that the build needs is in
 [`third_party/workbench`](../../third_party/workbench/README.md).
 
@@ -423,7 +425,7 @@ netlist had.
 | `wires.js` | makes each change of the wires on paper first, works out what is connected then, and refuses one that would connect anything else |
 | `update.js` | makes of all this the steps for one schematic, and says why something cannot be done |
 | `virtuoso.js`, `virtuoso.il` | the way to Virtuoso, and what runs there. It looks again whether each step fits before it does the first one |
-| `sync.js` | brings them together; `media/ahead.js` shows it |
+| `sync.js` | brings them together. `ahead.js` asks the person, and `media/ahead.js` shows the list |
 | `test/` | a small SKILL (`skill.js`), a stand-in for Virtuoso on it (`cadence.js`, with the libraries in `library.js`) and a netlister. The tests change a netlist, bring that into the stand-in, write the netlist anew and compare the two. `window.js` is a stand-in for VS Code: in it the plugins run as a whole, with the real programs |
 
 ```

@@ -6,10 +6,11 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { promisify } = require("util");
+const { START, startOf } = require("./files");
 
 const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir } = fs.promises;
 const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist; how many are kept
-const START = 65536, MADE = /^\*+[ \t]*(?:Generated|Netlisted) on[ \t]*:[ \t]*(.*\d)\s*$/im, SAYS = /^[ \t]*(?:\*|\$|\/\/)+[ \t]*(?:design[ \t]+)?library[ \t]*name[ \t]*:/im;
+const MADE = /^\*+[ \t]*(?:Generated|Netlisted) on[ \t]*:[ \t]*(.*\d)\s*$/im, SAYS = /^[ \t]*(?:\*|\$|\/\/)+[ \t]*(?:design[ \t]+)?library[ \t]*name[ \t]*:/im;
 const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashOf = (text) => crypto.createHash("sha1").update(text).digest("hex");
 
 // ----------------------------------------------------------------------- a netlist as its statements
@@ -152,10 +153,5 @@ class Base {
   }
 }
 const latin = (file) => readFile(file, "latin1"), stampOf = (file) => stat(file).then(({ mtimeMs, size }) => `${mtimeMs} ${size}`);
-async function startOf(file) {
-  const one = await fs.promises.open(file), start = Buffer.alloc(START);
-  const { bytesRead } = await one.read(start, 0, START, 0).finally(() => one.close());
-  return start.toString("latin1", 0, bytesRead);
-}
 
 module.exports = { Base, stampOf, pick, withStatements };
