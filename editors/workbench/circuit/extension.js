@@ -77,7 +77,7 @@ function activate(context) {
   const hierarchy = new Hierarchy(), cells = new Cells();
   const tree = vscode.window.createTreeView("circuit.hierarchy", { treeDataProvider: hierarchy, showCollapseAll: true }), list = vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells });
   const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
-  context.subscriptions.push(tree, list, mark, moved, { dispose() { watch([]); listings.watch([]); for (const one of [engine, draft && draft.engine]) if (one) one.dispose(); } });
+  context.subscriptions.push(tree, list, mark, moved, { dispose() { watch([]); listings.watch([]); for (const one of [engine, comparing, draft && draft.engine]) if (one) one.dispose(); } });
 
   // ------------------------------------------------------------------------ the page
 
@@ -512,6 +512,7 @@ function activate(context) {
     const point = await pointOf(next, file), [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
     if (next !== coming) return;
     coming = undefined;
+    next.took = Date.now() - began;
     const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
     if (why) {
       next.dispose();
@@ -1072,9 +1073,17 @@ function activate(context) {
     const ahead = sync.view();
     tell({ type: "ahead", ahead: ahead && { ...ahead, isAllowed: isAllowed() } });
   }
-  // The netlist was read. `stamp`: of its file before that
+  // The netlist was read. `stamp`: of its file before that. To compare it takes a little longer than to read it, and what the drawing
+  // asks has to wait for that: so another engine does it in a large netlist
+  let comparing;
   function findAhead(own, stamp) {
-    const since = (texts) => withTexts(Object.fromEntries(Object.entries(texts).map(([file, text]) => [file, Buffer.from(text, "latin1")])), (all) => own.ask("since", ...all.flat()));
+    if (comparing) comparing.dispose(); // (its netlist is not the one that is open now)
+    comparing = undefined;
+    const since = (texts) => withTexts(Object.fromEntries(Object.entries(texts).map(([file, text]) => [file, Buffer.from(text, "latin1")])), async (all) => {
+      const one = own.took < 400 || own !== engine ? own : (comparing = new Engine(tool, deck, () => {}, own.more)), told = await one.ask("since", ...all.flat());
+      if (one !== own) one.dispose();
+      return told;
+    });
     return stepAhead("read", { deck, files: [...files], stamp, since, ask: (...question) => own.ask(...question), isOpen: () => own === engine });
   }
   const isYes = async (question, detail, words) => (await vscode.window.showInformationMessage(question, { modal: true, detail }, words)) === words;

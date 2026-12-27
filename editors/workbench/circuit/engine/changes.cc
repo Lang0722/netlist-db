@@ -152,6 +152,12 @@ std::uint64_t mix(std::uint64_t a, std::uint64_t b) {
 }
 std::uint64_t hash(string_view text) { return std::hash<string_view>{}(text); }
 
+// The same names, in the same order
+template <class Names>
+bool are_same(const Names& a, const Names& b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](string_view x, string_view y) { return equals_ignore_case(x, y); });
+}
+
 // The `.param` lines of a level
 void add_params_of(const Level& level, std::vector<Written>& all) {
     for (const Item<KeyValue>& p : level.params) {
@@ -163,6 +169,18 @@ void add_params_of(const Level& level, std::vector<Written>& all) {
         for (size_t k = 0; k < f->args.size(); ++k) name += (k == 0 ? "" : ",") + string(f.text(f->args[k]));
         all.push_back({ascii_lower(name) + ")", one_line(f.text(f->body.text()), false), key_of(f.text(f->body.text()))});
     }
+}
+
+// The parameters of a cell with their defaults, and those in its body
+std::vector<Written> defaults_of(const Cell& cell) {
+    std::vector<Written> all;
+    if (cell.def == nullptr) return all;
+    for (const KeyValue& p : cell.def->def->params) {
+        const string_view text = text_of(cell.def->file->text, p.value.text());
+        all.push_back({ascii_lower(text_of(cell.def->file->text, p.key)), one_line(text, false), key_of(p.value, text)});
+    }
+    add_params_of(cell.def->body, all);
+    return all;
 }
 
 using Row = std::array<string, 3>; // [what, was, now]
@@ -207,7 +225,7 @@ void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
 
 class Changes {
 public:
-    Changes(const Navigator& was, const Navigator& now) : was_(was), now_(now) {}
+    Changes(const Navigator& was, const Navigator& now) : was_(was), now_(now), has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {}
     string answer();
 
 private:
@@ -250,6 +268,8 @@ private:
     static void pair(Side& a, size_t j, Side& b, size_t k);
     static void pair_by_name(Side& a, Side& b);
     static bool is_same_text(const ElementLine& a, const ElementLine& b);
+    bool has_same_pins(const SubcktDef* was, const SubcktDef* now);
+    bool is_untouched(const Side& a, const Side& b);
     static bool is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
     static std::uint64_t look_of(const Element& e);
     static void make_looks(Side& a, Side& b);
@@ -273,6 +293,8 @@ private:
 
     const Navigator& was_;
     const Navigator& now_;
+    const bool has_same_globals_;
+    std::unordered_map<const SubcktDef*, const SubcktDef*> alike_; // cells of was_: the one of now_ that has the same pins
     std::unordered_map<string, size_t> was_places_, now_places_; // of the definitions, by name
     std::unordered_map<size_t, size_t> renamed_;                 // definitions of now_ that have another name in was_
     std::vector<std::pair<size_t, size_t>> port_pairs_;          // of the open cell
@@ -350,18 +372,19 @@ void Changes::pair_ports(Side& a, Side& b) {
 
 // ------------------------------------------------------------------------- elements and nets that belong together
 
-// Whether two lines have the same text, up to their ends. (false: it may be the same circuit all the same)
+// Whether two elements are written in the same way, up to the next statement. (false: it may be the same circuit all the same)
 bool Changes::is_same_text(const ElementLine& a, const ElementLine& b) {
     const auto rest = [](const ElementLine& line) { return string_view(line.file->text).substr(line.name_span().start); };
+    const auto ends = [](string_view text, size_t line) { // (a `+` goes on, and one can stand behind a comment)
+        const size_t first = text.find_first_not_of(" \t\r", line);
+        return first == string_view::npos || std::strchr("+*$/\n", text[first]) == nullptr;
+    };
     const string_view x = rest(a), y = rest(b);
     for (size_t k = 0;; ++k) {
         const bool is_end = k == x.size(), is_other_end = k == y.size();
         if (is_end || is_other_end) return is_end && is_other_end;
         if (x[k] != y[k]) return false;
-        if (x[k] == '\n') { // (a line that goes on, or a comment before it: no)
-            const auto ends = [&](string_view text) { return k + 1 == text.size() || is_ascii_letter(text[k + 1]) || text[k + 1] == '.'; };
-            return ends(x) && ends(y);
-        }
+        if (x[k] == '\n' && ends(x, k + 1) && ends(y, k + 1)) return true;
     }
 }
 
@@ -736,8 +759,37 @@ void Changes::find_renamed(const string& was, const string& now) {
     if (now_places_.count(ascii_lower(was)) == 0 && was_places_.count(ascii_lower(now)) == 0) renamed_.emplace(next->second, old->second);
 }
 
+bool Changes::has_same_pins(const SubcktDef* was, const SubcktDef* now) {
+    if (was == nullptr || now == nullptr) return was == now;
+    if (const auto known = alike_.find(was); known != alike_.end() && known->second == now) return true;
+    const auto names = [](const SubcktDef& def) {
+        std::vector<string_view> all;
+        for (Span port : def.def->ports) all.push_back(text_of(def.file->text, port));
+        return all;
+    };
+    if (!are_same(names(*was), names(*now))) return false;
+    alike_[was] = now;
+    return true;
+}
+
+// Whether the elements of a cell are the same one by one, on the same nets, and so is all else in it. Most cells are like that, and it is
+// quick to see. (false: nothing may be different all the same)
+bool Changes::is_untouched(const Side& a, const Side& b) {
+    const Cell &was = a.cell, &now = b.cell;
+    if (!has_same_globals_ || a.all.size() != b.all.size() || a.ports != b.ports || was.ports != now.ports || (was.def == nullptr) != (now.def == nullptr)) return false;
+    if (!was.inner_nodes.empty() || !now.inner_nodes.empty()) return false; // (nets of cells below)
+    if (!equals_ignore_case(was_.name_of(was), now_.name_of(now)) || !are_same(was.nodes, now.nodes) || !are_same(was.port_names, now.port_names) || !has_same_pins(was.def, now.def)) return false;
+    for (size_t k = 0; k < a.all.size(); ++k) {
+        const Element &x = a.all[k], &y = b.all[k];
+        if (x.kind != y.kind || *x.nodes != *y.nodes || !equals_ignore_case(x.of, y.of) || !has_same_pins(x.callee, y.callee) || !is_same_text(*x.line, *y.line)) return false;
+    }
+    bool with_layout = false;
+    return differences(defaults_of(was), defaults_of(now), with_layout).empty();
+}
+
 bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
     Side a = read(was_, was_.circuit_.cells[was_.definitions_[was].cell]), b = read(now_, now_.circuit_.cells[now_.definitions_[now].cell]);
+    if (is_untouched(a, b)) return false;
     pair_ports(a, b);
     const Nets nets = match(a, b);
     std::vector<Change> rows;
@@ -772,16 +824,6 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
             last = j;
         }
     }
-    const auto defaults_of = [](const Cell& cell) {
-        std::vector<Written> all;
-        if (cell.def == nullptr) return all;
-        for (const KeyValue& p : cell.def->def->params) {
-            const string_view text = text_of(cell.def->file->text, p.value.text());
-            all.push_back({ascii_lower(text_of(cell.def->file->text, p.key)), one_line(text, false), key_of(p.value, text)});
-        }
-        add_params_of(cell.def->body, all);
-        return all;
-    };
     bool with_layout = false;
     const std::vector<Row> defaults = differences(defaults_of(a.cell), defaults_of(b.cell), with_layout);
     const string old_name = was_.name_of(a.cell), new_name = now_.name_of(b.cell);

@@ -87,6 +87,13 @@ test("what Virtuoso wrote is kept while the netlist is changed", async (t) => {
   assert.equal(fs.statSync(path.join(kept, fs.readdirSync(kept)[0])).mode & 0o777, 0o600);
 });
 
+test("windows that keep the same netlist at the same time", async (t) => {
+  const { file, kept } = await start(t), windows = Array.from({ length: 8 }, () => new Base(kept, 0)); // (as on two machines, the number of the process can be the same)
+  await Promise.all(windows.map((one) => one.take(file, WAS, true)));
+  for (const one of windows) assert.equal(await one.text(file), WAS);
+  assert.equal(fs.readdirSync(kept).length, 1);
+});
+
 test("the netlist is changed once more before a change is noted", async (t) => {
   const { file, write, base, is } = await start(t), load = (value) => change(WAS, ["c0 b 0 1e-15", `c0 b 0 ${value}`]), c0 = [{ cell: "", element: "c0" }];
   await is();

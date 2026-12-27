@@ -14,45 +14,62 @@ const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashO
 
 // ----------------------------------------------------------------------- a netlist as its statements
 
-// { lines, at: Map("cell element": [first line, line behind it]), ends: Map(cell: the line of its .ends) }. The top level is "", and
-// `last` is where it goes on
-function statementsOf(text) {
-  const lines = text.split("\n"), at = new Map(), ends = new Map(), open = [];
-  let own, last;
-  lines.forEach((line, k) => {
-    const [first] = line.trimStart();
-    if (first === "+") return void (own && (own[1] = k + 1));
-    if (first === undefined || first === "*" || first === "$") return; // (a comment can stand within a statement)
-    own = undefined;
-    const [word, name = ""] = line.trim().toLowerCase().split(/[\s=]+/);
-    if (word === ".subckt" || word === ".macro") open.push(name);
-    else if (word === ".ends" || word === ".eom") ends.set(open.pop() ?? "", k);
-    else if (first === ".") { if (word === ".end") ends.set("", k); }
-    else {
-      const cell = open[open.length - 1] || "", key = `${cell} ${word}`;
-      own = [k, k + 1];
+const BLOCK = /^[ \t]*\.(subckt|macro|ends|eom|end)(?![^\s=])[ \t\r=]*([^\s=]*)[^\n]*\n/gim, low = (one = "") => one.toLowerCase();
+
+// Where the statements of some cells are, from the start of a line to that of another one: { at: Map("cell element": [from, to]),
+// ends: Map(cell: the line of its .ends), last }. `cells`: a Set of names in lower case, "" is the top level, and `last` is where
+// that goes on. Only these are read: a netlist can have millions of lines. `text` ends with a new line
+function statementsOf(text, cells) {
+  const at = new Map(), ends = new Map(), open = [];
+  let from = 0, last;
+  const read = (to) => {
+    const cell = open[open.length - 1] || "";
+    if (from === to || !cells.has(cell)) return;
+    let own, k = from;
+    for (const line of text.slice(from, to - 1).split("\n")) {
+      const start = k, [first] = line.trimStart();
+      k += line.length + 1;
+      if (first === "+") { if (own) own[1] = k; continue; }
+      if (first === undefined || first === "*" || first === "$") continue; // (a comment can stand within a statement)
+      own = undefined;
+      if (first === ".") continue;
+      const key = `${cell} ${line.trim().toLowerCase().split(/[\s=]+/, 1)[0]}`;
+      own = [start, k];
       if (!at.has(key)) at.set(key, own);
       if (!cell) last = own;
     }
-  });
-  return { lines, at, ends, last };
+  };
+  for (const { 0: { length }, 1: word, 2: name, index } of text.matchAll(BLOCK)) {
+    read(index);
+    if (/^[sm]/i.test(word)) open.push(low(name));
+    else ends.set(low(word) === "end" ? "" : open.pop() ?? "", index);
+    from = index + length;
+  }
+  read(text.length);
+  return { at, ends, last };
 }
-const keyOf = (cell, element) => `${cell} ${element}`.toLowerCase();
+const keyOf = (cell, element) => `${cell} ${element}`.toLowerCase(), cellsOf = (list) => new Set(list.map(({ cell }) => low(cell)));
 // The statements of some elements, [{ cell: its name, or "" for the top level, element, was: its name before }], with their `lines`. An
 // element that is not in the text has none
 function pick(text, wanted) {
-  const { lines, at } = statementsOf(text);
-  return wanted.map((one) => ({ ...one, lines: lines.slice(...(at.get(keyOf(one.cell, one.element)) || [0, 0])) }));
+  const all = `${text}\n`, { at } = statementsOf(all, cellsOf(wanted));
+  return wanted.map((one) => { const [from, to] = at.get(keyOf(one.cell, one.element)) || []; return { ...one, lines: to ? all.slice(from, to - 1).split("\n") : [] }; });
 }
 // A text with these statements in place of its own ones; undefined when it does not have the cell
 function withStatements(text, picked) {
-  const { lines: all, at, ends, last } = statementsOf(text), gone = new Set(), put = new Map(), add = (k, lines) => put.set(k, [...(put.get(k) || []), ...lines]);
+  const all = `${text}\n`, { at, ends, last } = statementsOf(all, cellsOf(picked)), edits = [], parts = [];
   for (const { cell, element, was, lines } of picked) {
-    const there = at.get(keyOf(cell, was || element));
-    if (there) { for (let k = there[0]; k < there[1]; k++) gone.add(k); add(there[0], lines); }
-    else if (lines.length) add(cell ? ends.get(cell.toLowerCase()) : last ? last[1] : ends.get("") ?? all.length, lines);
+    const there = at.get(keyOf(cell, was || element)), place = there ? there[0] : cell ? ends.get(low(cell)) : last ? last[1] : ends.get("") ?? all.length;
+    if (!there && !lines.length) continue;
+    if (place === undefined) return undefined;
+    edits.push({ from: place, to: there ? there[1] : place, lines });
   }
-  return put.has(undefined) ? undefined : [...all.flatMap((line, k) => [...(put.get(k) || []), ...(gone.has(k) ? [] : [line])]), ...(put.get(all.length) || [])].join("\n");
+  let end = 0;
+  for (const { from, to, lines } of edits.sort((a, b) => a.from - b.from)) {
+    parts.push(all.slice(end, Math.max(end, from)), ...lines.map((line) => `${line}\n`));
+    end = Math.max(end, to);
+  }
+  return [...parts, all.slice(end)].join("").slice(0, -1);
 }
 
 // ----------------------------------------------------------------------- what is kept
@@ -123,7 +140,7 @@ class Base {
     return { ...JSON.parse(all.slice(0, end)), text: all.slice(end + 1) };
   }
   async store(file, about, text) {
-    const own = this.place(file), next = `${own}.${process.pid}`;
+    const own = this.place(file), next = `${own}.${crypto.randomBytes(6).toString("hex")}`; // (on a shared disk, two windows can have the same number)
     await mkdir(this.folder, { recursive: true });
     await writeFile(next, await pack(Buffer.from(`${JSON.stringify(about)}\n${text}`, "latin1"), { level: 1 }), { mode: 0o600 });
     await rename(next, own);
