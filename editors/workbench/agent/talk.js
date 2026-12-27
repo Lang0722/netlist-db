@@ -1,9 +1,9 @@
-// A conversation on the terminal page: the program that draws the page (agenttui), the agent behind it, and what they say to
-// each other. All of that goes through here: so the plugin knows what the agent does, and can put in a message.
+// The agent behind the page, and what the two say to each other. All of that goes through here: so the plugin knows what the
+// agent does, and can put in a message. The agent is a program, `circuit-agent serve` or another one, that speaks the protocol of
+// agenttui: JSON lines, one message each, on its input and output.
 //
-//     page.js ⇄ circuit-agent pty ⇄ agenttui ⇄ circuit-agent relay ⇄ this ⇄ the agent: circuit-agent serve, or another program
-//
-// (the protocol of the two is that of agenttui)
+//     media/chat.js ⇄ chat.js ⇄ agentOf ⇄ the agent
+//     media/page.js ⇄ circuit-agent pty ⇄ agenttui ⇄ circuit-agent relay ⇄ terminal ⇄ agentOf ⇄ the agent
 const { spawn } = require("child_process");
 const fs = require("fs");
 const net = require("net");
@@ -11,64 +11,70 @@ const { eachLine, parse, send, listen } = require("./lines");
 
 const QUESTIONS = { exec_approval_request: (m) => m.call_id, apply_patch_approval_request: (m) => m.call_id, elicitation_request: (m) => `${m.server_name}\t${m.request_id}`, selection_request: (m) => `choice\t${m.id}` };
 const ANSWERS = { exec_approval: (m) => m.call_id, patch_approval: (m) => m.call_id, resolve_elicitation: (m) => `${m.server_name}\t${m.request_id}`, selection_response: (m) => `choice\t${m.id}` };
+const keyOf = (m) => (QUESTIONS[m.type] ? QUESTIONS[m.type](m) : undefined); // what a question and its answer have in common
 const END = 4000; // ms that a program has to end by itself
 
-// `tools`: the programs `{ agent, page }`. `socket`: a file that the two meet at. `command`: the agent, with its environment
-// `agentEnv`. `earlier`: a list of the saved conversations comes first, or the one with this id.
-//
-// `tell` has: out(text) for the terminal; event(message, helper) of the agent, or of one of its helpers; asks(message) and
-// answered(key, message) when the person has to decide; busy(isBusy); over(why) at the end.
-function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell }) {
-  let page, agent, link, server, isOver = false, isBusy = false, isReady = false, session = "", said = "", late;
-  let echo; // the message that the agent got last from here: the page has shown it
-  const queue = [], open = new Map(); // messages for the agent; questions that the person has not answered, with the helper that asks
+function end(child) {
+  if (child.isGone || child.isEnding) return;
+  child.isEnding = true;
+  child.stdin.end();
+  const timer = setTimeout(() => child.kill("SIGKILL"), END);
+  child.on("close", () => clearTimeout(timer));
+}
 
-  // ------------------------------------------------------------------ the agent
-  function begin(one) {
-    if (link || isOver) return one.destroy();
-    link = one;
-    link.on("error", () => {});
-    link.on("close", () => agent && end(agent)); // (the page ended)
-    agent = spawn(command[0], command.slice(1), { cwd, env: agentEnv, stdio: ["pipe", "pipe", "pipe"] });
-    let lost = "";
-    agent.stdin.on("error", () => {});
-    agent.stderr.on("data", (text) => (lost = (lost + text).slice(-600)));
-    const gone = (why) => {
-      agent.isGone = true;
-      if (isOver || link.destroyed) return;
-      send(link, { id: "", msg: { type: "error", message: `The agent has ended${why ? `: ${why}` : "."}` } });
-      link.end(); // (and so the page ends)
-    };
-    agent.on("error", (e) => gone(e.code === "ENOENT" ? `there is no program ${command[0]}` : e.message));
-    agent.on("close", (code) => !agent.isGone && gone(lost.trim() || (code ? `code ${code}` : "")));
-    eachLine(link, (line) => {
-      fromPage(parse(line));
-      send(agent.stdin, line);
-    });
-    eachLine(agent.stdout, (line) => {
-      const { msg, session_id: other, thread_id: helper = "" } = parse(line), m = msg || {};
-      if (!helper && isEcho(m)) return;
-      send(link, line);
-      fromAgent(m, helper, other);
-    });
-  }
-  function fromPage(op) {
-    const keyOf = ANSWERS[op.type], key = keyOf && keyOf(op);
-    if (key === undefined || !open.delete(key)) return;
-    tell.answered(key, op, open.size);
+// `command`: the agent, with its environment `env`. `earlier`: the saved conversation with this id comes first.
+//
+// `tell` has: event(message, helper) of the agent, or of one of its helpers; asks(message, helper) and answered(key, message, left)
+// when the person has to decide; busy(isBusy); given(shown, sent) when a message of the plugin goes to the agent, and
+// waits(all) for those that do not yet; over(why) at the end. line(text): all that it says, as it says it.
+function agentOf({ command, cwd, env, earlier, tell }) {
+  let isOver = false, isBusy = false, isReady = false, session = "", lost = "", late, first;
+  let echoes = []; // the last messages of the plugin. (Some agents say again what the person has said, and the page has it)
+  const queue = [], open = new Map(); // messages that wait for the end of a turn; questions that the person has not answered, with the helper that asks
+
+  const agent = spawn(command[0], command.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+  agent.stdin.on("error", () => {});
+  agent.stderr.on("data", (text) => (lost = (lost + text).slice(-600)));
+  const gone = (why) => {
+    agent.isGone = true;
+    if (isOver) return;
+    dispose();
+    tell.over(why);
+  };
+  agent.on("error", (e) => gone(e.code === "ENOENT" ? `there is no program ${command[0]}` : e.message));
+  agent.on("close", (code) => !agent.isGone && gone(lost.trim() || (code ? `code ${code}` : "")));
+  eachLine(agent.stdout, (line) => {
+    const { msg, session_id: other, thread_id: helper = "" } = parse(line), m = msg || {};
+    if (isOver || (!helper && isEcho(m)) || isBefore(m)) return;
+    if (tell.line) tell.line(line);
+    hear(m, helper, other);
+  });
+
+  // The saved conversation comes after the new one that each agent begins with: that one is not told, unless the other cannot be opened
+  function isBefore(m) {
+    if (earlier && m.type === "session_configured") {
+      first = m;
+      send(agent.stdin, { type: "resume_session", id: earlier });
+      earlier = undefined;
+      return true;
+    }
+    if (!first) return false;
+    if (m.type === "error") hear(first, "");
+    if (m.type === "error" || m.type === "session_configured") first = undefined;
+    return false;
   }
   // An agent can have helpers with turns of their own (`thread_id`). It can also have other conversations that go on behind this
   // one (`session_id`): nothing of them is on the page
-  function fromAgent(m, helper, other) {
+  function hear(m, helper, other) {
     if (other && session && other !== session && m.type !== "session_configured") return;
-    const isEnd = m.type === "task_complete" || m.type === "turn_aborted";
-    if (QUESTIONS[m.type] && (isBusy || m.type !== "selection_request")) { // (a list that comes without a turn is one that the person has asked for: /model)
-      open.set(QUESTIONS[m.type](m), helper);
-      tell.asks(m);
+    const isEnd = m.type === "task_complete" || m.type === "turn_aborted", key = keyOf(m);
+    if (key !== undefined && (isBusy || m.type !== "selection_request")) { // (a list that comes without a turn is one that the person has asked for: /model)
+      open.set(key, helper);
+      tell.asks(m, helper);
     } else if (m.type === "session_configured") {
       session = m.session_id || "";
       isReady = true;
-      echo = undefined; // (what comes now rebuilds the page)
+      echoes = []; // (what comes now rebuilds the page)
       forget();
       busy(false);
     } else if (isEnd || m.type === "thread_closed") {
@@ -81,29 +87,99 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
   function forget(helper) {
     for (const [key, of] of [...open]) if (helper === undefined || of === helper) { open.delete(key); tell.answered(key, undefined, open.size); }
   }
-  // Some agents say again what the person has said. A message that was sent from here is on the page already, in its short form
   function isEcho({ type, message }) {
-    if (echo === undefined || type !== "user_message" || String(message).trim() !== echo.trim()) return false;
-    echo = undefined;
-    return true;
+    const k = type === "user_message" ? echoes.indexOf(String(message).trim()) : -1;
+    if (k >= 0) echoes.splice(k, 1);
+    return k >= 0;
   }
   function busy(is) {
     clearTimeout(late);
     if (is !== isBusy) tell.busy((isBusy = is));
     if (!is) setTimeout(next, 50); // (what was typed meanwhile goes first)
   }
-  function next() {
-    if (!isReady || isBusy || isOver || !queue.length || !link) return;
-    const { text, sent } = queue.shift();
-    send(link, { id: "", msg: { type: "user_message", message: text } }); // the page draws only what was typed there
+  function give({ shown, sent }) {
+    tell.given(shown, sent);
     send(agent.stdin, { type: "user_input", text: sent });
-    echo = sent;
+    echoes = [...echoes, sent.trim()].slice(-5);
+  }
+  const waits = () => tell.waits && tell.waits(queue.map(({ shown }) => shown));
+  function next() {
+    if (!isReady || isBusy || isOver || !queue.length) return;
+    give(queue.shift());
+    waits();
     isBusy = true;
     tell.busy(true);
     late = setTimeout(() => busy(false), 5000); // no turn began: another agent can do so
   }
+  function dispose() {
+    if (isOver) return;
+    isOver = true;
+    clearTimeout(late);
+    end(agent);
+  }
 
-  // ------------------------------------------------------------------- the page
+  return {
+    // A message of the page, or its line
+    send(op) {
+      const m = typeof op === "string" ? parse(op) : op, key = ANSWERS[m.type] && ANSWERS[m.type](m);
+      if (key !== undefined && open.has(key)) {
+        open.delete(key);
+        tell.answered(key, m, open.size);
+      }
+      send(agent.stdin, op);
+    },
+    // A message to the agent as if it was typed: it waits for the end of a turn, or `joins` the one that runs. `sent`: what the
+    // agent gets, if it is not what the page shows
+    say(shown, sent = shown, joins = false) {
+      if (joins && isBusy && isReady && !queue.length) return void give({ shown, sent });
+      queue.push({ shown, sent });
+      next();
+      waits();
+    },
+    // One that waits is taken back
+    unsay(k) {
+      queue.splice(k, 1);
+      waits();
+    },
+    stop() {
+      queue.length = 0;
+      waits();
+      send(agent.stdin, { type: "interrupt" });
+    },
+    helperOf: (key) => open.get(key), // the one that has asked this; undefined: it is answered
+    get isBusy() { return isBusy; },
+    get waiting() { return queue.length; },
+    get session() { return session; },
+    dispose,
+  };
+}
+
+// The same for the page of agenttui, a program that draws the conversation in a terminal. `tools`: the programs `{ agent, page }`.
+// `socket`: a file that the two meet at. `agentEnv`: the environment of the agent. `earlier`: a list of the saved conversations
+// comes first, or the one with this id. `tell` has in addition: out(text) for the terminal
+function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell }) {
+  let page, link, agent, server, isOver = false, said = "";
+  const early = []; // messages, until the agent is there
+
+  function begin(one) {
+    if (link || isOver) return one.destroy();
+    link = one;
+    link.on("error", () => {});
+    link.on("close", () => agent.dispose()); // (the page ended)
+    const message = (type, message) => send(link, { id: "", msg: { type, message } });
+    agent = agentOf({
+      command, cwd, env: agentEnv, tell: {
+        ...tell, line: (line) => send(link, line), given: (shown) => message("user_message", shown), // (it draws only what was typed there)
+        over(why) {
+          if (isOver || link.destroyed) return;
+          message("error", `The agent has ended${why ? `: ${why}` : "."}`);
+          link.end(); // (and so the page ends)
+        },
+      },
+    });
+    eachLine(link, (line) => agent.send(line));
+    for (const all of early.splice(0)) agent.say(...all);
+  }
   async function start() {
     server = net.createServer(begin);
     await listen(server, socket);
@@ -123,22 +199,14 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
     dispose();
     tell.over(why);
   }
-  function end(child) {
-    if (child.isGone || child.isEnding) return;
-    child.isEnding = true;
-    child.stdin.end();
-    const timer = setTimeout(() => child.kill("SIGKILL"), END);
-    child.on("close", () => clearTimeout(timer));
-  }
   function dispose() {
     if (isOver) return;
     isOver = true;
-    clearTimeout(late);
     if (server) server.close();
     fs.rmSync(socket, { force: true });
     if (page) end(page);
     if (link) link.end();
-    if (agent) end(agent);
+    if (agent) agent.dispose();
   }
   start().catch((e) => over(e.message));
 
@@ -148,20 +216,13 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
       size = [columns, lines];
       if (page) send(page.stdin, { resize: size });
     },
-    // A message to the agent as if it was typed. `sent`: what the agent gets, if it is not what the page shows
-    say(text, sent = text) {
-      queue.push({ text, sent });
-      next();
-      return !isBusy || queue.length === 0; // false: it waits for the end of a turn
-    },
-    stop() {
-      queue.length = 0;
-      if (agent) send(agent.stdin, { type: "interrupt" });
-    },
-    get isBusy() { return isBusy; },
-    get session() { return session; },
+    say: (...all) => (agent ? agent.say(...all) : void early.push(all)),
+    stop: () => agent && agent.stop(),
+    get isBusy() { return Boolean(agent && agent.isBusy); },
+    get waiting() { return agent ? agent.waiting : early.length; },
+    get session() { return agent ? agent.session : ""; },
     dispose,
   };
 }
 
-module.exports = { talk };
+module.exports = { agentOf, terminal, keyOf };

@@ -1,6 +1,7 @@
-// circuit-engine NETLIST [FILE...] < QUESTIONS
+// circuit-engine [--text PATH TEXT]... NETLIST [FILE...] < QUESTIONS
 //
-// The files have cells or models that the netlist uses and does not hold (load.h).
+// The files have cells or models that the netlist uses and does not hold (load.h). `--text`: the file PATH is read as if it had
+// the text of the file TEXT.
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a line
 // (navigator.h says what each one tells):
@@ -21,6 +22,9 @@
 //     point<TAB>NUMBER               opens another one of them
 //     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
 //     was<TAB>QUESTION               the answer of that earlier version
+//     propose<TAB>PATH<TAB>TEXT...   what would be different with these texts in place of files of the netlist, as many as
+//                                    there are; without one: nothing is proposed any more
+//     would<TAB>QUESTION             the answer of the netlist with these texts
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -49,7 +53,7 @@ std::vector<std::string> fields_of(const std::string& line) {
         fields.push_back(line.substr(start, end - start));
         start = end + 1;
     }
-    fields.resize(6);
+    fields.resize(std::max<std::size_t>(fields.size(), 6));
     return fields;
 }
 
@@ -59,10 +63,10 @@ struct Version {
     std::unique_ptr<view::Navigator> navigator;
 };
 
-Version read(const std::vector<std::string>& files, std::string& fault) {
+Version read(const std::vector<std::string>& files, const view::Texts& texts, std::string& fault) {
     const auto start = std::chrono::steady_clock::now();
     spice::query::LoadError error;
-    Version one{view::load(files, error), nullptr};
+    Version one{view::load(files, texts, error), nullptr};
     if (one.session == nullptr) return fault = error.message, std::move(one);
     const double loaded = ms_since(start);
     one.session->circuit();
@@ -97,25 +101,39 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2) return 2;
     std::vector<std::string> files{argv + 1, argv + argc};
+    view::Texts texts;
+    for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3)) texts.emplace_back(files[1], files[2]);
+    if (files.empty()) return 2;
     std::string fault;
-    const Version now = read(files, fault);
+    const Version now = read(files, texts, fault);
     if (now.navigator == nullptr) return std::cerr << fault << "\n", 1;
-    Version was; // the one that is compared with it
+    Version was, would; // the one that is compared with it, and the one that is proposed
     std::string line;
     while (std::getline(std::cin, line)) {
         std::vector<std::string> field = fields_of(line);
-        std::string text;
-        if (field[0] == "compare") {
-            files.front() = field[1]; // (the further files are for both)
-            was = {};
-            was = read(files, fault);
-            text = was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
-        } else if (field[0] == "was") {
+        const auto other = [&](const Version& one, const char* none) {
             field.erase(field.begin());
             field.emplace_back();
-            text = was.navigator == nullptr ? view::error_text("no other version is open") : answer(*was.navigator, field);
+            return one.navigator == nullptr ? view::error_text(none) : answer(*one.navigator, field);
+        };
+        std::string text;
+        if (field[0] == "compare") {
+            std::vector<std::string> earlier = files; // (the further files are for both)
+            earlier.front() = field[1];
+            was = {};
+            was = read(earlier, texts, fault);
+            text = was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
+        } else if (field[0] == "propose") {
+            view::Texts proposed;
+            for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) proposed.emplace_back(field[k], field[k + 1]);
+            would = {};
+            if (!proposed.empty()) would = read(files, proposed, fault);
+            text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator);
+        } else if (field[0] == "was") {
+            text = other(was, "no other version is open");
+        } else if (field[0] == "would") {
+            text = other(would, "nothing is proposed");
         } else {
             text = answer(*now.navigator, field);
         }

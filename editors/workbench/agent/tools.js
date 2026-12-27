@@ -19,11 +19,15 @@ const GROUND = /^(gnd!?|ground)$/i;
 const MOST = 30000; // letters of an answer
 const cut = (text) => (text.length > MOST ? `${text.slice(0, text.lastIndexOf("\n", MOST))}\n… cut here: ask for a smaller part.` : text);
 
-const ABOUT = `The person has a netlist open in the Circuit Workbench and sees it as a schematic, one level at a time. The tools circuit_… know the circuit: all files are read, parameters are calculated, and nets are followed through all levels. Prefer them to reading files when you want to know what is connected to what. They see the netlist as it is saved.
+const ABOUT = `The person designs circuits. They have a netlist open in the Circuit Workbench and see it as a schematic, one level at a time. The tools circuit_… know the circuit: all files are read, parameters are calculated, and nets are followed through all levels. Prefer them to reading files when you want to know what is connected to what. They see the netlist as it is saved.
 
 A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. circuit_find takes both.
 
-The names in your answer are links for the person. A full path is always right. A short name (M3) leads to the level that you looked at last: so write the paths in an answer about several levels.
+They can cite a part of the netlist in a message. Then its full name stands there, and the end of the message says what it is: (From the netlist ldo.sp: XLDO.XAMP is a block of the cell error_amp).
+
+When they ask what a block, a cell or the whole circuit does, look at its level first, and one level down where the answer lies there. Say what it is, by the name that designers have for it, what it does here, and what in the connections shows that. Then how it works: which devices form which part, what sets the currents, the way of the signal. Of a top circuit say what each block is for and how they work together, and offer to go into one of them.
+
+The names in your answer are links for the person, and the drawing lights them up. Write names in backticks: \`XLDO.gate\`. A full path is always right. A short name (M3) leads to the level that you looked at last: so write the paths in an answer about several levels.
 
 When you explain a place, show it with circuit_show: the person then sees it lit in the drawing. Do that for the place that matters most, not for each one that you mention.
 
@@ -84,18 +88,20 @@ function toolsOf(circuit, folder) {
     }
     return indexes.get(level);
   }
+  // (a source is often called as its net, `VREF vref 0`: then the one that is spelled so is meant)
   function inLevel(level, name) {
     const key = GROUND.test(name) ? "0" : lower(name), { elements, nets } = indexOf(level), e = elements.get(key), net = nets.get(key);
-    return e ? { at: level.path, what: { part: e.name }, element: e } : net === undefined ? undefined : { at: level.path, what: { net } };
+    return e && (e.name === name || net !== name) ? { at: level.path, what: { part: e.name }, element: e } : net === undefined ? undefined : { at: level.path, what: { net } };
   }
   const first = async (all, find) => { for (const one of all) { const found = await find(one); if (found) return found; } return undefined; };
 
+  const isDeck = (name) => lower(name) === lower(path.basename(circuit.state().deck)); // (so the top circuit is cited)
   // What a name means: `{ at, what, element, cell }`, the path of a level, `{ part }` or `{ net }` in it, and for a cell or the
   // top level only the level. The name can be one of the level that is open (or of the first of `levels` that has it), a path
   // from the top or from there, or that of a cell. undefined: nothing has it
   async function resolve(text, levels = [circuit.state().level]) {
     const name = String(text).trim().replace(/^`(.*)`$/, "$1").replace(/^[vi]\((.*)\)$/i, "$1").trim();
-    if (!name) return { at: "" };
+    if (!name || isDeck(name)) return { at: "" };
     const dot = name.lastIndexOf("."), [above, last] = dot > 0 ? [name.slice(0, dot), name.slice(dot + 1)] : [];
     const below = async (at) => { const one = last && (await once("children", at)); return one && !one.error ? inLevel(one, last) : undefined; };
     const known = (await first(levels, (one) => inLevel(one, name))) || (await below(above)) || (await first(levels, (one) => one.path && below(join(one.path, above))));
@@ -134,7 +140,7 @@ function toolsOf(circuit, folder) {
   // The level that a name means: that of an instance or a cell, or the one that is open
   async function levelOf(name) {
     if (name === undefined || name === null) return circuit.state().level;
-    if (/^(|top|the top level)$/i.test(String(name).trim())) return know("children", "");
+    if (/^(|top|the top level)$/i.test(String(name).trim()) || isDeck(String(name).trim())) return know("children", "");
     const own = await ask("children", name);
     if (!own.error) return own;
     const { at, what, element } = await find(name);
@@ -362,13 +368,17 @@ function toolsOf(circuit, folder) {
 }
 
 // What a change did to the checks: `before` and `after` are answers to `checks`
-function newsOf(before, after) {
+function differenceOf(before, after) {
   const keyOf = (c) => lower([c.kind, c.cell, c.element, c.net, c.title].join("\t")), known = (all) => new Set((all.rows || []).map(keyOf)), [was, now] = [known(before), known(after)];
-  const added = (after.rows || []).filter((c) => !was.has(keyOf(c))), gone = (before.rows || []).filter((c) => !now.has(keyOf(c)));
+  return { added: (after.rows || []).filter((c) => !was.has(keyOf(c))), gone: (before.rows || []).filter((c) => !now.has(keyOf(c))) };
+}
+// The same in words, for the agent
+function newsOf(before, after) {
+  const { added, gone } = differenceOf(before, after);
   const list = (all) => all.slice(0, 12).map((c) => `- ${c.level}: ${c.title}. ${c.more} (${[c.element ? join(c.path, c.element) : levelNameOf(c), c.line && `line ${c.line}`].filter(Boolean).join(", ")})`).join("\n") + (all.length > 12 ? `\n- … and ${all.length - 12} more` : "");
   const said = [added.length > 0 && `The checks find ${added.length} new:\n${list(added)}`, gone.length > 0 && `Gone from the checks: ${gone.length}\n${list(gone)}`].filter(Boolean);
   return said.length ? said.join("\n") : "The checks find nothing new.";
 }
 const levelNameOf = (c) => c.path || "the top level";
 
-module.exports = { toolsOf, newsOf, si };
+module.exports = { toolsOf, differenceOf, newsOf, si };

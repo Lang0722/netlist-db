@@ -33,13 +33,14 @@ function namesOf(circuit, tools) {
     return one ? one.looked.slice(0, MOST) : [];
   }
 
-  // What the words of a line name: `{ word: { at, what, title } }`. A plain word is only a name if a cell or an element has it
-  async function known(words, line) {
+  // What the words of a line name: `{ word: { at, what, title } }`. A plain word is only a name if a cell or an element has it,
+  // or if the agent has written it as one (`isName`)
+  async function known(words, line, isName = false) {
     const found = {};
     if (!circuit.state()) return found;
     const levels = await tools.levelsAt(lookedFor(line));
     for (const word of words) {
-      const isPlain = !/[.\d_!<]/.test(word);
+      const isPlain = !isName && !/[.\d_!<]/.test(word);
       if (/^[\d.+-]+(e[+-]?\d+)?[a-z%]*$/i.test(word) || (isPlain && !(await tools.isElementOrCell(word, levels)))) continue;
       const one = await tools.resolve(word, levels).catch(() => undefined);
       if (one) found[word] = { ...one, title: `Show ${tools.wordsFor(one)}` };

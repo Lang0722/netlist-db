@@ -111,7 +111,7 @@ func (t *turn) converse() error {
 			return err
 		}
 		if answer.stop == anthropic.BetaStopReasonRefusal { // nothing of it goes into the conversation
-			a.tell(protocol.Error{Message: "An automated safety check stopped this answer" + inBrackets(answer.why) + ". Another question may get through; Esc Esc goes back to an earlier message."})
+			a.tell(protocol.Error{Message: "An automated safety check stopped this answer" + inBrackets(answer.why) + ". Another question may get through."})
 			t.remark(refused)
 			return nil
 		}
@@ -137,7 +137,7 @@ func (t *turn) converse() error {
 		case anthropic.BetaStopReasonMaxTokens:
 			a.tell(protocol.Warning{Message: "This answer is cut off: it reached the most tokens of one answer. Say “go on” for the rest."})
 		case anthropic.BetaStopReasonModelContextWindowExceeded:
-			a.tell(protocol.Warning{Message: "This answer is cut off: the conversation is full. /compact sums it up, /new starts another one."})
+			a.tell(protocol.Warning{Message: "This answer is cut off: the conversation is full. Begin a new one, or type /compact: then the agent sums this one up."})
 		}
 		if !t.hear() {
 			return nil
@@ -419,7 +419,11 @@ func (t *turn) thought(piece string) {
 func (t *turn) writes(tool string, size int) {
 	if size > 1000 && time.Since(t.told) > 400*time.Millisecond {
 		t.told = time.Now()
-		t.setStatus(fmt.Sprintf("Writing %s: %.1f kB", tool, float64(size)/1000))
+		what := map[string]string{"edit_file": "the change", "write_file": "the file", "exec_command": "a command"}[tool]
+		if what == "" {
+			what = "a question for " + tool
+		}
+		t.setStatus(fmt.Sprintf("Writing %s: %.1f kB", what, float64(size)/1000))
 	}
 }
 

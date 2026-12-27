@@ -9,6 +9,11 @@ run there today, without a change to them. The program in step 1 starts
 the demo, so you can see each step work before your own backend takes
 its place.
 
+The page is a chat made for circuit designers, who do not know terminals.
+It speaks the same protocol as agenttui, so a backend for the one is a
+backend for the other. With the setting `agent.page` on `terminal`, the
+page is agenttui itself.
+
 There are two ways:
 
 - **The whole backend, in place of the built-in agent.** It is a program
@@ -19,27 +24,26 @@ There are two ways:
 
 ## Who does what
 
-The page is agenttui itself, unchanged, in a terminal. But agenttui does
-not start the backend here. The plugin does, and every message goes
-through it:
+The plugin starts the backend, and every message goes through it:
 
 ```
-page (xterm.js) -- agenttui -- circuit-agent relay
-                                      |
-                                      |  JSON lines, both ways
-                                      |
-                               plugin (talk.js) -- your backend
-                                      |                  |
-                                      |  socket          |  MCP, on stdio
-                                      |                  |
-                                      +-------- circuit-agent mcp
+the chat (media/chat.js) ---------------------+
+                                              |
+                                              |  JSON lines, both ways
+                                              |
+the terminal (xterm.js) -- agenttui -- relay -+- plugin (talk.js) -- your backend
+                                                      |                   |
+                                                      |  socket           |  MCP, on stdio
+                                                      |                   |
+                                                      +------- circuit-agent mcp
 ```
 
 | Part | Responsibility |
 |---|---|
 | Your backend | The model, the turns, the tools, the approvals, the saved sessions: what cli-tui expects of every backend. It needs to know nothing about the editor. |
-| agenttui | Draws the conversation and takes what the person types, as in a terminal. |
-| The plugin | Starts both for each conversation, and ends both. Passes every line on, and reads some of them: for its buttons, its notices, and to show a change side by side. Sends the messages of its commands ("Explain", "Checks", …). |
+| The chat | Shows the messages of the backend in the words of a circuit designer, with a card for each change and each question. |
+| agenttui | The same as in a terminal, unchanged, for those who want it. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. |
+| The plugin | Starts the backend for each conversation, and ends it. Draws a proposed change in the schematic. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
 | `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP. |
 
 ## Where things are
@@ -48,8 +52,13 @@ In this folder, `editors/workbench/agent`:
 
 | Path | What it is |
 |---|---|
-| `talk.js` | One conversation: its processes, their pipes, and what the plugin reads of the messages. |
-| `extension.js` | `ownCommand` (which agent runs), `agentEnvironment`, `asks` and `showChange` (a question, a change), `run` and `say` (the commands). |
+| `talk.js` | One conversation: `agentOf` runs the backend, and knows its turns and its open questions. `terminal` puts agenttui in front of it. |
+| `media/chat.js`, `media/cards.js` | The chat. `EVENTS` has what it does with each message, `cards.js` the changes and the questions. |
+| `media/told.js` | `stepOf`: a call of a tool in plain words. To have tools of your own told in words, add them there. |
+| `chat.js` | The plugin's side of the chat: it draws a change, keeps the log for a page that begins anew, and sends the answers. |
+| `cite.js` | What a person can point at in a message, and the note about it at the end of the message. |
+| `terminal.js`, `texts.js` | The plugin's side of the terminal page, and a change side by side with the text. |
+| `extension.js` | `ownCommand` (which agent runs), `agentEnvironment`, `write` (step 5), `run` and `say` (the commands). |
 | `tools.js` | The tools for the circuit, the texts of the commands (`PROMPTS`), and what the model has to know about the tools (`ABOUT`). |
 | `names.js` | What a name in an answer means: the links on the page. |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
@@ -284,31 +293,55 @@ the circuit. All paths at the socket are full paths.
 
 1. **Read.** `{"ask":"read","path":…}` gives `{"text":…}` if the file is
    open, else `{}`: then read it from the disk.
-2. **Ask the person** with an `apply_patch_approval_request`. The plugin
-   shows each file side by side while the question is open. It takes the
-   `unified_diff`, so the line numbers in its `@@` lines have to be right
-   for the text from 1. A path may be relative to the `cwd` of the
-   conversation.
-3. **Write.** `{"ask":"write","path":…,"text":…}` with the whole new text
+2. **Ask the person** with an `apply_patch_approval_request`. The drawing
+   then shows the circuit as it would be, and the card in the chat lists
+   what is different: sizes, connections, checks. (On the terminal page
+   each file is shown side by side.) For that the plugin puts the
+   `unified_diff` into the text from 1, so the line numbers in its `@@`
+   lines have to be right. A path may be relative to the `cwd` of the
+   conversation. `reason` stands above it: say what the change does in the
+   circuit.
+3. **Tell that you write**, with a `patch_apply_begin` that has the
+   `changes` of the question, and a `patch_apply_end` when it is done. A
+   change that nobody is asked about begins here: the window then waits
+   with the next step until it is drawn, 3 seconds at most.
+4. **Write.** `{"ask":"write","path":…,"text":…}` with the whole new text
    gives `{"done":true,"note":…}`. On `{"done":false}` the file is not
    open: write it to the disk yourself, then ask
    `{"ask":"changed","path":…}`, which gives the `note`. Ask `write` first
    in any case: that is when the window remembers what the checks said
    before.
-4. **Give the `note` to the model** with the result of its tool. It says
+5. **Give the `note` to the model** with the result of its tool. It says
    which checks are gone and which are new.
 
 `edit_file` in `harness/files.go` does this (`open`, `change`, `write`).
+A change that was made has an "Undo" in the chat. The plugin does that by
+itself, and the next message of the person ends with "(I have undone your
+change of ldo.sp.)".
 
 ### 6. Take the commands of the plugin
 
-Nothing has to be done for them. "Explain" (`Ctrl+F9`), "Checks", "Write
-Here with the Agent" and "Write a Test Bench" arrive as a `user_input`
-with the whole text of the task, and at its end what it is about. The page
-shows only `/explain XLDO.XAMP.MPD2`. The light bulb at a mistake sends a
-plain sentence.
+Nothing has to be done for them. "Explain" (`Ctrl+F9`), "Go Through the
+Checks", "Write Here with the Agent" and "Write a Test Bench" arrive as a
+`user_input` with the whole text of the task, and at its end what it is
+about. The page shows only "Explain MPD2" (the terminal page:
+`/explain XLDO.XAMP.MPD2`). The light bulb at a mistake sends a plain
+sentence.
 
-To offer the four after a `/` on the page, too, announce `explain`,
+What the person points at in a message comes as text, too: its full name
+stands in the sentence, and a note at the end says what each one is. The
+model needs no more than that:
+
+```
+What does XLDO.XAMP do when XLDO.pd is high?
+
+(From the netlist ldo.sp: XLDO.XAMP is a block of the cell error_amp; XLDO.pd is a net)
+```
+
+Keep the note when you save the message: the chat finds the signs again
+by it when the conversation is opened later.
+
+To offer the four commands after a `/` on the terminal page, too, announce `explain`,
 `checks`, `complete` and `testbench` with `slash_commands`; agenttui then
 sends `slash_command{name,args}`. Their texts are the prompts of
 `circuit-agent mcp`, and `prompts` in the answer to `{"ask":"tools"}` at
@@ -317,7 +350,7 @@ the socket.
 ### 7. End in time
 
 The plugin ends a conversation by closing stdin. Only when the person
-leaves on the page (`/quit`), a `shutdown` comes before that. 4 seconds
+leaves on the terminal page (`/quit`), a `shutdown` comes before that. 4 seconds
 later the plugin kills the program, and only the program itself. So on
 both, stop what you have started (background terminals, workflows, MCP
 servers): `b.Close()` in step 1 does that for the demo.
@@ -326,7 +359,7 @@ servers): `b.Close()` in step 1 does that for the demo.
 Conversations" starts it, too, and then sends `list_sessions` and
 `resume_session`. The plugin also reopens a conversation by the
 `session_id` of its `session_configured`, when a setting such as
-`http.proxy` changes.
+`http.proxy` changes, or when `agent.page` does.
 
 ### 8. Give it to everybody
 
@@ -387,33 +420,58 @@ the messages.
    a turn. If no turn begins within 5 seconds after its message, it takes
    the backend for idle.
 3. Take a `user_input` during a turn, too, into this turn or for the next
-   one: agenttui runs with `-steer`. (The plugin's own messages never come
-   during a turn.)
+   one: what the person types goes out at once, on both pages. (The
+   commands of the plugin wait for the end of the turn.)
 4. Name the thread of a helper agent (`thread_id`), and the session if
    there can be more than one (`session_id`). The plugin follows the main
    thread of the session on the page.
 
 ### What the plugin reads
 
+On both pages:
+
 | Event | What the plugin does |
 |---|---|
 | `session_configured` | Remembers the session. Its `cwd` is the folder for relative names. |
 | `session_updated{cwd}` | Takes the new folder. |
-| `task_started`, `task_complete`, `turn_aborted` | In the main thread: "Stop" in place of "Explain" and "Checks". |
+| `task_started`, `task_complete`, `turn_aborted` | In the main thread: the agent is at work, and there is a button to stop it. |
 | `exec_approval_request`, `apply_patch_approval_request`, `elicitation_request`; `selection_request` during a turn | A number at the tab of the page. If the page is not in sight, a notice. Helpers count, too. They are over when they are answered, when the turn of their thread ends, or at `thread_closed`. |
-| `apply_patch_approval_request` | Shows the files side by side (step 5). |
+| `apply_patch_approval_request` | Shows the change (step 5). |
 | `tool_call_begin{server,tool,arguments}`, `tool_call_end{result}`, `agent_message` | A short name in an answer (`mm1`) is a link to the level that the agent looked at last. That needs the calls of the circuit tools as events, with their arguments as JSON. |
-| `user_message` with the text that the plugin has just sent | Does not pass it on: the page shows its short form already. All other lines go to the page as they are. |
+| `user_message` with a text that has just come from the page | Does not show it again. |
+
+agenttui draws all of them as it always does. The chat shows:
+
+| Event | In the chat |
+|---|---|
+| `agent_message_delta`, `agent_message` | The answer. Its Markdown is drawn, and the names in it are links. |
+| `agent_reasoning_delta`, `agent_reasoning` | "Thought about it"; a click opens the text. |
+| `tool_call_begin`/`_end`, `exec_command_begin`/`_end` | One line for all steps that follow each other: "Looked at XLDO.XAMP and followed the net pd_n". A click lists them. The circuit tools, and commands with a `parsed_cmd` that reads or searches, are told in words; a program with its output. |
+| `apply_patch_approval_request`, `patch_apply_begin`/`_end` | The card of the change. |
+| `exec_approval_request`, `elicitation_request`, `selection_request` | A card with buttons, with fields for a `requested_schema`, or with a list. |
+| `plan_update` | The plan, with what is done. |
+| `stream_error`, `background_event` | The line below all, while the agent works. An empty `stream_error` takes it away. |
+| `warning`, `error`, a `mcp_startup_update` that failed | A line that stays. |
+| `collab_tool_call`, `sub_agent_activity`, and what comes with a `thread_id` | Steps, too. A question of a helper says that it is one. |
+| `session_list` | The list behind "Earlier Conversations". |
+| `initial_messages` in `session_configured` | The earlier conversation, as it was shown. |
+| `slash_commands` | No list: somebody who knows a command can type it. |
+
+Everything else is left out: tokens, titles, workflows, background
+terminals.
 
 ### What the plugin sends
 
 | Op | When |
 |---|---|
-| `user_input{text}` | A command (step 6). |
-| `interrupt` | "Stop". |
+| `user_input{text}` | A message, or a command (step 6). |
+| `interrupt` | "Stop", or `Esc`. |
+| `patch_approval`, `exec_approval`, `selection_response`, `resolve_elicitation` | The answer to a question, with the `thread_id` of the helper that asked. The chat gives `approved`, `approved_for_session`, `approved_for_prefix` with `prefix`, or `abort`. |
+| `user_input` after such an `abort` | The person wrote something in place of an answer: what to do instead. |
+| `list_sessions`, `resume_session{id}` | "Earlier Conversations". |
+| `slash_command{name}` | `model` and `approvals`, from the menu above the chat: answer them with a `selection_request`. Others only if the person types them. |
 
-Both without `session_id`, which means the session on the page. The
-answers to questions come from agenttui, as always.
+On the terminal page, agenttui sends all but the commands of the plugin.
 
 ## What does not reach your backend
 
@@ -463,19 +521,24 @@ CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent
 
 By hand, with the program of step 1 and the example netlist ("Try the
 example" on the first page). The demo keeps its conversations in
-`~/.local/share/agenttui/mock-sessions`. Type this on the agent page:
+`~/.local/share/agenttui/mock-sessions`. Type this in the chat:
 
 | Type | What you see if it works |
 |---|---|
-| (nothing) | `mock-model` in the header, and no notice about a key for Claude |
+| (nothing) | no notice about a key for Claude |
 | `mcp call circuit.circuit_overview {}` | the files and cells of the netlist that is open |
-| `mcp call circuit.circuit_show {"name":"XLDO.XAMP.MPD2"}` | the drawing goes to this device |
-| `Ctrl+F9` | `/explain XLDO.XAMP.MPD2`, an answer of the demo, and "Stop" until it is there |
-| `subagents` | a 1 at the tab while a helper asks, gone after `y`; "Stop" stays until the main turn ends |
-| `edit` | the question about a change. (The files of the demo are made up, so nothing is shown side by side.) |
+| `mcp call circuit.circuit_show {"name":"XLDO.XAMP.MPD2"}` | the drawing glides to this device |
+| `Ctrl+F9` | "Explain MPD2", an answer of the demo, and the button to stop it until it is there |
+| `@xamp`, Tab, and a question | XAMP as a sign in your message |
+| `subagents` | a 1 at the tab while a helper asks, gone after "Run it" |
+| `edit` | the card of a change, with its lines. (The files of the demo are made up, so nothing is drawn. "Apply" writes nothing.) |
 | `background`, then "New Conversation" | the two commands that ran are gone |
-| `workflow` | the run in `/workflows` |
-| "Earlier Conversations" | the list of the saved ones; Enter opens one |
+| `workflow` | the steps of its agents, and the report. (`/workflows` is on the terminal page only.) |
+| "Choose the Model", in the menu above the chat | the models of the demo |
+| "Earlier Conversations" | the list of the saved ones; a click opens one |
+
+Then the same with `"agent.page": "terminal"`: `mock-model` in the header,
+and everything as in agenttui.
 
 To see what goes back and forth, let a shell keep a copy. (It holds all
 that was said and read, so delete it afterwards.)
@@ -487,15 +550,17 @@ that was said and read, so delete it afterwards.)
 ## Limits
 
 - A window has one conversation on its page, and one program for it. A
-  backend can have more sessions behind it (`←` on an empty prompt), but
-  "New Conversation" ends all of them. If work has to go on, run the
+  backend can have more sessions behind it (`←` on an empty prompt of the
+  terminal page), but "New Conversation" ends all of them. If work has to go on, run the
   harness as a service, and let the program be a bridge to it (step 1).
 - The plugin counts no questions of sessions that are not on the page.
   agenttui does, below its prompt.
-- A conversation that is opened again shows the whole text of a command,
-  not `/explain …`: that is what the backend has saved.
-- agenttui skips events that it does not know. A backend with a newer
-  protocol than the page in the package works, but does not show them.
+- On the terminal page, a conversation that is opened again shows the whole
+  text of a command, not `/explain …`: that is what the backend has saved.
+- Both pages skip events that they do not know. A backend with a newer
+  protocol than the package works, but does not show them.
+- The chat has no switch between helpers, no pictures, and no workflows:
+  what cli-tui has beyond the table above is on the terminal page.
 - Tried on 2026-12-27 with VS Code 1.89.1, cli-tui b36b7b1, its demo
-  backend and `echo_agent.py`. Not tried: a backend with a real model in
-  this way, and a CentOS 7 machine.
+  backend and `echo_agent.py`, on both pages. Not tried: a backend with a
+  real model in this way, and a CentOS 7 machine.

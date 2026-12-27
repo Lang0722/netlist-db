@@ -90,16 +90,27 @@ function waveRows(kind, { wave, values: numbers, numbers: count }) {
   return count > numbers.length ? [...rows, ["…", `${whole(count >> 1)} points`, wave]] : rows;
 }
 
-// One line about an element, for a list: `600 mV, sin 1 MHz`, `2 µm / 500 nm × 4`, `gain 1000`
-function brief(kind, element) {
+// One line about an element, for a list: `600 mV, sin 1 MHz`, `2 µm / 500 nm × 4`, `gain 1000`. `isWhole`: with the values that
+// a list has no room for
+function brief(kind, element, isWhole) {
+  const asWritten = (rows) => rows.map(([, text, name]) => `${name}=${text}`);
   if (!/^([vi]source|port)$/.test(kind)) {
-    const { main } = values(kind, element), isMany = ([, , name]) => /^m(ulti?)?$/i.test(name), hasFins = main.some(([words]) => words === "Fins"), many = main.filter((one) => isMany(one) && one[1] !== "1");
+    const { main, more } = values(kind, element), isMany = ([, , name]) => /^m(ulti?)?$/i.test(name), hasFins = main.some(([words]) => words === "Fins"), many = main.filter((one) => isMany(one) && one[1] !== "1");
+    if (!PARAMS[kind] && !isMos(kind)) return asWritten(isWhole ? main : main.slice(0, 3)).join(" "); // (nobody knows what they mean)
     const size = main.filter((one) => !isMany(one) && !(hasFins && one[0] === "Width")).slice(0, 2), inWords = ([words, text]) => (!/^[\d.]+$/.test(text) ? text : words === "Fins" ? some(+text, "fin") : `${words.toLowerCase()} ${text}`);
-    return [size.map(inWords).join(" / "), ...many.map(([, text]) => `× ${text}`)].join(" ").trim();
+    const others = isWhole ? [...main.filter((one) => !isMany(one) && !size.includes(one)).map(([words, text]) => `${words.toLowerCase()} ${text}`), ...asWritten(more)] : [];
+    return [[size.map(inWords).join(" / "), ...many.map(([, text]) => `× ${text}`)].join(" ").trim(), ...others].filter(Boolean).join(", ");
   }
-  const { params = {}, wave, values: numbers = [], range } = element, unit = unitOf(kind), name = (wave || "").toLowerCase();
+  const { params = {}, wave, values: numbers = [], range } = element, unit = unitOf(kind), name = (wave || "").toLowerCase(), { z0, dc, ac, ...others } = params;
   const time = WAVES[name] && WAVES[name][1] === SINE ? numbers[2] && amount(numbers[2], "Hz") : range ? range.map((x) => amount(x, unit)).join(" … ") : "";
-  return [params.z0 && OHM(params.z0), params.dc !== undefined && amount(params.dc, unit), name && `${name} ${time || ""}`.trim(), params.ac && `AC ${amount(params.ac, unit)}`].filter(Boolean).join(", ");
+  return [z0 && OHM(z0), dc !== undefined && amount(dc, unit), name && `${name} ${time || ""}`.trim(), ac && `AC ${amount(ac, unit)}`, ...(isWhole ? Object.entries(others).map(([name, value]) => `${name}=${value}`) : [])].filter(Boolean).join(", ");
+}
+// The same of an element that only one version of the netlist has: `nch 10 µm / 200 nm × 2`. The engine tells it as the netlist
+// has it (`about`, engine/changes.h): `nch w=10u l=0.2u m=2`
+function about({ kind, about: text }) {
+  const given = {}, of = text.replace(/(?:^| )([a-z_]\w*)=(?!=)(.*?)(?= [a-z_]\w*=(?!=)|$)/gi, (all, name, value) => { given[name] = kind === "block" ? value : number(value) ?? value; return ""; });
+  const { waveform, controls, inductors, ...params } = given;
+  return [of, [inductors, brief(kind, { params }, true), waveform, controls && `controlled by ${controls}`].filter(Boolean).join(", ")].filter(Boolean).join(" ");
 }
 
 const FORMS = { poly: "polynomial", pwl: "table of points", laplace: "Laplace transform" };
@@ -227,6 +238,6 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, changes, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
+return { kind, tag, pin, amount, number, values, brief, about, changes, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;
