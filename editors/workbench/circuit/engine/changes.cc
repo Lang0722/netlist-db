@@ -10,7 +10,6 @@
 
 #include "parts.h"
 #include "query/analyses.h"
-#include "query/element.h"
 #include "query/show.h"
 #include "query/subckts.h"
 #include "spice/netlist.h"
@@ -339,11 +338,11 @@ std::vector<std::pair<size_t, size_t>> Changes::pins(const Element& a, const Ele
         return all;
     }
     std::unordered_map<string, size_t> places;
-    for (size_t k = 0; k < n; ++k) places.emplace(ascii_lower(pin_role(*a.line, k, n, a.callee)), k);
+    for (size_t k = 0; k < n; ++k) places.emplace(ascii_lower(pin_name(a, k)), k);
     std::vector<bool> is_used(n, false);
     std::vector<size_t> left;
     for (size_t k = 0; k < m; ++k) {
-        const auto one = places.find(ascii_lower(pin_role(*b.line, k, m, b.callee)));
+        const auto one = places.find(ascii_lower(pin_name(b, k)));
         if (one == places.end() || is_used[one->second]) left.push_back(k);
         else all.emplace_back(one->second, k), is_used[one->second] = true;
     }
@@ -692,12 +691,7 @@ Changes::Nets Changes::match(Side& a, Side& b) const {
     return best;
 }
 
-// (the X line of a device whose cell is in the PDK has no names for its pins)
-string Changes::pin_name(const Element& e, size_t pin) {
-    const bool is_mos = e.kind == "nmos" || e.kind == "pmos" || e.kind == "mosfet";
-    if (e.callee == nullptr && is_mos && pin < 4) return string(1, "dgsb"[pin]);
-    return pin_role(*e.line, pin, e.nodes->size(), e.callee);
-}
+string Changes::pin_name(const Element& e, size_t pin) { return Navigator::pin_name(*e.line, e.kind, pin, e.nodes->size(), e.callee); }
 
 std::vector<PinRow> Changes::pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
     const auto same = [&](NodeId p, NodeId q) {

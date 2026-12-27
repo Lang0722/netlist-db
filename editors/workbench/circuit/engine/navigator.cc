@@ -284,28 +284,40 @@ std::vector<NodeId> Navigator::port_nodes(const Cell& cell) const {
 
 // --------------------------------------------------------------------- devices
 
-// (a cell with others or with several transistors in it is none, whatever its name)
+// (a cell with others or with several transistors in it is none, whatever its name, and so is one that has its pins in another order
+// than the line of a device: `nch_unit b d g s`)
+string_view Navigator::device_in(const Cell& cell, size_t pins, bool has_size) const {
+    if (pins > 4 || !cell.calls.empty() || cell.mosfets.size() > 1) return "";
+    const string_view kind = view::device_in(def_name(cell.def), pins, has_size);
+    if (!is_transistor(kind) && !cell.mosfets.empty()) return "";
+    const std::vector<Span>& ports = cell.def->def->ports;
+    for (size_t k = 0; k < ports.size(); ++k) if (is_out_of_place(kind, k, text_of(cell.def->file->text, ports[k]))) return "";
+    return kind;
+}
+
 string_view Navigator::device_in(const Call& call) const {
-    const Cell& cell = circuit_.cells[call.cell];
-    if (call.nodes.size() > 4 || !cell.calls.empty() || cell.mosfets.size() > 1) return "";
     bool w = false, l = false;
     for (const KeyValue& p : call.line->subckt_call().params) {
         w = w || equals_ignore_case(call.line->text(p.key), "w");
         l = l || equals_ignore_case(call.line->text(p.key), "l");
     }
-    const string_view kind = view::device_in(def_name(cell.def), call.nodes.size(), w && l);
-    return is_transistor(kind) || cell.mosfets.empty() ? kind : "";
+    return device_in(circuit_.cells[call.cell], call.nodes.size(), w && l);
 }
 
 string_view Navigator::device_in(const Cell& cell) const {
-    if (cell.def == nullptr || cell.def->def->ports.size() > 4 || !cell.calls.empty() || cell.mosfets.size() > 1) return "";
+    if (cell.def == nullptr) return "";
     bool w = false, l = false;
     for (const KeyValue& p : cell.def->def->params) {
         w = w || equals_ignore_case(text_of(cell.def->file->text, p.key), "w");
         l = l || equals_ignore_case(text_of(cell.def->file->text, p.key), "l");
     }
-    const string_view kind = view::device_in(def_name(cell.def), cell.def->def->ports.size(), w && l);
-    return is_transistor(kind) || cell.mosfets.empty() ? kind : "";
+    return device_in(cell, cell.def->def->ports.size(), w && l);
+}
+
+// (The X line of a device whose cell is in the PDK has no names for its pins, but it has their order)
+string Navigator::pin_name(const ElementLine& line, string_view kind, size_t pin, size_t pins, const SubcktDef* callee) {
+    const string_view usual = usual_pin(kind, pin);
+    return callee == nullptr && line.kind() == RecordKind::SubcktCall && !usual.empty() ? string(usual) : pin_role(line, pin, pins, callee);
 }
 
 string_view Navigator::kind_of(const Device& device) const {
@@ -442,7 +454,7 @@ void Navigator::write_place(JsonWriter& out, const SourceFile* file, std::uint32
     out.number("line", loc.line);
 }
 
-void Navigator::write_element(JsonWriter& out, const Cell& cell, const ElementLine& line,
+void Navigator::write_element(JsonWriter& out, const Cell& cell, const ElementLine& line, string_view kind,
                               const std::vector<NodeId>& nodes, const SubcktDef* callee,
                               const std::vector<unsigned>* ways) const {
     out.string("name", line.name());
@@ -455,7 +467,7 @@ void Navigator::write_element(JsonWriter& out, const Cell& cell, const ElementLi
     out.begin_array();
     for (size_t k = 0; k < nodes.size(); ++k) {
         out.begin_array();
-        out.string(pin_role(line, k, nodes.size(), callee));
+        out.string(pin_name(line, kind, k, nodes.size(), callee));
         out.string(net_name(cell, nodes[k]));
         if (ways != nullptr) out.string(direction((*ways)[k]));
         out.end_array();
@@ -664,7 +676,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
         const string_view kind = device_in(call);
         if (kind.empty() && are_devices_only) continue;
         out.begin_object();
-        write_element(out, cell, *call.line, call.nodes, callee.def, &reach_[call.cell]);
+        write_element(out, cell, *call.line, kind, call.nodes, callee.def, &reach_[call.cell]);
         out.string("cell", def_name(callee.def));
         out.number("definition", definition_of_[call.cell]);
         if (!kind.empty()) out.string("device", kind);
@@ -691,7 +703,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
             const string_view kind = device_in(device);
             if (are_devices_only && kind.empty() && device.line->kind() == RecordKind::SubcktCall) continue; // (a block without a cell)
             out.begin_object();
-            write_element(out, cell, *device.line, device.nodes, nullptr, nullptr);
+            write_element(out, cell, *device.line, kind, device.nodes, nullptr, nullptr);
             if (!kind.empty()) out.string("device", kind);
             if (device.model != kNoId) {
                 const spice::ModelCard& card = circuit_.models[device.model];

@@ -128,9 +128,12 @@ class Navigator {
     // ---- devices
     std::string_view device_in(const Call& call) const; // "" for a block
     std::string_view device_in(const Cell& cell) const; // as its instances are seen
+    std::string_view device_in(const Cell& cell, std::size_t pins, bool has_size) const;
     template <class Device> std::string_view device_in(const Device& device) const;
     std::string_view kind_of(const spice::Device& device) const; // `nmos`, `resistor`, `instance` ...
     bool is_pmos(spice::ModelId model) const;
+    // `callee`: the cell of an X line, if the netlist has it
+    static std::string pin_name(const spice::ElementLine& line, std::string_view kind, std::size_t pin, std::size_t pins, const spice::SubcktDef* callee);
     // Calls `f(line, nodes, kind)` with each device, then with each call: its kind is "" for a block
     template <class F> void for_each_part(const Cell& cell, F f) const;
 
@@ -164,7 +167,7 @@ class Navigator {
     // `at`: the number of the instance in `results_`
     void write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only, std::uint32_t at) const;
     void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const; // of all nets of a level
-    void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line,
+    void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line, std::string_view kind,
                        const std::vector<NodeId>& nodes, const spice::SubcktDef* callee,
                        const std::vector<unsigned>* ways) const;
     template <class D> void write_values(JsonWriter& out, const Cell& cell, const D& device) const;

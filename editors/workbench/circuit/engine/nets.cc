@@ -5,7 +5,6 @@
 
 #include "navigator.h"
 #include "parts.h"
-#include "query/element.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -283,7 +282,7 @@ string Navigator::net(string_view path, string_view name, size_t most) {
             out.string("cell", name_of(cell));
             out.string("name", row.line->name());
             out.string("kind", row.kind);
-            out.string("pin", query::pin_role(*row.line, row.pin, row.pins, row.callee));
+            out.string("pin", Navigator::pin_name(*row.line, row.kind, row.pin, row.pins, row.callee));
             out.number("place", row.pin);
             out.string("net", net_name(cell, row.node));
             out.end_object();

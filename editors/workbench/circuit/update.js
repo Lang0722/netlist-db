@@ -27,8 +27,8 @@ const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, valu
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
 // Drain and source, or the ends of a resistor, can change places, and it is the same circuit (for the engine, too): the place of the
-// other end for that of one
-function otherEnd({ kind, pins }, k) {
+// other end for that of one. (An X line can be a `device` of a PDK)
+function otherEnd({ kind: line, device: kind = line, pins }, k) {
   const ends = pins.length === 4 && /^([np]mos|mosfet)$/.test(kind) ? [0, 2] : pins.length === 2 && /^(resistor|capacitor)$/.test(kind) ? [0, 1] : [];
   return ends.includes(k) ? ends[0] + ends[1] - k : undefined;
 }

@@ -4,6 +4,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <string>
+#include <vector>
 
 #include "text/chars.h"
 
@@ -67,6 +68,32 @@ string_view device_in(string_view cell, size_t pins, bool has_size) {
 }
 
 bool is_transistor(string_view kind) { return kind == "nmos" || kind == "pmos"; }
+
+namespace {
+using Pins = std::vector<std::vector<string_view>>; // the names of each, the short one first
+
+const Pins& pins_of(string_view kind) {
+    static const Pins mos = {{"d", "drain"}, {"g", "gate"}, {"s", "source"}, {"b", "bulk", "body", "sub"}};
+    static const Pins bipolar = {{"c", "collector"}, {"b", "base"}, {"e", "emitter"}, {"s", "sub", "substrate"}};
+    static const Pins diode = {{"p", "plus", "anode"}, {"n", "minus", "cathode"}}, none;
+    if (is_transistor(kind)) return mos;
+    if (kind == "npn" || kind == "pnp") return bipolar;
+    return kind == "diode" ? diode : none;
+}
+} // namespace
+
+string_view usual_pin(string_view kind, size_t place) {
+    const Pins& all = pins_of(kind);
+    return place < all.size() ? all[place].front() : "";
+}
+
+bool is_out_of_place(string_view kind, size_t place, string_view pin) {
+    const Pins& all = pins_of(kind);
+    const auto is_one = [&](size_t k) { return std::any_of(all[k].begin(), all[k].end(), [&](string_view name) { return spice::equals_ignore_case(name, pin); }); };
+    if (place < all.size() && is_one(place)) return false; // (as nearly always)
+    for (size_t k = 0; k < all.size(); ++k) if (is_one(k)) return true;
+    return false;
+}
 
 char rail_in(string_view net) {
     const string name = ascii_lower(net);

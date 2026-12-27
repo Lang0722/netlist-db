@@ -33,8 +33,10 @@ class Direct extends Virtuoso {
   }
 }
 
-async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_comp", options, text } = {}) {
-  const v = calls(new Cadence(libraries, options)), folder = fs.mkdtempSync(path.join(os.tmpdir(), "desk-")), file = path.join(folder, "netlist"), virtuoso = new Direct(v), views = [], write = (what) => fs.writeFileSync(file, what);
+// `isKit`: the transistors are X lines in the file, as those of many kits are: `xm7 … nch` for M7. A test has them as M lines all the same
+async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_comp", options, text, isKit } = {}) {
+  const inFile = (what) => (isKit ? what.replace(/^mm(?=\d)/gm, "xm") : what), inTest = (what) => (isKit ? what.replace(/\bxm(?=\d)/g, "mm") : what);
+  const v = calls(new Cadence(libraries, options)), folder = fs.mkdtempSync(path.join(os.tmpdir(), "desk-")), file = path.join(folder, "netlist"), virtuoso = new Direct(v), views = [], write = (what) => fs.writeFileSync(file, inFile(what));
   const base = new Base(path.join(folder, "kept"), 0), sync = new Sync({ virtuoso, base, origins: new Origins(base), faultOf: ({ kind, message }) => [kind, message], tell: (view) => views.push(view) });
   let engine;
   const own = {
@@ -50,15 +52,15 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
     },
     // [[a text of it, what takes its place]]
     async change(...all) {
-      write(all.reduce((one, [from, to]) => { if (!one.includes(from)) throw new Error(`not in the netlist: ${from}`); return one.replace(from, to); }, fs.readFileSync(file, "utf8")));
+      write(all.reduce((one, [from, to]) => { if (!one.includes(from)) throw new Error(`not in the netlist: ${from}`); return one.replace(from, to); }, inTest(fs.readFileSync(file, "utf8"))));
       return own.read();
     },
     view: () => sync.view(),
     // What the designer sees: "strongarm mm7 value w: 4e-6 -> 8e-6 do"
-    list: () => (sync.view() ? sync.view().sheets : []).flatMap(({ name, rows, why, no }) => [...(why ? [`${name}: ${why[0]}`] : []), ...(no ? [`${name}: ${no[0]}`] : []), ...rows.flatMap(({ element, is, items, isDone }) => (items.length ? items : [{ what: is }]).map(({ what, name: value, was = "", now = "", state = "?", why: reason, here, note }) => [name, element, what, value && `${value}:`, was || now ? `${was} -> ${now}` : "", isDone ? "done" : state, reason && `(${reason})`, here && `[${here}]`, note && `{${note}}`].filter(Boolean).join(" ")))]),
+    list: () => (sync.view() ? sync.view().sheets : []).flatMap(({ name, rows, why, no }) => [...(why ? [`${name}: ${why[0]}`] : []), ...(no ? [`${name}: ${no[0]}`] : []), ...rows.flatMap(({ element, is, items, isDone }) => (items.length ? items : [{ what: is }]).map(({ what, name: value, was = "", now = "", state = "?", why: reason, here, note }) => [name, element, what, value && `${value}:`, was || now ? `${was} -> ${now}` : "", isDone ? "done" : state, reason && `(${reason})`, here && `[${here}]`, note && `{${note}}`].filter(Boolean).join(" ")))]).map(inTest),
     schematic: (name) => v.file(lib, name, "schematic").what,
     // Virtuoso netlists again. What is different from the netlist here: nothing, if all of it has come over
-    again: () => differences(read(netlist(v, lib, cell)), read(fs.readFileSync(file, "utf8"))),
+    again: () => differences(read(netlist(v, lib, cell)), read(inTest(fs.readFileSync(file, "utf8")))),
     netlist: () => netlist(v, lib, cell, { date: "Mar  4 09:00:00 2025" }),
   };
   t.after(() => { if (engine) engine.dispose(); fs.rmSync(folder, { recursive: true }); });

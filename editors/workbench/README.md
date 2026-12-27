@@ -411,8 +411,9 @@ read in the window.
 
 A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`). It gets the
 symbol of a transistor, resistor, capacitor or diode when the name of its cell says so, and
-is not in the list of blocks. Without model cards, the name of the model and the net of the
-bulk tell an NMOS from a PMOS.
+is not in the list of blocks. A cell of the netlist with its pins in another order, such as
+`nch_unit b d g s`, is a block, with its transistor inside. Without model cards, the name of
+the model and the net of the bulk tell an NMOS from a PMOS.
 
 ## How a change gets into Virtuoso
 

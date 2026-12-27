@@ -87,8 +87,8 @@ for (const [title, changes, list, lib = samples] of [
     ["xi0 pin inp: vip -> net10", "xi0 pin outn: net10 -> vip", "v0 value dc: 1e-3 -> 2e-3", "v4 value dc: 500e-3 -> 600e-3", "c9 new c9:  -> c=1e-15"]],
   ["two nets have each other's names", [["mm1 net3 inp net1", "mm1 net4 inp net1"], [M0, M0.replace("net4", "net3").replace("6e-6", "5e-6")], ["mm3 outn outp net3", "mm3 outn outp net4"], ["mm2 outp outn net4", "mm2 outp outn net3"]], ["mm0 value w: 6e-6 -> 5e-6"]],
 ]) it(`names: ${title}`, async (t) => {
-  for (const options of [{}, { labelsFollow: true }, { isRepeated: true }]) {
-    const d = await desk(t, { libraries: lib(), options }), inShort = () => d.list().map((line) => line.replace(/^\S+ /, ""));
+  for (const { isKit, ...options } of [{}, { labelsFollow: true }, { isRepeated: true }, { isKit: true }]) {
+    const d = await desk(t, { libraries: lib(), options, isKit }), inShort = () => d.list().map((line) => line.replace(/^\S+ /, ""));
     await d.change(...changes);
     await d.sync.look();
     if (list) assert.deepEqual(inShort().sort(), list.map((line) => `${line} do`).sort());
@@ -562,7 +562,7 @@ it("random changes, in both ways in which Virtuoso can treat labels and buses", 
     return [...lines.slice(0, from + 1), ...lines.slice(from + 1, to).filter((line) => !/^mm/.test(line)), ...all.map((words) => words.join(" ")), ...lines.slice(to)].join("\n");
   };
   for (let round = 0; round < 40; round++) {
-    const d = await desk(t, { libraries: round % 8 > 3 ? sized() : samples(), options: { labelsFollow: round % 2 > 0, isRepeated: round % 4 > 1 } });
+    const d = await desk(t, { libraries: round % 8 > 3 ? sized() : samples(), options: { labelsFollow: round % 2 > 0, isRepeated: round % 4 > 1 }, isKit: round % 3 > 1 });
     let text = round < 16 ? d.was : renamed(d.was);
     for (let n = round < 16 ? 1 + chance(5) : chance(2); n; n--) text = mutate(text);
     d.write(text.replace(/~/g, " ")); // (a formula with blanks is one word above)

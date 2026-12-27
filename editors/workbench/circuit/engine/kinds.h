@@ -20,6 +20,12 @@ std::string_view device_in(std::string_view cell, std::size_t pins, bool has_siz
 
 bool is_transistor(std::string_view kind);
 
+// The pins of a transistor or a diode have usual names, in the order of its line: `d` or `drain` is
+// the first one of an nmos. The short name of a pin ("": it has none), and whether the name of one
+// says that it belongs in another place
+std::string_view usual_pin(std::string_view kind, std::size_t place);
+bool is_out_of_place(std::string_view kind, std::size_t place, std::string_view pin);
+
 // 'p' for a power supply (`VDDIO`), 'n' for a ground (`vssa`, `0`), 0 for a signal (`vdd_ok`)
 char rail_in(std::string_view net);
 
