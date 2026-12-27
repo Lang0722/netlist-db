@@ -32,7 +32,9 @@ class Range {
   }
   get isEmpty() { return this.start.line === this.end.line && this.start.character === this.end.character; }
 }
-class Selection extends Range { constructor(anchor, active) { super(anchor, active); Object.assign(this, { anchor, active }); } }
+class Selection extends Range {
+  constructor(...given) { const [anchor, active] = given.length > 2 ? [new Position(...given.slice(0, 2)), new Position(...given.slice(2))] : given; super(anchor, active); Object.assign(this, { anchor, active }); }
+}
 class Uri {
   constructor({ scheme, path: at = "", query = "" }) { Object.assign(this, { scheme, path: at, query }); }
   get fsPath() { return this.path; }
@@ -124,8 +126,8 @@ Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more)
 // `folder`: the one that is open. `settings`: those that are not as in package.json. `state`: what the plugins have kept from
 // the last session
 function windowOf(t, { folder, settings = {}, state = {} } = {}) {
-  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "settings"].map((name) => [name, new EventEmitter()]));
-  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, clipboard: "", web: [], groups: [], documents: [], until };
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "settings", "trust"].map((name) => [name, new EventEmitter()]));
+  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
   // ---- tabs and texts
@@ -150,7 +152,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
   };
   const language = (file) => (/\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i.test(file) ? "spice" : "plaintext");
   const workspace = {
-    get workspaceFolders() { return folder && [{ uri: Uri.file(folder), name: path.basename(folder) }]; }, isTrusted: true, textDocuments: w.documents,
+    get workspaceFolders() { return folder && [{ uri: Uri.file(folder), name: path.basename(folder) }]; }, get isTrusted() { return w.isTrusted; }, textDocuments: w.documents,
     getConfiguration: (section) => ({ get: (name) => { const key = `${section}.${name}`; return key in w.settings ? w.settings[key] : w.defaults[key]; } }),
     async openTextDocument(at) {
       const uri = typeof at === "string" ? Uri.file(at) : at, known = w.documents.find((one) => String(one.uri) === String(uri));
@@ -175,7 +177,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     },
     asRelativePath: (file) => (folder && !path.relative(folder, file).startsWith("..") ? path.relative(folder, file) : file),
     registerTextDocumentContentProvider(scheme, one) { w.providers[scheme] = one; return new Disposable(); },
-    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeConfiguration: on.settings.event,
+    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
   };
 
   // ---- the window
@@ -292,6 +294,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     on.cursor.fire({ textEditor: editor });
   };
   w.set = (more) => { Object.assign(w.settings, more); on.settings.fire({ affectsConfiguration: (name) => Object.keys(more).some((key) => key === name || key.startsWith(`${name}.`)) }); };
+  w.trust = () => { w.isTrusted = true; on.trust.fire(); }; // the person trusts the folder from now on
   w.focus = (focused) => { window.state = { focused }; on.window.fire({ focused }); };
   w.run = (name, ...given) => commands.executeCommand(name, ...given);
   Object.assign(w, { vscode, window, workspace, show: (file, options) => window.showTextDocument(typeof file === "string" ? Uri.file(file) : file, options) });

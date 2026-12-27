@@ -367,6 +367,9 @@ CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent
   AGENTTUI=$out/agent/agenttui node --test test/*.test.js
 ```
 
+The tests need neither a screen nor a key: a stand-in for VS Code runs both plugins, and one for
+Claude (`agent/test/claude.js`) gives the answers of the test.
+
 ## The schematic
 
 A netlist says what is connected, not where it stands. So the drawing is made anew
