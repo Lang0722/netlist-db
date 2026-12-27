@@ -94,6 +94,13 @@ func TestWorkbench(t *testing.T) {
 	q = p.model.questions()
 	has(t, last(q[len(q)-2]), `Explain what this does.\n\nX1.M3`)
 	has(t, last(q[len(q)-1]), `/home/a.sp explain it`)
+	for _, text := range []string{"explain X1.M3 to me", "review the bias circuit"} { // a sentence is none
+		p.model.then(replied{blocks: []block{says("Yes.")}})
+		p.says(text)
+		next[protocol.TaskComplete](p)
+		q = p.model.questions()
+		has(t, last(q[len(q)-1]), `"text":"`+text+`"`)
+	}
 	p.do(protocol.Rewind{UserMessageIndex: 2})
 	next[protocol.SessionTitle](p)
 	p.a.mu.Lock()

@@ -213,6 +213,34 @@ func TestChoices(t *testing.T) {
 	has(t, read(t, list[0]), `"approval":"read"`)
 }
 
+// What the person chose holds from then on. It is not taken back with what was
+// said, neither now nor when the conversation is opened again.
+func TestChoicesStay(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("Two.")}})
+	for _, text := range []string{"first message", "second message"} {
+		p.says(text)
+		next[protocol.TaskComplete](p)
+	}
+	p.lets(modeRead)
+	folder := t.TempDir()
+	p.do(protocol.ChangeDirectory{Cwd: folder})
+	id := next[protocol.SessionConfigured](p).SessionID
+	p.do(protocol.Rewind{UserMessageIndex: 1})
+	next[protocol.SessionTitle](p)
+	if mode := p.a.mode(); mode != modeRead {
+		t.Errorf("after going back, the agent may do %q", mode)
+	}
+	p.do(protocol.ListSessions{})
+	if list := next[protocol.SessionList](p).Sessions; len(list) != 1 || list[0].Cwd != folder || list[0].Title != "first message" {
+		t.Errorf("the list has %+v", list)
+	}
+	p.do(protocol.ResumeSession{ID: id})
+	if c := next[protocol.SessionConfigured](p); c.Permissions != "read-only" || c.Cwd != folder {
+		t.Errorf("opened again, the conversation has %+v", c)
+	}
+}
+
 // fullDisk lets no file grow beyond this size while it works.
 func fullDisk(t *testing.T, most uint64, work func()) {
 	t.Helper()

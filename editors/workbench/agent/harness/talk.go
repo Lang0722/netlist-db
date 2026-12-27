@@ -262,9 +262,7 @@ func (t *talk) cut(line int) error {
 	t.lines = t.lines[:line:line]
 	if n := len(t.starts); n > 0 && t.starts[0] >= line { // nothing was said: no file
 		t.kept = 0
-		t.lines = slices.DeleteFunc(t.lines, func(raw []byte) bool {
-			return bytes.HasPrefix(raw, []byte(`{"head":`)) || bytes.HasPrefix(raw, []byte(`{"choice":`))
-		})
+		t.lines = slices.DeleteFunc(t.lines, isSetting)
 		t.reread()
 		t.title = ""
 		if err := os.Remove(t.path); !errors.Is(err, os.ErrNotExist) {
@@ -272,8 +270,13 @@ func (t *talk) cut(line int) error {
 		}
 		return nil
 	}
+	chosen := t.choice
 	t.kept = 0
 	t.reread()
+	if t.choice != chosen { // what the person chose since is no part of what was said: it still holds
+		raw, _ := jsonOf(talkLine{Choice: &chosen})
+		t.lines, t.choice = append(t.lines, raw), chosen
+	}
 	next := t.path + ".new"
 	err := os.WriteFile(next, append(bytes.Join(t.lines, []byte("\n")), '\n'), 0o600)
 	if err == nil {
@@ -285,6 +288,11 @@ func (t *talk) cut(line int) error {
 	}
 	t.kept = len(t.lines)
 	return nil
+}
+
+// isSetting tells whether a line is a head or a choice: nothing that was said.
+func isSetting(raw []byte) bool {
+	return bytes.HasPrefix(raw, []byte(`{"head":`)) || bytes.HasPrefix(raw, []byte(`{"choice":`))
 }
 
 // copy is another conversation that begins with all of this one.
@@ -382,24 +390,22 @@ func saved(folder string) ([]protocol.SessionSummary, error) {
 
 var said = regexp.MustCompile(`"type":"(user|agent)_message"`)
 
-// describe reads the title, the folder and the length of a conversation.
+// describe reads the title, the last folder and the length of a conversation.
 func describe(folder string, s *protocol.SessionSummary) {
 	text, err := os.ReadFile(filepath.Join(folder, s.ID+".jsonl"))
 	if err != nil {
 		return
 	}
 	s.Messages = len(said.FindAllIndex(text, -1))
-	for i := 0; i < 2; i++ {
-		raw, rest, _ := bytes.Cut(text, []byte("\n"))
-		text = rest
+	for raw := range bytes.Lines(text) {
 		var l talkLine
-		if json.Unmarshal(raw, &l) != nil {
+		if !isSetting(raw) || json.Unmarshal(raw, &l) != nil {
 			continue
 		}
 		if l.Head != nil {
 			s.Title = l.Head.Title
 		}
-		if l.Choice != nil {
+		if l.Choice != nil && l.Choice.Cwd != "" {
 			s.Cwd = l.Choice.Cwd
 		}
 	}

@@ -290,6 +290,26 @@ func TestSteer(t *testing.T) {
 	}
 }
 
+// Another folder is for the next turn: the page begins anew with it, and what
+// this turn has asked would be gone.
+func TestMoveWhileBusy(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}}, replied{blocks: []block{says("Done.")}})
+	p.says("Run it")
+	q := next[protocol.ExecApprovalRequest](p)
+	folder := t.TempDir()
+	p.do(protocol.ChangeDirectory{Cwd: folder})
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	next[protocol.TaskComplete](p)
+	if said := all[protocol.Error](p); len(said) != 1 || !strings.HasPrefix(said[0].Message, "Wait for the end of this turn") || len(all[protocol.SessionConfigured](p)) != 0 {
+		t.Errorf("the page hears%s", p.story())
+	}
+	p.do(protocol.ChangeDirectory{Cwd: folder})
+	if c := next[protocol.SessionConfigured](p); c.Cwd != folder {
+		t.Errorf("the folder is %s", c.Cwd)
+	}
+}
+
 func TestSmallModels(t *testing.T) {
 	t.Parallel()
 	b := newBrain(settings{BaseURL: "http://localhost:1"})

@@ -317,7 +317,8 @@ func (a *agent) do(op protocol.Op) {
 	switch op := op.(type) {
 	case protocol.UserInput:
 		p := prompt{text: op.Text, images: op.Images}
-		if name, args, _ := strings.Cut(strings.TrimPrefix(op.Text, "/"), " "); name != op.Text {
+		if rest, isCommand := strings.CutPrefix(op.Text, "/"); isCommand { // (as the plugin sends them)
+			name, args, _ := strings.Cut(rest, " ")
 			if text := a.promptOf(name, args); text != "" {
 				p.text, p.shown, p.isSent = text, op.Text, true
 			}
@@ -497,6 +498,10 @@ func (a *agent) fork(name string) {
 }
 
 func (a *agent) moveTo(folder string) {
+	if a.isBusy() { // the page begins anew, and would lose what the turn asks
+		a.say(protocol.Error{Message: "Wait for the end of this turn first."})
+		return
+	}
 	if info, err := os.Stat(folder); err != nil || !info.IsDir() {
 		a.say(protocol.Error{Message: folder + " is no folder."})
 		return
