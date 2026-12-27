@@ -17,9 +17,13 @@ const madeOf = (one) => low(one.model || one.cell || `${one.kind} ${one.wave || 
 const alike = (one, all) => all.find((other) => other.kind === one.kind && madeOf(other) === madeOf(one)) || (!one.model && !one.cell && !one.wave ? all.find((other) => other.kind === one.kind && !other.wave) : undefined);
 // The symbols that all have, for a device without a model when the schematic has none like it
 const ANALOG = { capacitor: "cap", resistor: "res", inductor: "ind", vsource: "vdc", isource: "idc", "vsource pulse": "vpulse", "vsource sin": "vsin", "vsource pwl": "vpwl", "vsource exp": "vexp", "isource pulse": "ipulse", "isource sin": "isin", "isource pwl": "ipwl", "isource exp": "iexp" };
-// Values that a kit works out from the others
-const LAYOUT = new Set("ad as pd ps nrd nrs sa sb sd sc sca scb scc sapb sbpb rdc rsc geo lpe dfm_flag".split(" "));
-const valuesOf = ({ params, given }) => Object.entries({ ...params, ...given }).filter(([name]) => !LAYOUT.has(low(name)));
+// The values of a new device as its line has them, also formulas: [[name, value, the usual names of its field]]. Those of a waveform
+// each have a field. Without a value: a waveform that the form does not have, or not all points of it (which is another signal)
+const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, value]) => {
+  if (name !== "waveform") return [[name, value]];
+  const { kind, values } = waveOf(value), isWhole = values && (kind !== "pwl" || values.every(([word, usual]) => form.places(word, usual).length));
+  return isWhole ? values.filter(([, , one]) => one !== "").map(([word, usual, one]) => [word, one, usual]) : [["the waveform"]];
+});
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
 
@@ -38,7 +42,7 @@ class Plan {
     this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => spread(one.word || one))]));
     this.found = new Map((look.found || []).map(([word, hits]) => [low(word), (hits || []).map(([name]) => name)]));
     this.origins = new Map(Object.entries(origins).map(([name, one]) => [low(name), one]));
-    this.own = (level.defaults || []).map(([name]) => low(name)); // the parameters of the cell
+    this.own = Object.keys(level.defaults || {}).map(low); // the parameters of the cell
     this.members = new Names(this.sheet.parts.flatMap((part) => spread(part.name).map((name) => [name, part])));
     this.nets = new Names([...new Set(this.sheet.pins().flatMap(({ net }) => (net ? spread(net) : [])))].map((net) => [net, net]));
     this.elements = new Map(level.elements.map((one) => [low(one.name), one]));
@@ -112,7 +116,7 @@ class Plan {
     this.isAll = twins.length === ((part && part.count) || 1) && (twins.length === 1 || twins.every((one) => way(one) === way(row)));
     const [first] = this.isAll ? this.rows.filter((one) => one !== to && one.items.length && twins.includes(one.row)) : [];
     if (first) return void to.items.push(...first.items);
-    if (row.is === "new") return this.add(to, whole, () => (part ? this.same(element, part) : hits.length ? { state: "other", here: many } : this.create(row, element)));
+    if (row.is === "new") return this.add(to, whole, () => (part ? this.same(row, element, part) : hits.length ? { state: "other", here: many } : this.create(row, element)));
     if (row.is === "gone") return this.add(to, whole, () => {
       if (hits.length > 1) throw new Refusal(many);
       if (!part) return { state: "is" };
@@ -210,10 +214,11 @@ class Plan {
       if (!one || one.name in nets) throw new Refusal(`it is not clear which pin of its symbol is ${Words.pin(row.kind, pin)}`);
       nets[one.name] = this.net(net, true);
     });
-    const pairs = [], left = [], fill = (key, value, before, usual) => { const place = form.placeOf(key, before, usual), to = place && form.write(place, value, this.own); if (to === undefined) left.push(key); else pairs.push([place.name, to]); };
-    const old = twin ? { ...twin.params, ...twin.given } : {}, wave = element.wave && waveOf([element.wave, ...(element.values || [])].join(" "));
-    for (const [key, value] of valuesOf(element)) fill(key, value, old[key]);
-    if (wave && wave.values) for (const [key, usual, value] of wave.values) { if (value !== "") fill(key, value, undefined, usual); } else if (wave) left.push("the waveform");
+    const pairs = [], left = [], old = twin ? { ...twin.params, ...twin.given } : {};
+    for (const [key, value, usual] of valuesOf(row, form)) {
+      const place = value !== undefined && form.placeOf(key, usual ? undefined : old[key], usual), to = place ? form.write(place, value, this.own) : undefined;
+      if (to === undefined) left.push(key); else pairs.push([place.name, to]);
+    }
     this.sheet.add(name, symbol, nets, this.neighbour(element));
     if (pairs.length) this.fills.push(["fill", name, pairs]);
     this.shown.add(name);
@@ -225,10 +230,10 @@ class Plan {
     return all.length ? all[0][1] : undefined;
   }
   // A new device of the netlist that the schematic has already: is it the same?
-  same(element, part) {
+  same(row, element, part) {
     const bits = this.bits(part, element.name), form = this.forms.get(part.name) || new Form(), differs = [];
     element.pins.forEach(([pin, net], k) => { const one = this.pin(bits, pin, k, this.orderOf(part)); if (one && one.net !== this.net(net)) differs.push(`${pin} on ${one.net || "nothing"}`); });
-    for (const [key, value] of valuesOf(element)) { const places = form.places(key); if (places.length && !places.some((one) => isSame(one.value, value))) differs.push(`${key}=${places[0].value || "?"}`); }
+    for (const [key, value, usual] of valuesOf(row, form)) { const places = value === undefined ? [] : form.places(key, usual); if (places.length && !places.some((one) => isSame(one.value, value))) differs.push(`${key}=${places[0].value || "?"}`); }
     return differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" };
   }
 

@@ -84,18 +84,27 @@ const samples = () => ({
   ...kit(),
 });
 
+// The same, with a parameter in a cell: the NMOS of inv is as wide as `wn` says, and those who use inv say how much that is
+const sized = () => {
+  const all = samples(), { inv: { schematic, symbol }, tb_comp: { schematic: { parts, ...rest } } } = all.comp_lib, [M0, I1] = [schematic.parts.M0, parts["I1<0:1>"]];
+  all.comp_lib.inv = { symbol, form: [{ name: "wn", value: "300n" }], schematic: { ...schematic, parts: { ...schematic.parts, M0: [...M0.slice(0, 4), { w: 'pPar("wn")', fw: 'pPar("wn")' }] } } };
+  all.comp_lib.tb_comp = { schematic: { ...rest, parts: { ...parts, "I1<0:1>": [...I1, "R0", { wn: "1u" }] } } };
+  return all;
+};
+
 // What the forms of this kit do when a value changes. They find the form in `cdfgData`, as those of a real kit do
 const calls = (v) => {
   const form = () => { if (!v.values.has("cdfgData")) throw new Error("a callback runs without cdfgData"); return Object.fromEntries(v.values.get("cdfgData").all.map((one) => [one.name, one])); };
-  const number = (text) => { const [, value, unit] = /^([\d.e+-]+)([munpfa]?)$/.exec(text); return Number(value) * { m: 1e-3, u: 1e-6, n: 1e-9, p: 1e-12, f: 1e-15, a: 1e-18, "": 1 }[unit]; };
+  const number = (text) => { const [, value, unit] = /^([\d.e+-]+)([munpfa]?)$/.exec(text) || []; return value && Number(value) * { m: 1e-3, u: 1e-6, n: 1e-9, p: 1e-12, f: 1e-15, a: 1e-18, "": 1 }[unit]; }; // (undefined: a formula)
   const text = (value) => (value >= 1e-6 ? `${Number((value * 1e6).toPrecision(6))}u` : `${Number((value * 1e9).toPrecision(6))}n`);
-  const area = (all) => { all.ad.now = String(Number((number(all.w.now) * 100e-9).toPrecision(4))); };
+  const area = (all) => { const w = number(all.w.now); if (w) all.ad.now = String(Number((w * 100e-9).toPrecision(4))); };
+  const part = (all) => { const w = number(all.w.now), n = Number(all.fingers.now); return w ? text(w / n) : n > 1 ? `(${all.w.now})/${n}` : all.w.now; };
   Object.assign(v.functions, {
-    techWidth: [[], () => { const all = form(); all.fw.now = text(number(all.w.now) / Number(all.fingers.now)); area(all); return true; }],
+    techWidth: [[], () => { const all = form(); all.fw.now = part(all); area(all); return true; }],
     techFinger: [[], () => { const all = form(); all.w.now = text(number(all.fw.now) * Number(all.fingers.now)); area(all); return true; }],
     techLength: [[], () => { const all = form(); if (number(all.l.now) < 30e-9 * (1 - 1e-9)) all.l.now = "30n"; return true; }], // (nothing shorter can be made)
   });
   return v;
 };
 
-module.exports = { samples, kit, calls, sym };
+module.exports = { samples, sized, kit, calls, sym };

@@ -159,7 +159,7 @@ them on the right, for each schematic and in the words of the circuit, `M7`: W 4
 | a value | goes into the form of the device, written as the old one is (`4u`, `wn*2`), and the kit works out the rest, as if you had typed it there |
 | another model or cell | the device gets its symbol, in the same place, if the pins of the two stand alike |
 | a pin on another net | the wire that only this pin had goes, and a short wire with the name of the net comes |
-| a new device | stands in a free place near what it is connected to, with a name at each pin |
+| a new device | stands in a free place near what it is connected to, with a name at each pin and its values as the netlist writes them, formulas too |
 | a device less | it goes, with the wires that only it had |
 
 By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, a

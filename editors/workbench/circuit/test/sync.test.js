@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { desk, tool } = require("./desk");
-const { samples } = require("./library");
+const { samples, sized } = require("./library");
 
 const WIDTH = ["net1 clk gnd! gnd! nch l=30e-9 w=4e-6", "net1 clk gnd! gnd! nch l=30e-9 w=8e-6"], LOAD = ["c0 q<0> gnd! 5e-15", "c0 q<0> gnd! 7e-15"]; // of mm7 in strongarm, and of c0 in tb_comp
 const at = (name) => `"comp_lib" "${name}" "schematic"`, IDS = { strongarm: "comp_lib/strongarm/schematic", tb_comp: "comp_lib/tb_comp/schematic" };
@@ -365,6 +365,35 @@ it("a new cell in a place that is hard to read, and a new pin of a cell", async 
   await d.sync.keep();
   assert.match(d.again().join(), /en/); // (what is left is to be done by hand)
 });
+it("a cell with a parameter: formulas go over as they are written, also those of a new device", async (t) => {
+  const d = await desk(t, { libraries: sized() }), partsOf = (name) => d.schematic(name).parts;
+  await d.change(["gnd! gnd! nch l=30e-9 w='wn' m=1", "gnd! gnd! nch l=30e-9 w='2 * wn' m=1\nmm5 y a gnd! gnd! nch l=30e-9 w='wn\n+ + 1u' m=1"],
+    ["q<0> inv wn=1e-6", "q<0> inv wn='wx / 2'"], ["q<1> inv wn=1e-6", "q<1> inv wn='wx / 2'\nxi7 net10 q7 inv wn='3 * wx'\nr3 q7 gnd! '2 * rx'\nv5 vb gnd! DC='vh / 2'"]);
+  await d.sync.look();
+  assert.deepEqual(d.list().sort(), ["inv mm0 value w: wn -> 2 * wn do", "inv mm5 new mm5:  -> nch l=30e-9 w=wn + 1u do", "tb_comp r3 new r3:  -> r=2 * rx do", "tb_comp v5 new v5:  -> dc=vh / 2 do",
+    "tb_comp xi1<0> value wn: 1e-6 -> wx / 2 do", "tb_comp xi1<1> value wn: 1e-6 -> wx / 2 do", "tb_comp xi7 new xi7:  -> inv wn=3 * wx do"]);
+  await d.sync.change();
+  assert.deepEqual(d.list().filter((line) => !/ is$/.test(line)), []); // (what is there now is compared with the netlist)
+  await d.sync.keep();
+  assert.deepEqual([partsOf("inv").M0[4].w, partsOf("inv").M5[4].w, partsOf("tb_comp")["I1<0:1>"][4].wn, partsOf("tb_comp").I7[4].wn, partsOf("tb_comp").R3[4].r, partsOf("tb_comp").V5[4].vdc], ['2 * pPar("wn")', 'pPar("wn") + 1u', "wx / 2", "3 * wx", "2 * rx", "vh / 2"]);
+  assert.deepEqual(d.again(), []);
+});
+
+it("waveforms: a formula with blanks is one value, and a PWL goes over as a whole or not at all", async (t) => {
+  const d = await desk(t), PULSE = "PULSE 0 900e-3 1e-9 20e-12 20e-12 480e-12 1e-9", points = (n) => Array.from({ length: n }, (_, k) => `${k}e-9 ${k % 2 ? "'vh / 2'" : 0}`).join(" ");
+  await d.change([PULSE, "PULSE 0 '0.9 * vh' 1e-9 20e-12 20e-12"], ["v0 vip vin", `v5 n5 gnd! SIN 'vh / 2' 0.4 1e9\nv6 n6 gnd! PWL ${points(4)}\nv7 n7 gnd! PWL ${points(20)}\nv0 vip vin`]);
+  await d.sync.look();
+  const [{ rows }] = d.view().sheets;
+  assert.deepEqual(d.list().filter((line) => /v1/.test(line)), ["tb_comp v1 value v2: 900e-3 -> 0.9*vh do", "tb_comp v1 value pw: 480e-12 ->  do", "tb_comp v1 value per: 1e-9 ->  do"]);
+  assert.deepEqual(rows.filter(({ is }) => is === "new").map(({ element, items: [{ state, note }] }) => [element, state, note]), [["v5", "do", undefined], ["v6", "do", undefined], ["v7", "do", "Then set the waveform in its form"]]);
+  await d.sync.change();
+  await d.sync.keep();
+  const { V1, V5, V6, V7 } = d.schematic("tb_comp").parts;
+  assert.deepEqual([V1[4], V5[4], V7[4]], [{ v1: "0", v2: "0.9*vh", td: "1n", tr: "20p", tf: "20p", pw: "", per: "" }, { sinedc: "vh/2", va: "400m", freq: "1G" }, {}]);
+  assert.deepEqual(V6[4], { tvpairs: "4", t1: "0", v1: "0", t2: "1n", v2: "vh/2", t3: "2n", v3: "0", t4: "3n", v4: "vh/2" });
+  assert.deepEqual(d.again().map((line) => line.slice(0, 9)), [": v7 wave"]); // (that one is left to the designer)
+});
+
 it("values of the layout, commands, parameters and new cells", async (t) => {
   const d = await desk(t);
   await d.change(["nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=4e-6 m=2 ad=1e-12 as=1e-12"]);
@@ -396,16 +425,16 @@ it("random changes, in both ways in which Virtuoso can treat labels and buses", 
     const [own, k] = one(rows), nets = [...new Set(rows.filter(([other]) => other === own).flatMap(([, n]) => lines[n].split(" ").slice(1, lines[n][0] === "m" ? 5 : 3)))], words = lines[k].split(" "), pins = words[0][0] === "m" ? 4 : 2, what = chance(4);
     if (what === 0 && rows.length > 6) return lines.filter((_, n) => n !== k).join("\n");
     if (what === 1) words[1 + chance(pins)] = one(nets);
-    else if (what === 2) { const last = words.length - 1; words[pins === 2 ? 3 : 7] = pins === 2 ? `${1 + chance(90)}e-15` : `w=${1 + chance(90)}e-7`; if (pins === 4) words[last] = `m=${1 + chance(6)}`; }
+    else if (what === 2) { const last = words.length - 1, value = `${1 + chance(90)}e-${pins === 2 ? 15 : 7}`, text = chance(3) ? value : `'${value}~*~wn'`; words[pins === 2 ? 3 : 7] = pins === 2 ? text : `w=${text}`; if (pins === 4) words[last] = `m=${1 + chance(6)}`; }
     else { const fresh = [...words]; fresh[0] = `${words[0].replace(/\d+$/, "")}${20 + chance(900)}`; for (let pin = 1; pin <= pins; pin++) if (chance(2)) fresh[pin] = one(nets); lines.splice(k + 1, 0, fresh.join(" ")); return lines.join("\n"); }
     lines[k] = words.join(" ");
     return lines.join("\n");
   };
   for (let round = 0; round < 16; round++) {
-    const d = await desk(t, { options: { labelsFollow: round % 2 > 0, isRepeated: round % 4 > 1 } });
+    const d = await desk(t, { libraries: round % 8 > 3 ? sized() : samples(), options: { labelsFollow: round % 2 > 0, isRepeated: round % 4 > 1 } });
     let text = d.was;
     for (let n = 1 + chance(5); n; n--) text = mutate(text);
-    d.write(text);
+    d.write(text.replace(/~/g, " ")); // (a formula with blanks is one word above)
     await d.read();
     await d.sync.look();
     const before = d.list();

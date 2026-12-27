@@ -67,7 +67,8 @@ std::vector<Written> values_of(const ElementLine& line, string_view model) {
         string key = ascii_lower(text);
         for (const Value& value : values) {
             const string_view one = line.text(value.text());
-            text += (text.empty() ? "" : " ") + one_line(one, false);
+            text += text.empty() ? "" : " ";
+            for (char c : one_line(one, false)) if (!is_space(c)) text += c; // (a blank would begin another entry)
             key += " " + key_of(value, one);
         }
         if (!text.empty()) all.push_back({string(name), std::move(text), std::move(key)});
@@ -749,6 +750,12 @@ void Changes::write_change(JsonWriter& out, const Change& row) const {
     write(out, "values", row.values);
     write(out, "pins", row.pins);
     if (row.with_layout) out.boolean("layout", true);
+    if (row.was == nullptr) {
+        out.key("given");
+        out.begin_object();
+        for (const Written& w : values_of(*e.line, e.of)) if (!is_layout(w.name)) out.string(w.name, w.text);
+        out.end_object();
+    }
     out.end_object();
 }
 

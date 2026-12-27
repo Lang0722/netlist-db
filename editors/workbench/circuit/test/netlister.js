@@ -10,6 +10,13 @@ function value(text) {
   const x = Number((Number(digits) * SCALE[scale]).toPrecision(10)), power = x ? 3 * Math.floor(Math.log10(Math.abs(x)) / 3 + 1e-9) : 0;
   return `${Number((x / 10 ** power).toPrecision(8))}${power ? `e${power}` : ""}`;
 }
+// What the netlist has of a source: the fields of its form in their order, up to the last one that is filled in
+const WAVES = { vpulse: ["PULSE", "v1", "v2", "td", "tr", "tf", "pw", "per"], vsin: ["SIN", "sinedc", "va", "freq", "td", "theta", "sinephase"] };
+function waveOf(cell, given) {
+  const [word, ...fields] = cell === "vpwl" ? ["PWL", ...Array.from({ length: Number(given("tvpairs")) || 0 }, (_, k) => [`t${k + 1}`, `v${k + 1}`]).flat()] : WAVES[cell] || [], all = fields.map((one) => given(one) || "");
+  while (all.length && all[all.length - 1] === "") all.pop();
+  return all.length ? [word, ...all.map(value)] : [];
+}
 const membersOf = (name) => { const [, base, a, b] = /^(.*)<(\d+):(\d+)>$/.exec(name) || []; return base === undefined ? [name] : Array.from({ length: Math.abs(a - b) + 1 }, (_, k) => `${base}<${+a + k * Math.sign(b - a)}>`); };
 const wordOf = (letter, name) => (name[0].toLowerCase() === letter && letter !== "m" ? name.toLowerCase() : letter + name.toLowerCase());
 
@@ -25,14 +32,14 @@ function netlist(v, lib, cell, { date = "Mar  3 10:12:45 2025", names = {} } = {
       if (letter === "x" && !done.has(inst.cell)) { done.set(inst.cell, true); write({ lib: inst.lib, cell: inst.cell }); }
       all.forEach((name, k) => {
         const nets = order.map((pin) => { const net = inst.terms.get(pin); if (!net) throw new Error(`${inst.name}.${pin} is open`); const bits = net.name.split(",").flatMap(membersOf); return (bits[k] || bits[0]).toLowerCase(); }), mos = letter === "m" && ["D", "G", "S", "B"].map((pin) => nets[order.indexOf(pin)]);
-        const rest = letter === "m" ? [...mos, given("model"), ...set("l", "l"), ...set("w", "w"), ...(Number(given("fingers")) > 1 ? set("nf", "fingers") : []), ...set("m", "m")] : letter === "x" ? [...nets, names[inst.cell] || inst.cell] : /[rcl]/.test(letter) ? [...nets, value(given({ r: "r", c: "c", l: "l" }[letter])), ...(Number(given("m")) > 1 ? set("m", "m") : [])]
-          : [...nets, ...set("DC", { v: "vdc", i: "idc" }[letter]), ...(inst.cell === "vpulse" ? ["PULSE", ...["v1", "v2", "td", "tr", "tf", "pw", "per"].map((one) => value(given(one)))] : [])];
+        const rest = letter === "m" ? [...mos, given("model"), ...set("l", "l"), ...set("w", "w"), ...(Number(given("fingers")) > 1 ? set("nf", "fingers") : []), ...set("m", "m")] : letter === "x" ? [...nets, names[inst.cell] || inst.cell, ...(form || []).flatMap(({ name }) => set(name, name))] : /[rcl]/.test(letter) ? [...nets, value(given({ r: "r", c: "c", l: "l" }[letter])), ...(Number(given("m")) > 1 ? set("m", "m") : [])]
+          : [...nets, ...set("DC", { v: "vdc", i: "idc" }[letter]), ...waveOf(inst.cell, given)];
         own.push([wordOf(letter, name), ...rest].join(" "));
       });
     }
-    const symbol = v.file(one.lib, one.cell, "symbol"), ports = Object.keys(symbol ? symbol.what.pins : v.file(one.lib, one.cell, "schematic").what.ports || {}).map((name) => name.toLowerCase());
+    const symbol = v.file(one.lib, one.cell, "symbol"), params = (v.libraries[one.lib][one.cell].form || []).map(({ name, value: text }) => ` ${name}=${value(text)}`).join(""), ports = Object.keys(symbol ? symbol.what.pins : v.file(one.lib, one.cell, "schematic").what.ports || {}).map((name) => name.toLowerCase());
     if (isTop) lines.push(...say(one), ...own);
-    else lines.push(...say(one), `.subckt ${names[one.cell] || one.cell} ${ports.join(" ")}`, ...own, `.ends ${names[one.cell] || one.cell}`, "** End of subcircuit definition.", "");
+    else lines.push(...say(one), `.subckt ${names[one.cell] || one.cell} ${ports.join(" ")}${params}`, ...own, `.ends ${names[one.cell] || one.cell}`, "** End of subcircuit definition.", "");
     v.close(cv);
   };
   write({ lib, cell }, true);
@@ -46,7 +53,7 @@ function read(text) {
   for (const line of text.replace(/\n\+/g, " ").split("\n")) {
     if (/^\s*(\*|$)/.test(line)) continue;
     const [word, ...rest] = line.toLowerCase().trim().replace(/'[^']*'/g, (one) => one.replace(/\s/g, "")).split(/\s+/);
-    if (word === ".subckt") now = cells[rest[0]] = { ports: rest.slice(1), devices: new Map() };
+    if (word === ".subckt") now = cells[rest[0]] = { ports: rest.slice(1).filter((one) => !one.includes("=")), devices: new Map() };
     else if (word === ".ends") now = cells[""];
     else if (word[0] !== ".") {
       const plain = rest.filter((one) => !one.includes("=")), values = Object.fromEntries(rest.filter((one) => one.includes("=")).map((one) => one.split("="))), n = { m: 4, x: plain.length - 1 }[word[0]] || 2, more = plain.slice(n), net = (one) => (one === "0" ? "gnd!" : one);
