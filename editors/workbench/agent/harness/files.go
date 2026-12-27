@@ -557,17 +557,16 @@ func editFile(t *turn, c call) (result, error) {
 		return wrong(err.Error()), nil
 	}
 	var edits []udiff.Edit
+	text := evenOf(before)
 	for i, e := range in.Edits {
 		which := ""
 		if len(in.Edits) > 1 {
 			which = fmt.Sprintf("Edit %d: ", i+1)
 		}
-		if strings.Contains(before, "\r\n") && !strings.Contains(e.Old, "\r\n") { // the model writes its lines without \r
-			e.Old, e.New = strings.ReplaceAll(e.Old, "\n", "\r\n"), strings.ReplaceAll(e.New, "\n", "\r\n")
-		}
+		e.Old, e.New = evenOf(e.Old).text, evenOf(e.New).text
 		var places []int
 		for at := 0; ; {
-			n := strings.Index(before[at:], e.Old)
+			n := strings.Index(text.text[at:], e.Old)
 			if n < 0 {
 				break
 			}
@@ -578,10 +577,10 @@ func editFile(t *turn, c call) (result, error) {
 		case len(places) == 0:
 			return failed("%s`old` does not stand in %s. Nothing was changed. Read that part of the file again and copy it exactly.", which, in.Path), nil
 		case len(places) > 1 && !e.All:
-			return failed("%s`old` stands %d times in %s, first in the lines %s. Nothing was changed. Give more of the text around it, or set `all`.", which, len(places), in.Path, linesOf(before, places)), nil
+			return failed("%s`old` stands %d times in %s, first in the lines %s. Nothing was changed. Give more of the text around it, or set `all`.", which, len(places), in.Path, linesOf(text.text, places)), nil
 		}
 		for _, at := range places {
-			edits = append(edits, udiff.Edit{Start: at, End: at + len(e.Old), New: e.New})
+			edits = append(edits, udiff.Edit{Start: text.place(at), End: text.place(at + len(e.Old)), New: strings.ReplaceAll(e.New, "\n", text.end(at))})
 		}
 	}
 	after, err := udiff.Apply(before, edits)
@@ -597,6 +596,50 @@ func linesOf(text string, places []int) string {
 		out = append(out, fmt.Sprint(1+strings.Count(text[:at], "\n")))
 	}
 	return strings.Join(out, ", ")
+}
+
+// An even text ends each line with "\n", as the model writes and sees it. A
+// file can have "\r\n", also in some of its lines only.
+type even struct {
+	text string
+	cuts []int // where a "\r" was taken out: before the "\n" that is there
+}
+
+func evenOf(text string) even {
+	if !strings.Contains(text, "\r\n") {
+		return even{text: text}
+	}
+	var out strings.Builder
+	var cuts []int
+	for {
+		line, rest, isMore := strings.Cut(text, "\r\n")
+		out.WriteString(line)
+		if !isMore {
+			return even{out.String(), cuts}
+		}
+		cuts = append(cuts, out.Len())
+		out.WriteByte('\n')
+		text = rest
+	}
+}
+
+// place is where a place of the even text is in the file.
+func (e even) place(at int) int {
+	before, _ := slices.BinarySearch(e.cuts, at)
+	return at + before
+}
+
+// end is what the file has at the end of the line with this place. The last
+// line can have none: then it is as the line before.
+func (e even) end(at int) string {
+	end := strings.IndexByte(e.text[at:], '\n') + at
+	if end < at {
+		end = strings.LastIndexByte(e.text, '\n')
+	}
+	if _, isCut := slices.BinarySearch(e.cuts, end); isCut {
+		return "\r\n"
+	}
+	return "\n"
 }
 
 // all is the whole text of a file that is to be changed.
@@ -678,6 +721,9 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	a := t.a
 	if !isNew && before == after {
 		return wrong("This changes nothing."), nil
+	}
+	if !isNew && isLocked(path) {
+		return failed("%s is write-protected. Nothing was changed. Tell the person: perhaps it has to be checked out first.", a.brief(path)), nil
 	}
 	what := protocol.FileChange{Kind: protocol.ChangeAdd, Content: after}
 	if !isNew {

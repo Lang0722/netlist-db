@@ -44,6 +44,14 @@ func home() string {
 	return real(folder)
 }
 
+// isLocked tells whether this file may not be written. A new file could still
+// take its place, but where a design is under version control, this is how a
+// file says that it is not checked out.
+func isLocked(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && (info.Mode().Perm()&0o222 == 0 || syscall.Access(path, 2) != nil) // (2: to write)
+}
+
 // plain leaves the name of the system call out of an error.
 func plain(err error) error {
 	var e *fs.PathError

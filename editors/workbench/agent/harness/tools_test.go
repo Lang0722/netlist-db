@@ -289,6 +289,62 @@ func TestWriteFile(t *testing.T) {
 	}
 }
 
+// The model writes "\n". The file keeps what it has at the end of its lines,
+// also when that is not the same everywhere.
+func TestLineEnds(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		set.Approval = modeEdit
+		write(t, filepath.Join(set.Cwd, "dos.sp"), "* one\r\n* two\r\n* three")
+		write(t, filepath.Join(set.Cwd, "mixed.sp"), "* one\r\n* two\n* three\n* four\r\n* five\r\n")
+	})
+	got := use(t, p,
+		"edit_file", `{"path":"dos.sp","edits":[{"old":"one","new":"1\r\n* 1a"},{"old":"\n* two\n* three","new":"\n* 2\n* 3\n"}]}`,
+		"edit_file", `{"path":"mixed.sp","edits":[{"old":"* one\n* two\n* th","new":"* 1\n* 2\n* th"},{"old":"ree\n","new":"ree\n* 3a\n"},{"old":"* four\r\n* five\n","new":"* 4\n"}]}`,
+	)
+	for i, want := range []string{"Done: dos.sp is changed.", "Done: mixed.sp is changed."} {
+		if got[i] != want {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+	for name, want := range map[string]string{"dos.sp": "* 1\r\n* 1a\r\n* 2\r\n* 3\r\n", "mixed.sp": "* 1\r\n* 2\r\n* three\n* 3a\n* 4\r\n"} {
+		if text := read(t, filepath.Join(p.set.Cwd, name)); text != want {
+			t.Errorf("%s is %q, not %q", name, text, want)
+		}
+	}
+}
+
+// Where a design is under version control, a file that is not checked out is
+// write-protected. It is not replaced by another one.
+func TestWriteProtected(t *testing.T) {
+	t.Parallel()
+	bench := newFakeBench(t)
+	p := newPage(t, func(set *settings) {
+		set.Workbench = bench.path
+		for _, name := range []string{"a.sp", "open.sp"} {
+			write(t, filepath.Join(set.Cwd, name), "* checked in\n")
+			if err := os.Chmod(filepath.Join(set.Cwd, name), 0o444); err != nil {
+				t.Fatal(err)
+			}
+		}
+		bench.open[filepath.Join(set.Cwd, "open.sp")] = "* checked in\n"
+	})
+	got := use(t, p, "read_file", `{"path":"a.sp"}`, "edit_file", `{"path":"a.sp","edits":[{"old":"in","new":"out"}]}`, "write_file", `{"path":"a.sp","text":"* new\n"}`, "edit_file", `{"path":"open.sp","edits":[{"old":"in","new":"out"}]}`)
+	for i, name := range []string{"", "a.sp", "a.sp", "open.sp"} {
+		if name != "" && !strings.HasPrefix(got[i], "ERROR "+name+" is write-protected.") {
+			t.Errorf("number %d is %q", i, got[i])
+		}
+	}
+	if text := read(t, filepath.Join(p.set.Cwd, "a.sp")); text != "* checked in\n" {
+		t.Errorf("a.sp is %q", text)
+	}
+	bench.mu.Lock()
+	defer bench.mu.Unlock()
+	if text := bench.open[filepath.Join(p.set.Cwd, "open.sp")]; text != "* checked in\n" {
+		t.Errorf("open.sp is %q in the editor", text)
+	}
+}
+
 // A netlist that does not fit on the disk any more stays as it was.
 func TestWriteOnAFullDisk(t *testing.T) { // (the limit holds for the whole program: not beside others)
 	folder := t.TempDir()
