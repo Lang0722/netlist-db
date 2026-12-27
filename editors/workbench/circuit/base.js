@@ -14,7 +14,7 @@ const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashO
 
 // ----------------------------------------------------------------------- a netlist as its statements
 
-const BLOCK = /^[ \t]*\.(subckt|macro|ends|eom|end)(?![^\s=])[ \t\r=]*([^\s=]*)[^\n]*\n/gim, low = (one = "") => one.toLowerCase();
+const BLOCK = /^[ \t]*\.(subckt|macro|ends|eom|end)(?![^\s=])[ \t\r=]*(?:\n[ \t]*\+[ \t]*)?([^\s=]*)[^\n]*\n/gim, low = (one = "") => one.toLowerCase();
 
 // Where the statements of some cells are, from the start of a line to that of another one: { at: Map("cell element": [from, to]),
 // ends: Map(cell: the line of its .ends), last }. `cells`: a Set of names in lower case, "" is the top level, and `last` is where

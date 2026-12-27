@@ -51,6 +51,11 @@ test("an element with another name, and one in capitals", () => {
   assert.equal(into(WAS, now, [{ cell: "", element: "CLOAD", was: "C0" }]), now);
 });
 
+test("a cell whose name is in the next line", () => {
+  const [was, now] = [WAS, change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"])].map((text) => text.replace(".subckt buf in", ".subckt\n+ buf in"));
+  assert.equal(into(was, now, [{ cell: "buf", element: "m0" }]), now);
+});
+
 test("a cell that the old text does not have", () => {
   assert.equal(into(WAS, WAS.replace(/\bbuf\b/g, "other"), [{ cell: "other", element: "m9" }]), WAS); // (nothing of it is new)
   assert.equal(into(WAS, `${WAS}.subckt other a b\nr1 a b 1\n.ends\n`, [{ cell: "other", element: "r1" }]), undefined);
@@ -173,6 +178,10 @@ test("a new cell between the comments of another one and its .subckt is not that
   // another name of the cell: the comments are still its own; and a cell of another netlist brings its comments with it
   assert.deepEqual(told(originsSince(WAS.replace(FIRST, ".SUBCKT Buf2 in out vdd vss"), WAS)), ["Buf2 12 buf", "top"]);
   assert.deepEqual(told(originsSince(WAS.replace("** Library name: comp_lib\n** Cell name: buf", `** Library name: other\n** Cell name: keeper_v2\n** View name: schematic\n${KEEPER}** Library name: comp_lib\n** Cell name: buf`), WAS)), ["keeper 12 keeper_v2", "buf 18 buf", "top"]);
+});
+test("a CDL export, and lines that end as Windows writes them", () => {
+  const cdl = `* Library Name: comp_lib\n* Cell Name:    comp\n* View Name:    schematic\n${"*".repeat(72)}\n\n.SUBCKT comp a y vdd vss\n*.PININFO a:I y:O\nMM0 y a vss vss nch W=1u L=30n\n.ENDS\n`, long = WAS.replace(".subckt buf in", ".subckt\n+ buf in");
+  for (const [text, all] of [[cdl, ["comp 6 comp", undefined]], [WAS, ["buf 12 buf", "top"]], [long, ["buf 12 buf", "top"]]]) for (const end of ["\n", "\r\n"]) assert.deepEqual(told(originsIn(text.replace(/\n/g, end))), all, JSON.stringify(end));
 });
 test("the netlist of Virtuoso says it, as soon as it is known", async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "origin-")), file = path.join(folder, "netlist"), base = new Base(path.join(folder, "kept"), 0), origins = new Origins(base);

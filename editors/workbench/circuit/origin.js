@@ -6,13 +6,13 @@
 const fs = require("fs");
 
 const SAYS = /^[ \t]*(?:\*+|\$+|\/\/+)[ \t]*(design[ \t]+)?(library|cell|view)[ \t]*name[ \t]*:[ \t]*(\S+)/gim, KEY = { library: "lib", cell: "cell", view: "view" };
-const CELL = /^[ \t]*\.(?:subckt|macro)[ \t]+(?:\n[ \t]*\+[ \t]*)?([^\s'"=(),]+)/i, CELLS = new RegExp(CELL.source, "gim");
+const CELL = /^[ \t]*\.(?:subckt|macro)(?:[ \t]*\r?\n[ \t]*\+[ \t]*|[ \t]+)([^\s'"=(),]+)/i, CELLS = new RegExp(CELL.source, "gim"); // (the name can be in the next line)
 
 // The first statement at or behind `at`, over comments and empty lines
 function statementAt(text, at) {
   for (;;) {
     const end = text.indexOf("\n", at), line = text.slice(at, end < 0 ? undefined : end);
-    if (end < 0 || !/^\s*([*$].*|\/\/.*)?$/.test(line)) return at;
+    if (end < 0 || !/^\s*([*$].*|\/\/.*)?\r?$/.test(line)) return at;
     at = end + 1;
   }
 }
