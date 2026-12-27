@@ -80,7 +80,7 @@ function activate(context) {
   // ------------------------------------------------------------------------ the page
 
   let panel, isHere = false, isReady = false; // its page has begun; it listens
-  let hasKeys = false, wantsKeys = 0; // it has the keyboard; since when it waits for it (it gets it as soon as it listens)
+  let hasKeys = false, gotKeys = 0, wantsKeys = 0; // it has the keyboard; when it got it; since when it waits for it (it gets it as soon as it listens)
   let elsewhere = 0; // when the person was last in the page of another plugin. Infinity: the keyboard stays where it is
   let wanted, late = []; // until it listens: what to select, as in `go`: `{ what, isFromText }`; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
@@ -116,7 +116,12 @@ function activate(context) {
     text: (m) => level && textOfShown(m),
     noText: () => hideText(),
     look: (m) => keepLook({ ...look, ...m.look }),
-    keys: (m) => void (hasKeys = m.has),
+    keys(m) {
+      hasKeys = m.has;
+      if (!hasKeys) return;
+      gotKeys = Date.now();
+      passKeys();
+    },
     picked(m) {
       picked = m;
       moved.fire();
@@ -153,6 +158,7 @@ function activate(context) {
     if (shown().level) own.title = titleOf(shown());
     isHere = isReady = hasKeys = false;
     [wanted, late] = [undefined, []];
+    own.onDidChangeViewState(() => Date.now() - gotKeys < 200 && setTimeout(passKeys, 100)); // (no hand is as fast as that: the text came right after the keyboard)
     own.onDidDispose(() => {
       if (own !== panel) return;
       panel = picked = undefined;
@@ -204,6 +210,12 @@ function activate(context) {
   function focus() {
     wantsKeys = isReady ? 0 : Date.now(); // (then it gets it in `ready`)
     if (!panel.active || !hasKeys) panel.reveal();
+  }
+
+  // When the box of `Ctrl+P` closes, VS Code gives the keyboard back to the page and then opens the text. On a busy computer
+  // the page takes it last: the text is in front, and what is typed goes to a page that nobody sees. The text gets it
+  function passKeys() {
+    if (panel && !panel.visible && elsewhere < Infinity && vscode.window.activeTextEditor) vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
   }
 
   // The blocks of the netlist on the left, and the keyboard in the drawing. `isElsewhere`: the person has gone on to another
