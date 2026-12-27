@@ -396,6 +396,44 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
   await page.gets("level", (m) => m.deck === "ldo.sp" && !m.draft && m.level.path === "" && page.says.indexOf(m) > page.says.findLastIndex((one) => one.draft && one.draft.id === "n2"));
 });
 
+// The lists and the page show what is proposed: so the text that is asked for there is the one that has it
+test("the text of a new netlist that is proposed, from the list and from the page", async (t) => {
+  const { w, at } = await start(t, { first: [] }), told = [], by = (id) => ({ id, texts: () => ({ [at("rc.sp")]: text }), decide() {}, showText: (file, line) => told.push([path.basename(file), line]), hideText() {} });
+  const text = "* a filter\n.subckt low in out\nR1 in out 1k\nC1 out 0 1p\n.ends\nXLDO in out low\nV1 in 0 1\n.op\n.end\n";
+  const both = async () => {
+    const [block] = await w.views["circuit.hierarchy"].rows.getChildren();
+    await w.run("circuit.cellText", block);
+    w.pages["circuit.schematic"].tells("text", {});
+    await until(() => told.length === 2, "both texts");
+    assert.deepEqual([block.path, told.splice(0), w.window.visibleTextEditors], ["XLDO", [["rc.sp", 2], ["rc.sp", 1]], []]);
+  };
+  await w.circuit.propose(by("n1")); // (nothing is open)
+  await both();
+  await w.circuit.endProposal("n1");
+  await w.circuit.open(at("ldo.sp")); // (it has a block of the same name)
+  await w.circuit.propose(by("n2"));
+  await both();
+});
+
+test("the text of a change that is proposed: of a new cell, and of a file that stays as it is", async (t) => {
+  const top = '* two files\n.include "cells.inc"\nX1 in out low\nV1 in 0 1\n.end\n', cells = "* cells\n.subckt low in out\nR1 in out 1k\nC1 out 0 1p\n.ends\n", more = top.replace("V1", ".subckt high in out\nR1 out 0 1k\nC1 in out 1p\n.ends\nX2 out end high\nV1");
+  const { w, page, at } = await start(t, { files: { "top.sp": top, "cells.inc": cells } }), told = [];
+  await w.circuit.propose({ id: "p1", texts: () => ({ [at("top.sp")]: more }), decide() {}, showText: (file, line) => told.push([path.basename(file), line]), hideText() {} });
+  const { rows } = w.views["circuit.cells"], [high, low] = await rows.getChildren(), seen = () => w.window.visibleTextEditors.map(({ document, selection }) => [path.basename(document.uri.fsPath), selection.active.line + 1]);
+  await w.run("circuit.cellText", high);
+  assert.deepEqual([high.cell, told.splice(0), seen()], ["high", [["top.sp", 4]], []]);
+  await w.run("circuit.cellText", low);
+  assert.deepEqual([low.cell, told, seen()], ["low", [], [["cells.inc", 2]]]);
+  // the same from the page
+  await w.run("circuit.go", "X1");
+  page.tells("text", { name: "C1" });
+  await until(() => seen()[0][1] === 4, "the line of C1");
+  await w.run("circuit.go", "X2");
+  page.tells("text", { name: "C1" });
+  await until(() => told.length, "the text that is proposed");
+  assert.deepEqual(told, [["top.sp", 6]]);
+});
+
 // ------------------------------------------------------------------- the values of a simulation
 
 test("the listing beside the netlist, another one, and none", async (t) => {

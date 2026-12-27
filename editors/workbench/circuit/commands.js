@@ -34,12 +34,12 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     if (tab && vscode.window.tabGroups.all.length > 1) await editors.close(tab);
   }
 
-  // The text of a cell, from the lists on the left
+  // The text of a cell, from the lists on the left. They have what is drawn, like the page: so it can be a cell that is only proposed
   async function showCellText(row) {
-    const { file = now.deck, line, error } = await now.engine.ask("children", row.path || row.first);
+    const { file = now.shown.deck, line, error } = await (now.draft || now.engine).ask("children", row.path || row.first);
     if (error) return;
     view.setLook({ isText: true });
-    await editors.show({ file, line });
+    await editors.showShown({ file, line });
   }
 
   // A netlist as a whole

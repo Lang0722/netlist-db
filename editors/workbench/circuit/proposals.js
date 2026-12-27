@@ -31,7 +31,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     const old = now.draft, isAgain = old && old.id === by.id, { at, what } = await startOfDraft(next, (old && !old.isNew ? old : now).level), first = await next.ask("children", at);
     if (asked !== now.engine) return propose(by);
     if (old && old.engine) old.engine.dispose();
-    now.draft = { ...next, by, id: by.id, version: `${now.version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
+    now.draft = { ...next, by, id: by.id, changed: names, version: `${now.version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
     if (all) now.draft.changes = { ...all, version: now.draft.version };
     if (by.isDecided && !isAgain) await endProposal(by.id, true);
     lists.show();

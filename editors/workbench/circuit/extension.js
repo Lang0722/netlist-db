@@ -78,7 +78,7 @@ function activate(context) {
     goBack: () => (now.draft && now.draft.isNew ? proposals.end(now.draft.id) : now.before && netlist.open(now.before.file, now.before.at)),
     open: (m) => netlist.open(m.path),
     example: () => commands.all.example(),
-    text: (m) => now.level && editors.showShown(m),
+    text: (m) => now.shown.level && editors.showShown(m),
     noText: () => editors.hide(),
     picked(m) {
       now.picked = m;

@@ -24,10 +24,9 @@ function editorsOf({ context, now, view }) {
     if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (view.look.below || 0.32) }, { size: view.look.below || 0.32 }] });
     return vscode.ViewColumn.Two;
   }
-  // Shows the line of an element of the open level, or any line
-  async function showText({ name, line, file }) {
-    const element = now.level && now.level.elements.find((e) => e.name === name);
-    const uri = vscode.Uri.file(file || (element && element.file) || now.level.file), n = line || (element ? element.line : now.level.line) || 1;
+  // Shows a line of a file
+  async function showText({ file, line }) {
+    const uri = vscode.Uri.file(file), n = line || 1;
     const shown = !view.isOpen && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
     showing++;
     probing++;
@@ -47,11 +46,11 @@ function editorsOf({ context, now, view }) {
       setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
     }
   }
-  // The same in the text of what is drawn. Of a proposal somebody else has it
+  // The text of what is drawn: the line of an element of the open level, of the level itself, or any line. What somebody proposes is not
+  // in the file yet: so they show it
   function textOfShown({ name, line, file }) {
-    if (!now.draft) return showText({ name, line, file });
-    const { level: on } = now.draft, one = on.elements.find((e) => e.name === name);
-    return now.draft.by.showText(file || (one && one.file) || on.file, line || (one ? one.line : on.line) || 1);
+    const { draft, shown: { level: on } } = now, one = on.elements.find((e) => e.name === name), at = { file: file || (one && one.file) || on.file, line: line || (one ? one.line : on.line) || 1 };
+    return draft && draft.changed.includes(at.file) ? draft.by.showText(at.file, at.line) : showText(at);
   }
   async function hideText() { // (a text with edits that are not saved stays)
     if (now.draft) now.draft.by.hideText();
