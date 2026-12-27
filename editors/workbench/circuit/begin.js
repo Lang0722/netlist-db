@@ -37,7 +37,7 @@ function beginOf({ context, settings, now, view, lists, recent, netlist }) {
       await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
       view.giveBack(hadKeys);
     }
-    if (!state || !state.deck || now.level || now.coming) return;
+    if (!state || !state.deck || now.engine || now.coming) return;
     now.place = state.at;
     const isThere = await fs.promises.access(state.deck).then(() => true, () => false);
     if (isThere) await netlist.read(state.deck, "", true);

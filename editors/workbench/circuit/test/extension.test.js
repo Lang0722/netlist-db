@@ -42,6 +42,20 @@ async function start(t, { files = { "ldo.sp": LDO }, first = Object.keys(files).
   return own;
 }
 
+// Another netlist takes the place of the one that is open, and nothing of it is drawn yet: `act` comes in that moment
+async function whileItOpens(w, open, act) {
+  let isThere, end;
+  const held = new Promise((done) => (end = done));
+  w.commands.set("setContext", async (name, value) => { w.contexts[name] = value; if (name === "circuit.isOpen") { isThere = true; await held; } }); // (the plugin waits for the window right then)
+  const opening = open();
+  await until(() => isThere, "that moment");
+  const answer = await act();
+  end();
+  await opening;
+  w.commands.delete("setContext");
+  return answer;
+}
+
 // ------------------------------------------------------------------------ a netlist is opened
 
 test("a netlist is opened: the page, the lists and the title show it", async (t) => {
@@ -117,6 +131,18 @@ test("the drawing of the last session comes back", async (t) => {
   const other = await start(t, { first: [], settings: { "circuit.startPage": false } }), panel = other.w.vscode.window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: 1 });
   await other.w.providers["circuit.schematic"].deserializeWebviewPanel(panel, { deck: at("gone.sp"), at: "" });
   assert.equal((await other.w.pages["circuit.schematic"].gets("start", ({ fault }) => fault)).fault, "gone.sp was not opened: it is not there any more");
+});
+
+test("the netlist of the command line goes before the one of the last session", async (t) => {
+  const { w, at } = await start(t, { files: { "ldo.sp": LDO, "old.sp": "* old\nR1 a 0 1k\n.end\n" }, first: [], settings: { "circuit.startPage": false } }), { window, ViewColumn } = w.vscode;
+  let restored;
+  await whileItOpens(w, () => w.circuit.open(at("ldo.sp")), async () => {
+    const panel = window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: ViewColumn.One });
+    restored = w.providers["circuit.schematic"].deserializeWebviewPanel(panel, { deck: at("old.sp"), at: "" });
+    await Promise.race([restored, pause(500)]);
+  });
+  await restored;
+  assert.equal(w.circuit.state().deck, at("ldo.sp"));
 });
 
 test("a page that does not load is replaced by another one", async (t) => {
@@ -390,6 +416,19 @@ test("a proposal that is not wanted, that changes nothing, or that cannot be dra
   assert.equal(page.last("level").draft, undefined);
 });
 
+test("others ask what is open, and propose a change, in the moment when another netlist is opened", async (t) => {
+  const OTHER = "* two\nR1 in out 1k\nR2 out 0 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", { w, page, at } = await start(t, { files: { "ldo.sp": LDO, "two.sp": OTHER } });
+  page.tells("picked", { at: "", what: { part: "COUT" } });
+  await until(() => w.circuit.state().selected, "the selection");
+  const by = { id: "n1", texts: () => ({ [at("two.sp")]: OTHER.replace("R2 out 0 1k", "R2 out 0 3k") }), decide() {}, showText() {}, hideText() {} };
+  const [now, { changes }] = await whileItOpens(w, () => w.circuit.open(at("two.sp")), async () => [w.circuit.state(), await w.circuit.propose(by)]);
+  assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], undefined]);
+  // what is proposed stays in front, and the netlist is there when that is over
+  assert.deepEqual([changes.cells[0].rows.map(({ element }) => element), page.last("level").draft.id, w.circuit.state().level.elements[1].params.r], [["R2"], "n1", 1000]);
+  await w.circuit.endProposal("n1");
+  assert.deepEqual([page.last("level").deck, page.last("level").draft, page.last("level").level.elements[1].params.r], ["two.sp", undefined, 1000]);
+});
+
 test("a new netlist that is proposed is drawn, and opened when it is there", async (t) => {
   const { w, page, at } = await start(t), text = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", by = { id: "n1", texts: () => ({ [at("rc.sp")]: text }), decide() {}, showText() {}, hideText() {} };
   const { isNew, top, simulation } = await w.circuit.propose(by);
@@ -566,7 +605,7 @@ test("Virtuoso has another library, or does not have the cell", async (t) => {
 });
 
 test("the list for Virtuoso: forgotten, taken back, and compared with another netlist", async (t) => {
-  const { v, bridge, text } = virtuoso(), wide = text.replace("nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 m=2"), { w, page, at } = await start(t, { files: { netlist: wide, was: text, "notes.sp": "* no schematic\nR1 a 0 1\n" }, first: [], bridge, state: { circuit: { virtuoso: true, virtuosoUpdate: true } } });
+  const { bridge, text } = virtuoso(), wide = text.replace("nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 m=2"), { w, page, at } = await start(t, { files: { netlist: wide, was: text, "notes.sp": "* no schematic\nR1 a 0 1\n" }, first: [], bridge, state: { circuit: { virtuoso: true, virtuosoUpdate: true } } });
   const is = (one, what) => until(() => { const { ahead } = page.last("ahead") || {}; return ahead && !ahead.now && !ahead.atWork && one(ahead) && ahead; }, what), ask = (what, more) => page.tells("ahead", { do: what, ...more });
   fs.utimesSync(at("netlist"), new Date("2025-03-03T10:12:45"), new Date("2025-03-03T10:12:45"));
   await w.circuit.open(at("netlist"));
@@ -581,7 +620,6 @@ test("the list for Virtuoso: forgotten, taken back, and compared with another ne
   await is((ahead) => ahead.sheets[0].isLooked, "the look");
   ask("change", { skip: {} });
   const { unsaved: [{ id }] } = await is((ahead) => ahead.unsaved.length, "the change in Virtuoso");
-  const width = () => v.held("comp_lib", "strongarm", "schematic").insts.find(({ name }) => name === "M7").props.w;
   ask("back", { ids: [id] }); // (the person closes the question)
   await until(() => w.boxes.at(-1).text.startsWith("Take back all"), "the question");
   w.answers.push([/^Take back all/, "Take It Back"]);

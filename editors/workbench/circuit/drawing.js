@@ -26,10 +26,10 @@ function drawingOf({ now, view, lists, moved, renewed }) {
   }
 
   // Opens the level `at`. `what`: `{ part }` or `{ net }` to select in it. `isFromText`: the text asks for it, and stays as it
-  // is. `again`: the netlist was read again, and the user is at work in one of its files
-  async function go(at, { again, what, isFromText } = {}) {
+  // is. `again`: the netlist was read again, and the user is at work in one of its files. `isFirst`: it was opened just now
+  async function go(at, { again, isFirst, what, isFromText } = {}) {
     if (!now.engine && !now.draft) return;
-    const one = again ? undefined : now.draft, asked = now.engine, { level: open_, home: first } = one || now;
+    const one = again || isFirst ? undefined : now.draft, asked = now.engine, { level: open_, home: first } = one || now;
     if (!at && first) at = open_ && open_.top && open_.copies ? open_.top : first; // above a top cell there is nothing
     if (open_ && at === open_.path && isFromText) {
       view.open();
@@ -38,20 +38,20 @@ function drawingOf({ now, view, lists, moved, renewed }) {
     const answer = await (one || now.engine).ask("children", at);
     if (asked !== now.engine || (one && one !== now.draft)) return;
     if (answer.error) {
-      if (!open_ && at !== (first || "")) await go(first || ""); // (nothing is drawn yet, and the page waits for a level)
+      if (!open_ && at !== (first || "")) await go(first || "", { isFirst }); // (nothing is drawn yet, and the page waits for a level)
       return view.tell({ type: "say", text: `${at}: ${answer.error}` });
     }
     const next = { ...answer, file: answer.file || (one || now).deck };
     if (one) one.level = next;
-    else now.level = next;
+    else [now.level, now.top] = [next];
     if (!again && !one) now.place = now.level.path;
-    arrive({ again, what, isFromText });
+    arrive({ again, isFirst, what, isFromText });
   }
   // The level that is open now goes to the page
-  function arrive({ again, what, isFromText }) {
+  function arrive({ again, isFirst, what, isFromText }) {
     moved.fire();
+    if (now.draft && (again || isFirst)) return; // (what is proposed stays in front)
     if (!again) view.open();
-    else if (now.draft) return; // (what is proposed stays in front)
     view.title = titleOf(now.shown);
     if (view.isReady) send({ what, isFromText });
     else if (!again) view.wanted = { what, isFromText };

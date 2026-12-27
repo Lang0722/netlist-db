@@ -34,24 +34,25 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     }
     const answer = next.ask("cells");
     if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
-    const point = await simulation.pointOf(next, file), [all, top, text] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => "")]);
+    const point = await simulation.pointOf(next, file), [all, top, text, files] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => ""), next.ask("files")]);
     if (next !== now.coming) return;
-    now.coming = undefined;
     next.took = Date.now() - began;
     const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
     if (why) {
+      now.coming = undefined;
       next.dispose();
       return failed(file, again, ...why);
     }
     if (!again) await editors.hide(); // of the netlist that was open
+    if (next !== now.coming) return;
+    // All of it changes at once: whoever asks what is open gets the one or the other
+    now.coming = undefined;
     if (now.draft && (!again || (now.draft.isDone && !now.draft.isNew))) proposals.leave(); // (now the netlist has what was proposed)
-    now.files = new Set(await next.ask("files"));
     if (now.engine) now.engine.dispose();
-    if (!again) now.before = undefined;
-    [now.engine, now.deck, now.fault, now.unread, now.result, now.rows] = [next, file, undefined, undefined, point, all];
+    [now.engine, now.deck, now.files, now.fault, now.unread, now.result, now.rows, now.top] = [next, file, new Set(files), undefined, undefined, point, all, { ...top, file: top.file || file }];
     now.version++;
     if (!again) {
-      [now.level, now.other, now.changes] = [];
+      [now.level, now.other, now.changes, now.before, now.picked] = [];
       recent.remember(file);
     }
     watch();
@@ -72,13 +73,13 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     }
     await lists.arrange(view.elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
-    await drawing.go((to && to.at) || now.home || "", to && { what: to.what, isFromText: typeof at === "function" });
+    await drawing.go((to && to.at) || now.home || "", { isFirst: true, ...(to && { what: to.what, isFromText: typeof at === "function" }) });
     ahead.find(next, stamp);
   }
 
   function failed(file, again, why, more = "") {
     const name = path.basename(file);
-    if (!now.level) { // the start page says it
+    if (!now.engine) { // the start page says it
       now.fault = `${name} was not opened: ${why}`;
       return recent.remember(file, true);
     }

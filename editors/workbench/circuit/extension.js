@@ -51,12 +51,13 @@ function activate(context) {
     coming: undefined, // the engine that is reading
     files: new Set(), // all files of the netlist
     rows: [], // its cells: the answer to `cells`
+    top: undefined, // its top level (the answer to `children`), until a level is drawn
     version: 0, // counts how often a netlist was read
     home: undefined, // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
     fault: undefined, // why the last netlist was not opened
     unread: undefined, // why the open netlist could not be read again
     // drawing.js
-    level: undefined, // the engine's answer for the level that is open
+    level: undefined, // the engine's answer for the level that is open; undefined: none is drawn yet
     place: "", // where the user went: `level` is above it while the netlist does not have the instance. (Also in the last session, begin.js, and in what was proposed, proposals.js)
     // simulation.js, comparison.js, proposals.js
     result: undefined, // the operating point that is shown, as the page wants it
@@ -137,8 +138,12 @@ function activate(context) {
 
   // `vscode.extensions.getExtension("netlist-db.circuit").exports`
   return {
-    // What is open; undefined: nothing. `selected` is `{ part }`, or `{ net, full }` with its name in all levels
-    state: () => now.level && { deck: now.deck, files: [...now.files], version: now.version, level: now.level, result: now.result, changes: now.changes, selected: now.picked && now.picked.at === now.level.path ? now.picked.what : undefined },
+    // What is open; undefined: nothing. `level`: the top level, until one is drawn. `selected` is `{ part }`, or `{ net, full }` with
+    // its name in all levels
+    state() {
+      const level = now.level || now.top;
+      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, selected: now.picked && now.picked.at === level.path ? now.picked.what : undefined };
+    },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
