@@ -430,16 +430,15 @@ async function activate(context) {
   // ---------------------------------------------------------------- completion at the cursor
 
   const completer = new Completer(() => [programs.agent, ["complete", writeSettings()], { env: completerEnvironment, stdio: ["pipe", "pipe", "pipe"] }]);
-  let completerEnvironment, known, knownOf; // `known`: what the engine says, of the version `knownOf` of the netlist
-  async function knownNow() {
+  let completerEnvironment, known, knownOf; // `known`: what the engine says, or will say, of the version `knownOf` of the netlist
+  function knownNow() {
     const now = circuit.state();
-    if (!now) return undefined;
-    if (knownOf !== now.version) {
-      knownOf = now.version;
-      const [ports, content, simulation] = await Promise.all([circuit.ask("ports"), circuit.ask("content", ""), circuit.ask("simulation")]);
-      known = ports.error ? undefined : { ports, models: (content.rows || []).filter((row) => row.model), params: simulation.params || [] };
-    }
-    return known;
+    if (now && knownOf !== now.version) [knownOf, known] = [now.version, factsOf()];
+    return now && known;
+  }
+  async function factsOf() {
+    const [ports, content, simulation] = await Promise.all([circuit.ask("ports"), circuit.ask("content", ""), circuit.ask("simulation")]);
+    return ports.error ? undefined : { ports, models: (content.rows || []).filter((row) => row.model), params: simulation.params || [] };
   }
   async function complete(document, position, { triggerKind }, token) {
     const isAsked = triggerKind === vscode.InlineCompletionTriggerKind.Invoke, when = setting("complete");

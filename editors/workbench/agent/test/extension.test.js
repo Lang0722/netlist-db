@@ -450,3 +450,11 @@ test("completion at the cursor: asked for, on its own, and off", { skip }, async
   assert.match(w.status.at(-1), /^Your own agent \(agent.command\) does not complete/);
   assert.equal(model.asked.length, 3);
 });
+
+test("completions that come close together all know the cells of the netlist", { skip }, async (t) => {
+  const model = await claude(t, ["<insert>a</insert>"], ["<insert>b</insert>"]), { w, at } = await start(t, { files: { "ldo.sp": LDO, "more.sp": "* more\nX1 in \n" }, settings: { "agent.baseUrl": model.url } });
+  const { document } = await w.show(at("more.sp")), ask = () => w.providers.completion.provideInlineCompletionItems(document, new w.vscode.Position(1, 6), { triggerKind: 0 }, { isCancellationRequested: false, onCancellationRequested() {} });
+  await Promise.all([ask(), ask()]);
+  for (const question of model.asked) assert.match(JSON.stringify(question), /Cells of the netlist[^"]*error_amp[^]*Models in use: [^"]*nch \(nmos\)/);
+  assert.equal(model.asked.length, 2);
+});

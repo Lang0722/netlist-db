@@ -1,5 +1,5 @@
 // How the chat reads what is said: the Markdown of the agent, the steps of its work in plain words, and what a message of the
-// person cites (cite.js). Nothing here touches the page.
+// person cites (cite.js). The terminal takes `namesIn` from here. Nothing here touches the page.
 const Told = (() => {
 
 // ------------------------------------------------------------------- Markdown

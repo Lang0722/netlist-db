@@ -78,9 +78,8 @@ term.parser.registerOscHandler(52, (data) => { // the program copies something
 
 // ------------------------------------------------------------------------ links
 
-// `ldo.sp:67`, `XLDO.XAMP.MPD2`, `net<3>`, `vdd!`, and what stands alone can be the name of a cell
-const WORD = /[\w~./][\w.\-/~!<>:#$()[\]+*]*/g;
 let asked = 0, take, answer; // the last question about names: its number, what takes the answer, and the answer until it is taken
+// What can be a name in a line of the terminal (told.js), and the columns where it is
 function wordsAt(y) {
   const line = term.buffer.active.getLine(y - 1);
   if (!line) return { words: [] };
@@ -93,14 +92,7 @@ function wordsAt(y) {
     text += letters;
     for (let k = 0; k < letters.length; k++) at.push(x);
   }
-  const words = [], add = (word, index, whole) => word.length > 1 && /[A-Za-z]/.test(word) && words.push({ word, from: at[index] + 1, to: at[index + word.length - 1] + 1, whole });
-  for (const { 0: found, index } of text.matchAll(WORD)) {
-    let word = found.replace(/[.:,]+$/, "");
-    if (!word.includes("(")) word = word.replace(/\).*$/, ""); // (`v(out)` is a name, and `out)` the end of a remark)
-    add(word, index);
-    if (/[/:+-]/.test(word)) for (const part of word.matchAll(/[^/:+-]+/g)) add(part[0], index + part.index, word); // (`mm1/mm0`)
-  }
-  return { text, words: words.slice(0, 60) };
+  return { text, words: Told.namesIn(text).slice(0, 60).map(({ word, at: k, whole }) => ({ word, from: at[k] + 1, to: at[k + word.length - 1] + 1, whole })) };
 }
 term.registerLinkProvider({
   provideLinks(y, done) {

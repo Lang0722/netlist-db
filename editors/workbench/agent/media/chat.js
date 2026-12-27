@@ -269,7 +269,6 @@ function said(message) {
   put(h("div.said", {}, parts.map((one) => (typeof one === "string" ? one : signOf(one)))));
   toEnd();
 }
-const command = (m) => (m.command || []).length > 2 && /^-\w*c$/.test(m.command[1]) ? m.command[2] : (m.command || []).join(" ");
 const EVENTS = {
   session_configured({ initial_messages: old = [] }) {
     clear();
