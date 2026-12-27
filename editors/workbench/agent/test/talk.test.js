@@ -5,7 +5,7 @@ const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
-const { talk } = require("../talk");
+const { agentOf, terminal } = require("../talk");
 const { answerAt, eachLine, parse, send, clean } = require("../lines");
 
 const tools = { agent: process.env.CIRCUIT_AGENT, page: process.env.AGENTTUI }, skip = !(tools.agent && tools.page) && "CIRCUIT_AGENT and AGENTTUI are not set";
@@ -14,7 +14,7 @@ test.after(() => fs.rmSync(folder, { recursive: true }));
 
 function open(t, more = {}) {
   const seen = { text: "", events: [], asks: [], answers: [], busy: [], over: undefined };
-  const one = talk({
+  const one = terminal({
     tools, socket: path.join(folder, `${Math.random()}.sock`), command: [process.execPath, path.join(__dirname, "agent.js")], cwd: folder, size: [90, 30], agentEnv: process.env,
     env: { ...process.env, TERM: "xterm-256color", TERM_PROGRAM: "vscode", XDG_CONFIG_HOME: folder }, ...more,
     tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => seen.busy.push(is), over: (why) => (seen.over = why) },
@@ -39,13 +39,15 @@ test("typing and messages of the plugin", { skip }, async (t) => {
   one.type("\r");
   await until(() => plain(seen.text).includes("I got: hello there"), "the answer");
   assert.equal(one.session, "s1");
-  assert.equal(one.say("/explain X1.M3", "Explain it: X1.M3"), true);
+  one.say("/explain X1.M3", "Explain it: X1.M3");
+  assert.equal(one.waiting, 0);
   await until(() => plain(seen.text).includes("I got: Explain it: X1.M3"), "the answer to a message of the plugin");
   assert.ok(plain(seen.text).includes("/explain X1.M3"), "the page shows the message");
   assert.ok(!plain(seen.text).includes("› Explain it"), "and not once more what the agent got");
   // two at once: the second waits
   one.say("wait");
-  assert.equal(one.say("after it"), false);
+  one.say("after it");
+  assert.equal(one.waiting, 1);
   await until(() => one.isBusy, "a turn");
   await new Promise((done) => setTimeout(done, 200));
   assert.ok(!plain(seen.text).includes("after it"));

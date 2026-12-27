@@ -13,7 +13,7 @@ async function open(t, deck) {
   const calls = (tool, given) => { names.hear({ type: "tool_call_begin", server: "circuit", tool, arguments: JSON.stringify(given) }); names.hear({ type: "tool_call_end", result: "" }); };
   const says = (message) => names.hear({ type: "agent_message", message });
   // The names in a line of the page: `mm1 → Show mm1 in …`
-  const links = async (line) => Object.entries(await names.known(line.match(/[\w.<>!]+/g), line)).map(([word, one]) => `${word}: ${one.title}`);
+  const links = async (line, isName) => Object.entries(await names.known(line.match(/[\w.<>!]+/g), line, isName)).map(([word, one]) => `${word}: ${one.title}`);
   return { circuit, names, calls, says, links };
 }
 
@@ -71,4 +71,7 @@ test("words that are names, and those that are not", { skip }, async (t) => {
   ]);
   await circuit.show("XLDO");
   assert.deepEqual(await links("MPASS vin gate"), ["MPASS: Show MPASS in the schematic of XLDO"]);
+  assert.deepEqual(await links("gate nothing", true), ["gate: Show the net gate in the schematic of XLDO"]); // (the agent has written them as names)
+  await circuit.show("");
+  assert.deepEqual([await links("vref", true), await links("VREF"), await links("Vref")], [["vref: Show the net vref in the schematic of the top level"], ["VREF: Show VREF in the schematic of the top level"], ["Vref: Show VREF in the schematic of the top level"]]);
 });

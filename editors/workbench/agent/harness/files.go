@@ -75,7 +75,7 @@ var fileTools = []*tool{
 				"new":{"type":"string"},
 				"all":{"type":"boolean","description":"Change it everywhere it stands."}},
 				"required":["old","new"],"additionalProperties":false}},
-			"reason":{"type":"string","description":"What the change is for, in one short sentence. The person reads it when they are asked."}},
+			"reason":{"type":"string","description":"What the change does in the circuit and why, in one short sentence. The person reads it when they are asked."}},
 			"required":["path","edits"],"additionalProperties":false}`),
 		run: editFile,
 	},
@@ -690,7 +690,7 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 		return wrong("This changes nothing."), nil
 	}
 	if a.mode() == modeRead {
-		return wrong("The person lets you only look: no file can be changed now. Tell them what you would change. (/approvals changes this.)"), nil
+		return wrong("The person lets you only look: no file can be changed now. Tell them what you would change. " + allow), nil
 	}
 	what := protocol.FileChange{Kind: protocol.ChangeAdd, Content: after}
 	if !isNew {

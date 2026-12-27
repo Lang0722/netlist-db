@@ -40,6 +40,9 @@ var modes = []mode{
 	{modeEdit, "Change files without asking", "Changes of files are made at once. Commands are still shown first.", "workspace-write", "commands only"},
 }
 
+// What the model can tell the person when they let it only look.
+const allow = "(They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
+
 func modeNamed(id string) *mode {
 	for i := range modes {
 		if modes[i].id == id {

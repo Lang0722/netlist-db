@@ -142,7 +142,7 @@ func runCommand(t *turn, c call) (result, error) {
 		return wrong("There is no command."), nil
 	}
 	if a.mode() == modeRead {
-		return wrong("The person lets you only look: no command can run now. Tell them what you would run. (/approvals changes this.)"), nil
+		return wrong("The person lets you only look: no command can run now. Tell them what you would run. " + allow), nil
 	}
 	folder := a.full(in.Workdir)
 	id := a.nextID("command")

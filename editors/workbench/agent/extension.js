@@ -1,19 +1,20 @@
-// An agent beside the circuit: it explains the netlist that is open, and writes in it. This file joins its page (media/page.js),
-// its programs (talk.js, harness/), and the circuit plugin, whose questions it can ask (tools.js).
+// An agent beside the circuit: it explains the netlist that is open, and writes in it. This file joins its page (chat.js, or
+// terminal.js), its programs (talk.js, harness/), and the circuit plugin, whose questions it can ask (tools.js).
 const vscode = require("vscode");
 const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { answerAt, clean, privateFolder } = require("./lines");
-const { changed } = require("./change");
+const { chatOf } = require("./chat");
+const { citesOf } = require("./cite");
 const { Completer, spotOf } = require("./complete");
-const { talk } = require("./talk");
 const { namesOf } = require("./names");
+const { terminalOf } = require("./terminal");
+const { textsOf } = require("./texts");
 const { newsOf, toolsOf } = require("./tools");
 
-const KEY = "anthropicKey", NETLIST = { language: "spice" }, SCHEME = "agent-change";
-const KEPT = 4 * 2 ** 20; // letters of the terminal, for a page that begins anew
+const KEY = "anthropicKey", NETLIST = { language: "spice" };
 const join = (above, name) => (above ? `${above}.${name}` : name);
 // A box shows one line of its text only, unless it has a button. So a longer text gets one: all of it can be read
 const box = (kind) => (text, ...buttons) => vscode.window[kind](text, ...(buttons.length || text.length < 55 ? buttons : ["OK"]));
@@ -37,7 +38,10 @@ async function activate(context) {
 
   // ------------------------------------------------------- what the agent asks the window
 
-  const tools = toolsOf(circuit, () => folder || folderNow()), names = namesOf(circuit, tools);
+  const tools = toolsOf(circuit, () => folder || folderNow()), names = namesOf(circuit, tools), cites = citesOf(circuit, tools);
+  const fullOf = (name) => path.resolve(folder || folderNow(), name); // (an agent of the user's own can name a file from its folder)
+  async function textOf(file) { const document = documentOf(file); return document ? document.getText() : fs.promises.readFile(file, "utf8"); }
+  const texts = textsOf({ circuit, fullOf, textOf });
   const documentOf = (file) => vscode.workspace.textDocuments.find((one) => one.uri.scheme === "file" && one.uri.fsPath === file && !one.isClosed);
   const isPart = (file) => { const now = circuit.state(); return Boolean(now && now.files.includes(file)); };
   const hasTab = (file) => vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ input }) => input instanceof vscode.TabInputText && input.uri.scheme === "file" && input.uri.fsPath === file));
@@ -57,18 +61,19 @@ async function activate(context) {
   async function news(file) {
     const was = before.get(file);
     before.delete(file);
-    newShown = showNew(file).catch(() => {});
+    texts.written(file);
+    if (face.written) face.written();
     if (!isPart(file)) return "The netlist that is open does not use this file.";
     const why = await circuit.read();
     if (why) return `The netlist cannot be read now: ${why}`;
     const now = await circuit.ask("checks");
     return was && !was.error && !now.error ? newsOf(was, now) : "";
   }
-  // A file that is open is changed in the editor: so the user can undo it, and keeps edits that are not saved
-  async function write({ path: file, text }) {
-    before.set(file, await checks(file));
+  // A file that is open is changed in the editor: so the user can undo it, and keeps edits that are not saved. The answer is what
+  // is not as it should be, `{ note }`; undefined: the file is not open
+  async function edit(file, text) {
     const document = documentOf(file);
-    if (!document) return { done: false };
+    if (!document) return undefined;
     const old = document.getText(), wasDirty = document.isDirty, most = Math.min(old.length, text.length);
     let [start, end] = [0, 0]; // only what is different, or the cursor would go to the end
     while (start < most && old[start] === text[start]) start++;
@@ -76,9 +81,19 @@ async function activate(context) {
     const edit = new vscode.WorkspaceEdit();
     edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(old.length - end)), text.slice(start, text.length - end));
     if (!(await vscode.workspace.applyEdit(edit))) throw new Error("the editor did not take the change");
-    if (wasDirty) return { done: true, note: "The person has changes in this file that are not saved, so it was not saved now either. The circuit tools see it as it was, until the person saves it." };
-    if (!(await document.save())) return { done: true, note: "The change is in the editor, but the file could not be saved." };
-    return { done: true, note: await news(file) };
+    if (wasDirty) return { note: "The person has changes in this file that are not saved, so it was not saved now either. The circuit tools see it as it was, until the person saves it." };
+    return (await document.save()) ? {} : { note: "The change is in the editor, but the file could not be saved." };
+  }
+  async function write({ path: file, text }) {
+    if (face.seen) await face.seen(file);
+    before.set(file, await checks(file));
+    const one = await edit(file, text);
+    return one ? { done: true, note: one.note || (await news(file)) } : { done: false };
+  }
+  // The same for the person, who takes a change of the agent back
+  async function put(file, text) {
+    if (!(await edit(file, text))) await fs.promises.writeFile(file, text);
+    if (isPart(file)) await circuit.read();
   }
 
   const ANSWERS = {
@@ -160,55 +175,54 @@ async function activate(context) {
 
   // ------------------------------------------------------------------ the conversation
 
-  let page, pageSize, isHere = false, hasKeys = false, wantsKeys = false; // the view, the size of its terminal, its page is there, it has the keyboard, or gets it then
-  let one, kept = "", hasSaid = false, beginning = 0; // the conversation, what its terminal shows, something was said in it
+  let page, load, isHere = false, hasKeys = false, wantsKeys = false; // the view, what loads its page, the page is there, it has the keyboard, or gets it then
+  let one, hasSaid = false, beginning = 0; // the conversation, something was said in it
+  let goesOn, isComing = false; // the saved conversation that comes first, and one is on its way
   const queue = []; // messages for it, until it is there
   const tell = (type, more) => page && isHere && page.webview.postMessage({ type, ...more });
 
-  function out(text) {
-    kept += text;
-    const clear = kept.lastIndexOf("\x1b[3J"); // (then all of it is written again)
-    if (clear > 0) kept = kept.slice(clear);
-    if (kept.length > KEPT) kept = kept.slice(kept.indexOf("\n", kept.length - KEPT) + 1);
-    tell("out", { text });
-  }
-  // `earlier`: the list of the saved conversations comes first, or the one with this id
-  async function begin(earlier) {
+  // `earlier`: this saved conversation comes first. (In the terminal "" is the list of them)
+  async function begin(earlier = goesOn) {
     const mine = ++beginning;
     if (one) one.dispose();
     one = undefined;
-    kept = "";
+    goesOn = earlier;
     hasSaid = false;
+    isComing = true;
     waiting(0);
-    tell("clear");
-    tell("begin");
+    face.clear();
     await isServed;
-    const agentEnv = await agentEnvironment();
-    if (mine !== beginning || !pageSize) return;
+    const env = await agentEnvironment();
+    if (mine !== beginning || !face.isReady()) return;
     folder = folderNow();
     const missing = isOwn() ? undefined : Object.values(programs).find((file) => !fs.existsSync(file));
     if (missing) return over(`${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`);
-    const own = (one = talk({
-      tools: programs, socket: `${base}.${mine}.tui.sock`, cwd: folder, size: pageSize, earlier, agentEnv,
-      command: ownCommand() || [programs.agent, "serve", writeSettings()],
-      env: { ...environment(), TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "vscode", TERM_PROGRAM_VERSION: vscode.version },
-      tell: Object.fromEntries(Object.entries({ out, asks, answered, busy, event, over }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
+    const own = (one = face.start({
+      cwd: folder, earlier, env, command: ownCommand() || [programs.agent, "serve", writeSettings()],
+      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, over, given: face.given, waits: face.waits || (() => {}) }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
     }));
-    for (const { text, sent } of queue.splice(0)) one.say(text, sent);
+    goesOn = undefined;
+    isComing = false;
+    for (const all of queue.splice(0)) one.say(...all);
     sendNotice();
   }
+  const anew = () => { goesOn = undefined; return begin(); };
   // The same conversation with other settings, or with a key
   const renew = async () => { completer.dispose(); sendNotice(); if (one) await begin(hasSaid && one.session ? one.session : undefined); };
   function over(why) {
     if (one) one.dispose();
-    one = undefined;
+    one = goesOn = undefined;
+    isComing = false;
     waiting(0);
     busy(false);
-    tell("over", { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
+    const more = { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] };
+    if (face.over) face.over(more);
+    else tell("over", more);
   }
   function busy(is) {
     if (is) hasSaid = true;
-    else newShown.then(() => { for (const address of [...proposed.keys()]) hideChange(vscode.Uri.parse(address).query); }); // (a new file that could not be written)
+    else texts.end();
+    if (face.busy) face.busy(is);
     vscode.commands.executeCommand("setContext", "agent.isBusy", is);
     sendPlace();
   }
@@ -216,104 +230,116 @@ async function activate(context) {
     const { type, message = "", cwd } = m;
     names.hear(m, helper);
     if (/^session_(configured|updated)$/.test(type) && cwd) folder = cwd;
+    if (type === "session_configured" && (m.initial_messages || []).length) hasSaid = true; // (it is a saved one)
     if (/^(error|warning)$/.test(type) && message.includes("Set the Key for Claude")) sendNotice(message);
+    if (face.event) face.event(m, helper);
   }
   function waiting(count) {
     if (page) page.badge = { value: count, tooltip: count ? "The agent waits for your answer" : "" }; // (VS Code 1.89 takes 0 away, and not `undefined`)
   }
-  async function asks(m) {
+  async function asks(m, helper) {
     waiting(1);
-    if (m.type === "apply_patch_approval_request") showChange(m).catch(() => {}); // (the page shows the difference, too)
+    face.asks(m, helper);
     if (page && page.visible) return;
     if (await vscode.window.showInformationMessage("The agent asks you something before it goes on.", "Show")) focus();
   }
   function answered(key, op, left) {
     waiting(left);
-    const isNew = [...proposed.keys()].some((address) => vscode.Uri.parse(address).query === key && !fs.existsSync(vscode.Uri.parse(address).path));
-    if (!isNew || !op || !/^approved/.test(op.decision)) hideChange(key); // (else `showNew` does it, when the file is there)
+    if (face.answered) face.answered(key, op);
+    else texts.answered(key, Boolean(op && /^approved/.test(op.decision)));
   }
-  // A message to the agent, which the user has asked for with a command. `sent`: the same for an agent that does not know our
-  // commands
-  async function say(text, sent) {
-    const wasBusy = one && one.isBusy;
-    if (one) one.say(text, isOwn() ? sent : text);
-    else queue.push({ text, sent: isOwn() ? sent : text });
+  // A message to the agent. `joins`: it does not wait for the end of a turn
+  function speak(shown, sent = shown, joins = false) {
+    if (one) return one.say(shown, sent, joins);
+    queue.push([shown, sent]);
+    if (page && isHere && !isComing) begin(); // (else the page does it)
+  }
+  // One that the user has asked for with a command. `sent`: the same for an agent that does not know our commands; `name`: what
+  // it is about
+  async function say(text, sent, name) {
+    const wasBusy = one && one.isBusy, cite = face === faces.chat && name ? await cites.named(name) : undefined, note = cite ? cites.noteOf([cite]) : "";
+    speak(text + note, (isOwn() ? sent : text) + note);
     await focus();
-    if (wasBusy) vscode.window.setStatusBarMessage("The agent does this when it is done with the last question", 5000);
+    if (wasBusy && face === faces.terminal) vscode.window.setStatusBarMessage("The agent does this when it is done with the last question", 5000);
   }
   function focus() {
-    wantsKeys = !isHere || !pageSize; // (VS Code cannot give the keyboard to a page that is not there yet)
+    wantsKeys = !isHere || !face.isReady(); // (VS Code cannot give the keyboard to a page that is not there yet)
     return vscode.commands.executeCommand("agent.page.focus");
   }
   const promptOf = (name, rest) => `${tools.prompts.find((one) => one.name === name).text}${rest ? `\n\n${rest}` : ""}`;
-  const run = (name, rest = "") => say(`/${name}${rest ? ` ${rest}` : ""}`, promptOf(name, rest));
+  // `about`: the name in `rest` that it is about
+  const run = (name, rest = "", about = rest) => say(`/${name}${rest ? ` ${rest}` : ""}`, promptOf(name, rest), about);
 
   // ------------------------------------------------------------------------- the page
 
-  function sendPlace() {
-    const now = circuit.state();
-    if (!now) return tell("place", { parts: ["No netlist is open"], title: "Open a netlist", acts: [] });
-    const { deck, level, selected } = now, what = selected && (selected.part || selected.net);
-    tell("place", {
-      parts: [path.basename(deck), level.path || "top level", ...(what ? [what] : [])], title: "The agent sees this place. Click to show it",
-      acts: one && one.isBusy ? [["Stop", "stop", "Stop the agent (Esc)", "stop"]] : [["Explain", "explain", `Explain ${what || level.path || "the netlist"} (Ctrl+F9)`], ["Checks", "checks", "Go through what may be a mistake in the netlist"]],
-    });
-  }
+  const sendPlace = () => face.place(Boolean(one && one.isBusy));
   const sendNotice = async (text) => {
     if (!text && (await hasKey())) return tell("notice", {});
     tell("notice", { text: text && !text.startsWith("There is no key") ? text.replace(/ Set another one .*/, "") : "The agent has no key for Claude yet.", acts: [["Set the key", "key", "Ask for an API key, and keep it on this computer"], ["Settings", "settings"]] });
   };
+  const openNetlist = () => vscode.commands.executeCommand("circuit.openNetlist");
   const ACTS = {
-    place: () => (circuit.state() ? showPlace() : vscode.commands.executeCommand("circuit.openNetlist")),
-    explain: () => explain(), checks: () => run("checks"), stop: () => one && one.stop(),
-    key: setKey, settings, again: () => begin(), earlier: () => begin(""),
+    place: () => (circuit.state() ? showPlace() : openNetlist()), openNetlist, example: () => vscode.commands.executeCommand("circuit.example"),
+    explain: () => explain(), checks: () => run("checks"), testbench: () => testbench(), stop: () => one && one.stop(),
+    key: setKey, settings, again: anew, earlier: () => face.earlier(),
   };
+  const act = (name) => name in ACTS && ACTS[name]();
   function showPlace() {
     const { level, selected } = circuit.state();
     return circuit.show(level.path, selected && (selected.part ? { part: selected.part } : { net: selected.net }));
   }
-  const TAKE = {
-    here: () => (isHere = true),
-    ready(m) {
-      pageSize = m.size;
+  // Both pages. Each has what it needs of the plugin, and the messages of its page (`take`)
+  const parts = {
+    circuit, tools, cites, texts, programs, base, environment, tell, fullOf, textOf, put, begin, anew, speak, run, act, isTyping, version: vscode.version,
+    namesIn, leadsTo, openName, conversation: () => one, readClipboard: () => vscode.env.clipboard.readText(),
+    pageIsReady() {
       if (wantsKeys) page.show(false);
       wantsKeys = false;
       sendPlace();
       sendNotice();
-      if (!one) return begin();
-      tell("out", { text: kept });
-      one.resize(...pageSize);
     },
-    size(m) {
-      pageSize = m.size;
-      if (one) one.resize(...pageSize);
-    },
-    input(m) {
-      isTyping();
-      if (one) one.type(m.text);
-    },
-    again: () => begin(),
+  };
+  const faces = { chat: chatOf(parts), terminal: terminalOf(parts) }, wantedFace = () => (setting("page") === "terminal" ? faces.terminal : faces.chat);
+  let face = wantedFace();
+  const TAKE = {
+    here: () => (isHere = true),
+    again: () => anew(),
     keys(m) {
       hasKeys = m.has;
       if (hasKeys) isTyping();
     },
     copy: (m) => vscode.env.clipboard.writeText(m.text),
-    paste: async () => tell("paste", { text: await vscode.env.clipboard.readText() }),
     web: (m) => /^https?:/.test(m.url) && vscode.env.openExternal(vscode.Uri.parse(m.url)),
-    act: (m) => m.act in ACTS && ACTS[m.act](),
+    act: (m) => act(m.act),
     names: async (m) => tell("names", { id: m.id, known: await namesIn(m.words, m.text) }),
-    open: (m) => openName(m.word, m.text),
+    open: (m) => openName(m),
   };
+  // The other page, with the same conversation
+  function turn() {
+    if (wantedFace() === face) return;
+    const { session } = (hasSaid && one) || {};
+    if (one) one.dispose();
+    one = undefined;
+    beginning++;
+    face.clear();
+    face = wantedFace();
+    goesOn = session;
+    if (page) load();
+  }
   function resolveWebviewView(view) {
-    const media = vscode.Uri.joinPath(context.extensionUri, "media");
+    const media = vscode.Uri.joinPath(context.extensionUri, "media"), shared = vscode.Uri.joinPath(vscode.extensions.getExtension("netlist-db.circuit").extensionUri, "media");
     page = view;
-    isHere = hasKeys = false;
-    view.webview.options = { enableScripts: true, localResourceRoots: [media] };
-    view.webview.onDidReceiveMessage((m) => Promise.resolve(view === page && m.type in TAKE && TAKE[m.type](m)).catch((e) => fail(e.message)));
-    view.onDidDispose(() => view === page && (page = undefined, isHere = hasKeys = false));
-    const load = () => {
-      const nonce = crypto.randomBytes(16).toString("hex");
-      view.webview.html = fs.readFileSync(vscode.Uri.joinPath(media, "page.html").fsPath, "utf8").replace(/{{media}}/g, String(view.webview.asWebviewUri(media))).replace(/{{source}}/g, view.webview.cspSource).replace(/{{nonce}}/g, nonce);
+    view.webview.options = { enableScripts: true, localResourceRoots: [media, shared] };
+    view.webview.onDidReceiveMessage(async ({ type, ...m }) => {
+      const take = view === page && (isHere || type === "here") && (face.take[type] || TAKE[type]); // (the page before can still say something)
+      if (take) await Promise.resolve(take(m)).catch((e) => fail(e.message));
+    });
+    const gone = () => { isHere = hasKeys = false; if (face.left) face.left(); };
+    view.onDidDispose(() => view === page && (page = undefined, gone()));
+    load = () => {
+      const nonce = crypto.randomBytes(16).toString("hex"), given = { media: view.webview.asWebviewUri(media), circuit: view.webview.asWebviewUri(shared), source: view.webview.cspSource, nonce };
+      gone();
+      view.webview.html = fs.readFileSync(vscode.Uri.joinPath(media, face.file).fsPath, "utf8").replace(/{{(\w+)}}/g, (all, name) => String(given[name]));
     };
     // (VS Code can lose a page on its way: the circuit plugin tells about it)
     const again = (patience) => setTimeout(() => { if (view !== page || isHere || patience > 100000) return; if (view.visible) load(); again(view.visible ? patience * 2 : patience); }, patience);
@@ -324,68 +350,35 @@ async function activate(context) {
   // --------------------------------------------------------- names in the text of the agent
 
   function lineOf(word) {
-    const [, name, line] = /^(.+?):(\d+)(?::\d+)?$/.exec(word) || [], now = circuit.state();
+    const [, name, line] = /^(.+?):(\d+)(?::\d+| to \d+)?$/.exec(word) || [], now = circuit.state();
     if (!name) return undefined;
-    const places = [path.resolve(folder || folderNow(), name.replace(/^~(?=\/)/, os.homedir())), ...(now ? [path.resolve(path.dirname(now.deck), name), ...now.files.filter((file) => file.endsWith(`/${name}`))] : [])], file = places.find((one) => fs.existsSync(one));
+    const places = [fullOf(name.replace(/^~(?=\/)/, os.homedir())), ...(now ? [path.resolve(path.dirname(now.deck), name), ...now.files.filter((file) => file.endsWith(`/${name}`))] : [])], file = places.find((one) => fs.existsSync(one));
     return file && { file, line: +line };
   }
-  async function namesIn(words, text) {
-    const known = await names.known(words, text);
+  async function namesIn(words, text, isName) {
+    const known = await names.known(words, text, isName);
     return Object.fromEntries(words.flatMap((word) => (lineOf(word) ? [[word, "Show this line"]] : known[word] ? [[word, known[word].title]] : [])));
   }
-  async function openName(word, text) {
-    const line = lineOf(word);
-    if (line) return keepKeys(() => circuit.showLine(line));
-    const one = (await names.known([word], text))[word], why = one ? await keepKeys(() => circuit.show(one.at, one.what)) : `Nothing in the netlist that is open is called ${word}`;
+  // Where something on the page leads: `{ file, line }` or `{ at, what }`. It is a `word` in a line of the agent (that it has
+  // written as a name, `isName`), the `full` name of what a message cites, or the place itself
+  async function leadsTo({ word, text, isName, full, at, what }) {
+    return at !== undefined ? { at, what } : lineOf(full || word) || (full ? cites.placeOf(full) : (await names.known([word], text, isName))[word]);
+  }
+  async function openName(m) {
+    const to = await leadsTo(m), why = !to ? `Nothing in the netlist that is open is called ${m.full || m.word}` : await keepKeys(() => (to.file ? circuit.showLine(to) : circuit.show(to.at, to.what)));
     if (why) vscode.window.setStatusBarMessage(why, 6000);
-  }
-
-  // ---------------------------------------------------- a change that waits for an answer
-
-  const proposed = new Map(); // the texts of the right side, by their addresses
-  let newShown = Promise.resolve(); // the last new file is in the place of its text before
-  const firstLine = (difference) => { const [, start] = /^@@ -\d+(?:,\d+)? \+(\d+)/m.exec(difference) || [0, 1], [, after = ""] = difference.split(/^@@.*@@.*\n/m); return Math.max(1, +start + Math.max(0, after.split("\n").findIndex((line) => /^[+-]/.test(line)))); };
-  const editorOf = (file) => vscode.window.visibleTextEditors.find(({ document, viewColumn }) => viewColumn && document.uri.scheme === "file" && document.uri.fsPath === file);
-  async function showChange({ call_id: id, changes }) {
-    for (const [name, change] of Object.entries(changes)) {
-      if (change.type === "delete") continue;
-      const file = path.resolve(folder || folderNow(), name); // (an agent of the user's own can name it from its folder)
-      const isNew = change.type === "add", document = documentOf(file), old = document ? document.getText() : isNew ? "" : await fs.promises.readFile(file, "utf8"), text = isNew ? change.content : changed(old, change.unified_diff);
-      if (text === undefined) continue;
-      const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id }), line = isNew ? 1 : firstLine(change.unified_diff);
-      proposed.set(String(uri), text);
-      if (!isNew && !editorOf(file)) await circuit.showText({ file, line }); // (so the text is there when the change is made)
-      const at = { viewColumn: isNew ? await circuit.columnOfText() : (editorOf(file) || {}).viewColumn, preserveFocus: true, preview: true, selection: new vscode.Range(line - 1, 0, line - 1, 0) };
-      if (!proposed.has(String(uri))) return; // it was answered meanwhile
-      if (isNew) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), at);
-      else await vscode.commands.executeCommand("vscode.diff", vscode.Uri.file(file), uri, `${path.basename(file)}: what the agent wants to change`, at);
-      if (!proposed.has(String(uri))) hideChange(id);
-    }
-  }
-  const uriOf = ({ input }) => (input instanceof vscode.TabInputTextDiff ? input.modified : input instanceof vscode.TabInputText ? input.uri : undefined);
-  function hideChange(id) {
-    for (const address of [...proposed.keys()]) if (vscode.Uri.parse(address).query === id) proposed.delete(address);
-    const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter((tab) => { const uri = uriOf(tab); return uri && uri.scheme === SCHEME && uri.query === id; });
-    if (tabs.length) vscode.window.tabGroups.close(tabs, true).then(undefined, () => {});
-  }
-  // A file that the agent has written anew takes the place of its text before
-  async function showNew(file) {
-    const isIt = (tab) => { const uri = uriOf(tab); return uri && uri.scheme === SCHEME && uri.path === file; }, group = vscode.window.tabGroups.all.find((one) => one.tabs.some(isIt));
-    if (!group) return;
-    const tabs = group.tabs.filter(isIt);
-    await vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: group.viewColumn, preserveFocus: true, preview: true });
-    for (const tab of tabs) hideChange(uriOf(tab).query);
   }
 
   // ------------------------------------------------------------------ what the user asks for
 
+  const shortName = (file) => { const name = path.relative(folder || folderNow(), file); return name.startsWith("..") ? file : name; }; // (as the agent finds it)
   // What a command is about: a row of the lists, a place in a text (its uri), or what is selected in the drawing. As a name that
   // the agent knows; "": nothing is meant
   async function subject(given) {
     if (given && (given.path !== undefined || given.first !== undefined) && !given.scheme) return given.path ?? (given.copies === 0 ? given.first : given.cell);
     const editor = vscode.window.activeTextEditor, isInText = given ? given.scheme : editor && NETLIST.language === editor.document.languageId;
     if (isInText && editor) {
-      const { file, line, from, to } = cursor(), name = path.relative(folder || folderNow(), file), short = name.startsWith("..") ? file : name;
+      const { file, line, from, to } = cursor(), short = shortName(file);
       if (from !== undefined && to > from) return `${short}:${from} to ${to}`;
       const found = isPart(file) && (await circuit.placeOf(editor.document, line - 1));
       if (!found) return `${short}:${line}`;
@@ -400,15 +393,21 @@ async function activate(context) {
   }
   async function explain(given) {
     const name = await subject(given);
-    if (!name && !circuit.state()) return vscode.window.showInformationMessage("Open a netlist first: the agent explains what you select in it.", "Open a Netlist").then((isWanted) => isWanted && vscode.commands.executeCommand("circuit.openNetlist"));
-    return run("explain", name || "the whole netlist");
+    if (!name && !circuit.state()) return vscode.window.showInformationMessage("Open a netlist first: the agent explains what you select in it.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
+    return run("explain", name || (face === faces.chat ? path.basename(circuit.state().deck) : "the whole netlist"));
+  }
+  // Puts what is meant into the box of the chat, for a question about it
+  async function cite(given) {
+    const one = await cites.named(await subject(given));
+    await focus();
+    if (one) face.cite(one);
   }
   async function writeHere() {
     const now = cursor();
     if (!now) return void inform("Put the cursor in the text of the netlist where something is missing.");
-    const name = path.relative(folder || folderNow(), now.file), at = `${name.startsWith("..") ? now.file : name}:${now.line}`;
+    const at = `${shortName(now.file)}:${now.line}`;
     const text = await vscode.window.showInputBox({ title: `What Is Missing at ${path.basename(now.file)}:${now.line}?`, prompt: "The agent writes it, and shows you the change first. Leave it empty if the text says it already.", placeHolder: "for example: a cascode for the mirror above, same sizes" });
-    if (text !== undefined) return run("complete", `${at}${text.trim() ? ` ${text.trim()}` : ""}`);
+    if (text !== undefined) return run("complete", `${at}${text.trim() ? ` ${text.trim()}` : ""}`, at);
   }
   async function testbench(given) {
     return run("testbench", await subject(given));
@@ -470,23 +469,25 @@ async function activate(context) {
       return action;
     }),
   };
-  const correct = (file, line, message) => { const name = path.relative(folder || folderNow(), file), text = `Look at ${name.startsWith("..") ? file : name}:${line} and tell me what is wrong there and how to correct it: ${message}`; return say(text, text); };
+  const correct = (file, line, message) => { const at = `${shortName(file)}:${line}`, text = `Look at ${at} and tell me what is wrong there and how to correct it: ${message}`; return say(text, text, at); };
 
   const commands = {
-    open: focus, explain, checks: () => run("checks"), testbench, writeHere, complete: () => vscode.commands.executeCommand("editor.action.inlineSuggest.trigger"), correct,
+    open: focus, explain, ask: cite, checks: () => run("checks"), testbench, writeHere, complete: () => vscode.commands.executeCommand("editor.action.inlineSuggest.trigger"), correct,
     setKey, removeKey, settings, connect, stop: () => one && one.stop(),
-    new: async () => { await focus(); if (one && hasSaid) await begin(); }, earlier: async () => { await focus(); await begin(""); },
+    new: async () => { await focus(); if (!one || hasSaid) await anew(); }, earlier: async () => { await focus(); await face.earlier(); },
+    ...Object.fromEntries([["chooseModel", "model"], ["chooseApproval", "approvals"]].map(([command, name]) => [command, async () => { await focus(); if (face.ask) await face.ask({ type: "slash_command", name }); }])),
   };
   context.subscriptions.push(
     ...Object.entries(commands).map(([name, act]) => vscode.commands.registerCommand(`agent.${name}`, act)),
     vscode.window.registerWebviewViewProvider("agent.page", { resolveWebviewView }, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: (uri) => proposed.get(String(uri)) }),
+    texts.provider,
     vscode.languages.registerInlineCompletionItemProvider(NETLIST, { provideInlineCompletionItems: complete }),
     vscode.languages.registerCodeActionsProvider(NETLIST, corrections, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
-    circuit.offer({ title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain() }),
+    circuit.offer({ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => cite() }), circuit.offer({ title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain() }),
     circuit.onDidMove(sendPlace),
     vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("agent.page")) return turn();
       if (["agent.baseUrl", "http.proxy"].some((name) => e.affectsConfiguration(name)) || (e.affectsConfiguration("agent") && !hasSaid)) return renew(); // (the way to Claude: without the new one the conversation could not go on)
       if (e.affectsConfiguration("agent")) { completer.dispose(); sendNotice(); }
     }));

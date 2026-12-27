@@ -16,6 +16,7 @@
     "views": { "agent": [{"id": "agent.page", "name": "Agent", "type": "webview", "icon": "$(sparkle)"}] },
     "commands": [
       { "command": "agent.open", "title": "Show the Agent", "category": "Agent", "icon": "$(sparkle)" },
+      { "command": "agent.ask", "title": "Ask the Agent About This...", "category": "Agent", "icon": "$(comment-discussion)" },
       { "command": "agent.explain", "title": "Explain This", "category": "Agent" },
       { "command": "agent.checks", "title": "Go Through the Checks", "category": "Agent", "enablement": "circuit.isOpen" },
       { "command": "agent.testbench", "title": "Write a Test Bench", "category": "Agent", "enablement": "circuit.isOpen" },
@@ -24,6 +25,8 @@
       { "command": "agent.new", "title": "New Conversation", "category": "Agent", "icon": "$(add)" },
       { "command": "agent.earlier", "title": "Earlier Conversations...", "category": "Agent", "icon": "$(history)" },
       { "command": "agent.stop", "title": "Stop the Agent", "category": "Agent", "enablement": "agent.isBusy" },
+      { "command": "agent.chooseModel", "title": "Choose the Model...", "category": "Agent" },
+      { "command": "agent.chooseApproval", "title": "Choose What the Agent May Do...", "category": "Agent" },
       { "command": "agent.setKey", "title": "Set the Key for Claude...", "category": "Agent" },
       { "command": "agent.removeKey", "title": "Remove the Key for Claude", "category": "Agent" },
       { "command": "agent.settings", "title": "Settings", "category": "Agent", "icon": "$(gear)" },
@@ -31,41 +34,50 @@
     ],
     "menus": {
       "commandPalette": [
+        { "command": "agent.chooseModel", "when": "config.agent.page != terminal" },
+        { "command": "agent.chooseApproval", "when": "config.agent.page != terminal" },
         { "command": "agent.writeHere", "when": "editorLangId == spice" },
         { "command": "agent.complete", "when": "editorLangId == spice" }
       ],
       "menuBar/circuit": [
         { "command": "agent.open", "group": "3a_agent@1" },
-        { "command": "agent.explain", "group": "3a_agent@2" },
-        { "command": "agent.checks", "group": "3a_agent@3" },
-        { "command": "agent.testbench", "group": "3a_agent@4" },
-        { "command": "agent.writeHere", "group": "3a_agent@5" }
+        { "command": "agent.ask", "group": "3a_agent@2" },
+        { "command": "agent.explain", "group": "3a_agent@3" },
+        { "command": "agent.checks", "group": "3a_agent@4" },
+        { "command": "agent.testbench", "group": "3a_agent@5" },
+        { "command": "agent.writeHere", "group": "3a_agent@6" }
       ],
       "view/title": [
         { "command": "agent.new", "when": "view == agent.page", "group": "navigation@1" },
         { "command": "agent.earlier", "when": "view == agent.page", "group": "navigation@2" },
+        { "command": "agent.chooseModel", "when": "view == agent.page && config.agent.page != terminal", "group": "0_choose@1" },
+        { "command": "agent.chooseApproval", "when": "view == agent.page && config.agent.page != terminal", "group": "0_choose@2" },
         { "command": "agent.settings", "when": "view == agent.page", "group": "1_set@1" },
         { "command": "agent.setKey", "when": "view == agent.page", "group": "1_set@2" },
         { "command": "agent.removeKey", "when": "view == agent.page", "group": "1_set@3" },
         { "command": "agent.connect", "when": "view == agent.page", "group": "2_other@1" }
       ],
       "view/item/context": [
-        { "command": "agent.explain", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@2" },
-        { "command": "agent.testbench", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@3" }
+        { "command": "agent.ask", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "inline@2" },
+        { "command": "agent.ask", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@2" },
+        { "command": "agent.explain", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@3" },
+        { "command": "agent.testbench", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "navigation@4" }
       ],
       "editor/context": [
+        { "command": "agent.ask", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.7" },
         { "command": "agent.explain", "when": "editorLangId == spice || resourcePath in circuit.files", "group": "navigation@0.75" },
         { "command": "agent.writeHere", "when": "editorLangId == spice", "group": "navigation@0.8" }
       ]
     },
     "keybindings": [
+      { "command": "agent.ask", "key": "ctrl+i", "when": "activeWebviewPanelId == 'circuit.schematic' || (editorTextFocus && (editorLangId == spice || resourcePath in circuit.files))" },
       { "command": "agent.explain", "key": "ctrl+f9", "when": "activeWebviewPanelId == 'circuit.schematic' || (editorTextFocus && (editorLangId == spice || resourcePath in circuit.files))" },
       { "command": "agent.complete", "key": "alt+\\", "when": "editorTextFocus && !editorReadonly && editorLangId == spice" }
     ],
     "configuration": {
       "title": "Agent",
       "properties": {
-        "agent.model": { "type": "string", "default": "claude-opus-5-6", "order": 1, "description": "The model of Claude that answers. /model in the conversation lists those that your key can use, and changes it for that conversation" },
+        "agent.model": { "type": "string", "default": "claude-opus-5-6", "order": 1, "description": "The model of Claude that answers. “Choose the Model...” in the menu of the agent lists those that your key can use, and changes it for one conversation" },
         "agent.effort": {
           "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "default": "medium", "order": 2,
           "description": "How long the model thinks before it answers. More is slower and costs more"
@@ -89,6 +101,11 @@
         "agent.command": {
           "type": "array", "items": { "type": "string" }, "scope": "machine", "default": [], "order": 8,
           "markdownDescription": "Your own agent in place of the one that comes with the program: a command and its arguments. It speaks the protocol of agenttui (JSON lines, one message each, on its input and output), and gets the tools for the circuit over MCP, from `circuit-agent mcp` (the variable `CIRCUIT_AGENT` has the full path of this program)"
+        },
+        "agent.page": {
+          "type": "string", "enum": ["chat", "terminal"], "scope": "application", "default": "chat", "order": 9,
+          "enumDescriptions": ["A chat. You cite parts of the circuit, and see each change in the drawing before it is made", "The page of agenttui, in a terminal: everything goes with the keyboard"],
+          "description": "How the conversation with the agent looks. It is the same agent, and the conversation goes on"
         }
       }
     }
