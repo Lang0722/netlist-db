@@ -113,6 +113,7 @@ class Finder {
             }
         }
         if (total_ == 0) everywhere(text, here);
+        if (total_ == 0 && has_mark && parts.size() == 1) everywhere(parts[0], here); // (`/I0` of Virtuoso: a path of one name)
     }
 
     string answer() {

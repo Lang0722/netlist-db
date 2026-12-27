@@ -21,7 +21,7 @@ const cut = (text) => (text.length > MOST ? `${text.slice(0, text.lastIndexOf("\
 
 const ABOUT = `The person designs circuits. They have a netlist open in the Circuit Workbench and see it as a schematic, one level at a time. The tools circuit_… know the circuit: all files are read, parameters are calculated, and nets are followed through all levels. Prefer them to reading files when you want to know what is connected to what. They see the netlist as it is saved.
 
-A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. circuit_find takes both.
+A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. All tools take both.
 
 They can cite a part of the netlist in a message. Then its full name stands there, and the end of the message says what it is: (From the netlist ldo.sp: XLDO.XAMP is a block of the cell error_amp).
 
@@ -93,6 +93,21 @@ function toolsOf(circuit, folder) {
     const key = GROUND.test(name) ? "0" : lower(name), { elements, nets } = indexOf(level), e = elements.get(key), net = nets.get(key);
     return e && (e.name === name || net !== name) ? { at: level.path, what: { part: e.name }, element: e } : net === undefined ? undefined : { at: level.path, what: { net } };
   }
+  // The same for a name as the schematic in Virtuoso has it
+  function inSchematic(level, name) {
+    const element = indexOf(level).inner.get(lower(name));
+    return inLevel(level, name) || (element && { at: level.path, what: { part: element.name }, element });
+  }
+  // The end of a path of such names from this level on: `/I0/M7`, or `I0.M7`
+  async function follow(level, path) {
+    let at = level, found;
+    for (const [k, name] of path.split(path.includes("/") ? "/" : ".").filter(Boolean).entries()) {
+      if (k) at = found.element ? await once("children", join(at.path, found.element.name)) : {};
+      found = inSchematic(at, name);
+      if (!found) return undefined;
+    }
+    return found;
+  }
   const first = async (all, find) => { for (const one of all) { const found = await find(one); if (found) return found; } return undefined; };
 
   const isDeck = (name) => lower(name) === lower(path.basename(circuit.state().deck)); // (so the top circuit is cited)
@@ -101,7 +116,10 @@ function toolsOf(circuit, folder) {
   // from the top or from there, or that of a cell. undefined: nothing has it
   async function resolve(text, levels = [circuit.state().level]) {
     const name = String(text).trim().replace(/^`(.*)`$/, "$1").replace(/^[vi]\((.*)\)$/i, "$1").trim();
-    if (!name || isDeck(name)) return { at: "" };
+    return !name || isDeck(name) ? { at: "" } : (await written(name, levels)) || drawn(name, levels);
+  }
+  // A name of the netlist
+  async function written(name, levels) {
     const dot = name.lastIndexOf("."), [above, last] = dot > 0 ? [name.slice(0, dot), name.slice(dot + 1)] : [];
     const below = async (at) => { const one = last && (await once("children", at)); return one && !one.error ? inLevel(one, last) : undefined; };
     const known = (await first(levels, (one) => inLevel(one, name))) || (await below(above)) || (await first(levels, (one) => one.path && below(join(one.path, above))));
@@ -113,11 +131,15 @@ function toolsOf(circuit, folder) {
     const cells = await once("cells"), cell = !cells.error && cells.find((one) => lower(one.cell) === lower(name));
     if (cell) return { at: cell.first, cell: cell.cell };
     const net = await once("net", levels[0].path, name, 0);
-    if (!net.error) return { at: net.home, what: { net: net.name } };
-    const inner = await first(levels, (one) => { const element = indexOf(one).inner.get(lower(name)); return element && { at: one.path, what: { part: element.name }, element }; });
-    if (inner) return inner;
-    const { rows = [], total } = await once("find", name, 2, levels[0].path), [one] = rows; // (it takes paths as other tools write them)
-    return total === 1 && /[./(]/.test(name) ? (one.kind === "net" ? { at: one.path, what: { net: one.name } } : one.kind === "cell" ? { at: one.path, cell: one.cell } : { at: one.path, what: { part: one.name } }) : undefined;
+    return net.error ? undefined : { at: net.home, what: { net: net.name } };
+  }
+  // A name of the schematic: a path is one from the top, unless there is none. What is left can come from a testbench around this
+  // netlist, or from another tool: if it means one place only
+  async function drawn(name, levels) {
+    const top = await once("children", ""), isPath = /[./]/.test(name), found = await first(isPath ? [top, ...levels] : [...levels, top], (one) => inSchematic(one, name) || follow(one, name));
+    if (found || !/[./(]/.test(name)) return found;
+    const { rows = [], total } = await once("find", name, 2, levels[0].path), [one] = rows;
+    return total !== 1 ? undefined : one.kind === "cell" ? { at: one.path, cell: one.cell } : inLevel(await once("children", one.path), one.name);
   }
   async function find(name, near) {
     const one = await resolve(name, near === undefined ? undefined : [await know("children", near)]);
