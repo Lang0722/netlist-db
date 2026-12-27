@@ -380,6 +380,7 @@ e_pwl_words/deck.sp 89af998b 7ce082e0 dcbfb60b 23354ecf e847a5cb
 e_transformer_no_k/deck.sp e8ab580e 70811d4f dcbfb60b bd22cedc ed3bc5ea
 e_transformer_two/deck.sp 6501b3e7 5fd7f0c4 eddec039 4809914f 86164e69
 e_ztrans/deck.sp 7b498b3d 6a2d87e6 eddec039 6abcd89b 3db6da70
+editors/workbench/circuit/example/ldo.sp 4dc82df6 e8915b87 016980a4 82c63e35 b734d547
 eff_body_div_zero/deck.sp fdf9f4fd 6a2d87e6 eddec039 5a7ee64d 771a4771
 eff_body_false_if/deck.sp 87d3a12a 6a2d87e6 eddec039 5a7ee64d b1be3aa5
 eff_body_func_undef/deck.sp 1fb6564f 6a2d87e6 dcbfb60b 4405e8b8 e589e8dc
