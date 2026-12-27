@@ -34,10 +34,9 @@ const plain = (text) => text.replace(/\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\
 test("typing and messages of the plugin", { skip }, async (t) => {
   const { one, seen } = open(t);
   await until(() => plain(seen.text).includes("Test Agent"), "the page");
-  one.type("hello there");
-  await until(() => plain(seen.text).includes("hello there"), "what was typed");
-  one.type("\r");
+  one.type("hello there\r"); // (while it is typed the page draws it in pieces, so only the message is looked for)
   await until(() => plain(seen.text).includes("I got: hello there"), "the answer");
+  assert.ok(plain(seen.text).includes("› hello there"), "the page shows what was typed");
   assert.equal(one.session, "s1");
   one.say("/explain X1.M3", "Explain it: X1.M3");
   assert.deepEqual(one.waiting, []);
