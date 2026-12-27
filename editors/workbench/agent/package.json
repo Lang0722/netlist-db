@@ -88,7 +88,7 @@
         },
         "agent.command": {
           "type": "array", "items": { "type": "string" }, "scope": "machine", "default": [], "order": 8,
-          "markdownDescription": "Your own agent in place of the one that comes with the program: a command and its arguments. It speaks the protocol of agenttui (JSON lines, one message each, on its input and output), and finds the tools for the circuit with `circuit-agent mcp`"
+          "markdownDescription": "Your own agent in place of the one that comes with the program: a command and its arguments. It speaks the protocol of agenttui (JSON lines, one message each, on its input and output), and gets the tools for the circuit over MCP, from `circuit-agent mcp` (the variable `CIRCUIT_AGENT` has the full path of this program)"
         }
       }
     }

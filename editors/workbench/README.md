@@ -262,7 +262,9 @@ an address. The agent asks before it uses a tool that does not say that it only 
 **Another agent.** `agent.command` puts an agent of your own in the place of this one: a
 program that speaks the protocol of cli-tui on its input and output. `circuit-agent mcp` gives
 it the tools for the circuit, over MCP. It does not get the key that you gave to the agent
-here, and `Alt+\` does not ask it. An agent that runs elsewhere can have these tools, too:
+here, and `Alt+\` does not ask it. How to connect a backend of cli-tui, step by step, and how
+to put it into the package: [`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md).
+An agent that runs elsewhere can have these tools, too:
 "Let Another Agent Ask About the Circuit" shows the line that adds them to Claude Code.
 
 **To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in. To take
