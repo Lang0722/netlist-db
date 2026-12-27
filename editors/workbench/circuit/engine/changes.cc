@@ -865,8 +865,8 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
     return true;
 }
 
-// The parameters of the top level, and its other commands: analyses, measures, options, model cards, files with models. Not
-// what is in a `.lib` section: it is that of the PDK
+// The parameters of the top level, and its other commands: nets of all levels, analyses, measures, options, model cards, files
+// with models. Not what is in a `.lib` section: it is that of the PDK
 void Changes::write_lines(JsonWriter& out) const {
     struct Lines { std::vector<Written> params; std::vector<std::pair<string, string>> lines; }; // (text, key)
     const auto read = [](const Navigator& in) {
@@ -890,6 +890,8 @@ void Changes::write_lines(JsonWriter& out) const {
         for (const auto& f : level.functions) if (own.count(f.file) != 0) mine.functions.push_back(f);
         add_params_of(mine, all.params);
         for (const auto& o : level.options) if (own.count(o.file) != 0) add(".option " + string(o.text(o->name)) + (o->value.is_set() ? "=" + one_line(o.text(o->value.text()), false) : ""));
+        for (const auto& g : level.globals) if (own.count(g.file) != 0) add(".global " + string(g.text(*g)));
+        for (const string& name : in.comment_globals_) add(".global " + name); // (`*.GLOBAL`)
         const auto add_voltages = [&](const char* name, const std::vector<Item<NodeVoltage>>& list) {
             for (const auto& v : list) if (own.count(v.file) != 0) add(string(name) + " v(" + string(v.text(v->node)) + ")=" + one_line(v.text(v->value.text()), false));
         };
@@ -952,7 +954,7 @@ void Changes::write_lines(JsonWriter& out) const {
     const auto start = [](const string& line) { // `.lib models.l`, `.tran`, `.meas tran delay`, `.option reltol`
         const string text = ascii_lower(line);
         const auto is = [&](const char* name) { return text.compare(0, std::strlen(name), name) == 0; };
-        const size_t words = is(".meas") ? 3 : is(".lib") || is(".option") || is(".ic") || is(".nodeset") || is(".data") ? 2 : 1;
+        const size_t words = is(".meas") ? 3 : is(".lib") || is(".option") || is(".global") || is(".ic") || is(".nodeset") || is(".data") ? 2 : 1;
         size_t end = 0;
         for (size_t k = 0; k < words && end != string::npos; ++k) end = text.find_first_of(" =", end + 1);
         return text.substr(0, end);

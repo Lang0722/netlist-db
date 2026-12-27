@@ -22,6 +22,8 @@ function commandRows({ params, lines }) {
   const line = (was, now, ...words) => h("div.change", {}, signOf(was && now ? "changed" : now ? "new" : "gone"), h("span.diffs", {}, words));
   return [...params.map(([name, was, now]) => line(was, now, fromTo(name, was, now))), ...lines.map(([was, now]) => line(was, now, was && h("span.diff", {}, h("s", {}, was)), now && h("span.diff", {}, h("b", {}, now))))];
 }
+// Nets that are of all levels in only one of the two: lines `.global vdd!`
+const isGlobal = ([was, now]) => /^\.global /i.test(was || now), globalRows = (lines) => commandRows({ params: [], lines: lines.map((both) => both.map((line) => line.replace(/^\.global /i, ""))) });
 
 function Changes({ row, section, list, link }, tell) {
   const nameOf = (one) => one.cell || "The top level";
@@ -61,10 +63,11 @@ function Changes({ row, section, list, link }, tell) {
   return function content(changes, open, here, isDraft) {
     const { cells, params, lines } = changes, { new: added, gone } = changes, isSame = !cells.length && !added.length && !gone.length && !params.length && !lines.length;
     const sum = [[cells.length, "different"], [added.length, "new"], [gone.length, "gone"], [changes.same, "the same"]].filter(([n]) => n > 0).map(([n, is], k) => `${k ? Words.whole(n) : Words.some(n, "cell")} ${n === 1 ? "is" : "are"} ${is}`);
-    const commands = commandRows({ params, lines });
+    const commands = commandRows({ params, lines: lines.filter((line) => !isGlobal(line)) }), globals = globalRows(lines.filter(isGlobal));
     return [isDraft ? h("p", {}, "This is proposed. The netlist does not have it yet.") : h("div.versions", {}, h("p", {}, "This netlist, compared with"), h("p", {}, h("b", { title: changes.file }, changes.name), h("small", {}, ` ${changes.place}`)), h("p", {}, link(["Choose another file …"], () => tell.compare()), " · ", link(["Stop comparing"], () => tell.noCompare()))),
       isSame ? h("p.good", {}, icon("ok"), "The circuit is the same.") : h("p.sum", {}, `${sum.join(", ")}.`),
       commands.length > 0 && section("Simulation and parameters", commands.length, commands),
+      globals.length > 0 && section("Nets of all levels", globals.length, globals),
       cells.map((change) => cell(change, open, cells.length < 7 || change.definition === here)),
       added.length > 0 && section("New cells", added.length, h("div.chips", {}, added.slice(0, 200).map((one) => link(nameOf(one), () => tell.go(one.path), !one.path ? "" : one.copies ? `Used in ${one.path}` : "Nothing uses it")))),
       gone.length > 0 && section("Cells that are gone", gone.length, h("div.chips", {}, gone.slice(0, 200).map((one) => h("span", {}, nameOf(one))))),

@@ -160,10 +160,11 @@ them on the right, for each schematic and in the words of the circuit, `M7`: W 4
 | a new device | stands in a free place near what it is connected to, with a name at each pin |
 | a device less | it goes, with the wires that only it had |
 
-By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, and what
-is from ADE: analyses, options, parameters. The list has them as well, and says of every other
-change that cannot be made from here why not. Only the circuit goes there. Where things stand in the
-drawing here does not: in Virtuoso your own drawing stays, and only what is in the list changes.
+By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, a
+`.global` net whose name does not end with `!`, and what is from ADE: analyses, options,
+parameters. The list has them as well, and says of every other change that cannot be made from
+here why not. Only the circuit goes there. Where things stand in the drawing here does not: in
+Virtuoso your own drawing stays, and only what is in the list changes.
 
 Nothing is written over that somebody else has done. What was changed in the schematic since the
 netlist was written is left alone, and the list shows both. A schematic that is open for editing
@@ -491,7 +492,8 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   documentation of SKILL and the examples of the bridge. Where that leaves something open, the
   program takes both ways: what becomes of a name when its wire is deleted, and what the net of an
   iterated device is called. A kit can have forms that it does not know; then the list says "By
-  hand", and why. The wide wire of a bus is read, but not changed.
+  hand", and why. The wide wire of a bus is read, but not changed. Of a netlist above 64 MB no
+  copy is kept, so nothing says what Virtuoso does not have yet.
 - The operating point comes from the listing (`.lis`) and not from the waveform files. Tried
   with the 962 listings of `tests/hspice` that have one: all from HSPICE P-2019.06, and
   small. What HSPICE does not print has no value: `.tran` without `.op` gives only the

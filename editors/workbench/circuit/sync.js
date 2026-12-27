@@ -11,6 +11,8 @@ const isGone = ({ kind }) => /^(off|elsewhere|token)$/.test(kind); // (a fault: 
 const idOf = ({ lib, cell, view }) => [lib, cell, view].join("/"), some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 // Another name of the lines, or other values of the layout (ad, pd …): the kit works these out from the sizes
 const isLayout = (row) => row.is === "changed" && !row.of && !row.values && !row.pins;
+// Lines that are different: a net became one of all levels, or is none any more. In Virtuoso a net is one when its name ends with `!`
+const isGlobal = ([was, now]) => /^\.global /i.test(was || now), isByName = ([was, now]) => !was && now.endsWith("!");
 const has = ({ items }, ...states) => items.some(({ state }) => states.includes(state));
 
 // Why a schematic cannot be changed from here now: [what it is, what to do]
@@ -97,9 +99,9 @@ class Sync {
   // What the page shows; undefined: Virtuoso has not written the netlist. `count`: how many changes are not in the schematics
   view() {
     const { about, atWork, now, isSlow, fault } = this, unsaved = [...this.unsaved.values()].map(({ id, name }) => ({ id, name }));
-    if (!about) return unsaved.length || fault ? { count: 0, sheets: [], unsaved, atWork, now, isSlow, fault, new: [], params: [], lines: [] } : undefined;
-    const sheets = this.sheets.map((sheet) => this.viewOf(sheet)), dated = about.files.filter(({ isUnknown }) => !isUnknown);
-    return { sheets, unsaved, atWork, now, isSlow, fault, new: about.new, params: about.params, lines: about.lines, count: sheets.reduce((sum, { rows, ports, defaults }) => sum + rows.filter(({ state, isDone }) => !isDone && state !== "is").length + (ports ? 1 : 0) + (defaults || []).length, about.new.length),
+    if (!about) return unsaved.length || fault ? { count: 0, sheets: [], unsaved, atWork, now, isSlow, fault, new: [], params: [], lines: [], globals: [] } : undefined;
+    const sheets = this.sheets.map((sheet) => this.viewOf(sheet)), dated = about.files.filter(({ isUnknown }) => !isUnknown), globals = about.lines.filter((line) => isGlobal(line) && !isByName(line));
+    return { sheets, unsaved, atWork, now, isSlow, fault, new: about.new, params: about.params, lines: about.lines.filter((line) => !isGlobal(line)), globals, count: sheets.reduce((sum, { rows, ports, defaults }) => sum + rows.filter(({ state, isDone }) => !isDone && state !== "is").length + (ports ? 1 : 0) + (defaults || []).length, about.new.length + globals.length),
       isUnknown: !dated.length, isSure: dated.every(({ isSure }) => isSure), made: dated.map(({ made }) => made)[0], seen: Math.max(...dated.map(({ seen }) => seen)) };
   }
   viewOf(sheet) {

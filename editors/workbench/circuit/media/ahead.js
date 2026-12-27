@@ -88,6 +88,7 @@ function Ahead({ section, list, link }, tell) {
     if (isUnknown) return h("p", {}, "This netlist does not say when Virtuoso wrote it, so nobody knows what was changed in it since then.");
     if (sheets.some(({ isLooked }) => !isLooked)) return step(h("p", {}, "These changes are in the netlist only. When Virtuoso writes the netlist again, they are gone."), look("Look in Virtuoso"), h("p.hint", {}, "First you see what can go into the schematic. Nothing is changed there yet."));
     const rest = sheets.flatMap((sheet) => sheet.rows.filter((row) => isOpen(sheet, row)).map(({ element: name }) => ({ name })));
+    if (count && !sheets.length) return h("p", {}, "This cannot be done from here:");
     if (count) return step(h("p", {}, rest.length ? `${namesOf(rest)} ${are(rest)} left out. What you tick goes into the schematic.` : "The rest cannot be done from here."), look("Look Again", ".second"));
     return h("p.good", {}, icon("ok"), sheets.length ? "The schematics have all that was changed in this netlist." : "The circuit is as Virtuoso wrote it.");
   }
@@ -95,13 +96,14 @@ function Ahead({ section, list, link }, tell) {
   // `ahead`: what ../sync.js tells; undefined: Virtuoso has not written the netlist
   function content(ahead) {
     if (!ahead) return [h("p", {}, "This netlist does not say which schematics it was written from, so there is nothing to update in Virtuoso."), h("p.hint", {}, "The netlister of Virtuoso writes that into a netlist, in the lines ** Library name, ** Cell name and ** View name.")];
-    const { sheets, new: added, made, seen, isSure, isUnknown, unsaved } = ahead, commands = commandRows(ahead), when = (time) => new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const { sheets, new: added, globals, count, made, seen, isSure, isUnknown, unsaved } = ahead, commands = commandRows(ahead), when = (time) => new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     return [next(ahead), sheets.map((sheet) => schematic(sheet, unsaved.length > 1)),
       added.length > 0 && section("New cells", added.length, h("p.hint", {}, "By hand: draw a schematic and a symbol for them in Virtuoso first."), h("div.chips", {}, added.slice(0, 200).map((one) => link(one.cell, () => tell.go(one.path))))),
+      globals.length > 0 && section("Nets of all levels", globals.length, h("p.hint", {}, "By hand: in Virtuoso, such a net has a name with ! at its end."), globalRows(globals)),
       commands.length > 0 && section("Simulation and parameters", commands.length, h("p.hint", {}, "These come from ADE, not from a schematic: set them there."), commands),
       sheets.length > 0 && h("p.hint", {}, "Only the circuit goes into the schematic. Where things are in the drawing here does not."),
       (made || isUnknown) && h("div.basis", {}, made && h("p.hint", {}, `Compared with the netlist as Virtuoso wrote it on ${made}.${isSure ? "" : ` It was opened here first on ${when(seen)}. What had been changed in it before that is not known.`}`),
-        h("p", {}, link(["Choose the netlist as Virtuoso wrote it …"], () => tell.ahead("base"), "A copy that nobody has changed"), sheets.length > 0 && [" · ", link(["Forget these changes …"], () => tell.ahead("forget"), "The netlist is right as it is now, and the schematic too")]))];
+        h("p", {}, link(["Choose the netlist as Virtuoso wrote it …"], () => tell.ahead("base"), "A copy that nobody has changed"), (sheets.length > 0 || count > 0) && [" · ", link(["Forget these changes …"], () => tell.ahead("forget"), "The netlist is right as it is now, and the schematic too")]))];
   }
   return { line, content, reset() { left.clear(); folded.clear(); } };
 }

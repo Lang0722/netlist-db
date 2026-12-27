@@ -360,6 +360,15 @@ it("values of the layout, commands, parameters and new cells", async (t) => {
   assert.deepEqual([added.map(({ cell }) => cell), params, lines.length, d.list(), count], [["buf"], [["vcm", "", "0.5"]], 1, ["tb_comp xi9 new xi9:  -> buf hand (no library has a symbol for buf yet)"], 2]);
 });
 
+it("a net becomes one of all levels", async (t) => {
+  const d = await desk(t), [line] = /^\.GLOBAL .*$/m.exec(d.was);
+  await d.change([line, `${line} vss! net77`]); // (vss! is one in Virtuoso by its name)
+  const { globals, lines, count, sheets } = d.view();
+  assert.deepEqual([globals, lines, count, sheets], [[["", ".global net77"]], [], 1, []]);
+  await d.sync.take();
+  assert.equal(d.view().count, 0);
+});
+
 // Netlists that are changed at random. After it the netlist that Virtuoso writes has to be the same circuit, as far as it could be
 // brought over
 it("random changes, in both ways in which Virtuoso can treat labels and buses", async (t) => {
