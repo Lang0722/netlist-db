@@ -224,7 +224,7 @@ class Sync {
   back(ids) {
     return this.each("back", ids, async (one) => {
       const is = await this.virtuoso.back(one.from);
-      if (is.state !== "back") return ["error", "Virtuoso did not take it back", "Its main window says why."];
+      if (is.state !== "back") return ["error", "Virtuoso did not take it back", "Choose Discard Edits in the menu File there, then look again."];
       await this.over(one);
       return ["good", "The change is taken back", "The schematic is as it was saved."];
     });
