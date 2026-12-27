@@ -115,11 +115,13 @@ async function activate(context) {
   // ----------------------------------------------------------------------- the key
 
   const environment = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(ELECTRON_|VSCODE_)/.test(name)));
-  const isOwn = () => setting("command").length > 0; // the user's own agent
+  // The user's own agent, in place of the one in harness/. (To ship another one with the program, give its command here if the
+  // setting is empty: HANDOVER-cli-tui-backend.md)
+  const ownCommand = () => (setting("command").length ? setting("command") : undefined), isOwn = () => Boolean(ownCommand());
   async function agentEnvironment() {
     const env = environment(), proxy = vscode.workspace.getConfiguration("http").get("proxy");
     if (proxy && !env.HTTPS_PROXY && !env.https_proxy) env.HTTPS_PROXY = proxy;
-    if (isOwn()) return { ...env, CIRCUIT_WORKBENCH: files.tools };
+    if (isOwn()) return { ...env, CIRCUIT_WORKBENCH: files.tools, CIRCUIT_AGENT: programs.agent }; // (for its tools: `$CIRCUIT_AGENT mcp`)
     const key = await context.secrets.get(KEY);
     return key ? { ...env, ANTHROPIC_API_KEY: key } : env;
   }
@@ -188,7 +190,7 @@ async function activate(context) {
     if (missing) return over(`${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`);
     const own = (one = talk({
       tools: programs, socket: `${base}.${mine}.tui.sock`, cwd: folder, size: pageSize, earlier, agentEnv,
-      command: isOwn() ? setting("command") : [programs.agent, "serve", writeSettings()],
+      command: ownCommand() || [programs.agent, "serve", writeSettings()],
       env: { ...environment(), TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "vscode", TERM_PROGRAM_VERSION: vscode.version },
       tell: Object.fromEntries(Object.entries({ out, asks, answered, busy, event, over }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
     }));
@@ -210,10 +212,10 @@ async function activate(context) {
     vscode.commands.executeCommand("setContext", "agent.isBusy", is);
     sendPlace();
   }
-  function event(m) {
+  function event(m, helper) {
     const { type, message = "", cwd } = m;
-    names.hear(m);
-    if (type === "session_configured" && cwd) folder = cwd;
+    names.hear(m, helper);
+    if (/^session_(configured|updated)$/.test(type) && cwd) folder = cwd;
     if (/^(error|warning)$/.test(type) && message.includes("Set the Key for Claude")) sendNotice(message);
   }
   function waiting(count) {
@@ -345,8 +347,9 @@ async function activate(context) {
   const firstLine = (difference) => { const [, start] = /^@@ -\d+(?:,\d+)? \+(\d+)/m.exec(difference) || [0, 1], [, after = ""] = difference.split(/^@@.*@@.*\n/m); return Math.max(1, +start + Math.max(0, after.split("\n").findIndex((line) => /^[+-]/.test(line)))); };
   const editorOf = (file) => vscode.window.visibleTextEditors.find(({ document, viewColumn }) => viewColumn && document.uri.scheme === "file" && document.uri.fsPath === file);
   async function showChange({ call_id: id, changes }) {
-    for (const [file, change] of Object.entries(changes)) {
+    for (const [name, change] of Object.entries(changes)) {
       if (change.type === "delete") continue;
+      const file = path.resolve(folder || folderNow(), name); // (an agent of the user's own can name it from its folder)
       const isNew = change.type === "add", document = documentOf(file), old = document ? document.getText() : isNew ? "" : await fs.promises.readFile(file, "utf8"), text = isNew ? change.content : changed(old, change.unified_diff);
       if (text === undefined) continue;
       const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id }), line = isNew ? 1 : firstLine(change.unified_diff);

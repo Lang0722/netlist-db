@@ -8,20 +8,21 @@ const lettersOf = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, ""); 
 const MOST = 12; // levels that a name is looked for in
 
 function namesOf(circuit, tools) {
-  let asked = []; // the questions of the conversation, `{ said, looked }`, the last one first. looked: paths of levels, too
+  let asked = []; // the questions of the conversation, `{ helper, said, looked }`, the last one first. looked: paths of levels, too
 
-  // An event of the agent. `isOld`: it is of a conversation that was opened again
-  function hear(m, isOld = false) {
+  // An event of the agent, or of a helper that it has. `isOld`: it is of a conversation that was opened again
+  function hear(m, helper = "", isOld = false) {
+    const one = asked.find((x) => x.helper === helper) || asked[0];
     if (m.type === "session_configured") {
       asked = [];
-      for (const one of m.initial_messages || []) hear(one, true);
+      for (const old of m.initial_messages || []) hear(old, "", true);
     } else if (m.type === "task_started" || m.type === "user_message") {
       const now = !isOld && circuit.state();
-      asked.unshift({ said: "", looked: [...(now ? [now.level.path] : []), ...(asked.length ? asked[0].looked.slice(0, MOST) : [])] });
-    } else if (asked.length && m.type === "tool_call_begin") {
+      asked.unshift({ helper, said: "", looked: [...(now ? [now.level.path] : []), ...(one ? one.looked.slice(0, MOST) : [])] });
+    } else if (one && m.type === "tool_call_begin") {
       const isOurs = tools.tools.some(({ name }) => name === m.tool || (m.server === "circuit" && name === `circuit_${m.tool}`)), { path, name, net, cell } = isOurs ? parse(m.arguments) : {}, place = path ?? name ?? net ?? cell;
-      if (typeof place === "string") asked[0].looked.unshift(tools.pathOf(place)); // (a promise: what it means now, where the drawing is now)
-    } else if (asked.length) asked[0].said += lettersOf(m.type === "agent_message" ? m.message : m.type === "tool_call_end" ? m.result : "");
+      if (typeof place === "string") one.looked.unshift(tools.pathOf(place)); // (a promise: what it means now, where the drawing is now)
+    } else if (one) one.said += lettersOf(m.type === "agent_message" ? m.message : m.type === "tool_call_end" ? m.result : "");
   }
 
   // Where the agent looked for the answer that has this line. (A table breaks the text of its cells, and what is still being

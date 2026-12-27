@@ -10,9 +10,11 @@ import (
 	"io"
 	"maps"
 	"os"
+	"os/signal"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"agenttui/protocol"
@@ -113,6 +115,8 @@ func (w *writer) send(session string, m protocol.EventMsg) {
 func serve(set settings, in io.Reader, out io.Writer) error { return newAgent(set, out).serve(in) }
 
 func (a *agent) serve(in io.Reader) error {
+	// (when the page is gone, a write to it shall fail, and not end this program before it has stopped its commands)
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 	a.start()
 	lines := bufio.NewReaderSize(in, 1<<16)
 	for {

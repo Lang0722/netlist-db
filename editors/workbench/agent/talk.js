@@ -9,18 +9,19 @@ const fs = require("fs");
 const net = require("net");
 const { eachLine, parse, send, listen } = require("./lines");
 
-const QUESTIONS = { exec_approval_request: (m) => m.call_id, apply_patch_approval_request: (m) => m.call_id, elicitation_request: (m) => `${m.server_name}\t${m.request_id}` };
-const ANSWERS = { exec_approval: (m) => m.call_id, patch_approval: (m) => m.call_id, resolve_elicitation: (m) => `${m.server_name}\t${m.request_id}` };
+const QUESTIONS = { exec_approval_request: (m) => m.call_id, apply_patch_approval_request: (m) => m.call_id, elicitation_request: (m) => `${m.server_name}\t${m.request_id}`, selection_request: (m) => `choice\t${m.id}` };
+const ANSWERS = { exec_approval: (m) => m.call_id, patch_approval: (m) => m.call_id, resolve_elicitation: (m) => `${m.server_name}\t${m.request_id}`, selection_response: (m) => `choice\t${m.id}` };
 const END = 4000; // ms that a program has to end by itself
 
 // `tools`: the programs `{ agent, page }`. `socket`: a file that the two meet at. `command`: the agent, with its environment
 // `agentEnv`. `earlier`: a list of the saved conversations comes first, or the one with this id.
 //
-// `tell` has: out(text) for the terminal; event(message) of the agent; asks(message) and answered(key, message) when the person
-// has to decide; busy(isBusy); over(why) at the end.
+// `tell` has: out(text) for the terminal; event(message, helper) of the agent, or of one of its helpers; asks(message) and
+// answered(key, message) when the person has to decide; busy(isBusy); over(why) at the end.
 function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell }) {
   let page, agent, link, server, isOver = false, isBusy = false, isReady = false, session = "", said = "", late;
-  const queue = [], open = new Map(); // messages for the agent; questions that the person has not answered
+  let echo; // the message that the agent got last from here: the page has shown it
+  const queue = [], open = new Map(); // messages for the agent; questions that the person has not answered, with the helper that asks
 
   // ------------------------------------------------------------------ the agent
   function begin(one) {
@@ -45,8 +46,10 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
       send(agent.stdin, line);
     });
     eachLine(agent.stdout, (line) => {
+      const { msg, session_id: other, thread_id: helper = "" } = parse(line), m = msg || {};
+      if (!helper && isEcho(m)) return;
       send(link, line);
-      fromAgent(parse(line).msg || {});
+      fromAgent(m, helper, other);
     });
   }
   function fromPage(op) {
@@ -54,23 +57,38 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
     if (key === undefined || !open.delete(key)) return;
     tell.answered(key, op, open.size);
   }
-  function fromAgent(m) {
-    if (QUESTIONS[m.type]) {
-      open.set(QUESTIONS[m.type](m), m);
+  // An agent can have helpers with turns of their own (`thread_id`). It can also have other conversations that go on behind this
+  // one (`session_id`): nothing of them is on the page
+  function fromAgent(m, helper, other) {
+    if (other && session && other !== session && m.type !== "session_configured") return;
+    const isEnd = m.type === "task_complete" || m.type === "turn_aborted";
+    if (QUESTIONS[m.type] && (isBusy || m.type !== "selection_request")) { // (a list that comes without a turn is one that the person has asked for: /model)
+      open.set(QUESTIONS[m.type](m), helper);
       tell.asks(m);
     } else if (m.type === "session_configured") {
       session = m.session_id || "";
       isReady = true;
+      echo = undefined; // (what comes now rebuilds the page)
+      forget();
       busy(false);
-    } else if (m.type === "task_started") busy(true);
-    else if (m.type === "task_complete" || m.type === "turn_aborted") busy(false);
-    tell.event(m);
+    } else if (isEnd || m.type === "thread_closed") {
+      forget(isEnd ? helper : m.thread_id);
+      if (isEnd && !helper) busy(false);
+    } else if (m.type === "task_started" && !helper) busy(true);
+    tell.event(m, helper);
+  }
+  // The questions of a turn that has ended are over. Without `helper`: all of them
+  function forget(helper) {
+    for (const [key, of] of [...open]) if (helper === undefined || of === helper) { open.delete(key); tell.answered(key, undefined, open.size); }
+  }
+  // Some agents say again what the person has said. A message that was sent from here is on the page already, in its short form
+  function isEcho({ type, message }) {
+    if (echo === undefined || type !== "user_message" || String(message).trim() !== echo.trim()) return false;
+    echo = undefined;
+    return true;
   }
   function busy(is) {
     clearTimeout(late);
-    if (!is) {
-      for (const [key] of [...open]) { open.delete(key); tell.answered(key, undefined, open.size); }
-    }
     if (is !== isBusy) tell.busy((isBusy = is));
     if (!is) setTimeout(next, 50); // (what was typed meanwhile goes first)
   }
@@ -79,6 +97,7 @@ function talk({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell 
     const { text, sent } = queue.shift();
     send(link, { id: "", msg: { type: "user_message", message: text } }); // the page draws only what was typed there
     send(agent.stdin, { type: "user_input", text: sent });
+    echo = sent;
     isBusy = true;
     tell.busy(true);
     late = setTimeout(() => busy(false), 5000); // no turn began: another agent can do so

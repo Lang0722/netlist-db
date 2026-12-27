@@ -42,6 +42,7 @@ test("typing and messages of the plugin", { skip }, async (t) => {
   assert.equal(one.say("/explain X1.M3", "Explain it: X1.M3"), true);
   await until(() => plain(seen.text).includes("I got: Explain it: X1.M3"), "the answer to a message of the plugin");
   assert.ok(plain(seen.text).includes("/explain X1.M3"), "the page shows the message");
+  assert.ok(!plain(seen.text).includes("› Explain it"), "and not once more what the agent got");
   // two at once: the second waits
   one.say("wait");
   assert.equal(one.say("after it"), false);
@@ -70,6 +71,36 @@ test("a question about a change", { skip }, async (t) => {
   await until(() => seen.answers.length === 2, "the question is over");
   assert.deepEqual(seen.answers[1], ["c1", undefined]);
   assert.deepEqual(seen.busy, [true, false, true, false]);
+});
+
+test("a question with a list of answers", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  one.say("choose");
+  await until(() => plain(seen.text).includes("Which corner?"), "the list");
+  assert.deepEqual([seen.asks.length, seen.answers], [1, []]);
+  one.type("2");
+  await until(() => plain(seen.text).includes("You took 1"), "the answer");
+  assert.equal(seen.answers.length, 1);
+});
+
+test("a conversation that is opened while its turn runs", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  one.say("/short", "attach");
+  await until(() => plain(seen.text).includes("› attach"), "the message, as the agent tells it");
+  await until(() => !one.isBusy, "the end of the turn");
+});
+
+test("helpers of the agent, and conversations behind this one", { skip }, async (t) => {
+  const { one, seen } = open(t);
+  one.say("helpers");
+  await until(() => seen.asks.length, "the question of a helper");
+  await new Promise((done) => setTimeout(done, 300));
+  assert.deepEqual([one.isBusy, seen.busy, seen.asks, seen.answers], [true, [true], ["h1"], []]); // (another one is done)
+  one.type("y");
+  await until(() => plain(seen.text).includes("The helper has heard approved"), "the answer");
+  assert.deepEqual([one.isBusy, seen.answers], [true, [["h1", "approved"]]]);
+  await until(() => seen.busy.length > 1 && seen.events.at(-1) === "task_started", "the end of the turn");
+  assert.deepEqual([one.isBusy, seen.busy], [false, [true, false]]);
 });
 
 test("an agent that ends or is not there", { skip }, async (t) => {

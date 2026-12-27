@@ -10,8 +10,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -284,6 +287,49 @@ func TestRelay(t *testing.T) {
 	go fmt.Fprintln(to, "hello")
 	if err := relay(path, in, &out); err != nil || out.String() != "heard hello\n" {
 		t.Errorf("%q, %v", out.String(), err)
+	}
+}
+
+// The window can end at once, while a command writes. The agent still has to
+// stop what it has started.
+func TestPageIsGone(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	set := filepath.Join(folder, "set.json")
+	if err := os.WriteFile(set, []byte(fmt.Sprintf(`{"cwd":%q,"sessions":%q}`, folder, folder)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "serve", set)
+	cmd.Env = append(os.Environ(), "AS_CIRCUIT_AGENT=1")
+	in, _ := cmd.StdinPipe()
+	out, _ := cmd.StdoutPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(in, `{"type":"shell_command","command":"sleep 60 & echo it is $!.; while echo more; do sleep 0.01; done"}`)
+	var kept strings.Builder
+	what := regexp.MustCompile(`it is (\d+)\.`)
+	for lines := bufio.NewReader(out); !what.MatchString(kept.String()); {
+		line, err := lines.ReadString('\n')
+		if err != nil {
+			t.Fatal(err, kept.String())
+		}
+		if strings.Contains(line, "exec_command_output_delta") {
+			kept.WriteString(line)
+		}
+	}
+	child, _ := strconv.Atoi(what.FindStringSubmatch(kept.String())[1])
+	defer syscall.Kill(child, syscall.SIGKILL)
+	out.Close()
+	time.Sleep(200 * time.Millisecond) // what the command writes now goes nowhere
+	in.Close()
+	if err := cmd.Wait(); err != nil {
+		t.Errorf("the agent ended with %v", err)
+	}
+	for end := time.Now().Add(3 * time.Second); syscall.Kill(child, 0) == nil; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the command goes on without the agent")
+		}
 	}
 }
 

@@ -40,6 +40,18 @@ test("a short name in an answer means the level that the answer is about", { ski
   assert.deepEqual(await links("And mm0 pulls down."), ["mm0: Show mm0 in the schematic of xi1<0>"]);
 });
 
+test("helpers of the agent that look at levels of their own", { skip }, async (t) => {
+  const { names, links } = await open(t, "virtuoso.sp");
+  const looksAt = (path, helper) => names.hear({ type: "tool_call_begin", server: "circuit", tool: "level", arguments: JSON.stringify({ path }) }, helper), says = (message, helper) => names.hear({ type: "agent_message", message }, helper);
+  names.hear({ type: "task_started" });
+  looksAt("xi0");
+  names.hear({ type: "task_started" }, "t1");
+  looksAt("xi1<0>", "t1");
+  says("The helper: `mm1` pulls up", "t1");
+  says("The pair is `mm1`/`mm0`");
+  assert.deepEqual([await links("The helper: mm1 pulls up"), await links("The pair is mm1/mm0")], [["mm1: Show mm1 in the schematic of xi1<0>"], ["mm1: Show mm1 in the schematic of xi0", "mm0: Show mm0 in the schematic of xi0"]]);
+});
+
 test("a conversation that is opened again", { skip }, async (t) => {
   const { circuit, names, links } = await open(t, "virtuoso.sp");
   assert.deepEqual(await links("mm1 of xi0"), ["xi0: Show xi0 in the schematic of the top level"]); // nothing was said: the level that is open
