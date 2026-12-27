@@ -144,11 +144,11 @@ function difference(kind, [name, was, now]) {
 }
 
 // All that is different in an element, as the engine has compared it (engine/changes.h): `[[words, was, now]]`; an empty
-// text where one version does not have it
+// text where one version does not have it. (A net can have another name now, and its old one can be that of another net)
 function changes(one) {
   const isPart = one.kind !== "block";
   return [...(one.was && one.was.toLowerCase() !== one.element.toLowerCase() ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
-    ...(one.pins || []).map(([name, was, now]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, was, now])];
+    ...(one.pins || []).map(([name, was, now, isNow]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, isNow ? `${was} (now ${isNow})` : was, now])];
 }
 
 // Transistors that have to match (engine/match.h): `{ title, tag, names, ratio, branches: [[names, ratio, isWrong]] }`. The

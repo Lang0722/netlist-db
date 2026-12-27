@@ -185,6 +185,7 @@ std::vector<Written> defaults_of(const Cell& cell) {
 }
 
 using Row = std::array<string, 3>; // [what, was, now]
+struct PinRow { Row row; string is_now; }; // (what the old net is called now; empty: as before, or it is gone)
 
 // The values that are different; `with_layout` is set if some of the layout are too
 std::vector<Row> differences(const std::vector<Written>& was, const std::vector<Written>& now, bool& with_layout) {
@@ -252,7 +253,8 @@ private:
     struct Change {
         const char* is;
         const Element *now, *was; // null: not in that version
-        std::vector<Row> values, pins;
+        std::vector<Row> values;
+        std::vector<PinRow> pins;
         bool with_layout;
     };
     using Nets = std::unordered_map<NodeId, NodeId>; // of the old cell: the same net in the new one
@@ -284,7 +286,7 @@ private:
     Nets match_nets(Side& a, Side& b, bool by_pins, bool by_names) const;
     Nets match(Side& a, Side& b) const;
     static string pin_name(const Element& e, size_t pin);
-    static std::vector<Row> pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
+    static std::vector<PinRow> pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
     void find_renamed(const string& was, const string& now);
     static string about(const Element& e);
     void write_change(JsonWriter& out, const Change& row) const;
@@ -436,7 +438,10 @@ Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names)
         for (const Pair& one : all) take(one.x, one.y);
     };
     if (by_pins) {
-        std::vector<size_t> open; // elements of which nothing tells yet which ends belong together
+        // Elements of which it is not known yet which ends belong together. A name at the other end does not tell it: it can be that of
+        // another net now
+        std::vector<size_t> open;
+        const auto same_name = [&](const Element& x, size_t j, const Element& y, size_t k) { return by_names && have_same_name(a, (*x.nodes)[j], b, (*y.nodes)[k]); };
         const auto vote_ends = [&](const Element& x, const Element& y, bool is_turned) {
             const size_t s = end_of_channel(x);
             vote((*x.nodes)[0], (*y.nodes)[is_turned ? s : 0]);
@@ -450,9 +455,7 @@ Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names)
             const size_t s = can ? end_of_channel(x) : 0;
             for (const auto& [j, k] : pins(x, y)) if (j != kNone && k != kNone && !(can && (k == 0 || k == s))) vote((*x.nodes)[j], (*y.nodes)[k]);
             if (!can) continue;
-            const auto same = [&](size_t j, size_t k) { return by_names && have_same_name(a, (*x.nodes)[j], b, (*y.nodes)[k]); };
-            if (same(0, 0) || same(s, s)) vote_ends(x, y, false);
-            else if (same(0, s) || same(s, 0)) vote_ends(x, y, true);
+            if (same_name(x, 0, y, 0) || same_name(x, s, y, s)) vote_ends(x, y, false);
             else open.push_back(n);
         }
         count();
@@ -481,10 +484,14 @@ Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names)
                 else if (same(0, s) || same(s, 0)) vote_ends(x, y, true);
                 else left.push_back(n);
             }
-            if (left.size() == open.size() && (is_tried || vote_places() == 0)) { // nothing tells it: as they are written, one at a time if there is time for that
+            if (left.size() == open.size() && (is_tried || vote_places() == 0)) { // nothing else tells it: the names, or as they are written, one at a time if there is time for that
                 std::stable_partition(left.begin(), left.end(), [&](size_t n) { return is_transistor(b.all[n].kind); });
                 const size_t most = round * votes.size() < 2'000'000 ? 1 : left.size();
-                for (size_t k = 0; k < most; ++k) vote_ends(a.all[b.all[left[k]].partner], b.all[left[k]], false);
+                for (size_t k = 0; k < most; ++k) {
+                    const Element& y = b.all[left[k]];
+                    const Element& x = a.all[y.partner];
+                    vote_ends(x, y, same_name(x, 0, y, end_of_channel(x)) || same_name(x, end_of_channel(x), y, 0));
+                }
                 left.erase(left.begin(), left.begin() + static_cast<std::ptrdiff_t>(most));
                 is_tried = false;
             } else {
@@ -692,7 +699,7 @@ string Changes::pin_name(const Element& e, size_t pin) {
     return pin_role(*e.line, pin, e.nodes->size(), e.callee);
 }
 
-std::vector<Row> Changes::pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
+std::vector<PinRow> Changes::pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
     const auto same = [&](NodeId p, NodeId q) {
         const auto one = nets.find(p);
         return p == kNoId || q == kNoId ? p == q : one != nets.end() && one->second == q;
@@ -702,11 +709,14 @@ std::vector<Row> Changes::pin_differences(Side& a, Side& b, const Element& x, co
     const size_t s = can ? end_of_channel(x) : 0;
     const auto both = [&](size_t j, size_t k) { return same((*x.nodes)[0], (*y.nodes)[j]) + same((*x.nodes)[s], (*y.nodes)[k]); };
     const bool is_turned = can && both(s, 0) > both(0, s);
-    std::vector<Row> rows;
+    std::vector<PinRow> rows;
     for (const auto& [j, k] : pins(x, y)) {
         const size_t from = is_turned && k == 0 ? s : is_turned && k == s ? 0 : j;
-        if (from != kNone && k != kNone && same((*x.nodes)[from], (*y.nodes)[k])) continue;
-        rows.push_back({k != kNone ? pin_name(y, k) : pin_name(x, from), from == kNone ? "" : name(a, (*x.nodes)[from]), k == kNone ? "" : name(b, (*y.nodes)[k])});
+        const NodeId was = from == kNone ? kNoId : (*x.nodes)[from], now = k == kNone ? kNoId : (*y.nodes)[k];
+        if (from != kNone && k != kNone && same(was, now)) continue;
+        const auto one = nets.find(was);
+        const bool has_other_name = one != nets.end() && !have_same_name(a, was, b, one->second);
+        rows.push_back({{k != kNone ? pin_name(y, k) : pin_name(x, from), from == kNone ? "" : name(a, was), k == kNone ? "" : name(b, now)}, has_other_name ? name(b, one->second) : ""});
     }
     return rows;
 }
@@ -748,7 +758,17 @@ void Changes::write_change(JsonWriter& out, const Change& row) const {
         }
     }
     write(out, "values", row.values);
-    write(out, "pins", row.pins);
+    if (!row.pins.empty()) {
+        out.key("pins");
+        out.begin_array();
+        for (const PinRow& pin : row.pins) {
+            out.begin_array();
+            for (const string& text : pin.row) out.string(text);
+            if (!pin.is_now.empty()) out.string(pin.is_now);
+            out.end_array();
+        }
+        out.end_array();
+    }
     if (row.with_layout) out.boolean("layout", true);
     if (row.was == nullptr) {
         out.key("given");
@@ -810,7 +830,7 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
         bool with_layout = false;
         std::vector<Row> values;
         if (!is_same_text(*x.line, *y.line)) values = differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout);
-        const std::vector<Row> ends = pin_differences(a, b, x, y, nets);
+        const std::vector<PinRow> ends = pin_differences(a, b, x, y, nets);
         if (is_other && x.callee != nullptr && y.callee != nullptr) find_renamed(x.of, y.of);
         const bool is_same = !is_other && values.empty() && ends.empty();
         if (!is_same || is_renamed || with_layout) rows.push_back({is_same && is_renamed ? "renamed" : "changed", &y, &x, values, ends, with_layout});
@@ -864,9 +884,16 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
     }
     write(out, "defaults", defaults);
     std::vector<Row> names;
-    for (const auto& [x, y] : nets) if (a.fixed.count(x) == 0 && !have_same_name(a, x, b, y)) names.push_back({"", name(a, x), name(b, y)});
+    std::unordered_set<NodeId> old = a.fixed, known = b.fixed; // (the pins of the cell are told above)
+    for (const auto& [x, y] : nets) {
+        known.insert(y);
+        if (old.insert(x).second && !have_same_name(a, x, b, y)) names.push_back({"", name(a, x), name(b, y)});
+    }
+    for (const Element& e : a.all) for (NodeId node : *e.nodes) if (node != kNoId && old.insert(node).second) names.push_back({"", name(a, node), ""});
+    for (const Element& e : b.all) for (NodeId node : *e.nodes) if (node != kNoId && known.insert(node).second) names.push_back({"", "", name(b, node)});
     std::sort(names.begin(), names.end());
-    if (names.size() > 500) names.resize(500);
+    static constexpr size_t kMostNets = 20000; // (so many mean that they are not all: see ../sync.js)
+    if (names.size() > kMostNets) names.resize(kMostNets);
     write(out, "nets", names);
     out.end_object();
     return true;

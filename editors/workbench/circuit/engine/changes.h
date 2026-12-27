@@ -14,7 +14,7 @@ namespace view {
 //
 //     {"cells": [{"cell", "was"?, "definition", "path", "wasPath", "copies",
 //                 "rows": [{"is": "changed" | "new" | "gone" | "renamed", "element", "was"?, "kind", "about", "line"?, "file"?,
-//                           "of"?: [was, now], "values"?: [[name, was, now]], "pins"?: [[pin, was, now]], "layout"?: true,
+//                           "of"?: [was, now], "values"?: [[name, was, now]], "pins"?: [[pin, was, now, isNow?]], "layout"?: true,
 //                           "given"?: {name: value}}],
 //                 "count": number of rows, "ports"?: {"new", "gone", "renamed", "order"}, "defaults"?: [[name, was, now]],
 //                 "nets"?: [["", was, now]]}],
@@ -23,7 +23,9 @@ namespace view {
 //
 // (an empty text: the version does not have it. "was" is also there when only the case of the letters is another one. "given" is
 // for a new element: its values as they are written, also formulas, without those of the layout. A list, such as the waveform of a
-// source, is one value, with a blank between its entries and none in them: `'vh / 2'` is `vh/2`)
+// source, is one value, with a blank between its entries and none in them: `'vh / 2'` is `vh/2`. "nets" are those inside of the cell
+// that have another name, or are in one version only. So `now` of a pin can be the name that another net had in `was`; "isNow" is
+// what the net of `was` is called now, if that is another name)
 std::string changes(const Navigator& was, const Navigator& now);
 
 } // namespace view
