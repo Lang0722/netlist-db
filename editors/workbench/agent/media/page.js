@@ -80,8 +80,7 @@ term.parser.registerOscHandler(52, (data) => { // the program copies something
 
 // `ldo.sp:67`, `XLDO.XAMP.MPD2`, `net<3>`, `vdd!`, and what stands alone can be the name of a cell
 const WORD = /[\w~./][\w.\-/~!<>:#$()[\]+*]*/g;
-let asked = 0;
-const waiting = new Map();
+let asked = 0, take, answer; // the last question about names: its number, what takes the answer, and the answer until it is taken
 function wordsAt(y) {
   const line = term.buffer.active.getLine(y - 1);
   if (!line) return { words: [] };
@@ -105,16 +104,35 @@ function wordsAt(y) {
 }
 term.registerLinkProvider({
   provideLinks(y, done) {
-    const { text, words } = wordsAt(y);
+    const { text, words } = wordsAt(y), id = ++asked;
+    answer = undefined;
     if (!words.length) return done(undefined);
-    const id = ++asked;
-    waiting.set(id, (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
+    take = (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
       text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
       activate: () => tell("open", { word, text }), hover: () => ($("screen").title = known[word]), leave: () => ($("screen").title = ""),
-    }))));
+    })));
     tell("names", { id, text, words: [...new Set(words.map(({ word }) => word))] });
   },
 });
+// The terminal takes an answer only while the pointer is on it, and looks for a link where the pointer was when it asked. So the
+// answer waits for a pointer that has left; and for one that has gone on in the line, the terminal hears of a move: to the cell
+// beside it, and back
+const cells = document.querySelector(".xterm-screen");
+let pointer;
+function giveNames() {
+  if (!answer || !pointer) return;
+  take(answer);
+  answer = undefined;
+  if (pointer.buttons || $("screen").title) return; // (it is on a link)
+  const { clientX, clientY } = pointer, { left, width } = cells.getBoundingClientRect(), wide = width / term.cols;
+  for (const x of [clientX - left < wide ? clientX + wide : clientX - wide, clientX]) cells.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY }));
+}
+cells.addEventListener("mousemove", (e) => {
+  if (!e.isTrusted) return;
+  pointer = e;
+  giveNames();
+});
+cells.addEventListener("mouseleave", () => (pointer = undefined));
 
 // ------------------------------------------------------------- what the plugin says
 
@@ -144,9 +162,9 @@ const TAKE = {
   },
   paste: ({ text }) => (text ? term.paste(text) : tell("input", { text: "\x16" })), // no text: the program looks for a picture
   names({ id, known }) {
-    const take = waiting.get(id);
-    waiting.delete(id);
-    if (take) take(known);
+    if (id !== asked) return; // (the pointer is in another line by now)
+    answer = known;
+    giveNames();
   },
   focus: () => term.focus(),
 };
