@@ -310,6 +310,24 @@ test("settings count for the next conversation, and at once where nothing was sa
   assert.equal(events("session_configured").length, 3);
 });
 
+test("in a folder that is not trusted the agent asks before each change, until the person trusts it", { skip }, async (t) => {
+  const write = { name: "write_file", input: { path: "note.txt", text: "one" } }, model = await claude(t, [write], ["Not done."], [write], ["Done."]);
+  const { w, page, at, hears, says, events } = await start(t, { settings: { "agent.baseUrl": model.url, "agent.approval": "edit" }, before: (w) => void (w.isTrusted = false) });
+  const { session_id: first, approval_mode: mode } = await hears("session_configured");
+  assert.equal(mode, "on-request");
+  says("Write a note");
+  const { key } = await page.gets("event", ({ m }) => m.type === "apply_patch_approval_request");
+  w.trust(); // (while the agent works: that is not cut off)
+  await pause(200);
+  page.tells("answer", { key, decision: "denied" });
+  await hears("task_complete");
+  const { session_id: next, approval_mode: now } = await hears("session_configured");
+  assert.deepEqual([next, now, fs.existsSync(at("note.txt"))], [first, "commands only", false]);
+  says("Write it now");
+  await hears("task_complete");
+  assert.deepEqual([fs.readFileSync(at("note.txt"), "utf8"), events("apply_patch_approval_request").length], ["one", 1]);
+});
+
 const HALF = { name: "edit_file", input: { path: "ldo.sp", edits: [{ old: "R1 vout vfb 120k", new: "R1 vout vfb 60k" }], reason: "a lower output" } };
 
 test("a change: the drawing has it before the file, the agent hears what the checks say, and it can be taken back", { skip }, async (t) => {

@@ -45,10 +45,22 @@ func modeNamed(id string) *mode {
 	return nil
 }
 
+// modeFor is the mode that a choice of the person leads to. In a folder that
+// they do not trust, each change is shown first: also in a conversation of
+// another day or folder, where they had chosen otherwise.
+func (a *agent) modeFor(choice string) *mode {
+	m := modeNamed(choice)
+	if m == nil || m.id == modeEdit && !a.set.isTrusted() {
+		return modeNamed(modeAsk)
+	}
+	return m
+}
+
+// mode is what the agent may do on its own now.
 func (a *agent) mode() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.talk.choice.Approval
+	return a.modeFor(a.talk.choice.Approval).id
 }
 
 // What the person allowed for the rest of this conversation.

@@ -241,6 +241,44 @@ func TestChoicesStay(t *testing.T) {
 	}
 }
 
+// A conversation in which the agent changes files without asking can go on in a
+// folder that the person does not trust. There it asks. Their choice stays, for
+// a folder that they trust.
+func TestFolderThatIsNotTrusted(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{blocks: []block{says("Hello.")}},
+		replied{blocks: []block{uses("t1", "write_file", `{"path":"note.txt","text":"one"}`)}}, replied{blocks: []block{says("Done.")}})
+	p.says("Hello")
+	next[protocol.TaskComplete](p)
+	again := func(isTrusted bool) (*page, protocol.SessionConfigured) {
+		set := p.set
+		set.Trusted = &isTrusted
+		q := openPage(t, p.model, set)
+		q.do(protocol.ResumeSession{ID: p.a.voice().id})
+		return q, next[protocol.SessionConfigured](q)
+	}
+	q, c := again(false)
+	if c.ApprovalMode != modeNamed(modeAsk).approval {
+		t.Errorf("the page shows %q", c.ApprovalMode)
+	}
+	q.says("Write")
+	if ask := next[protocol.ApplyPatchApprovalRequest](q); len(ask.Changes) != 1 {
+		t.Errorf("the person is asked %+v", ask)
+	} else {
+		q.do(protocol.PatchApproval{CallID: ask.CallID, Decision: protocol.DecisionDenied})
+	}
+	next[protocol.TaskComplete](q)
+	q.do(protocol.SlashCommand{Name: "approvals"})
+	menu := next[protocol.SelectionRequest](q)
+	if len(menu.Items) != 2 || menu.Items[0].Current || !menu.Items[1].Current || !strings.Contains(menu.Subtitle, "not trust") {
+		t.Errorf("the menu is %+v", menu)
+	}
+	q.do(protocol.SelectionResponse{ID: menu.ID, Index: -1})
+	if _, c := again(true); c.ApprovalMode != modeNamed(modeEdit).approval {
+		t.Errorf("in a folder that is trusted, the page shows %q", c.ApprovalMode)
+	}
+}
+
 // fullDisk lets no file grow beyond this size while it works.
 func fullDisk(t *testing.T, most uint64, work func()) {
 	t.Helper()

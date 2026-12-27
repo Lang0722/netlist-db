@@ -233,10 +233,7 @@ func (a *agent) attach(isResumed bool) {
 	a.mu.Lock()
 	t := a.talk
 	a.uncounted = map[int]bool{} // the page gets them all as messages now
-	m := modeNamed(t.choice.Approval)
-	if m == nil {
-		m = modeNamed(modeAsk)
-	}
+	m := a.modeFor(t.choice.Approval)
 	c := protocol.SessionConfigured{
 		SessionID: t.id, Title: t.title, AgentName: agentName, Version: version, Resumed: isResumed,
 		Model: t.choice.Model, ReasoningEffort: t.choice.Effort, Cwd: t.choice.Cwd,
@@ -607,17 +604,22 @@ var effortAbout = map[string]string{
 }
 
 func (a *agent) chooseMode() {
-	a.mu.Lock()
-	now := a.talk.choice.Approval
-	a.mu.Unlock()
+	now, about := a.mode(), ""
+	if !a.set.isTrusted() {
+		about = "You do not trust this folder, so every change is shown first."
+	}
+	var open []mode
 	var items []protocol.SelectionItem
 	for _, m := range modes {
-		items = append(items, protocol.SelectionItem{Name: m.name, Description: m.about, Current: m.id == now})
+		if a.modeFor(m.id).id == m.id {
+			open = append(open, m)
+			items = append(items, protocol.SelectionItem{Name: m.name, Description: m.about, Current: m.id == now})
+		}
 	}
-	i := a.choose("What may the agent do?", "", items)
+	i := a.choose("What may the agent do?", about, items)
 	if i < 0 {
 		return
 	}
-	a.keep(talkLine{Choice: &choiceLine{Approval: modes[i].id}})
-	a.say(protocol.SessionUpdated{Permissions: modes[i].permissions, ApprovalMode: modes[i].approval})
+	a.keep(talkLine{Choice: &choiceLine{Approval: open[i].id}})
+	a.say(protocol.SessionUpdated{Permissions: open[i].permissions, ApprovalMode: open[i].approval})
 }

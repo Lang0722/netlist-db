@@ -165,9 +165,9 @@ async function activate(context) {
   }
 
   function writeSettings() {
-    const mode = setting("approval"), set = {
+    const set = {
       model: setting("model").trim() || undefined, effort: setting("effort"), baseUrl: setting("baseUrl").trim() || undefined, commands: setting("commands"),
-      approval: mode === "edit" && !vscode.workspace.isTrusted ? "ask" : mode, mcpServers: setting("servers"), cwd: folder || folderNow(), workbench: files.tools,
+      approval: setting("approval"), trusted: vscode.workspace.isTrusted, mcpServers: setting("servers"), cwd: folder || folderNow(), workbench: files.tools,
     };
     fs.writeFileSync(files.settings, JSON.stringify(set), { mode: 0o600 });
     return files.settings;
@@ -209,6 +209,11 @@ async function activate(context) {
   const anew = () => { goesOn = undefined; return begin(); };
   // The same conversation with other settings, or with a key
   const renew = async () => { completer.dispose(); sendNotice(); if (one) await begin(hasSaid && one.session ? one.session : undefined); };
+  let isDue = false; // that waits until the agent has done what it was told
+  function renewWhenDone() {
+    isDue = Boolean(one && (one.isBusy || one.waiting));
+    if (!isDue) renew();
+  }
   function over(why) {
     if (one) one.dispose();
     one = goesOn = undefined;
@@ -225,6 +230,7 @@ async function activate(context) {
     if (face.busy) face.busy(is);
     vscode.commands.executeCommand("setContext", "agent.isBusy", is);
     sendPlace();
+    if (!is && isDue) queueMicrotask(renewWhenDone); // (the page gets the last event of the turn first)
   }
   function event(m, helper) {
     const { type, message = "", cwd } = m;
@@ -486,6 +492,7 @@ async function activate(context) {
     circuit.offer({ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => cite() }), circuit.offer({ title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain() }),
     circuit.onDidMove(sendPlace),
     vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
+    vscode.workspace.onDidGrantWorkspaceTrust(renewWhenDone),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("agent.page")) return turn();
       if (["agent.baseUrl", "http.proxy"].some((name) => e.affectsConfiguration(name)) || (e.affectsConfiguration("agent") && !hasSaid)) return renew(); // (the way to Claude: without the new one the conversation could not go on)

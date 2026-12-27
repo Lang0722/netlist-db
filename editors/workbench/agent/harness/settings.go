@@ -18,6 +18,7 @@ type settings struct {
 	BaseURL string `json:"baseUrl"` // of a gateway; empty: the Claude API
 
 	Approval  string                  `json:"approval"`   // "read", "ask" or "edit": what the agent may do on its own
+	Trusted   *bool                   `json:"trusted"`    // does the person trust the folder; if not, "edit" is as "ask" there
 	Commands  *bool                   `json:"commands"`   // may it run commands at all (after a question)
 	Servers   map[string]serverConfig `json:"mcpServers"` // more tools
 	Sessions  string                  `json:"sessions"`   // the folder of the saved conversations
@@ -79,6 +80,8 @@ func readSettings(path string) (settings, error) {
 	}
 	return set, nil
 }
+
+func (set settings) isTrusted() bool { return set.Trusted == nil || *set.Trusted }
 
 // hasCommands tells whether the agent can run commands at all.
 func (set settings) hasCommands() bool { return set.Commands == nil || *set.Commands }
