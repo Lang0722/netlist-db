@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { answerAt, clean, privateFolder } = require("./lines");
+const { answerAt, clean, ownName, privateFolder } = require("./lines");
 const { chatOf } = require("./chat");
 const { citesOf } = require("./cite");
 const { Completer, spotOf } = require("./complete");
@@ -24,7 +24,7 @@ async function activate(context) {
   const circuit = vscode.extensions.getExtension("netlist-db.circuit").exports;
   const setting = (name) => vscode.workspace.getConfiguration("agent").get(name);
   const programs = { agent: context.asAbsolutePath("bin/circuit-agent"), page: context.asAbsolutePath("bin/agenttui") };
-  const folderOfAll = privateFolder(), base = path.join(folderOfAll, String(process.pid)), files = { tools: `${base}.tools.sock`, settings: `${base}.settings.json` };
+  const folderOfAll = privateFolder(), base = path.join(folderOfAll, ownName()), files = { tools: `${base}.tools.sock`, settings: `${base}.settings.json` };
   clean(folderOfAll);
   context.subscriptions.push({ dispose() { if (one) one.dispose(); completer.dispose(); fs.rmSync(files.settings, { force: true }); } });
 
@@ -272,7 +272,7 @@ async function activate(context) {
 
   // ------------------------------------------------------------------------- the page
 
-  const sendPlace = () => face.place(Boolean(one && one.isBusy));
+  const sendPlace = () => page && face.place(Boolean(one && one.isBusy)); // (the chat has the checks counted: that takes seconds in a very large netlist)
   const sendNotice = async (text) => {
     if (!text && (await hasKey())) return tell("notice", {});
     tell("notice", { text: text && !text.startsWith("There is no key") ? text.replace(/ Set another one .*/, "") : "The agent has no key for Claude yet.", acts: [["Set the key", "key", "Ask for an API key, and keep it on this computer"], ["Settings", "settings"]] });
