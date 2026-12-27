@@ -1,0 +1,373 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"agenttui/protocol"
+)
+
+// What the agent may do is decided here, and nowhere else. Before a tool
+// reads, changes or runs something, it calls one of the "may…": these ask the
+// person, unless they have answered already. `refusal` is what the model is
+// told if it may not, else "". An error ends the turn.
+
+const (
+	modeRead = "read"
+	modeAsk  = "ask"
+	modeEdit = "edit"
+)
+
+type mode struct{ id, name, about, permissions, approval string }
+
+var modes = []mode{
+	{modeRead, "Only look", "The agent answers questions. It changes no file and runs no command.", "read-only", "never"},
+	{modeAsk, "Ask before changes", "Every change of a file and every command is shown first.", "workspace-write", "on-request"},
+	{modeEdit, "Change files without asking", "Changes of files are made at once. Commands are still shown first.", "workspace-write", "commands only"},
+}
+
+// What the model can tell the person when they let it only look.
+const allow = "(They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
+
+func modeNamed(id string) *mode {
+	for i := range modes {
+		if modes[i].id == id {
+			return &modes[i]
+		}
+	}
+	return nil
+}
+
+func (a *agent) mode() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.talk.choice.Approval
+}
+
+// What the person allowed for the rest of this conversation.
+type allowed struct {
+	files    map[string]bool // to change
+	places   []string        // folders and files, to read
+	commands map[string]bool // with the folder where they run
+	prefixes [][]string      // beginnings of commands
+	running  map[int]bool    // commands to type into
+	tools    map[string]bool // of servers: "server/tool"
+}
+
+func nothingAllowed() allowed {
+	return allowed{files: map[string]bool{}, commands: map[string]bool{}, running: map[int]bool{}, tools: map[string]bool{}}
+}
+
+// remember keeps an answer of the person for the rest of the conversation.
+func (a *agent) remember(keep func(*allowed)) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	keep(&a.allow)
+}
+
+// What the person allowed for good: tools of servers. It is in a file beside
+// the conversations.
+type always struct {
+	path string
+
+	mu    sync.Mutex
+	tools map[string]bool
+}
+
+func openAlways(path string) *always {
+	w := &always{path: path, tools: map[string]bool{}}
+	if raw, err := os.ReadFile(path); err == nil {
+		var list []string
+		if json.Unmarshal(raw, &list) == nil {
+			for _, key := range list {
+				w.tools[key] = true
+			}
+		}
+	}
+	return w
+}
+
+func (w *always) has(key string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.tools[key]
+}
+
+func (w *always) add(key string) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.tools[key] = true
+	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.tools)), "", "  ")
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(w.path), 0o700)
+	}
+	if err == nil {
+		err = os.WriteFile(w.path, append(raw, '\n'), 0o600)
+	}
+	return err
+}
+
+// elicit puts a question of a tool to the person. It is false when the turn
+// was stopped first.
+func (t *turn) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitation, bool) {
+	q.RequestID = t.a.nextID("asked")
+	op, ok := t.a.ask(t.ctx, q.ServerName+"\x00"+q.RequestID, q)
+	if !ok {
+		return protocol.ResolveElicitation{}, false
+	}
+	return op.(protocol.ResolveElicitation), true
+}
+
+// mayRead asks before the model reads what isFree does not let it read. A yes
+// for a file holds for all of its parts, and for what it is later.
+func (t *turn) mayRead(path string) (refusal string, err error) {
+	info, err := os.Stat(path)
+	if err != nil || t.isFree(path) { // of what is not there the tool says so
+		return "", nil
+	}
+	place, what := real(path), "file"
+	all := place
+	if info.IsDir() {
+		what = "folder"
+	} else if above := filepath.Dir(place); above != "/" && above != home() {
+		all = above
+	}
+	question := "Read this " + what + "? It is not in the folder of the conversation:\n" + place
+	if all != place {
+		question += "\n“For this session” allows all of " + all
+	}
+	op, ok := t.elicit(protocol.ElicitationRequest{ServerName: "files", Message: question, Kind: protocol.ElicitationToolCall, Persist: []string{protocol.PersistSession}})
+	switch {
+	case !ok:
+		return "The person stopped you before they answered. Nothing was read.", errStopped
+	case op.Action != protocol.ElicitationAccept:
+		return "The person said no: this is not in the folder of the conversation, and you may not read it. Go on without it.", nil
+	case op.Persist == "" && info.IsDir():
+		return "", nil
+	case op.Persist == "":
+		all = place
+	}
+	t.a.remember(func(allow *allowed) { allow.places = append(allow.places, all) })
+	return "", nil
+}
+
+// isFree tells whether the model can read this without a question: it is in
+// the folder of the conversation or in one that the person allowed, or the
+// person has it open. Hidden files of the home folder are not free with the
+// home folder: programs keep keys and passwords there.
+func (t *turn) isFree(path string) bool {
+	a := t.a
+	a.mu.Lock()
+	places := append([]string{a.talk.choice.Cwd}, a.allow.places...)
+	a.mu.Unlock()
+	place, hidden := real(path), ""
+	if rest, isIn := strings.CutPrefix(place, strings.TrimSuffix(home(), "/")+"/."); isIn {
+		name, _, _ := strings.Cut(rest, "/")
+		hidden = place[:len(place)-len(rest)] + name
+	}
+	for _, one := range places {
+		if one = real(one); within(place, one) && (hidden == "" || within(one, hidden)) {
+			return true
+		}
+	}
+	return hidden == "" && a.bench != nil && a.bench.has(t.ctx, path)
+}
+
+// mayChange asks for a change of a file. isSeen: the person was asked now.
+func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
+	a := t.a
+	if a.mode() == modeRead {
+		return false, "The person lets you only look: no file can be changed now. Tell them what you would change. " + allow, nil
+	}
+	a.mu.Lock()
+	isAllowed := a.allow.files[path]
+	folder := a.talk.choice.Cwd
+	a.mu.Unlock()
+	if isAllowed || (a.mode() == modeEdit && within(real(path), real(folder))) {
+		return false, "", nil
+	}
+	id := a.nextID("edit")
+	op, ok := a.ask(t.ctx, id, protocol.ApplyPatchApprovalRequest{CallID: id, Changes: changes, Reason: reason})
+	if !ok {
+		return false, "The person stopped you before they answered. Nothing was changed.", errStopped
+	}
+	switch op.(protocol.PatchApproval).Decision {
+	case protocol.DecisionApproved:
+	case protocol.DecisionApprovedForSession:
+		a.remember(func(allow *allowed) { allow.files[path] = true })
+	case protocol.DecisionDenied:
+		return true, "The person said no to this change. Nothing was changed.", nil
+	default:
+		return true, "The person said no to this change, and will say what to do instead. Nothing was changed.", errStopped
+	}
+	return true, "", nil
+}
+
+// mayRun asks before a command runs. By the id, the page joins the question
+// and the command.
+func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err error) {
+	a := t.a
+	if a.mode() == modeRead {
+		return "The person lets you only look: no command can run now. Tell them what you would run. " + allow, nil
+	}
+	if a.isAllowed(command, folder) {
+		return "", nil
+	}
+	start := prefixOf(command)
+	op, ok := a.ask(t.ctx, id, protocol.ExecApprovalRequest{CallID: id, Command: []string{"bash", "-c", command}, Cwd: folder, Reason: reason, ProposedPrefix: start})
+	if !ok {
+		return "The person stopped you before they answered. The command did not run.", errStopped
+	}
+	switch op.(protocol.ExecApproval).Decision {
+	case protocol.DecisionApproved:
+	case protocol.DecisionApprovedForSession:
+		a.remember(func(allow *allowed) { allow.commands[folder+"\x00"+command] = true })
+	case protocol.DecisionApprovedForPrefix:
+		if len(start) > 0 {
+			a.remember(func(allow *allowed) { allow.prefixes = append(allow.prefixes, start) })
+		}
+	case protocol.DecisionDenied:
+		return "The person said no to this command. It did not run.", nil
+	default:
+		return "The person said no to this command, and will say what to do instead. It did not run.", errStopped
+	}
+	return "", nil
+}
+
+// isAllowed tells whether the person allowed this command already.
+func (a *agent) isAllowed(command, folder string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.allow.commands[folder+"\x00"+command] {
+		return true
+	}
+	words, isSimple := wordsOf(command)
+	return isSimple && slices.ContainsFunc(a.allow.prefixes, func(p []string) bool {
+		return len(words) >= len(p) && slices.Equal(words[:len(p)], p)
+	})
+}
+
+// mayType asks before the model types into a command that runs: what it types
+// can be a command itself.
+func (t *turn) mayType(session int, command, text string) (refusal string, err error) {
+	a := t.a
+	a.mu.Lock()
+	isAllowed := a.allow.running[session]
+	a.mu.Unlock()
+	if isAllowed {
+		return "", nil
+	}
+	op, ok := t.elicit(protocol.ElicitationRequest{
+		ServerName: "commands", Message: "Type this into `" + cutText(command, 200) + "`?", Kind: protocol.ElicitationToolCall,
+		ToolParams: []protocol.ElicitationParam{{Name: "text", Value: textOf(text)}}, Persist: []string{protocol.PersistSession},
+	})
+	switch {
+	case !ok:
+		return "The person stopped you before they answered. Nothing was typed.", errStopped
+	case op.Action != protocol.ElicitationAccept:
+		return "The person said no. Nothing was typed.", nil
+	case op.Persist != "":
+		a.remember(func(allow *allowed) { allow.running[session] = true })
+	}
+	return "", nil
+}
+
+// mayCall asks before a tool of a server runs, but for one that only reads,
+// as its server says.
+func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refusal string, err error) {
+	a, key := t.a, server+"/"+x.Name
+	a.mu.Lock()
+	isAllowed := a.allow.tools[key]
+	a.mu.Unlock()
+	if isAllowed || a.always.has(key) || (x.Annotations != nil && x.Annotations.ReadOnlyHint) {
+		return "", nil
+	}
+	answer, ok := t.elicit(protocol.ElicitationRequest{
+		ServerName: server, Message: fmt.Sprintf("Allow %q of the MCP server %s?", x.Name, server), Kind: protocol.ElicitationToolCall,
+		ToolParams: paramsOf(x, input), Persist: []string{protocol.PersistSession, protocol.PersistAlways},
+	})
+	switch {
+	case !ok:
+		return "The person stopped you before they answered. The tool did not run.", errStopped
+	case answer.Action != protocol.ElicitationAccept:
+		return "The person said no to this call. The tool did not run.", nil
+	case answer.Persist == protocol.PersistSession:
+		a.remember(func(allow *allowed) { allow.tools[key] = true })
+	case answer.Persist == protocol.PersistAlways:
+		if err := a.always.add(key); err != nil {
+			a.say(protocol.Warning{Message: "“Always” holds only until the end of this program: " + err.Error()})
+		}
+	}
+	return "", nil
+}
+
+// Programs that do what their arguments say. Who allows all of their uses
+// allows everything, so this is not offered.
+var doers = strings.Fields(`sh bash dash zsh ksh csh tcsh fish env sudo su doas exec eval source . command builtin ! coproc
+	xargs find nohup time timeout nice ionice taskset numactl chrt stdbuf flock script screen tmux setsid setarch chroot
+	unshare strace ltrace gdb busybox watch parallel ssh scp rsync docker podman singularity
+	python python2 python3 perl ruby node npx php lua tclsh wish expect awk gawk mawk sed
+	bsub qsub srun sbatch salloc nc rm rmdir mv cp ln dd chmod chown kill pkill killall tee truncate curl wget`)
+
+// Programs whose first argument says what they do.
+var many = strings.Fields(`git gh svn hg p4 sos go cargo npm yarn pnpm pip pip3 conda module make systemctl yum dnf apt apt-get`)
+
+// prefixOf is the beginning of a command that is worth allowing for good.
+func prefixOf(command string) []string {
+	words, isSimple := wordsOf(command)
+	if !isSimple || len(words) == 0 || slices.Contains(doers, words[0]) || strings.ContainsAny(words[0], "/=*?[~") {
+		return nil
+	}
+	if slices.Contains(many, words[0]) {
+		if len(words) < 2 || strings.HasPrefix(words[1], "-") {
+			return nil
+		}
+		return words[:2]
+	}
+	return words[:1]
+}
+
+// wordsOf splits a command into its words. It is false for one that is more
+// than words: such a command can hold others.
+func wordsOf(command string) ([]string, bool) {
+	var all []string
+	var word strings.Builder
+	quote, isWord := rune(0), false
+	for _, c := range command {
+		switch {
+		case quote == '\'' && c != '\'':
+			word.WriteRune(c)
+		case strings.ContainsRune("`$\\\n\r", c):
+			return nil, false
+		case c == quote:
+			quote = 0
+		case quote != 0:
+			word.WriteRune(c)
+		case c == '\'' || c == '"':
+			quote, isWord = c, true
+		case strings.ContainsRune(";&|<>()", c):
+			return nil, false
+		case c == ' ' || c == '\t':
+			if isWord {
+				all = append(all, word.String())
+			}
+			word.Reset()
+			isWord = false
+		default:
+			word.WriteRune(c)
+			isWord = true
+		}
+	}
+	if isWord {
+		all = append(all, word.String())
+	}
+	return all, quote == 0
+}

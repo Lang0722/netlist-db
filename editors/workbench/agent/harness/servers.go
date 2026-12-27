@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"iter"
 	"maps"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -29,10 +27,9 @@ type servers struct {
 	a *agent
 
 	mu       sync.Mutex
-	all      []*server       // by name
-	starting int             // so many are not up yet
-	up       chan struct{}   // closed when all are
-	always   map[string]bool // tools that the person allowed for good: "server/tool"
+	all      []*server     // by name
+	starting int           // so many are not up yet
+	up       chan struct{} // closed when all are
 	isClosed bool
 }
 
@@ -49,7 +46,7 @@ type server struct {
 }
 
 func newServers(set map[string]serverConfig, a *agent) *servers {
-	s := &servers{a: a, up: make(chan struct{}), always: map[string]bool{}}
+	s := &servers{a: a, up: make(chan struct{})}
 	for _, name := range slices.Sorted(maps.Keys(set)) {
 		one := &server{name: name, set: set[name], status: protocol.McpServerNotStarted, auth: protocol.McpAuthUnsupported}
 		if one.set.BearerTokenEnvVar != "" {
@@ -65,19 +62,7 @@ func newServers(set map[string]serverConfig, a *agent) *servers {
 	if s.starting == 0 {
 		close(s.up)
 	}
-	if raw, err := os.ReadFile(s.allowedFile()); err == nil {
-		var list []string
-		if json.Unmarshal(raw, &list) == nil {
-			for _, key := range list {
-				s.always[key] = true
-			}
-		}
-	}
 	return s
-}
-
-func (s *servers) allowedFile() string {
-	return filepath.Join(filepath.Dir(s.a.set.Sessions), "allowed-tools.json")
 }
 
 func (s *servers) start() {
@@ -293,46 +278,16 @@ func (s *servers) tools() []*tool {
 	return out
 }
 
-// elicit asks the person on behalf of a server.
-func (t *turn) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitation, bool) {
-	q.RequestID = t.a.nextID("asked")
-	op, ok := t.a.ask(t.ctx, q.ServerName+"\x00"+q.RequestID, q)
-	if !ok {
-		return protocol.ResolveElicitation{}, false
-	}
-	return op.(protocol.ResolveElicitation), true
-}
-
-// call runs a tool of a server. The person is asked first, but for one that
-// only reads, as its server says.
+// call runs a tool of a server, if the person lets it.
 func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error) {
-	key := one.name + "/" + x.Name
 	s.mu.Lock()
-	client, isAllowed := one.client, s.always[key]
+	client := one.client
 	s.mu.Unlock()
 	if client == nil {
 		return failed("The server %s is not there any more.", one.name), nil
 	}
-	s.a.mu.Lock()
-	isAllowed = isAllowed || s.a.allow.tools[key] || (x.Annotations != nil && x.Annotations.ReadOnlyHint)
-	s.a.mu.Unlock()
-	if !isAllowed {
-		answer, ok := t.elicit(protocol.ElicitationRequest{
-			ServerName: one.name, Message: fmt.Sprintf("Allow %q of the MCP server %s?", x.Name, one.name), Kind: protocol.ElicitationToolCall,
-			ToolParams: paramsOf(x, c.input), Persist: []string{protocol.PersistSession, protocol.PersistAlways},
-		})
-		switch {
-		case !ok:
-			return wrong("The person stopped you before they answered. The tool did not run."), errStopped
-		case answer.Action != protocol.ElicitationAccept:
-			return wrong("The person said no to this call. The tool did not run."), nil
-		case answer.Persist == protocol.PersistSession:
-			s.a.mu.Lock()
-			s.a.allow.tools[key] = true
-			s.a.mu.Unlock()
-		case answer.Persist == protocol.PersistAlways:
-			s.allowAlways(key)
-		}
+	if refusal, err := t.mayCall(one.name, x, c.input); refusal != "" {
+		return wrong(refusal), err
 	}
 	return t.show(one.name, x.Name, c.input, func() (result, string) {
 		s.mu.Lock()
@@ -363,36 +318,6 @@ func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error
 }
 
 type turnKey struct{}
-
-// show runs a tool that the page shows as a call, with what comes of it.
-func (t *turn) show(server, name string, input json.RawMessage, work func() (result, string)) (result, error) {
-	id := t.a.nextID("tool")
-	t.setStatus("")
-	var short bytes.Buffer
-	if json.Compact(&short, input) != nil || short.String() == "{}" {
-		short.Reset()
-	}
-	t.a.tell(protocol.ToolCallBegin{CallID: id, Server: server, Tool: name, Arguments: short.String()})
-	began := time.Now()
-	r, text := work()
-	t.a.tell(protocol.ToolCallEnd{CallID: id, Result: cutText(text, 16_000), IsError: r.isError, DurationMs: time.Since(began).Milliseconds()})
-	return r, nil
-}
-
-func (s *servers) allowAlways(key string) {
-	s.mu.Lock()
-	s.always[key] = true
-	raw, _ := json.MarshalIndent(slices.Sorted(maps.Keys(s.always)), "", "  ")
-	s.mu.Unlock()
-	path := s.allowedFile()
-	err := os.MkdirAll(filepath.Dir(path), 0o700)
-	if err == nil {
-		err = os.WriteFile(path, append(raw, '\n'), 0o600)
-	}
-	if err != nil {
-		s.a.say(protocol.Warning{Message: "“Always” holds only until the end of this program: " + err.Error()})
-	}
-}
 
 // resultOf is what a server returned, for the model and for the page.
 func resultOf(out *mcp.CallToolResult) (result, string) {

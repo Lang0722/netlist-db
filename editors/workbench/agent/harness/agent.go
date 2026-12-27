@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,33 +25,6 @@ import (
 // the protocol of agenttui. One conversation at a time.
 
 const agentName = "Circuit Agent"
-
-// What the agent may do on its own.
-const (
-	modeRead = "read"
-	modeAsk  = "ask"
-	modeEdit = "edit"
-)
-
-type mode struct{ id, name, about, permissions, approval string }
-
-var modes = []mode{
-	{modeRead, "Only look", "The agent answers questions. It changes no file and runs no command.", "read-only", "never"},
-	{modeAsk, "Ask before changes", "Every change of a file and every command is shown first.", "workspace-write", "on-request"},
-	{modeEdit, "Change files without asking", "Changes of files are made at once. Commands are still shown first.", "workspace-write", "commands only"},
-}
-
-// What the model can tell the person when they let it only look.
-const allow = "(They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
-
-func modeNamed(id string) *mode {
-	for i := range modes {
-		if modes[i].id == id {
-			return &modes[i]
-		}
-	}
-	return nil
-}
 
 type agent struct {
 	set     settings
@@ -66,6 +40,7 @@ type agent struct {
 	asked  map[string]chan protocol.Op
 	number int
 	allow  allowed
+	always *always
 	runs   *runs
 	seen   map[string][32]byte // the text of each file as the model saw it: its hash
 
@@ -76,15 +51,6 @@ type agent struct {
 	stops map[string]func() // of the commands that the person typed while a turn ran
 
 	isUnsaved bool // the last lines could not be saved, and the person knows
-}
-
-// What the person allowed for the rest of this conversation.
-type allowed struct {
-	files    map[string]bool
-	places   []string // folders and files, to read
-	commands map[string]bool
-	prefixes [][]string
-	tools    map[string]bool
 }
 
 // A prompt is what starts a turn, or joins the one that runs.
@@ -152,6 +118,7 @@ func (a *agent) serve(in io.Reader) error {
 
 func newAgent(set settings, out io.Writer) *agent {
 	a := &agent{set: set, brain: newBrain(set), out: &writer{out: out}, asked: map[string]chan protocol.Op{}, stops: map[string]func(){}}
+	a.always = openAlways(filepath.Join(filepath.Dir(set.Sessions), "allowed-tools.json"))
 	a.fresh(newTalk(set.Sessions, choiceLine{Model: set.Model, Effort: set.Effort, Approval: set.Approval, Cwd: set.Cwd}))
 	a.servers = newServers(set.Servers, a)
 	return a
@@ -164,7 +131,7 @@ func (a *agent) fresh(t *talk) {
 		go a.runs.close()
 	}
 	a.talk = t
-	a.allow = allowed{files: map[string]bool{}, commands: map[string]bool{}, tools: map[string]bool{}}
+	a.allow = nothingAllowed()
 	a.runs = newRuns(a, t)
 	a.seen = map[string][32]byte{}
 	a.uncounted = map[int]bool{}
@@ -471,14 +438,6 @@ func (a *agent) stopTurn() {
 		<-t.done
 	}
 	a.stopShells()
-}
-
-func (a *agent) stopShells() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	for _, stop := range a.stops {
-		stop()
-	}
 }
 
 func (a *agent) resume(id string) {

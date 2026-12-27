@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"unicode/utf8"
 
 	"github.com/aymanbagabas/go-udiff"
@@ -118,72 +117,6 @@ func (a *agent) brief(path string) string {
 	return path
 }
 
-// mayRead asks the person before the model reads what isFree does not let it
-// read. The text is what the model is told if it may not. A yes for a file
-// holds for all of its parts, and for what it is later.
-func (t *turn) mayRead(path string) (refusal string, err error) {
-	info, err := os.Stat(path)
-	if err != nil || t.isFree(path) { // of what is not there the tool says so
-		return "", nil
-	}
-	place, what := real(path), "file"
-	all := place
-	if info.IsDir() {
-		what = "folder"
-	} else if above := filepath.Dir(place); above != "/" && above != home() {
-		all = above
-	}
-	question := "Read this " + what + "? It is not in the folder of the conversation:\n" + place
-	if all != place {
-		question += "\n“For this session” allows all of " + all
-	}
-	op, ok := t.elicit(protocol.ElicitationRequest{ServerName: "files", Message: question, Kind: protocol.ElicitationToolCall, Persist: []string{protocol.PersistSession}})
-	switch {
-	case !ok:
-		return "The person stopped you before they answered. Nothing was read.", errStopped
-	case op.Action != protocol.ElicitationAccept:
-		return "The person said no: this is not in the folder of the conversation, and you may not read it. Go on without it.", nil
-	case op.Persist == "" && info.IsDir():
-		return "", nil
-	case op.Persist == "":
-		all = place
-	}
-	t.a.mu.Lock()
-	t.a.allow.places = append(t.a.allow.places, all)
-	t.a.mu.Unlock()
-	return "", nil
-}
-
-// isFree tells whether the model can read this without a question: it is in
-// the folder of the conversation or in one that the person allowed, or the
-// person has it open. Hidden files of the home folder are not free with the
-// home folder: programs keep keys and passwords there.
-func (t *turn) isFree(path string) bool {
-	a := t.a
-	a.mu.Lock()
-	places := append([]string{a.talk.choice.Cwd}, a.allow.places...)
-	a.mu.Unlock()
-	place, hidden := real(path), ""
-	if rest, isIn := strings.CutPrefix(place, strings.TrimSuffix(home(), "/")+"/."); isIn {
-		name, _, _ := strings.Cut(rest, "/")
-		hidden = place[:len(place)-len(rest)] + name
-	}
-	for _, one := range places {
-		if one = real(one); within(place, one) && (hidden == "" || within(one, hidden)) {
-			return true
-		}
-	}
-	return hidden == "" && a.bench != nil && a.bench.has(t.ctx, path)
-}
-
-func home() string {
-	folder, err := os.UserHomeDir()
-	if err != nil {
-		return "/"
-	}
-	return real(folder)
-}
-
 // looked shows a look at files on the page: "Explored", with what was read.
 func (t *turn) looked(what protocol.ParsedCommand, work func() (string, error)) (result, error) {
 	id := t.a.nextID("look")
@@ -257,15 +190,6 @@ func (a *agent) open(ctx context.Context, path string) (io.ReadCloser, error) {
 	}
 	file, err := os.Open(path)
 	return file, plain(err)
-}
-
-// plain leaves the name of the system call out of an error.
-func plain(err error) error {
-	var e *fs.PathError
-	if errors.As(err, &e) {
-		return fmt.Errorf("%s: %w", e.Path, e.Err)
-	}
-	return err
 }
 
 func (a *agent) saw(path string, hash [32]byte) {
@@ -689,41 +613,17 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	if !isNew && before == after {
 		return wrong("This changes nothing."), nil
 	}
-	if a.mode() == modeRead {
-		return wrong("The person lets you only look: no file can be changed now. Tell them what you would change. " + allow), nil
-	}
 	what := protocol.FileChange{Kind: protocol.ChangeAdd, Content: after}
 	if !isNew {
 		what = protocol.FileChange{Kind: protocol.ChangeUpdate, UnifiedDiff: difference(before, after, edits)}
 	}
 	changes := map[string]protocol.FileChange{path: what}
-	a.mu.Lock()
-	isAllowed := a.allow.files[path]
-	folder := a.talk.choice.Cwd
-	a.mu.Unlock()
-	if a.mode() == modeEdit && within(real(path), real(folder)) {
-		isAllowed = true
-	}
-	if !isAllowed {
-		id := a.nextID("edit")
-		op, ok := a.ask(t.ctx, id, protocol.ApplyPatchApprovalRequest{CallID: id, Changes: changes, Reason: reason})
-		if !ok {
-			return wrong("The person stopped you before they answered. Nothing was changed."), errStopped
-		}
-		switch decision := op.(protocol.PatchApproval).Decision; decision {
-		case protocol.DecisionApproved:
-		case protocol.DecisionApprovedForSession:
-			a.mu.Lock()
-			a.allow.files[path] = true
-			a.mu.Unlock()
-		case protocol.DecisionDenied:
-			return wrong("The person said no to this change. Nothing was changed."), nil
-		default:
-			return wrong("The person said no to this change, and will say what to do instead. Nothing was changed."), errStopped
-		}
+	isSeen, refusal, err := t.mayChange(path, reason, changes)
+	if refusal != "" {
+		return wrong(refusal), err
 	}
 	id := a.nextID("patch")
-	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: isAllowed, Changes: changes})
+	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: changes})
 	note, err := a.write(t.ctx, path, before, after, isNew)
 	if err != nil {
 		a.tell(protocol.PatchApplyEnd{CallID: id, Stderr: err.Error()})
@@ -739,18 +639,6 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 		text += "\n\n" + note
 	}
 	return done(text), nil
-}
-
-// real is the path without links; of a new file, the folder decides.
-func real(path string) string {
-	for at, rest := path, ""; ; at, rest = filepath.Dir(at), filepath.Join(filepath.Base(at), rest) {
-		if clear, err := filepath.EvalSymlinks(at); err == nil {
-			return filepath.Join(clear, rest)
-		}
-		if at == filepath.Dir(at) {
-			return path
-		}
-	}
 }
 
 // write puts the text in the file, if that is still what it was. The answer
@@ -781,94 +669,4 @@ func (a *agent) write(ctx context.Context, path, before, after string, isNew boo
 		return a.bench.changed(ctx, path), nil
 	}
 	return "", nil
-}
-
-// replace writes a file in one step, so that nobody reads half of it. A file
-// that has other names, or in a folder that takes no new one, is written in
-// place. If the text does not fit on the disk, the file stays as it was.
-func replace(path, text string) error {
-	target := real(path)
-	info, err := os.Stat(target)
-	isNew := errors.Is(err, fs.ErrNotExist)
-	if err != nil && !isNew {
-		return err
-	}
-	isOver := false
-	if isNew || links(info) == 1 {
-		isOver, err = swap(target, text, info)
-	}
-	if !isOver && !isNew {
-		err = overwrite(target, text)
-	}
-	var e *fs.PathError
-	if errors.As(err, &e) {
-		e.Path = path // not that of the new file
-	}
-	return err
-}
-
-// swap puts a new file in the place of the old one, which `old` tells about,
-// if there is one. false: this cannot be done here, but the text can still go
-// into the old one.
-func swap(target, text string, old fs.FileInfo) (isOver bool, err error) {
-	next, err := os.CreateTemp(filepath.Dir(target), ".circuit-agent-*")
-	if err != nil {
-		return false, err
-	}
-	defer os.Remove(next.Name()) // (after the last step it has another name)
-	_, err = next.WriteString(text)
-	if err == nil {
-		err = flush(next)
-	}
-	if e := next.Close(); err == nil {
-		err = e
-	}
-	if err != nil { // the disk is full
-		return true, err
-	}
-	if old == nil {
-		_ = os.Chmod(next.Name(), 0o666&^umask())
-	} else if err := errors.Join(os.Chmod(next.Name(), old.Mode().Perm()), keepOwner(next.Name(), old)); err != nil {
-		return false, err
-	}
-	err = os.Rename(next.Name(), target)
-	return err == nil, err
-}
-
-// overwrite puts a text into the file that is there. If it does not fit, the
-// old one comes back, for which there was room.
-func overwrite(path, text string) error {
-	file, err := os.OpenFile(path, os.O_RDWR, 0)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	old, err := io.ReadAll(file)
-	if err != nil {
-		return err
-	}
-	put := func(text []byte) error {
-		_, err := file.WriteAt(text, 0)
-		if err == nil {
-			err = file.Truncate(int64(len(text)))
-		}
-		if err == nil {
-			err = flush(file)
-		}
-		return err
-	}
-	if err = put([]byte(text)); err != nil && put(old) != nil {
-		return fmt.Errorf("%s is damaged: neither the new text nor the old one could be written (%v)", path, err)
-	}
-	return err
-}
-
-// flush waits until the text is on the disk, or on the server that has the
-// file: only then it is sure that there was room for it.
-func flush(file *os.File) error {
-	err := file.Sync()
-	if errors.Is(err, syscall.EINVAL) || errors.Is(err, errors.ErrUnsupported) { // there are such disks
-		return nil
-	}
-	return err
 }

@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
+
+	"agenttui/protocol"
 )
 
 // A tool that the model can call.
@@ -78,7 +81,7 @@ func (a *agent) toolbox() []*tool {
 		all = append(all, a.bench.tools...)
 	}
 	all = append(all, fileTools...)
-	if a.set.mayRun() {
+	if a.set.hasCommands() {
 		all = append(all, commandTools...)
 	}
 	return append(all, a.servers.tools()...)
@@ -90,13 +93,26 @@ func decode(c call, to any) error {
 	return in.Decode(to)
 }
 
-func (a *agent) mode() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.talk.choice.Approval
+// show runs a tool that the page shows as a call, with what comes of it.
+func (t *turn) show(server, name string, input json.RawMessage, work func() (result, string)) (result, error) {
+	id := t.a.nextID("tool")
+	t.setStatus("")
+	var short bytes.Buffer
+	if json.Compact(&short, input) != nil || short.String() == "{}" {
+		short.Reset()
+	}
+	t.a.tell(protocol.ToolCallBegin{CallID: id, Server: server, Tool: name, Arguments: short.String()})
+	began := time.Now()
+	r, text := work()
+	t.a.tell(protocol.ToolCallEnd{CallID: id, Result: cutText(text, 16_000), IsError: r.isError, DurationMs: time.Since(began).Milliseconds()})
+	return r, nil
 }
 
-// within tells whether a path is in this folder.
-func within(path, folder string) bool {
-	return path == folder || strings.HasPrefix(path, strings.TrimSuffix(folder, "/")+"/")
+// cutText takes the middle out of a long text.
+func cutText(text string, most int) string {
+	if len(text) <= most {
+		return text
+	}
+	head, tail := text[:most/2], text[len(text)-most/2:]
+	return strings.ToValidUTF8(head, "") + fmt.Sprintf("\n… %d characters left out …\n", len(text)-most) + strings.ToValidUTF8(tail, "")
 }

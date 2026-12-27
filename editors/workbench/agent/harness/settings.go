@@ -80,4 +80,5 @@ func readSettings(path string) (settings, error) {
 	return set, nil
 }
 
-func (set settings) mayRun() bool { return set.Commands == nil || *set.Commands }
+// hasCommands tells whether the agent can run commands at all.
+func (set settings) hasCommands() bool { return set.Commands == nil || *set.Commands }

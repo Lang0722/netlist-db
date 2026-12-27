@@ -9,11 +9,9 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -473,78 +471,4 @@ func (t *turn) shorten() error {
 	a.say(protocol.TokenCount{InputTokens: answer.output, TotalTokens: answer.output, ContextWindow: a.brain.window(q.model)})
 	a.say(protocol.BackgroundEvent{Message: "The model goes on with a summary of the conversation."})
 	return nil
-}
-
-// shell runs a command that the person typed after "!". The model hears of it
-// with their next message.
-func (a *agent) shell(command string) {
-	if a.begin(func(t *turn) error {
-		t.remark(a.typed(t.ctx, a.voice(), command))
-		return nil
-	}) {
-		return
-	}
-	ctx, stop := context.WithCancel(context.Background()) // it can last longer than the turn
-	id, v := a.nextID("typed"), a.voice()
-	a.mu.Lock()
-	a.stops[id] = stop
-	a.mu.Unlock()
-	go func() {
-		defer stop()
-		remark := a.typed(ctx, v, command)
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		delete(a.stops, id)
-		if a.talk == v.talk {
-			a.queue = append(a.queue, prompt{remark: remark})
-		}
-	}()
-}
-
-func (a *agent) typed(ctx context.Context, v voice, command string) string {
-	a.mu.Lock()
-	folder := v.talk.choice.Cwd
-	a.mu.Unlock()
-	id, line := a.nextID("shell"), []string{"bash", "-c", command}
-	v.tell(protocol.ExecCommandBegin{CallID: id, Command: line, Cwd: folder, Source: protocol.SourceUserShell})
-	began := time.Now()
-	cmd := exec.Command(line[0], line[1:]...)
-	cmd.Dir, cmd.Env = folder, cleanEnv()
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // away from the keys of the page
-	cmd.WaitDelay = time.Second
-	out := &pieces{say: func(text string) {
-		v.say(protocol.ExecCommandOutputDelta{CallID: id, Stream: "stdout", Chunk: text})
-	}}
-	cmd.Stdout, cmd.Stderr = out, out
-	code := 0
-	err := cmd.Start()
-	if err == nil {
-		kill := func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-		stop := context.AfterFunc(ctx, kill)
-		err = cmd.Wait()
-		stop()
-		kill() // what it left running in the background
-	}
-	output := cutText(out.String(), 64_000)
-	var exit *exec.ExitError
-	switch {
-	case ctx.Err() != nil:
-		code, output = -1, "command aborted by user"
-	case errors.As(err, &exit):
-		code = exit.ExitCode()
-	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
-		code, output = 127, output+err.Error()
-	}
-	took := time.Since(began)
-	v.tell(protocol.ExecCommandEnd{CallID: id, Command: line, ExitCode: code, AggregatedOutput: output, DurationMs: took.Milliseconds(), Source: protocol.SourceUserShell})
-	return fmt.Sprintf("<user_shell_command>\n<command>\n%s\n</command>\n<result>\nExit code: %d\nDuration: %.1f seconds\nOutput:\n%s\n</result>\n</user_shell_command>", command, code, took.Seconds(), cutText(output, 32_000))
-}
-
-// cutText takes the middle out of a long text.
-func cutText(text string, most int) string {
-	if len(text) <= most {
-		return text
-	}
-	head, tail := text[:most/2], text[len(text)-most/2:]
-	return strings.ToValidUTF8(head, "") + fmt.Sprintf("\n… %d characters left out …\n", len(text)-most) + strings.ToValidUTF8(tail, "")
 }
