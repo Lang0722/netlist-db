@@ -606,7 +606,7 @@ var effortAbout = map[string]string{
 func (a *agent) chooseMode() {
 	now, about := a.mode(), ""
 	if !a.set.isTrusted() {
-		about = "You do not trust this folder, so every change is shown first."
+		about = "You do not trust this folder yet, so every change is shown first. To trust it: F1, “Manage Workspace Trust”."
 	}
 	var open []mode
 	var items []protocol.SelectionItem

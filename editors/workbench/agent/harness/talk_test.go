@@ -270,7 +270,7 @@ func TestFolderThatIsNotTrusted(t *testing.T) {
 	next[protocol.TaskComplete](q)
 	q.do(protocol.SlashCommand{Name: "approvals"})
 	menu := next[protocol.SelectionRequest](q)
-	if len(menu.Items) != 2 || menu.Items[0].Current || !menu.Items[1].Current || !strings.Contains(menu.Subtitle, "not trust") {
+	if len(menu.Items) != 2 || menu.Items[0].Current || !menu.Items[1].Current || !strings.Contains(menu.Subtitle, "“Manage Workspace Trust”") {
 		t.Errorf("the menu is %+v", menu)
 	}
 	q.do(protocol.SelectionResponse{ID: menu.ID, Index: -1})

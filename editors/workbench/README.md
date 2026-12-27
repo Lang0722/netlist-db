@@ -468,9 +468,9 @@ notebooks."), and the rest of it works. The panel with the output, the problems
 and the agent opens on the right, not at the bottom: a conversation needs height.
 
 The program does not ask whether you trust the authors of a folder, as VS Code does. A
-folder is not trusted until you say so: its settings cannot name a program to start,
-and a plugin that asks for trust stays off in it. Then the status bar says "Some Plugins
-Are Off", and a click there leads to the button that trusts the folder. The circuit
+folder is not trusted until you say so (`F1`, "Manage Workspace Trust"): its settings cannot
+name a program to start, and a plugin that asks for trust stays off in it. Then the status
+bar says "Some Plugins Are Off", and a click there leads to the same page. The circuit
 view and the HSPICE plugin work without it, and so does the agent, but it asks before each
 change there, whatever `agent.approval` says.
 
