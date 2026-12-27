@@ -10,6 +10,8 @@ const elk = new ELK();
 //
 // `draft`: what is drawn is a change that somebody proposes, and `changes` compares it with the netlist, which is its version
 // before: `{ id, isNew: the file is a new one, isDone: it is accepted }`
+//
+// `ahead`: what was changed in the netlist and is not in the schematics in Virtuoso yet, as ../sync.js tells it.
 const at = { group: [] };
 let look = { side: 300, isSide: true, isText: false, table: 260, isTable: false, beside: "current" }; // as the user likes it; the plugin keeps it
 
@@ -143,6 +145,7 @@ const panel = Panel({
   text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
   table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
   changeHere: () => changeHere(), before: (change, what) => showBefore(change, what), compare: () => api.postMessage({ type: "compare" }), noCompare: () => api.postMessage({ type: "noCompare" }),
+  ahead: (step, more) => api.postMessage({ type: "ahead", do: step, ...more }), shown: () => { showBar(); showAhead(); },
 });
 const table = Table({
   ask, go: (path, what) => go(path, what, true), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
@@ -248,7 +251,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     const own = trails.get(file);
     isBack = own && own.k >= 0 && own.list[own.k].path === level.path;
     Object.assign(trail, isBack ? own : { list: [], k: -1 });
-    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined });
+    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined, ahead: undefined });
     panel.reset();
   } else if (isBack) trail.k += want.step;
   let next = { what: what || at.selection, isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn) }; // it was read again: all stays
@@ -353,6 +356,7 @@ function nowOf(name) {
 }
 function showCompared() {
   const { changes, now, draft } = at, change = changeHere(), isShown_ = changes !== undefined && changes.version === at.version && at.level.count > 0, isNew = isShown_ && changes.new.some((c) => c.definition === openLevel().definition);
+  showAhead();
   $("compared").hidden = !isShown_ && !draft;
   $("compared").classList.toggle("is-draft", draft !== undefined);
   document.body.dataset.version = now ? "before" : draft ? "draft" : "now";
@@ -378,6 +382,18 @@ function draftWords(change, isNew) {
   const others = changes.cells.length + changes.new.length - (change || isNew ? 1 : 0), first = changes.cells[0] || changes.new[0];
   return [icon("spark"), h("span", {}, isNew ? "This cell is new" : change ? `${Words.some(change.count || 1, "change")} proposed here` : "Nothing changes here", (change || isNew) && others > 0 && h("small", {}, `, and in ${Words.some(others, "other cell")}`)),
     change ? versions("The circuit as it is in the netlist", "After", "The circuit with this change") : !isNew && first && h("button.link", { onclick: () => go(first.path) }, "Show the change"), answer("Apply", true, "", "Write this change into the netlist"), answer("Don't apply", false, ".second", "Leave the netlist as it is")].filter(Boolean);
+}
+
+// What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while
+// something is proposed or compared, only what waits there for an answer is shown
+let quiet; // the netlist of which the designer does not want to know it
+function showAhead() {
+  const { ahead, file } = at, isTab = isShown("ahead"), waits = ahead && (ahead.unsaved.length > 0 || ahead.atWork), hide = () => { quiet = file; showAhead(); };
+  const line = ahead && !isTab && (waits || !(quiet === file || at.draft || at.changes)) ? panel.line(ahead, COMMANDS.update, hide) : undefined;
+  $("ahead").hidden = !line;
+  if (line) $("ahead").replaceChildren(...line);
+  // once the designer has allowed it, the open tab looks by itself at a schematic of which it does not know how it is
+  if (isTab && ahead && ahead.isAllowed && !ahead.atWork && !ahead.fault && ahead.sheets.some(({ isLooked }) => !isLooked)) api.postMessage({ type: "ahead", do: "look" });
 }
 
 // The open level as the other version has it, or as it is now. The view stays, so that one can go to and fro and see what moves
@@ -465,7 +481,7 @@ const COMMANDS = {
   checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? { type: "text", name: at.selection && at.selection.part } : { type: "noText" }); },
-  virtuoso: () => toVirtuoso(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), update: () => openSide("ahead"), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with what is selected here. (Equal devices are drawn as one, and a bus as one wire)
 function toVirtuoso(at_) {
@@ -495,6 +511,7 @@ function showLook() {
   if (look.isTable && !table.isShown()) table.show(atNow(), look.table);
   if (!look.isTable) table.hide();
   showBar();
+  showAhead();
 }
 
 function makeBar() {
@@ -683,7 +700,7 @@ function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
   if (what) pick(what);
-  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
+  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], ["Update the schematic in Virtuoso …", COMMANDS.update], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
   if (!what || !selection) return openMenu([...sheet, more.length > 0 && "-", ...more], x, y);
   if (selection.net !== undefined) {
     const full = nameOf(selection.net), isBus = bitsOf(selection.net).length > 1, pin = !isTop() && at.level.ports.find(([name]) => name === selection.net);
@@ -795,7 +812,7 @@ function showHelp() {
       h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["V", "Show it in Virtuoso"], ["Esc", "Clear the selection, then the net"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
     h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. It is opened for reading: nothing is changed there. The other way, from Virtuoso to here, is a right click on the empty drawing. This needs virtuoso-bridge-lite, version 1.1 or later; without it, a click on the button says what to do."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. The other way, from Virtuoso to here, is a right click on the empty drawing. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, a click on the button says what to do."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -914,6 +931,7 @@ const TAKE = {
   },
   say: (m) => say(m.text), offers: (m) => (offers = m.offers),
   light: (m) => { at.light = m.light; showBar(); },
+  ahead: (m) => { at.ahead = m.ahead; showAhead(); panel.update(at); },
 };
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));
 makeBar();

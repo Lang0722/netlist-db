@@ -175,6 +175,16 @@ it("the form makes another value of it", async (t) => {
   assert.deepEqual([said[0], said[1], rows[0].isDone], ["warning", "Virtuoso has not taken all of it as it is in the netlist: M7", false]);
 });
 
+it("a fault of this program is told, and the next look begins anew", async (t) => {
+  const d = await desk(t), { read } = d.virtuoso;
+  await d.change(WIDTH);
+  d.virtuoso.read = () => { throw new TypeError("x is not a function"); };
+  await assert.rejects(d.sync.look(), /x is not a function/);
+  assert.deepEqual([d.view().fault, d.view().atWork, d.view().count], [["A fault of this program", "x is not a function"], undefined, 1]);
+  d.virtuoso.read = read;
+  await d.sync.look();
+  assert.deepEqual([d.view().fault, sheetOf(d, "strongarm").isLooked], [undefined, true]);
+});
 it("no Virtuoso answers", async (t) => {
   const d = await desk(t);
   await d.change(WIDTH);
@@ -330,6 +340,16 @@ it("Virtuoso writes the netlist anew: nothing is ahead", async (t) => {
   assert.deepEqual([d.view().count, d.view().made], [0, "Mar  4 09:00:00 2025"]);
 });
 
+it("a new cell in a place that is hard to read, and a new pin of a cell", async (t) => {
+  const d = await desk(t);
+  await d.change([".subckt strongarm clk inn", ".subckt keeper a y\nr0 a y 1e3\n.ends keeper\n.subckt strongarm clk en inn"], ["xi0 clk vin", "xi2 net10 q2 keeper\nxi0 clk vdd! vin"], ["nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 m=2"]);
+  await d.sync.look();
+  assert.deepEqual(d.view().sheets.map(({ name, ports }) => [name, Boolean(ports)]), [["tb_comp", false], ["strongarm", true]]);
+  assert.deepEqual(d.list().sort(), ["strongarm mm7 value w: 4e-6 -> 8e-6 do", "tb_comp xi0 pin en:  -> vdd! hand (the symbol of strongarm has no pin en yet)", "tb_comp xi2 new xi2:  -> keeper hand (no library has a symbol for keeper yet)"]);
+  await d.sync.change();
+  await d.sync.keep();
+  assert.match(d.again().join(), /en/); // (what is left is to be done by hand)
+});
 it("values of the layout, commands, parameters and new cells", async (t) => {
   const d = await desk(t);
   await d.change(["nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=4e-6 m=2 ad=1e-12 as=1e-12"]);

@@ -35,7 +35,7 @@ class Direct extends Virtuoso {
 
 async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_comp", options, text } = {}) {
   const v = calls(new Cadence(libraries, options)), folder = fs.mkdtempSync(path.join(os.tmpdir(), "desk-")), file = path.join(folder, "netlist"), virtuoso = new Direct(v), views = [], write = (what) => fs.writeFileSync(file, what);
-  const sync = new Sync({ virtuoso, base: new Base(path.join(folder, "kept"), 0), origins: new Origins(), faultOf: ({ kind, message }) => [kind, message], tell: (view) => views.push(view) });
+  const base = new Base(path.join(folder, "kept"), 0), sync = new Sync({ virtuoso, base, origins: new Origins(base), faultOf: ({ kind, message }) => [kind, message], tell: (view) => views.push(view) });
   let engine;
   const own = {
     v, file, folder, virtuoso, sync, views, write, was: text || netlist(v, lib, cell),

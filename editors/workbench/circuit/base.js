@@ -10,7 +10,7 @@ const { promisify } = require("util");
 const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir } = fs.promises;
 const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist; how many are kept
 const START = 65536, MADE = /^\*+[ \t]*(?:Generated|Netlisted) on[ \t]*:[ \t]*(.*\d)\s*$/im, SAYS = /^[ \t]*(?:\*|\$|\/\/)+[ \t]*(?:design[ \t]+)?library[ \t]*name[ \t]*:/im;
-const hashOf = (text) => crypto.createHash("sha1").update(text).digest("hex");
+const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashOf = (text) => crypto.createHash("sha1").update(text).digest("hex");
 
 // ----------------------------------------------------------------------- a netlist as its statements
 
@@ -69,6 +69,12 @@ class Base {
   of(file) { return this.inTurn(() => this.look(file)); }
   // Its text, as Virtuoso wrote it, and with these statements in it: a list of what `pick` has given, the oldest first
   text(file, put = []) { return this.inTurn(async () => put.reduce((text, picked) => withStatements(text, picked) ?? text, (await this.load(file)).text)); }
+  // The same without a look at the file, which can take a while when Virtuoso has just written it: undefined when nothing is kept
+  // for a netlist with this text
+  async wrote(file, now) {
+    const kept = await this.load(file).catch(() => undefined);
+    return kept && kept.made === madeIn(now) ? kept.text : undefined;
+  }
   // The right text from now on: that of another file, or the one that the netlist has now
   take(file, text, isSure) {
     return this.inTurn(async () => {
@@ -101,7 +107,7 @@ class Base {
     return told;
   }
   async told(file) {
-    const { size, mtimeMs } = await stat(file), start = await startOf(file), made = (MADE.exec(start) || [])[1] || "";
+    const { size, mtimeMs } = await stat(file), start = await startOf(file), made = madeIn(start);
     if (size > LARGE || !(made || SAYS.test(start))) return undefined;
     let [now, kept] = [await latin(file), await this.load(file).catch(() => undefined)];
     if (!kept || kept.made !== made) {

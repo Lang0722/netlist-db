@@ -4,6 +4,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { Base, stampOf, pick, withStatements } = require("../base");
+const { Origins, originsIn, originsSince } = require("../origin");
 
 const WAS = `** Generated for: hspiceD
 ** Generated on: Mar  3 10:12:45 2025
@@ -152,4 +153,29 @@ test("only the last netlists are kept", async (t) => {
   const { folder, kept, base } = await start(t);
   for (let k = 0; k < 43; k++) { const file = path.join(folder, `n${k}`); fs.writeFileSync(file, WAS); fs.utimesSync(file, new Date("2025-03-03"), new Date("2025-03-03")); await base.of(file); }
   assert.equal(fs.readdirSync(kept).length, 40);
+});
+
+// ------------------------------------------------------------- from which schematic a cell is (../origin.js)
+
+const told = ({ cells, top }) => [...cells.map(({ name, line, cell }) => `${name} ${line} ${cell}`), top && top.cell], KEEPER = ".subckt keeper a y\nr0 a y 1e3\n.ends keeper\n", FIRST = ".subckt buf in out vdd vss";
+test("a new cell between the comments of another one and its .subckt is not that one", () => {
+  assert.deepEqual(told(originsIn(WAS)), ["buf 12 buf", "top"]);
+  const now = WAS.replace(FIRST, KEEPER + FIRST);
+  assert.deepEqual(told(originsIn(now)), ["keeper 12 buf", "top"]); // (what its comments say)
+  assert.deepEqual(told(originsSince(now, WAS)), ["buf 15 buf", "top"]);
+  // another name of the cell: the comments are still its own; and a cell of another netlist brings its comments with it
+  assert.deepEqual(told(originsSince(WAS.replace(FIRST, ".SUBCKT Buf2 in out vdd vss"), WAS)), ["Buf2 12 buf", "top"]);
+  assert.deepEqual(told(originsSince(WAS.replace("** Library name: comp_lib\n** Cell name: buf", `** Library name: other\n** Cell name: keeper_v2\n** View name: schematic\n${KEEPER}** Library name: comp_lib\n** Cell name: buf`), WAS)), ["keeper 12 keeper_v2", "buf 18 buf", "top"]);
+});
+test("the netlist of Virtuoso says it, as soon as it is known", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "origin-")), file = path.join(folder, "netlist"), base = new Base(path.join(folder, "kept"), 0), origins = new Origins(base);
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(file, WAS);
+  assert.deepEqual(told(await origins.of(file)), ["buf 12 buf", "top"]); // (nothing is kept yet)
+  await base.of(file);
+  fs.writeFileSync(file, WAS.replace(FIRST, KEEPER + FIRST));
+  assert.deepEqual([told(await origins.of(file)), (await origins.at(file, 15)).cell, await origins.at(file, 12)], [["buf 15 buf", "top"], "buf", undefined]);
+  // Virtuoso writes another one: what was kept is not asked
+  fs.writeFileSync(file, WAS.replace("Mar  3", "Mar  4").replace("** Cell name: buf", "** Cell name: buf_b"));
+  assert.deepEqual(told(await origins.of(file)), ["buf 12 buf_b", "top"]);
 });

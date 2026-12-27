@@ -13,6 +13,8 @@ const { pictureOf, toolsOf } = require("./picture");
 const { documentOf } = require("./document");
 const { Virtuoso, elementOf, errorIn } = require("./virtuoso");
 const { Origins } = require("./origin");
+const { Base, stampOf } = require("./base");
+const { Sync } = require("./sync");
 const Words = require("./media/words");
 
 const ENDINGS = ["sp", "spi", "spice", "hsp", "cir", "ckt", "cdl", "net", "netlist", "spf", "dspf"]; // (package.json has them too)
@@ -104,6 +106,7 @@ function activate(context) {
       if (shown().level) {
         send(wanted);
         wanted = undefined;
+        sendAhead();
       } else if (coming) tell({ type: "reading", name: coming.name });
       late.splice(0).forEach(tell);
     },
@@ -140,6 +143,7 @@ function activate(context) {
     point: (m) => openPoint(m.number),
     virtuoso: (m) => toVirtuoso(m),
     fromVirtuoso: () => fromVirtuoso(),
+    ahead: ({ do: step, ...more }) => stepAhead(step, more),
   };
   const sendOffers = () => tell({ type: "offers", offers: offers.map(({ title, key }) => [title, key]) });
   function keepLook(next) {
@@ -496,7 +500,7 @@ function activate(context) {
   async function read(file, at, again) {
     if (coming && again && !coming.again) return; // another netlist is on its way
     if (coming) coming.dispose(); // (its answer is not used)
-    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now();
+    const name = path.basename(file), more = moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now(), stamp = stampOf(file).catch(() => undefined);
     const next = (coming = new Engine(tool, file, (why) => next === engine && lost(why), more));
     Object.assign(next, { again, name, more });
     if (!again) {
@@ -537,11 +541,13 @@ function activate(context) {
     if (again) {
       await go(await placeAgain() || home || "", { again });
       if (draft && !draft.isNew) await proposeAgain();
+      findAhead(next, stamp);
       return other && compare(other, true);
     }
     await arrange(elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
     await go((to && to.at) || home || "", to && { what: to.what, isFromText: typeof at === "function" });
+    findAhead(next, stamp);
   }
   let rows = []; // the answer to `cells`
   function showLists() {
@@ -926,7 +932,7 @@ function activate(context) {
 
   // ------------------------------------------------------------ the real schematic, in Virtuoso
 
-  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il")), origins = new Origins(), ASKED = 20; // seconds
+  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il")), base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base), ASKED = 20; // seconds
   const isAllowed = () => context.globalState.get("virtuoso", false);
   const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, on this machine or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
   const FAULTS = {
@@ -964,7 +970,7 @@ function activate(context) {
     if (isAllowed()) return true;
     const [one] = await virtuoso.all(true);
     if (!one) return true; // (`jump` says how to connect it)
-    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading only, selects devices and nets, and zooms to them. It changes and saves nothing.`;
+    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. It changes a schematic only when you choose that, and asks you before the first time.`;
     const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
     if (isWanted) await context.globalState.update("virtuoso", true);
     return isWanted;
@@ -1056,6 +1062,68 @@ function activate(context) {
     if (missing && !names.length) warn(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
   }
 
+  // --------------------------- what was changed in the netlist goes into the schematics that it was written from
+
+  const sync = new Sync({
+    virtuoso, origins, base, tell: () => sendAhead(),
+    faultOf: (e) => (e.kind === "slow" ? ["Virtuoso has not answered yet", "It can still be at work, or a dialog is open in it: answer that first, then look again. What you have asked for can be done already."] : faultOf(e)),
+  });
+  function sendAhead() {
+    const ahead = sync.view();
+    tell({ type: "ahead", ahead: ahead && { ...ahead, isAllowed: isAllowed() } });
+  }
+  // The netlist was read. `stamp`: of its file before that
+  function findAhead(own, stamp) {
+    const since = (texts) => withTexts(Object.fromEntries(Object.entries(texts).map(([file, text]) => [file, Buffer.from(text, "latin1")])), (all) => own.ask("since", ...all.flat()));
+    return stepAhead("read", { deck, files: [...files], stamp, since, ask: (...question) => own.ask(...question), isOpen: () => own === engine });
+  }
+  const isYes = async (question, detail, words) => (await vscode.window.showInformationMessage(question, { modal: true, detail }, words)) === words;
+  const AHEAD = { // what the page asks for; `lookBack`: the window is in front again
+    read: (netlist) => sync.read(netlist),
+    look: async () => (await allow()) && sync.look(),
+    change: async ({ skip }) => (await allowUpdate(skip)) && sync.change(skip, level && level.definition),
+    keep: ({ ids }) => sync.keep(ids),
+    async back({ ids }) {
+      const names = Words.names(sync.view().unsaved.filter(({ id }) => ids.includes(id)).map(({ name }) => name), 9);
+      if (await isYes(`Take back all that is not saved in ${names}?`, "The schematic is then as it was saved the last time. What you have changed in it yourself since then, in Virtuoso, goes too.", "Take It Back")) await sync.back(ids);
+    },
+    show: ({ path: at }) => toVirtuoso({ at }),
+    done: ({ id, element }) => sync.settle(id, element),
+    base: () => takeBase(),
+    async forget() {
+      if (await isYes("Is the netlist right as it is now, and the schematic too?", "The changes in this list are then forgotten. Nothing is changed in the netlist or in Virtuoso.", "Forget Them")) await sync.take();
+    },
+    lookBack: () => sync.lookBack(),
+  };
+  async function stepAhead(step, more) {
+    try {
+      await AHEAD[step](more);
+    } catch (e) {
+      if (e.kind) tellFault(e);
+      else tellError(`A fault of this program, at the schematics in Virtuoso: ${e.message}`);
+    } finally {
+      if (step !== "read") showLight();
+    }
+  }
+  context.subscriptions.push(vscode.window.onDidChangeWindowState(({ focused }) => focused && stepAhead("lookBack")));
+
+  // The first time that a schematic is to be changed the user is asked: until then nothing here has changed one
+  async function allowUpdate(skip) {
+    if (context.globalState.get("virtuosoUpdate", false)) return true;
+    const names = sync.view().sheets.filter(({ id, no, rows }) => !no && rows.some(({ state, isDone, element }) => state === "do" && !isDone && !(skip[id] || []).includes(element))).map(({ name }) => name), what = `the schematic${names.length > 1 ? "s" : ""} ${Words.names(names, 9)}`;
+    const isWanted = await isYes("Update schematics in Virtuoso?", `What is ticked in the list goes into ${what}. You see it in Virtuoso at once.\n\nNothing is saved before you choose "Check and Save". Until then "Take It Back" undoes all of it.`, "Update");
+    if (isWanted) await context.globalState.update("virtuosoUpdate", true);
+    return isWanted;
+  }
+  // Another netlist to compare with: as Virtuoso wrote it, and nobody has changed it
+  async function takeBase() {
+    const [uri] = (await vscode.window.showOpenDialog({ title: "The netlist as Virtuoso wrote it", openLabel: "Compare with This", defaultUri: vscode.Uri.file(path.dirname(deck)) })) || [];
+    if (!uri) return;
+    const { cells, top } = await origins.of(uri.fsPath);
+    if (cells.length || top) await sync.take(uri.fsPath);
+    else warn(`${path.basename(uri.fsPath)} was not written by Virtuoso: it does not say which schematics it is from.`);
+  }
+
   // From the text: what the cursor is on. A net of the line, its device, or the cell
   async function textToVirtuoso(uri) {
     const editor = textOf(uri) || (await largeText(uri));
@@ -1139,7 +1207,7 @@ function activate(context) {
   // --------------------------------------------------------------------------- all of it
 
   const { registerCommand } = vscode.commands;
-  const PAGE = ["back", "forward", "up", "into", "find", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "picture", "pictureSvg", "copyPicture", "help"];
+  const PAGE = ["back", "forward", "up", "into", "find", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "update", "picture", "pictureSvg", "copyPicture", "help"];
   context.subscriptions.push(lenses,
     registerCommand("circuit.openNetlist", () => openNetlist()),
     registerCommand("circuit.show", (uri) => {

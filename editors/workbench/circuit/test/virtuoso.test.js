@@ -41,6 +41,14 @@ test("taken back, and open as it was before", () => {
   assert.deepEqual([ask(`CwbBack(${HERE})`).state, own().mode, has("M8"), state()], ["back", "r", true, [true, null]]);
 });
 
+test("a jump to a schematic that is changed and not saved loses nothing", () => {
+  const { v, ask, own, change, state, has, file } = start();
+  change('("drop" "M8")', `'("M7")`);
+  const cv = own(), windows = v.windows.length, there = ask(`CwbJump(${HERE} '(("mm7" "nch")) nil)`);
+  assert.deepEqual([there.found, own() === cv, own().mode, state(), v.windows.length], [[["mm7", "M7", "M7"]], true, "a", [true, true], windows]);
+  assert.deepEqual([has("M8"), "M8" in file.what.parts, ask(`CwbKeep(${HERE})`).state, "M8" in file.what.parts], [false, true, "saved", false]);
+});
+
 test("a schematic that somebody has open, or that nobody may write, is not touched", () => {
   const { v, file, change } = start();
   file.lock = "LoginName anna\nHostName ws12\nProcessIdentifier 4711\n";

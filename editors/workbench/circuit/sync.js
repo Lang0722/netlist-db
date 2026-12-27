@@ -15,7 +15,7 @@ const has = ({ items }, ...states) => items.some(({ state }) => states.includes(
 
 // Why a schematic cannot be changed from here now: [what it is, what to do]
 function whyNot({ edited, ours, lock, writable, current }) {
-  const [, who = "Somebody"] = /^LoginName\s+(\S+)/m.exec(lock || "") || [], [, where] = /^HostName\s+(\S+)/m.exec(lock || "") || [];
+  const [, who = "Somebody"] = /^LoginName[\s:]+(\S+)/m.exec(lock || "") || [], [, where] = /^HostName[\s:]+(\S+)/m.exec(lock || "") || [];
   if (edited && !ours) return ["It has changes in Virtuoso that are not saved", "They were not made from here. Save them in Virtuoso or discard them, then look again."];
   if (lock) return [`${who} has it open to edit it${where ? ` on ${where}` : ""}`, "Only one can change it at a time. Look again when it is closed there."];
   if (!writable) return ["You may not write it", "If its library is under version control, check it out first, then look again."];
@@ -25,6 +25,7 @@ function whyNot({ edited, ours, lock, writable, current }) {
 // Why Virtuoso does not have it
 const whyAbsent = ({ lib, cell, view }, { what, views }) => (what === "library" ? [`This Virtuoso does not know the library ${lib}`, "Was it started in another folder?"] : what === "cell" ? [`The library ${lib} has no cell ${cell}`, ""]
   : what === "view" ? [`The cell ${cell} has no view ${view}`, views ? `It has: ${views.join(", ")}.` : ""] : [`The netlist was written from the view ${view}`, "That is not a schematic, so its devices are other ones."]);
+const marked = (n, one, more) => `${n === 1 ? "It is" : "They are"} marked in the schematic. ${n === 1 ? one : more}`;
 // What the answer to a change means for the designer: ["good" | "note" | "warning" | "error", title, text]. `left`: devices that are not as
 // the netlist has them, although that was asked for
 function saidOf({ state, errors, warnings, trouble: kept }, no, left) {
@@ -32,10 +33,10 @@ function saidOf({ state, errors, warnings, trouble: kept }, no, left) {
   if (state === "moved") return ["warning", "Nothing is changed yet: it was changed in Virtuoso meanwhile", "The list shows it as it is now. Look at it, then choose the button again."];
   if (state === "locked") return no ? undefined : ["error", "Virtuoso does not let it be changed", "Its main window says why."];
   if (state === "failed") return ["error", "Virtuoso could not make the change, so the schematic is as it was", trouble || "Its main window says why."];
-  if (errors) return ["error", `The check of Virtuoso finds ${some(errors, "error")} in it`, "They are marked in the schematic. It cannot be saved with them."];
+  if (errors) return ["error", `The check of Virtuoso finds ${some(errors, "error")} in it`, marked(errors, "With it, the schematic cannot be saved.", "With them, the schematic cannot be saved.")];
   if (trouble) return ["warning", "Virtuoso reports an error", trouble];
   if (left.length) return ["warning", `Virtuoso has not taken all of it as it is in the netlist: ${left.slice(0, 5).join(", ")}`, "The list shows what the schematic has now."];
-  return warnings ? ["note", `The check of Virtuoso finds ${some(warnings, "warning")} in it`, "They are marked in the schematic."] : undefined;
+  return warnings ? ["note", `The check of Virtuoso finds ${some(warnings, "warning")} in it`, marked(warnings, "It may have been there before.", "Some may have been there before.")] : undefined;
 }
 
 // `sheets`: the schematics with something to do. A sheet belongs to one reading of the netlist: { id, name, cell: the engine's rows, level,
@@ -89,6 +90,7 @@ class Sync {
     const { files } = this.about, text = file && (await fs.promises.readFile(file, "latin1"));
     if (text) await this.base.take((files.find(({ made }) => made && text.slice(0, 65536).includes(made)) || files[0]).file, text, true);
     else for (const one of files) if (one.isUnknown || !one.isSame) await this.base.take(one.file, undefined, true);
+    for (const one of files) this.origins.forget(one.file);
     await this.read(this.netlist);
   }
 
@@ -119,7 +121,7 @@ class Sync {
     this.say();
     const slow = setTimeout(() => { this.isSlow = true; this.say(); }, 5000);
     try { await act(); } catch (e) {
-      if (!e.kind) throw e;
+      if (!e.kind) { this.fault = ["A fault of this program", e.message]; throw e; } // (or the page would ask again and again)
       if (isGone(e)) await this.lose();
       this.fault = this.faultOf(e);
     } finally {
@@ -213,7 +215,7 @@ class Sync {
   keep(ids) {
     return this.each("keep", ids, async (one) => {
       const is = await this.virtuoso.keep(one.from);
-      if (is.state === "errors") return ["error", `The check of Virtuoso finds ${some(is.errors, "error")}, so it is not saved`, "They are marked in the schematic. Correct them there, or take the change back."];
+      if (is.state === "errors") return ["error", `The check of Virtuoso finds ${some(is.errors, "error")}, so it is not saved`, marked(is.errors, "Correct it there, or take the change back.", "Correct them there, or take the change back.")];
       if (is.state === "failed") return ["error", "Virtuoso did not save it", "Its main window says why."];
       await this.over(one);
       return is.state === "saved" ? ["good", "It is checked and saved", ""] : undefined;

@@ -6,7 +6,7 @@
 const fs = require("fs");
 
 const SAYS = /^[ \t]*(?:\*+|\$+|\/\/+)[ \t]*(design[ \t]+)?(library|cell|view)[ \t]*name[ \t]*:[ \t]*(\S+)/gim, KEY = { library: "lib", cell: "cell", view: "view" };
-const CELL = /^[ \t]*\.(?:subckt|macro)[ \t]+(?:\n[ \t]*\+[ \t]*)?([^\s'"=(),]+)/i;
+const CELL = /^[ \t]*\.(?:subckt|macro)[ \t]+(?:\n[ \t]*\+[ \t]*)?([^\s'"=(),]+)/i, CELLS = new RegExp(CELL.source, "gim");
 
 // The first statement at or behind `at`, over comments and empty lines
 function statementAt(text, at) {
@@ -20,7 +20,7 @@ function statementAt(text, at) {
 // { cells: [{ name, line, lib, cell, view }], top: { lib, cell, view } }; `name` and `line` are those of .subckt
 function originsIn(text) {
   const cells = new Map(), design = {};
-  let own = {}, top, line = 1, counted = 0;
+  let own = {}, top;
   SAYS.lastIndex = 0;
   for (let m; (m = SAYS.exec(text)); ) {
     const key = KEY[m[2].toLowerCase()];
@@ -32,20 +32,32 @@ function originsIn(text) {
     if (cell) cells.set(at, { ...own, name: cell[1] });
     else top = { ...own };
   }
-  for (const [at, one] of cells) {
+  return { cells: inLines(text, cells), top: top || (design.cell ? design : undefined) };
+}
+// Map(place in the text: a cell) => the cells with their lines
+function inLines(text, cells) {
+  let line = 1, counted = 0;
+  return [...cells].map(([at, one]) => {
     for (let k = text.indexOf("\n", counted); k >= 0 && k < at; k = text.indexOf("\n", counted)) [line, counted] = [line + 1, k + 1];
-    one.line = line;
-  }
-  return { cells: [...cells.values()], top: top || (design.cell ? design : undefined) };
+    return { ...one, line };
+  });
+}
+// The same for a text that was changed since Virtuoso wrote it as `was`, which goes before: a cell that somebody has put between
+// the comments of another one and its .subckt is not that one
+function originsSince(text, was) {
+  const low = (one) => one.toLowerCase(), now = originsIn(text), wrote = originsIn(was), own = new Map(wrote.cells.map((one) => [low(one.name), one])), all = inLines(text, new Map([...text.matchAll(CELLS)].map((m) => [m.index, { name: m[1] }]))), names = new Set(all.map(({ name }) => low(name)));
+  const isTaken = (one) => wrote.cells.some(({ name, lib, cell, view }) => lib === one.lib && cell === one.cell && view === one.view && names.has(low(name)));
+  return { cells: all.flatMap(({ name, line }) => { const from = own.get(low(name)) || now.cells.find((one) => one.line === line && !isTaken(one)); return from ? [{ ...from, name, line }] : []; }), top: wrote.top || now.top };
 }
 
-// Remembers what it has read, while the file is the same
+// Remembers what it has read, while the file is the same. `base` (base.js) knows netlists as Virtuoso wrote them
 class Origins {
-  constructor() { this.known = new Map(); }
+  constructor(base) { Object.assign(this, { base, known: new Map() }); }
+  forget(file) { this.known.delete(file); }
   async of(file) {
     const { mtimeMs, size } = await fs.promises.stat(file), last = this.known.get(file);
     if (last && last.mtimeMs === mtimeMs && last.size === size) return last.all;
-    const all = originsIn(await fs.promises.readFile(file, "latin1"));
+    const text = await fs.promises.readFile(file, "latin1"), was = this.base && (await this.base.wrote(file, text)), all = was === undefined || was === text ? originsIn(text) : originsSince(text, was);
     this.known.set(file, { mtimeMs, size, all });
     return all;
   }
@@ -65,4 +77,4 @@ class Origins {
   }
 }
 
-module.exports = { originsIn, Origins };
+module.exports = { originsIn, originsSince, Origins };

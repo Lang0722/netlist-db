@@ -18,7 +18,7 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
   <section id="view">
     <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
     <div id="followed" hidden></div>
-    <div id="compared" hidden></div>
+    <div id="corner"><div id="compared" hidden></div><div id="ahead" hidden></div></div>
     <div id="message" hidden></div>
     <div id="box" hidden></div>
   </section>
@@ -40,6 +40,7 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <script src="{{media}}/motion.js"></script>
 <script src="{{media}}/canvas.js"></script>
 <script src="{{media}}/changes.js"></script>
+<script src="{{media}}/ahead.js"></script>
 <script src="{{media}}/panel.js"></script>
 <script src="{{media}}/table.js"></script>
 <script src="{{media}}/page.js"></script>

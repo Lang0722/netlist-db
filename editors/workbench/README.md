@@ -11,7 +11,7 @@ is only a working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic and to select in it. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it and to change it. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
 | `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, the chat, and another one, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `cite.js`: what you can point at in a message. `tools.js`: what the agent can ask about the circuit |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
@@ -121,8 +121,8 @@ that nothing uses: the list "Cells" on the left has them under "Not used".
 this level was written from, selects the device or net there that is selected here, and
 zooms to it. With a right click on a block, the schematic of its cell opens; a right click
 in the text of the netlist shows the device or the net under the cursor. The other way is a
-right click on the empty drawing: "Show here what is selected in Virtuoso". Schematics are
-opened for reading only, and nothing is changed or saved. The first click asks before it
+right click on the empty drawing: "Show here what is selected in Virtuoso". For this, schematics
+are opened for reading only, and nothing in them is changed. The first click asks before it
 sends anything.
 
 This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
@@ -138,8 +138,45 @@ schematic.
 
 Which schematic it is, the netlist has to say: hspiceD and the CDL export write the library,
 the cell and the view above each cell. When Virtuoso does not have that library, the program
-offers the others that have the cell. So far this has been tried with the programs of the
-bridge and with a stand-in for Virtuoso, not with Virtuoso itself.
+offers the others that have the cell.
+
+**What you change here goes into that schematic, too.** A change is made in the netlist, by you or
+by the agent, and the next netlist from ADE would be without it. So a line in the corner of the
+drawing counts what the schematics do not have yet: "3 changes are not in Virtuoso yet". The button
+"Update Virtuoso …" there, or Circuit → "Update the Schematic in Virtuoso...", opens the list of
+them on the right, for each schematic and in the words of the circuit, `M7`: W 4u → 8u.
+
+1. "Look in Virtuoso" compares the list with the schematics as they are now. This changes nothing.
+2. "Update the Schematic" puts in what is ticked. You see it in Virtuoso at once, checked,
+   selected and not saved.
+3. "Check and Save" does what the button of that name in Virtuoso does; with an error it is not
+   saved. "Take It Back" brings back the schematic as it was saved the last time.
+
+| Change in the netlist | In the schematic |
+|---|---|
+| a value | goes into the form of the device, written as the old one is (`4u`, `wn*2`), and the kit works out the rest, as if you had typed it there |
+| another model or cell | the device gets its symbol, in the same place, if the pins of the two stand alike |
+| a pin on another net | the wire that only this pin had goes, and a short wire with the name of the net comes |
+| a new device | stands in a free place near what it is connected to, with a name at each pin |
+| a device less | it goes, with the wires that only it had |
+
+By hand stay new cells and new pins of a cell, which need a schematic and a symbol first, and what
+is from ADE: analyses, options, parameters. The list has them as well, and says of every other
+change that cannot be made from here why not. Only the circuit goes there. Where things stand in the
+drawing here does not: in Virtuoso your own drawing stays, and only what is in the list changes.
+
+Nothing is written over that somebody else has done. What was changed in the schematic since the
+netlist was written is left alone, and the list shows both. A schematic that is open for editing
+elsewhere, that you may not write, or that has changes of yours that are not saved, is not touched,
+and the list says who has it open. If one step of an update fails, all of it is taken back.
+
+To know what is new, the program keeps a copy of each netlist that Virtuoso has just written, when
+it is opened here. If one was changed before that, "Choose the netlist as Virtuoso wrote it …" at the
+end of the list takes another file for the comparison. "Forget these changes …" is for a schematic
+that has them already.
+
+So far all of this has been tried with the programs of the bridge and with a stand-in for Virtuoso
+that runs the same SKILL, not with Virtuoso itself. Let the first update go into a copy of a cell.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
@@ -248,7 +285,8 @@ those that it brings. The lines of the text are there, too, for whoever wants th
 makes the change; "Don't apply" leaves everything as it was, and so does a message in which you
 say what it should do instead. "Undo" at the change takes it back later. A new netlist, such as
 a test bench, is drawn in the same way before it is saved. Where the operating point is shown,
-its values stay those of the last simulation, and a line says so.
+its values stay those of the last simulation, and a line says so. What is changed is the netlist;
+"Update Virtuoso …" brings it into the schematic there, see [above](#use).
 
 | | |
 |---|---|
@@ -367,6 +405,28 @@ symbol of a transistor, resistor, capacitor or diode when the name of its cell s
 is not in the list of blocks. Without model cards, the name of the model and the net of the
 bulk tell an NMOS from a PMOS.
 
+## How a change gets into Virtuoso
+
+For those who work on it. Three things are compared: the netlist as Virtuoso wrote it, the netlist
+as it is now, and the schematic. A change is made only where the schematic still has what the old
+netlist had.
+
+| In `circuit/` | |
+|---|---|
+| `base.js` | keeps the netlist as Virtuoso wrote it, with what has come into the schematics since then |
+| `engine/changes.h` | tells what is different between two states of a netlist, in the words of the circuit |
+| `names.js`, `form.js` | what something is called there: `xi1_0` is `I1<0>`, and `w=4e-6` is `4u` in the field `Wfg` of the form |
+| `wires.js` | makes each change of the wires on paper first, works out what is connected then, and refuses one that would connect anything else |
+| `update.js` | makes of all this the steps for one schematic, and says why something cannot be done |
+| `virtuoso.js`, `virtuoso.il` | the way to Virtuoso, and what runs there. It looks again whether each step fits before it does the first one |
+| `sync.js` | brings them together; `media/ahead.js` shows it |
+| `test/` | a small SKILL (`skill.js`), a stand-in for Virtuoso on it (`cadence.js`, with the libraries in `library.js`) and a netlister. The tests change a netlist, bring that into the stand-in, write the netlist anew and compare the two |
+
+```
+cd editors/workbench/circuit                       # after a first build
+CIRCUIT_ENGINE=$(realpath ../out/latest)/engine/circuit-engine node --test test/*.test.js
+```
+
 ## The version of VS Code
 
 1.89.1 (May 2024) is the newest one whose Electron (28) asks for no more than
@@ -427,6 +487,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
+- The update of a schematic was tried with a stand-in for Virtuoso that was written after the
+  documentation of SKILL and the examples of the bridge. Where that leaves something open, the
+  program takes both ways: what becomes of a name when its wire is deleted, and what the net of an
+  iterated device is called. A kit can have forms that it does not know; then the list says "By
+  hand", and why. The wide wire of a bus is read, but not changed.
 - The operating point comes from the listing (`.lis`) and not from the waveform files. Tried
   with the 962 listings of `tests/hspice` that have one: all from HSPICE P-2019.06, and
   small. What HSPICE does not print has no value: `.tran` without `.op` gives only the

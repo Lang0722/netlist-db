@@ -238,11 +238,13 @@ const measure = (text) => (/^\s*\.\w+\s+(?:(?:tran|ac|dc|noise|hb\w*|sn\w*|fft|f
 // ------------------------------------------------------------------ counts
 const whole = (n) => n.toLocaleString("en-US");
 const some = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`;
+// "a", "a and b", "a, b and c"; and when there are more than `most`, "a and 4 others"
+const names = (all, most = 2) => { const told = all.length > most ? [...all.slice(0, most - 1), `${whole(all.length - most + 1)} others`] : all; return told.length > 1 ? `${told.slice(0, -1).join(", ")} and ${told[told.length - 1]}` : told.join(""); };
 const used = (n) => (n === 0 ? "not used" : n === 1 ? "used once" : `used ${whole(n)} times`); // of a cell
 const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n / 1e6, 3) + " M" : n >= 1e4 ? digits(n / 1e3, 3) + " k" : whole(n));
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, whole, some, used, short, start };
+return { kind, tag, pin, amount, number, values, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, whole, some, names, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

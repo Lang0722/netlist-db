@@ -171,9 +171,9 @@ class Plan {
   }
 
   // A pin on another net
-  move({ name: word, pins }, part, name, was, now) {
+  move({ name: word, cell, pins }, part, name, was, now) {
     const k = pins.findIndex(([one]) => one === name), [from, to] = [this.net(was), this.net(now, true)], bits = this.bits(part, word), one = this.pin(bits, name, k, this.orderOf(part), from) || this.pin(bits, name, k, [], to);
-    if (!one) throw new Refusal(`it is not clear which pin of ${part.name} this is`);
+    if (!one) throw new Refusal(cell && !bits.some((one) => plain(one.name) === plain(name)) ? `the symbol of ${part.cell} has no pin ${name} yet` : `it is not clear which pin of ${part.name} this is`);
     if (one.net === to) return { state: "is" };
     if (one.net !== from && one.net !== null) return { state: "other", here: one.net };
     this.whole(part);
