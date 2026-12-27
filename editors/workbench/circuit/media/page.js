@@ -678,6 +678,7 @@ function openMenu(items, x, y) {
 let offers = []; // what other plugins do with the selection: `[title, key]`
 const offered = () => (at.now ? [] : offers.map(([title, key], number) => [title, () => api.postMessage({ type: "offer", number }), key]));
 const closeMenu = () => ($("menu").hidden = true);
+$("menu").addEventListener("mouseover", ({ target }) => { const over = target.closest("button:enabled"); if (over) over.focus(); }); // (one entry is marked, by the mouse or by the arrow keys)
 function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;

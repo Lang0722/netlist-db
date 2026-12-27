@@ -368,16 +368,21 @@ If the program has the same path on all machines, make it the `default` of
 
 To put it into the package:
 
-1. In `../build.sh`, below the line that builds the agent
-   (`go build … agenttui/cmd/agenttui`), build yours to the same place:
+1. The build fetches nothing, so the source of your program has to be in
+   `harness/vendor`. Its commit is in cli-tui on GitHub, or in a folder:
 
    ```bash
-   (cd /path/to/cli-tui; PATH="$tools/go/bin:$PATH" GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$work/agent/" ./cmd/workbench-backend)
+   cd harness
+   go mod edit -replace agenttui=github.com/Lang0722/cli-tui@COMMIT   # or =/path/to/cli-tui
+   go get -tool agenttui/cmd/workbench-backend
+   go mod tidy && go mod vendor
    ```
 
-   and add its name where `{circuit-agent,agenttui}` is installed.
-   `circuit-agent` stays: the page and the tools need it.
-2. In `extension.js`, let `ownCommand` return it when the setting is empty:
+2. In `../build.sh`, add `agenttui/cmd/workbench-backend` to the line that
+   builds the agent (`go build … agenttui/cmd/agenttui`), and
+   `workbench-backend` where `{circuit-agent,agenttui,LICENSES.txt}` is
+   copied. `circuit-agent` stays: the page and the tools need it.
+3. In `extension.js`, let `ownCommand` return it when the setting is empty:
 
    ```js
    const ownCommand = () => (setting("command").length ? setting("command") : [context.asAbsolutePath("bin/workbench-backend")]), isOwn = () => Boolean(ownCommand());
@@ -484,6 +489,7 @@ On the terminal page, agenttui sends all but the commands of the plugin.
 
 `harness/` is a Go module that takes cli-tui from GitHub, at the commit in
 its `go.mod`. The page of the package is built from the same commit.
+`harness/vendor` has a copy of it, so that a build needs no network.
 
 | Of cli-tui | In `harness/` |
 |---|---|
@@ -508,7 +514,7 @@ ready for helpers.
 The tests of the plugin, with the programs of a first build:
 
 ```bash
-cd editors/workbench/agent; out=$(realpath ../out)
+cd editors/workbench/agent; out=$(realpath ../out/latest)
 CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
   AGENTTUI=$out/agent/agenttui node --test test/*.test.js
 ```

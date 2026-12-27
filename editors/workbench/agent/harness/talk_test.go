@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -232,7 +233,16 @@ func fullDisk(t *testing.T, most uint64, work func()) {
 
 // On a full disk nothing is lost that was saved, and what was said meanwhile
 // is saved when there is room again.
-func TestFullDisk(t *testing.T) { // (the limit holds for the whole program: not beside others)
+func TestFullDisk(t *testing.T) {
+	// The limit holds for the whole program, also for the notes that Go takes of its tests. So this runs in one of its own
+	if os.Getenv("WITH_FULL_DISK") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestFullDisk$")
+		cmd.Env = append(os.Environ(), "WITH_FULL_DISK=1")
+		if said, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, said)
+		}
+		return
+	}
 	c := newTalk(t.TempDir(), choiceLine{Model: "m"})
 	say := func(text string) error {
 		return c.add(talkLine{Events: protocol.EventList{protocol.UserMessage{Message: text}}})
