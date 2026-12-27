@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -198,6 +199,8 @@ func (a *agent) saw(path string, hash [32]byte) {
 	a.seen[path] = hash
 }
 
+var errNoText = errors.New("this is not a text file")
+
 // numbered is a part of a text with its line numbers. It reads to the end, to
 // say how long the text is.
 func numbered(from io.Reader, first, count int) (string, error) {
@@ -212,7 +215,7 @@ func numbered(from io.Reader, first, count int) (string, error) {
 		if len(raw) > 0 {
 			line++
 			if line == 1 && bytes.IndexByte(raw, 0) >= 0 {
-				return "", errors.New("this is not a text file")
+				return "", errNoText
 			}
 			if line >= first && line < first+count && !isFull {
 				text := strings.TrimRight(string(raw), "\r\n")
@@ -268,6 +271,7 @@ func listFiles(t *turn, c call) (result, error) {
 	}
 	return t.looked(what, func() (string, error) {
 		var out strings.Builder
+		var below walk
 		count := 0
 		add := func(path string, info fs.FileInfo) {
 			if count++; count > mostNames {
@@ -290,19 +294,22 @@ func listFiles(t *turn, c call) (result, error) {
 				}
 			}
 		} else {
-			names := alternatives(in.Names)
-			_, err := walk(t.ctx, folder, names, nil, func(path string, info fs.FileInfo) error {
+			below.names = alternatives(in.Names)
+			err := below.through(t.ctx, folder, func(path string, info fs.FileInfo) error {
 				add(t.a.brief(path), info)
 				return nil
 			})
 			if err != nil {
 				return "", err
 			}
+			if count == 0 {
+				out.WriteString("Nothing fits.\n")
+			}
 		}
 		if count > mostNames {
 			fmt.Fprintf(&out, "(%d more)\n", count-mostNames)
 		}
-		return out.String(), nil
+		return out.String() + below.rest(t.a.brief), nil
 	})
 }
 
@@ -335,53 +342,102 @@ func alternatives(pattern string) []string {
 
 var errEnough = errors.New("enough")
 
-// walk goes through the files of a folder and those below it. Hidden folders
-// are left out, unless one is where it begins, and links that do not pass
-// `follow`: these it counts.
-func walk(ctx context.Context, folder string, names []string, follow func(string) bool, visit func(string, fs.FileInfo) error) (left int, err error) {
-	seen := 0
-	err = filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			if path == folder {
-				return plain(err)
-			}
-			return nil // a folder that may not be read
-		}
-		if ctx.Err() != nil {
+// A walk goes through the files of a folder and of those below it. Hidden
+// folders are left out, unless one is where it begins, and so is what a link
+// to a folder leads to.
+type walk struct {
+	names  []string          // patterns: only files with such a name. None: all
+	isFree func(string) bool // may a file be read that is hidden, or that a link leads to? nil: all may
+
+	// What it did not go through, though somebody could expect it:
+	asks    []string // files that are not free
+	broken  []string // files that cannot be read
+	folders []string // links to folders that are not below this one
+	isCut   bool     // the files after the first mostWalked
+}
+
+const mostWalked = 200_000
+
+func (w *walk) through(ctx context.Context, folder string, visit func(string, fs.FileInfo) error) error {
+	top, count := real(folder), 0 // (WalkDir does not go into a folder that is a link itself)
+	err := filepath.WalkDir(top, func(at string, entry fs.DirEntry, err error) error {
+		path := filepath.Join(folder, strings.TrimPrefix(at, top))
+		switch {
+		case err != nil && at == top:
+			return plain(err)
+		case err != nil: // a folder that may not be read
+			return nil
+		case ctx.Err() != nil:
 			return ctx.Err()
-		}
-		if entry.IsDir() {
-			if path != folder && strings.HasPrefix(entry.Name(), ".") {
-				return fs.SkipDir
-			}
+		case entry.IsDir() && at != top && isHidden(at, top):
+			return fs.SkipDir
+		case entry.IsDir():
 			return nil
 		}
-		if seen++; seen > 200_000 {
+		if count++; count > mostWalked {
+			w.isCut = true
 			return errEnough
 		}
-		fits := len(names) == 0
-		for _, name := range names {
-			if ok, _ := filepath.Match(strings.ToLower(name), strings.ToLower(entry.Name())); ok {
-				fits = true
+		isLink := entry.Type()&fs.ModeSymlink != 0
+		if !isLink && !w.fits(entry.Name()) {
+			return nil
+		}
+		info, err := os.Stat(at) // a link is what it leads to
+		switch {
+		case err != nil:
+			return nil
+		case info.IsDir():
+			if to := real(at); !within(to, top) || isHidden(to, top) { // (the others it goes through anyway)
+				w.folders = append(w.folders, path)
 			}
-		}
-		if !fits {
 			return nil
-		}
-		if follow != nil && entry.Type()&fs.ModeSymlink != 0 && !follow(path) {
-			left++
+		case !info.Mode().IsRegular() || !w.fits(entry.Name()):
 			return nil
-		}
-		info, err := os.Stat(path) // a link is what it leads to
-		if err != nil || !info.Mode().IsRegular() {
+		case w.isFree != nil && (isLink || strings.HasPrefix(entry.Name(), ".")) && !w.isFree(path):
+			w.asks = append(w.asks, path)
 			return nil
 		}
 		return visit(path, info)
 	})
 	if errors.Is(err, errEnough) {
-		err = nil
+		return nil
 	}
-	return left, err
+	return err
+}
+
+func (w *walk) fits(name string) bool {
+	return len(w.names) == 0 || slices.ContainsFunc(w.names, func(pattern string) bool {
+		ok, _ := filepath.Match(strings.ToLower(pattern), strings.ToLower(name))
+		return ok
+	})
+}
+
+// rest tells the model what the walk did not go through.
+func (w *walk) rest(brief func(string) string) string {
+	some := func(paths []string) string {
+		var out []string
+		for _, path := range paths[:min(len(paths), 5)] {
+			out = append(out, brief(path))
+		}
+		if more := len(paths) - len(out); more > 0 {
+			out = append(out, fmt.Sprintf("%d more", more))
+		}
+		return strings.Join(out, ", ")
+	}
+	text := ""
+	if len(w.asks) > 0 {
+		text += "(Not searched, because the person has to allow it first: " + some(w.asks) + ". read_file asks them about one.)\n"
+	}
+	if len(w.broken) > 0 {
+		text += "(Could not be read: " + some(w.broken) + ".)\n"
+	}
+	if len(w.folders) > 0 {
+		text += "(Links to other folders, which were not looked into: " + some(w.folders) + ". Give one as `path`.)\n"
+	}
+	if w.isCut {
+		text += fmt.Sprintf("(There are more than %d files: the others were not looked at. Give a folder further down.)\n", mostWalked)
+	}
+	return text
 }
 
 func search(t *turn, c call) (result, error) {
@@ -414,16 +470,17 @@ func search(t *turn, c call) (result, error) {
 			return "", plain(err)
 		}
 		var out strings.Builder
-		count, left := 0, 0
-		look := func(path string, _ fs.FileInfo) error {
+		var below walk
+		count := 0
+		look := func(path string) error {
 			from, err := t.a.open(t.ctx, path)
 			if err != nil {
-				return nil
+				return err
 			}
 			defer from.Close()
 			in := bufio.NewReaderSize(from, 1<<16)
 			if start, _ := in.Peek(8000); bytes.IndexByte(start, 0) >= 0 {
-				return nil
+				return errNoText
 			}
 			for line := 1; ; line++ {
 				raw, err := longLine(in)
@@ -438,8 +495,11 @@ func search(t *turn, c call) (result, error) {
 					}
 					fmt.Fprintf(&out, "%s:%d: %s\n", t.a.brief(path), line, text)
 				}
-				if err != nil {
+				if err == io.EOF {
 					return nil
+				}
+				if err != nil {
+					return plain(err)
 				}
 				if line%4096 == 0 && t.ctx.Err() != nil {
 					return t.ctx.Err()
@@ -447,12 +507,21 @@ func search(t *turn, c call) (result, error) {
 			}
 		}
 		if info.IsDir() {
-			var names []string
 			if in.Names != "" {
-				names = alternatives(in.Names)
+				below.names = alternatives(in.Names)
 			}
-			left, err = walk(t.ctx, root, names, t.isFree, look)
-		} else if err = look(root, info); errors.Is(err, errEnough) {
+			below.isFree = func(path string) bool { return covers(root, path) || t.isFree(path) }
+			err = below.through(t.ctx, root, func(path string, _ fs.FileInfo) error {
+				err := look(path)
+				if errors.Is(err, errEnough) || t.ctx.Err() != nil {
+					return err
+				}
+				if err != nil && err != errNoText {
+					below.broken = append(below.broken, path)
+				}
+				return nil
+			})
+		} else if err = look(root); errors.Is(err, errEnough) {
 			err = nil
 		}
 		if err != nil {
@@ -464,10 +533,7 @@ func search(t *turn, c call) (result, error) {
 		if count > mostFound {
 			fmt.Fprintf(&out, "(There are more: only the first %d are here.)\n", mostFound)
 		}
-		if left > 0 {
-			fmt.Fprintf(&out, "(Not searched, because they are links to files in other places: %d. read_file asks the person about one.)\n", left)
-		}
-		return out.String(), nil
+		return out.String() + below.rest(t.a.brief), nil
 	})
 }
 

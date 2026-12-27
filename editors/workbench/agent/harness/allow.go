@@ -31,7 +31,7 @@ type mode struct{ id, name, about, permissions, approval string }
 var modes = []mode{
 	{modeRead, "Only look", "The agent answers questions. It changes no file and runs no command. Of your servers, it uses only the tools that change nothing.", "read-only", "never"},
 	{modeAsk, "Ask before changes", "Every change of a file and every command is shown first.", "workspace-write", "on-request"},
-	{modeEdit, "Change files without asking", "Changes of files are made at once. Commands are still shown first.", "workspace-write", "commands only"},
+	{modeEdit, "Change files without asking", "Changes of files are made at once, but for hidden ones. Commands are still shown first.", "workspace-write", "commands only"},
 }
 
 const onlyLook = "The person lets you only look, and this can change something: it was not done. Tell them what you would do. (They can allow it in the menu of your page, under “Choose What the Agent May Do”, or with /approvals.)"
@@ -170,34 +170,46 @@ func (t *turn) mayRead(path string) (refusal string, err error) {
 
 // isFree tells whether the model can read this without a question: it is in
 // the folder of the conversation or in one that the person allowed, or the
-// person has it open. Hidden files of the home folder are not free with the
-// home folder: programs keep keys and passwords there.
+// person has it open.
 func (t *turn) isFree(path string) bool {
 	a := t.a
 	a.mu.Lock()
 	places := append([]string{a.talk.choice.Cwd}, a.allow.places...)
 	a.mu.Unlock()
-	place, hidden := real(path), ""
-	if rest, isIn := strings.CutPrefix(place, strings.TrimSuffix(home(), "/")+"/."); isIn {
-		name, _, _ := strings.Cut(rest, "/")
-		hidden = place[:len(place)-len(rest)] + name
+	return slices.ContainsFunc(places, func(place string) bool { return covers(place, path) }) ||
+		(secret(real(path)) == "" && a.bench != nil && a.bench.has(t.ctx, path))
+}
+
+// covers tells whether a yes to read a place, a folder or a file, is one for
+// this path, too. A yes for the home folder is none for what is hidden in it.
+func covers(place, path string) bool {
+	place, path = real(place), real(path)
+	hidden := secret(path)
+	return within(path, place) && (hidden == "" || within(place, hidden))
+}
+
+// secret is the hidden file or folder of the home folder that a path leads
+// to or into; "": none. Programs keep keys and passwords there.
+func secret(path string) string {
+	rest, isIn := strings.CutPrefix(path, strings.TrimSuffix(home(), "/")+"/.")
+	if !isIn {
+		return ""
 	}
-	for _, one := range places {
-		if one = real(one); within(place, one) && (hidden == "" || within(one, hidden)) {
-			return true
-		}
-	}
-	return hidden == "" && a.bench != nil && a.bench.has(t.ctx, path)
+	name, _, _ := strings.Cut(rest, "/")
+	return path[:len(path)-len(rest)] + name
 }
 
 // mayChange asks for a change of a file. isSeen: the person was asked now.
+// What they let the agent change without a question is their work, and not
+// what is hidden in the folder: programs run what they find there, such as
+// the hooks of git.
 func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
 	a := t.a
+	place := real(path)
 	a.mu.Lock()
-	isAllowed := a.allow.files[path]
-	folder := a.talk.choice.Cwd
+	folder, isAllowed := a.talk.choice.Cwd, a.allow.files[place]
 	a.mu.Unlock()
-	if isAllowed || (a.mode() == modeEdit && within(real(path), real(folder))) {
+	if folder = real(folder); isAllowed || (a.mode() == modeEdit && within(place, folder) && !isHidden(place, folder)) {
 		return false, "", nil
 	}
 	id := a.nextID("edit")
@@ -208,7 +220,7 @@ func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileCh
 	switch op.(protocol.PatchApproval).Decision {
 	case protocol.DecisionApproved:
 	case protocol.DecisionApprovedForSession:
-		a.remember(func(allow *allowed) { allow.files[path] = true })
+		a.remember(func(allow *allowed) { allow.files[place] = true })
 	case protocol.DecisionDenied:
 		return true, "The person said no to this change. Nothing was changed.", nil
 	default:

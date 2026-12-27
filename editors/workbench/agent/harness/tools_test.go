@@ -74,6 +74,9 @@ func TestFileTools(t *testing.T) {
 		"search", `{"pattern":"^M1 ","path":"ldo.sp"}`,
 		"search", `{"pattern":"r1"}`,
 		"search", `{"pattern":"("}`,
+		"search", `{"pattern":"m1","path":"wave.tr0"}`,
+		"search", `{"pattern":"m9"}`,
+		"list_files", `{"names":"*.scs"}`,
 	)
 	want := []string{
 		"     1\t* ldo\n     2\t.SUBCKT ldo in out\n     3\tM1 a b c d nch\n     4\t.ENDS\n",
@@ -87,6 +90,9 @@ func TestFileTools(t *testing.T) {
 		"ldo.sp:3: M1 a b c d nch\n",
 		"",
 		"ERROR error parsing regexp: missing closing ): `(`",
+		"ERROR this is not a text file",
+		"Nothing fits.\n",
+		"Nothing fits.\n",
 	}
 	for i := range want {
 		if want[i] != "" && got[i] != want[i] {
@@ -106,6 +112,7 @@ func TestReadingElsewhere(t *testing.T) {
 	write(t, filepath.Join(models, "pch.lib"), "* pch\n")
 	write(t, filepath.Join(home, "notes.txt"), "a secret of the person\n")
 	write(t, filepath.Join(home, ".ssh", "key"), "secret\n")
+	write(t, filepath.Join(home, ".netrc"), "machine x password secret\n")
 	work := filepath.Join(home, "work")
 	write(t, filepath.Join(work, "a.sp"), "m1 d g s b nch\n")
 	for link, to := range map[string]string{"link.lib": "nch.lib", "other.lib": "pch.lib"} {
@@ -147,7 +154,7 @@ func TestReadingElsewhere(t *testing.T) {
 	answer(file+home+"/notes.txt", protocol.ElicitationDecline, "")
 	next[protocol.TaskComplete](p)
 	got := results(t, p)
-	for i, want := range []string{"     1\t* nch\n", "a.sp:1: m1 d g s b nch\nlink.lib:1: * nch\n(Not searched, because they are links to files in other places: 1.",
+	for i, want := range []string{"     1\t* nch\n", "a.sp:1: m1 d g s b nch\nlink.lib:1: * nch\n(Not searched, because the person has to allow it first: other.lib. read_file asks them about one.)\n",
 		"     1\t* pch\n", "nch.lib  (6 B)\npch.lib  (6 B)\n", "     1\t* nch\n", "ERROR The person said no", "ERROR The person said no", "ERROR " + pdk + "/none.lib: no such file"} {
 		if !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
@@ -180,10 +187,66 @@ func TestReadingElsewhere(t *testing.T) {
 	start("read_file", `{"path":"notes.txt"}`, "search", `{"pattern":"secret"}`, "search", `{"pattern":"secret","path":".ssh"}`)
 	answer(folder+home+"/.ssh", protocol.ElicitationAccept, "")
 	next[protocol.TaskComplete](p)
-	for i, want := range []string{"     1\ta secret of the person\n", "notes.txt:1: a secret of the person\n", ".ssh/key:1: secret\n"} {
+	for i, want := range []string{"     1\ta secret of the person\n", "notes.txt:1: a secret of the person\n(Not searched, because the person has to allow it first: .netrc, work/link.lib, work/other.lib. read_file", ".ssh/key:1: secret\n"} {
 		if got := results(t, p); !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
 		}
+	}
+}
+
+// Folders of a project are often links to a larger disk. The one that the
+// person works in is gone through as if it was none; the others are named.
+func TestLinkedFolders(t *testing.T) {
+	t.Parallel()
+	disk, pdk := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(disk, "a.sp"), "m1 d g s b nch\n")
+	write(t, filepath.Join(disk, "blocks", "b.sp"), "m2 d g s b nch\n")
+	write(t, filepath.Join(disk, ".old", "c.sp"), "m3 d g s b nch\n")
+	write(t, filepath.Join(pdk, "nch.sp"), "* nch\n")
+	for link, to := range map[string]string{"models": pdk, "same": "blocks", "old": ".old", "loop": ".", "gone": "nowhere"} {
+		if err := os.Symlink(to, filepath.Join(disk, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := newPage(t, func(set *settings) {
+		set.Cwd = filepath.Join(set.Cwd, "project")
+		if err := os.Symlink(disk, set.Cwd); err != nil {
+			t.Fatal(err)
+		}
+	})
+	got := use(t, p, "search", `{"pattern":"nch"}`, "list_files", `{"names":"*.sp"}`, "search", `{"pattern":"nch","path":"old"}`)
+	const rest = "(Links to other folders, which were not looked into: models, old. Give one as `path`.)\n"
+	for i, want := range []string{
+		"a.sp:1: m1 d g s b nch\nblocks/b.sp:1: m2 d g s b nch\n" + rest,
+		"a.sp  (15 B)\nblocks/b.sp  (15 B)\n" + rest,
+		"old/c.sp:1: m3 d g s b nch\n",
+	} {
+		if got[i] != want {
+			t.Errorf("number %d is %q, not %q", i, got[i], want)
+		}
+	}
+}
+
+// Without a question the agent changes the work of the person, but nothing
+// that is hidden beside it: git runs its hooks, a simulator its settings.
+func TestHiddenFilesAreAskedAbout(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		set.Approval = modeEdit
+		write(t, filepath.Join(set.Cwd, ".git", "hooks", "README"), "")
+		if err := os.Symlink(".git/hooks", filepath.Join(set.Cwd, "tools")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	for _, path := range []string{".git/hooks/pre-commit", "tools/pre-push", ".cdsinit"} {
+		p.model.then(replied{blocks: []block{uses("t1", "write_file", `{"path":"`+path+`","text":"#!/bin/sh\n"}`)}}, replied{blocks: []block{says("Done.")}})
+		p.says("Write it")
+		ask := next[protocol.ApplyPatchApprovalRequest](p)
+		if _, isIt := ask.Changes[filepath.Join(p.set.Cwd, path)]; !isIt {
+			t.Errorf("asked for %+v", ask)
+		}
+		p.do(protocol.PatchApproval{CallID: ask.CallID, Decision: protocol.DecisionDenied})
+		next[protocol.TaskComplete](p)
 	}
 }
 

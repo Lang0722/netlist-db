@@ -19,6 +19,11 @@ func within(path, folder string) bool {
 	return path == folder || strings.HasPrefix(path, strings.TrimSuffix(folder, "/")+"/")
 }
 
+// isHidden tells whether a part of the path below this folder begins with a dot.
+func isHidden(path, folder string) bool {
+	return strings.Contains(strings.TrimPrefix(path, strings.TrimSuffix(folder, "/")), "/.")
+}
+
 // real is the path without links; of a new file, the folder decides.
 func real(path string) string {
 	for at, rest := path, ""; ; at, rest = filepath.Dir(at), filepath.Join(filepath.Base(at), rest) {
