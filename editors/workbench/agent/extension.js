@@ -272,7 +272,7 @@ async function activate(context) {
 
   // ------------------------------------------------------------------------- the page
 
-  const sendPlace = () => face.place(Boolean(one && one.isBusy));
+  const sendPlace = () => page && face.place(Boolean(one && one.isBusy)); // (the chat has the checks counted: that takes seconds in a very large netlist)
   const sendNotice = async (text) => {
     if (!text && (await hasKey())) return tell("notice", {});
     tell("notice", { text: text && !text.startsWith("There is no key") ? text.replace(/ Set another one .*/, "") : "The agent has no key for Claude yet.", acts: [["Set the key", "key", "Ask for an API key, and keep it on this computer"], ["Settings", "settings"]] });
