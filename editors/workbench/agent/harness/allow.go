@@ -83,15 +83,19 @@ type always struct {
 
 func openAlways(path string) *always {
 	w := &always{path: path, tools: map[string]bool{}}
-	if raw, err := os.ReadFile(path); err == nil {
-		var list []string
-		if json.Unmarshal(raw, &list) == nil {
-			for _, key := range list {
-				w.tools[key] = true
-			}
-		}
-	}
+	w.read()
 	return w
+}
+
+func (w *always) read() {
+	raw, err := os.ReadFile(w.path)
+	var list []string
+	if err != nil || json.Unmarshal(raw, &list) != nil {
+		return
+	}
+	for _, key := range list {
+		w.tools[key] = true
+	}
 }
 
 func (w *always) has(key string) bool {
@@ -103,6 +107,7 @@ func (w *always) has(key string) bool {
 func (w *always) add(key string) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.read() // (another window can have added to it)
 	w.tools[key] = true
 	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.tools)), "", "  ")
 	if err == nil {
@@ -331,20 +336,26 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 // allows everything, so this is not offered.
 var doers = strings.Fields(`sh bash dash zsh ksh csh tcsh fish env sudo su doas exec eval source . command builtin ! coproc
 	xargs find nohup time timeout nice ionice taskset numactl chrt stdbuf flock script screen tmux setsid setarch chroot
-	unshare strace ltrace gdb busybox watch parallel ssh scp rsync docker podman singularity
-	python python2 python3 perl ruby node npx php lua tclsh wish expect awk gawk mawk sed
-	bsub qsub srun sbatch salloc nc rm rmdir mv cp ln dd chmod chown kill pkill killall tee truncate curl wget`)
+	unshare strace ltrace gdb busybox watch parallel at batch crontab ssh scp rsync docker podman singularity
+	python perl ruby node npx php lua tclsh wish expect awk gawk mawk sed octave matlab julia R Rscript virtuoso ocean skill
+	vi vim nvim view ex ed emacs bsub qsub srun sbatch salloc nc rm rmdir mv cp ln install dd tar unzip patch
+	chmod chown kill pkill killall tee truncate curl wget`)
 
 // Programs whose first argument says what they do.
-var many = strings.Fields(`git gh svn hg p4 sos go cargo npm yarn pnpm pip pip3 conda module make systemctl yum dnf apt apt-get`)
+var many = strings.Fields(`git gh svn hg p4 sos go cargo npm yarn pnpm pip conda module make systemctl yum dnf apt apt-get`)
+
+// isOneOf tells whether a program is in the list, also as python3.11.
+func isOneOf(list []string, program string) bool {
+	return slices.Contains(list, program) || slices.Contains(list, strings.TrimRight(program, "0123456789.-"))
+}
 
 // prefixOf is the beginning of a command that is worth allowing for good.
 func prefixOf(command string) []string {
 	words, isSimple := wordsOf(command)
-	if !isSimple || len(words) == 0 || slices.Contains(doers, words[0]) || strings.ContainsAny(words[0], "/=*?[~") {
+	if !isSimple || len(words) == 0 || isOneOf(doers, words[0]) || strings.ContainsAny(words[0], "/=*?[~") {
 		return nil
 	}
-	if slices.Contains(many, words[0]) {
+	if isOneOf(many, words[0]) {
 		if len(words) < 2 || strings.HasPrefix(words[1], "-") {
 			return nil
 		}

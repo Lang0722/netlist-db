@@ -42,7 +42,7 @@ type server struct {
 	tools  []*mcp.Tool
 	things []*mcp.Resource
 	kinds  []*mcp.ResourceTemplate
-	calls  []*turn // that wait for it, the latest last
+	calls  []*serverCall // that wait for it, the latest last
 }
 
 func newServers(set map[string]serverConfig, a *agent) *servers {
@@ -293,24 +293,25 @@ func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error
 		return wrong(refusal), err
 	}
 	return t.show(one.name, x.Name, c.input, func() (result, string) {
+		now := &serverCall{t: t, most: one.set.ToolTimeout()}
+		ctx, end := context.WithCancelCause(context.WithValue(t.ctx, callKey{}, now))
+		now.end = time.AfterFunc(now.most, func() { end(context.DeadlineExceeded) })
 		s.mu.Lock()
-		one.calls = append(one.calls, t)
+		one.calls = append(one.calls, now)
 		s.mu.Unlock()
 		defer func() {
+			now.end.Stop()
+			end(nil)
 			s.mu.Lock()
-			if i := slices.Index(one.calls, t); i >= 0 {
-				one.calls = slices.Delete(one.calls, i, i+1)
-			}
+			one.calls = slices.DeleteFunc(one.calls, func(x *serverCall) bool { return x == now })
 			s.mu.Unlock()
 		}()
-		ctx, cancel := context.WithTimeout(context.WithValue(t.ctx, turnKey{}, t), one.set.ToolTimeout())
-		defer cancel()
 		out, err := client.CallTool(ctx, &mcp.CallToolParams{Name: x.Name, Arguments: c.input})
 		switch {
 		case t.ctx.Err() != nil:
 			err = errors.New("The person stopped you while this ran.")
-		case errors.Is(ctx.Err(), context.DeadlineExceeded):
-			err = fmt.Errorf("no answer within %s (`tool_timeout_sec` gives it more time)", one.set.ToolTimeout())
+		case errors.Is(context.Cause(ctx), context.DeadlineExceeded):
+			err = fmt.Errorf("no answer within %s (`tool_timeout_sec` gives it more time)", now.most)
 		}
 		if err != nil {
 			return wrong(err.Error()), err.Error()
@@ -320,7 +321,34 @@ func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error
 	})
 }
 
-type turnKey struct{}
+// A call that a server works on, for so long at most. While the server asks the
+// person something, its time stands still: they may take as long as they like.
+type serverCall struct {
+	t    *turn
+	most time.Duration
+	end  *time.Timer
+
+	mu   sync.Mutex
+	open int // questions
+}
+
+type callKey struct{}
+
+func (x *serverCall) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitation, bool) {
+	x.asks(1)
+	defer x.asks(-1)
+	return x.t.elicit(q)
+}
+
+func (x *serverCall) asks(more int) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.open += more; x.open > 0 {
+		x.end.Stop()
+	} else {
+		x.end.Reset(x.most)
+	}
+}
 
 // resultOf is what a server returned, for the model and for the page.
 func resultOf(out *mcp.CallToolResult) (result, string) {
@@ -402,18 +430,18 @@ func textOf(text string) json.RawMessage {
 // formOf lets a server ask the person something while one of its tools runs.
 func (s *servers) formOf(one *server, way *mcpconn.Transport) func(context.Context, *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 	return func(ctx context.Context, q *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
-		t, _ := ctx.Value(turnKey{}).(*turn)
-		if t == nil { // an older server does not say which call it is for: the latest
+		now, _ := ctx.Value(callKey{}).(*serverCall)
+		if now == nil { // an older server does not say which call it is for: the latest
 			s.mu.Lock()
 			if n := len(one.calls); n > 0 {
-				t = one.calls[n-1]
+				now = one.calls[n-1]
 			}
 			s.mu.Unlock()
 		}
-		if t == nil || q.Params.Mode == "url" {
+		if now == nil || q.Params.Mode == "url" {
 			return &mcp.ElicitResult{Action: "cancel"}, nil
 		}
-		answer, ok := t.elicit(protocol.ElicitationRequest{ServerName: one.name, Message: q.Params.Message, RequestedSchema: way.OrderedSchema(q.Params.RequestedSchema)})
+		answer, ok := now.elicit(protocol.ElicitationRequest{ServerName: one.name, Message: q.Params.Message, RequestedSchema: way.OrderedSchema(q.Params.RequestedSchema)})
 		if !ok {
 			return &mcp.ElicitResult{Action: "cancel"}, nil
 		}

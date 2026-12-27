@@ -27,6 +27,10 @@ func TestMain(m *testing.M) {
 		main()
 		return
 	}
+	if version := os.Getenv("AS_LAB"); version != "" {
+		lab(version)
+		return
+	}
 	os.Setenv("ANTHROPIC_API_KEY", "a key for tests")
 	os.Setenv("TERM_PROGRAM", "test")
 	os.Exit(m.Run())

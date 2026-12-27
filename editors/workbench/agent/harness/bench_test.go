@@ -221,6 +221,69 @@ func TestServers(t *testing.T) {
 	}
 }
 
+// "Always" is one file for all windows. What one adds, another keeps.
+func TestAlways(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "circuit-agent", "allowed-tools.json")
+	one, other := openAlways(path), openAlways(path)
+	for _, err := range []error{one.add("lab/measure"), other.add("lab/sweep")} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if now := openAlways(path); !now.has("lab/measure") || !now.has("lab/sweep") || now.has("lab/heat") {
+		t.Errorf("the file has %s", read(t, path))
+	}
+}
+
+// A server has a time for its answer. While it asks the person something, that
+// stands still: with a newer server, which asks in its answer, and with an older one.
+func TestTimeOfAServer(t *testing.T) {
+	t.Parallel()
+	for _, version := range []string{"2026-07-28", "2025-06-18"} {
+		most := 0.4
+		p := newPage(t, func(set *settings) {
+			set.Servers = map[string]serverConfig{"lab": {ServerConfig: mcpconn.ServerConfig{Command: os.Args[0], Env: map[string]string{"AS_LAB": version}, ToolTimeoutSec: &most}}}
+		}, replied{blocks: []block{uses("t1", "mcp__lab__measure", `{}`), uses("t2", "mcp__lab__heat", `{}`)}}, replied{blocks: []block{says("Done.")}})
+		p.says("Measure")
+		ask := next[protocol.ElicitationRequest](p)
+		if ask.ServerName != "lab" || ask.Message != "Which corner?" {
+			t.Errorf("the person is asked %+v", ask)
+		}
+		time.Sleep(600 * time.Millisecond)
+		p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationAccept, Content: json.RawMessage(`{"corner":"ss"}`)})
+		next[protocol.TaskComplete](p)
+		got := results(t, p)
+		if got[0] != "measured in ss" {
+			t.Errorf("%s: the tool says %q", version, got[0])
+		}
+		if !strings.HasPrefix(got[1], "ERROR no answer within 400ms") {
+			t.Errorf("%s: the tool that never ends says %q", version, got[1])
+		}
+	}
+}
+
+// lab is a server with a tool that asks the person, and one that never ends.
+func lab(version string) {
+	schema := json.RawMessage(`{"type":"object"}`)
+	s := mcp.NewServer(&mcp.Implementation{Name: "lab", Version: "1"}, &mcp.ServerOptions{SupportedProtocolVersions: []string{version}})
+	add := func(name string, run mcp.ToolHandler) {
+		s.AddTool(&mcp.Tool{Name: name, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, run)
+	}
+	add("measure", func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		answer, ok := q.Params.InputResponses["corner"].(*mcp.ElicitResult)
+		if !ok {
+			return &mcp.CallToolResult{InputRequests: mcp.InputRequestMap{"corner": &mcp.ElicitParams{Message: "Which corner?", RequestedSchema: json.RawMessage(`{"type":"object","properties":{"corner":{"type":"string"}},"required":["corner"]}`)}}}, nil
+		}
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("measured in %v", answer.Content["corner"])}}}, nil
+	})
+	add("heat", func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	})
+	_ = s.Run(context.Background(), &mcp.StdioTransport{})
+}
+
 // The bridge starts before the window, and lives longer.
 func TestBridge(t *testing.T) {
 	t.Parallel()
