@@ -229,6 +229,7 @@ body > footer > :not(#down) { max-width: 768px; margin-inline: auto; }
 #list > div { overflow-y: auto; padding: 6px 8px; }
 #list > div button { display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 6px 9px; border-radius: 6px; }
 #list > div button:is(:hover, :focus-visible) { background: var(--vscode-list-hoverBackground); outline-offset: -1px; }
+:is(.choices, #list > div):has(button:focus-visible) button:not(:focus-visible) { background: none; } /* (one entry is marked) */
 #list > div span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #list small { flex: none; }
 #list > p { padding: 14px 16px; opacity: 0.8; }

@@ -476,6 +476,11 @@ Write.onenter = () => isOver && tell("act", { act: "again" });
 // The keyboard belongs to the box, unless something else on the page has it
 let hasMouse = false;
 window.addEventListener("mousedown", () => { hasMouse = true; setTimeout(() => (hasMouse = false), 200); });
+// One entry of a list is marked, by the mouse or by the keyboard
+document.addEventListener("mouseover", ({ target }) => {
+  const LIST = ".choices, #list > div", over = target.closest(`:is(${LIST}) button`), had = document.activeElement && document.activeElement.closest(`:is(${LIST}) button`);
+  if (over && had && over !== had && over.closest(LIST) === had.closest(LIST)) over.focus({ preventScroll: true });
+});
 window.addEventListener("focus", () => { tell("keys", { has: true }); if (!hasMouse && (document.activeElement === document.body || !document.activeElement)) Write.focus(); });
 window.addEventListener("blur", () => { tell("keys", { has: false }); light(); });
 document.addEventListener("keydown", (e) => {

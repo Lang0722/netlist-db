@@ -249,6 +249,7 @@ button.change:hover { background: var(--vscode-list-hoverBackground); }
 #menu { padding: 5px; min-width: 200px; }
 #menu button { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 4px 10px; border-radius: 4px; box-sizing: border-box; }
 #menu button:hover:enabled, #menu button:focus-visible { background: var(--vscode-menu-selectionBackground, var(--vscode-list-activeSelectionBackground)); color: var(--vscode-menu-selectionForeground, inherit); outline: none; }
+#menu:has(button:focus-visible) button:not(:focus-visible) { background: none; color: inherit; } /* (one entry is marked) */
 #menu button:disabled { opacity: 0.4; cursor: default; }
 #menu small { margin-left: 10px; }
 #menu .hint { padding: 3px 10px; max-width: 420px; }
