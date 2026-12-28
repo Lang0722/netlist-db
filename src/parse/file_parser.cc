@@ -508,7 +508,7 @@ bool FileParser::dot_connect(Cursor& c) {
 }
 
 // HSPICE uses all that is in a plain `.prot` region, and only leaves it out of its listing (decks
-// `prot_*`). The text of a `.prot freelib` block is encrypted.
+// `prot_*`). The lines below `.prot freelib` are encrypted.
 bool FileParser::dot_protect(const Cursor& start, Cursor& c) {
     Diagnostic report;
     if (!skip_encrypted_block(c, report)) return end_statement(c);

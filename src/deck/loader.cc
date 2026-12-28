@@ -66,6 +66,7 @@ unsigned thread_count(const ParseOptions& options) {
 
 // Where the text of a file is not as the file has it: the first line (0: none)
 struct TextNotes {
+    bool is_binary = false;     // no line of it: the file is no text
     std::uint32_t non_utf8 = 0; // with bytes that are not UTF-8
     std::uint32_t lone_cr = 0;  // that a lone CR ends
     // Each line with a `;` comment
@@ -299,6 +300,11 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     FileIncludes includes(*this, folder_of(file->path));
     parse_file(*file, parse, includes);
     add_semicolon_error(*file, notes.semicolon);
+    if (notes.is_binary) {
+        file->root.add(RecordKind::EncryptedBlock, file->root.encrypted_blocks,
+                       EncryptedBlock{1, 1});
+        add_note(*file, messages::encrypted_file(), 1);
+    }
 }
 
 // The text supplied by ParseOptions::supply, else the bytes of the file
@@ -314,6 +320,7 @@ bool Loader::read_whole_text(SourceFile& file, bool top, TextNotes& notes, std::
         if (!read_file(file.path, bytes, error)) return false;
         source.text = decode_text(std::move(bytes));
     }
+    notes.is_binary = source.text.is_binary;
     file.text = std::move(source.text.text);
     file.joins = std::move(source.text.joins);
     if (!source.text.lone_cr.empty()) notes.lone_cr = source.text.lone_cr.front();
@@ -328,6 +335,8 @@ bool Loader::read_section_text(SourceFile& file, const std::string& key, TextNot
                                ReadFailure& failure) {
     const LibFile* lib = library(file.path, key, failure.reason);
     if (lib == nullptr) return false;
+    notes.is_binary = lib->text().is_binary;
+    if (notes.is_binary) return true; // (the section can be in it)
     std::string text;
     std::uint32_t lines_before = 0;
     if (!lib->section(file.section, text, lines_before)) {

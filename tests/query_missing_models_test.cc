@@ -146,7 +146,6 @@ TEST(MissingModels, BinsAndEncryptedCards) {
     Net net = load_text(folder, "prot", line + ".prot freelib\nx1234\n.unprot\n");
     const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
     ASSERT_EQ(levels_and_lines(rows), (std::vector<Row>{{"warning", 2}})) << shown(rows);
-    EXPECT_TRUE(contains(rows[0].message, "an encrypted block (`.prot freelib`), which is not "
-                                          "read, can define it"))
+    EXPECT_TRUE(contains(rows[0].message, "encrypted text, which is not read, can define it"))
         << rows[0].message;
 }

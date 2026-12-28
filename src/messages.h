@@ -30,8 +30,10 @@ Diagnostic unknown_command(std::string_view command);
 Diagnostic orphan_continuation();
 Diagnostic unsupported(std::string message);
 Diagnostic non_hspice(std::string message);
-Diagnostic encrypted(std::size_t lines);
+// `encryption`: as the `.prot` line names it
+Diagnostic encrypted(std::string_view encryption);
 // Of the text of a whole file: the place is the first line it is about
+Diagnostic encrypted_file();
 Diagnostic encoding();
 Diagnostic lone_cr();
 Diagnostic semicolon();
@@ -43,7 +45,6 @@ Diagnostic trailing_text();
 Diagnostic alter_in_subckt();
 // An `.alter` line in a file that an `.include` reads into a `.subckt` body
 Diagnostic alter_in_included_subckt();
-Diagnostic missing_unprot();
 // `.variation` ... `.end_variation` or `.control` ... `.endc`, kept as text:
 // `lines` lines with its closing line; with no closing line (`closing` is its
 // command), the rest of the file. `is_ignored`: HSPICE reads none of its lines

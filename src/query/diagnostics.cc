@@ -118,8 +118,6 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     case DiagnosticKind::StrayCond:
     case DiagnosticKind::AfterElse: return "It was ignored";
     case DiagnosticKind::MissingEnds: return "The definition takes the rest of the file";
-    case DiagnosticKind::MissingUnprot:
-        return "The rest of the file is encrypted text, and was not read";
     case DiagnosticKind::PlusAfterTitle: return "Its lines were skipped";
     case DiagnosticKind::TrailingText: {
         const string text = line_at(nd.file->text, d.pos.start);

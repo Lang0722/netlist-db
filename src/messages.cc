@@ -67,7 +67,6 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::MissingEnds: return "missing_ends";
     case DiagnosticKind::TrailingText: return "trailing_text";
     case DiagnosticKind::AlterInSubckt: return "alter_in_subckt";
-    case DiagnosticKind::MissingUnprot: return "missing_unprot";
     case DiagnosticKind::NestingTooDeep: return "nesting_too_deep";
     case DiagnosticKind::PlusAfterTitle: return "plus_after_title";
     case DiagnosticKind::LineInQuotes: return "quoted_comment_line";
@@ -168,11 +167,16 @@ Diagnostic non_hspice(string message) {
     return make(DiagnosticKind::NonHspice, std::move(message));
 }
 
-Diagnostic encrypted(std::size_t lines) {
+Diagnostic encrypted(string_view encryption) {
     return make(DiagnosticKind::Encrypted,
-                join({"a `.prot freelib` block of ", std::to_string(lines),
-                      lines == 1 ? " line" : " lines",
-                      " is encrypted: its text is not read, and what it defines is missing"}));
+                join({"the text below `.prot ", encryption,
+                      "` is encrypted: it is not read, and what it defines is missing"}));
+}
+
+Diagnostic encrypted_file() {
+    return make(DiagnosticKind::Encrypted,
+                "The file is not text (it is encrypted or compressed): it is not read, and what it "
+                "defines is missing");
 }
 
 Diagnostic encoding() {
@@ -220,10 +224,6 @@ Diagnostic alter_in_included_subckt() {
                 "`.alter` in a file that an `.include` reads into a `.subckt` body: `.alter` "
                 "belongs at the top level of the deck, and the lines after it in the file are "
                 "not read");
-}
-
-Diagnostic missing_unprot() {
-    return make(DiagnosticKind::MissingUnprot, "`.prot freelib` has no `.unprot`");
 }
 
 Diagnostic unread_block(string_view command, std::size_t lines, bool is_ignored) {

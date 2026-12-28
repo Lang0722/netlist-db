@@ -18,7 +18,7 @@ enum class Block {
     Lib,    // `.lib <section>` ... `.endl`
     If,     // `.if` ... `.endif`
     Data,   // `.data` ... `.enddata`: its rows are no statements
-    Prot,   // `.prot` ... `.unprot`: the lines of `.prot freelib` are no statements
+    Prot,   // `.prot` ... `.unprot`: encrypted lines (`.prot freelib`) are no statements
     Alter,  // `.alter` ... the next one, or `.end`: only the folds have it
 };
 
