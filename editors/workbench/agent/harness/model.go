@@ -1,62 +1,59 @@
 package main
 
 import (
+	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
-	"os"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
 // The questions to the model. One question is a whole conversation, one
-// answer comes as a stream.
+// answer comes as a stream. The server speaks "chat completions", the API that
+// OpenAI began and nearly every server has by now: vLLM, SGLang, Ollama, the
+// gateways of companies. wire.go writes a question for it, stream.go reads an
+// answer, failures.go says what went wrong.
 
 const (
-	defaultModel  = "claude-opus-5-6"
-	defaultEffort = "medium"
-	mostTokens    = 128_000         // of one answer, its thinking included
-	quiet         = 3 * time.Minute // without a sign of life: the connection is dead
-	tries         = 6
+	asServer = "default"        // an effort: the question says nothing of it, and the server decides
+	quiet    = 10 * time.Minute // without a sign of life: the connection is dead. (A busy server lets a question wait long)
+	goodbye  = 5 * time.Second  // after the last word of an answer: the server only counts yet
+	tries    = 6
 )
 
-var efforts = []string{"low", "medium", "high", "xhigh", "max"}
+// The levels of effort. No server knows them all.
+var efforts = []string{asServer, "none", "minimal", "low", "medium", "high", "xhigh", "max"}
+
+// What a quick question asks for: the first of these that the server takes.
+var quickest = []string{"none", "low", asServer}
 
 // A brain asks the model.
 type brain struct {
-	client anthropic.Client
-	// plain: it does not talk to the Claude API itself but to a gateway,
-	// which may not know the newer parts of the API: they are left out.
-	plain bool
+	base string // the address of the server; empty: nobody has said where it is
+	key  string
 
 	mu    sync.Mutex
-	known map[string]traits
+	names []string           // of the models that the server has
+	known map[string]*traits // what is known of a model
 }
 
-// What a model can do.
+// What is known of a model: what its server tells, and what it has refused.
 type traits struct {
-	id, name string
-	window   int64    // tokens of a conversation
-	output   int64    // tokens of an answer
-	efforts  []string // the levels it knows; none: it has no such setting
-	adaptive bool     // it takes "adaptive" thinking
-	notes    bool     // it can show what it writes between two tool calls
-	shorten  bool     // the API can shorten a long conversation for it
-	fallback bool     // another model can answer what it declines
+	window      int64 // tokens of a conversation; 0: nobody has said
+	noUsage     bool  // the server does not take `stream_options`,
+	noChoice    bool  // … `tool_choice`,
+	noPictures  bool  // … pictures,
+	noThoughts  bool  // … what the model thought before its earlier answers;
+	allThoughts bool  // or it insists on that for each of them
+	quick       int   // so far down in `quickest` it is by now
 }
 
 // The way out. Where a firewall swallows everything, the usual half a minute
@@ -64,113 +61,167 @@ type traits struct {
 var way = func() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{Timeout: 10 * time.Second}).DialContext
-	return &http.Client{Transport: transport}
+	return &http.Client{Transport: transport, CheckRedirect: func(next *http.Request, before []*http.Request) error {
+		if next.Method != before[0].Method { // the question would get lost on this way
+			return http.ErrUseLastResponse
+		}
+		if len(before) == 10 {
+			return errors.New("the server sends us in circles")
+		}
+		return nil
+	}}
 }()
 
 func newBrain(set settings) *brain {
-	options := []option.RequestOption{option.WithHTTPClient(way), option.WithMaxRetries(0)} // ask tries again itself, and says so
-	if set.BaseURL != "" {
-		options = append(options, option.WithBaseURL(set.BaseURL))
-	}
-	return &brain{
-		client: anthropic.NewClient(options...),
-		plain:  set.BaseURL != "" || os.Getenv("ANTHROPIC_BASE_URL") != "",
-		known:  map[string]traits{},
-	}
+	return &brain{base: addressOf(set.BaseURL), key: set.Key, known: map[string]*traits{}}
 }
 
-// Models from before the notes between tool calls.
-var silent = regexp.MustCompile(`claude-(haiku|3|opus-4|sonnet-4|opus-5$|sonnet-5$)`)
-
-// Models from before "adaptive" thinking.
-var old = regexp.MustCompile(`claude-(3|haiku-4|(opus|sonnet)-4-?([0-5]|2025))`)
-
-// guess is what a model can do when nobody can be asked: a name that says
-// nothing is taken for one of today's models.
-func guess(id string) traits {
-	t := traits{id: id, name: id, window: 1_000_000, output: mostTokens, efforts: efforts, adaptive: true, notes: !silent.MatchString(id)}
-	if old.MatchString(id) {
-		t.window, t.output, t.efforts, t.adaptive = 200_000, 32_000, nil, false
+// addressOf is the address before "/models" and "/chat/completions". People
+// write it in many ways: without "http://", without "/v1", or with the path of
+// a question.
+func addressOf(text string) string {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return ""
 	}
-	return t
-}
-
-func traitsOf(m anthropic.BetaModelInfo) traits {
-	t := guess(m.ID)
-	can := m.Capabilities
-	if m.DisplayName != "" {
-		t.name = m.DisplayName
-	}
-	if m.MaxInputTokens > 0 {
-		t.window = m.MaxInputTokens
-	}
-	if m.MaxTokens > 0 {
-		t.output = min(m.MaxTokens, mostTokens)
-	}
-	t.efforts = nil
-	for i, has := range []bool{can.Effort.Low.Supported, can.Effort.Medium.Supported, can.Effort.High.Supported, can.Effort.Xhigh.Supported, can.Effort.Max.Supported} {
-		if has {
-			t.efforts = append(t.efforts, efforts[i])
+	if !strings.Contains(text, "://") {
+		server, _, _ := strings.Cut(text, "/")
+		if strings.Contains(server, ":") || !strings.Contains(server, ".") { // a port, or a name of the own network
+			text = "http://" + text
+		} else {
+			text = "https://" + text
 		}
 	}
-	t.adaptive = can.Thinking.Types.Adaptive.Supported
-	t.shorten = can.ContextManagement.Compact20260112.Supported
-	t.fallback = len(m.AllowedFallbackModels) > 0
-	return t
+	to, err := url.Parse(text)
+	if err != nil || to.Host == "" {
+		return text // the first question fails, and says why
+	}
+	path := strings.TrimRight(to.Path, "/")
+	if before, isWhole := strings.CutSuffix(path, "/chat/completions"); isWhole {
+		path = before
+	} else if path == "" {
+		path = "/v1"
+	}
+	to.Path, to.RawPath, to.RawQuery, to.Fragment = path, "", "", ""
+	return to.String()
 }
 
-// look says what a model can do: the API knows it.
-func (b *brain) look(ctx context.Context, id string) (traits, error) {
-	b.mu.Lock()
-	t, ok := b.known[id]
-	b.mu.Unlock()
-	if ok {
-		return t, nil
+// send asks the server. A status that is no success is an error.
+func (b *brain) send(ctx context.Context, method, path string, body []byte) (*http.Response, error) {
+	if b.base == "" {
+		return nil, errNoServer
 	}
-	if b.plain {
-		return guess(id), nil
+	request, err := http.NewRequestWithContext(ctx, method, b.base+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("User-Agent", "circuit-agent/"+version)
+	if b.key != "" {
+		request.Header.Set("Authorization", "Bearer "+b.key)
+	}
+	response, err := way.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	if response.StatusCode < 300 {
+		return response, nil
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(response.Body, 1<<16))
+	return nil, refusalOf(response, raw, b.key != "")
+}
+
+// look asks the server which models it has.
+func (b *brain) look(ctx context.Context, limit time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	m, err := b.client.Beta.Models.Get(ctx, id, anthropic.BetaModelGetParams{Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}})
-	var api *anthropic.Error
-	switch {
-	case err == nil:
-		t = traitsOf(*m)
-		b.mu.Lock()
-		b.known[id] = t
-		b.mu.Unlock()
-		return t, nil
-	case errors.As(err, &api) && (api.StatusCode == http.StatusNotFound || api.StatusCode == http.StatusUnauthorized), hasNoKey(err):
-		return t, err // the question itself would say the same
+	list, err := b.models(ctx)
+	if err != nil {
+		return err
 	}
-	return guess(id), nil // the question itself may get through
-}
-
-// window is how many tokens a conversation can have.
-func (b *brain) window(id string) int64 {
+	if len(list) == 0 {
+		return errNoModels
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if t, ok := b.known[id]; ok {
-		return t.window
-	}
-	return guess(id).window
-}
-
-// list is what there is to choose from.
-func (b *brain) list(ctx context.Context) ([]traits, error) {
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	var out []traits
-	pages := b.client.Beta.Models.ListAutoPaging(ctx, anthropic.BetaModelListParams{Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}})
-	for pages.Next() {
-		m := pages.Current()
-		if m.Lifecycle != anthropic.BetaModelInfoLifecycleRetired {
-			out = append(out, traitsOf(m))
+	b.names = nil
+	for _, m := range list {
+		b.names = append(b.names, m.ID)
+		if window := max(m.MaxModelLen, m.ContextLength, m.ContextWindow, m.MaxContextLength); window > 0 {
+			b.of(m.ID).window = window
 		}
 	}
-	return out, pages.Err()
+	return nil
 }
+
+// A model in the list of a server. Each kind of server has its own word for
+// the most tokens of a conversation, and some have none.
+type listed struct {
+	ID               string
+	MaxModelLen      int64 `json:"max_model_len"`
+	ContextLength    int64 `json:"context_length"`
+	ContextWindow    int64 `json:"context_window"`
+	MaxContextLength int64 `json:"max_context_length"`
+}
+
+func (b *brain) models(ctx context.Context) ([]listed, error) {
+	response, err := b.send(ctx, http.MethodGet, "/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	raw, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+	var whole struct{ Data []listed }
+	to := any(&whole)
+	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) { // (a server may leave out what is around the list)
+		to = &whole.Data
+	}
+	if err := json.Unmarshal(raw, to); isNoJSON(err) {
+		return nil, errNoModels
+	}
+	whole.Data = slices.DeleteFunc(whole.Data, func(m listed) bool { return m.ID == "" })
+	return whole.Data, nil
+}
+
+// list has the names of the models, as far as the server has told them.
+func (b *brain) list() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.names
+}
+
+// first is the model that answers when nobody has chosen one: the first one
+// that the server names.
+func (b *brain) first(ctx context.Context) (string, error) {
+	if list := b.list(); len(list) > 0 {
+		return list[0], nil
+	}
+	if err := b.look(ctx, 15*time.Second); err != nil {
+		return "", err
+	}
+	return b.list()[0], nil
+}
+
+// of is what is known of a model. The caller has the lock.
+func (b *brain) of(model string) *traits {
+	if b.known[model] == nil {
+		b.known[model] = &traits{}
+	}
+	return b.known[model]
+}
+
+func (b *brain) traits(model string) traits {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return *b.of(model)
+}
+
+// window is how many tokens a conversation can have; 0: nobody has said.
+func (b *brain) window(model string) int64 { return b.traits(model).window }
 
 // A question: the conversation so far, and how to answer it.
 type question struct {
@@ -178,22 +229,30 @@ type question struct {
 	effort   string
 	system   string
 	tools    []json.RawMessage
-	messages []json.RawMessage
-	output   int64         // at most so many tokens; 0: what the model can
+	messages []item
 	noTools  bool          // answer in words
+	isQuick  bool          // answer soon: the least effort that the server knows
+	until    string        // what comes after these words is not wanted
 	patience time.Duration // for so long it is tried again; 0: for all tries
 }
 
+// Why an answer ended.
+type ending int
+
+const (
+	isWhole    ending = iota // the model has said what it wanted, or it wants tools
+	isCut                    // it reached the most tokens that it may write
+	isFiltered               // a filter of the server stopped it
+)
+
 // An answer of the model.
 type answer struct {
-	blocks      []json.RawMessage // what it goes into the conversation as
-	calls       []call            // the tools to run
-	text        string            // what it says, without the remarks between tool calls
-	stop        anthropic.BetaStopReason
-	why         string // the kind of a refusal, if the API tells
-	tokens      int64  // of the conversation with this answer
-	output      int64  // of this answer
-	isShortened bool   // the API summed up the older part of the conversation
+	blocks []json.RawMessage // what it goes into the conversation as
+	calls  []call            // the tools to run
+	text   string            // what it says
+	end    ending
+	tokens int64 // of the conversation with this answer; 0: the server does not count
+	output int64 // of this answer
 }
 
 // A tool call.
@@ -206,8 +265,8 @@ type call struct {
 // A viewer sees an answer come.
 type viewer interface {
 	text(piece string)            // of what the model says
-	said(whole string)            // that is all of it; a remark between two tool calls comes only as a whole
-	thought(piece string)         // of the summary of its thinking
+	said(whole string)            // that is all of it, or all before a tool call
+	thought(piece string)         // of its thinking
 	writes(tool string, size int) // the input of a tool call grows
 	waits(why string)             // nothing comes, and why
 	again()                       // what came so far is void: the answer starts again
@@ -223,24 +282,16 @@ func (blind) writes(string, int) {}
 func (blind) waits(string)       {}
 func (blind) again()             {}
 
-// The API puts this in place of a remark that was cut off.
-const cutOff = "This part of the response was interrupted before it finished."
-
-var (
-	errQuiet = errors.New("the connection to the model went silent")
-	errShort = errors.New("the connection to the model broke off")
-)
-
-// ask gets an answer. What passes by itself (a busy API, a lost connection)
-// is tried again for a while.
+// ask gets an answer. What passes by itself (a busy server, a lost
+// connection) is tried again for a while.
 func (b *brain) ask(ctx context.Context, q question, see viewer) (*answer, error) {
-	can, err := b.look(ctx, q.model)
-	if err != nil {
-		return nil, err
-	}
 	began := time.Now()
 	for try := 1; ; try++ {
-		a, err := b.stream(ctx, q, can, see)
+		a, err := b.stream(ctx, q, see)
+		for err != nil && ctx.Err() == nil && b.adapts(q, err) {
+			see.again()
+			a, err = b.stream(ctx, q, see)
+		}
 		if err == nil {
 			return a, nil
 		}
@@ -262,248 +313,75 @@ func (b *brain) ask(ctx context.Context, q question, see viewer) (*answer, error
 	}
 }
 
-func (b *brain) params(q question, can traits) anthropic.BetaMessageNewParams {
-	p := anthropic.BetaMessageNewParams{
-		Model:        anthropic.Model(q.model),
-		MaxTokens:    can.output,
-		CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
-	}
-	if q.output > 0 {
-		p.MaxTokens = min(q.output, can.output)
-	}
-	if q.system != "" {
-		p.System = []anthropic.BetaTextBlockParam{{Text: q.system, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()}}
-	}
-	for _, raw := range q.messages {
-		p.Messages = append(p.Messages, param.Override[anthropic.BetaMessageParam](raw))
-	}
-	for _, raw := range q.tools {
-		p.Tools = append(p.Tools, param.Override[anthropic.BetaToolUnionParam](raw))
-	}
-	if q.noTools && len(q.tools) > 0 {
-		p.ToolChoice = anthropic.BetaToolChoiceUnionParam{OfNone: &anthropic.BetaToolChoiceNoneParam{}}
-	}
-	if level := effortFor(q.effort, can.efforts); level != "" {
-		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(level)}
-	}
-	if can.adaptive {
-		p.Thinking = anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{}}
-	}
-	if b.plain {
-		return p
-	}
-	// The history of a conversation can hold blocks of these two, whichever
-	// model it goes to now.
-	p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01, anthropic.AnthropicBetaCompact2026_01_12}
-	if can.fallback {
-		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
-	}
-	if can.shorten && !q.noTools && p.MaxTokens >= 16_000 {
-		p.ContextManagement = anthropic.BetaContextManagementConfigParam{Edits: []anthropic.BetaContextManagementConfigEditUnionParam{{OfCompact20260112: &anthropic.BetaCompact20260112EditParam{}}}}
-	}
-	if can.adaptive && can.notes {
-		p.Betas = append(p.Betas, anthropic.AnthropicBetaThinkingDisplayUpdates2026_08_18)
-		p.Thinking.OfAdaptive.Display = anthropic.BetaThinkingConfigAdaptiveDisplayUpdates
-	} else if can.adaptive {
-		p.Thinking.OfAdaptive.Display = anthropic.BetaThinkingConfigAdaptiveDisplaySummarized
-	}
-	return p
-}
-
-// effortFor is the level itself, or the next one below that the model has.
-func effortFor(level string, has []string) string {
-	for i := slices.Index(efforts, level); i >= 0; i-- {
-		if slices.Contains(has, efforts[i]) {
-			return efforts[i]
-		}
-	}
-	if len(has) > 0 {
-		return has[0]
-	}
-	return ""
-}
-
-func (b *brain) stream(ctx context.Context, q question, can traits, see viewer) (*answer, error) {
+func (b *brain) stream(ctx context.Context, q question, see viewer) (*answer, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	alarm := time.AfterFunc(quiet, func() { cancel(errQuiet) })
 	defer alarm.Stop()
-	p := b.params(q, can)
-	hasNotes := can.notes && !b.plain
-	stream := b.client.Beta.Messages.NewStreaming(ctx, p)
-	defer stream.Close()
-
-	var message anthropic.BetaMessage
-	inputs := map[int64]*strings.Builder{} // of the tool calls, as they came
-	var remark strings.Builder
-	isOver := false
-	for stream.Next() {
-		alarm.Reset(quiet)
-		event := stream.Current()
-		if err := message.Accumulate(event); err != nil {
-			return nil, err
-		}
-		switch event.Type {
-		case "content_block_start":
-			remark.Reset()
-		case "content_block_delta":
-			switch event.Delta.Type {
-			case "text_delta":
-				see.text(event.Delta.Text)
-			case "thinking_delta":
-				if hasNotes {
-					remark.WriteString(event.Delta.Thinking)
-				} else if event.Delta.Thinking != "" {
-					see.thought(event.Delta.Thinking)
-				}
-			case "input_json_delta":
-				input := inputs[event.Index]
-				if input == nil {
-					input = &strings.Builder{}
-					inputs[event.Index] = input
-				}
-				input.WriteString(event.Delta.PartialJSON)
-				if int(event.Index) < len(message.Content) {
-					see.writes(message.Content[event.Index].Name, input.Len())
-				}
-			}
-		case "content_block_stop":
-			if text := strings.TrimSpace(remark.String()); text != "" && text != cutOff {
-				see.said(text)
-			}
-			remark.Reset()
-			if i := int(event.Index); i < len(message.Content) && message.Content[i].Type == "text" {
-				see.said(message.Content[i].Text)
-			}
-		case "message_stop":
-			isOver = true
-		}
-	}
-	if err := stream.Err(); err != nil {
-		if cause := context.Cause(ctx); cause != nil {
-			return nil, cause
-		}
+	body, err := jsonOf(requestOf(q, b.traits(q.model)))
+	if err != nil {
 		return nil, err
 	}
-	if !isOver {
-		return nil, errShort
-	}
-	return answerOf(message, inputs)
-}
-
-func answerOf(m anthropic.BetaMessage, inputs map[int64]*strings.Builder) (*answer, error) {
-	a := &answer{stop: m.StopReason, why: string(m.StopDetails.Category), output: m.Usage.OutputTokens}
-	a.tokens = m.Usage.InputTokens + m.Usage.CacheCreationInputTokens + m.Usage.CacheReadInputTokens + m.Usage.OutputTokens
-	// When another model took over in the middle, what the first one thought
-	// and called before that is not sent back; its text and the mark are.
-	taken := -1
-	for i, c := range m.Content {
-		if c.Type == "fallback" {
-			taken = i
-		}
-	}
-	for i, c := range m.Content {
-		switch c.Type {
-		case "compaction":
-			a.isShortened = true
-		case "thinking", "redacted_thinking":
-			if i < taken {
-				continue
+	in := newIncoming(see, q.until)
+	response, err := b.send(ctx, http.MethodPost, "/chat/completions", body)
+	if err == nil {
+		defer response.Body.Close()
+		err = in.read(response.Body, func() {
+			if in.reason == "" {
+				alarm.Reset(quiet)
+			} else {
+				alarm.Reset(goodbye)
 			}
-		case "text":
-			if c.Text == "" {
-				continue
-			}
-			a.text += c.Text
-		case "tool_use":
-			if i < taken {
-				continue
-			}
-			one := call{id: c.ID, name: c.Name, input: slices.Clone(c.Input)}
-			if raw := inputs[int64(i)]; raw != nil && raw.Len() > 0 && !json.Valid([]byte(raw.String())) {
-				one.broken = raw.String()
-			}
-			a.calls = append(a.calls, one)
-		}
-		raw, err := jsonOf(c.ToParam())
-		if err != nil {
-			return nil, err
-		}
-		a.blocks = append(a.blocks, raw)
+		})
 	}
-	return a, nil
-}
-
-// passes tells whether an error may be over a little later.
-func passes(err error) bool {
-	var api *anthropic.Error
-	if errors.As(err, &api) {
-		switch api.StatusCode {
-		case http.StatusRequestTimeout, http.StatusConflict, http.StatusTooManyRequests:
-			return true
-		}
-		switch string(api.Type()) { // an error in the middle of an answer comes with status 200
-		case "overloaded_error", "api_error", "rate_limit_error", "timeout_error":
-			return true
-		}
-		return api.StatusCode >= 500
+	if cause := context.Cause(ctx); err != nil && cause != nil {
+		return nil, cause
 	}
-	var certificate *tls.CertificateVerificationError
-	return !hasNoKey(err) && !errors.As(err, &certificate)
-}
-
-func pauseAfter(err error, try int) time.Duration {
-	var api *anthropic.Error
-	if errors.As(err, &api) && api.Response != nil {
-		if s, e := strconv.ParseFloat(api.Response.Header.Get("retry-after"), 64); e == nil && s > 0 && s <= 120 {
-			return time.Duration(s * float64(time.Second))
-		}
+	if err != nil {
+		return nil, err
 	}
-	pause := time.Second << (try - 1) // 1, 2, 4, 8, 16 s
-	return pause + time.Duration(rand.Int64N(int64(pause)/4+1))
+	return in.answer()
 }
 
-func hasNoKey(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "no Anthropic credentials found")
-}
-
-const noKey = "There is no key for Claude yet. Set one with the command “Agent: Set the Key for Claude”, sign in with `ant auth login`, or start with ANTHROPIC_API_KEY set."
-
-// inWords says to a person what went wrong.
-func inWords(err error) string {
-	var api *anthropic.Error
-	var certificate *tls.CertificateVerificationError
-	var away *url.Error
+// adapts learns from a refusal. It tells whether the server refused only a part
+// of the question that is not needed: that part is left out from then on, and
+// the question can be asked again.
+func (b *brain) adapts(q question, err error) bool {
+	var refusal *serverError
+	if !errors.As(err, &refusal) {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	can := b.of(q.model)
+	if window := windowIn(err); window > 0 {
+		can.window = window
+	}
+	isAboutEffort := refusal.names("reasoning_effort", "reasoning effort")
 	switch {
-	case hasNoKey(err):
-		return noKey
-	case errors.As(err, &certificate):
-		return "The certificate of the server is not known here (" + certificate.Error() + "). A company's proxy needs its certificate in SSL_CERT_FILE."
-	case errors.As(err, &away):
-		where := away.URL
-		if to, e := url.Parse(where); e == nil {
-			where = to.Host
-		}
-		return where + " cannot be reached: " + away.Err.Error() + ". If this network has a proxy, name it in the setting http.proxy or in HTTPS_PROXY. The address of a gateway goes into agent.baseUrl."
-	case !errors.As(err, &api):
-		return err.Error()
+	case refusal.status < 400 || refusal.status >= 500:
+		return false
+	case !can.noUsage && refusal.names("stream_options", "include_usage"):
+		can.noUsage = true
+	case !can.noChoice && q.noTools && refusal.names("tool_choice"):
+		can.noChoice = true
+	case q.isQuick && can.quick < len(quickest)-1 && isAboutEffort:
+		can.quick++
+	case !can.allThoughts && !can.noThoughts && refusal.names("reasoning_content") && refusal.names("must be passed", "required", "missing"):
+		can.allThoughts = true
+	case !can.allThoughts && !can.noThoughts && refusal.names("reasoning") && !isAboutEffort && q.has("thinking"):
+		can.noThoughts = true
+	case !can.noPictures && refusal.names("image", "multimodal", "vision") && q.has("image"):
+		can.noPictures = true
+	default:
+		return false
 	}
-	text := api.Message
-	if text == "" {
-		text = http.StatusText(api.StatusCode)
-	}
-	switch {
-	case api.StatusCode == http.StatusUnauthorized && strings.Contains(text, "header is required"):
-		return noKey // (with ANTHROPIC_BASE_URL set the SDK asks without one)
-	case api.StatusCode == http.StatusUnauthorized:
-		return "The key for Claude is not accepted: " + text + ". Set another one with the command “Agent: Set the Key for Claude”."
-	case string(api.Type()) == "overloaded_error":
-		return "The model is overloaded"
-	case api.StatusCode == http.StatusTooManyRequests:
-		return "Too many requests: " + text
-	}
-	if api.RequestID != "" {
-		text += " (request " + api.RequestID + ")"
-	}
-	return text
+	return true
+}
+
+// has tells whether the conversation has blocks of this kind.
+func (q question) has(kind string) bool {
+	return slices.ContainsFunc(q.messages, func(one item) bool {
+		return slices.ContainsFunc(one.Blocks, func(raw json.RawMessage) bool { return bytes.Contains(raw, []byte(`"type":"`+kind+`"`)) })
+	})
 }

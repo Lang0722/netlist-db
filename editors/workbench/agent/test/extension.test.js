@@ -1,14 +1,15 @@
 // The plugin as a whole, beside the circuit plugin in a window without a screen (circuit/test/window.js): what a person does there,
-// and what the terminal shows then. The agent is agent.js, or the real one with a stand-in for Claude (claude.js). CIRCUIT_ENGINE,
+// and what the terminal shows then. The agent is agent.js, or the real one with a stand-in for its model (model.js). CIRCUIT_ENGINE,
 // CIRCUIT_AGENT and AGENTTUI are the real programs.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
+const http = require("http");
 const net = require("net");
 const os = require("os");
 const path = require("path");
 const { windowOf, until } = require("../../circuit/test/window");
-const { claude, MODELS: [MODEL, OTHER] } = require("./claude");
+const { serve, MODELS } = require("./model");
 const { eachLine, parse, send, privateFolder, ownName } = require("../lines");
 
 const programs = { "circuit-engine": process.env.CIRCUIT_ENGINE, "circuit-agent": process.env.CIRCUIT_AGENT, agenttui: process.env.AGENTTUI };
@@ -20,7 +21,7 @@ const OWN = { "agent.command": [process.execPath, path.join(__dirname, "agent.js
 // (the agent keeps its conversations and sockets there, and not in the folders of who runs the tests)
 const own = fs.mkdtempSync(path.join(os.tmpdir(), "agent-"));
 Object.assign(process.env, { XDG_DATA_HOME: own, XDG_CONFIG_HOME: own, XDG_RUNTIME_DIR: own });
-for (const name of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]) delete process.env[name];
+for (const name of ["OPENAI_BASE_URL", "OPENAI_API_KEY"]) delete process.env[name];
 test.after(() => fs.rmSync(own, { recursive: true, force: true }));
 
 // What a terminal is told, without the codes for places and colours. (What is typed comes in pieces: the page is drawn meanwhile)
@@ -63,7 +64,7 @@ async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings 
 test("a message and its answer, and above it what the person has in front", { skip }, async (t) => {
   const { w, page, shows, says, isBusy } = await start(t);
   const { parts, acts } = await page.gets("place");
-  assert.deepEqual([parts, acts.map(([, act]) => act), page.last("notice").text], [["ldo.sp", "top level"], ["explain", "checks"], undefined]); // (an agent of the person's own needs no key from here)
+  assert.deepEqual([parts, acts.map(([, act]) => act), page.last("notice").text], [["ldo.sp", "top level"], ["explain", "checks"], undefined]); // (an agent of the person's own needs no model from here)
   await shows("Test Agent");
   await w.run("circuit.go", "XLDO.XAMP");
   await page.gets("place", (m) => m.parts[1] === "XLDO.XAMP");
@@ -93,8 +94,8 @@ test("messages wait for the end of a turn, and it can be stopped", { skip }, asy
   await shows("I got: Look at ldo.sp:5 and tell me what is wrong there");
 });
 
-test("messages that wait go on with the conversation when the way to Claude changes", { skip }, async (t) => {
-  const [first, other] = [await claude(t, [{ name: "exec_command", input: { cmd: "make" } }]), await claude(t, ["Both are fine."])], { w, page, shows, says } = await start(t, { settings: { "agent.baseUrl": first.url } });
+test("messages that wait go on with the conversation when the model is elsewhere now", { skip }, async (t) => {
+  const [first, other] = [await serve(t, [{ name: "exec_command", input: { cmd: "make" } }]), await serve(t, ["Both are fine."])], { w, page, shows, says } = await start(t, { settings: { "agent.baseUrl": first.url } });
   await shows("Circuit Agent");
   says("Is it up to date?");
   await shows("$ make");
@@ -104,6 +105,21 @@ test("messages that wait go on with the conversation when the way to Claude chan
   await shows("Is it up to date?", "/checks", "Both are fine.");
   assert.match(JSON.stringify(other.asked[0].messages), /Is it up to date\?[^]*Go through the checks of the open netlist/);
   assert.equal(page.view.badge.value, 0);
+});
+
+test("the model is elsewhere again before the conversation is there: it still goes on", { skip }, async (t) => {
+  const [first, slow, other] = [await serve(t, ["One."]), await serve(t), await serve(t, ["Two."])], { w, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": first.url } });
+  await shows("Circuit Agent");
+  says("hello");
+  await shows("One.");
+  await isBusy(false);
+  slow.isReady = false;
+  w.set({ "agent.baseUrl": slow.url }); // (as somebody who still types the address)
+  await until(() => slow.looked, "a question for the models");
+  w.set({ "agent.baseUrl": other.url });
+  await shows("› hello", "One.");
+  says("and now?");
+  await shows("Two.");
 });
 
 test("the agent ends: the page says why, and another conversation begins with a button, a key or a message", { skip }, async (t) => {
@@ -236,13 +252,13 @@ test("without a netlist", { skip }, async (t) => {
   await shows("I got: hello");
 });
 
-test("a diagnostic goes to the agent, and other agents get their line", { skip }, async (t) => {
+test("a diagnostic goes to the agent, and other agents get what they need", { skip }, async (t) => {
   const { w, at } = await start(t), { document } = await w.show(at("ldo.sp")), { Range } = w.vscode;
   const [one] = w.providers.actions.provideCodeActions(document, undefined, { diagnostics: [{ message: "A net has one connection\nmore", range: new Range(4, 0, 4, 9) }] });
   assert.deepEqual([one.title, one.command.command, one.command.arguments], ["Ask the agent: A net has one connection", "agent.correct", [at("ldo.sp"), 5, "A net has one connection\nmore"]]);
   w.answers.push([/Another agent can ask this window/, "Copy It"]);
-  await w.run("agent.connect");
-  assert.equal(w.clipboard, `claude mcp add circuit-workbench -- ${programs["circuit-agent"]} mcp`);
+  await w.run("agent.share");
+  assert.deepEqual(JSON.parse(w.clipboard), { mcpServers: { "circuit-workbench": { command: programs["circuit-agent"], args: ["mcp"] } } });
 });
 
 // ------------------------------------------------------------------------ names in the text of the agent
@@ -327,7 +343,7 @@ const READ = { name: "read_file", input: { path: "ldo.sp" } }, wire = (one) => J
 const besideText = (w) => w.groups.flatMap(({ tabs }) => tabs).filter(({ input }) => input instanceof w.vscode.TabInputTextDiff).length; // changes that are shown beside the text
 
 test("a change: the drawing and the text have it before the file, and the agent hears what the checks say", { skip }, async (t) => {
-  const model = await claude(t, [{ name: "circuit_level", input: { path: "XLDO" } }], [READ], ["I change R1.", HALF], ["Done."]);
+  const model = await serve(t, [{ name: "circuit_level", input: { path: "XLDO" } }], [READ], ["I change R1.", HALF], ["Done."]);
   const { w, drawing, at, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), text = () => fs.readFileSync(at("ldo.sp"), "utf8");
   await shows("Circuit Agent");
   says("Make R1 half as large");
@@ -344,7 +360,7 @@ test("a change: the drawing and the text have it before the file, and the agent 
 });
 
 test("the answer to a change can be given in the drawing, too", { skip }, async (t) => {
-  const model = await claude(t, [READ], [HALF], [HALF], ["Done."]), { w, drawing, at, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), text = () => fs.readFileSync(at("ldo.sp"), "utf8");
+  const model = await serve(t, [READ], [HALF], [HALF], ["Done."]), { w, drawing, at, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), text = () => fs.readFileSync(at("ldo.sp"), "utf8");
   await shows("Circuit Agent");
   says("Make R1 half as large");
   const first = await drawing.gets("level", (m) => m.draft);
@@ -373,7 +389,7 @@ test("where the terminal has another question in front, the answer has to be giv
 });
 
 test("a change that the person does not want, and a new netlist", { skip }, async (t) => {
-  const model = await claude(t, [READ], [HALF], ["Then not."], [{ name: "write_file", input: { path: "tb.sp", text: "* test\n.include 'ldo.sp'\nR9 vcore 0 1k\n" } }], ["Written."]);
+  const model = await serve(t, [READ], [HALF], ["Then not."], [{ name: "write_file", input: { path: "tb.sp", text: "* test\n.include 'ldo.sp'\nR9 vcore 0 1k\n" } }], ["Written."]);
   const { w, drawing, at, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } });
   await shows("Circuit Agent");
   says("Make R1 half as large");
@@ -411,60 +427,160 @@ test("a change is over with its conversation, and one that is not in the netlist
   assert.deepEqual([besideText(w), drawing.all("level").slice(seen).filter((m) => m.draft)], [0, []]);
 });
 
-// ------------------------------------------------------------------------ the real agent, with a stand-in for Claude
+// ------------------------------------------------------------------------ the way to the model
 
-test("completion without a key: the message has a button for one", { skip }, async (t) => {
-  const { w, at, secrets } = await start(t, { settings: {}, isShown: false }), { document } = await w.show(at("ldo.sp")), { Position } = w.vscode;
-  w.answers.push([/no key for Claude that works/, "Set the Key"], [/^The Key for Claude/, "sk-ant-test"]);
-  await w.providers.completion.provideInlineCompletionItems(document, new Position(1, 0), { triggerKind: 0 }, { onCancellationRequested() {} });
-  await until(() => secrets.anthropicKey, "the key");
-  assert.equal(secrets.anthropicKey, "sk-ant-test");
-});
+const [WHERE, KEY, WHICH, NAME] = [/^Where Is the Model/, /^The Key for /, /^Which Model Answers/, /^The Name of the Model/]; // what the person is asked for
 
-test("the key: the page asks for one, and the conversation goes on with it", { skip }, async (t) => {
-  const model = await claude(t, ["Hello."]), { w, page, shows, says, isBusy, secrets } = await start(t, { settings: {} });
+test("a model is connected with the button on the page, and the conversation goes on with it", { skip }, async (t) => {
+  const model = await serve(t, ["Hello."], ["And again."], ["There."]), server = new URL(model.url).host, { w, page, shows, says, isBusy, secrets } = await start(t, { settings: {} });
+  model.wants = "the right key";
   const notice = await page.gets("notice", ({ text }) => text);
-  assert.deepEqual([notice.text, notice.acts.map(([, act]) => act)], ["The agent has no key for Claude yet.", ["key", "settings"]]);
-  await shows("Circuit Agent");
+  assert.deepEqual([notice.text, notice.acts.map(([, act]) => act)], ["The agent does not know yet where its model is.", ["connect", "settings"]]);
+  await shows("Circuit Agent", "does not know yet where its model is");
   says("hello");
-  await shows("There is no key");
+  await shows("does not know yet where its model is");
   await isBusy(false);
-  w.answers.push([/^The Key for Claude/, " sk-ant-test\n"]);
-  page.tells("act", { act: "key" });
-  await until(() => w.boxes.some(({ text }) => text === "The agent has its key now."), "the key");
-  assert.deepEqual([secrets, page.last("notice").text], [{ anthropicKey: "sk-ant-test" }, undefined]);
+  const heard = [], begun = page.all("clear").length;
+  w.answers.push([WHERE, server], [KEY, ({ detail }) => (heard.push(detail), "a wrong key")], [KEY, ({ detail }) => (heard.push(detail), " the right key\n")], [WHICH, ({ rows }) => (heard.push(rows), rows[1])]);
+  page.tells("act", { act: "connect" });
+  await until(() => w.boxes.some(({ text }) => text === `${MODELS[1]} at ${server} answers from now on.`), "the model");
+  assert.deepEqual(heard, ["It is kept in the secret store of this computer. Leave this empty if the server wants none.", "The server does not accept the key: This is not the key.", MODELS]);
+  assert.deepEqual([secrets, w.settings["agent.baseUrl"], w.settings["agent.model"], page.last("notice").text], [{ [`key for ${server}`]: "the right key" }, `${model.url}/v1`, MODELS[1], undefined]);
   await shows("› hello"); // (something was said in it, so it is the same one)
-  // the way to Claude changes: the conversation goes on over the new one
-  w.set({ "agent.baseUrl": model.url });
-  await shows("› hello");
   says("hello again");
   await shows("Hello.");
-  assert.deepEqual([model.asked[0].key, model.asked[0].messages.length > 0, wire(model.asked[0]).includes("hello again")], ["sk-ant-test", true, true]);
+  await isBusy(false);
+  assert.deepEqual([page.all("clear").length, model.asked[0].key, model.asked[0].model], [begun + 1, "the right key", MODELS[1]]);
+  assert.match(JSON.stringify(model.asked[0].messages), /hello[^]*hello again/);
+  // asked again, they can leave the key as it is; and the conversation goes on with the other model
+  w.answers.push([WHERE, server], [KEY, ({ detail }) => (assert.match(detail, /^There is one already/), "")], [WHICH, MODELS[0]]);
+  await w.run("agent.connect");
+  assert.deepEqual([w.answers, w.settings["agent.model"], secrets], [[], MODELS[0], { [`key for ${server}`]: "the right key" }]);
+  await shows("Hello.");
+  says("who is there?");
+  await shows("And again.");
+  await isBusy(false);
+  assert.equal(model.asked.at(-1).model, MODELS[0]);
+  // where there is one model, nobody has to choose
+  model.models = [MODELS[1]];
+  w.answers.push([WHERE, server], [KEY, ""]);
+  await w.run("agent.connect");
+  assert.deepEqual([w.answers, w.boxes.at(-1).text, "agent.model" in w.settings], [[], `${MODELS[1]} at ${server} answers from now on.`, false]);
+  await shows("And again.");
+  // without the key, the server says no, and the page shows the way again
   await w.run("agent.removeKey");
   assert.deepEqual(secrets, {});
+  await page.gets("notice", ({ text }) => text === "The server wants a key: This is not the key.");
+  model.wants = ""; // (somebody has changed that: the next question gets through)
+  await shows("And again.");
+  says("and now?");
+  await shows("There.");
+  assert.equal(page.last("notice").text, undefined);
 });
 
+test("the way to the model goes through the proxy of the settings", { skip }, async (t) => {
+  const ways = [], proxy = http.createServer((question, to) => { ways.push(`${question.method} ${question.url}`); to.writeHead(502).end(); });
+  await new Promise((done) => proxy.listen(0, "127.0.0.1", done));
+  t.after(() => proxy.close());
+  const { page } = await start(t, { settings: { "agent.baseUrl": "model.example:8000", "http.proxy": `http://127.0.0.1:${proxy.address().port}` } });
+  await page.gets("clear");
+  await until(() => ways.length, "a question at the proxy");
+  assert.equal(ways[0], "GET http://model.example:8000/v1/models");
+});
+
+test("a server that does not answer: nothing changes, or it is taken all the same", { skip }, async (t) => {
+  const { w, page } = await start(t, { settings: {} }), kept = () => ["agent.baseUrl", "agent.model"].map((name) => w.settings[name]), nobody = "127.0.0.1:1";
+  w.answers.push([WHERE, nobody], [KEY, ""], [/^127\.0\.0\.1:1 cannot be reached: connection refused\.$/, "Another Address"], [WHERE, undefined]);
+  await w.run("agent.connect");
+  assert.deepEqual([w.answers, kept()], [[], [undefined, undefined]]);
+  w.answers.push([WHERE, nobody], [KEY, ""], [/cannot be reached/, ({ detail }) => (assert.match(detail, /^Is this the right address\? .*http.proxy/), "Use It Anyway")], [NAME, " its-name "]);
+  await w.run("agent.connect");
+  assert.deepEqual([w.answers, kept()], [[], [`http://${nobody}/v1`, "its-name"]]);
+  await page.gets("notice", ({ text }) => /^127.0.0.1:1 cannot be reached/.test(text));
+  // an agent of the person's own is not asked for its model
+  w.set(OWN);
+  await w.run("agent.connect");
+  assert.match(w.boxes.at(-1).text, /^Your own agent answers here/);
+});
+
+test("a key goes to its own server only", { skip }, async (t) => {
+  const model = await serve(t, ["1."], ["2."], ["3."], ["4."]), server = new URL(model.url).host, { env } = process;
+  t.after(() => { for (const name of ["OPENAI_BASE_URL", "OPENAI_API_KEY"]) delete env[name]; });
+  async function keyWith(settings, secrets) {
+    const { w, says, shows } = await start(t, { settings, secrets });
+    await shows("Circuit Agent");
+    says("hello");
+    await until(() => model.asked.length, "the question");
+    w.close();
+    return model.asked.pop().key;
+  }
+  Object.assign(env, { OPENAI_BASE_URL: `${model.url}/v1`, OPENAI_API_KEY: "of the environment" });
+  assert.equal(await keyWith({}, {}), "of the environment");
+  assert.equal(await keyWith({ "agent.baseUrl": server }, { [`key for ${server}`]: "of the person" }), "of the person");
+  env.OPENAI_BASE_URL = "http://elsewhere/v1";
+  assert.equal(await keyWith({ "agent.baseUrl": model.url }, { "key for elsewhere": "for elsewhere" }), "");
+  delete env.OPENAI_BASE_URL; // (then the key is one for OpenAI)
+  assert.equal(await keyWith({ "agent.baseUrl": model.url }, {}), "");
+});
+
+// The person chooses another server just when the key for the last one is looked up
+async function twoServers(t) {
+  const [first, other] = [await serve(t), await serve(t)], hostOf = ({ url }) => new URL(url).host;
+  let w;
+  const secrets = { get [`key for ${hostOf(first)}`]() { w.set({ "agent.baseUrl": other.url }); return "for the first"; }, [`key for ${hostOf(other)}`]: "for the other" };
+  return { first, other, options: { settings: { "agent.baseUrl": first.url }, secrets, before: (one) => void (w = one) } };
+}
+
+test("another server while a conversation is on its way: it begins there, with the key for it", { skip }, async (t) => {
+  const { first, other, options } = await twoServers(t), { shows, says } = await start(t, options);
+  other.answers.push(["Here."]);
+  await shows("Circuit Agent");
+  says("hello");
+  await shows("Here.");
+  assert.deepEqual([first.asked, other.asked.map(({ key }) => key)], [[], ["for the other"]]);
+});
+
+test("another server while a completion is on its way: the next one comes from there", { skip }, async (t) => {
+  const { first, other, options } = await twoServers(t), { w, at } = await start(t, { ...options, isShown: false }), { document } = await w.show(at("ldo.sp")), end = document.positionAt(document.getText().length);
+  first.answers.push(["<insert>a</insert>"]);
+  other.answers.push(["<insert>b</insert>"]);
+  const complete = async () => (await w.providers.completion.provideInlineCompletionItems(document, end, { triggerKind: 0 }, { isCancellationRequested: false, onCancellationRequested() {} }))?.[0].insertText;
+  assert.deepEqual([await complete(), await complete()], ["a", "b"]);
+  assert.deepEqual([first.asked[0].key, other.asked[0].key], ["for the first", "for the other"]);
+});
+
+test("completion without a model: it says so with a button, but not while somebody types", { skip }, async (t) => {
+  const { w, at } = await start(t, { settings: { "agent.complete": "typing" }, isShown: false }), { document } = await w.show(at("ldo.sp")), line = lineOf("R1 vout") - 1, began = Date.now();
+  const ask = (triggerKind) => w.providers.completion.provideInlineCompletionItems(document, new w.vscode.Position(line, document.lineAt(line).text.length), { triggerKind }, { isCancellationRequested: false, onCancellationRequested() {} });
+  assert.deepEqual([await ask(1), w.boxes, Date.now() - began < 300], [undefined, [], true]); // (it does not even wait for the pause)
+  w.answers.push([/^The netlist was not completed: The agent does not know yet where its model is/, "Connect a Model"]);
+  await ask(0);
+  await until(() => w.boxes.some(({ text }) => WHERE.test(text)), "the question for the model");
+});
+
+// ------------------------------------------------------------------------ the real agent, with a stand-in for its model
+
 test("settings count for the next conversation, and at once where nothing was said yet", { skip }, async (t) => {
-  const model = await claude(t, ["One."]), { w, page, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), begun = () => page.all("clear").length;
-  await shows(`model:     ${MODEL}`);
-  w.set({ "agent.model": OTHER });
-  await shows(`model:     ${OTHER}`);
+  const model = await serve(t, ["One."]), { w, page, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), begun = () => page.all("clear").length;
+  await shows(`model:     ${MODELS[0]}`);
+  w.set({ "agent.model": MODELS[1] });
+  await shows(`model:     ${MODELS[1]}`);
   says("one");
   await shows("One.");
   await isBusy(false);
   const before = begun();
-  w.set({ "agent.model": MODEL });
+  w.set({ "agent.model": "" });
   await pause(200);
   assert.equal(begun(), before); // (the conversation is still there)
   await w.run("agent.new");
-  await shows(`model:     ${MODEL}`);
+  await shows(`model:     ${MODELS[0]}`);
   await w.run("agent.new"); // nothing was said in this one: it is new already
   await pause(200);
   assert.equal(begun(), before + 1);
 });
 
 test("in a folder that is not trusted the agent asks before each change, until the person trusts it", { skip }, async (t) => {
-  const write = { name: "write_file", input: { path: "note.txt", text: "one" } }, model = await claude(t, [write], ["Not done."], [write], ["Done."]);
+  const write = { name: "write_file", input: { path: "note.txt", text: "one" } }, model = await serve(t, [write], ["Not done."], [write], ["Done."]);
   const { w, at, shows, says, type, text } = await start(t, { settings: { "agent.baseUrl": model.url, "agent.approval": "edit" }, before: (w) => void (w.isTrusted = false) }), asked = () => text().split("Would you like to make the following edits?").length - 1;
   await shows("Circuit Agent");
   says("Write a note");
@@ -482,7 +598,7 @@ test("in a folder that is not trusted the agent asks before each change, until t
 });
 
 test("an earlier conversation is opened again", { skip }, async (t) => {
-  const model = await claude(t, ["One."], ["Two."]), { w, page, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } });
+  const model = await serve(t, ["One."], ["Two."]), { w, page, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } });
   await shows("Circuit Agent");
   says("the first question");
   await shows("One.");
@@ -502,7 +618,7 @@ test("an earlier conversation is opened again", { skip }, async (t) => {
 // ------------------------------------------------------------------------ completion
 
 test("completion at the cursor: asked for, on its own, and off", { skip }, async (t) => {
-  const model = await claude(t, ["<insert>vss vss nch w=1u l=0.1u</insert>"], ["<insert>vss vss nch</insert>"]), files = { "a.sp": ".subckt half a y vdd vss\nMN y a \n.ends\nX1 in out vdd 0 half\n" };
+  const model = await serve(t, ["<insert>vss vss nch w=1u l=0.1u</insert>"], ["<insert>vss vss nch</insert>"]), files = { "a.sp": ".subckt half a y vdd vss\nMN y a \n.ends\nX1 in out vdd 0 half\n" };
   const { w, at } = await start(t, { files, first: "a.sp", settings: { "agent.baseUrl": model.url } }), { document } = await w.show(at("a.sp")), { Position } = w.vscode;
   const token = { isCancellationRequested: false, onCancellationRequested() {} }, ask = (triggerKind) => w.providers.completion.provideInlineCompletionItems(document, new Position(1, 7), { triggerKind }, token), [byKey, byTyping] = [0, 1];
   const [one] = await ask(byKey);
@@ -526,7 +642,7 @@ test("completion at the cursor: asked for, on its own, and off", { skip }, async
 });
 
 test("completions that come close together all know the cells of the netlist", { skip }, async (t) => {
-  const model = await claude(t, ["<insert>a</insert>"], ["<insert>b</insert>"]), { w, at } = await start(t, { files: { "ldo.sp": LDO, "more.sp": "* more\nX1 in \n" }, settings: { "agent.baseUrl": model.url } });
+  const model = await serve(t, ["<insert>a</insert>"], ["<insert>b</insert>"]), { w, at } = await start(t, { files: { "ldo.sp": LDO, "more.sp": "* more\nX1 in \n" }, settings: { "agent.baseUrl": model.url } });
   const { document } = await w.show(at("more.sp")), ask = () => w.providers.completion.provideInlineCompletionItems(document, new w.vscode.Position(1, 6), { triggerKind: 0 }, { isCancellationRequested: false, onCancellationRequested() {} });
   await Promise.all([ask(), ask()]);
   for (const question of model.asked) assert.match(JSON.stringify(question), /Cells of the netlist[^"]*error_amp[^]*Models in use: [^"]*nch \(nmos\)/);

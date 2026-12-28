@@ -14,9 +14,9 @@ import (
 
 func TestTalk(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil,
-		replied{blocks: []block{{raw: `{"type":"thinking","thinking":"","signature":"c2ln"}`}, says("It is a bandgap.")}},
-		replied{blocks: []block{says("Yes.")}})
+	p := newPage(t, func(set *settings) { set.Effort = "medium" },
+		replied{parts: []part{thinks("A loop, and a pair."), says("It is a bandgap.")}},
+		replied{parts: []part{says("Yes.")}})
 	p.says("What is this?")
 	if got := next[protocol.AgentMessage](p).Message; got != "It is a bandgap." {
 		t.Errorf("the answer is %q", got)
@@ -24,7 +24,10 @@ func TestTalk(t *testing.T) {
 	if text := all[protocol.AgentMessageDelta](p); len(text) != 2 {
 		t.Errorf("the answer comes in %d pieces, not 2", len(text))
 	}
-	if n := next[protocol.TokenCount](p); n.TotalTokens != 1150 || n.ContextWindow != 1_000_000 {
+	if thoughts := all[protocol.AgentReasoningDelta](p); len(thoughts) != 2 {
+		t.Errorf("the thoughts come in %d pieces, not 2", len(thoughts))
+	}
+	if n := next[protocol.TokenCount](p); n.TotalTokens != 1150 || n.ContextWindow != 100_000 {
 		t.Errorf("tokens: %+v", n)
 	}
 	if last := next[protocol.TaskComplete](p).LastAgentMessage; last != "It is a bandgap." {
@@ -37,11 +40,13 @@ func TestTalk(t *testing.T) {
 	if len(q) != 2 {
 		t.Fatalf("%d questions", len(q))
 	}
-	if q[0].Model != "claude-opus-5-6" || q[0].Output.Effort != "medium" {
-		t.Errorf("model %s, effort %s", q[0].Model, q[0].Output.Effort)
+	if q[0].Model != "big-model" || q[0].Effort != "medium" || q[0].Header.Get("Authorization") != "Bearer a key for tests" {
+		t.Errorf("model %s, effort %s, %s", q[0].Model, q[0].Effort, q[0].Header)
 	}
-	has(t, string(q[0].raw), `"thinking":{"display":"updates","type":"adaptive"}`, `"fallbacks":"default"`, `"stream":true`, `"max_tokens":128000`, `"compact_20260112"`, "Folder: "+p.set.Cwd)
-	has(t, strings.Join(q[0].Header.Values("anthropic-beta"), ","), "server-side-fallback-2026-07-01", "compact-2026-01-12", "thinking-display-updates-2026-08-18")
+	has(t, string(q[0].raw), `"stream":true`, `"stream_options":{"include_usage":true}`, `{"type":"function","function":{"name":"read_file","description":"`, "Folder: "+p.set.Cwd)
+	if strings.Contains(string(q[0].raw), "tool_choice") {
+		t.Error("the server is told to do what it does anyway")
+	}
 	// The second question begins with the first, byte by byte.
 	if !bytes.Equal(q[0].System, q[1].System) || !same(q[0].Tools, q[1].Tools) {
 		t.Error("the system prompt or the tools changed")
@@ -49,10 +54,10 @@ func TestTalk(t *testing.T) {
 	if len(q[1].Messages) != 3 || !bytes.Equal(q[0].Messages[0], q[1].Messages[0]) {
 		t.Errorf("the messages changed:\n%s\n%s", q[0].Messages, q[1].Messages)
 	}
-	if want := `{"role":"assistant","content":[{"signature":"c2ln","thinking":"","type":"thinking"},{"text":"It is a bandgap.","type":"text"}]}`; string(q[1].Messages[1]) != want {
+	if want := `{"role":"assistant","content":"It is a bandgap.","reasoning_content":"A loop, and a pair."}`; string(q[1].Messages[1]) != want {
 		t.Errorf("the answer goes back as\n%s", q[1].Messages[1])
 	}
-	if n := strings.Count(string(q[1].Messages[2]), "<workbench>"); n != 0 {
+	if strings.Contains(q[1].news(), "<workbench>") {
 		t.Error("the model hears twice where the person is")
 	}
 }
@@ -72,18 +77,28 @@ func same(a, b []json.RawMessage) bool {
 func TestNotesBetweenCalls(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, nil,
-		replied{blocks: []block{notes("I look at the files first."), uses("t1", "list_files", `{}`)}},
-		replied{blocks: []block{says("Empty.")}})
+		replied{parts: []part{says("I look at the files first."), uses("t1", "list_files", `{}`), uses("t2", "search", `{"pattern":"nch"}`)}},
+		replied{parts: []part{says("Empty.")}})
 	p.says("What is here?")
 	next[protocol.TaskComplete](p)
 	said := all[protocol.AgentMessage](p)
 	if len(said) != 2 || said[0].Message != "I look at the files first." {
 		t.Errorf("the page shows %+v", said)
 	}
-	if looks := all[protocol.ExecCommandBegin](p); len(looks) != 1 || looks[0].Parsed[0].Kind != protocol.CmdListFiles {
+	if looks := all[protocol.ExecCommandBegin](p); len(looks) != 2 || looks[0].Parsed[0].Kind != protocol.CmdListFiles {
 		t.Errorf("the look is shown as %+v", looks)
 	}
-	has(t, string(p.model.questions()[1].raw), `"thinking":"I look at the files first."`, `"tool_use_id":"t1"`)
+	q := p.model.questions()[1]
+	want := []string{
+		`{"role":"assistant","content":"I look at the files first.","tool_calls":[{"id":"t1","type":"function","function":{"name":"list_files","arguments":"{}"}},{"id":"t2","type":"function","function":{"name":"search","arguments":"{\"pattern\":\"nch\"}"}}]}`,
+		`{"role":"tool","content":"(nothing)","tool_call_id":"t1"}`,
+		`{"role":"tool","content":"Nothing fits.\n","tool_call_id":"t2"}`,
+	}
+	for i, one := range q.Messages[1:] {
+		if string(one) != want[i] {
+			t.Errorf("the model gets\n%s\nnot\n%s", one, want[i])
+		}
+	}
 }
 
 func TestInstructions(t *testing.T) {
@@ -95,7 +110,7 @@ func TestInstructions(t *testing.T) {
 			t.Fatal(err)
 		}
 		set.Cwd = filepath.Join(set.Cwd, "blocks", "ldo")
-	}, replied{blocks: []block{says("Hello.")}})
+	}, replied{parts: []part{says("Hello.")}})
 	p.says("Hi")
 	next[protocol.TaskComplete](p)
 	text := string(p.model.questions()[0].Messages[0])
@@ -107,19 +122,19 @@ func TestInstructions(t *testing.T) {
 
 func TestEdit(t *testing.T) {
 	t.Parallel()
-	edit := func(id, from, to string) block {
+	edit := func(id, from, to string) part {
 		raw, _ := json.Marshal(map[string]any{"path": "a.sp", "edits": []any{map[string]string{"old": from, "new": to}}, "reason": "Wider."})
 		return uses(id, "edit_file", string(raw))
 	}
 	p := newPage(t, func(set *settings) {
 		write(t, filepath.Join(set.Cwd, "a.sp"), "* title\nm1 d g s b nch w=1u\nm2 d g s b nch w=1u\n.end\n")
 	},
-		replied{blocks: []block{edit("t1", "w=1u", "w=2u")}},                               // stands twice
-		replied{blocks: []block{edit("t2", "m1 d g s b nch w=1u", "m1 d g s b nch w=2u")}}, // approved
-		replied{blocks: []block{edit("t3", "m2 d g s b nch w=1u", "m2 d g s b nch w=3u")}}, // refused
-		replied{blocks: []block{says("Fine.")}},
-		replied{blocks: []block{edit("t4", "m2 d g s b nch w=1u", "m2 d g s b nch w=4u"), uses("t5", "list_files", `{}`)}}, // aborted
-		replied{blocks: []block{says("Then not.")}},
+		replied{parts: []part{edit("t1", "w=1u", "w=2u")}},                               // stands twice
+		replied{parts: []part{edit("t2", "m1 d g s b nch w=1u", "m1 d g s b nch w=2u")}}, // approved
+		replied{parts: []part{edit("t3", "m2 d g s b nch w=1u", "m2 d g s b nch w=3u")}}, // refused
+		replied{parts: []part{says("Fine.")}},
+		replied{parts: []part{edit("t4", "m2 d g s b nch w=1u", "m2 d g s b nch w=4u"), uses("t5", "list_files", `{}`)}}, // aborted
+		replied{parts: []part{says("Then not.")}},
 	)
 	path := filepath.Join(p.set.Cwd, "a.sp")
 	p.says("Make them wider")
@@ -127,7 +142,7 @@ func TestEdit(t *testing.T) {
 	if q.Reason != "Wider." || q.Changes[path].UnifiedDiff != "@@ -1,4 +1,4 @@\n * title\n-m1 d g s b nch w=1u\n+m1 d g s b nch w=2u\n m2 d g s b nch w=1u\n .end\n" {
 		t.Errorf("the person is asked for %+v", q)
 	}
-	has(t, string(p.model.questions()[1].raw), "stands 2 times in a.sp, first in the lines 2, 3", `"is_error":true`)
+	has(t, string(p.model.questions()[1].raw), "stands 2 times in a.sp, first in the lines 2, 3", `"content":"Error: `)
 	if read(t, path) != "* title\nm1 d g s b nch w=1u\nm2 d g s b nch w=1u\n.end\n" {
 		t.Error("the file changed before the answer")
 	}
@@ -151,15 +166,15 @@ func TestEdit(t *testing.T) {
 	p.says("Leave it")
 	next[protocol.TaskComplete](p)
 	last := p.model.questions()[5]
-	has(t, string(last.Messages[len(last.Messages)-1]), `"tool_use_id":"t4"`, "will say what to do instead", `"tool_use_id":"t5"`, "Not run: the person stopped the work here.", "Leave it")
+	has(t, last.news(), `"tool_call_id":"t4"`, "will say what to do instead", `"tool_call_id":"t5"`, "Not run: the person stopped the work here.", "Leave it")
 }
 
 func TestModes(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{modeRead, modeEdit} {
 		p := newPage(t, func(set *settings) { set.Approval = mode },
-			replied{blocks: []block{uses("t1", "write_file", `{"path":"tb/new.sp","text":"* new\n"}`), uses("t2", "write_file", `{"path":"/tmp/outside-of-it/new.sp","text":"* new\n"}`), uses("t3", "exec_command", `{"cmd":"echo hello"}`)}},
-			replied{blocks: []block{says("Done.")}})
+			replied{parts: []part{uses("t1", "write_file", `{"path":"tb/new.sp","text":"* new\n"}`), uses("t2", "write_file", `{"path":"/tmp/outside-of-it/new.sp","text":"* new\n"}`), uses("t3", "exec_command", `{"cmd":"echo hello"}`)}},
+			replied{parts: []part{says("Done.")}})
 		p.says("Write it")
 		if mode == modeEdit { // it asks only for what is not in the folder, and for commands
 			q := next[protocol.ApplyPatchApprovalRequest](p)
@@ -190,7 +205,7 @@ func TestModes(t *testing.T) {
 
 func TestInterrupt(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("It is a long story: once")}, hangs: true}, replied{blocks: []block{says("Short.")}})
+	p := newPage(t, nil, replied{parts: []part{says("It is a long story: once")}, hangs: true}, replied{parts: []part{says("Short.")}})
 	p.says("Tell me")
 	next[protocol.AgentMessageDelta](p)
 	next[protocol.AgentMessageDelta](p)
@@ -211,16 +226,16 @@ func TestInterrupt(t *testing.T) {
 func TestErrors(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, nil,
-		replied{status: 529, kind: "overloaded_error"},
-		replied{blocks: []block{says("Half an ans")}, inside: "overloaded_error"},
-		replied{blocks: []block{says("A whole answer.")}},
-		replied{status: 401, kind: "authentication_error"},
-		replied{status: 400, kind: "invalid_request_error"},
+		replied{status: 503},
+		replied{parts: []part{says("Half an ans")}, inside: `{"error":{"message":"told by the test","code":503}}`},
+		replied{parts: []part{says("A whole answer.")}},
+		replied{status: 401},
+		replied{status: 400},
 	)
 	p.says("Hi")
 	next[protocol.TaskComplete](p)
 	waits := all[protocol.StreamError](p)
-	if len(waits) < 3 || !strings.HasPrefix(waits[0].Message, "The model is overloaded. Trying again in ") {
+	if len(waits) < 3 || waits[0].Message != "The server has a problem: told by the test. Trying again in 0 s (1 of 5)" {
 		t.Errorf("the page hears %+v", waits)
 	}
 	said := all[protocol.AgentMessage](p)
@@ -228,7 +243,7 @@ func TestErrors(t *testing.T) {
 		t.Errorf("the page shows %+v", said)
 	}
 	p.says("Hi")
-	if e := next[protocol.Error](p); !strings.Contains(e.Message, "The key for Claude is not accepted") {
+	if e := next[protocol.Error](p); !strings.Contains(e.Message, "The server does not accept the key: told by the test. Set another one with the command “Agent: Connect a Model”.") {
 		t.Errorf("the page hears %q", e.Message)
 	}
 	next[protocol.TaskComplete](p)
@@ -237,11 +252,13 @@ func TestErrors(t *testing.T) {
 	next[protocol.TaskComplete](p)
 }
 
-func TestRefusal(t *testing.T) {
+// A filter of the server can stop an answer. It is not in the conversation then,
+// and the model knows why.
+func TestFilter(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("Well, ")}, stop: "refusal"}, replied{blocks: []block{says("Yes?")}})
+	p := newPage(t, nil, replied{parts: []part{says("Well, ")}, reason: "content_filter"}, replied{parts: []part{says("Yes?")}})
 	p.says("Do it")
-	has(t, next[protocol.Error](p).Message, "safety check")
+	has(t, next[protocol.Error](p).Message, "A filter of the server stopped this answer")
 	next[protocol.TaskComplete](p)
 	p.says("Something else")
 	next[protocol.TaskComplete](p)
@@ -249,23 +266,24 @@ func TestRefusal(t *testing.T) {
 	if len(q.Messages) != 1 {
 		t.Errorf("the refused answer is in the conversation: %s", q.Messages)
 	}
-	has(t, string(q.Messages[0]), "stopped by a safety classifier", "Something else")
+	has(t, string(q.Messages[0]), "A filter of the server stopped your answer here", "Something else")
 }
 
 func TestCutOffAndBroken(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, nil,
-		replied{blocks: []block{says("I write"), uses("t1", "write_file", `{"path":"a.sp","text":"* `)}, stop: "max_tokens"},
-		replied{blocks: []block{uses("t2", "write_file", `{"path":"a.sp","text":"* " oops}`), uses("t3", "write_file", `{"path":7}`), uses("t4", "no_such_tool", `{}`)}},
-		replied{blocks: []block{says("Oh.")}})
+		replied{parts: []part{says("I write"), uses("t1", "write_file", `{"path":"a.sp","text":"* `)}, reason: "length"},
+		replied{parts: []part{uses("t2", "write_file", `{"path":"a.sp","text":"* " oops}`), uses("t3", "write_file", `{"path":7}`), uses("t4", "no_such_tool", `{}`)}},
+		replied{parts: []part{says("Oh.")}})
 	p.says("Write a.sp")
 	has(t, next[protocol.Warning](p).Message, "cut off")
 	next[protocol.TaskComplete](p)
 	p.says("go on")
 	next[protocol.TaskComplete](p)
 	q := p.model.questions()
-	has(t, string(q[1].raw), `"tool_use_id":"t1"`, "This call did not run")
-	last := string(q[2].Messages[len(q[2].Messages)-1])
+	has(t, q[1].news(), `"tool_call_id":"t1"`, "This call did not run")
+	has(t, string(q[1].raw), `"function":{"name":"write_file","arguments":"{}"}`) // the server would stumble over half of it
+	last := q[2].news()
 	has(t, last, `INVALID_JSON`, `oops`, "The input does not fit the tool", `There is no tool \"no_such_tool\" now.`)
 	if _, err := os.Stat(filepath.Join(p.set.Cwd, "a.sp")); err == nil {
 		t.Error("a file was written")
@@ -275,16 +293,15 @@ func TestCutOffAndBroken(t *testing.T) {
 func TestSteer(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, nil,
-		replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}},
-		replied{blocks: []block{says("Both done.")}})
+		replied{parts: []part{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}},
+		replied{parts: []part{says("Both done.")}})
 	p.says("Run it")
 	q := next[protocol.ExecApprovalRequest](p)
 	p.says("And be quick")
 	time.Sleep(50 * time.Millisecond)
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
 	next[protocol.TaskComplete](p)
-	last := p.model.questions()[1].Messages
-	has(t, string(last[len(last)-1]), `"tool_use_id":"t1"`, "hello", "And be quick")
+	has(t, p.model.questions()[1].news(), `"tool_call_id":"t1"`, "hello", "And be quick")
 	if len(p.model.questions()) != 2 {
 		t.Error("it is a turn of its own")
 	}
@@ -294,7 +311,7 @@ func TestSteer(t *testing.T) {
 // this turn has asked would be gone.
 func TestMoveWhileBusy(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}}, replied{blocks: []block{says("Done.")}})
+	p := newPage(t, nil, replied{parts: []part{uses("t1", "exec_command", `{"cmd":"echo hello"}`)}}, replied{parts: []part{says("Done.")}})
 	p.says("Run it")
 	q := next[protocol.ExecApprovalRequest](p)
 	folder := t.TempDir()
@@ -307,21 +324,5 @@ func TestMoveWhileBusy(t *testing.T) {
 	p.do(protocol.ChangeDirectory{Cwd: folder})
 	if c := next[protocol.SessionConfigured](p); c.Cwd != folder {
 		t.Errorf("the folder is %s", c.Cwd)
-	}
-}
-
-func TestSmallModels(t *testing.T) {
-	t.Parallel()
-	b := newBrain(settings{BaseURL: "http://localhost:1"})
-	raw, _ := json.Marshal(b.params(question{model: "claude-haiku-4-5", effort: "high", messages: nil}, guess("claude-haiku-4-5")))
-	if text := string(raw); strings.Contains(text, "thinking") || strings.Contains(text, "effort") || strings.Contains(text, "fallback") || !strings.Contains(text, `"max_tokens":32000`) {
-		t.Errorf("an old model is asked with %s", raw)
-	}
-	raw, _ = json.Marshal(b.params(question{model: "another", effort: "high"}, guess("another")))
-	if text := string(raw); strings.Contains(text, "display") || strings.Contains(text, "fallback") || !strings.Contains(text, `"adaptive"`) {
-		t.Errorf("a gateway is asked with %s", raw)
-	}
-	if effortFor("xhigh", []string{"low", "medium", "high"}) != "high" || effortFor("low", nil) != "" || effortFor("low", []string{"medium"}) != "medium" {
-		t.Error("the effort is not the nearest one")
 	}
 }

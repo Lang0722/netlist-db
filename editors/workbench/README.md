@@ -12,7 +12,7 @@ is only a working title.
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it and to change it. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
@@ -314,31 +314,36 @@ agent also asks before each command that it runs, a simulation for example, and 
 a file that is neither in the folder nor open here. `/approvals`, or the setting `agent.approval`,
 lets it only look, or change the files in the folder without a question.
 
-**The first time.** The answers come from Claude. That needs an account of the Claude
-Console, which bills what the agent uses. Sign in once in a terminal, or give the agent a key
-with "Set the Key for Claude", in the menu of its page; the key goes into the secret store of
-the computer.
+**The first time.** The agent has to know where its model is. "Connect a model" on its page, or
+"Connect a Model..." in the menu of the page, asks for the address of the server, for example
+`http://server:8000/v1`, and for the key if the server wants one. Then you choose among the
+models that it has. The key goes into the secret store of the computer, and to no other server
+than this one. (Without a keyring on the desktop, a box asks whether it may be kept in a weaker
+way.) Or start the program with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.
 
-```
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-```
+Any server will do that speaks the API that OpenAI began ("chat completions"), as vLLM, SGLang,
+Ollama and most gateways do. The model has to be one that can use tools, and some servers want to
+be told so: vLLM needs `--enable-auto-tool-choice` and the `--tool-call-parser` of the model,
+SGLang the latter. Ollama forgets the beginning of a long conversation unless you give it more
+room, with `OLLAMA_CONTEXT_LENGTH`.
 
-If the computer reaches the internet only through a proxy, name it in the setting `http.proxy`,
-or start the program with `HTTPS_PROXY` set. The address of a gateway goes into `agent.baseUrl`.
+`agent.model` names the model; without it, the first one of the server answers. `agent.effort`
+says how long it thinks. `/model` in the conversation changes both for this one.
 
-`agent.model` names the model. The one that is set, `claude-opus-5-6`, needs an account that
-keeps the data for 30 days; with zero data retention, take `claude-opus-5-5`. When a safety
-check stops an answer, the server asks another model of Claude for it.
+If the computer reaches the server only through a proxy, name it in the setting `http.proxy`, or
+start the program with `HTTPS_PROXY` or `HTTP_PROXY` set. Servers in your own network that are
+reached without it go into `NO_PROXY`.
 
-**What leaves the computer.** Nothing before you ask the agent something, or press `Alt+\`.
-Then the model gets your question and what the agent reads to answer it: the place that you
-have open, parts of the netlist, lists of devices, results of a simulation, files. For `Alt+\`
-it is the cell around the cursor, with the names of the cells, models and parameters; with
-`agent.complete` set to `typing`, that goes out whenever you pause at the end of a line. All of
-it goes to `api.anthropic.com`, or to the address in `agent.baseUrl`, a gateway of your company
-for example. Ask whether your netlists, and what a foundry gave you, may go there. The
-conversations are kept in `~/.local/share/circuit-agent/sessions`. If you want no agent,
-disable "Circuit Agent" in the extensions view, where `@builtin` lists it.
+**What leaves the computer.** Nothing of your netlists before you ask the agent something, or
+press `Alt+\`: until then the server is only asked for its models. Then the model gets your
+question and what the agent reads to answer it: the place that you have open, parts of the
+netlist, lists of devices, results of a simulation, files. For `Alt+\` it is the cell around the
+cursor, with the names of the cells, models and parameters; with `agent.complete` set to
+`typing`, that goes out whenever you pause at the end of a line. All of it goes to the server
+that you have connected (`agent.baseUrl`), and to no other. If it is not one of your own, ask
+whether your netlists, and what a foundry gave you, may go there. The conversations are kept in
+`~/.local/share/circuit-agent/sessions`. If you want no agent, disable "Circuit Agent" in the
+extensions view, where `@builtin` lists it.
 
 **The font of the terminal** is JetBrains Mono, which comes with the program: what `monospace` is
 on many machines hardly shows an underscore. A font that you set as `editor.fontFamily` is taken
@@ -347,13 +352,14 @@ instead, and the size is `editor.fontSize`.
 **More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
 an address. The agent asks before it uses a tool that does not say that it only reads.
 
-**Another agent.** `agent.command` puts an agent of your own in the place of this one: a
-program that speaks the protocol of cli-tui on its input and output. `circuit-agent mcp` gives
-it the tools for the circuit, over MCP. It does not get the key that you gave to the agent
-here, and `Alt+\` does not ask it. How to connect a backend of cli-tui, step by step, and how
-to put it into the package: [`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md).
-An agent that runs elsewhere can have these tools, too:
-"Let Another Agent Ask About the Circuit" shows the line that adds them to Claude Code.
+**Another agent.** `agent.command` puts an agent of your own in the place of this one: a program
+that speaks the protocol of cli-tui on its input and output. `circuit-agent mcp` gives it the
+tools for the circuit, over MCP. It does not get the address and the key that you gave to the
+agent here, and `Alt+\` does not ask it. How to connect a backend of cli-tui, step by step, and
+how to put it into the package:
+[`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md). An agent that runs
+elsewhere can have these tools, too: "Let Another Agent Ask About the Circuit" shows what goes
+into its settings.
 
 **To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in, and
 `vendor/` beside it has a copy of that, which `build.sh` takes. To have the newest one, or a copy
@@ -370,8 +376,8 @@ CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent
   AGENTTUI=$out/agent/agenttui node --test test/*.test.js
 ```
 
-The tests need neither a screen nor a key: a stand-in for VS Code runs both plugins, and one for
-Claude (`agent/test/claude.js`) gives the answers of the test.
+The tests need neither a screen nor a model: a stand-in for VS Code runs both plugins, and one
+for the server (`agent/test/model.js`) gives the answers of the test.
 
 ## The schematic
 
@@ -532,9 +538,10 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   is not possible, the net has no voltage, and the line above the drawing says so.
 - The file with all schematics has up to 500 cells, and no drawing of a level with more
   than 500 elements.
-- The agent was tried with a server that stands in for Claude and gives prepared answers:
-  its pages, its tools, the changes and the completion work with that. How well Claude
-  explains and completes a netlist with them is not tried yet. `agent.command` was tried with
+- The agent was tried with a server that stands in for a model and gives prepared answers, in
+  the forms that the sources and the documentation of vLLM, SGLang, Ollama, LiteLLM and others
+  show: its page, its tools, the changes and the completion work with that. Not tried yet: a real
+  server, and how well a model explains and completes a netlist. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
 - A change that the agent asks about is drawn if its files belong to the netlist that is open. Of
   a change inside of a `.lib` section, or of one that includes a file that is not there yet, you see

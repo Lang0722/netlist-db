@@ -133,6 +133,7 @@ function agentOf({ command, cwd, env, tell }) {
       drop();
       send(agent.stdin, { type: "interrupt" });
     },
+    choose: (model) => send(agent.stdin, { type: "slash_command", name: "model", args: model }), // from now on this one answers in this conversation
     waitsFor: (key) => open.size === 1 && open.has(key), // for the answer to this question, and to no other
     get isFree() { return isReady && !isOver && !open.size; }, // the person can write a message
     get isBusy() { return isBusy; },
@@ -215,6 +216,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     },
     say: (...all) => (agent ? agent.say(...all) : void early.push(all)),
     stop: () => agent && agent.stop(),
+    choose: (model) => agent && agent.choose(model),
     get isBusy() { return Boolean(agent && agent.isBusy); },
     get isFree() { return Boolean(agent && agent.isFree); },
     get waiting() { return agent ? agent.waiting : early.map(([shown, sent]) => [shown, sent]); },

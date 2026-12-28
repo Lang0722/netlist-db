@@ -62,7 +62,7 @@ func init() {
 func cleanEnv() []string {
 	return slices.DeleteFunc(os.Environ(), func(one string) bool {
 		name, _, _ := strings.Cut(one, "=")
-		return name == "ANTHROPIC_API_KEY" || name == "ANTHROPIC_AUTH_TOKEN" || name == "ELECTRON_RUN_AS_NODE" || strings.HasPrefix(name, "VSCODE_")
+		return name == "OPENAI_API_KEY" || name == "ELECTRON_RUN_AS_NODE" || strings.HasPrefix(name, "VSCODE_")
 	})
 }
 

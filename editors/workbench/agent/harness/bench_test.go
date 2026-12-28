@@ -45,7 +45,7 @@ func TestWorkbench(t *testing.T) {
 		"edit_file", `{"path":"other.sp","edits":[{"old":"other","new":"changed"}]}`,
 	)
 	for i, want := range []string{
-		`asked for {"net":"vout"}`, "ERROR The input does not fit the tool", "     1\t* not saved yet\n",
+		`asked for {"net":"vout"}`, "Error: The input does not fit the tool", "     1\t* not saved yet\n",
 		"Done: open.sp is changed.\n\nThe checks find nothing new.", "Done: other.sp is changed.\n\n1 new warning",
 	} {
 		if !strings.HasPrefix(got[i], want) {
@@ -66,7 +66,7 @@ func TestWorkbench(t *testing.T) {
 	has(t, string(q[0].Messages[0]), `<workbench>\nFolder: `, "Netlist: ldo.sp")
 
 	// Where the person is comes again only when it changed.
-	p.model.then(replied{blocks: []block{says("Yes.")}}, replied{blocks: []block{says("An inverter.")}})
+	p.model.then(replied{parts: []part{says("Yes.")}}, replied{parts: []part{says("An inverter.")}})
 	p.says("Still there?")
 	next[protocol.TaskComplete](p)
 	bench.mu.Lock()
@@ -76,30 +76,29 @@ func TestWorkbench(t *testing.T) {
 	next[protocol.TaskComplete](p)
 	q = p.model.questions()
 	n := len(q) - 1
-	last := func(q asked) string { return string(q.Messages[len(q.Messages)-1]) }
-	if strings.Contains(last(q[n-1]), "<workbench>") {
+	if strings.Contains(q[n-1].news(), "<workbench>") {
 		t.Error("the same place is told twice")
 	}
-	has(t, last(q[n]), "Selected: X1.M3", `Explain what this does.\n\nthe bias`)
+	has(t, q[n].news(), "Selected: X1.M3", `Explain what this does.\n\nthe bias`)
 	if said := all[protocol.UserMessage](p); len(said) != 0 {
 		t.Error("the page gets its own message back")
 	}
 
 	// The plugin sends a command as a message that it has shown on the page: there it counts as one, the typed command does not.
-	p.model.then(replied{blocks: []block{says("A switch.")}}, replied{blocks: []block{says("A file.")}})
+	p.model.then(replied{parts: []part{says("A switch.")}}, replied{parts: []part{says("A file.")}})
 	p.says("/explain X1.M3")
 	next[protocol.TaskComplete](p)
 	p.says("/home/a.sp explain it")
 	next[protocol.TaskComplete](p)
 	q = p.model.questions()
-	has(t, last(q[len(q)-2]), `Explain what this does.\n\nX1.M3`)
-	has(t, last(q[len(q)-1]), `/home/a.sp explain it`)
+	has(t, q[len(q)-2].news(), `Explain what this does.\n\nX1.M3`)
+	has(t, q[len(q)-1].news(), `/home/a.sp explain it`)
 	for _, text := range []string{"explain X1.M3 to me", "review the bias circuit"} { // a sentence is none
-		p.model.then(replied{blocks: []block{says("Yes.")}})
+		p.model.then(replied{parts: []part{says("Yes.")}})
 		p.says(text)
 		next[protocol.TaskComplete](p)
 		q = p.model.questions()
-		has(t, last(q[len(q)-1]), `"text":"`+text+`"`)
+		has(t, q[len(q)-1].news(), `"content":"`+text+`"`)
 	}
 	p.do(protocol.Rewind{UserMessageIndex: 2})
 	next[protocol.SessionTitle](p)
@@ -121,7 +120,7 @@ func TestFilesOfTheNetlist(t *testing.T) {
 	p := newPage(t, func(set *settings) {
 		set.Workbench = bench.path
 		write(t, filepath.Join(set.Cwd, "tb.sp"), "* tb\n")
-	}, replied{blocks: []block{uses("t1", "read_file", `{"path":"`+bench.part+`"}`), uses("t2", "circuit_open", `{"file":"tb.sp"}`), uses("t3", "circuit_open", `{"file":"`+pdk+`/old.sp"}`)}}, replied{blocks: []block{says("Done.")}})
+	}, replied{parts: []part{uses("t1", "read_file", `{"path":"`+bench.part+`"}`), uses("t2", "circuit_open", `{"file":"tb.sp"}`), uses("t3", "circuit_open", `{"file":"`+pdk+`/old.sp"}`)}}, replied{parts: []part{says("Done.")}})
 	p.says("Look")
 	ask := next[protocol.ElicitationRequest](p)
 	has(t, ask.Message, "Read this file?", "\n"+pdk+"/old.sp\n")
@@ -130,7 +129,7 @@ func TestFilesOfTheNetlist(t *testing.T) {
 	}
 	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationCancel})
 	next[protocol.TaskComplete](p)
-	for i, want := range []string{"     1\t* nch\n", `asked for {"file":"` + p.set.Cwd + `/tb.sp"}`, "ERROR The person said no"} { // (the window can be in another folder)
+	for i, want := range []string{"     1\t* nch\n", `asked for {"file":"` + p.set.Cwd + `/tb.sp"}`, "Error: The person said no"} { // (the window can be in another folder)
 		if got := results(t, p); !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
 		}
@@ -144,7 +143,7 @@ func TestWorkbenchGoesAway(t *testing.T) {
 	p.a.bench.link.Close()
 	time.Sleep(20 * time.Millisecond)
 	got := use(t, p, "circuit_net", `{"net":"vout"}`, "write_file", `{"path":"a.sp","text":"* a\n"}`, "read_file", `{"path":"a.sp"}`)
-	if got[0] != "ERROR the workbench is closed" || got[1] != "Done: a.sp is written." || got[2] != "     1\t* a\n" {
+	if got[0] != "Error: the workbench is closed" || got[1] != "Done: a.sp is written." || got[2] != "     1\t* a\n" {
 		t.Errorf("the tools say %q", got)
 	}
 	q := newPage(t, func(set *settings) { set.Workbench = bench.path + ".none" })
@@ -195,7 +194,7 @@ func TestServers(t *testing.T) {
 	one.tools[0].Annotations.ReadOnlyHint = false
 	p.a.servers.mu.Unlock()
 	ask := func(action, persist string) string {
-		p.model.then(replied{blocks: []block{uses("t", "mcp__bridge__circuit_net", `{"net":"vin"}`)}}, replied{blocks: []block{says("Done.")}})
+		p.model.then(replied{parts: []part{uses("t", "mcp__bridge__circuit_net", `{"net":"vin"}`)}}, replied{parts: []part{says("Done.")}})
 		p.says("Use it")
 		q := next[protocol.ElicitationRequest](p)
 		if q.Kind != protocol.ElicitationToolCall || len(q.ToolParams) != 1 || string(q.ToolParams[0].Value) != `"vin"` {
@@ -216,7 +215,7 @@ func TestServers(t *testing.T) {
 	// But not when the agent may only look: then only what changes nothing runs.
 	p.lets(modeRead)
 	got = use(t, p, "mcp__bridge__circuit_net", `{"net":"vss"}`, "mcp__bridge__circuit_open", `{"file":"a.sp"}`)
-	if !strings.HasPrefix(got[0], "ERROR The person lets you only look") || !strings.HasPrefix(got[1], "asked for ") {
+	if !strings.HasPrefix(got[0], "Error: The person lets you only look") || !strings.HasPrefix(got[1], "asked for ") {
 		t.Errorf("the tools say %q", got)
 	}
 }
@@ -244,7 +243,7 @@ func TestTimeOfAServer(t *testing.T) {
 		most := 0.4
 		p := newPage(t, func(set *settings) {
 			set.Servers = map[string]serverConfig{"lab": {ServerConfig: mcpconn.ServerConfig{Command: os.Args[0], Env: map[string]string{"AS_LAB": version}, ToolTimeoutSec: &most}}}
-		}, replied{blocks: []block{uses("t1", "mcp__lab__measure", `{}`), uses("t2", "mcp__lab__heat", `{}`)}}, replied{blocks: []block{says("Done.")}})
+		}, replied{parts: []part{uses("t1", "mcp__lab__measure", `{}`), uses("t2", "mcp__lab__heat", `{}`)}}, replied{parts: []part{says("Done.")}})
 		p.says("Measure")
 		ask := next[protocol.ElicitationRequest](p)
 		if ask.ServerName != "lab" || ask.Message != "Which corner?" {
@@ -257,7 +256,7 @@ func TestTimeOfAServer(t *testing.T) {
 		if got[0] != "measured in ss" {
 			t.Errorf("%s: the tool says %q", version, got[0])
 		}
-		if !strings.HasPrefix(got[1], "ERROR no answer within 400ms") {
+		if !strings.HasPrefix(got[1], "Error: no answer within 400ms") {
 			t.Errorf("%s: the tool that never ends says %q", version, got[1])
 		}
 	}
@@ -454,10 +453,10 @@ func TestTerminal(t *testing.T) {
 func TestComplete(t *testing.T) {
 	t.Parallel()
 	model := newStandIn(t,
-		replied{blocks: []block{says("<insert>b vdd vss inv</insert>")}},
-		replied{blocks: []block{says("<insert>b x vdd vss inv</insert>")}},
-		replied{blocks: []block{says("<insert>b vdd vss inv</insert>")}},
-		replied{blocks: []block{says("I would write nothing.")}},
+		replied{parts: []part{says("<insert>b vdd vss inv</insert>")}},
+		replied{parts: []part{says("<insert>b x vdd vss inv</insert>")}},
+		replied{parts: []part{says("<insert>b vdd vss inv</insert>")}},
+		replied{parts: []part{says("I would write nothing.")}},
 	)
 	in, to := io.Pipe()
 	from, out := io.Pipe()
@@ -482,8 +481,8 @@ func TestComplete(t *testing.T) {
 		t.Errorf("filled in: %+v", f)
 	}
 	q := model.questions()
-	if len(q) != 4 || q[0].Output.Effort != "low" {
-		t.Errorf("%d questions, effort %s", len(q), q[0].Output.Effort)
+	if len(q) != 4 || q[0].Effort != "none" || q[0].Model != "big-model" {
+		t.Errorf("%d questions, to %s with effort %q", len(q), q[0].Model, q[0].Effort)
 	}
 	has(t, string(q[0].raw), "<facts>\\ninv: in out vdd vss", "<before>* t\\nx1 a </before>")
 	has(t, string(q[2].raw), "inv has 4 ports and the line has 5 nets.")
@@ -497,12 +496,12 @@ func TestComplete(t *testing.T) {
 // closed, the error says what can help.
 func TestCompleteUnreachable(t *testing.T) {
 	t.Parallel()
-	set, began := settings{Model: defaultModel, BaseURL: "http://127.0.0.1:1"}, time.Now()
+	set, began := settings{Model: "a-model", BaseURL: "http://127.0.0.1:1"}, time.Now()
 	_, err := newBrain(set).fill(context.Background(), set, spot{Before: "x1 a "})
 	if took := time.Since(began); err == nil || took > 8*time.Second {
 		t.Fatalf("after %s: %v", took, err)
 	}
-	has(t, inWords(err), "127.0.0.1:1 cannot be reached: ", "connection refused. ", "http.proxy", "agent.baseUrl")
+	has(t, inWords(err), "127.0.0.1:1 cannot be reached: ", "connection refused. ", "http.proxy", "“Agent: Base Url”")
 }
 
 func TestMisfits(t *testing.T) {

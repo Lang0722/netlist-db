@@ -51,7 +51,7 @@ In this folder, `editors/workbench/agent`:
 | `proposed.js`, `texts.js` | A change until the person has said yes or no: in the drawing, and side by side with the text. |
 | `view.js`, `screen.js`, `media/page.js` | The page in the window, what its terminal shows, and the terminal itself. |
 | `extension.js` | Puts the plugin together. Its first comment lists the parts. |
-| `setup.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings and the key. |
+| `setup.js`, `connect.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings, and the way to the model of the built-in agent. |
 | `answers.js` | What the backend can ask the window, and `write` (step 5). |
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
 | `tools.js` | The tools for the circuit, the texts of the commands (`PROMPTS`), and what the model has to know about the tools (`ABOUT`). |
@@ -434,7 +434,9 @@ itself: `user_input{text}` with a command of its menu (step 6), and
 - The settings `agent.model`, `agent.effort`, `agent.approval`,
   `agent.commands`, `agent.baseUrl` and `agent.servers`. Your backend has
   its own.
-- The key that the user has given to the built-in agent.
+- The key that the user has given to the built-in agent ("Connect a Model").
+  What is in the environment does reach it, `OPENAI_BASE_URL` and
+  `OPENAI_API_KEY` too.
 - `Alt+\`, the completion at the cursor. It is a program of its own,
   `circuit-agent complete`, and off for a backend of your own ("Write Here
   with the Agent" works). To answer it, too: `complete.js` starts the
@@ -481,7 +483,7 @@ example" on the first page). The demo keeps its conversations in
 
 | Type | What you see if it works |
 |---|---|
-| (nothing) | `mock-model` in the header, and no notice about a key for Claude |
+| (nothing) | `mock-model` in the header, and no notice that there is no model |
 | `mcp call circuit.circuit_overview {}` | the files and cells of the netlist that is open |
 | `mcp call circuit.circuit_show {"name":"XLDO.XAMP.MPD2"}` | the drawing glides to this device |
 | `Ctrl+F9` | `/explain XLDO.XAMP.MPD2`, "Stop" above the terminal, and then an answer of the demo |

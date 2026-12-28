@@ -25,10 +25,10 @@
       { "command": "agent.new", "title": "New Conversation", "category": "Agent", "icon": "$(add)" },
       { "command": "agent.earlier", "title": "Earlier Conversations...", "category": "Agent", "icon": "$(history)" },
       { "command": "agent.stop", "title": "Stop the Agent", "category": "Agent", "enablement": "agent.isBusy" },
-      { "command": "agent.setKey", "title": "Set the Key for Claude...", "category": "Agent" },
-      { "command": "agent.removeKey", "title": "Remove the Key for Claude", "category": "Agent" },
+      { "command": "agent.connect", "title": "Connect a Model...", "category": "Agent" },
+      { "command": "agent.removeKey", "title": "Remove the Key", "category": "Agent" },
       { "command": "agent.settings", "title": "Settings", "category": "Agent", "icon": "$(gear)" },
-      { "command": "agent.connect", "title": "Let Another Agent Ask About the Circuit...", "category": "Agent" }
+      { "command": "agent.share", "title": "Let Another Agent Ask About the Circuit...", "category": "Agent" }
     ],
     "menus": {
       "commandPalette": [
@@ -46,10 +46,10 @@
       "view/title": [
         { "command": "agent.new", "when": "view == agent.page", "group": "navigation@1" },
         { "command": "agent.earlier", "when": "view == agent.page", "group": "navigation@2" },
-        { "command": "agent.settings", "when": "view == agent.page", "group": "1_set@1" },
-        { "command": "agent.setKey", "when": "view == agent.page", "group": "1_set@2" },
-        { "command": "agent.removeKey", "when": "view == agent.page", "group": "1_set@3" },
-        { "command": "agent.connect", "when": "view == agent.page", "group": "2_other@1" }
+        { "command": "agent.connect", "when": "view == agent.page", "group": "1_set@1" },
+        { "command": "agent.removeKey", "when": "view == agent.page", "group": "1_set@2" },
+        { "command": "agent.settings", "when": "view == agent.page", "group": "1_set@3" },
+        { "command": "agent.share", "when": "view == agent.page", "group": "2_other@1" }
       ],
       "view/item/context": [
         { "command": "agent.ask", "when": "view =~ /^circuit\\./ && viewItem == cell", "group": "inline@2" },
@@ -71,23 +71,26 @@
     "configuration": {
       "title": "Agent",
       "properties": {
-        "agent.model": { "type": "string", "default": "claude-opus-5-6", "order": 1, "description": "The model of Claude that answers. In the conversation, “/model” lists those that your key can use, and changes it for this one" },
+        "agent.baseUrl": {
+          "type": "string", "scope": "machine", "default": "", "order": 1,
+          "markdownDescription": "Where the model is: the address of a server that speaks the API that OpenAI began (“chat completions”), as vLLM, SGLang, Ollama and most gateways do. For example `http://server:8000/v1`. [Connect a Model](command:agent.connect) asks for it, and for the key if the server wants one"
+        },
+        "agent.model": { "type": "string", "default": "", "order": 2, "description": "The name of the model that answers. Empty: the first one that the server has. In the conversation, “/model” lists them all, and changes it for this one" },
         "agent.effort": {
-          "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "default": "medium", "order": 2,
-          "description": "How long the model thinks before it answers. More is slower and costs more"
+          "type": "string", "enum": ["default", "none", "minimal", "low", "medium", "high", "xhigh", "max"], "default": "default", "order": 3,
+          "description": "How long the model thinks before it answers. More is slower. Not every model knows all of these: with “default” the server decides"
         },
         "agent.approval": {
-          "type": "string", "enum": ["read", "ask", "edit"], "default": "ask", "order": 3,
+          "type": "string", "enum": ["read", "ask", "edit"], "default": "ask", "order": 4,
           "enumDescriptions": ["It only reads: it changes no file and runs no command, and of your servers it uses only the tools that change nothing", "It asks before each change of a file and each command", "It changes files in the folder without a question, but for hidden ones, and asks before each command. In a folder that you do not trust, it asks before each change"],
           "description": "What the agent may do. It can read the folder and the files that you have open; it asks before it reads others"
         },
-        "agent.commands": { "type": "boolean", "default": true, "order": 4, "description": "The agent can start programs, a simulator for example. It asks each time" },
+        "agent.commands": { "type": "boolean", "default": true, "order": 5, "description": "The agent can start programs, a simulator for example. It asks each time" },
         "agent.complete": {
-          "type": "string", "enum": ["key", "typing", "off"], "default": "key", "order": 5,
+          "type": "string", "enum": ["key", "typing", "off"], "default": "key", "order": 6,
           "enumDescriptions": ["When you press Alt+\\", "Also on its own, when you pause at the end of a line. Each time, the cell around the cursor goes to the model", "Never"],
           "description": "When the agent completes the netlist at the cursor. Tab takes what it proposes"
         },
-        "agent.baseUrl": { "type": "string", "scope": "machine", "default": "", "order": 6, "markdownDescription": "Where Claude is reached, if not at `https://api.anthropic.com`: a gateway of your company, for example" },
         "agent.servers": {
           "type": "object", "scope": "machine", "default": {}, "order": 7,
           "markdownDescription": "Servers with more tools for the agent, over MCP: a program, `{\"lab\": {\"command\": \"/path/to/server\", \"args\": []}}`, or an address, `{\"docs\": {\"url\": \"https://…\"}}`. The agent asks before it uses a tool that does not say that it only reads"

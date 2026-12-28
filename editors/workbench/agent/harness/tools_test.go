@@ -15,11 +15,11 @@ import (
 // model gets.
 func use(t *testing.T, p *page, calls ...string) []string {
 	t.Helper()
-	var blocks []block
+	var parts []part
 	for i := 0; i < len(calls); i += 2 {
-		blocks = append(blocks, uses("t"+calls[i]+string(rune('0'+i)), calls[i], calls[i+1]))
+		parts = append(parts, uses("t"+calls[i]+string(rune('0'+i)), calls[i], calls[i+1]))
 	}
-	p.model.then(replied{blocks: blocks}, replied{blocks: []block{says("Done.")}})
+	p.model.then(replied{parts: parts}, replied{parts: []part{says("Done.")}})
 	p.says("Use them")
 	next[protocol.TaskComplete](p)
 	return results(t, p)
@@ -29,26 +29,12 @@ func use(t *testing.T, p *page, calls ...string) []string {
 func results(t *testing.T, p *page) []string {
 	t.Helper()
 	q := p.model.questions()
-	last := q[len(q)-1].Messages
-	var m struct {
-		Content []struct {
-			Content []struct{ Text string }
-			IsError bool `json:"is_error"`
-		}
-	}
-	if err := json.Unmarshal(last[len(last)-1], &m); err != nil {
-		t.Fatal(err)
-	}
 	var out []string
-	for _, r := range m.Content {
-		text := ""
-		if r.IsError {
-			text = "ERROR "
+	for line := range strings.Lines(q[len(q)-1].news()) {
+		var m struct{ Role, Content string }
+		if json.Unmarshal([]byte(line), &m) == nil && m.Role == "tool" {
+			out = append(out, m.Content)
 		}
-		for _, c := range r.Content {
-			text += c.Text
-		}
-		out = append(out, text)
 	}
 	return out
 }
@@ -82,15 +68,15 @@ func TestFileTools(t *testing.T) {
 		"     1\t* ldo\n     2\t.SUBCKT ldo in out\n     3\tM1 a b c d nch\n     4\t.ENDS\n",
 		"  2999\tr1 a b 1k\n  3000\tr1 a b 1k\n",
 		"",
-		"ERROR this is not a text file",
-		"ERROR " + p.set.Cwd + "/none.sp: no such file or directory",
+		"Error: this is not a text file",
+		"Error: " + p.set.Cwd + "/none.sp: no such file or directory",
 		".git/\nldo.sp  (46 B)\nsub/\nwave.tr0  (4 B)\n",
 		"ldo.sp  (46 B)\nsub/bias.cir  (30.0 kB)\n",
 		"ldo.sp:3: M1 a b c d nch\nsub/notes.txt:1: m1 is large\n",
 		"ldo.sp:3: M1 a b c d nch\n",
 		"",
-		"ERROR error parsing regexp: missing closing ): `(`",
-		"ERROR this is not a text file",
+		"Error: error parsing regexp: missing closing ): `(`",
+		"Error: this is not a text file",
 		"Nothing fits.\n",
 		"Nothing fits.\n",
 	}
@@ -122,11 +108,11 @@ func TestReadingElsewhere(t *testing.T) {
 	}
 	p := newPage(t, func(set *settings) { set.Cwd = work })
 	start := func(calls ...string) {
-		var blocks []block
+		var parts []part
 		for i := 0; i < len(calls); i += 2 {
-			blocks = append(blocks, uses("t"+string(rune('0'+i)), calls[i], calls[i+1]))
+			parts = append(parts, uses("t"+string(rune('0'+i)), calls[i], calls[i+1]))
 		}
-		p.model.then(replied{blocks: blocks}, replied{blocks: []block{says("Done.")}})
+		p.model.then(replied{parts: parts}, replied{parts: []part{says("Done.")}})
 		p.says("Look")
 	}
 	answer := func(question, action, persist string) {
@@ -155,7 +141,7 @@ func TestReadingElsewhere(t *testing.T) {
 	next[protocol.TaskComplete](p)
 	got := results(t, p)
 	for i, want := range []string{"     1\t* nch\n", "a.sp:1: m1 d g s b nch\nlink.lib:1: * nch\n(Not searched, because the person has to allow it first: other.lib. read_file asks them about one.)\n",
-		"     1\t* pch\n", "nch.lib  (6 B)\npch.lib  (6 B)\n", "     1\t* nch\n", "ERROR The person said no", "ERROR The person said no", "ERROR " + pdk + "/none.lib: no such file"} {
+		"     1\t* pch\n", "nch.lib  (6 B)\npch.lib  (6 B)\n", "     1\t* nch\n", "Error: The person said no", "Error: The person said no", "Error: " + pdk + "/none.lib: no such file"} {
 		if !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
 		}
@@ -176,7 +162,7 @@ func TestReadingElsewhere(t *testing.T) {
 	answer(folder+models, protocol.ElicitationAccept, "")
 	next[protocol.TaskComplete](p)
 	got = results(t, p)
-	for i, want := range []string{"ERROR The person said no: this is not in the folder", "ERROR The person said no to this change", "     1\t* nch\n", "nch.lib  (6 B)\n"} {
+	for i, want := range []string{"Error: The person said no: this is not in the folder", "Error: The person said no to this change", "     1\t* nch\n", "nch.lib  (6 B)\n"} {
 		if !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
 		}
@@ -239,7 +225,7 @@ func TestHiddenFilesAreAskedAbout(t *testing.T) {
 		}
 	})
 	for _, path := range []string{".git/hooks/pre-commit", "tools/pre-push", ".cdsinit"} {
-		p.model.then(replied{blocks: []block{uses("t1", "write_file", `{"path":"`+path+`","text":"#!/bin/sh\n"}`)}}, replied{blocks: []block{says("Done.")}})
+		p.model.then(replied{parts: []part{uses("t1", "write_file", `{"path":"`+path+`","text":"#!/bin/sh\n"}`)}}, replied{parts: []part{says("Done.")}})
 		p.says("Write it")
 		ask := next[protocol.ApplyPatchApprovalRequest](p)
 		if _, isIt := ask.Changes[filepath.Join(p.set.Cwd, path)]; !isIt {
@@ -271,7 +257,7 @@ func TestWriteFile(t *testing.T) {
 		"edit_file", `{"path":"link.sp","edits":[{"old":"* y","new":"* y"}]}`,
 		"edit_file", `{"path":"link.sp","edits":[{"old":"* y","new":"* z"},{"old":"y","new":"zz"}]}`,
 	)
-	for i, part := range []string{"ERROR old.sp is there already", "Done: old.sp is changed.", "Done: old.sp is changed.", "Done: link.sp is changed.", "ERROR This changes nothing.", "ERROR Two of the edits are for the same text."} {
+	for i, part := range []string{"Error: old.sp is there already", "Done: old.sp is changed.", "Done: old.sp is changed.", "Done: link.sp is changed.", "Error: This changes nothing.", "Error: Two of the edits are for the same text."} {
 		has(t, got[i], part)
 	}
 	if text := read(t, filepath.Join(p.set.Cwd, "old.sp")); text != "* new\n" {
@@ -331,7 +317,7 @@ func TestWriteProtected(t *testing.T) {
 	})
 	got := use(t, p, "read_file", `{"path":"a.sp"}`, "edit_file", `{"path":"a.sp","edits":[{"old":"in","new":"out"}]}`, "write_file", `{"path":"a.sp","text":"* new\n"}`, "edit_file", `{"path":"open.sp","edits":[{"old":"in","new":"out"}]}`)
 	for i, name := range []string{"", "a.sp", "a.sp", "open.sp"} {
-		if name != "" && !strings.HasPrefix(got[i], "ERROR "+name+" is write-protected.") {
+		if name != "" && !strings.HasPrefix(got[i], "Error: "+name+" is write-protected.") {
 			t.Errorf("number %d is %q", i, got[i])
 		}
 	}
@@ -389,8 +375,8 @@ func TestDifference(t *testing.T) {
 func TestCommands(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, "ldo.sp"), "* ldo\n") },
-		replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"cat ldo.sp","reason":"To see it."}`), uses("t2", "exec_command", `{"cmd":"cat ldo.sp ldo.sp"}`), uses("t3", "exec_command", `{"cmd":"cat ldo.sp; echo $ANTHROPIC_API_KEY-"}`)}},
-		replied{blocks: []block{uses("t4", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}},
+		replied{parts: []part{uses("t1", "exec_command", `{"cmd":"cat ldo.sp","reason":"To see it."}`), uses("t2", "exec_command", `{"cmd":"cat ldo.sp ldo.sp"}`), uses("t3", "exec_command", `{"cmd":"cat ldo.sp; echo $OPENAI_API_KEY-"}`)}},
+		replied{parts: []part{uses("t4", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}},
 	)
 	p.says("Run")
 	q := next[protocol.ExecApprovalRequest](p)
@@ -399,7 +385,7 @@ func TestCommands(t *testing.T) {
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
 	q = next[protocol.ExecApprovalRequest](p) // for the third: it is more than one command
-	if q.Command[2] != "cat ldo.sp; echo $ANTHROPIC_API_KEY-" || q.ProposedPrefix != nil {
+	if q.Command[2] != "cat ldo.sp; echo $OPENAI_API_KEY-" || q.ProposedPrefix != nil {
 		t.Errorf("asked: %+v", q)
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
@@ -410,8 +396,8 @@ func TestCommands(t *testing.T) {
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
 	begin := next[protocol.ExecCommandBegin](p)
 	p.model.then(
-		replied{blocks: []block{uses("t5", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"rm -rf\n"}`), uses("t6", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"\u0003"}`)}},
-		replied{blocks: []block{says("Done.")}})
+		replied{parts: []part{uses("t5", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"rm -rf\n"}`), uses("t6", "write_stdin", `{"session_id":`+begin.ProcessID+`,"chars":"\u0003"}`)}},
+		replied{parts: []part{says("Done.")}})
 	ask := next[protocol.ElicitationRequest](p)
 	has(t, ask.Message, "Type this into `read x; echo got $x; read y`?")
 	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationDecline})
@@ -425,13 +411,13 @@ func TestCommands(t *testing.T) {
 // follow and stop it, but not type into it: that is as good as a command.
 func TestTypingWhileOnlyLooking(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{uses("t1", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}}, replied{blocks: []block{says("It waits.")}})
+	p := newPage(t, nil, replied{parts: []part{uses("t1", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}}, replied{parts: []part{says("It waits.")}})
 	p.says("Run")
 	q := next[protocol.ExecApprovalRequest](p)
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
 	session := `{"session_id":` + next[protocol.ExecCommandBegin](p).ProcessID
 	next[protocol.TaskComplete](p)
-	p.model.then(replied{blocks: []block{uses("t2", "write_stdin", session+`,"chars":"one\n"}`)}}, replied{blocks: []block{says("Done.")}})
+	p.model.then(replied{parts: []part{uses("t2", "write_stdin", session+`,"chars":"one\n"}`)}}, replied{parts: []part{says("Done.")}})
 	p.says("Type")
 	ask := next[protocol.ElicitationRequest](p)
 	p.do(protocol.ResolveElicitation{ServerName: ask.ServerName, RequestID: ask.RequestID, Action: protocol.ElicitationAccept, Persist: protocol.PersistSession})
@@ -440,7 +426,7 @@ func TestTypingWhileOnlyLooking(t *testing.T) {
 
 	p.lets(modeRead)
 	got := use(t, p, "write_stdin", session+`,"chars":"two\n"}`, "write_stdin", session+`,"chars":"\u0003"}`)
-	if !strings.HasPrefix(got[0], "ERROR The person lets you only look") {
+	if !strings.HasPrefix(got[0], "Error: The person lets you only look") {
 		t.Errorf("typing gives %q", got[0])
 	}
 	has(t, got[1], "Process exited")
@@ -485,7 +471,7 @@ func TestWords(t *testing.T) {
 
 func TestShell(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("I see.")}})
+	p := newPage(t, nil, replied{parts: []part{says("I see.")}})
 	p.do(protocol.ShellCommand{Command: "echo hello; exit 3"})
 	end := next[protocol.ExecCommandEnd](p)
 	if end.ExitCode != 3 || end.AggregatedOutput != "hello\n" || end.Source != protocol.SourceUserShell {

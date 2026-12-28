@@ -7,7 +7,8 @@
 //     commands.js       what the person asks the agent for
 //     links.js          where the names in an answer lead (names.js)
 //     suggest.js        completion in the text (complete.js)
-//     setup.js          the settings, the key and the programs
+//     setup.js          the settings, the programs, and the way to the model
+//     connect.js        asks the person for that way
 //
 // The circuit plugin answers all questions about the netlist, and knows nothing of this one.
 const vscode = require("vscode");
@@ -33,11 +34,11 @@ async function activate(context) {
   const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
   const conversation = conversationOf({ files, names, proposed, setup, view, isServed }), links = linksOf({ circuit, files, names, view });
 
-  // What runs goes on with other settings, or with another key
-  async function renew() {
+  // What runs goes on with other settings. `model`: with this one, that the person has just chosen
+  async function renew(model) {
     suggest.dispose();
     setup.notice();
-    await conversation.renew();
+    await conversation.renew(model);
   }
   const commands = commandsOf({ circuit, conversation, files, setup, tools, view, renew });
   view.hears({
@@ -66,7 +67,8 @@ async function activate(context) {
     vscode.workspace.onDidGrantWorkspaceTrust(conversation.renewWhenDone),
     vscode.workspace.onDidChangeConfiguration((e) => {
       const isOf = (name) => e.affectsConfiguration(name);
-      if (isOf("agent.baseUrl") || isOf("http.proxy") || (isOf("agent") && !conversation.hasSaid)) return renew(); // (the way to Claude: without the new one the conversation could not go on)
+      if (setup.isKeeping) return; // (there is more to come: commands.js goes on then)
+      if (isOf("agent.baseUrl") || isOf("http.proxy") || (isOf("agent") && !conversation.hasSaid)) return renew(); // (the way to the model: without the new one the conversation could not go on)
       if (isOf("agent")) { suggest.dispose(); setup.notice(); }
     }));
 }

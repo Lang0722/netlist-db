@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -20,7 +21,7 @@ import (
 )
 
 // The tests talk to the agent as its page does. A small server stands in for
-// the Claude API: it answers what the test tells it to.
+// the one with the model: it answers what the test tells it to.
 
 func TestMain(m *testing.M) {
 	if os.Getenv("AS_CIRCUIT_AGENT") != "" { // a test runs this program itself
@@ -31,7 +32,8 @@ func TestMain(m *testing.M) {
 		lab(version)
 		return
 	}
-	os.Setenv("ANTHROPIC_API_KEY", "a key for tests")
+	os.Setenv("OPENAI_API_KEY", "a key for tests")
+	os.Unsetenv("OPENAI_BASE_URL")
 	os.Setenv("TERM_PROGRAM", "test")
 	os.Exit(m.Run())
 }
@@ -41,45 +43,61 @@ type standIn struct {
 	t *testing.T
 
 	mu      sync.Mutex
-	asked   []asked
+	asked   []received
 	answers []replied
+	models  string        // what it says when it is asked for them
+	slow    time.Duration // before it says that
 }
 
-type asked struct {
+const twoModels = `{"object":"list","data":[{"id":"big-model","object":"model","max_model_len":100000},{"id":"other-model","object":"model"}]}`
+
+// A question as the server gets it.
+type received struct {
 	raw      []byte
-	System   json.RawMessage
-	Tools    []json.RawMessage
-	Messages []json.RawMessage
-	Model    string
-	Betas    []string
 	Header   http.Header
-	Output   struct{ Effort string } `json:"output_config"`
-	Choice   struct{ Type string }   `json:"tool_choice"`
+	Model    string
+	Effort   string `json:"reasoning_effort"`
+	Choice   string `json:"tool_choice"`
+	Tools    []json.RawMessage
+	System   json.RawMessage   // the first of the messages
+	Messages []json.RawMessage // the others
+}
+
+// news is what the question has after the last answer of the model.
+func (q received) news() string {
+	out := ""
+	for _, raw := range slices.Backward(q.Messages) {
+		if strings.Contains(string(raw), `"role":"assistant"`) {
+			break
+		}
+		out = string(raw) + "\n" + out
+	}
+	return out
 }
 
 type replied struct {
-	blocks []block
-	stop   string // "" is end_turn, or tool_use if there are calls
+	parts  []part
+	reason string // why it ends. "": "stop", or "tool_calls" if there are some
 	status int    // of an error; 0: none
-	kind   string // of the error
-	inside string // an error of this kind comes in the middle of the last block
-	hangs  bool   // it stops after the blocks until the client goes away
+	error  string // what it says then
+	inside string // this comes in place of the rest
+	hangs  bool   // it stops after the parts until the client goes away
+	size   int    // the tokens of the question. 0: 1100. Below 0: it does not count
 }
 
-type block struct {
-	kind, text      string
+type part struct {
+	kind, text      string // the kind is the name in the message
 	id, name, input string
-	raw             string // the whole block, for other kinds
 }
 
-func says(text string) block  { return block{kind: "text", text: text} }
-func notes(text string) block { return block{kind: "thinking", text: text} }
-func uses(id, name, input string) block {
-	return block{kind: "tool_use", id: id, name: name, input: input}
+func says(text string) part   { return part{kind: "content", text: text} }
+func thinks(text string) part { return part{kind: "reasoning_content", text: text} }
+func uses(id, name, input string) part {
+	return part{kind: "tool_calls", id: id, name: name, input: input}
 }
 
 func newStandIn(t *testing.T, answers ...replied) *standIn {
-	s := &standIn{t: t, answers: answers}
+	s := &standIn{t: t, answers: answers, models: twoModels}
 	s.Server = httptest.NewServer(s)
 	t.Cleanup(s.Close)
 	return s
@@ -91,37 +109,39 @@ func (s *standIn) then(answers ...replied) {
 	s.answers = append(s.answers, answers...)
 }
 
-func (s *standIn) questions() []asked {
+func (s *standIn) questions() []received {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]asked(nil), s.asked...)
-}
-
-func modelInfo(id, name string) string {
-	yes := `{"supported":true}`
-	return fmt.Sprintf(`{"type":"model","id":%q,"display_name":%q,"created_at":"2026-01-01T00:00:00Z","max_input_tokens":1000000,"max_tokens":128000,
-		"allowed_fallback_models":["claude-opus-4-8"],
-		"capabilities":{"effort":{"supported":true,"low":%[3]s,"medium":%[3]s,"high":%[3]s,"xhigh":%[3]s,"max":%[3]s},
-		"thinking":{"supported":true,"types":{"adaptive":%[3]s,"enabled":{"supported":false}}},
-		"context_management":{"supported":true,"compact_20260112":%[3]s}}}`, id, name, yes)
+	return append([]received(nil), s.asked...)
 }
 
 func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/v1/models" {
+	switch r.URL.Path {
+	case "/v1/models":
+		s.mu.Lock()
+		models, slow := s.models, s.slow
+		s.mu.Unlock()
+		time.Sleep(slow)
+		if models == "" {
+			http.NotFound(w, r)
+			return
+		}
 		w.Header().Set("content-type", "application/json")
-		fmt.Fprintf(w, `{"data":[%s,%s],"has_more":false,"first_id":"a","last_id":"b"}`, modelInfo("claude-opus-5-6", "Claude Opus 5.6"), modelInfo("claude-sonnet-5-6", "Claude Sonnet 5.6"))
+		fmt.Fprint(w, models)
 		return
-	}
-	if id, ok := strings.CutPrefix(r.URL.Path, "/v1/models/"); ok {
-		w.Header().Set("content-type", "application/json")
-		fmt.Fprint(w, modelInfo(id, "Name of "+id))
+	case "/v1/chat/completions":
+	default:
+		s.t.Errorf("nobody expects %s", r.URL)
+		http.NotFound(w, r)
 		return
 	}
 	raw, _ := io.ReadAll(r.Body)
-	raw = []byte(strings.NewReplacer(`\u003c`, "<", `\u003e`, ">", `\u0026`, "&").Replace(string(raw))) // the SDK writes them so
-	q := asked{raw: raw, Header: r.Header.Clone()}
+	q := received{raw: raw, Header: r.Header.Clone()}
 	if err := json.Unmarshal(raw, &q); err != nil {
 		s.t.Errorf("the question is not JSON: %v", err)
+	}
+	if len(q.Messages) > 0 && strings.HasPrefix(string(q.Messages[0]), `{"role":"system"`) {
+		q.System, q.Messages = q.Messages[0], q.Messages[1:]
 	}
 	s.mu.Lock()
 	s.asked = append(s.asked, q)
@@ -138,56 +158,62 @@ func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("content-type", "application/json")
 		w.Header().Set("retry-after", "0.05")
 		w.WriteHeader(a.status)
-		fmt.Fprintf(w, `{"type":"error","error":{"type":%q,"message":"told by the test"}}`, a.kind)
+		fmt.Fprint(w, failure(a.error))
 		return
 	}
 	w.Header().Set("content-type", "text/event-stream")
-	send := func(kind, data string) {
-		fmt.Fprintf(w, "event: %s\ndata: {\"type\":%q,%s}\n\n", kind, kind, data)
+	send := func(data string) {
+		fmt.Fprintf(w, "data: %s\n\n", data)
 		w.(http.Flusher).Flush()
 	}
-	text := func(s string) string { raw, _ := json.Marshal(s); return string(raw) }
-	send("message_start", `"message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":100,"output_tokens":1,"cache_read_input_tokens":1000}}`)
-	stop := a.stop
-	for i, b := range a.blocks {
-		start := b.raw
-		var pieces []string
-		halves := func(s string) (string, string) { return s[:len(s)/2], s[len(s)/2:] }
-		switch b.kind {
-		case "text":
-			start = `{"type":"text","text":""}`
-			x, y := halves(b.text)
-			pieces = []string{`{"type":"text_delta","text":` + text(x) + `}`, `{"type":"text_delta","text":` + text(y) + `}`}
-		case "thinking":
-			start = `{"type":"thinking","thinking":"","signature":""}`
-			pieces = []string{`{"type":"thinking_delta","thinking":` + text(b.text) + `}`, `{"type":"signature_delta","signature":"c2lnbmVk"}`}
-		case "tool_use":
-			if stop == "" {
-				stop = "tool_use"
-			}
-			start = fmt.Sprintf(`{"type":"tool_use","id":%q,"name":%q,"input":{}}`, b.id, b.name)
-			x, y := halves(b.input)
-			pieces = []string{`{"type":"input_json_delta","partial_json":` + text(x) + `}`, `{"type":"input_json_delta","partial_json":` + text(y) + `}`}
+	piece := func(delta string) {
+		send(`{"object":"chat.completion.chunk","choices":[{"index":0,"delta":{` + delta + `},"finish_reason":null}],"usage":null}`)
+	}
+	quoted := func(s string) string { raw, _ := json.Marshal(s); return string(raw) }
+	piece(`"role":"assistant","content":""`)
+	calls := 0
+	for i, one := range a.parts {
+		x, y := one.text[:len(one.text)/2], one.text[len(one.text)/2:]
+		if one.kind == "tool_calls" {
+			x, y = one.input[:len(one.input)/2], one.input[len(one.input)/2:]
+			piece(fmt.Sprintf(`"tool_calls":[{"index":%d,"id":%q,"type":"function","function":{"name":%q,"arguments":%s}}]`, calls, one.id, one.name, quoted(x)))
+			piece(fmt.Sprintf(`"tool_calls":[{"index":%d,"function":{"arguments":%s}}]`, calls, quoted(y)))
+			calls++
+		} else {
+			piece(quoted(one.kind) + ":" + quoted(x))
+			piece(quoted(one.kind) + ":" + quoted(y))
 		}
-		send("content_block_start", fmt.Sprintf(`"index":%d,"content_block":%s`, i, start))
-		for _, piece := range pieces {
-			send("content_block_delta", fmt.Sprintf(`"index":%d,"delta":%s`, i, piece))
-		}
-		if a.hangs && i == len(a.blocks)-1 {
+		if a.hangs && i == len(a.parts)-1 {
 			<-r.Context().Done()
 			return
 		}
-		if a.inside != "" && i == len(a.blocks)-1 {
-			send("error", fmt.Sprintf(`"error":{"type":%q,"message":"told by the test"}`, a.inside))
-			return
-		}
-		send("content_block_stop", fmt.Sprintf(`"index":%d`, i))
 	}
-	if stop == "" {
-		stop = "end_turn"
+	if a.inside != "" {
+		send(a.inside)
+		return
 	}
-	send("message_delta", fmt.Sprintf(`"delta":{"stop_reason":%q,"stop_sequence":null},"usage":{"output_tokens":50}`, stop))
-	send("message_stop", `"x":0`)
+	reason := a.reason
+	switch {
+	case reason != "":
+	case calls > 0:
+		reason = "tool_calls"
+	default:
+		reason = "stop"
+	}
+	send(`{"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"` + reason + `"}],"usage":null}`)
+	if a.size == 0 {
+		a.size = 1100
+	}
+	if a.size > 0 {
+		send(fmt.Sprintf(`{"object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":%d,"completion_tokens":50,"total_tokens":%d}}`, a.size, a.size+50))
+	}
+	send("[DONE]")
+}
+
+// failure is an error as most servers write it.
+func failure(text string) string {
+	raw, _ := json.Marshal(map[string]any{"error": map[string]any{"message": cmp.Or(text, "told by the test"), "type": "test"}})
+	return string(raw)
 }
 
 // A page drives the agent and hears its events.
@@ -204,7 +230,7 @@ type page struct {
 
 func testSettings(t *testing.T, model *standIn) settings {
 	folder := t.TempDir()
-	return settings{Model: defaultModel, Effort: defaultEffort, BaseURL: model.URL, Approval: modeAsk, Cwd: folder, Sessions: filepath.Join(t.TempDir(), "sessions")}
+	return settings{Effort: asServer, BaseURL: model.URL, Key: "a key for tests", Approval: modeAsk, Cwd: folder, Sessions: filepath.Join(t.TempDir(), "sessions")}
 }
 
 func newPage(t *testing.T, change func(*settings), answers ...replied) *page {
@@ -219,11 +245,17 @@ func newPage(t *testing.T, change func(*settings), answers ...replied) *page {
 
 func openPage(t *testing.T, model *standIn, set settings) *page {
 	t.Helper()
+	p := startPage(t, model, set)
+	next[protocol.SessionConfigured](p)
+	return p
+}
+
+func startPage(t *testing.T, model *standIn, set settings) *page {
+	t.Helper()
 	fromPage, toAgent := io.Pipe()
 	fromAgent, toPage := io.Pipe()
 	p := &page{t: t, model: model, set: set, in: toAgent, out: make(chan protocol.EventMsg, 10_000), end: make(chan error, 1)}
 	p.a = newAgent(set, toPage)
-	p.a.brain.plain = false
 	go func() {
 		lines := bufio.NewReader(fromAgent)
 		for {
@@ -252,7 +284,6 @@ func openPage(t *testing.T, model *standIn, set settings) *page {
 			t.Error("the agent does not end")
 		}
 	})
-	next[protocol.SessionConfigured](p)
 	return p
 }
 

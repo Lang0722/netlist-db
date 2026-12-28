@@ -10,8 +10,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/anthropics/anthropic-sdk-go/v2"
 )
 
 // Completion: what belongs at the cursor? A question and its answer are a
@@ -101,12 +99,16 @@ var inserted = regexp.MustCompile(`(?s)<insert>(.*?)</insert>`)
 // fill asks for the text at the cursor. If an instance in it does not fit its
 // cell the model hears of it and gets one more try.
 func (b *brain) fill(ctx context.Context, set settings, s spot) (string, error) {
-	message := func(role, text string) json.RawMessage {
-		raw, _ := jsonOf(map[string]any{"role": role, "content": []json.RawMessage{textBlock(text)}})
-		return raw
+	model := set.Model
+	if model == "" {
+		var err error
+		if model, err = b.first(ctx); err != nil {
+			return "", err
+		}
 	}
-	question := question{model: set.Model, effort: "low", system: completePrompt, output: 16_000, patience: 5 * time.Second, messages: []json.RawMessage{
-		message("user", "<facts>\n"+s.Facts+"\n</facts>\n\n<before>"+s.Before+"</before>\n<after>"+s.After+"</after>"),
+	says := func(text string) item { return item{Role: "user", Blocks: []json.RawMessage{textBlock(text)}} }
+	question := question{model: model, isQuick: true, until: "</insert>", system: completePrompt, patience: 5 * time.Second, messages: []item{
+		says("<facts>\n" + s.Facts + "\n</facts>\n\n<before>" + s.Before + "</before>\n<after>" + s.After + "</after>"),
 	}}
 	for try := 0; ; try++ {
 		a, err := b.ask(ctx, question, blind{})
@@ -114,7 +116,7 @@ func (b *brain) fill(ctx context.Context, set settings, s spot) (string, error) 
 			return "", err
 		}
 		found := inserted.FindStringSubmatch(a.text)
-		if a.stop != anthropic.BetaStopReasonEndTurn || found == nil {
+		if a.end != isWhole || found == nil {
 			return "", nil
 		}
 		text := trimAfter(found[1], s.After)
@@ -125,11 +127,7 @@ func (b *brain) fill(ctx context.Context, set settings, s spot) (string, error) 
 		if try == 1 {
 			return "", nil
 		}
-		said, err := jsonOf(map[string]any{"role": "assistant", "content": a.blocks})
-		if err != nil {
-			return "", err
-		}
-		question.messages = append(question.messages, said, message("user", wrong+" Write the text at the cursor again."))
+		question.messages = append(question.messages, item{Role: "assistant", Blocks: a.blocks}, says(wrong+" Write the text at the cursor again."))
 	}
 }
 

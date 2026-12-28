@@ -13,7 +13,7 @@ import (
 
 func TestSavedTalks(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("Two.")}}, replied{blocks: []block{says("Three.")}})
+	p := newPage(t, nil, replied{parts: []part{says("One.")}}, replied{parts: []part{says("Two.")}}, replied{parts: []part{says("Three.")}})
 	files := func() []string {
 		all, _ := filepath.Glob(filepath.Join(p.set.Sessions, "*"))
 		return all
@@ -40,7 +40,7 @@ func TestSavedTalks(t *testing.T) {
 	// Back to the second message: it and all after it are gone.
 	p.do(protocol.Rewind{UserMessageIndex: 1})
 	next[protocol.SessionTitle](p)
-	p.model.then(replied{blocks: []block{says("Two again.")}})
+	p.model.then(replied{parts: []part{says("Two again.")}})
 	p.says("another second message")
 	next[protocol.TaskComplete](p)
 	q := p.model.questions()
@@ -75,7 +75,7 @@ func TestSavedTalks(t *testing.T) {
 	if got := strings.Join(said, "|"); got != "> first message|One.|> another second message|Two again." {
 		t.Errorf("the page gets %s", got)
 	}
-	p.model.then(replied{blocks: []block{says("Three again.")}})
+	p.model.then(replied{parts: []part{says("Three again.")}})
 	p.says("on we go")
 	next[protocol.TaskComplete](p)
 	q = p.model.questions()
@@ -102,7 +102,7 @@ func TestSavedTalks(t *testing.T) {
 
 func TestProgramEndedTooEarly(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{uses("t1", "list_files", `{}`)}}, replied{blocks: []block{says("Empty.")}}, replied{blocks: []block{says("Still.")}})
+	p := newPage(t, nil, replied{parts: []part{uses("t1", "list_files", `{}`)}}, replied{parts: []part{says("Empty.")}}, replied{parts: []part{says("Still.")}})
 	p.says("What is here?")
 	next[protocol.TaskComplete](p)
 	files, _ := filepath.Glob(filepath.Join(p.set.Sessions, "*"))
@@ -117,23 +117,23 @@ func TestProgramEndedTooEarly(t *testing.T) {
 	p.says("And now?")
 	next[protocol.TaskComplete](p)
 	q := p.model.questions()[2]
-	has(t, string(q.Messages[2]), `"tool_use_id":"t1"`, "The program ended before this was done.", "And now?")
+	has(t, q.news(), `"content":"Error: The program ended before this was done.","tool_call_id":"t1"`, "And now?")
 
 	// What was said since comes after the line that was cut off, not into it.
-	p.model.then(replied{blocks: []block{says("Yes.")}})
+	p.model.then(replied{parts: []part{says("Yes.")}})
 	p.do(protocol.ResumeSession{ID: "cut"})
 	next[protocol.SessionConfigured](p)
 	p.says("And then?")
 	next[protocol.TaskComplete](p)
 	again := p.model.questions()[3]
-	if len(again.Messages) != 5 || string(again.Messages[2]) != string(q.Messages[2]) {
+	if len(again.Messages) != 6 || !same(again.Messages[:4], q.Messages) {
 		t.Errorf("the conversation is now %s", again.Messages)
 	}
 }
 
 func TestCompact(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("The person wants a bandgap.")}}, replied{blocks: []block{says("Two.")}})
+	p := newPage(t, nil, replied{parts: []part{says("One.")}}, replied{parts: []part{says("The person wants a bandgap.")}}, replied{parts: []part{says("Two.")}})
 	p.do(protocol.SlashCommand{Name: "compact"})
 	has(t, next[protocol.BackgroundEvent](p).Message, "nothing to sum up")
 	next[protocol.TaskComplete](p)
@@ -147,7 +147,7 @@ func TestCompact(t *testing.T) {
 	p.says("second message")
 	next[protocol.TaskComplete](p)
 	q := p.model.questions()
-	if q[1].Choice.Type != "none" || !same(q[1].Tools, q[0].Tools) {
+	if q[1].Choice != "none" || !same(q[1].Tools, q[0].Tools) || !same(q[1].Messages[:1], q[0].Messages) {
 		t.Errorf("the summary is asked for with %s", q[1].raw)
 	}
 	if len(q[2].Messages) != 1 {
@@ -163,7 +163,7 @@ func TestCompact(t *testing.T) {
 
 func TestCommandsAreNotCounted(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("Two.")}}, replied{blocks: []block{says("Three.")}}, replied{blocks: []block{says("Four.")}})
+	p := newPage(t, nil, replied{parts: []part{says("One.")}}, replied{parts: []part{says("Two.")}}, replied{parts: []part{says("Three.")}}, replied{parts: []part{says("Four.")}})
 	p.do(protocol.SlashCommand{Name: "init"})
 	next[protocol.TaskComplete](p)
 	p.says("a message")
@@ -183,19 +183,19 @@ func TestCommandsAreNotCounted(t *testing.T) {
 
 func TestChoices(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("One.")}})
+	p := newPage(t, nil, replied{parts: []part{says("One.")}})
 	p.do(protocol.SlashCommand{Name: "model"})
 	q := next[protocol.SelectionRequest](p)
-	if len(q.Items) != 2 || !q.Items[0].Current || q.Items[1].Name != "claude-sonnet-5-6" {
+	if len(q.Items) != 2 || !q.Items[0].Current || q.Items[1].Name != "other-model" {
 		t.Errorf("the models are %+v", q.Items)
 	}
 	p.do(protocol.SelectionResponse{ID: q.ID, Index: 1})
 	q = next[protocol.SelectionRequest](p)
-	if len(q.Items) != 5 || !q.Items[1].Current {
+	if len(q.Items) != 8 || !q.Items[0].Current {
 		t.Errorf("the levels are %+v", q.Items)
 	}
-	p.do(protocol.SelectionResponse{ID: q.ID, Index: 3})
-	if u := next[protocol.SessionUpdated](p); u.Model != "claude-sonnet-5-6" || u.ReasoningEffort != "xhigh" {
+	p.do(protocol.SelectionResponse{ID: q.ID, Index: 5})
+	if u := next[protocol.SessionUpdated](p); u.Model != "other-model" || u.ReasoningEffort != "high" {
 		t.Errorf("chosen: %+v", u)
 	}
 	p.do(protocol.SlashCommand{Name: "approvals"})
@@ -206,8 +206,8 @@ func TestChoices(t *testing.T) {
 	}
 	p.says("Hi")
 	next[protocol.TaskComplete](p)
-	if q := p.model.questions()[0]; q.Model != "claude-sonnet-5-6" || q.Output.Effort != "xhigh" {
-		t.Errorf("the model %s is asked, with effort %s", q.Model, q.Output.Effort)
+	if q := p.model.questions()[0]; q.Model != "other-model" || q.Effort != "high" {
+		t.Errorf("the model %s is asked, with effort %s", q.Model, q.Effort)
 	}
 	list, _ := filepath.Glob(filepath.Join(p.set.Sessions, "*"))
 	has(t, read(t, list[0]), `"approval":"read"`)
@@ -217,7 +217,7 @@ func TestChoices(t *testing.T) {
 // said, neither now nor when the conversation is opened again.
 func TestChoicesStay(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("Two.")}})
+	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{parts: []part{says("One.")}}, replied{parts: []part{says("Two.")}})
 	for _, text := range []string{"first message", "second message"} {
 		p.says(text)
 		next[protocol.TaskComplete](p)
@@ -246,8 +246,8 @@ func TestChoicesStay(t *testing.T) {
 // a folder that they trust.
 func TestFolderThatIsNotTrusted(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{blocks: []block{says("Hello.")}},
-		replied{blocks: []block{uses("t1", "write_file", `{"path":"note.txt","text":"one"}`)}}, replied{blocks: []block{says("Done.")}})
+	p := newPage(t, func(set *settings) { set.Approval = modeEdit }, replied{parts: []part{says("Hello.")}},
+		replied{parts: []part{uses("t1", "write_file", `{"path":"note.txt","text":"one"}`)}}, replied{parts: []part{says("Done.")}})
 	p.says("Hello")
 	next[protocol.TaskComplete](p)
 	again := func(isTrusted bool) (*page, protocol.SessionConfigured) {
@@ -371,7 +371,7 @@ func TestFullDisk(t *testing.T) {
 // Where the conversation cannot be saved, the person hears it once, and goes on.
 func TestUnsaved(t *testing.T) {
 	t.Parallel()
-	p := newPage(t, nil, replied{blocks: []block{says("One.")}}, replied{blocks: []block{says("Two.")}}, replied{blocks: []block{says("Two again.")}}, replied{blocks: []block{says("Three.")}})
+	p := newPage(t, nil, replied{parts: []part{says("One.")}}, replied{parts: []part{says("Two.")}}, replied{parts: []part{says("Two again.")}}, replied{parts: []part{says("Three.")}})
 	for _, text := range []string{"first message", "second message"} {
 		p.says(text)
 		next[protocol.TaskComplete](p)

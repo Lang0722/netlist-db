@@ -23,8 +23,8 @@ import (
 // A talk is one conversation: what the model has of it and what the page
 // shows of it. It is a list of lines, and its file holds the same lines, as
 // JSON. The list only grows (going back to an earlier message cuts its end):
-// what the model has seen is sent to it again byte by byte. The API insists
-// on that, and its cache lives on it.
+// what the model has seen is sent to it again byte by byte. The cache of its
+// server lives on that.
 type talk struct {
 	id    string
 	path  string // of the file
@@ -32,14 +32,15 @@ type talk struct {
 	kept  int // so many of the lines are in the file
 
 	// What the lines come to:
-	head   *headLine
-	items  []item             // for the model, since the last /compact
-	events protocol.EventList // for the page
-	starts []int              // the line of each message of the person
-	title  string
-	choice choiceLine
-	tokens protocol.TokenCount
-	facts  string // about the workbench, as last told to the model
+	head    *headLine
+	items   []item             // for the model, since the last /compact
+	events  protocol.EventList // for the page
+	starts  []int              // the line of each message of the person
+	title   string
+	choice  choiceLine
+	tokens  protocol.TokenCount
+	counted int    // so many of the items are in these tokens
+	facts   string // about the workbench, as last told to the model
 }
 
 // A line has one of these.
@@ -181,6 +182,7 @@ func (t *talk) take(l talkLine, at int) {
 		t.title = l.Head.Title
 	case l.Compact:
 		t.items, t.facts = nil, ""
+		t.tokens, t.counted = protocol.TokenCount{}, 0
 	case l.Item != nil:
 		t.items = append(t.items, *l.Item)
 	case l.Facts != nil:
@@ -198,7 +200,7 @@ func (t *talk) take(l talkLine, at int) {
 		case protocol.UserMessage:
 			t.starts = append(t.starts, at)
 		case protocol.TokenCount:
-			t.tokens = e
+			t.tokens, t.counted = e, len(t.items)
 		}
 		t.events = append(t.events, e)
 	}
@@ -317,20 +319,17 @@ func (t *talk) copy(name string) (*talk, error) {
 }
 
 // messages is the conversation as the model gets it.
-func (t *talk) messages() []json.RawMessage {
-	var out []json.RawMessage
-	for i := 0; i < len(t.items); {
-		one := item{Role: t.items[i].Role}
-		for ; i < len(t.items) && t.items[i].Role == one.Role; i++ {
-			one.Blocks = append(one.Blocks, t.items[i].Blocks...)
+func (t *talk) messages() []item { return joined(t.items) }
+
+// joined makes one item of those of the same side that follow each other.
+func joined(items []item) []item {
+	var out []item
+	for i := 0; i < len(items); {
+		one := item{Role: items[i].Role}
+		for ; i < len(items) && items[i].Role == one.Role; i++ {
+			one.Blocks = append(one.Blocks, items[i].Blocks...)
 		}
-		raw, err := jsonOf(struct {
-			Role    string            `json:"role"`
-			Content []json.RawMessage `json:"content"`
-		}{one.Role, one.Blocks})
-		if err == nil {
-			out = append(out, raw)
-		}
+		out = append(out, one)
 	}
 	return out
 }

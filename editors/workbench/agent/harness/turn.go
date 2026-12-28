@@ -10,11 +10,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/anthropics/anthropic-sdk-go/v2"
 
 	"agenttui/protocol"
 )
@@ -30,6 +29,12 @@ type turn struct {
 	last   string          // what the agent said last
 	status string          // the small line under "Working"
 	told   time.Time
+
+	// For a summary, if the conversation gets too long (see room.go)
+	words       []json.RawMessage // what the person has said in this turn
+	hasAnswered bool              // the model has worked on that already
+	hasOld      bool              // there is more in the conversation than these words
+	isCramped   bool              // it did not get shorter
 }
 
 // errStopped ends a turn as an interrupt does: the person said no to
@@ -90,6 +95,9 @@ func (t *turn) run(work func(*turn) error, window int64) {
 // said what it had to say.
 func (t *turn) converse() error {
 	a := t.a
+	a.mu.Lock()
+	t.hasOld = len(a.talk.items) > 0
+	a.mu.Unlock()
 	if !t.hear() {
 		return nil
 	}
@@ -97,45 +105,38 @@ func (t *turn) converse() error {
 		return err
 	}
 	for {
-		if news := a.commands().news(); news != "" {
-			t.remark(news)
-		}
-		a.mu.Lock()
-		q := question{model: a.talk.choice.Model, effort: a.talk.choice.Effort, system: a.talk.head.System, tools: a.talk.head.Tools, messages: a.talk.messages()}
-		a.mu.Unlock()
-		answer, err := a.brain.ask(t.ctx, q, t)
+		answer, err := t.ask()
 		if err != nil {
 			t.broke(err)
 			return err
 		}
-		if answer.stop == anthropic.BetaStopReasonRefusal { // nothing of it goes into the conversation
-			a.tell(protocol.Error{Message: "An automated safety check stopped this answer" + inBrackets(answer.why) + ". Another question may get through."})
-			t.remark(refused)
+		if answer.end == isFiltered { // nothing of it goes into the conversation
+			a.tell(protocol.Error{Message: "A filter of the server stopped this answer. Another question may get through."})
+			t.remark("<note>A filter of the server stopped your answer here, and no tool ran. Do not try the same again: tell the person about it.</note>")
 			return nil
 		}
-		if len(answer.blocks) > 0 {
+		isSilent := answer.text == "" && len(answer.calls) == 0
+		if !isSilent {
 			a.keep(talkLine{Item: &item{Role: "assistant", Blocks: answer.blocks}})
+			t.hasAnswered, t.hasOld = true, true
 		}
-		a.tell(protocol.TokenCount{InputTokens: answer.tokens - answer.output, OutputTokens: answer.output, TotalTokens: answer.tokens, ContextWindow: a.brain.window(q.model)})
-		if answer.isShortened {
-			a.tell(protocol.BackgroundEvent{Message: "The older part of this conversation was summed up, to make room."})
+		if answer.tokens > 0 {
+			a.tell(protocol.TokenCount{InputTokens: answer.tokens - answer.output, OutputTokens: answer.output, TotalTokens: answer.tokens, ContextWindow: a.brain.window(a.choice().Model)})
 		}
-		if answer.stop == anthropic.BetaStopReasonToolUse {
-			err := t.work(answer.calls)
-			if err != nil {
+		switch {
+		case answer.end == isCut:
+			t.skip(answer.calls, "This call did not run: the answer was cut off before its end.")
+			a.tell(protocol.Warning{Message: "This answer is cut off: it got as long as the server allows. Say “go on” for the rest."})
+		case len(answer.calls) > 0:
+			if err := t.work(answer.calls); err != nil {
 				return err
 			}
 			t.hear()
 			continue
-		}
-		t.skip(answer.calls, "This call did not run: the answer was cut off before its end.")
-		switch answer.stop {
-		case anthropic.BetaStopReasonPauseTurn, anthropic.BetaStopReasonServerTimeout, anthropic.BetaStopReasonCompaction:
-			continue
-		case anthropic.BetaStopReasonMaxTokens:
-			a.tell(protocol.Warning{Message: "This answer is cut off: it reached the most tokens of one answer. Say “go on” for the rest."})
-		case anthropic.BetaStopReasonModelContextWindowExceeded:
-			a.tell(protocol.Warning{Message: "This answer is cut off: the conversation is full. Begin a new one, or type /compact: then the agent sums this one up."})
+		case isSilent:
+			a.tell(protocol.Warning{Message: "The model answered nothing. Ask again, or choose another one with /model."})
+		case callInText.MatchString(answer.text):
+			a.tell(protocol.Warning{Message: "The model wanted to use a tool, but the server took that for text: it does not know how this model writes such calls. vLLM and SGLang are told with --tool-call-parser."})
 		}
 		if !t.hear() {
 			return nil
@@ -143,16 +144,8 @@ func (t *turn) converse() error {
 	}
 }
 
-// What the model is told after a refusal, in the words the makers of the
-// model give for it.
-const refused = "Your response above was stopped by a safety classifier - this is not a tool or API error. The rest of it was withheld, and tool calls in it that had not finished did not run. Do not produce that content again, even reworded. Assume the stop was right. Tell the person that an automated safety check stopped the response and don't guess why it happened."
-
-func inBrackets(s string) string {
-	if s == "" {
-		return ""
-	}
-	return " (" + s + ")"
-}
+// How some models write a tool call. The server should have read it.
+var callInText = regexp.MustCompile(`[<:]tool_call>|<function=|<\|tool_call|<｜(tool▁call|DSML)|\[TOOL_CALLS\]`)
 
 // remark tells the model something that nobody said.
 func (t *turn) remark(text string) {
@@ -185,6 +178,7 @@ func (t *turn) hear() bool {
 			a.mu.Unlock()
 		}
 		blocks := t.surroundings()
+		around := len(blocks)
 		for _, path := range p.images {
 			block, err := imageBlock(path)
 			if err != nil {
@@ -196,6 +190,7 @@ func (t *turn) hear() bool {
 		if strings.TrimSpace(p.text) != "" {
 			blocks = append(blocks, textBlock(p.text))
 		}
+		t.words = append(t.words, blocks[around:]...)
 		if len(blocks) > 0 {
 			a.keep(talkLine{Item: &item{Role: "user", Blocks: blocks}})
 		}
@@ -269,33 +264,35 @@ func imageData(kind string, data []byte) json.RawMessage {
 	return raw
 }
 
-// prepare waits for the servers, and at the first message settles what holds
-// for the whole conversation: the system prompt and the tools.
+// prepare settles what an answer needs: the tools, and a model. A conversation
+// begins without a model, too. So it is saved, and can go on when there is one.
 func (t *turn) prepare() error {
 	a := t.a
 	if err := a.servers.ready(t.ctx); err != nil {
 		return err
 	}
-	a.mu.Lock()
-	isNew := a.talk.head == nil
-	first := ""
-	if n := len(a.talk.starts); n > 0 {
-		first = messageOf(a.talk.events)
+	if a.head() == nil {
+		if err := t.open(); err != nil {
+			return err
+		}
 	}
-	a.mu.Unlock()
-	if !isNew {
-		return nil
-	}
+	return t.settle()
+}
+
+// open settles at the first message what holds for the whole conversation: the
+// system prompt and the tools.
+func (t *turn) open() error {
+	a := t.a
 	var raws []json.RawMessage
 	for _, x := range a.toolbox() {
-		raws = append(raws, x.raw(!a.brain.plain))
+		raws = append(raws, x.raw())
 	}
 	system := systemPrompt
 	if a.bench != nil && a.bench.about != "" {
 		system += "\n\n" + strings.TrimSpace(a.bench.about)
 	}
 	a.mu.Lock()
-	err := a.talk.begin(system, raws, first)
+	err := a.talk.begin(system, raws, messageOf(a.talk.events))
 	title := a.talk.title
 	a.mu.Unlock()
 	if err != nil {
@@ -443,36 +440,4 @@ func (t *turn) setStatus(text string) {
 		t.status = text
 		t.a.say(protocol.StreamError{Message: text})
 	}
-}
-
-// shorten is /compact: the model sums the conversation up, and goes on with
-// the summary in its place. The page keeps everything.
-func (t *turn) shorten() error {
-	a := t.a
-	a.mu.Lock()
-	head := a.talk.head
-	q := question{model: a.talk.choice.Model, effort: a.talk.choice.Effort, noTools: true, output: 32_000}
-	messages := a.talk.messages()
-	a.mu.Unlock()
-	if head == nil || len(messages) == 0 {
-		a.say(protocol.BackgroundEvent{Message: "There is nothing to sum up yet."})
-		return nil
-	}
-	ask, _ := jsonOf(map[string]any{"role": "user", "content": []json.RawMessage{textBlock(shortenPrompt)}})
-	q.system, q.tools, q.messages = head.System, head.Tools, append(messages, ask)
-	t.setStatus("Summing up the conversation")
-	answer, err := a.brain.ask(t.ctx, q, blind{})
-	if err != nil {
-		return err
-	}
-	if answer.stop != anthropic.BetaStopReasonEndTurn || strings.TrimSpace(answer.text) == "" {
-		return errors.New("the conversation could not be summed up; it stays as it is")
-	}
-	a.commands().forget()
-	a.keep(talkLine{Compact: true},
-		talkLine{Item: &item{Role: "user", Blocks: []json.RawMessage{textBlock("<summary>\nThe conversation so far, summed up by you:\n\n" + strings.TrimSpace(answer.text) + "\n</summary>")}}},
-		talkLine{Events: protocol.EventList{protocol.TokenCount{InputTokens: answer.output, TotalTokens: answer.output, ContextWindow: a.brain.window(q.model)}, protocol.BackgroundEvent{Message: "The model goes on with a summary of the conversation."}}})
-	a.say(protocol.TokenCount{InputTokens: answer.output, TotalTokens: answer.output, ContextWindow: a.brain.window(q.model)})
-	a.say(protocol.BackgroundEvent{Message: "The model goes on with a summary of the conversation."})
-	return nil
 }

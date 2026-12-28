@@ -1,13 +1,14 @@
 // The conversation on the page, one at a time. It begins when the page is there; with other settings the same one goes on; and what is said to it
 // meanwhile waits. talk.js has the programs behind it, and screen.js what the terminal shows of it.
 const { screenOf } = require("./screen");
+const { namesUs } = require("./setup");
 const { terminal } = require("./talk");
 
 // `isServed`: a promise. Then the agent can ask about the circuit
 function conversationOf({ files, names, proposed, setup, view, isServed }) {
   const screen = screenOf(view);
   let one, hasSaid = false, beginning = 0; // the conversation, something was said in it
-  let goesOn, isComing = false; // the saved conversation that comes first, and one is on its way
+  let goesOn, chosen = "", isComing = false; // until it is there: the saved conversation that comes first, and the model that the person has just chosen for it
   let isDue = false; // it is to go on with other settings when the agent has done what it was told
   let written = ""; // by a command, for the message that the person writes, until they can write one
   const queue = []; // messages for it, until it is there
@@ -28,7 +29,7 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
       cwd, earlier, agentEnv, command: setup.command(), tools: setup.programs, socket: setup.pageSocket(), size: screen.size, env: setup.pageEnvironment(),
       tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, out: screen.out, over, waits: view.waits }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
     }));
-    goesOn = undefined;
+    if (!goesOn) goesOn = undefined; // (the list is there now)
     isComing = false;
     for (const all of queue.splice(0)) one.say(...all);
     setup.notice();
@@ -43,12 +44,15 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
   }
   // What the next one goes on with: the conversation, and the messages that wait for the end of a turn
   function kept() {
-    if (!one) return goesOn;
-    queue.push(...one.waiting);
-    return hasSaid && one.session ? one.session : undefined;
+    if (one) queue.push(...one.waiting);
+    return hasSaid && one.session ? one.session : goesOn;
   }
-  // The same conversation with other settings, or with a key
-  const renew = async () => { if (one) await begin(kept()); };
+  // The same conversation with other settings. `model`: with this one, that the person has just chosen
+  async function renew(model = "") {
+    if (!one && !isComing) return;
+    chosen = model || chosen;
+    await begin(kept());
+  }
   function renewWhenDone() {
     isDue = Boolean(one && (one.isBusy || one.waiting.length));
     if (!isDue) renew();
@@ -74,9 +78,14 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
     if (/^session_(configured|updated)$/.test(type) && cwd) files.workIn(cwd);
     if (type === "session_configured") {
       if ((m.initial_messages || []).length) hasSaid = true; // (it is a saved one)
+      if (!goesOn || m.session_id === goesOn) {
+        if (chosen) one.choose(chosen); // (a saved one has a model of its own)
+        [goesOn, chosen] = [undefined, ""];
+      }
       write();
     }
-    if (/^(error|warning)$/.test(type) && message.includes("Set the Key for Claude")) setup.notice(message);
+    if (type === "task_started") setup.notice(); // (what was wrong may be over)
+    if (/^(error|warning)$/.test(type) && namesUs(message)) setup.notice(message);
   }
   function asks(m, waiting) {
     view.count(waiting);

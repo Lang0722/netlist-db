@@ -1,9 +1,10 @@
 // Completion in the text, at the key for it or while the person types (the setting `agent.complete`). complete.js has what the agent
 // is asked, and the program that asks it.
 const vscode = require("vscode");
+const { isDeepStrictEqual } = require("util");
 const { warn } = require("./boxes");
 const { Completer, spotOf } = require("./complete");
-const { setting } = require("./setup");
+const { namesUs, setting } = require("./setup");
 
 const PAUSE = 600; // ms without a key, until the agent is asked while somebody types
 
@@ -26,11 +27,13 @@ function suggestOf({ circuit, setup }) {
     if (setup.isOwn()) return void (isAsked && vscode.window.setStatusBarMessage("Your own agent (agent.command) does not complete at the cursor. “Write Here with the Agent” asks it", 6000));
     if (!isAsked) {
       const { text } = document.lineAt(position.line);
-      if (text.slice(position.character).trim() || /^\s*\*/.test(text) || !(await setup.hasKey())) return undefined;
+      if (text.slice(position.character).trim() || /^\s*\*/.test(text) || !setup.isConnected()) return undefined;
       await new Promise((done) => setTimeout(done, PAUSE));
       if (token.isCancellationRequested) return undefined;
     }
-    environment = await setup.agentEnvironment();
+    const now = await setup.agentEnvironment();
+    if (!isDeepStrictEqual(now, environment)) completer.dispose(); // (what runs asks another server, or with another key)
+    environment = now;
     const spot = spotOf(document.getText(), document.offsetAt(position), await knownNow());
     if (token.isCancellationRequested) return undefined;
     const answer = completer.ask(spot, (stop) => token.onCancellationRequested(stop));
@@ -41,8 +44,8 @@ function suggestOf({ circuit, setup }) {
     return text ? [new vscode.InlineCompletionItem(text, new vscode.Range(position, position))] : undefined;
   }
   async function refuse(error) {
-    if (!error.includes("Set the Key for Claude")) return void warn(`The netlist was not completed: ${error}`);
-    if (await warn("The agent has no key for Claude that works, so it cannot complete the netlist.", "Set the Key")) vscode.commands.executeCommand("agent.setKey");
+    const way = "Connect a Model";
+    if ((await warn(`The netlist was not completed: ${error}`, ...(namesUs(error) ? [way] : []))) === way) vscode.commands.executeCommand("agent.connect");
   }
   return { provideInlineCompletionItems, dispose: () => completer.dispose() }; // (the next question starts the program anew, with the settings of then)
 }

@@ -145,7 +145,11 @@ func (a *agent) start() {
 		}
 		a.bench = bench
 	}
+	err := a.greet()
 	a.attach(false)
+	if err != nil {
+		a.say(protocol.Warning{Message: inWords(err)})
+	}
 	a.advertise()
 	a.servers.start()
 }
@@ -379,6 +383,10 @@ func (a *agent) do(op protocol.Op) {
 func (a *agent) command(name, args string) {
 	switch name {
 	case "model":
+		if args != "" {
+			a.takeModel(args)
+			return
+		}
 		go a.chooseModel()
 	case "approvals", "permissions":
 		go a.chooseMode()
@@ -460,6 +468,9 @@ func (a *agent) resume(id string) {
 	a.fresh(t)
 	a.mu.Unlock()
 	a.mend()
+	if len(a.brain.list()) > 0 { // (the page does not wait long here: if nothing is known yet, the first question settles it)
+		_ = a.settle(context.Background())
+	}
 	a.attach(true)
 }
 
@@ -560,47 +571,6 @@ func (a *agent) choose(title, subtitle string, items []protocol.SelectionItem) i
 		return op.Index
 	}
 	return -1
-}
-
-func (a *agent) chooseModel() {
-	list, err := a.brain.list(context.Background())
-	if err != nil {
-		a.say(protocol.Error{Message: "The models cannot be listed: " + inWords(err)})
-		return
-	}
-	a.mu.Lock()
-	now := a.talk.choice
-	a.mu.Unlock()
-	var items []protocol.SelectionItem
-	for _, m := range list {
-		items = append(items, protocol.SelectionItem{Name: m.id, Description: m.name, Current: m.id == now.Model})
-	}
-	i := a.choose("Choose a model", "It holds for this conversation. The setting “Agent: Model” holds for new ones.", items)
-	if i < 0 {
-		return
-	}
-	next := choiceLine{Model: list[i].id, Effort: effortFor(now.Effort, list[i].efforts)}
-	if levels := list[i].efforts; len(levels) > 0 {
-		items = nil
-		for _, level := range levels {
-			items = append(items, protocol.SelectionItem{Name: level, Description: effortAbout[level], Current: level == next.Effort})
-		}
-		j := a.choose("Choose the effort", "How long "+list[i].name+" thinks before it answers.", items)
-		if j < 0 {
-			return
-		}
-		next.Effort = levels[j]
-	}
-	a.keep(talkLine{Choice: &next})
-	a.say(protocol.SessionUpdated{Model: next.Model, ReasoningEffort: next.Effort})
-}
-
-var effortAbout = map[string]string{
-	"low":    "Quick answers to simple questions",
-	"medium": "For most work",
-	"high":   "For harder questions",
-	"xhigh":  "Slow and thorough",
-	"max":    "As long as it takes",
 }
 
 func (a *agent) chooseMode() {

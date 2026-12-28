@@ -2,14 +2,15 @@
 // message of the checks in the text. Most of it is about a place: in the drawing, in the lists, or in the text.
 const vscode = require("vscode");
 const path = require("path");
-const { inform } = require("./boxes");
+const { fail, inform, warn } = require("./boxes");
+const { connect } = require("./connect");
 const { NETLIST } = require("./files");
 
 const join = (above, name) => (above ? `${above}.${name}` : name);
 const openNetlist = () => vscode.commands.executeCommand("circuit.openNetlist");
 const settings = () => vscode.commands.executeCommand("workbench.action.openSettings", "@ext:netlist-db.circuit-agent");
 
-// `renew()`: what runs goes on with another key
+// `renew(model)`: what runs goes on with another way to the model, and with this one if it is given
 function commandsOf({ circuit, conversation, files, setup, tools, view, renew }) {
   // A message that a command makes. `sent`: the same for an agent that does not know our commands
   function say(text, sent) {
@@ -72,20 +73,27 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
     }),
   };
 
-  async function setKey() {
-    if (!(await setup.askKey())) return;
-    await renew();
-    inform("The agent has its key now.");
+  async function connectModel() {
+    if (setup.isOwn()) return void warn("Your own agent answers here (agent.command): it has settings of its own for its model.");
+    try {
+      const made = await connect(setup);
+      if (!made) return;
+      await renew(made.model);
+      inform(`${made.model || "The model"} at ${made.server} answers from now on.`);
+    } catch (e) {
+      fail(`This could not be kept: ${e.message}. You can also start the program with OPENAI_BASE_URL and OPENAI_API_KEY set.`);
+    }
   }
   async function removeKey() {
-    await setup.dropKey();
+    const server = await setup.dropKey();
+    if (!server) return void inform("The agent has kept no key for this server.");
     await renew();
-    inform("The key of the agent is removed.");
+    inform(`The key for ${server} is removed.`);
   }
-  // The same tools for an agent in a terminal
-  async function connect() {
-    const { agent } = setup.programs, line = `claude mcp add circuit-workbench -- ${/^[\w./-]+$/.test(agent) ? agent : `'${agent.replace(/'/g, "'\\''")}'`} mcp`;
-    if (await vscode.window.showInformationMessage("Another agent can ask this window about the circuit, too: over MCP, the protocol for tools of agents. For Claude Code type this once in a terminal:", { modal: true, detail: line }, "Copy It")) vscode.env.clipboard.writeText(line);
+  // The same tools for an agent that runs elsewhere
+  async function share() {
+    const text = JSON.stringify({ mcpServers: { "circuit-workbench": { command: setup.programs.agent, args: ["mcp"] } } }, null, 2);
+    if (await vscode.window.showInformationMessage("Another agent can ask this window about the circuit, too: over MCP, the protocol for tools of agents. Most of them take this in their settings:", { modal: true, detail: text }, "Copy It")) vscode.env.clipboard.writeText(text);
   }
   function showPlace() {
     const now = circuit.state();
@@ -98,14 +106,14 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   const ACTS = { // the buttons on the page
     place: showPlace, openNetlist, example: () => vscode.commands.executeCommand("circuit.example"),
     explain: () => explain(), checks, testbench: () => testbench(), stop: conversation.stop,
-    key: setKey, settings, again: conversation.anew, earlier,
+    connect: connectModel, settings, again: conversation.anew, earlier,
   };
   return {
     run, corrections,
     act: ({ act }) => act in ACTS && ACTS[act](),
     // `agent.` is in front of these names in package.json
     all: {
-      open: view.focus, explain, ask, checks, testbench, writeHere, correct, setKey, removeKey, settings, connect, stop: conversation.stop,
+      open: view.focus, explain, ask, checks, testbench, writeHere, correct, connect: connectModel, removeKey, settings, share, stop: conversation.stop,
       complete: () => vscode.commands.executeCommand("editor.action.inlineSuggest.trigger"),
       new: onPage(() => (!conversation.isThere || conversation.hasSaid) && conversation.anew()), earlier: onPage(earlier),
     },

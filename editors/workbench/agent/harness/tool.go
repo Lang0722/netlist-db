@@ -45,19 +45,17 @@ func wrong(text string) result {
 
 func failed(format string, args ...any) result { return wrong(fmt.Sprintf(format, args...)) }
 
-// raw is the tool as the API gets it. Eager: its input comes as it is
-// written and not in one piece at the end.
-func (x *tool) raw(isEager bool) json.RawMessage {
+// raw is the tool as it is kept with a conversation.
+func (x *tool) raw() json.RawMessage {
 	raw, _ := jsonOf(struct {
 		Name   string          `json:"name"`
 		About  string          `json:"description"`
 		Schema json.RawMessage `json:"input_schema"`
-		Eager  bool            `json:"eager_input_streaming,omitempty"`
-	}{x.name, x.about, x.schema, isEager})
+	}{x.name, x.about, x.schema})
 	return raw
 }
 
-// check compares an input with the schema. The API does not do it.
+// check compares an input with the schema. Few servers do it.
 func (x *tool) check(input json.RawMessage) error {
 	var schema jsonschema.Schema
 	if err := json.Unmarshal(x.schema, &schema); err != nil {

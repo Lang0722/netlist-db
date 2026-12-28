@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -249,6 +251,17 @@ func titled(x *mcp.Tool) string {
 
 var notInNames = regexp.MustCompile(`[^a-zA-Z0-9_-]+`)
 
+// toolName is the name by which the model calls the tool of a server. It may
+// have 64 characters: a longer one ends with a few that tell it from others.
+func toolName(server, tool string) string {
+	name := notInNames.ReplaceAllString("mcp__"+server+"__"+tool, "_")
+	if len(name) > 64 {
+		sum := sha256.Sum256([]byte(name))
+		name = name[:55] + "_" + hex.EncodeToString(sum[:4])
+	}
+	return name
+}
+
 // tools are those of all servers that are there, by name.
 func (s *servers) tools() []*tool {
 	s.mu.Lock()
@@ -260,8 +273,7 @@ func (s *servers) tools() []*tool {
 			continue
 		}
 		for _, x := range one.tools {
-			name := notInNames.ReplaceAllString("mcp__"+one.name+"__"+x.Name, "_")
-			name = name[:min(len(name), 128)]
+			name := toolName(one.name, x.Name)
 			schema, err := json.Marshal(x.InputSchema)
 			if err != nil || names[name] {
 				continue

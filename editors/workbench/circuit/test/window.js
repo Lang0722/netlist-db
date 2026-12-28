@@ -52,7 +52,7 @@ class MarkdownString {
 const kept = (...names) => class { constructor(...given) { names.forEach((name, k) => (this[name] = given[k])); } }; // a class that only keeps what it is given
 const CONSTANTS = {
   ViewColumn: { Active: -1, Beside: -2, One: 1, Two: 2 }, ProgressLocation: { Window: 10, Notification: 15 }, TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 }, ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
-  TextEditorRevealType: { InCenter: 1 }, InlineCompletionTriggerKind: { Invoke: 0, Automatic: 1 }, CodeActionKind: { QuickFix: "quickfix" },
+  TextEditorRevealType: { InCenter: 1 }, InlineCompletionTriggerKind: { Invoke: 0, Automatic: 1 }, CodeActionKind: { QuickFix: "quickfix" }, ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
 };
 const CLASSES = {
   Disposable, EventEmitter, Position, Range, Selection, Uri, MarkdownString, ThemeColor: kept("id"), ThemeIcon: kept("id", "color"), TreeItem: kept("label", "collapsibleState"), TabInputText: kept("uri"), TabInputTextDiff: kept("original", "modified"),
@@ -153,7 +153,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
   const language = (file) => (/\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i.test(file) ? "spice" : "plaintext");
   const workspace = {
     get workspaceFolders() { return folder && [{ uri: Uri.file(folder), name: path.basename(folder) }]; }, get isTrusted() { return w.isTrusted; }, textDocuments: w.documents,
-    getConfiguration: (section) => ({ get: (name) => { const key = `${section}.${name}`; return key in w.settings ? w.settings[key] : w.defaults[key]; } }),
+    getConfiguration: (section) => ({ get: (name) => w.settings[`${section}.${name}`] ?? w.defaults[`${section}.${name}`], update: async (name, value) => w.set({ [`${section}.${name}`]: value }) }),
     async openTextDocument(at) {
       const uri = typeof at === "string" ? Uri.file(at) : at, known = w.documents.find((one) => String(one.uri) === String(uri));
       if (known) return known;
@@ -184,8 +184,8 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
 
   // A box, a list or a dialog. The first of `answers` that fits is what the person does; without one it is closed
   const ask = (kind) => async (text, ...more) => {
-    const [first] = more, options = first && typeof first === "object" && !Array.isArray(first) ? more.shift() : {}, title = typeof text === "string" ? text : (options.title || (text || {}).title || ""), rows = Array.isArray(text) ? text : more;
-    const box = { kind, text: title, detail: options.detail, rows }, k = w.answers.findIndex(([is]) => is.test(title));
+    const isMore = (one) => one && typeof one === "object" && !Array.isArray(one), options = isMore(more[0]) ? more.shift() : isMore(text) ? text : {}, title = typeof text === "string" ? text : options.title || "", rows = Array.isArray(text) ? text : more;
+    const box = { kind, text: title, detail: options.detail || options.prompt, rows }, k = w.answers.findIndex(([is]) => is.test(title));
     w.boxes.push(box);
     if (k < 0) return undefined;
     const [[, answer]] = w.answers.splice(k, 1);
@@ -293,7 +293,10 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     editor.selection = new Selection(at, at);
     on.cursor.fire({ textEditor: editor });
   };
-  w.set = (more) => { Object.assign(w.settings, more); on.settings.fire({ affectsConfiguration: (name) => Object.keys(more).some((key) => key === name || key.startsWith(`${name}.`)) }); };
+  w.set = (more) => { // (`undefined` takes a setting away)
+    for (const [name, value] of Object.entries(more)) if (value === undefined) delete w.settings[name]; else w.settings[name] = value;
+    on.settings.fire({ affectsConfiguration: (name) => Object.keys(more).some((key) => key === name || key.startsWith(`${name}.`)) });
+  };
   w.trust = () => { w.isTrusted = true; on.trust.fire(); }; // the person trusts the folder from now on
   w.focus = (focused) => { window.state = { focused }; on.window.fire({ focused }); };
   w.run = (name, ...given) => commands.executeCommand(name, ...given);
