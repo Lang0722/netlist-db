@@ -496,6 +496,7 @@ palette, themes, output, problems, and the plugin interface. A plugin that
 calls a part that is out gets an error that says so ("This editor has no
 notebooks."), and the rest of it works. The panel with the output, the problems
 and the agent opens on the right, not at the bottom: a conversation needs height.
+Where the window has room, it is wide enough for some 75 columns of the terminal.
 
 The program does not ask whether you trust the authors of a folder, as VS Code does. A
 folder is not trusted until you say so (`F1`, "Manage Workspace Trust"): its settings cannot

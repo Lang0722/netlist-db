@@ -3780,6 +3780,14 @@ index 94ec1087..e8ef9e89 100644
 -			}
  
  			// Diff editor (single)
+@@ -2620,5 +2607,6 @@ class LayoutStateModel extends Disposable {
+ 		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
+ 		LayoutStateKeys.AUXILIARYBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
+-		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : workbenchDimensions.width / 4;
++		// On the right it holds the agent, whose page is a terminal: 640 are some 75 columns. The first 1000 are for the lists and the drawing
++		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : Math.max(workbenchDimensions.width / 4, Math.min(640, workbenchDimensions.width - 1000));
+ 		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = this.contextService.getWorkbenchState() === WorkbenchState.EMPTY;
+ 
 diff --git a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
 index 15e58a58..4b2c6684 100644
 --- a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
