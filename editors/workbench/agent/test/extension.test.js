@@ -490,7 +490,7 @@ test("the way to the model goes through the proxy of the settings", { skip }, as
 
 test("a server that does not answer: nothing changes, or it is taken all the same", { skip }, async (t) => {
   const { w, page } = await start(t, { settings: {} }), kept = () => ["agent.baseUrl", "agent.model"].map((name) => w.settings[name]), nobody = "127.0.0.1:1";
-  w.answers.push([WHERE, nobody], [KEY, ""], [/^127\.0\.0\.1:1 cannot be reached: connection refused\.$/, "Another Address"], [WHERE, undefined]);
+  w.answers.push([WHERE, `http://me:secret@${nobody}/v1`], [/^The Key for 127\.0\.0\.1:1$/, ""], [/^127\.0\.0\.1:1 cannot be reached: connection refused\.$/, "Another Address"], [WHERE, undefined]);
   await w.run("agent.connect");
   assert.deepEqual([w.answers, kept()], [[], [undefined, undefined]]);
   w.answers.push([WHERE, nobody], [KEY, ""], [/cannot be reached/, ({ detail }) => (assert.match(detail, /^Is this the right address\? .*http.proxy/), "Use It Anyway")], [NAME, " its-name "]);

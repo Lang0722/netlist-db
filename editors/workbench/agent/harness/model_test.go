@@ -633,6 +633,8 @@ func TestAddresses(t *testing.T) {
 		"https://api.example.com/api/v3":   "https://api.example.com/api/v3",
 		"https://x.y/v1/chat/completions":  "https://x.y/v1",
 		"https://x.y/v1/chat/completions/": "https://x.y/v1",
+		"https://x.y/api/v1/models":        "https://x.y/api/v1",
+		"https://x.y/models":               "https://x.y/models", // (some have this in their address)
 	} {
 		if got := addressOf(text); got != want {
 			t.Errorf("%q becomes %q, not %q", text, got, want)
@@ -701,10 +703,16 @@ func TestRefusals(t *testing.T) {
 	for want, err := range map[string]error{
 		"no such host":           &net.OpError{Op: "dial", Net: "tcp", Err: noName},
 		"connection refused":     &net.OpError{Op: "proxyconnect", Net: "tcp", Err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}},
-		"it ends the connection": io.EOF,
+		"it ends the connection": &net.OpError{Op: "read", Net: "tcp", Err: io.EOF},
+		"it does not answer":     &net.OpError{Op: "dial", Net: "tcp", Err: os.ErrDeadlineExceeded},
 		"something else":         errors.New("something else"),
 	} {
 		has(t, inWords(&url.Error{Op: "Get", URL: "http://server:8000/v1/models", Err: err}), "server:8000 cannot be reached: "+want+". Is this the right address?")
+	}
+	// The password of an address is not for the page.
+	request, _ := http.NewRequest(http.MethodGet, "http://me:secret@server/v1/models", nil)
+	if got := inWords(refusalOf(&http.Response{StatusCode: 404, Request: request}, nil, false)); !strings.Contains(got, "@server/v1/models") || strings.Contains(got, "secret") {
+		t.Error(got)
 	}
 	// So long a server wants to be left alone
 	for header, want := range map[string]time.Duration{"3": 3 * time.Second, "0.5": 500 * time.Millisecond, "100000": 0, "Wed, 21 Oct 2026 07:28:00 GMT": 0} {
@@ -735,6 +743,18 @@ func TestConnections(t *testing.T) {
 	}
 	_, err := moved(http.StatusMovedPermanently).ask(context.Background(), question{model: "m"}, blind{})
 	has(t, inWords(err), "The server has moved to "+model.URL+"/v1. ", "“Agent: Base Url”")
+
+	// One server says nothing at all, another stops in the middle of its list.
+	for want, begins := range map[string]bool{"cannot be reached: it does not answer. Is this the right address?": false, "The server does not answer.": true} {
+		err := serve(func(w http.ResponseWriter, r *http.Request) {
+			if begins {
+				fmt.Fprint(w, `{"data":[`)
+				w.(http.Flusher).Flush()
+			}
+			<-r.Context().Done()
+		}).look(context.Background(), 300*time.Millisecond)
+		has(t, inWords(err), want)
+	}
 
 	// A server may keep the connection open after its last word.
 	began := time.Now()

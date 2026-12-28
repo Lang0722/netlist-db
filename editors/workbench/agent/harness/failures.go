@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -53,7 +54,7 @@ func (e *serverError) names(words ...string) bool {
 }
 
 func refusalOf(response *http.Response, raw []byte, hadKey bool) error {
-	e := &serverError{status: response.StatusCode, address: response.Request.URL.String(), moved: response.Header.Get("Location"), hadKey: hadKey}
+	e := &serverError{status: response.StatusCode, address: response.Request.URL.Redacted(), moved: response.Header.Get("Location"), hadKey: hadKey}
 	e.read(raw)
 	for name, unit := range map[string]time.Duration{"retry-after": time.Second, "retry-after-ms": time.Millisecond} {
 		if n, err := strconv.ParseFloat(response.Header.Get(name), 64); err == nil && n > 0 && n*float64(unit) <= float64(2*time.Minute) {
@@ -234,6 +235,8 @@ func inWords(err error) string {
 			help = hint
 		}
 		return where + " cannot be reached: " + sentence(causeOf(away.Err)) + " Is this the right address? It comes from " + address + ", or from OPENAI_BASE_URL." + help
+	case errors.Is(err, context.DeadlineExceeded):
+		return "The server does not answer."
 	}
 	text := []rune(err.Error())
 	if len(text) > 0 {
@@ -293,14 +296,17 @@ func proxyHint(address string) string {
 // it: "connection refused", "no such host".
 func causeOf(err error) string {
 	var name *net.DNSError
-	if errors.As(err, &name) {
+	var slow net.Error
+	switch {
+	case errors.As(err, &name):
 		return name.Err
+	case errors.As(err, &slow) && slow.Timeout():
+		return "it does not answer"
+	case errors.Is(err, io.EOF):
+		return "it ends the connection"
 	}
 	for inner := errors.Unwrap(err); inner != nil; inner = errors.Unwrap(err) {
 		err = inner
-	}
-	if errors.Is(err, io.EOF) {
-		return "it ends the connection"
 	}
 	return err.Error()
 }

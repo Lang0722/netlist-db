@@ -77,8 +77,8 @@ func newBrain(set settings) *brain {
 }
 
 // addressOf is the address before "/models" and "/chat/completions". People
-// write it in many ways: without "http://", without "/v1", or with the path of
-// a question.
+// write it in many ways: without "http://", without "/v1", or as they have
+// tried it in a browser, with the path of a question.
 func addressOf(text string) string {
 	text = strings.TrimSpace(text)
 	if text == "" {
@@ -99,6 +99,8 @@ func addressOf(text string) string {
 	path := strings.TrimRight(to.Path, "/")
 	if before, isWhole := strings.CutSuffix(path, "/chat/completions"); isWhole {
 		path = before
+	} else if before, isWhole := strings.CutSuffix(path, "/v1/models"); isWhole {
+		path = before + "/v1"
 	} else if path == "" {
 		path = "/v1"
 	}

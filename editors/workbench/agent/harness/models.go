@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"slices"
 	"time"
@@ -149,11 +148,7 @@ func tellModels(set settings, out io.Writer) error {
 		Error    string   `json:"error,omitempty"`
 		WantsKey bool     `json:"wantsKey,omitempty"`
 	}
-	err := b.look(context.Background(), 15*time.Second)
-	if errors.Is(err, context.DeadlineExceeded) {
-		err = errors.New("the server does not answer within 15 s")
-	}
-	if err != nil {
+	if err := b.look(context.Background(), 15*time.Second); err != nil {
 		said.Error, said.WantsKey = inWords(err), wantsKey(err)
 	}
 	said.Address, said.Models = b.base, append([]string{}, b.list()...)

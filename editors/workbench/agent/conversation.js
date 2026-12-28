@@ -62,8 +62,7 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
 
   function over(why) {
     leave();
-    goesOn = undefined;
-    isComing = false;
+    [goesOn, chosen, isComing] = [undefined, "", false];
     view.tell("over", { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
   }
   function busy(is) {

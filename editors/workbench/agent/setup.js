@@ -14,7 +14,7 @@ const ownCommand = () => (setting("command").length ? setting("command") : undef
 
 // The address of the server that has the model, as somebody wrote it, and the name of the server in it. (harness/model.go reads the rest)
 const address = () => setting("baseUrl").trim() || process.env.OPENAI_BASE_URL || "";
-const serverOf = (text) => text.trim().replace(/^\w+:\/\//, "").split("/")[0].toLowerCase();
+const serverOf = (text) => text.trim().replace(/^\w+:\/\//, "").split("/")[0].replace(/^.*@/, "").toLowerCase(); // (without a user and their password)
 const secretOf = (server) => `key for ${server}`;
 
 // Does a message of the agent (harness/failures.go) speak of our commands and settings? They are what helps then
