@@ -15,7 +15,7 @@ eachLine(process.stdin, (line) => {
     say("user_message", { message: op.text }); // (not every agent says that)
     say("task_started");
     if (op.text === "end") process.exit(3);
-    if (op.text === "change") return say("apply_patch_approval_request", { call_id: "c1", changes: { "/tmp/a.sp": { type: "update", unified_diff: "--- a\n+++ b\n@@ -1 +1 @@\n-old text\n+new text\n" } }, reason: "to see it" });
+    if (op.text === "change") return say("apply_patch_approval_request", { call_id: "c1", changes: { "a.sp": { type: "update", unified_diff: "--- a\n+++ b\n@@ -1 +1 @@\n-old text\n+new text\n" } }, reason: "to see it" });
     if (op.text === "wait") return;
     if (op.text === "choose") return say("selection_request", { id: "q1", title: "Which corner?", items: [{ name: "tt" }, { name: "ss" }] });
     if (op.text === "helpers") { // one asks, another one is done, and so is the turn of another conversation

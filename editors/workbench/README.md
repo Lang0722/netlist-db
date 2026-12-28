@@ -2,17 +2,17 @@
 
 A program for circuit designers: it shows an HSPICE, SPICE or CDL netlist as a
 schematic, follows a net through all levels, finds things by name and points at
-mistakes. Beside the drawing is a chat with an agent: point at a block or at the
-whole circuit and ask what it does. It also completes or changes the netlist, and you
-see each change in the drawing before it is made. Underneath is VS Code, cut down to
-the file editor and the plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name
+mistakes. Beside the drawing is an agent: point at a block or at the whole circuit
+and ask what it does. It also completes or changes the netlist, and you see each
+change before it is made. Underneath is VS Code, cut down to the file editor and the
+plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name
 is only a working title.
 
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it and to change it. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, the chat, and another one, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `cite.js`: what you can point at in a message. `tools.js`: what the agent can ask about the circuit |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation, and another one, a chat. `cite.js`: what you can point at in a message. `tools.js`: what the agent can ask about the circuit |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
@@ -268,43 +268,31 @@ agent is at the bottom there: "View: Move Panel Right" gives it more height.
 
 ## The agent
 
-Circuit → "Show the Agent" opens a chat to the right of the drawing. Ask there in your own
+Circuit → "Show the Agent" opens the agent to the right of the drawing, in a small terminal.
+Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there in your own
 words what a block does, why a check stands there, or which transistors are not in
 saturation. The agent does not have to guess from the text: it can ask the program for the
 circuit, with its levels, nets and calculated sizes, for the checks, the operating point, and
 what is different in another version.
 
-**Point at what you mean.** A block, a cell, a device, a net, or the whole netlist can stand
-in your message as a small sign, and you ask about it: "What does ⟨XAMP⟩ do when ⟨pd⟩ is
-high?"
+It also knows what you have selected, so "what is this for?" is a whole question. The line
+above the terminal shows what that is.
 
 | | |
 |---|---|
-| `Ctrl+I` in the drawing or in the text | puts what is selected there into the message |
-| a right click → "Ask the Agent About This" | the same, also in the lists on the left |
-| `@` and a part of a name, or the button "Cite" | finds anything in the netlist, in all levels |
-| the signs with a `+` above the message | what is selected now, and the level that is open (at the top: the whole netlist). A click takes it |
+| `Enter`, `Shift+Enter`, `Esc` | send, another line, stop the agent |
+| `/` and `?` | its commands, `/model`, `/approvals` and `/compact` for example, and all its keys |
+| `Ctrl+I` in the drawing or in the text | puts the name of what is selected there into the message. So does a right click → "Ask the Agent About This", also in the lists on the left |
+| a click on a name in an answer | goes to it in the drawing, and at `ldo.sp:67` to the line in the text. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
+| `y`, `Esc` | make the change that is proposed, or refuse it |
 
-For a sign alone the chat offers the usual questions: "What does it do?", "How does it work?",
-"Is anything wrong in it?", "Write a test bench for it". Without a sign the agent still knows
-what you have selected, so "what is this for?" is a whole question.
+You can write on while the agent works: it hears that at its next step. The buttons above the
+terminal begin a new conversation, or open an earlier one.
 
-**Its answers lead back into the circuit.** Put the mouse on a name, and the drawing lights it
-up; a click goes there, and `ldo.sp:67` goes to the line in the text. A short name such as
-`mm1` means the one of the cell that the answer is about, whatever is open meanwhile: the tip
-at the name tells where it goes. From the drawing, the button "Virtuoso" shows it in the real
-schematic.
-
-**You see a change before it is made.** When the agent wants to change the netlist, the drawing
-glides to what the circuit would be: what is different has a yellow ground and what is new a
-green one, "Before" and "After" show it both ways, and what goes away is red in "Before". The
-chat says the same in words, `MPD2`: gate pd_n → pdb, with the checks that this corrects and
-those that it brings. The lines of the text are there, too, for whoever wants them. "Apply"
-makes the change; "Don't apply" leaves everything as it was, and so does a message in which you
-say what it should do instead. "Undo" at the change takes it back later. A new netlist, such as
-a test bench, is drawn in the same way before it is saved. Where the operating point is shown,
-its values stay those of the last simulation, and a line says so. What is changed is the netlist;
-"Update Virtuoso …" brings it into the schematic there, see [above](#use).
+**You see a change before it is made.** When the agent wants to change the netlist, the new text
+stands side by side with the old one below the drawing, until you have said yes or no. What is
+changed is the netlist; "Update Virtuoso …" brings it into the schematic there, see
+[above](#use).
 
 | | |
 |---|---|
@@ -314,17 +302,32 @@ its values stay those of the last simulation, and a line says so. What is change
 | Circuit → "Write Here with the Agent" | say what is missing at the cursor in the text, and the agent writes it |
 | the light bulb at a mistake in the text | ask the agent about it |
 | `Alt+\` in the text | complete the netlist at the cursor. `Tab` takes what it proposes, `Esc` drops it |
-| `Enter`, `Shift+Enter`, `Esc`, `Up` in the chat | send, another line, stop the agent, the last message again |
 
-You can write on while the agent works: it hears that at its next step. The buttons above the
-chat begin a new conversation, or open an earlier one.
+**The chat.** With the setting `agent.page` on `chat`, the same agent and the same conversation
+are in a chat instead, made for whoever does not like terminals. It has more to do with the
+drawing:
+
+- What you point at stands in your message as a small sign: "What does ⟨XAMP⟩ do when ⟨pd⟩ is
+  high?" `Ctrl+I` puts it there; `@` and a part of a name, or the button "Cite", find anything in
+  the netlist, in all levels; and the signs with a `+` above the message are what is selected now,
+  and the level that is open. For a sign alone the chat offers the usual questions: "What does it
+  do?", "How does it work?", "Is anything wrong in it?", "Write a test bench for it".
+- Put the mouse on a name in an answer, and the drawing lights it up.
+- The drawing glides to what the circuit would be with a change that the agent proposes: what is
+  different has a yellow ground and what is new a green one, "Before" and "After" show it both
+  ways, and what goes away is red in "Before". The chat says the same in words, `MPD2`: gate
+  pd_n → pdb, with the checks that this corrects and those that it brings. The lines of the text
+  are there, too, for whoever wants them. "Apply" makes the change; "Don't apply" leaves
+  everything as it was, and so does a message in which you say what it should do instead. "Undo"
+  at the change takes it back later. A new netlist, such as a test bench, is drawn in the same way
+  before it is saved. Where the operating point is shown, its values stay those of the last
+  simulation, and a line says so.
 
 **It asks first.** After a change, the agent hears which checks are new and which are gone. In
 the text you can undo it like your own typing, and what you have not saved stays unsaved. The
 agent also asks before each command that it runs, a simulation for example, and before it reads
-a file that is neither in the folder nor open here. "Choose What the Agent May Do", in the menu
-above the chat, or the setting `agent.approval` lets it only look, or change the files in the
-folder without a question.
+a file that is neither in the folder nor open here. `/approvals`, or the setting `agent.approval`,
+lets it only look, or change the files in the folder without a question.
 
 **The first time.** The answers come from Claude. That needs an account of the Claude
 Console, which bills what the agent uses. Sign in once in a terminal, or give the agent a key
@@ -352,13 +355,9 @@ for example. Ask whether your netlists, and what a foundry gave you, may go ther
 conversations are kept in `~/.local/share/circuit-agent/sessions`. If you want no agent,
 disable "Circuit Agent" in the extensions view, where `@builtin` lists it.
 
-**All with the keyboard.** With the setting `agent.page` on `terminal`, the same agent and the same
-conversation are in a small terminal instead, the page of
-[cli-tui](https://github.com/Lang0722/cli-tui): `/` lists its commands and `?` its keys, `y` takes a
-change and `Esc` refuses it. A change is shown side by side with the text there, and not in the
-drawing. The font is JetBrains Mono, which comes with the program: what `monospace` is on many
-machines hardly shows an underscore. A font that you set as `editor.fontFamily` is taken instead,
-and the size is `editor.fontSize`.
+**The font of the terminal** is JetBrains Mono, which comes with the program: what `monospace` is
+on many machines hardly shows an underscore. A font that you set as `editor.fontFamily` is taken
+instead, and the size is `editor.fontSize`.
 
 **More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
 an address. The agent asks before it uses a tool that does not say that it only reads.
@@ -552,7 +551,7 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   its pages, its tools, the changes and the completion work with that. How well Claude
   explains and completes a netlist with them is not tried yet. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
-- A change is drawn before it is made if its files belong to the netlist that is open. The chat
+- In the chat, a change is drawn before it is made if its files belong to the netlist that is open. It
   shows only the lines of a change inside of a `.lib` section, or of one that includes a file
   that is not there yet.
 - The icon is still the one of Code - OSS.

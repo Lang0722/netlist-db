@@ -23,19 +23,20 @@ Object.assign(process.env, { XDG_DATA_HOME: own, XDG_CONFIG_HOME: own, XDG_RUNTI
 for (const name of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]) delete process.env[name];
 test.after(() => fs.rmSync(own, { recursive: true, force: true }));
 
-// Both plugins, with this netlist open, and the page of the agent. `isShown`: the page is there from the start
-async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings = OWN, secrets = {}, isShown = true, before = () => {} } = {}) {
+// Both plugins, with this netlist open, and the page of the agent: the chat, or without `isChat` the one that the settings have.
+// `isShown`: the page is there from the start
+async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings = OWN, secrets = {}, isChat = true, isShown = true, before = () => {} } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "desk-")), at = (name) => path.join(folder, name);
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(at(name), text);
-  const w = windowOf(t, { folder, settings: { "circuit.engine": programs["circuit-engine"], ...settings } });
+  const w = windowOf(t, { folder, settings: { "circuit.engine": programs["circuit-engine"], ...(isChat && { "agent.page": "chat" }), ...settings } });
   await before(w);
   await w.start("circuit", { programs });
   if (first) await w.circuit.open(at(first));
   await w.start("agent", { programs, secrets });
   const show = () => { w.showView("agent.page", { size: [90, 30] }); return w.pages["agent.page"]; }, page = isShown && show();
   const events = (type) => page.all("event").map(({ m }) => m).filter((m) => m.type === type), hears = (type) => page.gets("event", ({ m }) => m.type === type).then(({ m }) => m);
-  if (page) await page.gets("all"); // (it is there now)
+  if (page && isChat) await page.gets("all"); // (it is there now)
   // The person selects something in the drawing
   const pick = async (level, what) => { await w.circuit.show(level); w.pages["circuit.schematic"].tells("picked", { at: level, what }); };
   return { w, page, at, folder, secrets, show, pick, events, hears, says: (...parts) => page.tells("say", { parts }), answers: () => events("agent_message").map(({ message }) => message) };
@@ -419,6 +420,22 @@ test("an earlier conversation is opened again", { skip }, async (t) => {
 // ------------------------------------------------------------------------ the page of agenttui
 
 const plain = (all) => all.map(({ text }) => text).join("").replace(/\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[=>78M]/g, "");
+
+test("the page is the terminal, unless the chat is set", { skip }, async (t) => {
+  const { w, page } = await start(t, { isChat: false, files: { "ldo.sp": LDO, "a.sp": "old text\n" } }), shows = (text) => until(() => plain(page.all("out")).includes(text), `"${text}" in the terminal`);
+  assert.match(page.html, /page\.js/);
+  await shows("Test Agent");
+  page.tells("input", { text: "hello\r" });
+  await shows("I got: hello");
+  // a change is asked about there, and is shown beside the text until the person has said something
+  const beside = () => w.groups.flatMap(({ tabs }) => tabs).filter(({ input }) => input instanceof w.vscode.TabInputTextDiff);
+  page.tells("input", { text: "change\r" });
+  await shows("to see it");
+  await until(() => beside().length === 1, "the change beside the text");
+  page.tells("input", { text: "y" });
+  await shows("You said approved");
+  assert.equal(beside().length, 0);
+});
 
 test("the terminal: the same conversation on the other page", { skip }, async (t) => {
   const model = await claude(t, ["One."], ["Two."], ["Three."]), { w, page, hears, says } = await start(t, { settings: { "agent.baseUrl": model.url } });

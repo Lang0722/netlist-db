@@ -34,8 +34,8 @@
     ],
     "menus": {
       "commandPalette": [
-        { "command": "agent.chooseModel", "when": "config.agent.page != terminal" },
-        { "command": "agent.chooseApproval", "when": "config.agent.page != terminal" },
+        { "command": "agent.chooseModel", "when": "config.agent.page == chat" },
+        { "command": "agent.chooseApproval", "when": "config.agent.page == chat" },
         { "command": "agent.writeHere", "when": "editorLangId == spice" },
         { "command": "agent.complete", "when": "editorLangId == spice" }
       ],
@@ -50,8 +50,8 @@
       "view/title": [
         { "command": "agent.new", "when": "view == agent.page", "group": "navigation@1" },
         { "command": "agent.earlier", "when": "view == agent.page", "group": "navigation@2" },
-        { "command": "agent.chooseModel", "when": "view == agent.page && config.agent.page != terminal", "group": "0_choose@1" },
-        { "command": "agent.chooseApproval", "when": "view == agent.page && config.agent.page != terminal", "group": "0_choose@2" },
+        { "command": "agent.chooseModel", "when": "view == agent.page && config.agent.page == chat", "group": "0_choose@1" },
+        { "command": "agent.chooseApproval", "when": "view == agent.page && config.agent.page == chat", "group": "0_choose@2" },
         { "command": "agent.settings", "when": "view == agent.page", "group": "1_set@1" },
         { "command": "agent.setKey", "when": "view == agent.page", "group": "1_set@2" },
         { "command": "agent.removeKey", "when": "view == agent.page", "group": "1_set@3" },
@@ -103,8 +103,8 @@
           "markdownDescription": "Your own agent in place of the one that comes with the program: a command and its arguments. It speaks the protocol of agenttui (JSON lines, one message each, on its input and output), and gets the tools for the circuit over MCP, from `circuit-agent mcp` (the variable `CIRCUIT_AGENT` has the full path of this program)"
         },
         "agent.page": {
-          "type": "string", "enum": ["chat", "terminal"], "scope": "application", "default": "chat", "order": 9,
-          "enumDescriptions": ["A chat. You cite parts of the circuit, and see each change in the drawing before it is made", "The page of agenttui, in a terminal: everything goes with the keyboard"],
+          "type": "string", "enum": ["terminal", "chat"], "scope": "application", "default": "terminal", "order": 9,
+          "enumDescriptions": ["The page of agenttui, in a terminal: everything goes with the keyboard", "A chat. You cite parts of the circuit, and see each change in the drawing before it is made"],
           "description": "How the conversation with the agent looks. It is the same agent, and the conversation goes on"
         }
       }

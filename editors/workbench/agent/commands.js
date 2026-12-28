@@ -46,7 +46,7 @@ function commandsOf({ circuit, cites, conversation, files, setup, tools, view, r
     return run("explain", name || view.face.whole());
   }
   const checks = () => run("checks"), testbench = async (given) => run("testbench", await subject(given));
-  // Puts what is meant into the box of the chat, for a question about it
+  // Puts what is meant into the message on the page, for a question about it
   async function ask(given) {
     const one = await cites.named(await subject(given));
     await view.focus();

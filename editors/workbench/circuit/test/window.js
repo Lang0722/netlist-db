@@ -299,7 +299,10 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
   w.run = (name, ...given) => commands.executeCommand(name, ...given);
   Object.assign(w, { vscode, window, workspace, show: (file, options) => window.showTextDocument(typeof file === "string" ? Uri.file(file) : file, options) });
   w.close = () => {
-    for (const { subscriptions } of contexts.splice(0).reverse()) for (const one of subscriptions.splice(0).reverse()) one.dispose();
+    for (const { subscriptions } of contexts.splice(0).reverse()) {
+      for (const one of subscriptions.splice(0).reverse()) one.dispose();
+      subscriptions.push = (one) => one.dispose(); // (what is only there now, a socket for example, would keep a test that has failed from its end)
+    }
     fs.rmSync(own, { recursive: true, force: true });
   };
   // (the modules of the plugins keep the API that they have found: the next window has another one)

@@ -105,7 +105,10 @@ function conversationOf({ files, names, setup, texts, view, isServed }) {
     get now() { return one; }, // what talk.js gives for it; undefined: there is none
     get isBusy() { return Boolean(one && one.isBusy); },
     get hasSaid() { return hasSaid; },
-    dispose: () => one && one.dispose(),
+    dispose() {
+      beginning++; // (one that is about to begin does not)
+      if (one) one.dispose();
+    },
   };
 }
 

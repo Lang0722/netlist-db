@@ -9,10 +9,10 @@ run there today, without a change to them. The program in step 1 starts
 the demo, so you can see each step work before your own backend takes
 its place.
 
-The page is a chat made for circuit designers, who do not know terminals.
-It speaks the same protocol as agenttui, so a backend for the one is a
-backend for the other. With the setting `agent.page` on `terminal`, the
-page is agenttui itself.
+The page is agenttui itself, in a small terminal. With the setting
+`agent.page` on `chat`, it is a chat made for circuit designers who do
+not know terminals. That one speaks the same protocol, so a backend for
+the one page is a backend for the other.
 
 There are two ways:
 
@@ -27,11 +27,11 @@ There are two ways:
 The plugin starts the backend, and every message goes through it:
 
 ```
-the chat (media/chat.js) ---------------------+
+the terminal (xterm.js) -- agenttui -- relay -+
                                               |
                                               |  JSON lines, both ways
                                               |
-the terminal (xterm.js) -- agenttui -- relay -+- plugin (talk.js) -- your backend
+the chat (media/chat.js) ---------------------+- plugin (talk.js) -- your backend
                                                       |                   |
                                                       |  socket           |  MCP, on stdio
                                                       |                   |
@@ -41,9 +41,9 @@ the terminal (xterm.js) -- agenttui -- relay -+- plugin (talk.js) -- your backen
 | Part | Responsibility |
 |---|---|
 | Your backend | The model, the turns, the tools, the approvals, the saved sessions: what cli-tui expects of every backend. It needs to know nothing about the editor. |
-| The chat | Shows the messages of the backend in the words of a circuit designer, with a card for each change and each question. |
-| agenttui | The same as in a terminal, unchanged, for those who want it. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. |
-| The plugin | Starts the backend for each conversation, and ends it. Draws a proposed change in the schematic. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
+| agenttui | Draws the conversation, unchanged, as in any other terminal. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. |
+| The chat | The other page: it shows the messages of the backend in the words of a circuit designer, with a card for each change and each question. |
+| The plugin | Starts the backend for each conversation, and ends it. Shows a proposed change beside the text, or for the chat in the schematic. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
 | `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP. |
 
 ## Where things are
@@ -298,10 +298,10 @@ the circuit. All paths at the socket are full paths.
 
 1. **Read.** `{"ask":"read","path":…}` gives `{"text":…}` if the file is
    open, else `{}`: then read it from the disk.
-2. **Ask the person** with an `apply_patch_approval_request`. The drawing
-   then shows the circuit as it would be, and the card in the chat lists
-   what is different: sizes, connections, checks. (On the terminal page
-   each file is shown side by side.) For that the plugin puts the
+2. **Ask the person** with an `apply_patch_approval_request`. Each file is
+   then shown side by side with its text before. For the chat, the drawing
+   shows the circuit as it would be, and a card lists what is different:
+   sizes, connections, checks. For that the plugin puts the
    `unified_diff` into the text from 1, so the line numbers in its `@@`
    lines have to be right. A path may be relative to the `cwd` of the
    conversation. `reason` stands above it: say what the change does in the
@@ -329,13 +329,13 @@ change of ldo.sp.)".
 Nothing has to be done for them. "Explain" (`Ctrl+F9`), "Go Through the
 Checks", "Write Here with the Agent" and "Write a Test Bench" arrive as a
 `user_input` with the whole text of the task, and at its end what it is
-about. The page shows only "Explain MPD2" (the terminal page:
-`/explain XLDO.XAMP.MPD2`). The light bulb at a mistake sends a plain
+about. The page shows only `/explain XLDO.XAMP.MPD2` (the chat:
+"Explain MPD2"). The light bulb at a mistake sends a plain
 sentence.
 
 What the person points at in a message comes as text, too: its full name
-stands in the sentence, and a note at the end says what each one is. The
-model needs no more than that:
+stands in the sentence. In the chat, a note at the end says what each one
+is. The model needs no more than that:
 
 ```
 What does XLDO.XAMP do when XLDO.pd is high?
@@ -526,7 +526,8 @@ CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent
 
 By hand, with the program of step 1 and the example netlist ("Try the
 example" on the first page). The demo keeps its conversations in
-`~/.local/share/agenttui/mock-sessions`. Type this in the chat:
+`~/.local/share/agenttui/mock-sessions`. Set `"agent.page": "chat"` first,
+which has more to go wrong, and type this there:
 
 | Type | What you see if it works |
 |---|---|
@@ -542,8 +543,8 @@ example" on the first page). The demo keeps its conversations in
 | "Choose the Model", in the menu above the chat | the models of the demo |
 | "Earlier Conversations" | the list of the saved ones; a click opens one |
 
-Then the same with `"agent.page": "terminal"`: `mock-model` in the header,
-and everything as in agenttui.
+Then the same on the terminal page, without that setting: `mock-model` in
+the header, and everything as in agenttui.
 
 To see what goes back and forth, let a shell keep a copy. (It holds all
 that was said and read, so delete it afterwards.)

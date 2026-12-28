@@ -51,7 +51,7 @@ async function activate(context) {
       setup.notice();
     },
   };
-  const faces = { chat: chatOf(parts), terminal: terminalOf(parts) }, wantedFace = () => (setting("page") === "terminal" ? faces.terminal : faces.chat);
+  const faces = { chat: chatOf(parts), terminal: terminalOf(parts) }, wantedFace = () => (setting("page") === "chat" ? faces.chat : faces.terminal);
   view.turnTo(wantedFace());
 
   context.subscriptions.push(

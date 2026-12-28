@@ -1,4 +1,4 @@
-// The plugin's side of the chat (media/chat.js), the page for a circuit designer. What the agent does goes to the page as it comes,
+// The plugin's side of the chat (media/chat.js), the page for whoever does not like terminals. What the agent does goes to the page as it comes,
 // and is kept for a page that begins anew. A change that the agent proposes goes into the drawing, too, before it is written
 // (`propose` of the circuit plugin), and the page gets what it changes in the circuit. The other page is terminal.js.
 const path = require("path");
