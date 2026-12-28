@@ -225,7 +225,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
       return panel;
     },
     registerWebviewPanelSerializer(type, one) { w.providers[type] = one; return new Disposable(); },
-    registerWebviewViewProvider(id, one) { w.providers[id] = one; return new Disposable(); },
+    registerWebviewViewProvider(id, one) { w.providers[id] = one; return new Disposable(); }, registerUriHandler(one) { w.providers.uri = one; return new Disposable(); },
     createTreeView(id, { treeDataProvider }) {
       const seen = new EventEmitter(), view = (w.views[id] = { rows: treeDataProvider, visible: false, shown: undefined, onDidChangeVisibility: seen.event, async reveal(row) { view.shown = row; }, dispose() {}, show(is = true) { if (view.visible === is) return; view.visible = is; seen.fire({ visible: is }); } });
       return view;
@@ -267,7 +267,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
   const vscode = {
     ...CONSTANTS, ...CLASSES, version: "1.89.1", workspace, window, commands,
     languages: { setTextDocumentLanguage: async (document, languageId) => Object.assign(document, { languageId }), registerCodeLensProvider: provider("lens"), registerHoverProvider: provider("hover"), registerInlineCompletionItemProvider: provider("completion"), registerCodeActionsProvider: provider("actions") },
-    env: { appName: "Circuit Workbench", clipboard: { writeText: async (text) => void (w.clipboard = text), readText: async () => w.clipboard }, openExternal: async (uri) => w.web.push(String(uri)) },
+    env: { appName: "Circuit Workbench", uriScheme: "circuit-workbench", asExternalUri: async (uri) => new Uri({ ...uri, query: "windowId=1" }), clipboard: { writeText: async (text) => void (w.clipboard = text), readText: async () => w.clipboard }, openExternal: async (uri) => w.web.push(String(uri)) },
     extensions: { getExtension: (id) => ({ exports: w.exports[id], extensionUri: Uri.file(path.join(plugins, id.split(".")[1].replace(/^circuit-/, ""))) }) },
   };
 

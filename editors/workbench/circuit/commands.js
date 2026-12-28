@@ -6,7 +6,7 @@ const { wordAt } = require("./text");
 
 const PAGE = ["back", "forward", "up", "into", "find", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "update", "picture", "pictureSvg", "copyPicture", "help"];
 
-function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump }) {
+function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back }) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),
   // or of the whole netlist. Without a `line` it is the one of the cursor. `isNet`: the net under the cursor
   async function showSchematic({ uri, line, isInto, isNet }) {
@@ -98,7 +98,7 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     listing: (uri) => (uri && uri.fsPath ? simulation.openWithNetlist(uri.fsPath) : simulation.open()),
     noListing: simulation.hide,
     virtuoso: (uri) => (uri && uri.fsPath ? textToVirtuoso(uri) : view.command("virtuoso")),
-    fromVirtuoso: jump.from,
+    fromVirtuoso: back.from,
     open: () => view.open(),
     go: (at) => (view.isOpen && now.level && at === now.shown.level.path ? view.open() : drawing.go(at)),
     ...Object.fromEntries(PAGE.map((name) => [name, () => view.command(name)])),

@@ -18,10 +18,10 @@ const tool = process.env.CIRCUIT_ENGINE, STAMP = "Mar  3 10:12:45 2025";
 class Direct extends Virtuoso {
   constructor(v) {
     super(path.join(__dirname, "../virtuoso.il"));
-    Object.assign(this, { v, lines: [], fault: undefined });
+    Object.assign(this, { v, lines: [], fault: undefined, far: undefined }); // (`far`: the machine, if it is another one)
   }
   async some() {
-    return [{ port: 1, daemon: {}, run: async (line) => {
+    return [{ port: 1, far: this.far, daemon: {}, run: async (line) => {
       const { fault } = this;
       this.fault = undefined;
       if (fault === "off") throw new Fault("off", "");

@@ -66,14 +66,15 @@ class Origins {
     const { cells, top } = await this.of(file);
     return line ? cells.find((one) => one.line === line) : top;
   }
-  // The cell of the netlist that was written from a schematic: { file, name, line }, { file, isTop } or undefined
+  // The cell of the netlist that was written from a schematic: { file, name, line, lib }, { file, isTop, lib } or undefined. A netlist
+  // of a colleague can have it from another library: then it is that one
   async find(files, { lib, cell, view }) {
-    const is = (one) => one && one.lib === lib && one.cell === cell, found = [];
+    const found = [], rank = (one) => 2 * (one.lib === lib) + (one.view === view);
     for (const file of files) {
       const { cells, top } = await this.of(file).catch(() => ({ cells: [] }));
-      found.push(...cells.filter(is).map((one) => ({ ...one, file })), ...(is(top) ? [{ ...top, file, isTop: true }] : []));
+      found.push(...[...cells, ...(top ? [{ ...top, isTop: true }] : [])].filter((one) => one.cell === cell).map((one) => ({ ...one, file })));
     }
-    return found.find((one) => one.view === view) || found[0];
+    return found.sort((a, b) => rank(b) - rank(a))[0];
   }
 }
 

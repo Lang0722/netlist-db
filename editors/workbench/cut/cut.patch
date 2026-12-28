@@ -1794,7 +1794,7 @@ diff --git a/product.json b/product.json
 index ad46ae24..6d4dc08c 100644
 --- a/product.json
 +++ b/product.json
-@@ -1,84 +1,21 @@
+@@ -1,84 +1,22 @@
  {
 -	"nameShort": "Code - OSS",
 -	"nameLong": "Code - OSS",
@@ -1883,6 +1883,7 @@ index ad46ae24..6d4dc08c 100644
 -			}
 -		}
 +	"urlProtocol": "circuit-workbench",
++	"trustedExtensionProtocolHandlers": ["netlist-db.circuit"],
 +	"builtInExtensions": [],
 +	"serverApplicationName": "circuit-workbench-server",
 +	"serverDataFolderName": ".circuit-workbench-server",

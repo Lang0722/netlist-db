@@ -344,4 +344,4 @@ function format(who, text, all) {
   return told;
 }
 
-module.exports = { Skill, SkillError, Thing, Table, Real, Sym, sym, real, print, parse, isEqual, list, items, amount };
+module.exports = { Skill, SkillError, Thing, Table, Real, Key, Sym, sym, real, print, parse, isEqual, list, items, amount };

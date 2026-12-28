@@ -2,7 +2,8 @@
 // is written after what the reference and the examples of virtuoso-bridge-lite say of them, and it is strict where Virtuoso is
 // not kind: a dialog that would hold all of it is an error here. What is connected follows from the drawing alone: `schCheck`
 // works it out from the wires, the pins and the names.
-const { Skill, SkillError, Thing, sym, real, list, items, amount, print } = require("./skill");
+const fs = require("fs");
+const { Skill, SkillError, Thing, Key, Sym, sym, real, list, items, amount, print } = require("./skill");
 
 const UNIT = 160; // (of the database in a unit of the drawing: the grid of 0.0625 is 10 of them)
 const TURN = { R0: ([x, y]) => [x, y], R90: ([x, y]) => [-y, x], R180: ([x, y]) => [-x, -y], R270: ([x, y]) => [y, -x], MX: ([x, y]) => [x, -y], MY: ([x, y]) => [-x, y], MXR90: ([x, y]) => [y, x], MYR90: ([x, y]) => [-y, -x] };
@@ -24,11 +25,13 @@ const PIN = { input: "ipin", output: "opin", inputOutput: "iopin" };
 class Cadence extends Skill {
   // { library: { cell: { form, rules, VIEW: … } } }. A symbol: { body: box, pins: { name: place } }; a schematic: { parts: { name:
   // [library, cell, place, orientation, values, properties] }, wires: [points], labels: [[text, place, number of its wire]], ports: { name:
-  // [direction, place] }, dots: [place] }. Places are in units of the database. Of two things it is not known what Virtuoso does,
-  // so both ways can be tried: does a label go with its wire (`labelsFollow`), and is a net on all of I1<0:1> told as <*2>net?
-  constructor(libraries, { labelsFollow = true, isRepeated = true } = {}) {
+  // [direction, place] }, dots: [place] }. Places are in units of the database. Of some things it is not known what Virtuoso does,
+  // so all ways can be tried: does a label go with its wire (`labelsFollow`), is a net on all of I1<0:1> told as <*2>net, does a menu
+  // tell the names of its entries (`menusTell`: as "items", as "names" alone, or as "nothing"), and is the way down told from its end?
+  constructor(libraries, { labelsFollow = true, isRepeated = true, menusTell = "items", isUpward = false } = {}) {
     super();
-    Object.assign(this, { libraries, labelsFollow, isRepeated, files: new Map(), memory: [], windows: [], current: null, waiting: [], forms: new Map(), clock: 1741000000, asked: [], hidden: new Set(), filtered: () => false });
+    Object.assign(this, { libraries, labelsFollow, isRepeated, menusTell, isUpward, files: new Map(), memory: [], windows: [], current: null, waiting: [], forms: new Map(), clock: 1741000000, asked: [], hidden: new Set(), filtered: () => false });
+    Object.assign(this, { menus: undefined, triggers: [], timers: [], told: [], boxes: [] }); // (the menus of a right click are there once a schematic is)
     libraries.basic ||= Object.fromEntries(Object.values(PIN).map((name) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] } } }]));
     for (const [lib, cells] of Object.entries(libraries)) for (const [cell, one] of Object.entries(cells)) for (const [view, what] of Object.entries(one)) {
       if (view === "form" || view === "rules") continue;
@@ -45,6 +48,38 @@ class Cadence extends Skill {
     const value = print(this.run(text));
     for (const one of this.waiting.splice(0)) this.run(one);
     return value;
+  }
+
+  // ------------------------------------------------------------------- what the designer does there
+  // Goes down into the schematic of a device, in the same window. `member`: of I1<0:1>, 1 is I1<1>
+  descend(name, member = 0) {
+    const win = this.current, inst = win.cv.insts.find((one) => one.name === name);
+    win.steps.push([inst.thing, member]);
+    Object.assign(win, { cv: this.open(inst.lib, inst.cell, "schematic", win.cv.mode), chosen: [] });
+  }
+  // The same, and the schematic around it stays in sight
+  editInPlace(name, member) {
+    const { cv } = this.current;
+    this.descend(name, member);
+    this.current.around = cv;
+  }
+  // A right click on a device (M9), a pin of it (M9.G), a pin of the schematic (PIN_A), the wire of a net or beside all (nothing), and
+  // then the entry `text` in the menu that comes. What was not selected is selected then
+  rightClick(name, text) {
+    const { cv, chosen } = this.current, [of, pin] = (name || "").split("."), inst = cv.insts.find((one) => one.name === of), shape = cv.shapes.find(({ kind, net }) => kind === "wire" && net && net.name === of), one = inst || shape, kind = !one ? "schNone" : pin ? "instPin" : inst ? (inst.purpose === "pin" ? "schPin" : "instance") : "wire";
+    if (name && !one) throw new Error(`there is no ${name} in ${cv.cell}`);
+    if (!one) this.current.chosen = [];
+    else if (pin) this.current.chosen = [new Thing("db", { objType: "instPin", name: pin, cellName: null, purpose: null, pin: null, inst: inst.thing, net: () => inst.terms.get(pin).thing })];
+    else if (!chosen.includes(one.thing)) this.current.chosen = [one.thing];
+    const entries = this.menus[cv.mode === "r" ? "read" : "edit"].get(kind).items.filter((item) => item.text === text);
+    if (entries.length !== 1) throw new Error(`the menu of ${kind} has ${entries.length} entries ${text}`);
+    return this.ask(entries[0].callback);
+  }
+  // `seconds` go by
+  pass(seconds) {
+    const due = this.timers.filter((one) => (one.time -= seconds * 10) <= 0);
+    this.timers = this.timers.filter((one) => !due.includes(one));
+    for (const { text } of due) this.ask(text);
   }
 
   // ------------------------------------------------------------------- cell views
@@ -86,7 +121,7 @@ class Cadence extends Skill {
     });
     for (const [name, [library, master, at, orient = "R0", values = {}, props = {}]] of Object.entries(what.parts)) this.place(cv, { name, lib: library, cell: master, view: "symbol", at, orient, values: { ...values }, props });
     for (const [name, [way, at]] of Object.entries(what.ports || {})) {
-      const inst = this.place(cv, { name: `PIN_${name}`, lib: "basic", cell: PIN[way], view: "symbol", at, orient: "R0", values: {}, purpose: "pin" }), pin = { name, inst, net: null };
+      const inst = this.place(cv, { name: `PIN_${name}`, lib: "basic", cell: PIN[way], view: "symbol", at, orient: "R0", values: {}, purpose: "pin" }), pin = (inst.pin = { name, inst, net: null });
       pin.thing = new Thing("db", { name, numBits: 1, direction: way, net: () => pin.net && pin.net.thing, pins: () => [new Thing("db", { figs: () => [inst.thing] })] });
       cv.pins.push(pin);
     }
@@ -105,7 +140,7 @@ class Cadence extends Skill {
     inst.terms = new Map();
     inst.box = () => { const [[x1, y1], [x2, y2]] = inst.master.box(); return boxOf([[x1, y1], [x1, y2], [x2, y1], [x2, y2]].map((one) => put(inst.at, inst.orient, one))); };
     inst.thing = new Thing("db", {
-      objType: "inst", name: () => inst.name, libName: () => inst.lib, cellName: () => inst.cell, viewName: () => inst.view, purpose: inst.purpose || "drawing", xy: () => out(inst.at), orient: () => inst.orient, transform: () => [out(inst.at), inst.orient], numInst: () => (/<(\d+):(\d+)>$/.exec(inst.name) || [0, 0, 0]).slice(1).reduce((a, b) => Math.abs(a - b)) + 1,
+      objType: "inst", cellView: () => cv.thing, pin: () => (inst.pin ? inst.pin.thing : null), name: () => inst.name, libName: () => inst.lib, cellName: () => inst.cell, viewName: () => inst.view, purpose: inst.purpose || "drawing", xy: () => out(inst.at), orient: () => inst.orient, transform: () => [out(inst.at), inst.orient], numInst: () => (/<(\d+):(\d+)>$/.exec(inst.name) || [0, 0, 0]).slice(1).reduce((a, b) => Math.abs(a - b)) + 1,
       bBox: () => outBox(inst.box()), master: () => inst.master.thing, net: null, prop: () => list(Object.entries(inst.props || {}).map(([name, value]) => new Thing("db", { name, value }))),
       instTerms: () => list([...inst.terms].map(([name, net]) => { const n = inst.thing.facts.numInst(); return new Thing("db", { name, net: () => (this.isRepeated && n > 1 && !/[<,]/.test(net.name) ? new Thing("db", { objType: "net", name: `<*${n}>${net.name}`, numBits: n }) : net.thing) }); })),
     }, {
@@ -118,7 +153,7 @@ class Cadence extends Skill {
     return inst;
   }
   shape(cv, one, facts) {
-    one.thing = new Thing("db", { layerName: "wire", cellName: null, name: null, master: null, net: () => (one.net ? one.net.thing : null), ...facts });
+    one.thing = new Thing("db", { layerName: "wire", cellName: null, name: null, master: null, pin: null, inst: null, net: () => (one.net ? one.net.thing : null), ...facts });
     one.thing.shape = one;
     one.cv = cv;
     cv.shapes.push(one);
@@ -213,13 +248,19 @@ class Cadence extends Skill {
 
 const functionsOf = (v) => {
   const theWindow = (cv) => v.windows.find((win) => win.cv === cv), show = (lib, cell, view, mode) => {
-    const cv = v.open(lib, cell, view, mode), win = { cv, box: [[-1000, -1000], [1000, 1000]], isNew: true, chosen: [] };
-    win.thing = new Thing("window", { cellView: () => cv.thing });
+    const cv = v.open(lib, cell, view, mode), win = { cv, box: [[-1000, -1000], [1000, 1000]], isNew: true, chosen: [], steps: [] };
+    win.thing = new Thing("window", { cellView: () => (win.around || win.cv).thing });
     win.thing.win = win;
     v.windows.push(win);
     v.current = win;
+    v.menus ||= { edit: menusOf(), read: menusOf() };
+    for (const name of v.triggers) v.call(name, [[null, sym("window"), win.thing]]);
     return win;
   };
+  // (one menu can be that of several things)
+  const menusOf = () => { const menus = ["instance", "schPin", "wire", "schMultiple", "schNone", "instPin"].map((kind) => [kind, Object.assign(new Thing("menu", {}), { items: [itemOf(sym("schObjectProperties"), "Properties...", "schHiObjectProperty()")] })]); return new Map([...menus, ["label", menus[2][1]], ["schStandard", menus[4][1]]]); };
+  const itemOf = (name, text, callback) => Object.assign(new Thing("menuItem", v.menusTell === "items" ? { _name: name } : { _name: null }), { name, text, callback }), menuOf = (mode, kind) => (v.menus && v.menus[mode].get(kind)) || null;
+  const named = (given) => Object.fromEntries(given.flatMap((one, k) => (k % 2 ? [[given[k - 1].name, one]] : []))), say = (who, text, all) => v.functions.sprintf[1].call(v, null, text, ...all);
   const libOf = (lib) => (lib instanceof Thing ? lib.facts.name : lib), dialog = (text) => { throw new Error(`Virtuoso waits at a dialog: ${text}`); };
   const time = (path) => { const file = v.files.get(path); return file ? file.time : null; };
   return {
@@ -236,10 +277,15 @@ const functionsOf = (v) => {
     ddMapGetFileViewType: [["dd"], ({ facts }) => v.file(facts.lib, facts.cell, facts.view).type],
     fileTimeModified: [["text"], (path) => { if (time(path) === null) throw new SkillError("fileTimeModified", "no such file", path); return time(path); }],
     isWritable: [["text"], (path) => (v.files.get(path) && !v.files.get(path).isReadOnly ? true : null)],
-    isFile: [["text"], (path) => (path.endsWith(".cdslck") ? (v.files.get(path.slice(0, -7)).lock ? true : null) : v.files.has(path) ? true : null)],
+    isFile: [["text"], (path) => (path.endsWith(".cdslck") ? (v.files.get(path.slice(0, -7)).lock ? true : null) : v.files.has(path) || fs.existsSync(path) ? true : null)],
     infile: [["text"], (path) => Object.assign(new Thing("port", {}), { lines: v.files.get(path.slice(0, -7)).lock.match(/[^\n]*\n|[^\n]+$/g) || [] })],
     gets: [["symbol", "port"], (name, port) => { const line = port.lines.shift() || null; v.values.set(name.name, line); return line; }],
-    close: [["port"], (port) => { port.isGone = true; return true; }],
+    close: [["port"], (port) => { port.isGone = true; if (port.path) fs.writeFileSync(port.path, port.text); return true; }],
+    // (what is written is in the file when it is closed)
+    outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch (_) { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
+    fprintf: [["port", "text", "any*"], (port, text, ...all) => { port.text += say("fprintf", text, all); return true; }],
+    printf: [["text", "any*"], (text, ...all) => { v.told.push(say("printf", text, all)); return true; }],
+    deleteFile: [["text"], (path) => { if (!fs.existsSync(path)) return null; fs.unlinkSync(path); return true; }],
     // ---- cell views
     dbOpenCellViewByType: [["text|dd", "text", "text", "text|nil?", "text?"], (lib, cell, view, type, mode = "r") => {
       const file = v.file(libOf(lib), cell, view);
@@ -306,15 +352,35 @@ const functionsOf = (v) => {
     hiZoomIn: [["window", "list"], ({ win }, box) => { if (!win.isNew) win.box = box.map((one) => into("hiZoomIn", one)); return true; }],
     hiRedraw: [["window"], ({ win }) => { win.drawn = win.cv.shapes.length + win.cv.insts.length; return true; }],
     hiEnqueueCmd: [["text"], (text) => { v.windows.forEach((win) => { win.isNew = false; }); v.waiting.push(text); return true; }],
-    hiRegTimer: [["text", "whole"], (text) => { v.waiting.push(text); return true; }],
+    hiRegTimer: [["text", "whole"], (text, time) => { if (time > 10) v.timers.push({ text, time }); else v.waiting.push(text); return true; }],
+    hiDisplayAppDBox: [null, (...given) => {
+      const { dboxText, dialogStyle, buttonLayout } = named(given);
+      if (typeof dboxText !== "string" || dialogStyle !== sym("modeless") || buttonLayout !== sym("Close")) dialog("a box that holds all of it");
+      v.boxes.push(dboxText);
+      return true;
+    }],
+    // ---- the menus of a right click
+    schGetPopUpMenu: [["text"], (kind) => menuOf("edit", kind)],
+    schGetViewPopUpMenu: [["text"], (kind) => menuOf("read", kind)],
+    hiIsMenu: [["any"], (one) => (one instanceof Thing && one.kind === "menu" ? true : null)],
+    hiGetMenuItems: [["menu"], ({ items: all }) => list(v.menusTell === "names" ? all.map(({ name }) => name) : [...all])],
+    hiCreateMenuItem: [null, (...given) => {
+      const { name, itemText, callback } = named(given);
+      if (!given.every((one, k) => k % 2 || one instanceof Key) || !(name instanceof Sym) || typeof itemText !== "string" || typeof callback !== "string") throw new SkillError("hiCreateMenuItem", "bad arguments", given);
+      return itemOf(name, itemText, callback);
+    }],
+    hiInsertMenuItem: [["menu", "menuItem", "whole"], ({ items: all }, item, at) => { if (at > all.length) throw new SkillError("hiInsertMenuItem", "there is no such place", at); all.splice(at, 0, item); return true; }],
+    deRegUserTriggers: [["text", "symbol|nil?", "symbol|nil?", "symbol|nil?"], (type, _data, _menu, after) => { if (type === "schematic" && after) v.triggers.push(after); return true; }],
     geOpen: [null, (...given) => {
-      const { lib, cell, view, viewType, mode } = Object.fromEntries(given.flatMap((one, k) => (k % 2 ? [[given[k - 1].name, one]] : []))), held = v.held(lib, cell, view), file = v.file(lib, cell, view);
+      const { lib, cell, view, viewType, mode } = named(given), held = v.held(lib, cell, view), file = v.file(lib, cell, view);
       if (!file || viewType !== file.type) dialog("there is no such view");
       if (held && held.mode !== mode && theWindow(held)) dialog("change the edit mode?");
       if (mode === "a" && (file.isReadOnly || file.lock)) dialog("it cannot be edited");
       return show(lib, cell, view, mode).thing;
     }],
+    geGetEditCellView: [["window?"], ({ win } = v.current.thing) => win.cv.thing],
     geGetSelSet: [["window?"], ({ win } = v.current.thing) => list(win.chosen.filter((one) => !one.isGone))],
+    geGetHierMemInst: [["window?"], ({ win } = v.current.thing) => list(v.isUpward ? [...win.steps].reverse() : [...win.steps])],
     geDeselectAll: [["window?"], ({ win } = v.current.thing) => { win.chosen = []; return true; }],
     geDeselectAllFig: [["db|window?"], (one = v.current.thing) => { (one.win || theWindow(one.cv)).chosen = []; return true; }],
     geSelectFig: [["db"], (fig) => { if (v.filtered(fig)) return null; const win = theWindow((fig.inst || fig.shape).cv); win.chosen.push(fig); return true; }],

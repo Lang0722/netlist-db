@@ -122,12 +122,21 @@ that nothing uses: the list "Cells" on the left has them under "Not used".
 **The real schematic, in Virtuoso.** The button "Virtuoso", or `V`, opens the schematic that
 this level was written from, selects the device or net there that is selected here, and
 zooms to it. With a right click on a block, the schematic of its cell opens; a right click
-in the text of the netlist shows the device or the net under the cursor. The other way is a
-right click on the empty drawing: "Show here what is selected in Virtuoso". For this, schematics
+in the text of the netlist shows the device or the net under the cursor. For this, schematics
 are opened for reading only, and nothing in them is changed. The first click asks before it
 sends anything.
 
-This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
+**And back from Virtuoso.** A right click on a symbol, a pin or a wire there has the entry "Show in
+Circuit Workbench". This window comes to the front and shows the same device or net, in the instance
+to which you have gone down in Virtuoso. When several windows are open, the one that you used last
+answers if its netlist has that schematic, and otherwise another one that has it. Virtuoso gets the
+entry when this program sees it for the first time, and a line in its main window (the CIW) says so.
+If a right click does not select the symbol in your version of Virtuoso, click on it first. When
+Virtuoso runs on another machine, choose the entry and then click into the window of this program.
+The other way to ask is a right click on the empty drawing here: "Show here what is selected in
+Virtuoso".
+
+Both ways go through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
 version 1.1 or later (`virtuoso-bridge status` says which one it is). Type
 `virtuoso-bridge start`, on the machine of Virtuoso or on another computer that reaches it over
 ssh, and paste the line that it prints, `load("…")`, into the main window of Virtuoso (the CIW).
@@ -135,8 +144,9 @@ The program finds the bridge when it runs on the same machine as Virtuoso and fo
 user. When Virtuoso is on another machine, as in a compute farm, start Circuit Workbench there
 as well, or let the bridge connect both over ssh (`VB_REMOTE_HOST`). The dot on the button is
 green when Virtuoso is there, and yellow when it does not answer, as while a dialog is open in
-it. Without the bridge, the program gives you a line to paste into the CIW, for that one
-schematic.
+it. Without the bridge, the program gives you a line to paste into the CIW. It shows that one
+schematic, and makes the entry for the way back. The first two parts of that line, `load("…")
+CwbMenu("…")`, can stand in your `.cdsinit` as well: then each Virtuoso has the entry from its start.
 
 Which schematic it is, the netlist has to say: hspiceD and the CDL export write the library,
 the cell and the view above each cell. When Virtuoso does not have that library, the program
@@ -182,8 +192,9 @@ it is opened here. If one was changed before that, "Choose the netlist as Virtuo
 end of the list takes another file for the comparison. "Forget these changes …" is for a schematic
 that has them already.
 
-So far all of this has been tried with the programs of the bridge and with a stand-in for Virtuoso
-that runs the same SKILL, not with Virtuoso itself. Let the first update go into a copy of a cell.
+The way from here to a schematic is in use with a real Virtuoso. The way back and the update have so
+far been tried with the programs of the bridge and with a stand-in for Virtuoso that runs the same
+SKILL, not with Virtuoso itself. Let the first update go into a copy of a cell.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
@@ -431,6 +442,15 @@ A resistor, capacitor, diode or bipolar transistor of a PDK is told by the name 
 Encrypted text is skipped, and the netlist around it is read. Under "Checks", a note names each file that
 has some: a cell or a model that is missing can be in it.
 
+## The way to Virtuoso and back
+
+For those who work on it. `jump.js` shows a schematic there, and `back.js` shows here what is selected
+there. In the menus of a right click, Virtuoso offers `CwbSend()` (`virtuoso.il`). It writes the
+schematic, the way on which the designer went down to it, and what is selected into a file in the
+folder that this program has for its own data. All windows look at that file (`post.js`), and the one
+that answers takes it away. So this needs neither a port nor a program that listens, and it works
+without the bridge, too.
+
 ## How a change gets into Virtuoso
 
 For those who work on it. Three things are compared: the netlist as Virtuoso wrote it, the netlist
@@ -513,10 +533,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
-- The update of a schematic was tried with a stand-in for Virtuoso that was written after the
-  documentation of SKILL and the examples of the bridge. Where that leaves something open, the
-  program takes both ways: what becomes of a name when its wire is deleted, and what the net of an
-  iterated device is called. A kit can have forms that it does not know; then the list says "By
+- The update of a schematic and the entry in the menus of Virtuoso were tried with a stand-in for
+  Virtuoso that was written after the documentation of SKILL and the examples of the bridge. Where
+  that leaves something open, the program takes both ways: what becomes of a name when its wire is
+  deleted, what the net of an iterated device is called, and what a menu tells of its entries. A kit
+  can have forms that it does not know; then the list says "By
   hand", and why. The wide wire of a bus is read, but not changed. Of a netlist above 64 MB no
   copy is kept, so nothing says what Virtuoso does not have yet.
 - The operating point comes from the listing (`.lis`) and not from the waveform files. Tried

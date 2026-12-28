@@ -84,7 +84,17 @@ const samples = () => ({
   ...kit(),
 });
 
-// The same, with a parameter in a cell: the NMOS of inv is as wide as `wn` says, and those who use inv say how much that is
+// A cell that is there four times, two levels down: tb_chain has two of chain, and each of them two of inv
+const nested = () => {
+  const all = samples(), symbol = { body: [[0, -30], [80, 30]], pins: { A: [0, 0], Y: [80, 0] } }, two = (cell, a, b) => ({ [a]: ["comp_lib", cell, [0, 0]], [b]: ["comp_lib", cell, [240, 0]] }), ends = [stub("in", [0, 0], [-60, 0]), stub("out", [320, 0], [60, 0])];
+  Object.assign(all.comp_lib, {
+    chain: { symbol, schematic: { parts: two("inv", "I2", "I3"), ports: { A: ["input", [-80, 0]], Y: ["output", [400, 0]] }, wires: [[[-80, 0], [0, 0]], [[80, 0], [240, 0]], [[320, 0], [400, 0]]], labels: [["mid", [100, 7], 1]] } },
+    tb_chain: { schematic: { parts: two("chain", "I0", "I1"), wires: [...ends.map(({ wire }) => wire), [[80, 0], [240, 0]]], labels: [...ends.map(({ label }, k) => [...label, k]), ["between", [100, 7], 2]] } },
+  });
+  return all;
+};
+
+// The samples with a parameter in a cell: the NMOS of inv is as wide as `wn` says, and those who use inv say how much that is
 const sized = () => {
   const all = samples(), { inv: { schematic, symbol }, tb_comp: { schematic: { parts, ...rest } } } = all.comp_lib, [M0, I1] = [schematic.parts.M0, parts["I1<0:1>"]];
   all.comp_lib.inv = { symbol, form: [{ name: "wn", value: "300n" }], schematic: { ...schematic, parts: { ...schematic.parts, M0: [...M0.slice(0, 4), { w: 'pPar("wn")', fw: 'pPar("wn")' }] } } };
@@ -107,4 +117,4 @@ const calls = (v) => {
   return v;
 };
 
-module.exports = { samples, sized, kit, calls, sym };
+module.exports = { samples, nested, sized, kit, calls, sym };

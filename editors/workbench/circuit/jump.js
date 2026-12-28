@@ -1,11 +1,11 @@
-// The real schematic, in Virtuoso: from the drawing to it, and back. The way to Virtuoso itself is in virtuoso.js.
+// The real schematic, in Virtuoso: from the drawing to it. The way back is in back.js, and the way to Virtuoso itself in virtuoso.js.
 const vscode = require("vscode");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { warn, tellError } = require("./boxes");
 const { short, startOf } = require("./files");
-const { Virtuoso, elementOf, errorIn } = require("./virtuoso");
+const { Virtuoso, errorIn } = require("./virtuoso");
 
 const ASKED = 20; // seconds
 const HOW = "Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. In a terminal, on this machine or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
@@ -17,14 +17,16 @@ const FAULTS = {
 };
 const faultOf = (e) => FAULTS[e.kind] || (e.kind === "elsewhere" ? ["Virtuoso is not connected", `The bridge was last started on ${e.message}, and this program runs on ${os.hostname()}. If Virtuoso still runs on ${e.message}, start Circuit Workbench there as well. If it runs here now, type in a terminal: virtuoso-bridge start, and paste the line that it prints into the main window of Virtuoso (the CIW).`] : ["Virtuoso reports an error", e.message.slice(0, 300)]);
 
+// (while it waits at a dialog, or works for long, it takes nothing)
+const isStuck = ({ daemon: { lane, server_time_ms: time } }) => Boolean(lane) && (!/^(idle|busy)$/.test(lane.state) || (lane.state === "busy" && time - lane.since_ms > 2500));
 const placeOfVirtuoso = ({ far, folder, port }) => [far ? `on ${far}` : "on this machine", folder && `started in ${short(folder)}`, `port ${port}`].filter(Boolean).join(", ");
 const missingIn = ({ lib, cell, view = "schematic" }, name, { what, views }) => (!lib ? `The netlist does not say from which library ${name} is, and Virtuoso has no schematic of that name. Is it a cell of the PDK?`
   : what === "library" ? `This Virtuoso does not know the library ${lib}, and no other one has a cell ${cell}. Was it started in another folder?`
     : what === "cell" ? `The library ${lib} has no cell ${cell}.` : `The cell ${cell} in ${lib} has no view ${view}.${views ? ` It has: ${views.join(", ")}.` : ""}`);
 
-// `origins`: which schematic a cell of the netlist is from (origin.js)
-function jumpOf({ context, now, view, drawing, origins }) {
-  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il"));
+// `origins`: which schematic a cell of the netlist is from (origin.js). `seen`: these are there, and can be told something
+function jumpOf({ context, now, view, origins, seen }) {
+  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il"), { post: path.join(context.globalStorageUri.fsPath, "virtuoso", "wanted") });
   const isAllowed = () => context.globalState.get("virtuoso", false);
   const tellFault = (e) => {
     if (!e.kind) throw e;
@@ -33,12 +35,14 @@ function jumpOf({ context, now, view, drawing, origins }) {
   // What happens there is said where the user looks: below the drawing, or in the line at the bottom of the window
   const report = (text) => (view.isSeen ? view.tell({ type: "say", text }) : vscode.window.setStatusBarMessage(text, 10000));
 
-  // The light on the button: nobody asks for Virtuoso before the user has allowed it, or while another window is in front
-  let light;
+  // The light on the button. Nobody asks for Virtuoso before the user has allowed it. While another window is in front it is asked
+  // now and then: a new one gets the entry for the way back (back.js) also when nobody comes here first
+  let light, asked = 0;
   async function showLight() {
-    if (!isAllowed() || !view.isSeen || !vscode.window.state.focused) return;
-    const [one] = await virtuoso.all().catch(() => []), lane = one && one.daemon.lane, is = !one ? "off" : lane && (!/^(idle|busy)$/.test(lane.state) || (lane.state === "busy" && one.daemon.server_time_ms - lane.since_ms > 2500)) ? "stuck" : "on";
-    const next = { is, where: one && placeOfVirtuoso(one) };
+    if (!isAllowed() || (Date.now() - asked < 15000 && !(view.isSeen && vscode.window.state.focused))) return;
+    asked = Date.now();
+    const all = await virtuoso.all().catch(() => []), [one] = all, next = { is: !one ? "off" : isStuck(one) ? "stuck" : "on", where: one && placeOfVirtuoso(one) };
+    seen(all.filter((bridge) => !isStuck(bridge)));
     if (JSON.stringify(next) === JSON.stringify(light)) return;
     light = next;
     view.tell({ type: "light", light });
@@ -51,7 +55,7 @@ function jumpOf({ context, now, view, drawing, origins }) {
     if (isAllowed()) return true;
     const [one] = await virtuoso.all(true);
     if (!one) return true; // (`jump` says how to connect it)
-    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. It changes a schematic only when you choose that, and asks you before the first time.`;
+    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. In Virtuoso, a right click on a symbol gets the entry "Show in Circuit Workbench". A schematic is changed only when you choose that, and you are asked before the first time.`;
     const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
     if (isWanted) await context.globalState.update("virtuoso", true);
     return isWanted;
@@ -140,27 +144,11 @@ function jumpOf({ context, now, view, drawing, origins }) {
     if (missing && !names.length) warn(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
   }
 
-  // The way back: the schematic that is in front in Virtuoso, with what is selected in it
-  async function fromVirtuoso() {
-    if (!now.level || !(await allow())) return;
-    const is = await virtuoso.here().catch((e) => { tellFault(e); return false; });
-    showLight();
-    if (is === false) return;
-    if (!is) return report("No schematic is in front in Virtuoso. Click into its window, then try again.");
-    const cell = await origins.find([...now.files], is);
-    if (!cell) return void warn(`The schematic in front in Virtuoso is not in this netlist: ${is.cell} of ${is.lib}.`);
-    const to = cell.isTop ? { path: "" } : await now.engine.ask("cell", cell.name, cell.file, cell.line, now.level.path);
-    if (to.error) return report(`${is.cell}: ${to.error}`);
-    const { elements = [] } = await now.engine.ask("children", to.path), parts = (is.insts || []).map((name) => elementOf(elements, name)).filter(Boolean), [net] = is.nets || [];
-    await drawing.go(to.path, { what: parts.length ? { part: parts[0].name } : net && { net: net === "gnd!" ? "0" : net }, isFromText: true });
-    if (is.insts && !parts.length) report(`${is.insts[0]} is not in the netlist of ${is.cell}`);
-  }
-
   return {
-    virtuoso, isAllowed, allow, faultOf, tellFault, to: toVirtuoso, from: fromVirtuoso, showLight,
+    virtuoso, isAllowed, allow, faultOf, tellFault, report, to: toVirtuoso, showLight,
     // A page that knows nothing yet needs it as well
     begin() {
-      light = undefined;
+      [light, asked] = [undefined, 0];
       showLight();
     },
   };

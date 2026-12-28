@@ -8,7 +8,7 @@
 //     simulation.js   the operating point
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
-//     jump.js         the schematic in Virtuoso (virtuoso.js, origin.js)
+//     jump.js         the schematic in Virtuoso (virtuoso.js, origin.js). back.js: and back to the drawing (post.js)
 //     ahead.js        what goes into the schematics there (sync.js, base.js, update.js)
 //     saving.js       a picture, a table, or all schematics in a file (picture.js, document.js)
 //     commands.js     what the person asks for with a key or in a menu
@@ -19,6 +19,7 @@
 const vscode = require("vscode");
 const path = require("path");
 const { aheadOf } = require("./ahead");
+const { backOf } = require("./back");
 const { Base } = require("./base");
 const { beginOf } = require("./begin");
 const { inform } = require("./boxes");
@@ -97,7 +98,7 @@ function activate(context) {
     noListing: () => simulation.hide(),
     point: (m) => simulation.choose(m.number),
     virtuoso: (m) => jump.to(m),
-    fromVirtuoso: () => jump.from(),
+    fromVirtuoso: () => back.from(),
     ahead: ({ do: step, ...more }) => ahead.step(step, more),
   };
 
@@ -127,9 +128,10 @@ function activate(context) {
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
-  const jump = jumpOf({ context, now, view, drawing, origins }), ahead = aheadOf({ context, now, tool, view, jump, base, origins });
+  const jump = jumpOf({ context, now, view, origins, seen: (all) => back.enter(all) }), back = backOf({ context, now, view, drawing, editors, origins, jump });
+  const ahead = aheadOf({ context, now, tool, view, jump, base, origins });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });
-  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump });
+  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
   beginOf({ context, settings, now, view, lists, recent, netlist })();

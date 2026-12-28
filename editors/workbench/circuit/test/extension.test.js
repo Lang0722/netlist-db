@@ -8,8 +8,9 @@ const path = require("path");
 const { windowOf, until, Document } = require("./window");
 const { Direct } = require("./desk");
 const { Cadence } = require("./cadence");
-const { samples, calls } = require("./library");
+const { samples, nested, calls } = require("./library");
 const { netlist } = require("./netlister");
+const { SkillError } = require("./skill");
 
 const tool = process.env.CIRCUIT_ENGINE, LDO = fs.readFileSync(path.join(__dirname, "../example/ldo.sp"), "utf8"), LISTING = fs.readFileSync(path.join(__dirname, "../example/ldo.lis"), "utf8");
 const names = (all) => all.map(({ name }) => name), lineOf = (start, text = LDO) => text.split("\n").findIndex((one) => one.startsWith(start)) + 1, pause = (time) => new Promise((done) => setTimeout(done, time));
@@ -541,9 +542,9 @@ test("the example is a copy of one's own", async (t) => {
 
 // ------------------------------------------------------------------- Virtuoso
 
-function virtuoso() {
-  const v = calls(new Cadence(samples())), bridge = new Direct(v);
-  return { v, bridge, text: netlist(v, "comp_lib", "tb_comp") };
+function virtuoso(libraries = samples(), cell = "tb_comp") {
+  const v = calls(new Cadence(libraries)), bridge = new Direct(v);
+  return { v, bridge, text: netlist(v, "comp_lib", cell) };
 }
 const shownIn = (v) => { const [{ cv, chosen }] = v.windows; return [cv.cell, chosen.map((one) => (one.inst ? one.inst.name : one.shape && one.shape.net && one.shape.net.name))]; };
 
@@ -570,7 +571,110 @@ test("the schematic in Virtuoso, from the drawing and from the text, and the way
   w.answers.push([/^Virtuoso is not connected/, "Copy a Line for Virtuoso"]);
   page.tells("virtuoso", { at: "xi0", parts: [], nets: [] });
   await until(() => w.clipboard, "the line to paste");
-  assert.match(w.clipboard, /^load\("[^"]*virtuoso\.il"\) CwbJump\("comp_lib" "strongarm" "schematic" nil nil\)$/);
+  assert.match(w.clipboard, /^load\("[^"]*virtuoso\.il"\) CwbMenu\("[^"]*wanted"\) CwbJump\("comp_lib" "strongarm" "schematic" nil nil\)$/);
+});
+
+// A right click in Virtuoso, in a schematic of four inverters that are on two levels (library.js): `click(way, name)` goes down on the way,
+// and clicks on what has that name
+async function startBack(t, { change = (text) => text, prepare = () => {}, ...more } = {}) {
+  const ENTRY = "Show in Circuit Workbench", { v, bridge, text } = virtuoso(nested(), "tb_chain"), open = (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`);
+  prepare(v, bridge);
+  const own = await start(t, { files: { netlist: change(text) }, bridge, state: { circuit: { virtuoso: true } }, ...more });
+  return { ...own, v, bridge, open, ENTRY, entries: () => (v.menus ? [...v.menus.read.values()].filter(({ items }) => items.some((item) => item.text === ENTRY)).length : 0), click(way, name, first = "tb_chain") { open(first); for (const one of way) v.descend(one); v.rightClick(name, ENTRY); }, shown: () => { const { level, what } = own.page.last("level"); return [level.path, what]; } };
+}
+
+test("a right click on a symbol in Virtuoso, and it is shown here", async (t) => {
+  const { w, v, page, said, text, open, entries, click, shown } = await startBack(t);
+  await until(() => v.triggers.length, "that Virtuoso knows of us");
+  open("tb_chain");
+  assert.ok(entries() > 0);
+  assert.deepEqual([w.boxes, said()], [[], []]); // (nobody is disturbed with that)
+  // it is the inverter to which the designer went down, and not the nearest one
+  click(["I1", "I3"], "M1");
+  await until(() => shown()[0] === "xi1.xi3", "the drawing");
+  assert.deepEqual([shown(), w.window.activeTextEditor, page.panel.active, w.web], [["xi1.xi3", { part: "mm1" }], undefined, true, []]);
+  // the open level is the nearest one, when it was opened there from nowhere. The text below the drawing goes along
+  page.tells("look", { look: { isText: true } });
+  const editor = await text();
+  click([], "M0", "inv");
+  await until(() => page.last("select"), "the device");
+  await until(() => editor.document.lineAt(editor.selection.active.line).text.startsWith("mm0 y a"), "its line in the text");
+  assert.deepEqual([shown()[0], page.last("select").what, page.panel.active], ["xi1.xi3", { part: "mm0" }, true]);
+  // a pin, a net, and nothing
+  click(["I0"], "PIN_A");
+  await until(() => shown()[0] === "xi0", "the drawing");
+  assert.deepEqual(shown()[1], { net: "a" });
+  click([], "between");
+  await until(() => shown()[0] === "", "the drawing");
+  assert.deepEqual([shown()[1], said()], [{ net: "between" }, []]);
+  click(["I0"], undefined);
+  await until(() => said().length, "the answer");
+  assert.deepEqual([shown(), said()], [["xi0", undefined], ["Nothing is selected in chain in Virtuoso"]]);
+  // this netlist has no such schematic: Virtuoso says it
+  click([], "M9", "strongarm");
+  await pause(700);
+  v.pass(6);
+  assert.deepEqual([shown()[0], v.boxes, w.boxes], ["xi0", ["No answer. Open the netlist that has this schematic there, and try again."], []]);
+});
+
+test("the window comes to the front when it is asked for in Virtuoso", async (t) => {
+  const { w, v, page, click, shown } = await startBack(t);
+  await until(() => v.triggers.length, "that Virtuoso knows of us");
+  w.focus(false);
+  click(["I1"], "I2");
+  await until(() => shown()[0] === "xi1" && w.web.length, "the drawing, and the window");
+  assert.deepEqual([shown()[1], w.web, page.panel.active], [{ part: "xi2" }, ["circuit-workbench://netlist-db.circuit/front?windowId%3D1"], true]);
+  w.vscode.env.uriScheme = "vscode"; // (it would ask whether it may open that)
+  click([], "I0");
+  await until(() => shown()[0] === "", "the drawing");
+  assert.equal(w.web.length, 1);
+});
+
+test("a schematic from another library, or from a netlist that does not say from where it is", async (t) => {
+  const other = await startBack(t, { change: (text) => text.replaceAll("comp_lib", "old_lib") });
+  await until(() => other.v.triggers.length, "that Virtuoso knows of us");
+  other.click(["I1", "I3"], "M1");
+  await until(() => other.said().length, "the answer");
+  assert.deepEqual([other.shown(), other.said()], [["xi1.xi3", { part: "mm1" }], ["This netlist has inv from the library old_lib"]]);
+  const silent = await startBack(t, { change: (text) => text.replace(/^\*\* (Library|Cell|View|Design).*\n/gm, "") });
+  await until(() => silent.v.triggers.length, "that Virtuoso knows of us");
+  silent.click(["I1", "I3"], "M1");
+  await until(() => silent.shown()[0], "the drawing");
+  assert.deepEqual([silent.shown(), silent.said()], [["xi1.xi3", { part: "mm1" }], []]);
+});
+
+test("Virtuoso is on another machine: what was clicked there is shown when the user comes here", async (t) => {
+  const { w, v, bridge, click, shown } = await startBack(t, { prepare: (_, one) => (one.far = "ws7") });
+  await until(() => v.triggers.length, "that Virtuoso knows of us");
+  assert.match(bridge.lines.at(-1), /CwbMenu\(""\)$/);
+  w.focus(false);
+  click(["I1", "I3"], "M1");
+  assert.deepEqual([v.told.at(-1), shown()[0]], ["Circuit Workbench: click into its window now.\n", ""]);
+  w.focus(true);
+  await until(() => shown()[0] === "xi1.xi3", "the drawing");
+  assert.deepEqual(shown()[1], { part: "mm1" });
+  w.focus(false);
+  click([], "M9", "strongarm");
+  w.focus(true);
+  await until(() => w.boxes.length, "the answer");
+  assert.deepEqual([shown()[0], w.boxes.map(({ text }) => text)], ["xi1.xi3", ["The schematic strongarm of comp_lib is not in this netlist."]]);
+});
+
+test("the entry in the menus of Virtuoso: a Virtuoso that is busy gets it later, and one that does not take it is told of once", async (t) => {
+  const busy = await startBack(t, { prepare: (_, bridge) => (bridge.fault = "off") });
+  assert.equal(busy.v.triggers.length, 0);
+  busy.w.focus(true);
+  await until(() => busy.v.triggers.length, "the next time");
+  assert.deepEqual(busy.w.boxes, []);
+  const other = await startBack(t, { prepare(v) {
+    v.functions.hiInsertMenuItem = [null, () => { throw new SkillError("hiInsertMenuItem", "this menu is full"); }];
+    v.ask(fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8"));
+    v.ask('CwbJump("comp_lib" "inv" "schematic" nil nil)');
+  } });
+  await until(() => other.w.boxes.length, "the answer");
+  other.w.focus(true);
+  await pause(100);
+  assert.deepEqual(other.w.boxes.map(({ text }) => text), ['Virtuoso did not take the entry "Show in Circuit Workbench" into its menu of a right click. The command "Show What Is Selected in Virtuoso" does the same. hiInsertMenuItem: this menu is full']);
 });
 
 test("a change of the netlist goes into the schematic in Virtuoso, and is saved there", async (t) => {

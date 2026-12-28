@@ -1,8 +1,8 @@
 // The way to a schematic in Virtuoso, and back. The program virtuoso-bridge-lite runs in Virtuoso and takes a line of SKILL
 // from a program of the same user. This file finds it by the files that it keeps, and speaks to it: nothing is started here,
 // and no file is written. The functions that the line calls are in virtuoso.il: they open a schematic for reading, select in
-// it and zoom to it. Three of them do more, and each of these is asked for by the user: `change` leaves a schematic changed and not
-// saved, `keep` checks and saves it, `back` takes the change back.
+// it and zoom to it. `enter` puts an entry into its menus, for the way back. Three of them do more, and each of these is asked for by
+// the user: `change` leaves a schematic changed and not saved, `keep` checks and saves it, `back` takes the change back.
 const crypto = require("crypto");
 const fs = require("fs");
 const net = require("net");
@@ -148,14 +148,16 @@ function written(one) {
 const inLines = (all) => (all.length ? `'(${all.map((one) => `\n${written(one)}`).join("")})` : "nil");
 // `from`: { lib, cell, view }; `parts`: [{ name, of: its cell or model }]
 const jumpLine = ({ lib = "", cell, view = "schematic" }, parts = [], nets = []) => `CwbJump(${[lib, cell, view].map(quoted).join(" ")} ${listOf(parts, ({ name, of }) => `(${quoted(name)} ${of ? quoted(of) : "nil"})`)} ${listOf(nets, quoted)})`;
+const entryLine = (post) => `CwbMenu(${quoted(post)})`;
 
 const nameIn = ({ lib, cell, view }) => [lib, cell, view].map(quoted).join(" ");
 
 // ------------------------------------------------------------------------------ Virtuoso
 
 class Virtuoso {
-  constructor(file, where) {
-    Object.assign(this, { file, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the port of the one that was used last; `homes`: of the one in which a schematic was read
+  // `post`: the file into which it writes what the user wants to see here (post.js). `where`: as for `known`
+  constructor(file, { post, ...where } = {}) {
+    Object.assign(this, { file, post, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the port of the one that was used last; `homes`: of the one in which a schematic was read
     this.functions = fs.readFileSync(file, "utf8");
     this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
   }
@@ -217,7 +219,8 @@ class Virtuoso {
     const [[isOpen, isEdited, isOurs, saved]] = (await this.there(from, `CwbStates('((${nameIn(from)})))`)).states;
     return { isOpen, isEdited, isOurs, saved };
   }
-  // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets }, the names as a netlist has them
+  // The schematic in front, and what is selected in it: { lib, cell, view, insts, nets, way }, the names as a netlist has them.
+  // `way`: how the user went down to it, [[lib, cell, view, instance]] from the top
   async here() {
     let answer;
     for (const bridge of await this.some()) {
@@ -227,16 +230,31 @@ class Virtuoso {
     }
     return answer;
   }
+  // The entry in the menu of a right click there, which asks for the same. A Virtuoso on another machine cannot write our file: it keeps
+  // what is asked for until somebody comes for it (`wanted`)
+  enter(bridge) { return this.call(bridge, entryLine(bridge.far ? "" : this.post)); }
+  wanted(bridge) { return this.call(bridge, "CwbTake()"); }
   // For somebody who has no bridge: to paste into the main window of Virtuoso
   line(from, parts, nets) {
-    return `load(${quoted(this.file)}) ${jumpLine(from, parts, nets)}`;
+    return `load(${quoted(this.file)}) ${entryLine(this.post)} ${jumpLine(from, parts, nets)}`;
   }
 }
 
+// ---------------------------------------------------------------------------- names
+
+// A name without any special character: netlisters have their own ways to write I1<0>
+const loose = (name) => name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("_");
 // The element that a netlister wrote for a device of this name: M0 became m0 or mm0, or xm0 when it is a cell of the PDK
 function elementOf(elements, name) {
-  const all = elements.map((e) => e.name.toLowerCase()), k = all.indexOf(name);
-  return elements[k >= 0 ? k : all.findIndex((one) => one.slice(1) === name)];
+  for (const how of [(one) => one.toLowerCase(), loose]) {
+    const all = elements.map((e) => how(e.name)), own = how(name), k = all.indexOf(own), one = elements[k >= 0 ? k : all.findIndex((other) => other.slice(1) === own)];
+    if (one) return one;
+  }
+}
+// The net of this name in a level `{ elements, ports }`, as it is written there; undefined: it is not in it
+function netOf({ elements, ports = [] }, name) {
+  const all = [...new Set([...ports, ...elements.flatMap((e) => e.pins || [])].map(([, net]) => net))];
+  return all.find((one) => one.toLowerCase() === name.toLowerCase()) ?? all.find((one) => loose(one) === loose(name)) ?? (/^(gnd|ground)!?$/i.test(name) ? all.find((one) => one === "0") : undefined);
 }
 
-module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, elementOf, errorIn };
+module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, elementOf, netOf, errorIn };

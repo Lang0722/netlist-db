@@ -1,10 +1,12 @@
 ; From a netlist to the schematic it was written from, and back.
 ; Circuit Workbench sends this to Virtuoso. It opens a schematic for reading,
-; selects and zooms (CwbJump). It changes one only in CwbChange, which leaves
-; it unsaved, and saves one only in CwbKeep. The user asks for each of them.
+; selects and zooms (CwbJump), and the menu of a right click in a schematic
+; gets an entry for the way back (CwbMenu). It changes a schematic only in
+; CwbChange, which leaves it unsaved, and saves one only in CwbKeep. The user
+; asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 5
+unless(boundp('CwbVersion) && CwbVersion == 6
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -308,32 +310,216 @@ procedure(CwbJump(lib cell view insts nets)
 
 ; ---------------------------------------------------------------- the way back
 
+; What a figure is in words of the netlist: ("insts" names) or ("nets" names).
+procedure(CwbMeans(fig)
+    cond(
+        (fig~>purpose == "pin"          ; a pin of the schematic is a net
+            list("nets" CwbMembers(fig~>pin~>net~>name)))
+        (stringp(fig~>cellName) && stringp(fig~>name)
+            list("insts" CwbMembers(fig~>name)))
+        (fig~>inst                      ; a pin of a device
+            list("insts" CwbMembers(fig~>inst~>name)))
+        (fig~>net
+            list("nets" CwbMembers(fig~>net~>name))))
+)
+
+; Is each of these instances of the cell in which the next one is, and the
+; last one of CV? STEPS is a list of (instance, number of its member).
+procedure(CwbLeads(steps cv)
+    let((inst to)
+        inst = caar(steps)
+        to = if(cdr(steps) caadr(steps)~>cellView cv)
+        and(inst
+            inst~>libName == to~>libName
+            inst~>cellName == to~>cellName
+            or(!cdr(steps) CwbLeads(cdr(steps) cv))))
+)
+
+; The way on which somebody has gone down to CV in its window: for each step
+; (lib cell view name), the schematic and the instance in it. nil at the top.
+procedure(CwbWay(win cv)
+    let((steps)
+        steps = foreach(mapcar step geGetHierMemInst(win)
+            if(listp(step) step list(step 0)))
+        unless(CwbLeads(steps cv) steps = reverse(steps))
+        when(CwbLeads(steps cv)
+            foreach(mapcar step steps
+                let(((of car(step)~>cellView)
+                        (names CwbMembers(car(step)~>name)))
+                    list(of~>libName of~>cellName of~>viewName
+                        CwbPlain(or(nth(cadr(step) names) car(names))))))))
+)
+
+; The schematic in which somebody works in this window. One that is edited in
+; its place is inside of the one that the window was opened for.
+procedure(CwbInside(win)
+    when(win~>cellView
+        or(car(errset(geGetEditCellView(win))) win~>cellView))
+)
+
 ; Which schematic is in front in Virtuoso and what is selected in it, in the
 ; words of the netlist.
 procedure(CwbHere()
-    let((win cv others insts nets)
+    let((win cv others one insts nets)
         win = hiGetCurrentWindow()
-        cv = when(win win~>cellView)
+        cv = when(win CwbInside(win))
         unless(cv                          ; the CIW is in front, for example
             others = setof(one hiGetWindowList()
                 one~>cellView && CwbSelected(one))
             when(length(others) == 1
                 win = car(others)
-                cv = win~>cellView))
+                cv = CwbInside(win)))
         when(cv
             foreach(fig CwbSelected(win)
-                cond(
-                    (stringp(fig~>cellName) && stringp(fig~>name)
-                        unless(fig~>purpose == "pin"
-                            insts = append(CwbMembers(fig~>name) insts)))
-                    (fig~>net
-                        nets = append(CwbMembers(fig~>net~>name) nets))))
+                one = car(errset(CwbMeans(fig)))
+                if(car(one) == "insts" then
+                    insts = append(cadr(one) insts)
+                else
+                    nets = append(cadr(one) nets)))
             list(
                 list("lib" cv~>libName)
                 list("cell" cv~>cellName)
                 list("view" cv~>viewName)
+                list("way" car(errset(CwbWay(win cv))))
                 list("insts" mapcar('CwbPlain insts))
                 list("nets" mapcar('CwbPlain nets)))))
+)
+
+; ---------------------------------------------------------------- the entry in a menu
+
+; These stay when a newer version of the definitions is loaded.
+;   CwbPosts    the programs that want to be told: the file that each of them
+;               reads, or "" for one on another machine, which comes to ask
+;   CwbWish     what the user has asked for last, and nobody has shown yet
+;   CwbSent     the files that have it
+;   CwbCount    how often something was asked for
+;   CwbFilled   menus with our entry that do not tell what is in them
+;   CwbHooked   does Virtuoso report new windows?
+;   CwbTold     what the user knows of the entry: "there" or "failed"
+unless(boundp('CwbPosts)
+    CwbPosts = CwbWish = CwbSent = CwbFilled = CwbHooked = CwbTold = nil
+    CwbCount = 0)
+
+; For the user: in the main window of Virtuoso, and in a box that holds
+; nothing up.
+procedure(CwbTell(text)
+    printf("Circuit Workbench: %s\n" text)
+    errset(hiDisplayAppDBox(?name 'CwbNote ?dboxBanner "Circuit Workbench"
+        ?dboxText text ?dialogStyle 'modeless ?buttonLayout 'Close))
+)
+
+procedure(CwbHas(menu)
+    member(menu CwbFilled) || setof(item hiGetMenuItems(menu)
+        item == 'CwbItem || car(errset(item->_name)) == 'CwbItem)
+)
+
+; Our entry, at the end of a menu.
+procedure(CwbFill(menu)
+    hiInsertMenuItem(menu
+        hiCreateMenuItem(?name 'CwbItem ?itemText "Show in Circuit Workbench"
+            ?callback "CwbSend()")
+        length(hiGetMenuItems(menu)))
+    unless(CwbHas(menu) CwbFilled = cons(menu CwbFilled))
+)
+
+; The entry in all menus of a right click in a schematic, whether it is open
+; for reading or can be changed: "there", "failed", or "later", when the menus
+; are not made yet. Virtuoso makes them for the first schematic.
+procedure(CwbOffer()
+    let((menu state (count 0))
+        foreach(get '(schGetPopUpMenu schGetViewPopUpMenu)
+            when(isCallable(get)
+                foreach(kind '("instance" "instPin" "schPin" "wire" "label"
+                        "schMultiple" "schNone" "schStandard")
+                    menu = car(errset(apply(get list(kind))))
+                    when(menu && hiIsMenu(menu)
+                        unless(CwbHas(menu) CwbTry('CwbFill list(menu)))
+                        when(CwbHas(menu) count = count + 1)))))
+        state = cond(
+            (count > 0 "there")
+            (setof(win hiGetWindowList()
+                win~>cellView~>cellViewType == "schematic") "failed")
+            (t "later"))
+        unless(state == "later" || state == CwbTold
+            CwbTold = state
+            printf("Circuit Workbench: a right click in a schematic %s\n"
+                if(state == "there" "has the entry \"Show in Circuit Workbench\"."
+                    strcat("could not get its entry. " or(CwbTrouble "")))))
+        state)
+)
+
+; Virtuoso calls this for each new window with a schematic.
+procedure(CwbOpened(args)
+    CwbTrouble = nil
+    CwbTry('CwbOffer nil)
+    t
+)
+
+; The entry, for the program that reads the file POST ("": see above).
+procedure(CwbMenu(post)
+    let((state)
+        unless(member(post CwbPosts) CwbPosts = cons(post CwbPosts))
+        CwbTrouble = nil
+        unless(CwbHooked
+            CwbTry('deRegUserTriggers list("schematic" nil nil 'CwbOpened))
+            CwbHooked = !CwbTrouble)
+        state = CwbTry('CwbOffer nil)
+        list(
+            list("state" or(state "failed"))
+            list("trouble" CwbTrouble)))
+)
+
+; A value in a file, written as the bridge writes one.
+procedure(CwbWrite(file value)
+    let((port)
+        port = outfile(file "w")
+        when(port
+            fprintf(port "%L\n" value)
+            close(port)
+            t))
+)
+
+; What the entry does: the programs are told what is selected.
+procedure(CwbSend()
+    CwbTrouble = nil
+    CwbCount = CwbCount + 1
+    CwbWish = CwbTry('CwbHere nil)
+    CwbSent = when(CwbWish setof(file CwbPosts
+        file != "" && CwbTry('CwbWrite list(file CwbWish))))
+    cond(
+        (!CwbWish
+            CwbTell(strcat("There is no schematic in this window. "
+                or(CwbTrouble ""))))
+        (CwbSent
+            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50))
+        (member("" CwbPosts)            ; it asks when its window is in front
+            printf("Circuit Workbench: click into its window now.\n")
+            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000))
+        (t
+            CwbTell(strcat("What is selected could not be written into a file. "
+                or(CwbTrouble "")))))
+)
+
+; After a while it is not wanted any more: after five seconds, or after five
+; minutes by a program that comes to ask. Who reads a file takes it away: one
+; that is still there was read by nobody.
+procedure(CwbOver(count)
+    let((left)
+        when(count == CwbCount
+            left = setof(file CwbSent isFile(file))
+            foreach(file left errset(deleteFile(file)))
+            when(left && length(left) == length(CwbSent)
+                CwbTell(strcat("No answer. Open the netlist that has this "
+                    "schematic there, and try again.")))
+            CwbWish = CwbSent = nil))
+)
+
+; For a program on another machine: what was asked for since it was here.
+procedure(CwbTake()
+    let((wish)
+        wish = CwbWish
+        CwbWish = nil
+        wish)
 )
 
 ; ---------------------------------------------------------------- a schematic in numbers
@@ -856,5 +1042,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 5
+CwbVersion = 6
 ))
