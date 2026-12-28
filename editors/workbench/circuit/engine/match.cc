@@ -7,7 +7,6 @@
 #include <tuple>
 #include <unordered_map>
 
-#include "parts.h"
 #include "query/subckts.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
@@ -33,12 +32,14 @@ struct Size {
 
 // Takes a value of a transistor by its name
 void take(Size& size, string_view name, double value) {
-    const string key = ascii_lower(name);
-    if (key == "l") size.length = value;
-    else if (key == "nfin") size.width = value, size.has_fins = true;
-    else if (key == "w" && !size.has_fins) size.width = value; // (some have both)
-    else if (key == "nf" || key == "ng" || key == "fingers") size.fingers = value;
-    else if (key == "multi" || key == "mult" || key == "mf") size.times *= value;
+    switch (measure_in(name)) {
+    case Measure::Length: size.length = value; break;
+    case Measure::Fins: size.width = value, size.has_fins = true; break;
+    case Measure::Width: if (!size.has_fins && (size.width == 0 || name.size() == 1)) size.width = value; break; // (some have more than one)
+    case Measure::Fingers: size.fingers = value; break;
+    case Measure::Times: if (name.size() != 1) size.times *= value; break; // (its `m` is known: Device::m)
+    default: break;
+    }
 }
 
 Size size_of(const Device& d) {
@@ -62,8 +63,8 @@ Size size_of(const Call& call, const Cell& cell) {
         if (p.value.is_number()) {
             if (equals_ignore_case(name, "m")) size.times *= p.value.as_number();
             else take(size, name, p.value.as_number());
-        } else if (!equals_ignore_case(name, "l") && !equals_ignore_case(name, "w")) {
-            size.fingers = 0; // (whatever it is, it can be a number of them)
+        } else if (const Measure what = measure_in(name); what == Measure::Fingers || what == Measure::Fins || what == Measure::Times) {
+            size.fingers = 0; // (nobody knows how many)
         }
         size.text += ascii_lower(name) + "=" + ascii_lower(line.text(p.value.text())) + " ";
     }
@@ -153,13 +154,13 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
     };
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
-            const string_view kind = kind_of(d);
+            const string_view kind = devices_.kind_of(d);
             if (is_transistor(kind) && d.nodes.size() > kSource) add(*d.line, d.nodes, kind, d.model == kNoId ? "" : ascii_lower(without_bin(circuit_.models[d.model].name)), size_of(d));
             else add_others(d.nodes, kind);
         }
     });
     for (const Call& call : cell.calls) {
-        const string_view kind = device_in(call);
+        const string_view kind = devices_.kind_of(call);
         const Cell& callee = circuit_.cells[call.cell];
         if (is_transistor(kind) && call.nodes.size() > kSource) add(*call.line, call.nodes, kind, ascii_lower(name_of(callee)), size_of(call, callee));
         else add_others(call.nodes, kind);

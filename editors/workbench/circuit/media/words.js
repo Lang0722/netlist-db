@@ -48,8 +48,8 @@ function number(text) {
 
 // The parameters that a designer looks for, by the kind of the device: [name, words, how to write it]. All others
 // come after them, with the names that the netlist has.
-const length = (x) => amount(x, "m"), SIZE = [["w", "Width", length], ["l", "Length", length], ["wr", "Width", length], ["lr", "Length", length]];
-const TIMES = [["nf", "Fingers", digits], ["m", "In parallel (m)", digits], ["multi", "In parallel", digits], ["mult", "In parallel", digits]];
+const length = (x) => amount(x, "m"), SIZE = [["w", "Width", length], ["l", "Length", length], ["wr", "Width", length], ["lr", "Length", length], ["wf", "Width of a finger", length], ["lf", "Length", length]];
+const TIMES = [["nf", "Fingers", digits], ["nr", "Fingers", digits], ["ng", "Fingers", digits], ["fingers", "Fingers", digits], ["m", "In parallel (m)", digits], ["multi", "In parallel", digits], ["mult", "In parallel", digits]];
 const MOS = [SIZE[0], ["nfin", "Fins", digits], ...SIZE.slice(1), ...TIMES];
 const LAYOUT = [["ad", "Drain area", area], ["as", "Source area", area], ["pd", "Drain perimeter", length], ["ps", "Source perimeter", length],
   ["nrd", "Drain squares", digits], ["nrs", "Source squares", digits], ["sa", "Gate to active edge (a)", length], ["sb", "Gate to active edge (b)", length], ["sd", "Between fingers", length]];
@@ -121,7 +121,7 @@ function about({ kind, about: text }) {
 const FORMS = { poly: "polynomial", pwl: "table of points", laplace: "Laplace transform" };
 // The values of an element: `{main: [[words, text, name]], more: [...]}`
 function values(kind, element) {
-  const written = { ...element.params, ...element.given, ...element.passed }, left = new Map(Object.entries(written).map(([name, value]) => [name.toLowerCase(), [name, value]]));
+  const written = { ...element.params, ...element.given }, left = new Map(Object.entries(written).map(([name, value]) => [name.toLowerCase(), [name, value]]));
   const take = (list) => list.flatMap(([name, words, write]) => {
     const one = left.get(name);
     if (!one) return [];

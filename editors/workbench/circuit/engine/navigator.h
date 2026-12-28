@@ -19,6 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "devices.h"
 #include "elab/circuit_names.h"
 #include "kinds.h"
 #include "query/json.h"
@@ -126,16 +127,8 @@ class Navigator {
     bool starts_at(std::string_view path, std::vector<Below>& starts); // false: there is no such level
 
     // ---- devices
-    std::string_view device_in(const Call& call) const; // "" for a block
-    std::string_view device_in(const Cell& cell) const; // as its instances are seen
-    std::string_view device_in(const Cell& cell, std::size_t pins, bool has_size) const;
-    template <class Device> std::string_view device_in(const Device& device) const;
-    std::string_view kind_of(const spice::Device& device) const; // `nmos`, `resistor`, `instance` ...
-    bool is_pmos(spice::ModelId model) const;
     // `callee`: the cell of an X line, if the netlist has it
     static std::string pin_name(const spice::ElementLine& line, std::string_view kind, std::size_t pin, std::size_t pins, const spice::SubcktDef* callee);
-    // Calls `f(line, nodes, kind)` with each device, then with each call: its kind is "" for a block
-    template <class F> void for_each_part(const Cell& cell, F f) const;
 
     // ---- transistors that have to match, see match.h
     std::vector<Match> matches_in(const Cell& cell) const;
@@ -175,7 +168,7 @@ class Navigator {
     const spice::query::Session& session_;
     const spice::Circuit& circuit_;
     spice::CircuitNames names_;
-    std::vector<bool> is_pmos_; // of each model: by its card, else by its name
+    Devices devices_; // what each line stands for
     std::vector<Count> below_; // the MOSFETs in one instance of each cell
     std::vector<std::size_t> blocks_; // the X lines in each cell but those that stand for one device
     std::vector<Count> copies_;

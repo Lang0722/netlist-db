@@ -185,7 +185,7 @@ function toolsOf(circuit, folder) {
   function lineOf(e) {
     const kind = kindOf(e), pins = e.pins || [], isNamed = pins.some(([pin]) => !/^n?\d+$/i.test(pin));
     const what = kind === "block" ? e.cell || `${e.model || "a cell"} (the netlist does not have it)` : e.model || e.cell;
-    const values = Object.entries({ ...e.params, ...e.given, ...e.passed }).map(([name, x]) => `${name}=${si(x)}`);
+    const values = Object.entries({ ...e.params, ...e.given }).map(([name, x]) => `${name}=${si(x)}`);
     const wave = e.wave && `${e.wave}(${(e.values || []).map((x) => si(x)).join(" ")}${e.numbers > (e.values || []).length ? " …" : ""})`;
     const kindWord = !what && !/^(resistor|capacitor|inductor|vsource|isource|block)$/.test(kind) ? library().Words.kind(kind) : undefined, point = pointOf(e, kind);
     return [e.name, ...pins.map(([pin, net]) => (isNamed ? `${pin}=${net}` : net)), what, kindWord && `(${kindWord})`, ...values, wave, (e.controls || []).length && `controlled by ${e.controls.join(", ")}`, point && `| ${point}`].filter(Boolean).join(" ");

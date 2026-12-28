@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <unordered_set>
 
 #include "match.h"
 #include "navigator.h"
-#include "parts.h"
 #include "query/element.h"
 #include "query/show.h"
 #include "results.h"
@@ -175,6 +175,7 @@ class Checker {
             problems.emplace(std::make_tuple(string(kind_name(p.kind)), loc.file, loc.line), &p);
             if (p.kind == ElabProblem::Kind::NoBin) without_bin_.insert(p.line);
         }
+        std::unordered_set<string> encrypted; // files
         for (const Diag& d : in_.session_.diagnostics()) {
             if (d.level == DiagLevel::Info || d.code == "unresolved_subckt" || d.code == "unresolved_model" || d.code == "port_count_mismatch") continue;
             // (`C1 a b $[cap_nmos] w=5u l=3u`: a netlist for LVS has the size in place of the value)
@@ -194,7 +195,11 @@ class Checker {
                 }
             }
             const string at = " in line " + std::to_string(d.loc.line);
-            if (d.code == "file_unreadable") {
+            if (d.code == "encrypted_block") { // (a PDK can have hundreds)
+                if (!encrypted.insert(d.loc.file).second) continue;
+                check.title = "The file " + d.loc.file.substr(d.loc.file.rfind('/') + 1) + " has encrypted text";
+                check.more = "Only the simulator can read it. A cell or a model that is missing here can be in it.";
+            } else if (d.code == "file_unreadable") {
                 const size_t start = d.message.find('"'), end = d.message.find("\": ");
                 const string path = start == string::npos || end == string::npos ? "" : d.message.substr(start + 1, end - start - 1);
                 check.kind = NoFile;
@@ -224,13 +229,14 @@ class Checker {
     void blocks_without_cell() {
         struct Missing { std::vector<string> names; Check check; };
         std::map<string, Missing> cells;
+        const bool can_be_encrypted = in_.session_.netlist().has_encrypted;
         for (size_t d = 0; d < in_.definitions_.size(); ++d) {
             const Definition& one = in_.definitions_[d];
             if (!one.is_used) continue;
             for (const BlackBox& box : circuit_.cells[one.cell].black_boxes) {
                 const string cell = box.model == kNoId ? "" : string(circuit_.models[box.model].name);
-                if (!in_.device_in(box).empty()) {
-                    devices_.insert(cell);
+                if (in_.devices_.kind_of(box) != "instance") {
+                    without_model_.insert(cell);
                     continue;
                 }
                 if (box.model != kNoId && circuit_.models[box.model].card != nullptr) continue; // (a Verilog-A module)
@@ -249,6 +255,7 @@ class Checker {
                 Missing& missing = cells[ascii_lower(cell)];
                 if (missing.names.empty()) {
                     check.kind = NoCell;
+                    if (can_be_encrypted && box.def == nullptr) check.level = Warning;
                     check.title = box.def != nullptr ? "The cell " + cell + " is inside itself" : "The cell " + cell + " is missing";
                     missing.check = std::move(check);
                 }
@@ -256,8 +263,8 @@ class Checker {
             }
         }
         for (auto& [name, missing] : cells) {
-            const size_t n = missing.names.size();
-            missing.check.more = list_of(missing.names, 3) + (n == 1 ? " uses it. The netlist does not define it, so nothing is known of its inside." : " use it. The netlist does not define it, so nothing is known of its inside.");
+            missing.check.more = list_of(missing.names, 3) + (missing.names.size() == 1 ? " uses it." : " use it.") + " The netlist does not define it" +
+                                 (missing.check.level == Warning ? ", or only in its encrypted text" : "") + ", so nothing is known of its inside.";
             add(std::move(missing.check));
         }
     }
@@ -285,25 +292,26 @@ class Checker {
                         missing.check.element = string(device.name());
                         missing.check.file = device.line->file;
                         missing.check.line = device.line->name_span().line;
-                        devices_.insert(name);
+                        without_model_.insert(name);
                     }
                     if (missing.names.size() < 100) missing.names.push_back(string(device.name()));
                 }
             });
         }
-        if (has_cards) {
+        const bool can_be_encrypted = in_.session_.netlist().has_encrypted;
+        if (has_cards && !can_be_encrypted) {
             for (auto& [name, missing] : models) {
                 missing.check.more = list_of(missing.names, 3) + (missing.names.size() == 1 ? " uses it." : " use it.") + " Other models are there.";
                 add(std::move(missing.check));
             }
             return;
         }
-        if (devices_.empty()) return;
+        if (without_model_.empty()) return;
         Check check;
         check.level = Note;
         check.kind = Models;
         check.title = "The netlist does not hold the models of its devices";
-        check.more = list_of({devices_.begin(), devices_.end()}, 4) + (has_all_files_ ? ". That is usual for a netlist for LVS. Only a simulation needs them." : ". They may be in the file that is missing.");
+        check.more = list_of({without_model_.begin(), without_model_.end()}, 4) + (!has_all_files_ ? ". They may be in the file that is missing." : can_be_encrypted ? ". They may be in its encrypted text." : ". That is usual for a netlist for LVS. Only a simulation needs them.");
         add(std::move(check));
     }
 
@@ -332,7 +340,7 @@ class Checker {
         std::vector<Use> uses(cell.nodes.size());
         std::uint32_t part = 0;
         const size_t devices = device_count(cell);
-        in_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view kind) {
+        in_.devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view kind) {
             for (size_t k = 0; k < nodes.size(); ++k) {
                 if (nodes[k] < first || nodes[k] - first >= uses.size()) continue;
                 Use& use = uses[nodes[k] - first];
@@ -389,7 +397,7 @@ class Checker {
         set_line(check, line);
         check.more = "Its net " + check.net + " has no other connection.";
         const Call* call = part < devices ? nullptr : &cell.calls[part - devices];
-        const string_view kind = call != nullptr ? in_.device_in(*call) : in_.kind_of(device_at(cell, part));
+        const string_view kind = call != nullptr ? in_.devices_.kind_of(*call) : in_.devices_.kind_of(device_at(cell, part));
         if (kind.empty()) {
             if (!is_driven && !ends[Gates] && !ends[Bulks]) return check.title.clear(); // (nothing inside uses the pin)
             const string pin(in_.port_name(circuit_.cells[call->cell], place));
@@ -422,9 +430,9 @@ class Checker {
     void bulks(size_t d, const Cell& cell) {
         const size_t devices = device_count(cell);
         std::uint32_t part = 0;
-        in_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view kind) {
+        in_.devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view kind) {
             const size_t at = part++;
-            if (is_transistor(kind) && nodes.size() == 4 && nodes[kDrain] != nodes[kBulk]) {
+            if (is_transistor(kind) && nodes.size() > kBulk && nodes[kDrain] != nodes[kBulk]) {
                 const string net = in_.net_name(cell, nodes[kBulk]);
                 const char rail = rail_in(net);
                 if (rail == (kind == "nmos" ? 'p' : 'n') && rail_in(in_.net_name(cell, nodes[kDrain])) != rail) wrong_bulk(d, line, net, "The bulk of " + string(line.name()), string(line.name()) + (kind == "nmos" ? " is an NMOS: its bulk belongs on the ground side." : " is a PMOS: its bulk belongs on the supply side."));
@@ -543,7 +551,7 @@ class Checker {
             std::vector<Part>& transistors = place->second;
             if (is_new) {
                 size_t part = 0;
-                in_.for_each_part(*cell, [&](const ElementLine& line, const std::vector<NodeId>&, string_view kind) {
+                in_.devices_.for_each_part(*cell, [&](const ElementLine& line, const std::vector<NodeId>&, string_view kind) {
                     if (kind == "nmos" || kind == "pmos") transistors.push_back({part, kind == "pmos", &line});
                     ++part;
                 });
@@ -627,7 +635,7 @@ class Checker {
     std::unordered_map<const SubcktDef*, size_t> places_; // of the definitions
     std::vector<Check> all_;
     std::array<size_t, 3> counts_{};
-    std::set<string> devices_; // whose models are not there
+    std::set<string> without_model_; // whose models are not there
     std::set<const ElementLine*> without_bin_; // its size fits none
     bool has_all_files_ = true;
     std::set<std::pair<size_t, NodeId>> from_above_; // by definition

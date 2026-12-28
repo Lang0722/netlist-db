@@ -410,11 +410,24 @@ read in the window.
 | a block with "no elements" | the cell itself, when the netlist has only its pins (a black box) |
 | `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
 
-A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`). It gets the
-symbol of a transistor, resistor, capacitor or diode when the name of its cell says so, and
-is not in the list of blocks. A cell of the netlist with its pins in another order, such as
-`nch_unit b d g s`, is a block, with its transistor inside. Without model cards, the name of
-the model and the net of the bulk tell an NMOS from a PMOS.
+A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`), and foundries hide
+what is behind it: the text between `.protect` and `.unprotect`, or `.prot` and `.unprot`, can be
+encrypted, and the file can be missing. The designer has placed an NMOS all the same, so an NMOS
+is drawn, with the size on its line, and the cell is not in the list of blocks. This is how one is
+told from a block:
+
+- The cell is in the netlist and has one transistor in it, alone or with its parasitics: it is
+  that transistor. One of a PDK can be in a second cell, or be made of several.
+- Nothing is seen of its inside: a name with `nmos`, `pfet`, `nch` ... tells it, or one that begins
+  with `n` or `p` (`nlvt_ckt`, `p33`) if the line has a size, `w` and `l`, `nf` or `nfin`. Without
+  such a name, ports called `d g s b` and a size do. (`ncap_25`, `pwell_res`, `npn_5` are no transistors.)
+- What is an NMOS and what a PMOS, the card of the model tells, else the name, else the supplies that
+  the bulks are on.
+- With its pins in another order, such as `nch_unit b d g s`, it is a block, with its transistor inside.
+
+A resistor, capacitor, diode or bipolar transistor of a PDK is told by the name of its cell.
+Encrypted text is skipped, and the netlist around it is read. Under "Checks", a note names each file that
+has some: a cell or a model that is missing can be in it.
 
 ## How a change gets into Virtuoso
 

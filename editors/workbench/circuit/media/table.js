@@ -17,9 +17,9 @@ const MAIN = { resistor: "r", capacitor: "c", inductor: "l", vsource: "dc", isou
 // `element` as the engine tells it, in `place`: { path, cell, copies }
 function rowOf(element, place) {
   const values = {};
-  for (const all of [element.params, element.passed, element.given]) for (const [name, value] of Object.entries(all || {})) values[name.toLowerCase()] = value;
+  for (const all of [element.params, element.given]) for (const [name, value] of Object.entries(all || {})) values[name.toLowerCase()] = value;
   const kind = Schematic.kindOf(element), isPassive = kind === "inductor" || kind === "capacitor", first = (...names) => names.map((name) => values[name]).find((x) => x !== undefined);
-  const written = { w: first("w", "wr"), l: isPassive && element.kind === kind ? undefined : first("l", "lr"), nf: values.nf, nfin: values.nfin, value: values[MAIN[kind]] };
+  const written = { w: first("w", "wr", "wf"), l: isPassive && element.kind === kind ? undefined : first("l", "lr", "lf"), nf: first("nf", "nr", "ng", "fingers"), nfin: values.nfin, value: values[MAIN[kind]] };
   const times = ["m", "multi", "mult"].map((name) => values[name]).filter((x) => x !== undefined), product = times.reduce((n, x) => n * (Words.number(x) ?? NaN), 1);
   const row = { ...place, name: element.name, kind, type: Words.kind(kind), model: element.model || element.cell || "", pins: element.pins, nets: element.pins.map(([, net]) => net).join(" "), values, element, texts: {} };
   for (const [key, x] of Object.entries(written)) {

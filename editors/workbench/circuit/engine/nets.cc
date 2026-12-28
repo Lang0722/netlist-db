@@ -4,7 +4,6 @@
 #include <unordered_set>
 
 #include "navigator.h"
-#include "parts.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -80,7 +79,7 @@ void Navigator::make_ends() {
             const size_t k = node - near.size();
             if (k < global.size() && global[k] != kNoGlobal && is_any(more)) plus(mine.globals[global[k]], more);
         };
-        for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view kind) {
+        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view kind) {
             if (kind.empty()) return;
             for (size_t k = 0; k < nodes.size(); ++k) {
                 Ends one{};
@@ -89,7 +88,7 @@ void Navigator::make_ends() {
             }
         });
         for (const Call& call : cell.calls) {
-            if (!device_in(call).empty()) continue;
+            if (!devices_.kind_of(call).empty()) continue;
             const CellEnds& inner = ends_[call.cell];
             for (size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], inner.ports[k]);
             for (const auto& [id, ends] : inner.globals) plus(mine.globals[id], ends);
@@ -139,7 +138,7 @@ class NetWalk {
             const bool is_call = pin.part >= devices;
             const Call* call = is_call ? &cell.calls[pin.part - devices] : nullptr;
             const Device* device = is_call ? nullptr : &device_at(cell, pin.part);
-            const string_view kind = is_call ? in_.device_in(*call) : in_.kind_of(*device);
+            const string_view kind = is_call ? in_.devices_.kind_of(*call) : in_.devices_.kind_of(*device);
             if (!kind.empty()) {
                 if (end_of(kind, pin.place) != end) continue;
                 const std::vector<NodeId>& all = is_call ? call->nodes : device->nodes;
@@ -150,7 +149,7 @@ class NetWalk {
         }
         if (global_ != Navigator::kNoGlobal) {
             for (size_t k = 0; k < cell.calls.size(); ++k) {
-                if (!in_.device_in(cell.calls[k]).empty()) continue;
+                if (!in_.devices_.kind_of(cell.calls[k]).empty()) continue;
                 const auto& globals = in_.ends_[cell.calls[k].cell].globals;
                 const auto one = globals.find(global_);
                 if (one == globals.end() || one->second[end] == 0) continue;
@@ -173,7 +172,7 @@ class NetWalk {
         Ends sum{};
         for (const Pin& pin : pins_on(id, nodes)) {
             const bool is_call = pin.part >= devices;
-            const string_view kind = is_call ? in_.device_in(cell.calls[pin.part - devices]) : in_.kind_of(device_at(cell, pin.part));
+            const string_view kind = is_call ? in_.devices_.kind_of(cell.calls[pin.part - devices]) : in_.devices_.kind_of(device_at(cell, pin.part));
             if (!kind.empty()) sum[end_of(kind, pin.place)] = add_counts(sum[end_of(kind, pin.place)], 1);
             else plus(sum, in_.ends_[cell.calls[pin.part - devices].cell].ports[pin.place]);
         }

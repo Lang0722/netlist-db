@@ -7,7 +7,6 @@
 #include <type_traits>
 #include <unordered_set>
 
-#include "parts.h"
 #include "query/element.h"
 #include "query/show.h"
 #include "results.h"
@@ -60,21 +59,17 @@ string error_text(string_view what) {
 }
 
 Navigator::Navigator(const Session& session)
-    : session_(session), circuit_(session.circuit()), names_(circuit_) {
-    for (const spice::ModelCard& card : circuit_.models) {
-        const char polarity = card.type() == ModelType::Pmos ? 'p' : card.type() == ModelType::Nmos ? 'n' : polarity_in(card.name);
-        is_pmos_.push_back(polarity == 'p' || (polarity == 0 && !card.name.empty() && ascii_lower(card.name[0]) == 'p'));
-    }
+    : session_(session), circuit_(session.circuit()), names_(circuit_), devices_(circuit_) {
     // A cell comes after those that it calls, so one pass has the totals
     for (const Cell& cell : circuit_.cells) {
         Count n = 0;
         size_t blocks = 0;
-        for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
+        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
             if (is_transistor(kind)) n = add_counts(n, 1);
             else if (kind.empty() || kind == "instance") ++blocks;
         });
         for (const Call& call : cell.calls) {
-            if (!is_transistor(device_in(call))) n = add_counts(n, below_[call.cell]);
+            if (!is_transistor(devices_.kind_of(call))) n = add_counts(n, below_[call.cell]);
         }
         below_.push_back(n);
         blocks_.push_back(blocks);
@@ -284,72 +279,11 @@ std::vector<NodeId> Navigator::port_nodes(const Cell& cell) const {
 
 // --------------------------------------------------------------------- devices
 
-// (a cell with others or with several transistors in it is none, whatever its name, and so is one that has its pins in another order
-// than the line of a device: `nch_unit b d g s`)
-string_view Navigator::device_in(const Cell& cell, size_t pins, bool has_size) const {
-    if (pins > 4 || !cell.calls.empty() || cell.mosfets.size() > 1) return "";
-    const string_view kind = view::device_in(def_name(cell.def), pins, has_size);
-    if (!is_transistor(kind) && !cell.mosfets.empty()) return "";
-    const std::vector<Span>& ports = cell.def->def->ports;
-    for (size_t k = 0; k < ports.size(); ++k) if (is_out_of_place(kind, k, text_of(cell.def->file->text, ports[k]))) return "";
-    return kind;
-}
-
-string_view Navigator::device_in(const Call& call) const {
-    bool w = false, l = false;
-    for (const KeyValue& p : call.line->subckt_call().params) {
-        w = w || equals_ignore_case(call.line->text(p.key), "w");
-        l = l || equals_ignore_case(call.line->text(p.key), "l");
-    }
-    return device_in(circuit_.cells[call.cell], call.nodes.size(), w && l);
-}
-
-string_view Navigator::device_in(const Cell& cell) const {
-    if (cell.def == nullptr) return "";
-    bool w = false, l = false;
-    for (const KeyValue& p : cell.def->def->params) {
-        w = w || equals_ignore_case(text_of(cell.def->file->text, p.key), "w");
-        l = l || equals_ignore_case(text_of(cell.def->file->text, p.key), "l");
-    }
-    return device_in(cell, cell.def->def->ports.size(), w && l);
-}
-
 // (The X line of a device whose cell is in the PDK has no names for its pins, but it has their order)
 string Navigator::pin_name(const ElementLine& line, string_view kind, size_t pin, size_t pins, const SubcktDef* callee) {
     const string_view usual = usual_pin(kind, pin);
     return callee == nullptr && line.kind() == RecordKind::SubcktCall && !usual.empty() ? string(usual) : pin_role(line, pin, pins, callee);
 }
-
-string_view Navigator::kind_of(const Device& device) const {
-    if (const string_view kind = device_in(device); !kind.empty()) return kind;
-    const auto type = device.model == kNoId ? ModelType::Unknown : circuit_.models[device.model].type();
-    switch (device.line->kind()) {
-    case RecordKind::Mosfet: return is_pmos(device.model) ? "pmos" : "nmos";
-    case RecordKind::Bjt: return type == ModelType::Pnp ? "pnp" : type == ModelType::Npn ? "npn" : "bjt";
-    default: break;
-    }
-    static const std::vector<string> kinds = [] {
-        std::vector<string> all;
-        for (char letter = 'a'; letter <= 'z'; ++letter) all.emplace_back(1, letter);
-        return all;
-    }();
-    switch (device.line->kind()) {
-    case RecordKind::Resistor: return "resistor";
-    case RecordKind::Capacitor: return "capacitor";
-    case RecordKind::Inductor: return "inductor";
-    case RecordKind::VoltageSource: return "vsource";
-    case RecordKind::CurrentSource: return "isource";
-    case RecordKind::Port: return "port";
-    case RecordKind::Jfet: return "jfet";
-    case RecordKind::Diode: return "diode";
-    case RecordKind::SubcktCall: return "instance";
-    default: break;
-    }
-    const char letter = device.name().empty() ? '?' : ascii_lower(device.name()[0]);
-    return letter >= 'a' && letter <= 'z' ? string_view(kinds[static_cast<size_t>(letter - 'a')]) : "other";
-}
-
-bool Navigator::is_pmos(ModelId model) const { return model != kNoId && is_pmos_[model]; }
 
 // ------------------------------------------------------ directions of the ports
 
@@ -363,7 +297,7 @@ std::vector<unsigned> Navigator::reach_of(const Cell& cell) const {
     std::vector<NodeId> ends[2] = {std::vector<NodeId>(all.size(), kNoId), std::vector<NodeId>(all.size(), kNoId)};
     auto add_mosfet = [&](const std::vector<NodeId>& nodes, bool is_p) {
         for (size_t k = 0; k < nodes.size(); ++k) {
-            add(nodes[k], k == kGate ? kGatePin : k != kBulk ? kChannel : is_p ? kWellP : kWellN);
+            if (k <= kBulk) add(nodes[k], k == kGate ? kGatePin : k != kBulk ? kChannel : is_p ? kWellP : kWellN); // (after it: the wells around it)
         }
         const bool is_tied = nodes.size() <= kBulk || nodes[kDrain] == nodes[kBulk];
         if (!is_tied && nodes[kDrain] != nodes[kSource]) add(nodes[kDrain], is_p ? kDrainP : kDrainN);
@@ -377,18 +311,13 @@ std::vector<unsigned> Navigator::reach_of(const Cell& cell) const {
     };
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
-            const string_view kind = device_in(d);
-            if (d.line->kind() == RecordKind::Mosfet && d.nodes.size() > kSource) {
-                add_mosfet(d.nodes, is_pmos(d.model));
-            } else if (is_transistor(kind)) {
-                add_mosfet(d.nodes, kind == "pmos");
-            } else {
-                for (NodeId node : d.nodes) add(node, kOther);
-            }
+            const string_view kind = devices_.kind_of(d);
+            if (is_transistor(kind) && d.nodes.size() > kSource) add_mosfet(d.nodes, kind == "pmos");
+            else for (NodeId node : d.nodes) add(node, kOther);
         }
     });
     for (const Call& call : cell.calls) {
-        const string_view kind = device_in(call);
+        const string_view kind = devices_.kind_of(call);
         if (is_transistor(kind)) add_mosfet(call.nodes, kind == "pmos");
         else for (size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], reach_[call.cell][k] & ~(kInput | kOutput | kBoth));
         for (size_t k = 0; k < call.nodes.size(); ++k) if (reach_[call.cell][k] & kOutput) add(call.nodes[k], kDriven);
@@ -673,7 +602,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
     for (const Call& call : cell.calls) {
         const size_t number = part++;
         const Cell& callee = circuit_.cells[call.cell];
-        const string_view kind = device_in(call);
+        const string_view kind = devices_.kind_of(call);
         if (kind.empty() && are_devices_only) continue;
         out.begin_object();
         write_element(out, cell, *call.line, kind, call.nodes, callee.def, &reach_[call.cell]);
@@ -682,13 +611,9 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
         if (!kind.empty()) out.string("device", kind);
         out.number("mosfets", below_[call.cell]);
         out.number("inside", blocks_[call.cell]);
-        size_t parts = callee.calls.size();
-        for_each_list(callee, [&](const auto& list) { parts += list.size(); });
-        out.number("parts", parts);
-        // (the sizes of a transistor of a PDK are drawn beside it, the parameters of a block are not)
-        const bool can_be_device = callee.calls.empty() && call.nodes.size() < 6;
-        if (can_be_device || !call.line->subckt_call().params.empty()) {
-            out.key(can_be_device ? "given" : "passed");
+        out.number("parts", callee.calls.size() + device_count(callee));
+        if (!call.line->subckt_call().params.empty()) {
+            out.key("given");
             write_params(out, *call.line);
         }
         if (at == Results::kNone) {}
@@ -700,19 +625,18 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
     for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) {
             const size_t number = part++;
-            const string_view kind = device_in(device);
-            if (are_devices_only && kind.empty() && device.line->kind() == RecordKind::SubcktCall) continue; // (a block without a cell)
+            const string_view kind = devices_.kind_of(device);
+            if (are_devices_only && kind == "instance") continue; // (a block without a cell)
             out.begin_object();
             write_element(out, cell, *device.line, kind, device.nodes, nullptr, nullptr);
-            if (!kind.empty()) out.string("device", kind);
+            if (device.line->kind() == RecordKind::SubcktCall && kind != "instance") out.string("device", kind);
+            if (is_transistor(kind) || kind == "npn" || kind == "pnp") out.string("polarity", kind[0] == 'p' ? "p" : "n");
             if (device.model != kNoId) {
                 const spice::ModelCard& card = circuit_.models[device.model];
                 // (what the netlist writes; the simulator takes one bin of it, by the size)
                 const string_view name = card.card == nullptr ? string_view(card.name) : without_bin(card.name);
                 out.string("model", name);
                 if (name.size() < card.name.size()) out.string("bin", string_view(card.name).substr(name.size() + 1));
-                if (card.type() == ModelType::Pmos || card.type() == ModelType::Pnp) out.string("polarity", "p");
-                if (card.type() == ModelType::Nmos || card.type() == ModelType::Npn) out.string("polarity", "n");
             }
             write_values(out, cell, device);
             if (at != Results::kNone) results_->write_part(out, at, number, !are_devices_only);
@@ -774,7 +698,7 @@ string Navigator::cells() const {
         out.number("copies", one.copies);
         out.number("mosfets", below_[one.cell]);
         out.string("first", one.path);
-        if (const string_view kind = device_in(cell); !kind.empty()) out.string("device", kind);
+        if (const string_view kind = devices_.kind_of(cell); !kind.empty()) out.string("device", kind);
         out.end_object();
     }
     out.end_array();
@@ -853,7 +777,7 @@ string Navigator::cell(string_view name, string_view file, std::uint32_t line, s
         }
     } else {
         for (size_t d = 0; d < definitions_.size() && best == definitions_.size(); ++d) {
-            for_each_part(circuit_.cells[definitions_[d].cell], [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
+            devices_.for_each_part(circuit_.cells[definitions_[d].cell], [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
                 if (!element.empty() || part.name_span().line > line) return;
                 const Loc loc = session_.loc(part.file, part.name_span().line);
                 if (loc.line == line && usual_path(loc.file) == file) best = d, element = part.name();

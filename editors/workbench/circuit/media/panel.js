@@ -110,7 +110,7 @@ function Panel(tell) {
       e.cell && h("p", {}, h("button.big", { onclick: () => tell.into(name) }, icon("into"), "Go in", h("kbd", {}, "E"))),
       changeOf(kind, name), mine.map(card), !e.cell && h("p", {}, h("button.big", { onclick: () => tell.addFile() }, icon("open"), "Choose the file that has its cell …")), e.cell && facts([["Transistors inside", Words.whole(e.mosfets)]]),
       e.op && powerOf(e, voltOf),
-      Object.keys({ ...e.given, ...e.passed, ...(e.cell ? {} : e.params) }).length > 0 && section("Values given to it", undefined, valuesOf(kind, e)),
+      Object.keys({ ...e.given, ...(e.cell ? {} : e.params) }).length > 0 && section("Values given to it", undefined, valuesOf(kind, e)),
       (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way], k) => netRow(pin, net, way || "", undefined, net, e.op && e.op.into ? e.op.into[k] : undefined))), together, e.line && textLink(e.line, e.file)];
   }
 

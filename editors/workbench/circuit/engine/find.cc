@@ -4,7 +4,6 @@
 #include <tuple>
 
 #include "navigator.h"
-#include "parts.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -166,13 +165,13 @@ class Finder {
         const Cell& cell = circuit_.cells[id];
         for (size_t k = 0; k < cell.calls.size(); ++k) {
             const int f = fit(cell.calls[k].name(), text);
-            if (f != kNoFit) add(f, in_.device_in(cell.calls[k]).empty() ? Hit::Block : Hit::DeviceKind, id, k, path, is_here);
+            if (f != kNoFit) add(f, in_.devices_.kind_of(cell.calls[k]).empty() ? Hit::Block : Hit::DeviceKind, id, k, path, is_here);
         }
         size_t number = cell.calls.size(); // (devices are counted after the calls)
         for_each_list(cell, [&](const auto& list) {
             for (const auto& device : list) {
                 const int f = fit(device.name(), text);
-                if (f != kNoFit) add(f, in_.kind_of(device) == "instance" ? Hit::Block : Hit::DeviceKind, id, number, path, is_here);
+                if (f != kNoFit) add(f, in_.devices_.kind_of(device) == "instance" ? Hit::Block : Hit::DeviceKind, id, number, path, is_here);
                 ++number;
             }
         });
@@ -223,7 +222,7 @@ class Finder {
     bool is_shared(size_t k, string_view text) const { return k == 0 ? spice::is_ground_name(text) : same_name(circuit_.shared_nodes[k], text); }
     bool has(CellId id, size_t shared) const {
         bool is_on = false;
-        in_.for_each_part(circuit_.cells[id], [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) { is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) != nodes.end(); });
+        in_.devices_.for_each_part(circuit_.cells[id], [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) { is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) != nodes.end(); });
         return is_on;
     }
 
@@ -243,13 +242,13 @@ class Finder {
             out.string("name", in_.net_name(cell, static_cast<NodeId>(hit.item)));
         } else if (hit.item < cell.calls.size()) {
             const Call& call = cell.calls[hit.item];
-            const string_view kind = in_.device_in(call);
+            const string_view kind = in_.devices_.kind_of(call);
             out.string("kind", kind.empty() ? "block" : kind);
             out.string("name", call.name());
             out.string("of", in_.name_of(circuit_.cells[call.cell]));
         } else {
             const Device& device = device_at(cell, hit.item - cell.calls.size());
-            const string_view kind = in_.kind_of(device);
+            const string_view kind = in_.devices_.kind_of(device);
             out.string("kind", kind == "instance" ? "block" : kind);
             out.string("name", device.name());
             out.string("of", device.model == kNoId ? "" : without_bin(circuit_.models[device.model].name));

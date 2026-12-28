@@ -7,7 +7,6 @@
 #include <map>
 
 #include "elab/circuit_names.h"
-#include "parts.h"
 #include "text/chars.h"
 
 namespace view {
@@ -616,11 +615,11 @@ void Results::place_devices_of_pdk(Number circuit) {
     };
     size_t part = devices - cell.black_boxes.size();
     for (const BlackBox& box : cell.black_boxes) {
-        if (const string_view kind = in_.device_in(box); !kind.empty()) place(part, box.name(), kind, 0, box.model, box.nodes, box.m, &box.params);
+        place(part, box.name(), in_.devices_.kind_of(box), 0, box.model, box.nodes, box.m, &box.params);
         ++part;
     }
     for (const Call& call : cell.calls) {
-        if (const string_view kind = in_.device_in(call); !kind.empty()) place(part, call.name(), kind, call.cell, kNoId, call.nodes, call.m, nullptr);
+        place(part, call.name(), in_.devices_.kind_of(call), call.cell, kNoId, call.nodes, call.m, nullptr);
         ++part;
     }
     if (silent.empty()) return;
@@ -763,7 +762,7 @@ void Results::sum_currents() {
                 const Share& share = parts_[part++];
                 if (share.element != kNone && currents_of(share.element, into)) {
                     for (size_t n = 0; n < device.nodes.size() && n < into.size(); ++n) add(device.nodes[n], into[n] * share.of);
-                } else if (const string_view kind = in_.kind_of(device); kind != "capacitor") {
+                } else if (const string_view kind = in_.devices_.kind_of(device); kind != "capacitor") {
                     for (NodeId node : device.nodes) add(node, NAN);
                 }
             }
@@ -991,7 +990,7 @@ string Results::path_of(Number circuit) const {
 }
 
 bool Results::is_in_device(Number circuit) const {
-    for (; circuit != kNone && circuits_[circuit].call != nullptr; circuit = circuits_[circuit].parent) if (!in_.device_in(*circuits_[circuit].call).empty()) return true;
+    for (; circuit != kNone && circuits_[circuit].call != nullptr; circuit = circuits_[circuit].parent) if (!in_.devices_.kind_of(*circuits_[circuit].call).empty()) return true;
     return false;
 }
 

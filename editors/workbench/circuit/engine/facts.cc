@@ -3,7 +3,6 @@
 #include <map>
 
 #include "navigator.h"
-#include "parts.h"
 #include "query/analyses.h"
 #include "query/subckts.h"
 #include "results.h"
@@ -30,14 +29,14 @@ std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts)
     for (const Below& start : starts) add(start.cell, "", start.path);
     for (size_t k = 0; k < all.size(); ++k) {
         const string above = all[k].path;
-        for (const Call& call : circuit_.cells[all[k].cell].calls) if (device_in(call).empty()) add(call.cell, above, call.name());
+        for (const Call& call : circuit_.cells[all[k].cell].calls) if (devices_.kind_of(call).empty()) add(call.cell, above, call.name());
     }
     // A cell comes after those that it calls: so the callers first
     std::vector<Count> copies(circuit_.cells.size());
     for (const Below& start : starts) copies[start.cell] = 1;
     for (size_t k = circuit_.cells.size(); k-- > 0;) {
         if (copies[k] == 0) continue;
-        for (const Call& call : circuit_.cells[k].calls) if (device_in(call).empty()) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
+        for (const Call& call : circuit_.cells[k].calls) if (devices_.kind_of(call).empty()) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
     }
     for (Below& one : all) one.copies = copies[one.cell];
     return all;
@@ -66,7 +65,7 @@ string Navigator::devices(string_view path, size_t most) {
     for (const Below& one : below(starts)) {
         const Cell& cell = circuit_.cells[one.cell];
         size_t n = 0;
-        for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) { n += !kind.empty() && kind != "instance"; });
+        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) { n += !kind.empty() && kind != "instance"; });
         total += n;
         if (n == 0) continue;
         if (written != 0 && written + n > most) { // (all devices of a cell, or none of them)
@@ -112,16 +111,16 @@ string Navigator::content(string_view path) {
         for_each_list(cell, [&](const auto& list) {
             for (const auto& d : list) {
                 if (d.model == kNoId) {
-                    add(kind_of(d), "", one.copies);
+                    add(devices_.kind_of(d), "", one.copies);
                     continue;
                 }
                 auto& [kind, n] = models[d.model];
-                if (kind.empty()) kind = kind_of(d);
+                if (kind.empty()) kind = devices_.kind_of(d);
                 n = add_counts(n, one.copies);
             }
         });
         for (const Call& call : cell.calls) {
-            if (const string_view kind = device_in(call); !kind.empty()) add(kind, name_of(circuit_.cells[call.cell]), one.copies);
+            if (const string_view kind = devices_.kind_of(call); !kind.empty()) add(kind, name_of(circuit_.cells[call.cell]), one.copies);
         }
     }
     for (const auto& [model, one] : models) add(one.first, without_bin(circuit_.models[model].name), one.second);

@@ -38,14 +38,15 @@ const engineering = (x) => {
 };
 const UNITS = { "": 1, f: 1e-15, p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3, k: 1e3, x: 1e6, meg: 1e6, g: 1e9, t: 1e12 };
 // A parameter of an element: a number, or of an X line what is written there
-const ALSO = { w: "wr", l: "lr" }; // (a resistor of a PDK)
+const ALSO = { w: ["wr", "wf"], l: ["lr", "lf"], nf: ["nr", "ng", "fingers"] }; // (an RF transistor, a resistor)
 function valueOf(element, name) {
   for (const [key, value] of Object.entries(element.params || {})) if (key.toLowerCase() === name) return value;
   for (const [key, text] of Object.entries(element.given || {})) if (key.toLowerCase() === name) {
     const number = /^([-+]?[\d.]+(?:e[-+]?\d+)?)(meg|[fpnumkxgt]?)$/i.exec(text);
     return number ? number[1] * UNITS[number[2].toLowerCase()] : text;
   }
-  return ALSO[name] && valueOf(element, ALSO[name]);
+  for (const other of ALSO[name] || []) { const value = valueOf(element, other); if (value !== undefined) return value; }
+  return undefined;
 }
 const TIMES = ["m", "multi", "mult"], timesOf = (e) => e.times || TIMES.reduce((product, name) => product * (+valueOf(e, name) || 1), 1);
 const SIZE = ["w", "l", "nf", "nfin"]; // (of a FinFET the fins, not the width that some netlists have as well)
@@ -273,21 +274,10 @@ function asDevice(e) {
   return { ...e, kind, polarity, model: e.model || e.cell };
 }
 
-// Without its model card, as in a CDL export, the name of a model tells the
-// polarity (`pmos_rvt`, `lvtpfet`, `P_18`), else the net of the bulk
-function polarityOf(device) {
-  const name = device.model || "", bulk = (device.pins[3] || [])[1];
-  const word = /([np])(?=mos|ch|fet)|(?:mos|fet)_?([np])$/i.exec(name);
-  if (word) return (word[1] || word[2]).toLowerCase();
-  if (NAMES.p.holds.test(bulk) !== NAMES.n.holds.test(bulk)) return NAMES.p.holds.test(bulk) ? "p" : "n";
-  return /^p/i.test(name) ? "p" : "n";
-}
-
-// An element with the polarity that its symbol shows
+// An element with the polarity that its symbol shows. (The engine tells it, but for a bipolar transistor whose model tells nothing)
 function withPolarity(element) {
   const e = asDevice(element);
-  if (e.kind === "mosfet" && !e.polarity) return { ...e, polarity: polarityOf(e) };
-  return e.kind === "bjt" && !e.polarity ? { ...e, polarity: /(^|_)[lsv]?pnp/i.test(e.model || "") ? "p" : "n" } : e;
+  return (e.kind === "mosfet" || e.kind === "bjt") && !e.polarity ? { ...e, polarity: "n" } : e;
 }
 // `pmos`, `npn`, `resistor`, `block` ...: for what is said of it beside the drawing
 const TYPES = { "mosfet n": "nmos", "mosfet p": "pmos", "bjt n": "npn", "bjt p": "pnp", instance: "block" };
@@ -426,7 +416,7 @@ function toParts(elements, ctx) {
     const part = { e, name: e.name, kind: e.kind, polarity: e.polarity, ends: three ? [nets[0], nets[2]] : [nets[0], nets[1]], gate: three ? nets[1] : undefined };
     part.size = [...[...SIZE, "r", "c", "gain"].map((name) => valueOf(e, name)), timesOf(e)].join();
     part.lines = [e.label || e.name, ...(SOURCE.test(e.kind) ? sourceText(e) : [sizeOf(e)])];
-    const [bulk, ...more] = nets.slice(three ? 3 : 2), isShown = more.length || !isPlain(e, bulk);
+    const [bulk, ...rest] = nets.slice(three ? 3 : 2), more = three ? rest.filter((net) => !ctx.isSupply(net)) : rest, isShown = more.length || !isPlain(e, bulk); // (the wells around a transistor are on supplies)
     if (!e.isControlled) { if (isShown) part.lines.push("bulk " + [bulk, ...more].join(" ")); }
     else if (isShown && bulk !== "0") part.lines.push(`v(${part.gate},${bulk})`);
     return withValue(part, ctx, HAS_CURRENT.test(e.kind) || (e.kind === "isource" && valueOf(e, "dc") === undefined) ? (e.kind === "mosfet" || e.kind === "bjt" ? AT_MOS : CURRENT) : "");

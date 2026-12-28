@@ -8,7 +8,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "parts.h"
 #include "query/analyses.h"
 #include "query/show.h"
 #include "query/subckts.h"
@@ -286,9 +285,9 @@ private:
     static bool have_same_name(Side& a, NodeId x, Side& b, NodeId y) { return equals_ignore_case(name(a, x), name(b, y)); }
     static std::vector<std::pair<size_t, size_t>> pins(const Element& a, const Element& b);
     static bool can_turn(const Element& e) {
-        return (e.nodes->size() == 4 && (is_transistor(e.kind) || e.kind == "mosfet")) || (e.nodes->size() == 2 && (e.kind == "resistor" || e.kind == "capacitor"));
+        return (e.nodes->size() > kSource && is_transistor(e.kind)) || (e.nodes->size() == 2 && (e.kind == "resistor" || e.kind == "capacitor"));
     }
-    static size_t end_of_channel(const Element& e) { return e.nodes->size() == 4 ? 2 : 1; } // the pin that is like pin 0
+    static size_t end_of_channel(const Element& e) { return is_transistor(e.kind) ? kSource : 1; } // the pin that is like pin 0
     void pair_ports(Side& a, Side& b);
     static void pair(Side& a, size_t j, Side& b, size_t k);
     static void pair_by_name(Side& a, Side& b);
@@ -331,12 +330,12 @@ Changes::Side Changes::read(const Navigator& in, const Cell& cell) const {
     Side side{in, cell, {}, in.port_nodes(cell), {}, {}};
     for (const Call& call : cell.calls) {
         const SubcktDef* callee = in.circuit_.cells[call.cell].def;
-        const string_view kind = in.device_in(call);
+        const string_view kind = in.devices_.kind_of(call);
         side.all.push_back({call.line, kind.empty() ? "block" : kind, def_name(callee), &call.nodes, callee});
     }
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
-            const string_view kind = in.kind_of(d);
+            const string_view kind = in.devices_.kind_of(d);
             side.all.push_back({d.line, kind == "instance" ? "block" : kind, d.model == kNoId ? "" : string(without_bin(in.circuit_.models[d.model].name)), &d.nodes, nullptr});
         }
     });
