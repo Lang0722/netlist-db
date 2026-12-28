@@ -11,28 +11,32 @@ const uriOf = ({ input }) => (input instanceof vscode.TabInputTextDiff ? input.m
 const editorOf = (file) => vscode.window.visibleTextEditors.find(({ document, viewColumn }) => viewColumn && document.uri.scheme === "file" && document.uri.fsPath === file);
 
 function textsOf({ circuit, files: { fullOf, textOf } }) {
-  const proposed = new Map(); // the new texts, by the addresses that the editor has for them
+  const shown = new Map(); // the changes that are shown, by the ids of their questions: `{ address: text }`, the new texts by the addresses that the editor has for them
   let written = Promise.resolve(); // the last new file is in the place of its text before
+
+  // The text that a file would have; undefined: it has the change already, or is a newer one, or the change takes the file away
+  const newText = async ({ type, content, unified_diff: difference }, file) => (type === "add" ? content : type === "update" ? changed(await textOf(file), difference) : undefined);
 
   // `changes`: `{ file: { type, content, unified_diff } }`, those of the question with this id
   async function show(id, changes) {
+    const texts = {};
+    shown.set(id, texts);
     for (const [name, change] of Object.entries(changes)) {
       if (change.type === "delete") continue;
-      const file = fullOf(name), isNew = change.type === "add", text = isNew ? change.content : changed(await textOf(file), change.unified_diff), line = isNew ? 1 : firstLine(change.unified_diff);
-      if (text === undefined) { await circuit.showLine({ file, line }); continue; } // (the file has it already, or is a newer one)
+      const file = fullOf(name), isNew = change.type === "add", text = await newText(change, file), line = isNew ? 1 : firstLine(change.unified_diff);
+      if (text === undefined) { await circuit.showLine({ file, line }); continue; }
       const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id });
-      proposed.set(String(uri), text);
+      texts[uri] = text;
       if (!isNew && !editorOf(file)) await circuit.showText({ file, line }); // (so the text is there when the change is made)
       const at = { viewColumn: isNew ? await circuit.columnOfText() : (editorOf(file) || {}).viewColumn, preserveFocus: true, preview: true, selection: new vscode.Range(line - 1, 0, line - 1, 0) };
-      if (!proposed.has(String(uri))) return; // it was answered meanwhile
+      if (!shown.has(id)) return; // it was answered meanwhile
       if (isNew) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), at);
       else await vscode.commands.executeCommand("vscode.diff", vscode.Uri.file(file), uri, `${path.basename(file)}: what the agent wants to change`, at);
-      if (!proposed.has(String(uri))) hide(id);
+      if (!shown.has(id)) return void hide(id);
     }
   }
-  const idOf = (address) => vscode.Uri.parse(address).query;
   function hide(id) {
-    for (const address of [...proposed.keys()]) if (idOf(address) === id) proposed.delete(address);
+    shown.delete(id);
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter((tab) => { const uri = uriOf(tab); return uri && uri.scheme === SCHEME && uri.query === id; });
     if (tabs.length) vscode.window.tabGroups.close(tabs, true).then(undefined, () => {});
   }
@@ -46,15 +50,15 @@ function textsOf({ circuit, files: { fullOf, textOf } }) {
   }
 
   return {
-    show, hide,
+    newText, show, hide,
     // The person has answered. A new file stays until it is written
     answered(id, isWanted) {
-      const isNew = [...proposed.keys()].some((address) => idOf(address) === id && !fs.existsSync(vscode.Uri.parse(address).path));
+      const isNew = Object.keys(shown.get(id) || {}).some((address) => !fs.existsSync(vscode.Uri.parse(address).path));
       if (!isNew || !isWanted) hide(id);
     },
     written: (file) => (written = replace(file).catch(() => {})),
-    end: () => written.then(() => [...proposed.keys()].forEach((address) => hide(idOf(address)))), // (a new file that could not be written)
-    provider: vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: (uri) => proposed.get(String(uri)) }),
+    end: () => written.then(() => [...shown.keys()].forEach(hide)), // (a new file that could not be written)
+    provider: vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: (uri) => (shown.get(uri.query) || {})[uri] }),
   };
 }
 

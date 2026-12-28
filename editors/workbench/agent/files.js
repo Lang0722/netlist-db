@@ -53,11 +53,6 @@ function filesOf(circuit) {
       const { document, selection } = editor, { line } = selection.active;
       return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(selection.isEmpty ? {} : { from: selection.start.line + 1, to: selection.end.line + 1 }) };
     },
-    // The person takes a change of the agent back, or makes it again
-    async put(file, text) {
-      if (!(await edit(file, text))) await fs.promises.writeFile(file, text);
-      if (isPart(file)) await circuit.read();
-    },
     watcher: vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
   };
 }

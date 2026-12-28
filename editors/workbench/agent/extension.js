@@ -1,10 +1,11 @@
 // An agent beside the circuit: it explains the netlist that is open, and writes in it. This file only puts its parts together:
 //
 //     conversation.js   the conversation, with the programs behind it (talk.js, harness/)
-//     view.js           the page in the window. face.js has what chat.js and terminal.js, the two that it can be, have in common
-//     answers.js        what the agent asks this window: about the circuit (tools.js), and to write a file (files.js, texts.js)
+//     view.js           the page in the window: a terminal (media/page.js) that has the conversation (screen.js)
+//     answers.js        what the agent asks this window: about the circuit (tools.js), and to write a file (files.js)
+//     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js), until the person has said yes or no
 //     commands.js       what the person asks the agent for
-//     links.js          where the names in an answer lead (names.js, cite.js)
+//     links.js          where the names in an answer lead (names.js)
 //     suggest.js        completion in the text (complete.js)
 //     setup.js          the settings, the key and the programs
 //
@@ -12,27 +13,25 @@
 const vscode = require("vscode");
 const { answersOf } = require("./answers");
 const { warn } = require("./boxes");
-const { chatOf } = require("./chat");
-const { citesOf } = require("./cite");
 const { commandsOf } = require("./commands");
 const { conversationOf } = require("./conversation");
 const { NETLIST, filesOf } = require("./files");
 const { answerAt } = require("./lines");
 const { linksOf } = require("./links");
 const { namesOf } = require("./names");
-const { setting, setupOf } = require("./setup");
+const { proposedOf } = require("./proposed");
+const { setupOf } = require("./setup");
 const { suggestOf } = require("./suggest");
-const { terminalOf } = require("./terminal");
 const { textsOf } = require("./texts");
 const { toolsOf } = require("./tools");
 const { viewOf } = require("./view");
 
 async function activate(context) {
-  const { exports: circuit, extensionUri } = vscode.extensions.getExtension("netlist-db.circuit"), mediaOf = (uri) => vscode.Uri.joinPath(uri, "media");
-  const files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), cites = citesOf(circuit, tools), texts = textsOf({ circuit, files });
-  const view = viewOf({ circuit, media: mediaOf(context.extensionUri), shared: mediaOf(extensionUri) }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
-  const isServed = answerAt(setup.socket, answersOf({ circuit, files, texts, tools, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
-  const conversation = conversationOf({ files, names, setup, texts, view, isServed }), links = linksOf({ circuit, cites, files, names, view });
+  const { exports: circuit } = vscode.extensions.getExtension("netlist-db.circuit");
+  const files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files }), proposed = proposedOf({ circuit, files, texts });
+  const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
+  const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
+  const conversation = conversationOf({ files, names, proposed, setup, view, isServed }), links = linksOf({ circuit, files, names, view });
 
   // What runs goes on with other settings, or with another key
   async function renew() {
@@ -40,19 +39,21 @@ async function activate(context) {
     setup.notice();
     await conversation.renew();
   }
-  const commands = commandsOf({ circuit, cites, conversation, files, setup, tools, view, renew });
-
-  const parts = {
-    circuit, cites, commands, conversation, files, links, setup, texts, tools, view, version: vscode.version, readClipboard: () => vscode.env.clipboard.readText(),
-    note: (text) => vscode.window.setStatusBarMessage(text, 5000),
-    pageIsReady() {
+  const commands = commandsOf({ circuit, conversation, files, setup, tools, view, renew });
+  view.hears({
+    ready({ size }) {
       view.ready();
-      view.place();
       setup.notice();
+      conversation.onPage(size);
     },
-  };
-  const faces = { chat: chatOf(parts), terminal: terminalOf(parts) }, wantedFace = () => (setting("page") === "chat" ? faces.chat : faces.terminal);
-  view.turnTo(wantedFace());
+    size: ({ size }) => conversation.resize(size),
+    input({ text }) {
+      view.isTyping();
+      conversation.type(text);
+    },
+    again: conversation.anew, act: commands.act, open: links.open, glance: links.glance,
+    names: async ({ id, words, text }) => view.tell("names", { id, known: await links.known(words, text) }),
+  });
 
   context.subscriptions.push(
     { dispose() { conversation.dispose(); suggest.dispose(); setup.dispose(); } }, files.watcher, texts.provider,
@@ -64,8 +65,7 @@ async function activate(context) {
     circuit.onDidMove(view.place),
     vscode.workspace.onDidGrantWorkspaceTrust(conversation.renewWhenDone),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      const isOf = (name) => e.affectsConfiguration(name), face = wantedFace();
-      if (isOf("agent.page")) return face !== view.face && conversation.turnTo(face);
+      const isOf = (name) => e.affectsConfiguration(name);
       if (isOf("agent.baseUrl") || isOf("http.proxy") || (isOf("agent") && !conversation.hasSaid)) return renew(); // (the way to Claude: without the new one the conversation could not go on)
       if (isOf("agent")) { suggest.dispose(); setup.notice(); }
     }));

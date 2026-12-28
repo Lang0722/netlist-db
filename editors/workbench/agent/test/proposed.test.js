@@ -1,0 +1,66 @@
+// A change that the agent proposes: when the drawing and the text have it, and when no longer. The circuit plugin is a stand-in that is as
+// slow as the test wants
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { windowOf, until } = require("../../circuit/test/window");
+
+const pause = () => new Promise((done) => setTimeout(done, 20));
+const CHANGES = { "a.sp": { type: "update", unified_diff: "--- a\n+++ b\n@@ -1 +1 @@\n-old text\n+new text\n" } };
+
+function open(t) {
+  const w = windowOf(t), told = [], files = { fullOf: () => __filename, textOf: async () => "old text\n" }; // `told`: what the circuit plugin was told
+  let drawn;
+  const circuit = {
+    propose: ({ id }) => new Promise((done) => { told.push(`draw ${id}`); drawn = done; }), endProposal: (id, isWanted) => void told.push(`end ${id} ${isWanted}`), openDraft: async (isIdle) => void told.push(`open ${isIdle}`),
+    showText: async () => {}, columnOfText: async () => 1,
+  };
+  const texts = require("../texts").textsOf({ circuit, files }), proposed = require("../proposed").proposedOf({ circuit, files, texts });
+  const beside = () => w.groups.flatMap(({ tabs }) => tabs).filter(({ input }) => input instanceof w.vscode.TabInputTextDiff).length; // changes beside the text
+  return { files, proposed, beside, asks: (id) => proposed.asked({ call_id: id, changes: CHANGES }, () => {}), draws: () => drawn(), says: () => told.splice(0) };
+}
+
+test("the text comes after the drawing, and both go with the answer", async (t) => {
+  const { proposed, beside, asks, draws, says } = open(t), asked = asks("c1");
+  assert.deepEqual([says(), beside()], [["draw c1"], 0]);
+  draws();
+  await asked;
+  await until(() => beside() === 1, "the change beside the text");
+  proposed.answered("c1", true);
+  proposed.answered("other", true); // (the question about a command)
+  assert.deepEqual([says(), beside()], [["end c1 true"], 0]);
+  proposed.written(__filename);
+  await proposed.end();
+  assert.deepEqual(says(), ["open false", "open true", "end c1 undefined"]);
+});
+
+test("an answer, or the end of the turn, before the drawing is there", async (t) => {
+  const { proposed, beside, asks, draws, says } = open(t), first = asks("c1");
+  proposed.answered("c1", false);
+  draws();
+  await first;
+  await pause();
+  assert.deepEqual([says(), beside()], [["draw c1", "end c1 false", "end c1 false"], 0]);
+  const second = asks("c2");
+  await proposed.end();
+  draws();
+  await second;
+  await pause();
+  assert.deepEqual([says(), beside()], [["draw c2", "open true", "end c1 undefined", "end c2 undefined", "end c2 undefined"], 0]);
+});
+
+test("a drawing that takes long: the text does not wait for it", async (t) => {
+  const { beside, asks } = open(t);
+  asks("c1");
+  await until(() => beside() === 1, "the change beside the text");
+});
+
+test("an answer while the text is on its way", async (t) => {
+  const { files, beside } = open(t);
+  let read;
+  files.textOf = () => new Promise((done) => (read = done));
+  const { textsOf } = require("../texts"), late = textsOf({ circuit: { showText: async () => {} }, files }), shown = late.show("c1", CHANGES);
+  late.answered("c1", true);
+  read("old text\n");
+  await shown;
+  assert.equal(beside(), 0);
+});

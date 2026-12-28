@@ -96,7 +96,7 @@ term.parser.registerOscHandler(52, (data) => { // the program copies something
 
 let asked = 0, take, answer; // the last question about names: its number, what takes the answer, and the answer until it is taken
 let looked = {}; // where the terminal has looked for links the last time: the line, and its text then
-// What can be a name in a line of the terminal (told.js), and the columns where it is
+// What can be a name in a line of the terminal (names.js), and the columns where it is
 function wordsAt(y) {
   const line = term.buffer.active.getLine(y - 1);
   if (!line) return { words: [] };
@@ -109,7 +109,7 @@ function wordsAt(y) {
     text += letters;
     for (let k = 0; k < letters.length; k++) at.push(x);
   }
-  return { text, words: Told.namesIn(text).slice(0, 60).map(({ word, at: k, whole }) => ({ word, from: at[k] + 1, to: at[k + word.length - 1] + 1, whole })) };
+  return { text, words: namesIn(text).slice(0, 60).map(({ word, at: k, whole }) => ({ word, from: at[k] + 1, to: at[k + word.length - 1] + 1, whole })) };
 }
 term.registerLinkProvider({
   provideLinks(y, done) {
@@ -119,7 +119,9 @@ term.registerLinkProvider({
     if (!words.length) return done(undefined);
     take = (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
       text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
-      activate: () => tell("open", { word, text }), hover: () => ($("screen").title = known[word]), leave: () => ($("screen").title = ""),
+      activate: () => tell("open", { word, text }),
+      hover() { $("screen").title = known[word]; tell("glance", { word, text }); }, // (the drawing shows where it is)
+      leave() { $("screen").title = ""; tell("glance"); },
     })));
     tell("names", { id, text, words: [...new Set(words.map(({ word }) => word))] });
   },
@@ -154,8 +156,8 @@ cells.addEventListener("mouseleave", () => (pointer = undefined));
 const button = (text, act, title = "", name = "") => Object.assign(document.createElement("button"), { textContent: text, title, className: name, onclick: () => { tell("act", { act }); term.focus(); } });
 const TAKE = {
   out: ({ text }) => term.write(text),
-  clear: () => term.reset(),
-  begin() {
+  clear() { // another conversation begins
+    term.reset();
     isOver = false;
     $("over").hidden = true;
   },

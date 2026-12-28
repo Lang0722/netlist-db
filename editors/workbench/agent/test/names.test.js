@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
+const { namesIn } = require("../media/names");
 const { namesOf } = require("../names");
 const { toolsOf } = require("../tools");
 const { circuitOf, tool } = require("./circuit");
@@ -12,8 +13,8 @@ async function open(t, deck) {
   const names = namesOf(circuit, toolsOf(circuit, () => __dirname));
   const calls = (tool, given) => { names.hear({ type: "tool_call_begin", server: "circuit", tool, arguments: JSON.stringify(given) }); names.hear({ type: "tool_call_end", result: "" }); };
   const says = (message) => names.hear({ type: "agent_message", message });
-  // The names in a line of the page: `mm1 → Show mm1 in …`
-  const links = async (line, isName) => Object.entries(await names.known(line.match(/[\w.<>!]+/g), line, isName)).map(([word, one]) => `${word}: ${one.title}`);
+  // The names in a line of the terminal: `mm1 → Show mm1 in …`
+  const links = async (line) => Object.entries(await names.known(line.match(/[\w.<>!]+/g), line)).map(([word, one]) => `${word}: ${one.title}`);
   return { circuit, names, calls, says, links };
 }
 
@@ -65,13 +66,20 @@ test("a conversation that is opened again", { skip }, async (t) => {
 });
 
 test("words that are names, and those that are not", { skip }, async (t) => {
-  const { circuit, links } = await open(t, "../../circuit/example/ldo.sp");
+  const { circuit, names, says, links } = await open(t, "../../circuit/example/ldo.sp");
   assert.deepEqual(await links("the latch of XLDO.gate and XLDO.XAMP.MN1 in out 1.8 4u 60e-9 inv M9 XLDO.M9"), [
     "latch: Show the schematic of XDIV.XM (cell latch)", "XLDO.gate: Show the net gate in the schematic of XLDO", "XLDO.XAMP.MN1: Show MN1 in the schematic of XLDO.XAMP", "inv: Show the schematic of XOSC.XI2 (cell inv)",
   ]);
   await circuit.show("XLDO");
   assert.deepEqual(await links("MPASS vin gate"), ["MPASS: Show MPASS in the schematic of XLDO"]);
-  assert.deepEqual(await links("gate nothing", true), ["gate: Show the net gate in the schematic of XLDO"]); // (the agent has written them as names)
   await circuit.show("");
-  assert.deepEqual([await links("vref", true), await links("VREF"), await links("Vref")], [["vref: Show the net vref in the schematic of the top level"], ["VREF: Show VREF in the schematic of the top level"], ["Vref: Show VREF in the schematic of the top level"]]);
+  assert.deepEqual([await links("vin"), await links("VREF"), await links("Vref")], [[], ["VREF: Show VREF in the schematic of the top level"], ["Vref: Show VREF in the schematic of the top level"]]);
+  // the name of a net can be any word: it counts where the agent has written it as a name
+  names.hear({ type: "task_started" });
+  says("The input `vin` and `nothing` else, not vcore");
+  assert.deepEqual(await links("The input vin and nothing else, not vcore"), ["vin: Show the net vin in the schematic of the top level"]);
+});
+
+test("what can be a name in a line", () => {
+  assert.deepEqual(namesIn("The pair (XLDO.XAMP.MN1/MN2) at ldo.sp:67.").map(({ word, at }) => [word, at]).filter(([word]) => /\d|\./.test(word)), [["XLDO.XAMP.MN1/MN2", 10], ["XLDO.XAMP.MN1", 10], ["MN2", 24], ["ldo.sp:67", 32], ["ldo.sp", 32]]);
 });

@@ -3,7 +3,7 @@
 // has done to the checks.
 const { newsOf } = require("./tools");
 
-function answersOf({ circuit, files, texts, tools, view }) {
+function answersOf({ circuit, files, proposed, tools, view }) {
   const before = new Map(); // what the checks said of a file before the agent wrote it
   const checks = async (file) => (files.isPart(file) ? circuit.ask("checks") : undefined);
 
@@ -11,8 +11,7 @@ function answersOf({ circuit, files, texts, tools, view }) {
   async function news(file) {
     const was = before.get(file);
     before.delete(file);
-    texts.written(file);
-    view.face.written();
+    proposed.written(file);
     if (!files.isPart(file)) return "The netlist that is open does not use this file.";
     const why = await circuit.read();
     if (why) return `The netlist cannot be read now: ${why}`;
@@ -21,7 +20,6 @@ function answersOf({ circuit, files, texts, tools, view }) {
   }
   // `done`: false: the file is not open here, so the agent writes it itself, and says so with `changed`
   async function write({ path: file, text }) {
-    await view.face.seen(file);
     before.set(file, await checks(file));
     const one = await files.edit(file, text);
     return one ? { done: true, note: one.note || (await news(file)) } : { done: false };

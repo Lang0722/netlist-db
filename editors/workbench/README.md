@@ -12,7 +12,7 @@ is only a working title.
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it and to change it. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation, and another one, a chat. `cite.js`: what you can point at in a message. `tools.js`: what the agent can ask about the circuit |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks Claude, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
@@ -283,16 +283,21 @@ above the terminal shows what that is.
 | `Enter`, `Shift+Enter`, `Esc` | send, another line, stop the agent |
 | `/` and `?` | its commands, `/model`, `/approvals` and `/compact` for example, and all its keys |
 | `Ctrl+I` in the drawing or in the text | puts the name of what is selected there into the message. So does a right click → "Ask the Agent About This", also in the lists on the left |
-| a click on a name in an answer | goes to it in the drawing, and at `ldo.sp:67` to the line in the text. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
-| `y`, `Esc` | make the change that is proposed, or refuse it |
+| the mouse on a name in an answer | lights it up in the drawing |
+| a click on it | goes there, and at `ldo.sp:67` to the line in the text. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
+| `y`, `Esc` | make the change that is proposed, or refuse it. After `Esc`, say what it should do instead |
 
 You can write on while the agent works: it hears that at its next step. The buttons above the
 terminal begin a new conversation, or open an earlier one.
 
-**You see a change before it is made.** When the agent wants to change the netlist, the new text
-stands side by side with the old one below the drawing, until you have said yes or no. What is
-changed is the netlist; "Update Virtuoso …" brings it into the schematic there, see
-[above](#use).
+**You see a change before it is made.** When the agent wants to change the netlist, the drawing
+glides to what the circuit would be: what is different has a yellow ground and what is new a
+green one, "Before" and "After" show it both ways, and what goes away is red in "Before". Below the
+drawing, the new text stands side by side with the old one. Answer in the terminal, or with
+"Apply" and "Don't apply" above the drawing. A new netlist, such as a test bench, is drawn in the
+same way before it is saved. Where the operating point is shown, its values stay those of the last
+simulation, and a line says so. What is changed is the netlist; "Update Virtuoso …" brings it into
+the schematic there, see [above](#use).
 
 | | |
 |---|---|
@@ -302,26 +307,6 @@ changed is the netlist; "Update Virtuoso …" brings it into the schematic there
 | Circuit → "Write Here with the Agent" | say what is missing at the cursor in the text, and the agent writes it |
 | the light bulb at a mistake in the text | ask the agent about it |
 | `Alt+\` in the text | complete the netlist at the cursor. `Tab` takes what it proposes, `Esc` drops it |
-
-**The chat.** With the setting `agent.page` on `chat`, the same agent and the same conversation
-are in a chat instead, made for whoever does not like terminals. It has more to do with the
-drawing:
-
-- What you point at stands in your message as a small sign: "What does ⟨XAMP⟩ do when ⟨pd⟩ is
-  high?" `Ctrl+I` puts it there; `@` and a part of a name, or the button "Cite", find anything in
-  the netlist, in all levels; and the signs with a `+` above the message are what is selected now,
-  and the level that is open. For a sign alone the chat offers the usual questions: "What does it
-  do?", "How does it work?", "Is anything wrong in it?", "Write a test bench for it".
-- Put the mouse on a name in an answer, and the drawing lights it up.
-- The drawing glides to what the circuit would be with a change that the agent proposes: what is
-  different has a yellow ground and what is new a green one, "Before" and "After" show it both
-  ways, and what goes away is red in "Before". The chat says the same in words, `MPD2`: gate
-  pd_n → pdb, with the checks that this corrects and those that it brings. The lines of the text
-  are there, too, for whoever wants them. "Apply" makes the change; "Don't apply" leaves
-  everything as it was, and so does a message in which you say what it should do instead. "Undo"
-  at the change takes it back later. A new netlist, such as a test bench, is drawn in the same way
-  before it is saved. Where the operating point is shown, its values stay those of the last
-  simulation, and a line says so.
 
 **It asks first.** After a change, the agent hears which checks are new and which are gone. In
 the text you can undo it like your own typing, and what you have not saved stays unsaved. The
@@ -551,9 +536,9 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   its pages, its tools, the changes and the completion work with that. How well Claude
   explains and completes a netlist with them is not tried yet. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
-- In the chat, a change is drawn before it is made if its files belong to the netlist that is open. It
-  shows only the lines of a change inside of a `.lib` section, or of one that includes a file
-  that is not there yet.
+- A change that the agent asks about is drawn if its files belong to the netlist that is open. Of
+  a change inside of a `.lib` section, or of one that includes a file that is not there yet, you see
+  only the lines.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, the agent too, but not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

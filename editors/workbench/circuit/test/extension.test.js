@@ -173,7 +173,7 @@ test("the text goes along with the drawing, and the drawing with the cursor in t
   await until(() => last() === "", "the top level");
   // the person closes the text: then it stays closed
   await w.window.tabGroups.close(w.groups[1].tabs[0]);
-  assert.deepEqual([(await page.gets("look", ({ look }) => look.isText === false)).look.isText, w.circuit.isTextShown()], [false, false]);
+  await page.gets("look", ({ look }) => look.isText === false);
 });
 
 test("a text with changes that are not saved: the cursor still finds its element", async (t) => {
@@ -204,7 +204,7 @@ test("F9 in a text: the schematic of what the cursor is on", async (t) => {
   put(editor, "MP y a");
   await w.run("circuit.schematic", editor.document.uri);
   const page = w.pages["circuit.schematic"], { level, what } = await page.gets("level");
-  assert.deepEqual([level.cell, what, w.groups.map(({ tabs }) => tabs.length), w.circuit.isTextShown()], ["inv", { part: "MP" }, [1, 1], true]);
+  assert.deepEqual([level.cell, what, w.groups.map(({ tabs }) => tabs.length), page.last("look").look.isText], ["inv", { part: "MP" }, [1, 1], true]);
   // on a block it goes into it, and from the word above a cell to that cell
   const below = w.window.visibleTextEditors[0];
   put(below, "XAMP");
@@ -244,7 +244,7 @@ test("a text that is too large for plugins: its cursor is told by VS Code itself
 test("the text of a cell from the lists, and a netlist from the list of files", async (t) => {
   const { w, page, at } = await start(t), { rows } = w.views["circuit.cells"], cells = await rows.getChildren();
   await w.run("circuit.cellText", cells.find(({ cell }) => cell === "latch"));
-  assert.deepEqual([w.window.visibleTextEditors[0].marks, w.circuit.isTextShown()], [[lineOf(".subckt latch")], true]);
+  assert.deepEqual([w.window.visibleTextEditors[0].marks, page.last("look").look.isText], [[lineOf(".subckt latch")], true]);
   await w.run("circuit.show", w.vscode.Uri.file(at("ldo.sp"))); // (it is open: all stays)
   assert.equal(page.all("level").length, 1);
   page.tells("noText");
@@ -379,9 +379,9 @@ const WIDER = ["MPASS vout gate vin vin pch w=50u", "MPASS vout gate vin vin pch
 
 test("a change that is proposed is drawn in place of the netlist until it is decided", async (t) => {
   const { w, page, at } = await start(t), told = [], by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, WIDER) }), decide: (is) => told.push(is), showText: (file, line) => told.push([path.basename(file), line]), hideText: () => told.push("hidden") };
-  const { changes, checks, was, why } = await w.circuit.propose(by);
-  assert.deepEqual([why, changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors, was.errors], [undefined, [["ldo", "MPASS"]], was.errors, was.errors]);
-  const { level, draft, what } = await page.gets("level", (m) => m.draft);
+  assert.equal(await w.circuit.propose(by), undefined);
+  const { level, draft, what, changes, checks } = await page.gets("level", (m) => m.draft);
+  assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
   assert.deepEqual([level.path, draft, what, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, { part: "MPASS" }, 6e-5]);
   assert.equal(w.circuit.state().level.path, ""); // (the netlist itself, for all others)
   page.tells("text", { name: "MPASS" });
@@ -404,9 +404,9 @@ test("a proposal that is not wanted, that changes nothing, or that cannot be dra
   assert.equal(page.last("level").draft.id, "p1");
   await w.circuit.endProposal("p1");
   assert.deepEqual([page.last("level").draft, page.last("level").level.path], [undefined, "XLDO"]); // (where it was seen)
-  const same = await w.circuit.propose(by("p2", { [at("ldo.sp")]: `* another first line\n${LDO}` }));
-  assert.deepEqual([same.changes.cells, page.last("level").draft], [[], undefined]);
-  assert.deepEqual([await w.circuit.propose(by("p3", {})), await w.circuit.propose(by("p4", { [at("notes.txt")]: "x" }))], [{ why: "it does not fit the text" }, { why: "it is not in the netlist that is open" }]);
+  const others = [["p2", { [at("ldo.sp")]: `* another first line\n${LDO}` }], ["p3", {}], ["p4", { [at("notes.txt")]: "x" }]], why = [];
+  for (const one of others) why.push(await w.circuit.propose(by(...one)));
+  assert.deepEqual([why, page.last("level").draft], [["the circuit is the same", "it does not fit the text", "it is not in the netlist that is open"], undefined]);
   // the netlist is read again while it is drawn: it is drawn again on that, and it is over when the netlist has it
   await w.circuit.propose(by("p5", { [at("ldo.sp")]: changed(LDO, WIDER) }));
   fs.writeFileSync(at("ldo.sp"), changed(LDO, ["CLOAD clk_div 0 50f", "CLOAD clk_div 0 60f"]));
@@ -422,18 +422,20 @@ test("others ask what is open, and propose a change, in the moment when another 
   page.tells("picked", { at: "", what: { part: "COUT" } });
   await until(() => w.circuit.state().selected, "the selection");
   const by = { id: "n1", texts: () => ({ [at("two.sp")]: OTHER.replace("R2 out 0 1k", "R2 out 0 3k") }), decide() {}, showText() {}, hideText() {} };
-  const [now, { changes }] = await whileItOpens(w, () => w.circuit.open(at("two.sp")), async () => [w.circuit.state(), await w.circuit.propose(by)]);
+  const [now, why] = await whileItOpens(w, () => w.circuit.open(at("two.sp")), async () => [w.circuit.state(), await w.circuit.propose(by)]);
   assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], undefined]);
   // what is proposed stays in front, and the netlist is there when that is over
-  assert.deepEqual([changes.cells[0].rows.map(({ element }) => element), page.last("level").draft.id, w.circuit.state().level.elements[1].params.r], [["R2"], "n1", 1000]);
+  const { changes, draft } = page.last("level");
+  assert.deepEqual([why, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [undefined, ["R2"], "n1", 1000]);
   await w.circuit.endProposal("n1");
   assert.deepEqual([page.last("level").deck, page.last("level").draft, page.last("level").level.elements[1].params.r], ["two.sp", undefined, 1000]);
 });
 
 test("a new netlist that is proposed is drawn, and opened when it is there", async (t) => {
   const { w, page, at } = await start(t), text = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", by = { id: "n1", texts: () => ({ [at("rc.sp")]: text }), decide() {}, showText() {}, hideText() {} };
-  const { isNew, top, simulation } = await w.circuit.propose(by);
-  assert.deepEqual([isNew, names(top.elements), Boolean(simulation), page.last("level").from, page.last("level").draft.isNew], [true, ["R1", "C1", "V1"], true, "ldo.sp", true]);
+  await w.circuit.propose(by);
+  const { level, from, draft } = page.last("level");
+  assert.deepEqual([names(level.elements), from, draft.isNew], [["R1", "C1", "V1"], "ldo.sp", true]);
   fs.writeFileSync(at("rc.sp"), text);
   await w.circuit.openDraft(false); // (the agent is still at work)
   assert.deepEqual([page.last("draft").draft.isSaved, w.circuit.state().deck], [true, at("ldo.sp")]);

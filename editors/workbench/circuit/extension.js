@@ -180,7 +180,6 @@ function activate(context) {
     // What somebody wants to change in the netlist, or a new netlist, before it is written (above). `state` and `ask` go on with
     // the netlist as it is
     propose: proposals.propose, endProposal: proposals.end, openDraft: proposals.openDraft,
-    isTextShown: () => Boolean(view.look.isText),
     // Lights up a level, or `{ part }` or `{ net }` in it, while the mouse is on its name in another page; nothing: that is over
     glance: (at, what) => view.tell({ type: "glance", at, what }),
     // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for

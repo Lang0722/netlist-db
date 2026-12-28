@@ -1,36 +1,45 @@
-// The conversation on the page, one at a time. It begins when the page is there; with other settings, or on the other page, the same
-// one goes on; and what is said to it meanwhile waits. talk.js has the programs behind it, and what they say.
+// The conversation on the page, one at a time. It begins when the page is there; with other settings the same one goes on; and what is said to it
+// meanwhile waits. talk.js has the programs behind it, and screen.js what the terminal shows of it.
+const { screenOf } = require("./screen");
+const { terminal } = require("./talk");
 
 // `isServed`: a promise. Then the agent can ask about the circuit
-function conversationOf({ files, names, setup, texts, view, isServed }) {
+function conversationOf({ files, names, proposed, setup, view, isServed }) {
+  const screen = screenOf(view);
   let one, hasSaid = false, beginning = 0; // the conversation, something was said in it
   let goesOn, isComing = false; // the saved conversation that comes first, and one is on its way
   let isDue = false; // it is to go on with other settings when the agent has done what it was told
+  let written = ""; // by a command, for the message that the person writes, until they can write one
   const queue = []; // messages for it, until it is there
 
-  // `earlier`: this saved conversation comes first. (In the terminal "" is the list of them)
+  // `earlier`: this saved conversation comes first, or with "" the list of them
   async function begin(earlier = goesOn) {
     const mine = ++beginning;
-    if (one) one.dispose();
-    one = undefined;
+    leave();
     goesOn = earlier;
-    hasSaid = false;
     isComing = true;
-    view.count(0);
-    view.face.clear();
+    screen.clear();
     await isServed;
-    const env = await setup.agentEnvironment();
-    if (mine !== beginning || !view.face.isReady()) return;
+    const agentEnv = await setup.agentEnvironment();
+    if (mine !== beginning || !view.isReady) return;
     const cwd = files.workIn(), missing = setup.missing();
     if (missing) return over(`${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`);
-    const { given, waits } = view.face, own = (one = view.face.start({
-      cwd, earlier, env, command: setup.command(),
-      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, over, given, waits }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
+    const own = (one = terminal({
+      cwd, earlier, agentEnv, command: setup.command(), tools: setup.programs, socket: setup.pageSocket(), size: screen.size, env: setup.pageEnvironment(),
+      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, out: screen.out, over, waits: view.waits }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
     }));
     goesOn = undefined;
     isComing = false;
     for (const all of queue.splice(0)) one.say(...all);
     setup.notice();
+  }
+  // It is no longer there, and nothing waits for it
+  function leave() {
+    if (one) one.dispose();
+    one = undefined;
+    hasSaid = isDue = false;
+    view.count(0);
+    busy(false);
   }
   // What the next one goes on with: the conversation, and the messages that wait for the end of a turn
   function kept() {
@@ -44,66 +53,76 @@ function conversationOf({ files, names, setup, texts, view, isServed }) {
     isDue = Boolean(one && (one.isBusy || one.waiting.length));
     if (!isDue) renew();
   }
-  // The same one on the other page: that begins it
-  function turnTo(face) {
-    const session = kept();
-    if (one) one.dispose();
-    one = undefined;
-    beginning++;
-    view.face.clear();
-    goesOn = session;
-    view.turnTo(face);
-  }
 
   // ------------------------------------------------------------------ what is told of it
 
   function over(why) {
-    if (one) one.dispose();
-    one = goesOn = undefined;
+    leave();
+    goesOn = undefined;
     isComing = false;
-    view.count(0);
-    busy(false);
-    view.face.over({ text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
+    view.tell("over", { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
   }
   function busy(is) {
     if (is) hasSaid = true;
-    else texts.end();
+    else proposed.end();
     view.busy(is);
-    if (!is && isDue) queueMicrotask(renewWhenDone); // (the page gets the last event of the turn first)
+    if (!is && isDue) queueMicrotask(renewWhenDone); // (the terminal gets the last event of the turn first)
   }
   function event(m, helper) {
     const { type, message = "", cwd } = m;
     names.hear(m, helper);
     if (/^session_(configured|updated)$/.test(type) && cwd) files.workIn(cwd);
-    if (type === "session_configured" && (m.initial_messages || []).length) hasSaid = true; // (it is a saved one)
+    if (type === "session_configured") {
+      if ((m.initial_messages || []).length) hasSaid = true; // (it is a saved one)
+      write();
+    }
     if (/^(error|warning)$/.test(type) && message.includes("Set the Key for Claude")) setup.notice(message);
-    view.face.event(m, helper);
   }
-  function asks(m, helper) {
-    view.count(1);
-    view.face.asks(m, helper);
+  function asks(m, waiting) {
+    view.count(waiting);
+    if (m.type === "apply_patch_approval_request") proposed.asked(m, async (isWanted) => (one && (await one.decide(m.call_id, isWanted))) || view.focus()); // (else they have to answer in the terminal)
     return view.call();
   }
-  function answered(key, op, left) {
-    view.count(left);
-    view.face.answered(key, op);
+  function answered(key, op, waiting) {
+    view.count(waiting);
+    proposed.answered(key, Boolean(op && /^approved/.test(op.decision)));
+    write();
+  }
+  // (a question would take the letters for its answer)
+  function write(more = "") {
+    written += more;
+    if (!written || !one || !one.isFree) return;
+    one.type(written);
+    written = "";
   }
 
   return {
-    begin, renew, renewWhenDone, turnTo,
+    begin, renew, renewWhenDone,
     anew() {
       goesOn = undefined;
       return begin();
     },
-    // A message to the agent. `sent`: what it gets, if the page shows something else; `joins`: it does not wait for the end of a turn
-    speak(shown, sent = shown, joins = false) {
-      if (one) return one.say(shown, sent, joins);
-      queue.push([shown, sent]);
-      if (view.isHere && !isComing) begin(); // (else the page does it)
+    // The page is there, with a terminal of this size: it begins on it, or goes on
+    onPage(size) {
+      screen.size = size;
+      if (!one) return void begin();
+      screen.again();
+      one.resize(...size);
     },
+    resize(size) {
+      screen.size = size;
+      if (one) one.resize(...size);
+    },
+    // A message to the agent. `sent`: what it gets, if the page shows something else
+    speak(shown, sent = shown) {
+      if (one) return one.say(shown, sent);
+      queue.push([shown, sent]);
+      if (view.isReady && !isComing) begin(); // (else the page does it)
+    },
+    type: (text) => one && one.type(text), // by the person
+    write,
     stop: () => one && one.stop(),
-    get now() { return one; }, // what talk.js gives for it; undefined: there is none
-    get isBusy() { return Boolean(one && one.isBusy); },
+    get isThere() { return Boolean(one); },
     get hasSaid() { return hasSaid; },
     dispose() {
       beginning++; // (one that is about to begin does not)

@@ -1,7 +1,6 @@
-// What the chat and the drawing say of an element that a change brings or takes away: as a designer reads it, not as the netlist
-// writes it
+// What the page says of an element that a change brings or takes away: as a designer reads it, not as the netlist writes it
 const test = require("node:test"), assert = require("node:assert");
-const Words = require("../../circuit/media/words.js");
+const Words = require("../media/words");
 
 test("an element that is new, in one line", () => {
   const lines = {

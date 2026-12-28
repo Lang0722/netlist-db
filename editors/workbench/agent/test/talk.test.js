@@ -5,7 +5,7 @@ const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
-const { agentOf, terminal } = require("../talk");
+const { terminal } = require("../talk");
 const { answerAt, eachLine, parse, send, ownName, clean } = require("../lines");
 
 const tools = { agent: process.env.CIRCUIT_AGENT, page: process.env.AGENTTUI }, skip = !(tools.agent && tools.page) && "CIRCUIT_AGENT and AGENTTUI are not set";
@@ -17,7 +17,7 @@ function open(t, more = {}) {
   const one = terminal({
     tools, socket: path.join(folder, `${Math.random()}.sock`), command: [process.execPath, path.join(__dirname, "agent.js")], cwd: folder, size: [90, 30], agentEnv: process.env,
     env: { ...process.env, TERM: "xterm-256color", TERM_PROGRAM: "vscode", XDG_CONFIG_HOME: folder }, ...more,
-    tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => seen.busy.push(is), over: (why) => (seen.over = why) },
+    tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => seen.busy.push(is), waits: () => {}, over: (why) => (seen.over = why) },
   });
   t.after(() => one.dispose());
   return { one, seen };

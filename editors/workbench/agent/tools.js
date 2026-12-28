@@ -389,18 +389,14 @@ function toolsOf(circuit, folder) {
   return { about: ABOUT, prompts: PROMPTS, tools: tools.map(({ run, ...one }) => one), call, context, resolve, pathOf, levelsAt, isElementOrCell, wordsFor };
 }
 
-// What a change did to the checks: `before` and `after` are answers to `checks`
-function differenceOf(before, after) {
-  const keyOf = (c) => lower([c.kind, c.cell, c.element, c.net, c.title].join("\t")), known = (all) => new Set((all.rows || []).map(keyOf)), [was, now] = [known(before), known(after)];
-  return { added: (after.rows || []).filter((c) => !was.has(keyOf(c))), gone: (before.rows || []).filter((c) => !now.has(keyOf(c))) };
-}
-// The same in words, for the agent
+// What a change did to the checks, in words for the agent: `before` and `after` are answers to `checks`
 function newsOf(before, after) {
-  const { added, gone } = differenceOf(before, after);
+  const keyOf = (c) => lower([c.kind, c.cell, c.element, c.net, c.title].join("\t")), rowsOf = ({ rows = [] }, others) => { const known = new Set((others.rows || []).map(keyOf)); return rows.filter((c) => !known.has(keyOf(c))); };
+  const added = rowsOf(after, before), gone = rowsOf(before, after);
   const list = (all) => all.slice(0, 12).map((c) => `- ${c.level}: ${c.title}. ${c.more} (${[c.element ? join(c.path, c.element) : levelNameOf(c), c.line && `line ${c.line}`].filter(Boolean).join(", ")})`).join("\n") + (all.length > 12 ? `\n- … and ${all.length - 12} more` : "");
   const said = [added.length > 0 && `The checks find ${added.length} new:\n${list(added)}`, gone.length > 0 && `Gone from the checks: ${gone.length}\n${list(gone)}`].filter(Boolean);
   return said.length ? said.join("\n") : "The checks find nothing new.";
 }
 const levelNameOf = (c) => c.path || "the top level";
 
-module.exports = { toolsOf, differenceOf, newsOf, si };
+module.exports = { toolsOf, newsOf, si };

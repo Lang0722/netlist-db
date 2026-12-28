@@ -10,16 +10,14 @@ const openNetlist = () => vscode.commands.executeCommand("circuit.openNetlist");
 const settings = () => vscode.commands.executeCommand("workbench.action.openSettings", "@ext:netlist-db.circuit-agent");
 
 // `renew()`: what runs goes on with another key
-function commandsOf({ circuit, cites, conversation, files, setup, tools, view, renew }) {
-  // A message that a command makes. `sent`: the same for an agent that does not know our commands; `name`: what it is about
-  async function say(text, sent, name) {
-    const note = name ? await view.face.noteOf(name) : "";
-    conversation.speak(text + note, (setup.isOwn() ? sent : text) + note);
-    await view.focus();
+function commandsOf({ circuit, conversation, files, setup, tools, view, renew }) {
+  // A message that a command makes. `sent`: the same for an agent that does not know our commands
+  function say(text, sent) {
+    conversation.speak(text, setup.isOwn() ? sent : text);
+    return view.focus();
   }
   const promptOf = (name, rest) => `${tools.prompts.find((one) => one.name === name).text}${rest ? `\n\n${rest}` : ""}`;
-  // `about`: the name in `rest` that it is about
-  const run = (name, rest = "", about = rest) => say(`/${name}${rest ? ` ${rest}` : ""}`, promptOf(name, rest), about);
+  const run = (name, rest = "") => say(`/${name}${rest ? ` ${rest}` : ""}`, promptOf(name, rest));
 
   // What a command is about: a row of the lists, a place in a text (its uri), or what is selected in the drawing. As a name that
   // the agent knows; "": nothing is meant
@@ -43,27 +41,27 @@ function commandsOf({ circuit, cites, conversation, files, setup, tools, view, r
   async function explain(given) {
     const name = await subject(given);
     if (!name && !circuit.state()) return vscode.window.showInformationMessage("Open a netlist first: the agent explains what you select in it.", "Open a Netlist").then((isWanted) => isWanted && openNetlist());
-    return run("explain", name || view.face.whole());
+    return run("explain", name || "the whole netlist");
   }
   const checks = () => run("checks"), testbench = async (given) => run("testbench", await subject(given));
-  // Puts what is meant into the message on the page, for a question about it
+  // Writes the name of what is meant into the message: the person goes on with the question
   async function ask(given) {
-    const one = await cites.named(await subject(given));
+    const now = circuit.state(), name = (await subject(given)) || (now && path.basename(now.deck));
+    if (name) conversation.write(`${name} `);
     await view.focus();
-    if (one) view.face.cite(one);
   }
   async function writeHere() {
     const now = files.cursor();
     if (!now) return void inform("Put the cursor in the text of the netlist where something is missing.");
     const at = `${files.shortOf(now.file)}:${now.line}`;
     const text = await vscode.window.showInputBox({ title: `What Is Missing at ${path.basename(now.file)}:${now.line}?`, prompt: "The agent writes it, and shows you the change first. Leave it empty if the text says it already.", placeHolder: "for example: a cascode for the mirror above, same sizes" });
-    if (text !== undefined) return run("complete", `${at}${text.trim() ? ` ${text.trim()}` : ""}`, at);
+    if (text !== undefined) return run("complete", `${at}${text.trim() ? ` ${text.trim()}` : ""}`);
   }
 
   // A message of the checks can be given to the agent, where the other corrections are
   function correct(file, line, message) {
-    const at = `${files.shortOf(file)}:${line}`, text = `Look at ${at} and tell me what is wrong there and how to correct it: ${message}`;
-    return say(text, text, at);
+    const text = `Look at ${files.shortOf(file)}:${line} and tell me what is wrong there and how to correct it: ${message}`;
+    return say(text, text);
   }
   const corrections = {
     provideCodeActions: (document, range, { diagnostics }) => diagnostics.slice(0, 3).map((one) => {
@@ -96,11 +94,11 @@ function commandsOf({ circuit, cites, conversation, files, setup, tools, view, r
     return circuit.show(level.path, selected && (selected.part ? { part: selected.part } : { net: selected.net }));
   }
 
-  const onPage = (act) => async () => { await view.focus(); await act(); }, choose = (name) => onPage(() => view.face.ask({ type: "slash_command", name }));
+  const onPage = (act) => async () => { await view.focus(); await act(); }, earlier = () => conversation.begin("");
   const ACTS = { // the buttons on the page
     place: showPlace, openNetlist, example: () => vscode.commands.executeCommand("circuit.example"),
     explain: () => explain(), checks, testbench: () => testbench(), stop: conversation.stop,
-    key: setKey, settings, again: conversation.anew, earlier: () => view.face.earlier(),
+    key: setKey, settings, again: conversation.anew, earlier,
   };
   return {
     run, corrections,
@@ -109,8 +107,7 @@ function commandsOf({ circuit, cites, conversation, files, setup, tools, view, r
     all: {
       open: view.focus, explain, ask, checks, testbench, writeHere, correct, setKey, removeKey, settings, connect, stop: conversation.stop,
       complete: () => vscode.commands.executeCommand("editor.action.inlineSuggest.trigger"),
-      new: onPage(() => (!conversation.now || conversation.hasSaid) && conversation.anew()), earlier: onPage(() => view.face.earlier()),
-      chooseModel: choose("model"), chooseApproval: choose("approvals"),
+      new: onPage(() => (!conversation.isThere || conversation.hasSaid) && conversation.anew()), earlier: onPage(earlier),
     },
   };
 }

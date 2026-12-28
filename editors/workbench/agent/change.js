@@ -26,14 +26,4 @@ function changed(text, difference) {
   return [...out, ...old.slice(at)].join("");
 }
 
-// The same difference the other way: it takes the change back
-function reversed(difference) {
-  let isIn = false; // (before the first `@@` there are the names of the files)
-  return difference.split("\n").map((line) => {
-    if (!line.startsWith("@@")) return isIn ? line.replace(/^[-+]/, (sign) => (sign === "+" ? "-" : "+")) : line;
-    isIn = true;
-    return line.replace(/^@@ -(\S+) \+(\S+) @@/, "@@ -$2 +$1 @@");
-  }).join("\n");
-}
-
-module.exports = { changed, reversed };
+module.exports = { changed };

@@ -16,6 +16,7 @@ const ownCommand = () => (setting("command").length ? setting("command") : undef
 function setupOf({ context, files, view }) {
   const programs = { agent: context.asAbsolutePath("bin/circuit-agent"), page: context.asAbsolutePath("bin/agenttui") };
   const folder = privateFolder(), base = path.join(folder, ownName()), socket = `${base}.tools.sock`, settings = `${base}.settings.json`;
+  let pages = 0; // how many conversations had a socket of their own
   clean(folder);
 
   function writeSettings() {
@@ -55,7 +56,9 @@ function setupOf({ context, files, view }) {
   }
 
   return {
-    programs, base, socket, environment, agentEnvironment, isOwn, hasKey, askKey,
+    programs, socket, agentEnvironment, isOwn, hasKey, askKey,
+    pageSocket: () => `${base}.${++pages}.tui.sock`,
+    pageEnvironment: () => ({ ...environment(), TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "vscode", TERM_PROGRAM_VERSION: vscode.version }),
     dropKey: () => context.secrets.delete(KEY),
     command: () => ownCommand() || [programs.agent, "serve", writeSettings()],
     completer: () => [programs.agent, "complete", writeSettings()],

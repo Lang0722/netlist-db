@@ -36,7 +36,7 @@ test("the netlist and a level of it", { skip }, async (t) => {
   for (const part of ["XLDO.XAMP is an instance of the cell error_amp (ldo.sp:59)", "inp = XLDO.vfb (in)", "\n60 MN0 d=tail g=vbn s=vss b=vss nch w=4u l=500n m=2\n", "Current mirror MP3 : MP4 = 1 : 1; Differential pair MN1, MN2 (the same size)", "warning: The gate of MPD2 is open."]) assert.ok(level.includes(part), part);
   assert.match(await say("level", { path: "inv" }), /13 copies in the circuit, 11 of them with these parameters[^]*wn=1u \(default\)/);
   assert.match(await say("level", { path: "XLDO", first: 6 }), /Elements, 6 to 6 of 6/);
-  assert.equal(await say("level", { path: "ldo.sp" }), await say("level", { path: "" })); // (as the chat names the whole netlist)
+  assert.equal(await say("level", { path: "ldo.sp" }), await say("level", { path: "" })); // (so "Ask the Agent About This" names the whole netlist)
   assert.match(await say("text", { path: "nand2" }), /^ldo\.sp:17 to 22\n {4}17\t\.subckt nand2 [^]*\.ends nand2$/);
   assert.match(await say("text", { path: "XLDO.XAMP.MPD2" }), /67\tMPD2 mirror pd_n/);
   await circuit.show("XLDO.XAMP", { part: "MPD2" });

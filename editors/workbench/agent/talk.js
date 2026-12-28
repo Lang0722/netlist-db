@@ -1,8 +1,7 @@
-// The agent behind the page, and what the two say to each other. All of that goes through here: so the plugin knows what the
-// agent does, and can put in a message. The agent is a program, `circuit-agent serve` or another one, that speaks the protocol of
-// agenttui: JSON lines, one message each, on its input and output.
+// The programs behind the page. The agent is one of them, `circuit-agent serve` or another one: it speaks the protocol of agenttui,
+// JSON lines, one message each, on its input and output. agenttui itself draws the conversation in a terminal. All that the two say to
+// each other goes through here: so the plugin knows what the agent does, and can put in a message.
 //
-//     media/chat.js ⇄ chat.js ⇄ agentOf ⇄ the agent
 //     media/page.js ⇄ circuit-agent pty ⇄ agenttui ⇄ circuit-agent relay ⇄ terminal ⇄ agentOf ⇄ the agent
 const { spawn } = require("child_process");
 const fs = require("fs");
@@ -13,6 +12,7 @@ const QUESTIONS = { exec_approval_request: (m) => m.call_id, apply_patch_approva
 const ANSWERS = { exec_approval: (m) => m.call_id, patch_approval: (m) => m.call_id, resolve_elicitation: (m) => `${m.server_name}\t${m.request_id}`, selection_response: (m) => `choice\t${m.id}` };
 const keyOf = (m) => (QUESTIONS[m.type] ? QUESTIONS[m.type](m) : undefined); // what a question and its answer have in common
 const END = 4000; // ms that a program has to end by itself
+const TAKES = 400; // ms that agenttui needs at most until a key has done something
 
 function end(child) {
   if (child.isGone || child.isEnding) return;
@@ -22,15 +22,16 @@ function end(child) {
   child.on("close", () => clearTimeout(timer));
 }
 
-// `command`: the agent, with its environment `env`. `earlier`: the saved conversation with this id comes first.
+// `command`: the agent, with its environment `env`.
 //
-// `tell` has: event(message, helper) of the agent, or of one of its helpers; asks(message, helper) and answered(key, message, left)
-// when the person has to decide; busy(isBusy); given(shown, sent) when a message of the plugin goes to the agent, and
-// waits(all) for those that do not yet; over(why) at the end. line(text): all that it says, as it says it.
-function agentOf({ command, cwd, env, earlier, tell }) {
-  let isOver = false, isBusy = false, isReady = false, session = "", lost = "", late, first;
-  let echoes = []; // the last messages of the plugin. (Some agents say again what the person has said, and the page has it)
-  const queue = [], open = new Map(); // messages that wait for the end of a turn; questions that the person has not answered, with the helper that asks
+// `tell` has: line(text), all that the agent says, as it says it; event(message, helper) of the agent, or of one of its helpers;
+// asks(message, waiting) and answered(key, message, waiting) when the person has to decide, with how many questions wait then;
+// busy(isBusy); given(shown) when a message of the plugin goes to the agent, and waits(count) for those that do not yet; over(why) at the end.
+function agentOf({ command, cwd, env, tell }) {
+  let isOver = false, isBusy = false, isReady = false, session = "", lost = "", late;
+  let echoes = []; // the last messages of the plugin. (Some agents say again what the person has said, and agenttui has it)
+  const queue = [], open = new Map(); // messages that wait for the end of a turn; questions without an answer, by their keys: `{ helper, isOwn }`, the helper that asks, or a list that the person has asked for
+  const waiting = () => [...open.values()].filter(({ isOwn }) => !isOwn).length;
 
   const agent = spawn(command[0], command.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
   agent.stdin.on("error", () => {});
@@ -45,32 +46,20 @@ function agentOf({ command, cwd, env, earlier, tell }) {
   agent.on("close", (code) => !agent.isGone && gone(lost.trim() || (code ? `code ${code}` : "")));
   eachLine(agent.stdout, (line) => {
     const { msg, session_id: other, thread_id: helper = "" } = parse(line), m = msg || {};
-    if (isOver || (!helper && isEcho(m)) || isBefore(m)) return;
-    if (tell.line) tell.line(line);
+    if (isOver || (!helper && isEcho(m))) return;
+    tell.line(line);
     hear(m, helper, other);
   });
 
-  // The saved conversation comes after the new one that each agent begins with: that one is not told, unless the other cannot be opened
-  function isBefore(m) {
-    if (earlier && m.type === "session_configured") {
-      first = m;
-      send(agent.stdin, { type: "resume_session", id: earlier });
-      earlier = undefined;
-      return true;
-    }
-    if (!first) return false;
-    if (m.type === "error") hear(first, "");
-    if (m.type === "error" || m.type === "session_configured") first = undefined;
-    return false;
-  }
   // An agent can have helpers with turns of their own (`thread_id`). It can also have other conversations that go on behind this
-  // one (`session_id`): nothing of them is on the page
+  // one (`session_id`): nothing of them is told
   function hear(m, helper, other) {
     if (other && session && other !== session && m.type !== "session_configured") return;
     const isEnd = m.type === "task_complete" || m.type === "turn_aborted", key = keyOf(m);
-    if (key !== undefined && (isBusy || m.type !== "selection_request")) { // (a list that comes without a turn is one that the person has asked for: /model)
-      open.set(key, helper);
-      tell.asks(m, helper);
+    if (key !== undefined) {
+      const isOwn = !isBusy && m.type === "selection_request"; // (it comes without a turn: /model)
+      open.set(key, { helper, isOwn });
+      if (!isOwn) tell.asks(m, waiting());
     } else if (m.type === "session_configured") {
       session = m.session_id || "";
       isReady = true;
@@ -85,7 +74,11 @@ function agentOf({ command, cwd, env, earlier, tell }) {
   }
   // The questions of a turn that has ended are over. Without `helper`: all of them
   function forget(helper) {
-    for (const [key, of] of [...open]) if (helper === undefined || of === helper) { open.delete(key); tell.answered(key, undefined, open.size); }
+    for (const [key, of] of [...open]) if (helper === undefined || of.helper === helper) answered(key);
+  }
+  function answered(key, m) {
+    open.delete(key);
+    tell.answered(key, m, waiting());
   }
   function isEcho({ type, message }) {
     const k = type === "user_message" ? echoes.indexOf(String(message).trim()) : -1;
@@ -98,11 +91,11 @@ function agentOf({ command, cwd, env, earlier, tell }) {
     if (!is) setTimeout(next, 50); // (what was typed meanwhile goes first)
   }
   function give({ shown, sent }) {
-    tell.given(shown, sent);
+    tell.given(shown);
     send(agent.stdin, { type: "user_input", text: sent });
     echoes = [...echoes, sent.trim()].slice(-5);
   }
-  const waits = () => tell.waits && tell.waits(queue.map(({ shown }) => shown));
+  const waits = () => tell.waits(queue.length);
   function drop() {
     queue.length = 0;
     waits();
@@ -124,33 +117,24 @@ function agentOf({ command, cwd, env, earlier, tell }) {
   }
 
   return {
-    // A message of the page, or its line
-    send(op) {
-      const m = typeof op === "string" ? parse(op) : op, key = ANSWERS[m.type] && ANSWERS[m.type](m);
-      if (key !== undefined && open.has(key)) {
-        open.delete(key);
-        tell.answered(key, m, open.size);
-      }
-      send(agent.stdin, op);
+    // A line of the page
+    send(line) {
+      const m = parse(line), key = ANSWERS[m.type] && ANSWERS[m.type](m);
+      if (key !== undefined && open.has(key)) answered(key, m);
+      send(agent.stdin, line);
     },
-    // A message to the agent as if it was typed: it waits for the end of a turn, or `joins` the one that runs. `sent`: what the
-    // agent gets, if it is not what the page shows
-    say(shown, sent = shown, joins = false) {
-      if (joins && isBusy && isReady && !queue.length) return void give({ shown, sent });
+    // A message to the agent as if it was typed: it waits for the end of a turn. `sent`: what the agent gets, if it is not what is shown
+    say(shown, sent = shown) {
       queue.push({ shown, sent });
       next();
-      waits();
-    },
-    // One that waits is taken back
-    unsay(k) {
-      queue.splice(k, 1);
       waits();
     },
     stop() {
       drop();
       send(agent.stdin, { type: "interrupt" });
     },
-    helperOf: (key) => open.get(key), // the one that has asked this; undefined: it is answered
+    waitsFor: (key) => open.size === 1 && open.has(key), // for the answer to this question, and to no other
+    get isFree() { return isReady && !isOver && !open.size; }, // the person can write a message
     get isBusy() { return isBusy; },
     get waiting() { return queue.map(({ shown, sent }) => [shown, sent]); }, // (for another one that goes on with this conversation)
     get session() { return session; },
@@ -158,9 +142,9 @@ function agentOf({ command, cwd, env, earlier, tell }) {
   };
 }
 
-// The same for the page of agenttui, a program that draws the conversation in a terminal. `tools`: the programs `{ agent, page }`.
-// `socket`: a file that the two meet at. `agentEnv`: the environment of the agent. `earlier`: a list of the saved conversations
-// comes first, or the one with this id. `tell` has in addition: out(text) for the terminal
+// The agent, and agenttui that draws its conversation. `tools`: the programs `{ agent, page }`. `size`: that of the terminal, its columns and
+// lines. `socket`: a file that the two meet at. `agentEnv`: the environment of the agent. `earlier`: a list of the saved conversations comes
+// first, or the one with this id. `tell` has what agentOf has but for `line` and `given`, and out(text) for the terminal
 function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell }) {
   let page, link, agent, server, isOver = false, said = "";
   const early = []; // messages, until the agent is there
@@ -169,7 +153,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     if (link || isOver) return one.destroy();
     link = one;
     link.on("error", () => {});
-    link.on("close", () => agent.dispose()); // (the page ended)
+    link.on("close", () => agent.dispose()); // (agenttui has ended)
     const message = (type, message) => send(link, { id: "", msg: { type, message } });
     agent = agentOf({
       command, cwd, env: agentEnv, tell: {
@@ -177,7 +161,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
         over(why) {
           if (isOver || link.destroyed) return;
           message("error", `The agent has ended${why ? `: ${why}` : "."}`);
-          link.end(); // (and so the page ends)
+          link.end(); // (and so agenttui ends)
         },
       },
     });
@@ -214,8 +198,17 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
   }
   start().catch((e) => over(e.message));
 
+  const type = (text) => page && send(page.stdin, { input: text });
   return {
-    type: (text) => page && send(page.stdin, { input: text }),
+    type,
+    // The answer to a question about a change, with the key that agenttui has for it. Tells whether it is answered then: another question
+    // would take the key for its own answer, so it is not typed, and what else can be in front there takes it, too
+    async decide(key, isWanted) {
+      if (!agent || !agent.waitsFor(key)) return false;
+      type(isWanted ? "y" : "n");
+      await new Promise((done) => setTimeout(done, TAKES));
+      return !agent.waitsFor(key);
+    },
     resize(columns, lines) {
       size = [columns, lines];
       if (page) send(page.stdin, { resize: size });
@@ -223,10 +216,11 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     say: (...all) => (agent ? agent.say(...all) : void early.push(all)),
     stop: () => agent && agent.stop(),
     get isBusy() { return Boolean(agent && agent.isBusy); },
+    get isFree() { return Boolean(agent && agent.isFree); },
     get waiting() { return agent ? agent.waiting : early.map(([shown, sent]) => [shown, sent]); },
     get session() { return agent ? agent.session : ""; },
     dispose,
   };
 }
 
-module.exports = { agentOf, terminal, keyOf };
+module.exports = { terminal };

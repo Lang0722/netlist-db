@@ -12,50 +12,47 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   // A change of the netlist that somebody proposes, or a new netlist, is drawn before it is written: the engine reads it with the
   // new texts in place of the files. The page and the lists show that, and all else goes on with the netlist as it is.
   //
-  // `by` tells of it: `{ id, texts, decide, showText, hideText, isDecided }`. `texts()` gives the new texts, `{ file: text }`, each time
-  // that the netlist was read again, or undefined when they do not fit any more. `decide(is)`: the person has answered in the
-  // drawing; `isDecided`: nobody is asked, and it is written in a moment.
-  // The answer is what is different: `{ changes, checks, was }`, with the checks of both; for a new netlist `{ isNew, top, simulation }`,
-  // what is in it and what it simulates; or `{ why }` it cannot be told
+  // `by` tells of it: `{ id, texts, decide, showText, hideText }`. `texts()` gives the new texts, `{ file: text }`, each time that the
+  // netlist was read again, or undefined when they do not fit any more. `decide(is)`: the person has answered in the drawing.
+  // The answer is why it is not drawn
   async function propose(by) {
     const asked = now.engine, texts = (await by.texts()) || {}, names = Object.keys(texts), [name] = names;
-    if (!names.length) return { why: "it does not fit the text" };
+    if (!names.length) return "it does not fit the text";
     const next = names.some((one) => now.files.has(one)) ? await asChange(texts) : names.length === 1 && !fs.existsSync(name) && (isCalledNetlist(name) || COMMAND.test(texts[name])) && !whyNot(texts[name]) ? await asNew(name, texts) : { why: "it is not in the netlist that is open" };
-    if (next.why) return next;
+    if (next.why) return next.why;
     if (asked !== now.engine) { // (it was read again meanwhile)
       if (next.engine) next.engine.dispose();
       return propose(by);
     }
-    const { changes: all, checks, was, isNew, top, simulation } = next, facts = { changes: all, checks, was, isNew, top, simulation };
-    if (isNothing(all)) return facts; // the circuit is the same
+    const { changes: all } = next;
+    if (isNothing(all)) return "the circuit is the same";
     const old = now.draft, isAgain = old && old.id === by.id, { at, what } = await startOfDraft(next, (old && !old.isNew ? old : now).level || now.top), first = await next.ask("children", at);
     if (asked !== now.engine) return propose(by);
     if (old && old.engine) old.engine.dispose();
     now.draft = { ...next, by, id: by.id, changed: names, version: `${now.version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
     if (all) now.draft.changes = { ...all, version: now.draft.version };
-    if (by.isDecided && !isAgain) await endProposal(by.id, true);
     lists.show();
     drawing.arrive({ what: isAgain ? undefined : what, isFromText: true });
-    return facts;
+    return undefined;
   }
   async function proposeAgain() {
-    const { by } = now.draft, { why, changes: all } = await propose(by);
-    if ((why || isNothing(all)) && now.draft && now.draft.by === by) await endProposal(by.id);
+    const { by } = now.draft, why = await propose(by);
+    if (why && now.draft && now.draft.by === by) await endProposal(by.id);
   }
 
   async function asChange(texts) {
     const asked = now.engine, changes = await withTexts(texts, (all) => asked.ask("propose", ...all.flat()));
     if (changes.error) return { why: changes.error };
-    const ask = (...question) => (question[0] === "was" ? asked.ask(...question.slice(1)) : asked.ask("would", ...question));
+    const ask = (...question) => (question[0] === "was" ? asked.ask(...question.slice(1)) : asked.ask("would", ...question)); // (`was`: about the netlist as it is)
     // (the values of the simulation stay, or the drawing would be another one; some of the checks look at them)
     const read = now.result && (await ask("results", now.result.file)), point = read && !read.error && read.open !== now.result.open ? await ask("point", now.result.open) : read;
-    const [was, checks, cells, top] = await Promise.all([asked.ask("checks"), ask("checks"), ask("cells"), ask("children", "")]);
-    return { changes, was, checks, cells, ask, deck: now.deck, home: homeOf(top), result: point && !point.error ? { ...now.result, ...point } : undefined };
+    const [checks, cells, top] = await Promise.all([ask("checks"), ask("cells"), ask("children", "")]);
+    return { changes, checks, cells, ask, deck: now.deck, home: homeOf(top), result: point && !point.error ? { ...now.result, ...point } : undefined };
   }
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => { const one = new Engine(tool, file, () => {}, [], all); await one.ask("cells"); return one; }), ask = (...question) => own.ask(...question);
-    const [checks, cells, top, simulation] = await Promise.all([ask("checks"), ask("cells"), ask("children", ""), ask("simulation")]);
-    if (!top.error && top.elements.length) return { isNew: true, engine: own, checks, cells, top, simulation, ask, deck: file, home: homeOf(top) };
+    const [checks, cells, top] = await Promise.all([ask("checks"), ask("cells"), ask("children", "")]);
+    if (!top.error && top.elements.length) return { isNew: true, engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
     own.dispose();
     return { why: top.error || "there is nothing to draw in it" };
   }
