@@ -18,7 +18,23 @@ function theme() {
     ...Object.fromEntries(NAMES.map((name, k) => [name, css(`terminal-ansi${name[0].toUpperCase()}${name.slice(1)}`) || palette[k]])),
   };
 }
-const font = () => ({ fontFamily: css("editor-font-family") || "monospace", fontSize: parseFloat(css("editor-font-size")) || 13, fontWeight: "normal" });
+
+// Who has set no `editor.fontFamily` gets from VS Code on Linux what `monospace` is there. In the usual one an underscore is hardly to be
+// seen, and the names of nets are full of them: so this page has a font of its own for that.
+const FONT = '"JetBrains Mono"';
+let hasFont = false; // it is loaded: the terminal measures the letters when it gets the name of a font, and not again
+function font() {
+  const given = css("editor-font-family") || "monospace", fontFamily = hasFont && /^(monospace|'Droid Sans Mono')/.test(given) ? `${FONT}, ${given}` : given, fontSize = parseFloat(css("editor-font-size")) || 13;
+  return { fontFamily, fontSize, fontWeight: "normal", lineHeight: rowOf(`${fontSize}px ${fontFamily}`) };
+}
+// The height of a row, as a multiple of what the font asks for: with some sizes of some fonts the lowest pixels of `_` do not fit in, and
+// the terminal cuts them off
+function rowOf(name) {
+  const g = document.createElement("canvas").getContext("2d");
+  g.font = name;
+  const { fontBoundingBoxAscent: above, fontBoundingBoxDescent: below, actualBoundingBoxDescent: lowest } = g.measureText("_");
+  return Math.max(1, (above + Math.ceil(lowest) + 0.01) / (above + below));
+}
 
 const term = new Terminal({
   ...font(), theme: theme(), cursorBlink: true, scrollback: 20000, minimumContrastRatio: 4.5, drawBoldTextInBrightColors: false,
@@ -171,7 +187,9 @@ window.addEventListener("message", ({ data }) => TAKE[data.type](data));
 $("place").onclick = () => tell("act", { act: "place" });
 
 // The size is right when the font is there
-document.fonts.ready.then(() => {
+Promise.all(["", "italic ", "bold "].map((style) => document.fonts.load(`${style}14px ${FONT}`))).catch(() => {}).then(() => {
+  hasFont = true;
+  Object.assign(term.options, font());
   resize();
   tell("ready", { size: [term.cols, term.rows] });
 });

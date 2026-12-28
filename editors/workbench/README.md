@@ -345,7 +345,9 @@ disable "Circuit Agent" in the extensions view, where `@builtin` lists it.
 conversation are in a small terminal instead, the page of
 [cli-tui](https://github.com/Lang0722/cli-tui): `/` lists its commands and `?` its keys, `y` takes a
 change and `Esc` refuses it. A change is shown side by side with the text there, and not in the
-drawing.
+drawing. The font is JetBrains Mono, which comes with the program: what `monospace` is on many
+machines hardly shows an underscore. A font that you set as `editor.fontFamily` is taken instead,
+and the size is `editor.fontSize`.
 
 **More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
 an address. The agent asks before it uses a tool that does not say that it only reads.

@@ -18,7 +18,10 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-off
 #notice button, #over button { color: var(--vscode-textLink-foreground); }
 [hidden] { display: none !important; }
 
+@font-face { font-family: "JetBrains Mono"; src: url("JetBrainsMono_400Regular.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: url("JetBrainsMono_400Regular_Italic.ttf"); font-style: italic; }
+@font-face { font-family: "JetBrains Mono"; src: url("JetBrainsMono_700Bold.ttf"); font-weight: bold; }
 main { flex: 1; min-height: 0; padding: 6px 0 4px 12px; }
-.xterm { height: 100%; }
+.xterm { height: 100%; font-variant-ligatures: none; }
 .xterm .xterm-viewport { background: transparent !important; }
 .xterm-underline-1 { text-underline-offset: 2px; }

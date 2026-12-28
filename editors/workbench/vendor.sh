@@ -81,12 +81,15 @@ tar -xzf "$get/elkjs.tgz" -C "$media" --strip-components=2 package/lib/elk.bundl
 cp "$repo/editors/vscode"/package{,-lock}.json "$hspice" # build.sh compares the lock file
 (cd "$hspice"; node "$new/node/nodejs_wheel/lib/node_modules/npm/bin/npm-cli.js" ci --omit=dev --ignore-scripts --no-audit --no-fund --silent)
 
-say "for the page of the agent xterm.js, the terminal that it is"
-XTERM=6.0.0 FIT=0.11.0
+say "for the page of the agent xterm.js, the terminal that it is, and the font JetBrains Mono"
+XTERM=6.0.0 FIT=0.11.0 FONT=0.4.1 # (of the package; the font in it is 2.211)
 get xterm.tgz 4d0c037501adc300edfb67202832e7d0845a4b162ed6d4948e029aad20e450cd193624915c5a63c44b2f73f66073992ae68989f95d1af3f908336583dec30e62 https://registry.npmjs.org/@xterm/xterm/-/xterm-$XTERM.tgz
 get addon-fit.tgz 8d87204fac6d558867860c61dd08180e79cd3184dc7fc1256f1c45cd7d08668faf69b42a48f0230b7735c09aca079135f55c107a2f3d40289964ff3a0c23c5ee https://registry.npmjs.org/@xterm/addon-fit/-/addon-fit-$FIT.tgz
 mkdir "$new/xterm"; for file in xterm/lib/xterm.js xterm/css/xterm.css addon-fit/lib/addon-fit.js; do tar -xzf "$get/${file%%/*}.tgz" -C "$new/xterm" --strip-components=2 "package/${file#*/}"; done
 for name in xterm addon-fit; do tar -xzOf "$get/$name.tgz" package/LICENSE > "$new/xterm/$name.LICENSE"; done
+get font.tgz 0ac9400abb4c39c470a165c23bb38c108fbdc377ee9164a806dbcdcf8e8ea8fa28804baea18d2d9036353bcb05ba693cb74a42e82c745ebf793b44ce421a64ba https://registry.npmjs.org/@expo-google-fonts/jetbrains-mono/-/jetbrains-mono-$FONT.tgz
+for style in 400Regular 400Regular_Italic 700Bold; do tar -xzf "$get/font.tgz" -C "$new/xterm" --strip-components=2 "package/$style/JetBrainsMono_$style.ttf"; done
+tar -xzOf "$get/font.tgz" package/LICENSE_FONT > "$new/xterm/JetBrainsMono.LICENSE"
 
 say "pack, without what the build never reads"
 # out of Electron: its own example, and texts in 54 other languages; the editor is English
