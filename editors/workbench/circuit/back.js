@@ -57,10 +57,10 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
   }
   const tellAbsent = ({ lib, cell }) => void warn(`The schematic ${cell} of ${lib} is not in this netlist.`);
 
-  // Virtuoso is in front, and the user wants to look here. No command brings a window to the front, but an address does that belongs to
-  // it, and the program has its own kind of them. (VS Code itself would ask first)
+  // Virtuoso is in front, whatever `window.state` says, and the user wants to look here. No command brings a window to the front, but an
+  // address does that belongs to it, and the program has its own kind of them. (VS Code itself would ask first)
   async function comeForward() {
-    if (vscode.window.state.focused || vscode.env.uriScheme !== "circuit-workbench") return;
+    if (vscode.env.uriScheme !== "circuit-workbench") return;
     const { publisher, name } = context.extension.packageJSON;
     await vscode.env.openExternal(await vscode.env.asExternalUri(vscode.Uri.parse(`${vscode.env.uriScheme}://${publisher}.${name}/front`)));
   }

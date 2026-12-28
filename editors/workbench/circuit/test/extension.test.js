@@ -594,7 +594,7 @@ test("a right click on a symbol in Virtuoso, and it is shown here", async (t) =>
   // it is the inverter to which the designer went down, and not the nearest one
   click(["I1", "I3"], "M1");
   await until(() => shown()[0] === "xi1.xi3", "the drawing");
-  assert.deepEqual([shown(), w.window.activeTextEditor, page.panel.active, w.web], [["xi1.xi3", { part: "mm1" }], undefined, true, []]);
+  assert.deepEqual([shown(), w.window.activeTextEditor, page.panel.active], [["xi1.xi3", { part: "mm1" }], undefined, true]);
   // the open level is the nearest one, when it was opened there from nowhere. The text below the drawing goes along
   page.tells("look", { look: { isText: true } });
   const editor = await text();
@@ -622,7 +622,7 @@ test("a right click on a symbol in Virtuoso, and it is shown here", async (t) =>
 test("the window comes to the front when it is asked for in Virtuoso", async (t) => {
   const { w, v, page, click, shown } = await startBack(t);
   await until(() => v.triggers.length, "that Virtuoso knows of us");
-  w.focus(false);
+  assert.ok(w.window.state.focused); // (VS Code can have missed that the focus is gone)
   click(["I1"], "I2");
   await until(() => shown()[0] === "xi1" && w.web.length, "the drawing, and the window");
   assert.deepEqual([shown()[1], w.web, page.panel.active], [{ part: "xi2" }, ["circuit-workbench://netlist-db.circuit/front?windowId%3D1"], true]);

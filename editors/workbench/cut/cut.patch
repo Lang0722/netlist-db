@@ -7995,6 +7995,24 @@ index caf3def4..0eebdb49 100644
 -			}
  		}
  		await bisectService.reset();
+diff --git a/src/vs/workbench/services/host/electron-sandbox/nativeHostService.ts b/src/vs/workbench/services/host/electron-sandbox/nativeHostService.ts
+index d3fbff27..2a397b5b 100644
+--- a/src/vs/workbench/services/host/electron-sandbox/nativeHostService.ts
++++ b/src/vs/workbench/services/host/electron-sandbox/nativeHostService.ts
+@@ -43,9 +43,10 @@ class WorkbenchHostService extends Disposable implements IHostService {
+ 	//#region Focus
+ 
++	// (`hasFocus` asks the page, and on a busy machine the page hears later than we do that the focus is gone)
+ 	readonly onDidChangeFocus = Event.latch(
+ 		Event.any(
+-			Event.map(Event.filter(this.nativeHostService.onDidFocusMainOrAuxiliaryWindow, id => hasWindow(id), this._store), () => this.hasFocus, this._store),
+-			Event.map(Event.filter(this.nativeHostService.onDidBlurMainOrAuxiliaryWindow, id => hasWindow(id), this._store), () => this.hasFocus, this._store),
+-			Event.map(this.onDidChangeActiveWindow, () => this.hasFocus, this._store)
++			Event.map(Event.filter(this.nativeHostService.onDidFocusMainOrAuxiliaryWindow, id => hasWindow(id), this._store), () => true, this._store),
++			Event.map(Event.filter(this.nativeHostService.onDidBlurMainOrAuxiliaryWindow, id => hasWindow(id), this._store), () => false, this._store),
++			Event.map(this.onDidChangeActiveWindow, () => true, this._store)
+ 		), undefined, this._store
+ 	);
 diff --git a/src/vs/workbench/services/timer/browser/timerService.ts b/src/vs/workbench/services/timer/browser/timerService.ts
 index 1c752ee7..c85c0898 100644
 --- a/src/vs/workbench/services/timer/browser/timerService.ts
