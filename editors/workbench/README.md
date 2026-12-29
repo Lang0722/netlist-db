@@ -303,9 +303,11 @@ the netlist anew. In a netlist, Enter always ends the line, and Tab takes a sugg
 usual setting of VS Code, Enter after `w=wn` can write another word of the file.
 
 **Very large netlists.** One with a million lines and 160 MB is drawn some 10 seconds after you
-open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. With
-it the program needs between 2 and 3 GB of memory. Above 50 MB the text has fewer helpers, see
-[Limits](#limits).
+open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. The
+text has all that a small one has: tips, suggestions, "Show schematic" above a cell, marks at
+mistakes, and typing is as quick. Only a few seconds later, when all of it is read, the tips say
+everything. The program needs 2.5 GB of memory for the drawing of such a netlist, and 4.5 GB with
+its text.
 
 **The font** of the text, and of the terminal of the agent, is JetBrains Mono. It comes with the
 program, so nothing has to be installed. For another font or size, in both, set
@@ -565,7 +567,8 @@ In: the explorer, the editor with all that language plugins add to it, search,
 the extensions view, the settings and the keyboard shortcuts, the command
 palette, themes, output, problems, and the plugin interface. A plugin that
 calls a part that is out gets an error that says so ("This editor has no
-notebooks."), and the rest of it works. The panel with the output, the problems
+notebooks."), and the rest of it works. VS Code hands a text above 50 MB to no
+plugin; here the limit is 450 MB. The panel with the output, the problems
 and the agent opens on the right, not at the bottom: a conversation needs height.
 Where the window has room, it is wide enough for some 75 columns of the terminal.
 
@@ -589,13 +592,12 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   work with a level of any size, and the list on the left has its first 100,000 blocks.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
-- VS Code hands a text above 50 MB to no plugin. A click in the drawing still goes to its line,
-  the drawing follows the cursor, and `F9`, `Shift+F9`, the button above the text and the right
-  click work, because this program tells the plugin where the cursor is. What plugins put into a
-  text is missing: "Show schematic" above a cell, tips, suggestions, marks at mistakes. A change
-  by the agent is shown in the drawing and with its lines in the terminal, not side by side.
-  "Undo" in the text takes it back there, too; the file has it until you save. In an unmodified
-  VS Code, only the whole netlist can be shown.
+- A netlist above 450 MB is drawn, and a click in the drawing goes to its line. But no plugin gets
+  its text: that has no tips, suggestions, marks or "Show schematic", and the drawing does not
+  follow the cursor. In an unmodified VS Code this is so above 50 MB. One of 435 MB was tried: it
+  is drawn after 22 seconds, and with its text the program needs 11 GB of memory.
+- VS Code compares no texts above 50 MB. Of such a netlist, a change by the agent stands side by
+  side only with the lines around it.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
