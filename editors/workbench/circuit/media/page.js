@@ -44,7 +44,7 @@ const ask = (...question) => new Promise((done) => {
 const openLevel = () => at.now || at.level;
 const askHere = (...question) => (at.now ? ask("was", ...question) : ask(...question)); // of the version that is shown
 const join = (above, name) => (above ? `${above}.${name}` : name);
-const lower = (text) => text.toLowerCase();
+const lower = (text) => text.toLowerCase(), isSame = (path, other) => lower(path) === lower(other); // (a netlist that was changed can write xldo for XLDO)
 
 // ----------------------------------------------------------- nets by their full names
 
@@ -74,9 +74,9 @@ function around(parts, nets = [], most = 8) {
   if (!known.has(key)) known.set(key, askHere(...question));
   return known.get(key);
 }
-// A level with very many elements comes without them. The page asks for what is picked in it
-async function bring(what) {
-  const { level } = at, isAway = (all) => (name) => !all.has(name) && !all.has(lower(name)), parts = Picked.partsOf(what).filter(isAway(ownNames.parts)), nets = Picked.netsOf(what).flatMap(bitsOf).filter(isAway(ownNames.nets));
+// A level with very many elements comes without them. The page asks for what is picked in it, and for the part `only` that is drawn
+async function bring(what, only) {
+  const { level } = at, isAway = (all) => (name) => !all.has(name) && !all.has(lower(name)), parts = [...new Set([...Picked.partsOf(what), ...(only ? only.names : [])])].filter(isAway(ownNames.parts)), nets = Picked.netsOf(what).flatMap(bitsOf).filter(isAway(ownNames.nets));
   if (level.count <= level.elements.length || !(parts.length || nets.length)) return;
   const { elements = [], nets: found = [], volts } = await around(parts, nets), there = new Set(level.elements.map((e) => e.name));
   level.elements.push(...elements.filter((e) => !there.has(e.name)));
@@ -261,7 +261,7 @@ let coming; // what was asked for: { path, what, isClose, step, isBefore }
 let marks = []; // the checks of the open level
 
 function go(path, what, isClose, step) {
-  if (at.level && lower(path) === lower(openLevel().path)) {
+  if (at.level && isSame(path, openLevel().path)) {
     if (at.now) return showVersion(false, what, true);
     if (what) pickSoon(what, isClose).then(() => tellText());
     return;
@@ -289,11 +289,11 @@ function goUp(net) { // with a net: to the net that this pin of the cell is conn
 function step(by) {
   const to = trail.list[trail.k + by];
   if (!to) return;
-  if (lower(to.path) !== lower(openLevel().path)) return go(to.path, to.selection, false, by);
+  if (!isSame(to.path, openLevel().path)) return go(to.path, to.selection, false, by);
   if (at.now) return showVersion(false);
   keepPlace(); // (it is another part of the same level)
   trail.k += by;
-  showing = drawOnly(to.only, to);
+  showing = drawOnly(Only.again(to.only, at.level), to);
 }
 // What is shown now, for the way back to it
 function keepPlace() {
@@ -319,7 +319,7 @@ async function drawingOf(level) {
 // How one comes to a level from the one that was open, for the eye (Motion.glide)
 function wayTo(level, draft, changes) {
   const own = openLevel(), first = (outer, inner) => (inner.path.startsWith(outer.path ? `${outer.path}.` : "") ? inner.path.slice(outer.path && outer.path.length + 1).split(".")[0] : undefined);
-  if (own.path !== level.path) { const into = first(own, level), outOf = first(level, own); return into !== undefined ? { into } : outOf !== undefined ? { outOf } : {}; }
+  if (!isSame(own.path, level.path)) { const into = first(own, level), outOf = first(level, own); return into !== undefined ? { into } : outOf !== undefined ? { outOf } : {}; }
   // (a proposal can give a device another name)
   const isDone = at.draft && at.draft.isDone, [was, is] = [at.draft && !at.now, draft || isDone], { cells } = (draft ? changes : at.changes) || { cells: [] }, cell = was === is ? undefined : cells.find((c) => c.definition === (is ? level : own).definition);
   return { nameIn: namesIn(cell, !is), isDone: isDone && !draft };
@@ -335,15 +335,15 @@ function namesIn(change, isBefore) {
 // stays as it is. `changes` and `checks`, if they come with it, are those of what is drawn from now on
 async function showLevel({ level, deck, file, version, extra, result, state, from, what, isAlone, isFromText, draft, changes, checks }) {
   api.setState(state); // for the next session
-  const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && left.path === level.path;
-  const want = coming && lower(coming.path) === lower(level.path) ? coming : undefined, way = left && !isOther ? wayTo(level, draft, changes) : {};
+  const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && isSame(left.path, level.path);
+  const want = coming && isSame(coming.path, level.path) ? coming : undefined, way = left && !isOther ? wayTo(level, draft, changes) : {};
   coming = undefined;
   if (!isAgain) keepPlace();
   let isBack = want && want.step; // to where one was
   if (isOther) {
     if (at.file) trails.set(at.file, { ...trail });
     const own = trails.get(file);
-    isBack = own && own.k >= 0 && own.list[own.k].path === level.path;
+    isBack = own && own.k >= 0 && isSame(own.list[own.k].path, level.path);
     Object.assign(trail, isBack ? own : { list: [], k: -1 });
     Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined, ahead: undefined, only: undefined });
     panel.reset();
@@ -353,7 +353,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     const change = draft && changes && changes.cells.find((c) => c.definition === level.definition), more = change ? change.rows.filter((r) => r.is !== "gone").map((r) => r.element) : [], picked = chosen();
     next = { what: what || Picked.of(Picked.partsOf(picked).map(way.nameIn).filter(Boolean), Picked.netsOf(picked)), isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), level, way.nameIn, more) };
   } else {
-    const inside = level.path ? level.path + "." : "", isUp = left && !isOther && left.path !== level.path && left.path.startsWith(inside), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => one.path === level.path);
+    const inside = level.path ? level.path + "." : "", isUp = left && !isOther && lower(left.path).startsWith(lower(inside)), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => isSame(one.path, level.path));
     if (!isBack) trail.list.splice(++trail.k, Infinity, { path: level.path });
     next = isBack ? { what: what || before.selection, was: before.was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
     if ((isBack || isUp) && before) next.only = Only.again(before.only, level); // (only a part of it was drawn before one went into a block)
@@ -370,7 +370,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   $("start").replaceChildren();
   showCrumbs();
   showPoint();
-  await bring(next.what);
+  await bring(next.what, next.only);
   if (at.level !== level) return;
   const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(next.only, parts, nets, around) : undefined, room = own || (await Only.roomFor(level, next.only, parts, nets, around));
   if (at.level !== level) return;
@@ -403,7 +403,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
 // the last drawing. false: another level was opened meanwhile
 async function draw(was, way) {
   const { level, only } = at, isOver = () => at.level !== level || at.only !== only;
-  if (only) await bring(Picked.of(only.names));
+  await bring(undefined, only);
   const { nets = [] } = only && !isOver() ? await around(only.names) : {}, shown = only ? Schematic.onlyOf(level, only.names, nets) : level;
   if (isOver()) return false;
   at.ends = new Map(nets.map((one) => [one.net, one])); // (where the nets of a part lead to)
@@ -439,7 +439,7 @@ function sayNot(what) {
 function showOnly(only, what = chosen(), isClose) {
   const { path } = openLevel();
   keepPlace();
-  const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => one.path === path && !one.only), isGrown = only && at.only && at.only.names.every((name) => only.names.includes(name));
+  const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => isSame(one.path, path) && !one.only), isGrown = only && at.only && at.only.names.every((name) => only.names.includes(name));
   if ((only && only.isOwn) || (at.only && at.only.isOwn)) trail.list.splice(++trail.k, Infinity, { path });
   return (showing = drawOnly(only, { selection: what, isClose, was: isGrown ? (drawing) => canvas.stateFor(drawing, (name) => name) : whole && whole.was }));
 }
@@ -569,12 +569,13 @@ async function showVersion(isBefore, what = chosen(), isPicked) {
   known.clear();
   readNames();
   showPoint();
-  await bring(target);
+  await bring(target, only);
   if (at.level !== level) return;
-  const asked = here(target);
-  if (isPicked) at.only = await Only.roomFor(level, only, Picked.partsOf(asked), Picked.netsOf(asked), around);
-  if (isBefore) at.left.other = at.only;
-  if (at.level !== level || !(await draw((next) => canvas.stateFor(next, nameIn), { nameIn }))) return;
+  const asked = here(target), room = isPicked ? await Only.roomFor(level, only, Picked.partsOf(asked), Picked.netsOf(asked), around) : only;
+  if (at.level !== level) return;
+  at.only = room;
+  if (isBefore) at.left.other = room;
+  if (!(await draw((next) => canvas.stateFor(next, nameIn), { nameIn }))) return;
   pick(here(target), isPicked);
   showFollowed();
   showMarks();
@@ -900,7 +901,8 @@ function chosenText() {
   const { selection, level, group } = at, nets = Picked.netsOf(selection).map(nameOf), parts = Picked.isGroup(selection) ? group : Picked.partsOf(selection);
   return [...parts.map((name) => join(level.path, name)), ...nets].join("\n");
 }
-const copyChosen = () => copy(chosenText(), Picked.isGroup(at.selection) ? `Copied: ${chosenWords()}, one in each line` : undefined);
+const copiedWords = () => `Copied: ${Picked.isGroup(at.selection) ? `${chosenWords()}, one in each line` : chosenText()}`;
+const copyChosen = () => copy(chosenText(), copiedWords());
 
 // --------------------------------------------------------------------- a picture
 
@@ -1033,7 +1035,7 @@ window.addEventListener("copy", (e) => {
   if (!isCopied()) return;
   e.clipboardData.setData("text/plain", chosenText());
   e.preventDefault();
-  say(Picked.isGroup(at.selection) ? `Copied: ${chosenWords()}` : `Copied: ${chosenText()}`);
+  say(copiedWords());
 });
 window.addEventListener("mousedown", (e) => {
   if (!e.target.closest("#menu, #do-pictures, #do-open")) closeMenu();
@@ -1092,7 +1094,7 @@ const TAKE = {
   },
   glance({ at: path, what }) { // the mouse is on its name in another page
     if (path === undefined) return canvas.light("near", []);
-    const own = at.level && openLevel().path, inside = own ? `${own}.` : "", isHere = at.level && lower(path) === lower(own), one = isHere ? what && here(what) : at.level && lower(path).startsWith(lower(inside)) && here({ part: path.slice(inside.length).split(".")[0] });
+    const own = at.level && openLevel().path, inside = own ? `${own}.` : "", isHere = at.level && isSame(path, own), one = isHere ? what && here(what) : at.level && lower(path).startsWith(lower(inside)) && here({ part: path.slice(inside.length).split(".")[0] });
     glance(one || undefined);
   },
   select(m) { // the cursor in the text is on it

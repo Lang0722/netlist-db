@@ -3,15 +3,12 @@
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { Engine } = require("../client");
 const Picked = require("../media/picked");
 const Schematic = require("../media/schematic");
-const { tool } = require("./desk");
+const { it, asker } = require("./asker");
 
-const it = (name, run) => test(name, { skip: !tool }, run), EXAMPLE = path.join(__dirname, "../example");
+const EXAMPLE = path.join(__dirname, "../example");
 
 test("one thing is always written as one", () => {
   assert.deepEqual([Picked.of([]), Picked.of(["m1"]), Picked.of([], ["out"]), Picked.of(["m1", "m1"])], [undefined, { part: "m1" }, { net: "out" }, { part: "m1" }]);
@@ -32,12 +29,6 @@ test("a click adds a thing to the selection, or takes it out", () => {
 
 // ------------------------------------------------------------------- a part of a level
 
-async function asker(t, file) {
-  const engine = new Engine(tool, file, (why) => { throw new Error(why); });
-  t.after(() => engine.dispose());
-  await engine.ask("cells");
-  return (...question) => engine.ask(...question);
-}
 const netsOf = ({ nets }) => Object.fromEntries(nets.map(({ net, way, mine, others, names }) => [net, [way, mine, others, ...names]]));
 
 it("what some elements share, and what leads out of them", async (t) => {
@@ -116,10 +107,7 @@ XS a b y in out en enb ref vdd 0 some
 .end
 `;
 it("in a drawing of some elements each one stands as in the drawing of all", async (t) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "group-")), file = path.join(folder, "some.sp");
-  t.after(() => fs.rmSync(folder, { recursive: true }));
-  fs.writeFileSync(file, STANDING);
-  const ask = await asker(t, file), level = await ask("children", "XS"), all = await Schematic.layout(level, undefined, false), names = level.elements.map(({ name }) => name);
+  const ask = await asker(t, { "some.sp": STANDING }), level = await ask("children", "XS"), all = await Schematic.layout(level, undefined, false), names = level.elements.map(({ name }) => name);
   const part = async (some, whole = level) => Schematic.layout(Schematic.onlyOf(whole, some, (await ask("around", "XS", 0, ...some)).nets), undefined, false);
   const told = Object.fromEntries(names.map((name) => [name, endsIn(all, name)]));
   assert.deepEqual([told.MA, told.MC, told.MN, told.RA, told.ME], ["y over mid", "vdd over y", "lies between in and out", "follow over part", "deep over tail"]);
@@ -136,9 +124,7 @@ it("in a drawing of some elements each one stands as in the drawing of all", asy
 });
 
 it("the names of what one symbol stands for: an iterated device of a PDK, equal ones in parallel, and both at once", async (t) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "group-")), file = path.join(folder, "some.sp");
-  t.after(() => fs.rmSync(folder, { recursive: true }));
-  fs.writeFileSync(file, `* iterated devices
+  const text = `* iterated devices
 .subckt nch_mac d g s b w=1u l=30n
 m0 d g s b nch w=w l=l
 .ends
@@ -155,19 +141,16 @@ ME z<0> a<1> vss vss nch w=2u l=30n
 .ends
 XS a0 a1 y0 y1 z0 z1 0 some
 .end
-`);
-  const ask = await asker(t, file), level = await ask("children", "XS"), { parts, drawnAs } = await Schematic.layout(level, undefined, false);
+`;
+  const ask = await asker(t, { "some.sp": text }), level = await ask("children", "XS"), { parts, drawnAs } = await Schematic.layout(level, undefined, false);
   assert.deepEqual(parts.map((p) => [p.name, p.lines[0]]).sort(), [["MD", "MD +1"], ["XA<0>", "XA<0:1> +1"], ["XC<0>", "XC<0:1>"]]);
   assert.deepEqual(level.elements.map(({ name }) => drawnAs.get(name) || name), ["XA<0>", "XA<0>", "XA<0>", "XA<0>", "XC<0>", "XC<0>", "MD", "MD"]);
 });
 
 it("the voltages of the nets, when there is an operating point", async (t) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "group-")), file = path.join(folder, "ldo.sp"), listing = path.join(folder, "ldo.lis");
-  t.after(() => fs.rmSync(folder, { recursive: true }));
-  for (const name of ["ldo.sp", "ldo.lis"]) fs.copyFileSync(path.join(EXAMPLE, name), path.join(folder, name));
-  const ask = await asker(t, file);
+  const ask = await asker(t, path.join(EXAMPLE, "ldo.sp"));
   assert.equal((await ask("around", "XLDO", 0, "R1")).volts, undefined);
-  await ask("results", listing);
+  await ask("results", path.join(EXAMPLE, "ldo.lis"));
   const { volts, elements: [one] } = await ask("around", "XLDO", 0, "R1"), { volts: all, elements } = await ask("children", "XLDO");
   assert.deepEqual([volts, one], [{ vout: all.vout, vfb: all.vfb }, elements.find(({ name }) => name === "R1")]);
 });

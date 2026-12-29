@@ -1,22 +1,14 @@
 // What the engine takes for a device of a PDK, and how it calls its pins (../engine/devices.cc, ../engine/kinds.cc). It needs the
 // engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
-const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { Engine } = require("../client");
 const Words = require("../media/words");
-const { tool } = require("./desk");
+const { it, asker } = require("./asker");
 
-const it = (name, run) => test(name, { skip: !tool }, run);
 // Asks about a netlist, and about what is different from the ones before it
-async function asker(t, text, ...before) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "devices-")), [now, ...old] = [text, ...before].map((one, k) => { const file = path.join(folder, `version${k}.sp`); fs.writeFileSync(file, `* a netlist\n${one}.model nch nmos\n.end\n`); return file; }), engine = new Engine(tool, now, () => {});
-  t.after(() => { engine.dispose(); fs.rmSync(folder, { recursive: true }); });
-  await engine.ask("cells");
-  return { ask: (...question) => engine.ask(...question), since: (k = 0) => engine.ask("since", now, old[k]) };
+async function versions(t, ...texts) {
+  const ask = await asker(t, Object.fromEntries(texts.map((text, k) => [`version${k}.sp`, `* a netlist\n${text}.model nch nmos\n.end\n`])));
+  return { ask, since: (k = 0) => ask("since", ask.file("version0.sp"), ask.file(`version${k + 1}.sp`)) };
 }
 const names = ({ pins }) => pins.map(([name]) => name).join(" ");
 // The devices of the first level: `{ x1: "nmos" }`; "block" for a block
@@ -37,7 +29,7 @@ const WAYS = {
 };
 
 for (const [way, text] of Object.entries(WAYS)) it(`a transistor of a PDK is drawn as one: ${way}`, async (t) => {
-  const { ask } = await asker(t, `${text("nlvt_ckt", "n")}${text("plvt_ckt", "p")}.subckt inv in out vdd vss\nxmn out in vss vss nlvt_ckt w=2u l=60n nf=4 m=1\nxmp out in vdd vdd plvt_ckt w=4u l=60n nf=4 m=1\n.ends\nx1 a z vdd 0 inv\nv1 vdd 0 1\n`);
+  const { ask } = await versions(t, `${text("nlvt_ckt", "n")}${text("plvt_ckt", "p")}.subckt inv in out vdd vss\nxmn out in vss vss nlvt_ckt w=2u l=60n nf=4 m=1\nxmp out in vdd vdd plvt_ckt w=4u l=60n nf=4 m=1\n.ends\nx1 a z vdd 0 inv\nv1 vdd 0 1\n`);
   const { elements } = await ask("children", "x1"), cells = await ask("cells");
   assert.deepEqual(elements.map((one) => [one.device, names(one), Number(Words.number({ ...one.params, ...one.given }.w)).toPrecision(3)]), [["nmos", "d g s b", "0.00000200"], ["pmos", "d g s b", "0.00000400"]].map((one) => (way === "ports with numbers" ? [one[0], "1 2 3 4", one[2]] : one)));
   assert.deepEqual(cells.filter((one) => !one.device).map((one) => one.cell), ["inv"]); // (the others are not in the list of blocks)
@@ -50,12 +42,12 @@ it("which names are those of transistors: of cells that the netlist does not hav
     other: ["ncap_25", "nmoscap_18", "nmosvar", "nwell_res", "npolyf_u", "ppolyf_u_1k", "pdiffr", "ndio_mac", "ptap", "njfet", "npn13g2", "pnp_5", "nand2", "por", "bandgap"],
   };
   const all = Object.entries(kinds).flatMap(([kind, list]) => list.map((name) => [kind, name]));
-  const { ask } = await asker(t, all.map(([, name], k) => `x${k} d${k} g${k} s${k} 0 ${name} w=1u l=60n\n`).join("")), found = kindsOf(await ask("children", ""));
+  const { ask } = await versions(t, all.map(([, name], k) => `x${k} d${k} g${k} s${k} 0 ${name} w=1u l=60n\n`).join("")), found = kindsOf(await ask("children", ""));
   assert.deepEqual(all.map(([, name], k) => [/mos$/.test(found[`x${k}`]) ? found[`x${k}`] : "other", name]), all);
 });
 
 it("the name alone does not make a transistor: without a size, with other pins, or with something else inside", async (t) => {
-  const { ask } = await asker(t, `.subckt nsw in en out vss\nm1 in en out vss nch w=1u l=1u\n.ends
+  const { ask } = await versions(t, `.subckt nsw in en out vss\nm1 in en out vss nch w=1u l=1u\n.ends
 .subckt nmos_amp out in vss sub\nm1 out in vss sub nch w=1u l=1u\nr1 vdd out 10k\n.ends
 .subckt nstack d g s b w=1u l=1u\nm1 d g x b nch w=w l=l\nm2 x g s b nch w=w l=l\n.ends
 .subckt nfilter a b c d w=1u l=1u\nr1 a b 1k\nc1 b c 1p\nr2 c d 1k\n.ends
@@ -66,7 +58,7 @@ xa a b c 0 nsw\nxb a b c 0 nmos_amp\nxc a b c 0 nstack\nxd a b c 0 nfilter\nxe a
 });
 
 it("an NMOS or a PMOS: the card of the model tells it, else the name, else the supplies that the bulks are on", async (t) => {
-  const { ask } = await asker(t, `.model nice pmos\n.model lvt.1 pmos\n.model lvt.2 pmos
+  const { ask } = await versions(t, `.model nice pmos\n.model lvt.1 pmos\n.model lvt.2 pmos
 m1 a b vdd vdd nice w=1u l=1u\nm2 a b vdd vdd lvt w=1u l=1u\nm3 a b vdd vdd hvtpfet w=1u l=1u\nm4 a b 0 0 plvt w=1u l=1u\nm5 a b vdd vdd io18 w=1u l=1u\nm6 a b 0 0 io12 w=1u l=1u
 .subckt thick d g s b w=1u l=1u\n${SECRET}.ends
 .subckt core d g s b w=1u l=1u\nm0 d g s b inner w=w l=l\n.model inner pmos\n.ends
@@ -76,21 +68,21 @@ x1 a b vdd vdd thick w=1u l=1u\nx2 a b vdd vdd n_in_name w=1u l=1u\nvdd vdd 0 1\
 });
 
 it("the wells around an RF transistor are pins after the bulk: they do not make it a block", async (t) => {
-  const { ask } = await asker(t, "xm1 d g s 0 vdd 0 nmos_rf_6t wr=2u lr=60n nr=16\nvdd vdd 0 1\nvg g 0 1\nvd d 0 1\nvs s 0 0\n"), { elements } = await ask("children", ""), { rows } = await ask("checks"), xm1 = elements.find((one) => one.name === "xm1");
+  const { ask } = await versions(t, "xm1 d g s 0 vdd 0 nmos_rf_6t wr=2u lr=60n nr=16\nvdd vdd 0 1\nvg g 0 1\nvd d 0 1\nvs s 0 0\n"), { elements } = await ask("children", ""), { rows } = await ask("checks"), xm1 = elements.find((one) => one.name === "xm1");
   assert.deepEqual([xm1.device, names(xm1)], ["nmos", "d g s b n5 n6"]);
   assert.deepEqual(rows.filter((one) => one.element === "xm1"), []);
 });
 
 // A PDK can have hundreds of such parts, and what is missing can be in one of them
 it("the checks say once for each file that a part of it is encrypted, and that something missing can be in it", async (t) => {
-  const { ask } = await asker(t, `${SECRET.repeat(3)}x1 a b nowhere\nv1 a 0 1\nr1 b 0 1\n`), { rows, errors } = await ask("checks");
+  const { ask } = await versions(t, `${SECRET.repeat(3)}x1 a b nowhere\nv1 a 0 1\nr1 b 0 1\n`), { rows, errors } = await ask("checks");
   assert.deepEqual(rows.map((one) => [one.level, one.title]), [["warning", "The cell nowhere is missing"], ["note", "The file version0.sp has encrypted text"]]);
   assert.match(rows[0].more, /or only in its encrypted text/);
   assert.equal(errors, 0);
 });
 
 it("an X line whose cell is not in the netlist: the pins of a transistor have their names, those of a block have numbers", async (t) => {
-  const { ask, since } = await asker(t, "x1 a b c 0 nch_mac l=30n w=1u\nx2 a b c npn_5\nx3 a b ndio_mac\nx4 a b c 0 amp\n", "x1 a b 0 0 nch_mac l=30n w=1u\nx2 a b 0 npn_5\nx3 a 0 ndio_mac\nx4 a b 0 0 amp\n");
+  const { ask, since } = await versions(t, "x1 a b c 0 nch_mac l=30n w=1u\nx2 a b c npn_5\nx3 a b ndio_mac\nx4 a b c 0 amp\n", "x1 a b 0 0 nch_mac l=30n w=1u\nx2 a b 0 npn_5\nx3 a 0 ndio_mac\nx4 a b 0 0 amp\n");
   const { elements } = await ask("children", ""), { ends } = await ask("net", "", "c", 9), { cells: [{ rows }] } = await since();
   assert.deepEqual(elements.map((one) => [one.name, one.device, names(one)]), [["x1", "nmos", "d g s b"], ["x2", "npn", "c b e"], ["x3", "diode", "p n"], ["x4", undefined, "n1 n2 n3 n4"]]);
   // the same names everywhere: on a net, and in what is different
@@ -99,7 +91,7 @@ it("an X line whose cell is not in the netlist: the pins of a transistor have th
 });
 
 it("a transistor whose cell joins its source and its bulk is one all the same", async (t) => {
-  const { ask } = await asker(t, ".subckt nch_unit d g s b\nm0 d g s b nch w=1u l=1u\n.connect s b\n.ends\nx1 a b c c nch_unit\n"), { elements: [x1] } = await ask("children", "");
+  const { ask } = await versions(t, ".subckt nch_unit d g s b\nm0 d g s b nch w=1u l=1u\n.connect s b\n.ends\nx1 a b c c nch_unit\n"), { elements: [x1] } = await ask("children", "");
   assert.deepEqual([x1.device, names(x1)], ["nmos", "d g s b"]);
 });
 
@@ -107,7 +99,7 @@ it("a transistor whose cell joins its source and its bulk is one all the same", 
 it("a cell with one transistor is a device when its pins are in the order of an M line, and a block when they are not", async (t) => {
   const text = (ports, nets) => `.subckt nch_unit ${ports} w=1u l=1u\nm0 ${/drain/.test(ports) ? ports : "d g s b"} nch w=w l=l\n.ends\n.subckt amp in out\nx1 ${nets} nch_unit\nr1 vdd out 1k\n.ends\nx0 a z amp\nv1 vdd 0 1\nv2 a 0 1\n`;
   for (const [ports, nets, other, device] of [["d g s b", "out in 0 0", "0 in out 0", "nmos"], ["drain gate source bulk", "out in 0 0", "0 in out 0", "nmos"], ["b d g s", "0 out in 0", "0 0 in out"], ["g d s b", "in out 0 0", "in 0 out 0"], ["s g d b", "0 in out 0", "out in 0 0"]]) {
-    const { ask, since } = await asker(t, text(ports, nets), text(ports, other), text(ports, nets.replace("in", "~").replace("out", "in").replace("~", "out"))), { elements: [x1] } = await ask("children", "x0");
+    const { ask, since } = await versions(t, text(ports, nets), text(ports, other), text(ports, nets.replace("in", "~").replace("out", "in").replace("~", "out"))), { elements: [x1] } = await ask("children", "x0");
     assert.deepEqual([x1.device, names(x1)], [device, ports]);
     // whatever it is: the gate only listens, and the drain drives
     const pins = async (net) => { const { counts } = await ask("net", "x0", net, 9); return [counts.drives, counts.gates]; }, { ports: ways } = await ask("children", "x0");

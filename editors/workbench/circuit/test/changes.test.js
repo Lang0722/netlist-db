@@ -1,22 +1,15 @@
 // What the engine finds to be different in two versions of a netlist (../engine/changes.cc). It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
-const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { Engine } = require("../client");
 const Words = require("../media/words");
-const { tool } = require("./desk");
+const { it, asker } = require("./asker");
 
-const it = (name, run) => test(name, { skip: !tool }, run), PORTS = ["inp", "inn", "outp", "outn", "clk"];
+const PORTS = ["inp", "inn", "outp", "outn", "clk"];
 // A netlist with cells, { name: [its lines] }
 const textOf = (cells) => `* a version\n.global vdd! gnd!\n${Object.entries(cells).map(([name, lines]) => `.subckt ${name} ${PORTS.join(" ")}\n${lines.join("\n")}\n.ends\n`).join("")}.model nch nmos\n.model pch pmos\n${Object.keys(cells).map((name, k) => `x${k} a b c d e ${name}`).join("\n")}\n.end\n`;
 async function changesOf(t, was, now) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "changes-")), [a, b] = [was, now].map((cells, k) => { const file = path.join(folder, `version${k}`); fs.writeFileSync(file, typeof cells === "string" ? cells : textOf(cells)); return file; }), engine = new Engine(tool, b, () => {});
-  t.after(() => { engine.dispose(); fs.rmSync(folder, { recursive: true }); });
-  await engine.ask("cells");
-  return engine.ask("since", b, a);
+  const [old, text] = [was, now].map((cells) => (typeof cells === "string" ? cells : textOf(cells))), ask = await asker(t, { netlist: text, before: old });
+  return ask("since", ask.file("netlist"), ask.file("before"));
 }
 
 // Circuits that are the same but for the names of their nets

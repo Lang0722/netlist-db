@@ -18,12 +18,13 @@ const Only = (() => {
     return nets.every((net) => there.has(net));
   }
 
-  // What has to be drawn so that `parts` and `nets` of the level can be seen: `only` as it is, or more of the level, or all of it
+  // What has to be drawn so that `parts` and `nets` of the level can be seen: `only` as it is, or more of the level, or all of it.
+  // (The level has the elements of `only`, also a very large one)
   async function roomFor(level, only, parts, nets, around) {
     const isAll = !isLarge(level);
     if (!(parts.length || nets.length) || (!only && isAll)) return only;
     const own = new Set(only && only.names), more = parts.filter((name) => !own.has(name));
-    if (only && !more.length && (parts.length || hasNets(level, only, nets))) return only;
+    if (only && !more.length && hasNets(level, only, nets)) return only;
     if (parts.length > 1 && isAll) return undefined; // (several were selected somewhere else: where are they in all of it?)
     if (nets.length) more.push(...((await onNets(nets, around)) || []));
     if (!more.length) return isAll ? undefined : only;
