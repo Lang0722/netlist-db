@@ -247,19 +247,31 @@ class Virtuoso {
 
 // ---------------------------------------------------------------------------- names
 
+const plain = (name) => name.toLowerCase(), cut = (how) => (name) => how(name).slice(1);
 // A name without any special character: netlisters have their own ways to write I1<0>
 const loose = (name) => name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("_");
-// The element that a netlister wrote for a device of this name: M0 became m0 or mm0, or xm0 when it is a cell of the PDK
-function elementOf(elements, name) {
-  for (const how of [(one) => one.toLowerCase(), loose]) {
-    const all = elements.map((e) => how(e.name)), own = how(name), k = all.indexOf(own), one = elements[k >= 0 ? k : all.findIndex((other) => other.slice(1) === own)];
-    if (one) return one;
-  }
+// Finds one of `all()` by a name. Each of the `ways` is `[what the name looks like in it, what the name of such a thing looks like]`, and
+// the first one that leads to something counts
+function finderOf(all, nameOf, ways) {
+  const tables = new Map();
+  return (name) => {
+    for (const way of ways) {
+      const [how, own] = way;
+      if (!tables.has(way)) tables.set(way, new Map([...all()].reverse().map((one) => [own(nameOf(one)), one]))); // (of two with one name it is the first)
+      const found = tables.get(way).get(how(name));
+      if (found !== undefined) return found;
+    }
+  };
 }
-// The net of this name in a level `{ elements, ports }`, as it is written there; undefined: it is not in it
-function netOf({ elements, ports = [] }, name) {
-  const all = [...new Set([...ports, ...elements.flatMap((e) => e.pins || [])].map(([, net]) => net))];
-  return all.find((one) => one.toLowerCase() === name.toLowerCase()) ?? all.find((one) => loose(one) === loose(name)) ?? (/^(gnd|ground)!?$/i.test(name) ? all.find((one) => one === "0") : undefined);
+// What a netlister has made of the names in a schematic, in its level `{ elements, ports }`
+function namesIn({ elements, ports = [] }) {
+  const nets = () => new Set([...ports, ...elements.flatMap((e) => e.pins || [])].map(([, net]) => net)), ground = (name) => (/^(gnd|ground)!?$/i.test(name) ? "0" : undefined);
+  return {
+    // The element for a device: M0 became m0 or mm0, or xm0 when it is a cell of the PDK
+    elementOf: finderOf(() => elements, (e) => e.name, [[plain, plain], [plain, cut(plain)], [loose, loose], [loose, cut(loose)]]),
+    // A net, as it is written there; undefined: it is not in the level
+    netOf: finderOf(nets, (net) => net, [[plain, plain], [loose, loose], [ground, plain]]),
+  };
 }
 
-module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, elementOf, netOf, errorIn };
+module.exports = { Virtuoso, Bridge, Fault, known, running, valueOf, quoted, written, jumpLine, namesIn, errorIn };

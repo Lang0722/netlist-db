@@ -1,9 +1,11 @@
-// What is on a net: in the level where it is seen, above it, and in the blocks that it goes into.
+// What is on a net: in the level where it is seen, above it, and in the blocks that it goes into. And which nets some elements of a
+// level share, or have with the rest of it.
 #include <algorithm>
 #include <map>
 #include <unordered_set>
 
 #include "navigator.h"
+#include "parameters.h"
 #include "results.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
@@ -294,6 +296,99 @@ string Navigator::net(string_view path, string_view name, size_t most) {
         out.end_array();
     }
     out.end_object();
+    out.end_object();
+    return out.take();
+}
+
+// (a level can have millions of elements: it is read as often for a thousand names as for one)
+string Navigator::around(string_view path, size_t most, const std::vector<string>& names) {
+    Place at;
+    if (!find_place(path, at)) return error_text("no instance has this path");
+    const Cell& cell = *at.cell;
+    const auto middle = std::find(names.begin(), names.end(), string());
+    std::unordered_map<string, bool> wanted; // is it there?
+    for (auto name = names.begin(); name != middle; ++name) wanted.emplace(name_key(*name), false);
+
+    struct Wire { NodeId node; string_view asked; size_t mine = 0, others = 0; std::vector<string_view> names; const ElementLine* last = nullptr; };
+    std::vector<Wire> nets;
+    std::vector<std::uint32_t> places(all_nodes(cell).size(), kNoId); // of each node in `nets`
+    const auto add = [&](NodeId node, string_view asked) {
+        if (node >= places.size() || places[node] != kNoId) return;
+        places[node] = static_cast<std::uint32_t>(nets.size());
+        nets.push_back(Wire{node, asked});
+    };
+    std::vector<string> missing, missing_nets;
+    for (auto name = middle; name != names.end(); ++name) {
+        if (name->empty()) continue;
+        const string_view own = is_ground_name(*name) ? string_view("0") : string_view(*name);
+        NodeId node = names_.node_in(id_of(cell), own);
+        if (node == kNoId) node = names_.shared_node(own);
+        if (node != kNoId) add(node, *name);
+        else missing_nets.push_back(*name);
+    }
+    Lines chosen;
+    string key;
+    devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+        name_key(line.name(), key);
+        const auto one = wanted.find(key);
+        if (one == wanted.end() || one->second) return;
+        one->second = true;
+        chosen.insert(&line);
+        for (NodeId node : nodes) add(node, "");
+    });
+    devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+        const bool is_mine = chosen.count(&line) != 0;
+        for (NodeId node : nodes) {
+            if (node >= places.size() || places[node] == kNoId) continue;
+            Wire& net = nets[places[node]];
+            if (net.last == &line) continue; // (another pin of it is on this net)
+            net.last = &line;
+            ++(is_mine ? net.mine : net.others);
+            if (!is_mine && net.names.size() < most) net.names.push_back(line.name());
+        }
+    });
+    // (a net of all levels is in those where something is on it)
+    const auto is_elsewhere = [&](const Wire& net) { return net.node < circuit_.shared_nodes.size() && net.mine + net.others == 0; };
+    for (const Wire& net : nets) if (is_elsewhere(net)) missing_nets.emplace_back(net.asked);
+    nets.erase(std::remove_if(nets.begin(), nets.end(), is_elsewhere), nets.end());
+    for (auto name = names.begin(); name != middle; ++name) if (!wanted[name_key(*name)]) missing.push_back(*name);
+    missing.insert(missing.end(), missing_nets.begin(), missing_nets.end());
+
+    const std::uint32_t number = results_ == nullptr ? Results::kNone : results_->number_of(at);
+    const std::vector<unsigned> reach = reach_in(cell, &chosen);
+    JsonWriter out;
+    out.begin_object();
+    out.string("path", at.path);
+    out.key("elements");
+    out.begin_array();
+    Parameters parameters(session_, circuit_, at);
+    write_elements(out, cell, parameters, number, true, [&](const ElementLine& line, string_view) { return chosen.count(&line) != 0; });
+    out.end_array();
+    out.key("missing");
+    out.begin_array();
+    for (const string& name : missing) out.string(name);
+    out.end_array();
+    out.key("nets");
+    out.begin_array();
+    for (const Wire& net : nets) {
+        out.begin_object();
+        out.string("net", net_name(cell, net.node));
+        out.string("way", direction(net.node < reach.size() ? reach[net.node] : 0));
+        out.number("mine", net.mine);
+        out.number("others", net.others);
+        out.key("names");
+        out.begin_array();
+        for (string_view name : net.names) out.string(name);
+        out.end_array();
+        out.end_object();
+    }
+    out.end_array();
+    if (number != Results::kNone) {
+        std::vector<NodeId> nodes;
+        for (const Wire& net : nets) nodes.push_back(net.node);
+        out.key("volts");
+        write_volts(out, cell, number, nodes);
+    }
     out.end_object();
     return out.take();
 }

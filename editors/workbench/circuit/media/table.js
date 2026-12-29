@@ -99,18 +99,18 @@ function sheetOf(rows, sign = "\t") {
 return { COLUMNS, rowOf, textOf, filterOf, sorted, sheetOf };
 })();
 
-// `at` is what is open, as in the panel. The page gives the functions of `tell`: ask(...question), go(path, what),
-// copy(text, words), save(name, text), close(), resize(height).
+// `at` is what is open, as in the panel. The page gives the functions of `tell`: ask(...question), go(path, what), more(what) for
+// one more or one less, say(text), copy(text, words), save(name, text), close(), resize(height).
 function Table(tell) {
   const HIGH = 24, MOST = 50000, box = $("table"); // px of a row; devices of one table
   let at, root, isDeep = false, filter = "", order = { key: "", isDown: false }; // `root`: the level that the table is of
-  let all = [], rows = [], total = 0, fault, columns = [], asked, current = -1;
+  let all = [], rows = [], total = 0, fault, columns = [], asked, current = -1, chosen = new Set(); // `chosen`: the names of those that are selected in the open level
 
   const field = h("input", { type: "search", id: "table-filter", placeholder: "Filter, for example:  nch  l<40n  m>=2  net=vout", spellcheck: "false", autocomplete: "off", "aria-label": "Filter", oninput: () => { filter = field.value; choose(); }, onkeydown: fieldKey });
   const scopes = h("span.choices"), count = h("span.hint", { role: "status" }), head = h("div.table-head", { role: "row" }), lines = h("div.table-lines"), body = h("div.table-body", { tabindex: "0", role: "grid", "aria-label": "Devices", onscroll: draw, onkeydown: bodyKey }, lines);
   const button = (picture, title, onclick) => h("button.plain", { title, "aria-label": title, onclick }, icon(picture));
   box.replaceChildren(h("div.table-grip", { title: "Drag to make the table higher or lower", onmousedown: resize }), h("div.table-bar", {}, h("b", {}, "Devices"), scopes, h("div.field", {}, icon("find"), field), count, h("span.space"),
-    button("copy", "Copy the table, to paste it into a spreadsheet", () => tell.copy(Devices.sheetOf(rows), "The table is copied: paste it into a spreadsheet")), button("save", "Save the table as a CSV file", () => tell.save(`${(root.cell || at.deck).replace(/[^\w.-]+/g, "_")}_devices.csv`, Devices.sheetOf(rows, ","))),
+    button("part", "Select all of these in the drawing", select), button("copy", "Copy the table, to paste it into a spreadsheet", () => tell.copy(Devices.sheetOf(rows), "The table is copied: paste it into a spreadsheet")), button("save", "Save the table as a CSV file", () => tell.save(`${(root.cell || at.deck).replace(/[^\w.-]+/g, "_")}_devices.csv`, Devices.sheetOf(rows, ","))),
     button("close", "Close the table", () => tell.close())), h("div.table-frame", {}, head, body));
 
   // The rows of the level `root`, and of all that is below it
@@ -168,7 +168,7 @@ function Table(tell) {
   function draw() {
     const from = Math.max(0, Math.floor(body.scrollTop / HIGH) - 8), to = Math.min(rows.length, from + Math.ceil(body.clientHeight / HIGH) + 16);
     lines.replaceChildren(...rows.slice(from, to).map((r, n) => {
-      const k = from + n, node = h("div.table-row", { role: "row", "aria-selected": String(k === current), onclick: () => go(k), title: `Show ${r.path ? r.path + "." : ""}${r.name}${isDeep && r.copies > 1 ? `. Its cell is ${Words.whole(r.copies)} times in here` : ""}` },
+      const k = from + n, node = h("div.table-row", { role: "row", "aria-selected": String(k === current || isChosen(r)), onclick: (e) => ((e.ctrlKey || e.metaKey || e.shiftKey) && isHere(r) ? tell.more({ part: r.name }) : go(k)), title: `Show ${r.path ? r.path + "." : ""}${r.name}${isDeep && r.copies > 1 ? `. Its cell is ${Words.whole(r.copies)} times in here` : ""}${isHere(r) ? ". Ctrl+click: select it too" : ""}` },
         columns.map(([key, , , isNumber]) => h(`span.${isNumber ? "is-number" : "is-text"}`, { role: "gridcell" }, Devices.textOf(r, key), key === "cell" && r.copies > 1 && h("small", {}, ` ×${Words.short(r.copies)}`))));
       node.style.top = `${k * HIGH}px`;
       return node;
@@ -181,12 +181,18 @@ function Table(tell) {
     draw();
     tell.go(r.path, { part: r.name });
   }
-  // The row of what is selected in the drawing
+  const isHere = (r) => r.path === at.level.path, isChosen = (r) => isHere(r) && chosen.has(r.name);
+  // The rows of what is selected in the drawing
   function find() {
-    const { selection, level } = at, was = rows[current];
-    if (was && selection && was.name === selection.part && was.path === level.path) return;
-    current = selection && selection.part !== undefined ? rows.findIndex((r) => r.name === selection.part && r.path === level.path) : -1;
+    chosen = new Set(Picked.isGroup(at.selection) ? at.group : Picked.partsOf(at.selection));
+    if (rows[current] && isChosen(rows[current])) return;
+    current = chosen.size ? rows.findIndex(isChosen) : -1;
     if (current >= 0) show(current);
+  }
+  function select() {
+    const names = rows.filter(isHere).map((r) => r.name);
+    if (names.length) tell.go(at.level.path, Picked.of(names));
+    else tell.say(rows.length ? "None of these is in the open level: open the block that has them." : "The table is empty.");
   }
   function show(k) {
     const top = k * HIGH, height = body.clientHeight;
@@ -223,9 +229,9 @@ function Table(tell) {
     const { path } = at.level, isInside = isDeep && root && root.file === at.file && (path === root.path || !root.path || path.startsWith(root.path + "."));
     if (isInside) read();
     else open();
-    const was = current;
+    const was = [current, ...chosen].join("\n");
     find();
-    if (was !== current) draw();
+    if (was !== [current, ...chosen].join("\n")) draw();
   }
   return {
     update,

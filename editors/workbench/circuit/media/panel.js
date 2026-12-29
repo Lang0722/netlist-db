@@ -1,9 +1,11 @@
 // The panel on the right: what the selected thing is, and what looks like a mistake in the netlist.
 //
-// `at` is what is open: { deck, level, drawing, selection, group, net, checks, content, simulation, extra, result, changes, now, draft, ahead }.
-// If there is a `now`, `level` is the one of the other version that the netlist is compared with. The page gives the functions
-// of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), table({ isDeep, filter }),
-// addFile(), leaveFile(path), close(), shown() when another tab is, and those of changes.js and ahead.js.
+// `at` is what is open: { deck, level, drawing, only, selection, group, net, around, checks, content, simulation, extra, result,
+// changes, now, draft, ahead }. If there is a `now`, `level` is the one of the other version that the netlist is compared with.
+// The page gives the functions of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition),
+// table({ isDeep, filter }), addFile(), leaveFile(path), close(), shown() when another tab is, and those of changes.js and ahead.js.
+// For several things: more(what) selects one more or one less, glance(what) lights it, reveal(what) shows its place, only() draws
+// only what is selected, all() draws all again, virtuoso(), inText(), copyPaths(), and offered(), what other plugins do with it.
 function Panel(tell) {
   const side = $("side");
   let tab = "properties", isHere = false, at = {}, current; // `isHere`: only the checks of the open level; `current`: the check that was picked
@@ -14,8 +16,8 @@ function Panel(tell) {
 
   const link = (text, onclick, title) => h("button.link", { onclick, title }, text);
   const copier = (text, title = "Copy") => h("button.plain", { title, "aria-label": title, onclick: () => tell.copy(text) }, icon("copy"));
-  const head = (picture, name, words, path) => h("div.head", {}, h("span.picture", {}, picture),
-    h("div", {}, h("h2", { title: name }, name), h("p", {}, words), path && h("p.path", {}, h("bdi", { title: path }, path), copier(path, "Copy the path"))));
+  const head = (picture, name, words, path, copy = path && copier(path, "Copy the path")) => h("div.head", {}, h("span.picture", {}, picture),
+    h("div", {}, h("h2", { title: name }, name), h("p", {}, words), path && h("p.path", {}, h("bdi", { title: path }, path), copy)));
   const facts = (rows) => h("dl", {}, rows.filter(Boolean).map(([words, value, title]) => [h("dt", { title }, words), h("dd", {}, value)]));
   const section = (title, count, ...children) => h("section", {}, h("h3", {}, title, count !== undefined && h("span.count", {}, Words.whole(count))), children);
   const fold = (title, ...children) => h("details", {}, h("summary", {}, title), children);
@@ -96,13 +98,17 @@ function Panel(tell) {
     });
   }
   const partOf = (name) => at.level.elements.find((one) => one.name === name), briefOf = (name) => { const e = partOf(name); return e ? Words.brief(Schematic.kindOf(e), e) : ""; };
+  // An element in a list: its tag, its cell or its sizes, and its current
+  const cellsOf = (kind, e) => [h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind)),
+    amps(...(isBulk(kind, e) ? [Schematic.bulkOf(e.op, kind === "pmos"), "Through its bulk"] : [currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current"]))];
 
   function element(name) {
-    const e = at.level.elements.find((one) => one.name === name);
+    const e = partOf(name);
     if (!e) return level();
     const kind = Schematic.kindOf(e), path = at.level.path ? `${at.level.path}.${name}` : name, isTop = path === e.cell, mine = checksOf((c) => c.element === name);
-    const mates = at.group.filter((one) => one !== name), whatOf = (n) => () => tell.pick({ part: n });
-    const together = mates.length > 0 && section("Drawn together with", mates.length, h("p.hint", {}, "They are alike and have the same connections."), h("div.chips", {}, mates.slice(0, 60).map((n) => link(n, whatOf(n))), mates.length > 60 && `… and ${mates.length - 60} more`));
+    const chosen = new Set(at.group), mates = at.level.elements.filter((one) => one !== e && chosen.has(one.name)), netsOf = (one) => (one.pins || []).map(([, net]) => net).sort().join(" "), isArray = mates.some((one) => netsOf(one) !== netsOf(e));
+    const together = mates.length > 0 && section("Drawn together with", mates.length, h("p.hint", {}, isArray ? "They are alike, and each one is on its own bits of the buses." : "They are alike and have the same connections."),
+      h("div.chips", {}, mates.slice(0, 60).map((one) => link(one.name, () => tell.pick({ part: one.name }))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
       return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), pointOf(kind, e), matchesOf(name),
         section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, textLink(e.line, e.file)];
@@ -120,9 +126,7 @@ function Panel(tell) {
     const { level: open } = at, isTop = open.path === open.top, name = open.path ? open.path.split(".").pop() : at.deck;
     const values = Words.parameters(open), isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
-    const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
-    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => tell.into(e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
-      h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, words(kind, e)), amps(...(isBulk(kind, e) ? [Schematic.bulkOf(e.op, kind === "pmos"), "Through its bulk"] : [currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current"]))));
+    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: (event) => (event.ctrlKey || event.metaKey || event.shiftKey ? tell.more : tell.pick)({ part: e.name }), ondblclick: () => tell.into(e.name), title: `${Words.start(Words.kind(kind))}. Ctrl+click: select it too`, data: { part: e.name } }, cellsOf(kind, e)));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
@@ -174,6 +178,67 @@ function Panel(tell) {
       h("span.what", {}, use.name), h("span.net", {}, use.cell ? `in ${use.cell}` : "at the top level", use.copies !== 1 && h("small", {}, use.copies ? ` ×${Words.short(use.copies)}` : ", not used")))),
       ...(answer.total > (answer.rows || []).length ? [h("p.hint", {}, `… of ${Words.whole(answer.total)}`)] : [])));
     return place;
+  }
+
+  // -------------------------------------------------------- several things
+
+  const unfolded = new Set(); // the elements of the selection that are open, by their names
+  function group() {
+    const { level: open, selection, around: told, only } = at, chosen = new Set(at.group), elements = open.elements.filter((e) => chosen.has(e.name)), nets = Picked.netsOf(selection), n = elements.length + nets.length;
+    const isAlone = only && only.names.length === elements.length && only.names.every((name) => chosen.has(name)), isWhole = !Only.isLarge(open), button = (words, key, onclick, cls = "") => h(`button.big${cls}`, { onclick }, words, key && h("kbd", {}, key));
+    const words = [elements.length > 0 && Words.kinds(elements.map((e) => Schematic.kindOf(e))), nets.length > 0 && Words.some(nets.length, "net")].filter(Boolean).join(" · "), offers = tell.offered();
+    return [head(icon("part"), `${Words.whole(n)} selected`, words, open.path || "Top level", h("button.plain", { title: "Copy their paths, one in each line", "aria-label": "Copy their paths", onclick: () => tell.copyPaths() }, icon("copy"))),
+      h("div.acts", {}, isAlone ? isWhole && button("Show all", "O", () => tell.all()) : button("Show only these", only ? "" : "O", () => tell.only()), !at.now && button("Virtuoso", "V", () => tell.virtuoso(), ".second")),
+      elements.length > 0 && section("Selected", elements.length, list(`group ${open.path}`, elements, memberOf)),
+      nets.length > 0 && section("Selected nets", nets.length, h("div.rows", {}, nets.map((net) => endOf(net, undefined, "")))),
+      told && !told.error ? betweenOf(elements, told.nets, new Set(nets)) : [],
+      !at.now && h("p.foot", {}, link([icon("text"), "Show in the netlist"], () => tell.inText())), offers.map(([title, onclick]) => h("p.foot", {}, link([icon("spark"), title], onclick)))];
+  }
+  // One of the selected elements. It opens in its place, so that nothing else gets lost
+  function memberOf(e) {
+    const kind = Schematic.kindOf(e), what = { part: e.name }, content = h("div.member"), out = h("button.plain", { title: "Take it out of the selection", "aria-label": `Take ${e.name} out of the selection`, onclick: (event) => { event.preventDefault(); tell.more(what); } }, icon("close"));
+    const fill = () => content.replaceChildren(...[valuesOf(kind, e), pointOf(kind, e), h("div.rows", {}, (e.pins || []).map(([pin, net, way]) => endOf(net, kind === "block" ? way : undefined, net, Words.pin(kind, pin)))), kind === "block" && e.cell && link([icon("into"), "Go in"], () => tell.into(e.name))].flat(9).filter(Boolean));
+    const node = h("details", { open: unfolded.has(e.name), data: { part: e.name }, onmouseenter: () => tell.glance(what), onmouseleave: () => tell.glance() }, h("summary.row", { title: Words.start(Words.kind(kind)) }, cellsOf(kind, e), out), content);
+    if (node.open) fill();
+    node.ontoggle = () => {
+      if (node.open === unfolded.has(e.name)) return;
+      if (!node.open) return void unfolded.delete(e.name);
+      unfolded.add(e.name);
+      fill();
+      tell.reveal(what);
+    };
+    return node;
+  }
+  // A net on them. A click selects it as well, and the next one takes it out again. `where`: what it leads to
+  function endOf(net, way, where, words = net, title = where) {
+    const isChosen = Picked.netsOf(at.selection).includes(net);
+    return row({ onclick: () => tell.more({ net }), onmouseenter: () => tell.glance({ net }), onmouseleave: () => tell.glance(), "aria-pressed": String(isChosen), title: [title, isChosen ? "Click: take it out of the selection" : "Click: select this net too"].filter(Boolean).join("\n"), data: { net } },
+      h("span.what", {}, words), way !== undefined && h("span.way", { title: (WAYS[way] || [])[1] }, WAYS[way] ? icon(WAYS[way][0]) : ""), h("span.net", {}, where), voltOf(net) !== undefined && h("span.volt", { title: `Voltage: ${Words.volts(voltOf(net))}` }, Words.volts(voltOf(net), 3)));
+  }
+  // How the elements are connected with each other, and with the rest of the level. `all`: the nets on them, as the engine tells
+  // them (its question `around`)
+  function betweenOf(elements, all, chosen) {
+    const on = new Map(), pins = new Set(at.level.ports.map(([pin]) => pin)), supplied = new Set(at.drawing ? at.drawing.supplies.flatMap(({ net }) => at.drawing.buses.get(net) || [net]) : []);
+    for (const e of elements) for (const [, net] of e.pins || []) on.set(net, (on.get(net) || new Set()).add(e.name));
+    const nets = all.filter(({ net, mine }) => mine > 0 || !chosen.has(net)), isSupply = ({ net, way }) => way === "supply" || supplied.has(net), others = nets.filter((one) => !isSupply(one)), leadsOut = ({ net, others }) => others > 0 || pins.has(net);
+    const awayOf = ({ net, others: n, names }) => [pins.has(net) && "a pin of this cell", n > 0 && Words.names(n > names.length ? [...names, ...Array(n - names.length).fill("")] : names, Math.min(4, names.length + 1))].filter(Boolean).join(", ");
+    const rows = (key, those, wordsOf, wayOf = () => undefined) => list(`${key} ${at.level.path}`, asBuses(those, (one) => `${wordsOf(one)}\t${wayOf(one)}`), (one) => endOf(one.bus || one.net, wayOf(one), wordsOf(one), undefined, one.names.length > 3 ? `${one.names.join(", ")}${one.others > one.names.length ? " …" : ""}` : wordsOf(one)), 30);
+    const inside = others.filter((one) => !leadsOut(one) && one.mine > 1), outside = others.filter(leadsOut), ends = others.filter((one) => !leadsOut(one) && one.mine < 2), feeds = nets.filter(isSupply);
+    return [inside.length > 0 && section("Only between them", inside.length, rows("inside", inside, ({ net }) => Words.names([...on.get(net)], 4))),
+      outside.length > 0 && section("To the rest of the circuit", outside.length, rows("outside", outside, awayOf, ({ way }) => way || "")),
+      ends.length > 0 && section("With nothing else on it", ends.length, rows("ends", ends, ({ net }) => [...(on.get(net) || [])].join(", "))),
+      feeds.length > 0 && facts([["Supplies", feeds.map(({ net }) => net).join(", ")]])];
+  }
+  // The nets of a bus as one, where they are alike in all that `keyOf` tells of a net
+  function asBuses(nets, keyOf) {
+    const by = new Map(nets.map((one) => [one.net, one]));
+    for (const [bus, bits] of at.drawing ? at.drawing.buses : []) {
+      const first = by.get(bits[0]);
+      if (!first || !bits.every((bit) => by.has(bit) && keyOf(by.get(bit)) === keyOf(first))) continue;
+      for (const bit of bits.slice(1)) by.delete(bit);
+      by.set(bits[0], { ...first, bus });
+    }
+    return [...by.values()];
   }
 
   // ------------------------------------------------------------------ a net
@@ -249,12 +314,13 @@ function Panel(tell) {
     if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
     const tabOf = (id, words, extra) => h("button.tab", { role: "tab", "aria-selected": String(tab === id), onclick: () => show(id) }, words, extra);
-    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition, at.draft) : tab === "ahead" ? ahead.content(at.ahead) : selection && selection.part !== undefined ? element(selection.part) : selection ? net(selection.net) : level();
+    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition, at.draft) : tab === "ahead" ? ahead.content(at.ahead) : !selection ? level() : Picked.isGroup(selection) ? group() : selection.part !== undefined ? element(selection.part) : net(selection.net);
+    if (!Picked.isGroup(selection)) unfolded.clear();
     side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", changes.cells.length > 0 && h("span.count", {}, Words.whole(changes.cells.length))), (tab === "ahead" || (at.ahead && at.ahead.count + at.ahead.unsaved.length > 0)) && tabOf("ahead", "Virtuoso", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
     side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
   }
-  const keyOf = () => (tab === "properties" ? JSON.stringify([at.level.path, at.selection]) : tab);
+  const keyOf = () => (tab === "properties" ? JSON.stringify([at.level.path, Picked.isGroup(at.selection) ? "group" : at.selection]) : tab);
   function show(id) {
     tab = id;
     render();

@@ -56,14 +56,47 @@ test("nets, names and uses", { skip }, async (t) => {
   assert.match(await say("find", { text: "inv" }), /^inv is a cell \(ldo\.sp:12\)\. It stands in 11 places of the netlist, 13 copies in the circuit:\n[^]*XDIV\.XM\.XQB, in cell latch, 2 copies/);
   assert.match(await say("find", { text: "mp" }), /14 found[^]*XLDO\.MPASS pmos pch, in cell ldo/);
   assert.match(await refuse("net", { net: "MN0", path: "XLDO.XAMP" }), /is an element, not a net/);
-  assert.match(await refuse("show", { name: "mp" }), /Similar names: XOSC\.XI2\.MP/);
+  assert.match(await refuse("show", { names: ["mp"] }), /Similar names: XOSC\.XI2\.MP/);
   assert.match(await refuse("level", { path: "XLDO.R1" }), /is a device/);
   assert.match(await refuse("nix"), /no tool/);
-  await say("show", { name: "XLDO.XAMP.MN0" });
-  await say("show", { name: "XLDO.XAMP", inside: true });
-  await say("show", { name: "tail" }); // in the level that is open now
-  await say("show", { name: "XM.MNK".replace("XM", "XDIV.XM") });
+  await say("show", { names: ["XLDO.XAMP.MN0"] });
+  await say("show", { names: ["XLDO.XAMP"], inside: true });
+  await say("show", { names: ["tail"] }); // in the level that is open now
+  await say("show", { name: "XDIV.XM.MNK" }); // (as a conversation of an older version has it)
   assert.deepEqual(circuit.shown, [["XLDO.XAMP", { part: "MN0" }], ["XLDO.XAMP", undefined], ["XLDO.XAMP", { net: "tail" }], ["XDIV.XM", { part: "MNK" }]]);
+});
+
+test("a part of the circuit: several devices and nets, which the person has selected, or which the agent shows", { skip }, async (t) => {
+  const { say, refuse, circuit, tools } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
+  await circuit.show("XLDO.XAMP");
+  assert.match(await refuse("level", { selected: true }), /^The person has selected nothing/);
+  circuit.select({ parts: ["MN1", "MN2", "MN0"], nets: ["pd_n"] });
+  const told = await tools.context();
+  assert.match(told, /\nSelected: 3 elements and 1 net of this level:\n60 MN0 d=tail [^\n]*\n61 MN1 [^\n]*\n62 MN2 [^\n]*\nNets only between them: tail\nNets to the rest of the circuit: /);
+  for (const part of ["mirror (MP3, MP4, MPD2)", "out (a port of the cell, MP4, MPD)", "inp (a port of the cell)", "\nSupplies: vss\n", "\nThe nets that are selected: pd_n (MPD2)\n", "\nTo match: Differential pair MN1, MN2 (the same size)\n"]) assert.ok(told.includes(part), part);
+  assert.ok(!told.includes("MP3 :"), "a mirror that is not in this part");
+  const level = await say("level", { selected: true });
+  assert.match(level, /^In XLDO\.XAMP \(cell error_amp, ldo\.sp:59\) the person has selected 3 elements and 1 net\.\nThese elements, with their lines, and behind \| the operating point of ldo\.lis:\n60 MN0 /);
+  for (const part of ["Nets only between them: tail", "Voltages: ", "tail=144.3u", "warning: MN0, the tail current of the differential pair MN1, MN2, is not in saturation"]) assert.ok(level.includes(part), part);
+  assert.ok(!/MPD2 is open/.test(level.replace(/pd_n \(MPD2\)/, "")), "a check of a device that is not in this part");
+  // nets alone
+  circuit.select({ nets: ["tail", "vbn"] });
+  assert.match(await tools.context(), /\nSelected: 2 nets of this level:\nThe nets that are selected: tail \(MN0, MN1, MN2\); vbn \(a port of the cell, MN0\)\n/);
+
+  // what the agent shows
+  assert.equal(await say("show", { names: ["XLDO.XAMP.MP3", "MP4", "XLDO.XAMP.mirror"], alone: true }), "The person now sees only MP3, MP4 and the net mirror in the schematic of XLDO.XAMP.");
+  assert.equal(await say("show", { names: ["COUT"] }), "The person now sees COUT in the schematic of the top level.");
+  assert.equal(await say("show", { names: ["XLDO", "COUT"] }), "The person now sees XLDO and COUT in the schematic of the top level.");
+  assert.deepEqual(circuit.shown.slice(1), [["XLDO.XAMP", { parts: ["MP3", "MP4"], nets: ["mirror"] }, "alone"], ["", { part: "COUT" }], ["", { parts: ["XLDO", "COUT"], nets: [] }]]);
+  assert.match(await refuse("show", { names: ["XLDO.XAMP.MN1", "XLDO.R1"] }), /^MN1 in the schematic of XLDO\.XAMP, but R1 in the schematic of XLDO: the person sees one level at a time/);
+  assert.match(await refuse("show", { names: ["XLDO.R1", "error_amp"] }), /^The schematic of XLDO\.XAMP \(cell error_amp\) is a level of its own/);
+  assert.match(await refuse("show", {}), /^Names is missing/);
+
+  // of a large part the messages have only the beginning
+  const many = await open(t, written(t, { "many.sp": `* many\n${Array.from({ length: 300 }, (_, k) => `R${k} n${k} n${k + 1} ${k + 1}`).join("\n")}\n.end\n` }));
+  many.circuit.select({ parts: Array.from({ length: 250 }, (_, k) => `R${k}`) });
+  assert.match(await many.tools.context(), /\nSelected: 250 elements of this level\. circuit_level with selected: true has all of them, and their nets\. The first 40:\n2 R0 n0 n1 r=1\n[^]*\n41 R39 [^\n]*$/);
+  assert.match(await many.say("level", { selected: true, first: 201 }), /These elements, 201 to 250 of 250, with their lines:\n202 R200 [^]*\nNets only between them: n0; n1; [^]*; and 190 more\nNets to the rest of the circuit: n250 \(R250\)\n/);
 });
 
 test("devices, and an operating point", { skip }, async (t) => {
@@ -83,9 +116,9 @@ test("a netlist as Virtuoso writes it", { skip }, async (t) => {
   assert.match(await say("level", { path: "xi0" }), /36 mm7 d=net1 g=clk s=0 b=0 nch l=30n w=4u m=2[^]*Differential pair mm1, mm0 \(do not match\)/);
   assert.match(await say("net", { net: "gnd!" }), /^0 \(ground\)/);
   assert.match(await say("net", { net: "vdd!" }), /^vdd! \(global\)[^]*xi1<1>\.mm1 b/);
-  await say("show", { name: "/I0/M7" });
-  await say("show", { name: "M7" }); // xi0 is open now
-  await say("show", { name: "q<1>" });
+  await say("show", { names: ["/I0/M7"] });
+  await say("show", { names: ["M7"] }); // xi0 is open now
+  await say("show", { names: ["q<1>"] });
   assert.deepEqual(circuit.shown, [["xi0", { part: "mm7" }], ["xi0", { part: "mm7" }], ["", { net: "q<1>" }]]);
 });
 
@@ -155,13 +188,13 @@ test("a level with more than 100,000 elements, and more devices than are looked 
   assert.match(await say("devices", { where: "resistor", first: 100151 }), /\. 100,200 fit resistor\.\nHere are 100,151 to 100,200:\n/);
   assert.match(await refuse("devices", { where: "nix>2" }), /^No device here has a value nix/);
   // and names in such a level
-  await say("show", { name: "R70000" });
-  await say("show", { name: "N70000" });
+  await say("show", { names: ["R70000"] });
+  await say("show", { names: ["N70000"] });
   assert.deepEqual(circuit.shown, [["", { part: "r70000" }], ["", { net: "n70000" }]]);
   circuit.select({ part: "r70000" });
   assert.match(await tools.context(), /\nSelected: r70000, line 70008: r70000 n70000 n70001 r=20$/);
   assert.deepEqual([await tools.isElementOrCell("r70000", [circuit.state().level]), await tools.isElementOrCell("INV", [circuit.state().level]), await tools.isElementOrCell("r999999", [circuit.state().level])], [true, true, false]);
-  assert.match(await refuse("show", { name: "r999999" }), /^Nothing in the netlist is called r999999\./);
+  assert.match(await refuse("show", { names: ["r999999"] }), /^Nothing in the netlist is called r999999\./);
 });
 
 test("very many checks, and long lines", { skip }, async (t) => {

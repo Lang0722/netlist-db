@@ -7,7 +7,7 @@
 ; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 7
+unless(boundp('CwbVersion) && CwbVersion == 8
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -167,7 +167,8 @@ procedure(CwbSeen(win box)
 
 ; Select and zoom. A new window forgets a zoom until it has been drawn, so
 ; this runs a second time when Virtuoso is idle again. The answer says how
-; many figures the selection filter of Virtuoso kept out.
+; many figures the selection filter of Virtuoso kept out. The view is on the
+; devices, if there are any: a net can go through the whole schematic.
 procedure(CwbShow()
     let((win figs box room (kept 0))
         win = car(CwbNow)
@@ -178,7 +179,8 @@ procedure(CwbShow()
                 CwbTry('geDeselectAllFig list(win~>cellView)))
             foreach(fig figs
                 unless(CwbTry('geSelectFig list(fig)) kept = kept + 1))
-            box = CwbBox(figs)
+            box = CwbBox(or(setof(fig figs
+                stringp(fig~>cellName) && fig~>purpose != "pin") figs))
             when(box && !CwbSeen(win box)
                 room = max(1.5 0.15 * (caadr(box) - caar(box))
                     0.15 * (cadadr(box) - cadar(box)))
@@ -321,13 +323,22 @@ procedure(CwbJump(lib cell view insts nets)
 
 ; ---------------------------------------------------------------- the way back
 
+; The symbol of a supply, as vdd of analogLib, is no device: it only gives a net
+; the name of its pin, vdd!. This is that name, in a list; else nil.
+procedure(CwbSupply(inst)
+    let((pins)
+        pins = inst~>master~>terminals~>name
+        when(pins && !setof(pin pins !index(pin "!")) pins))
+)
+
 ; What a figure is in words of the netlist: ("insts" names) or ("nets" names).
 procedure(CwbMeans(fig)
     cond(
         (fig~>purpose == "pin"          ; a pin of the schematic is a net
             list("nets" CwbMembers(fig~>pin~>net~>name)))
         (stringp(fig~>cellName) && stringp(fig~>name)
-            list("insts" CwbMembers(fig~>name)))
+            if(CwbSupply(fig) list("nets" CwbSupply(fig))
+                list("insts" CwbMembers(fig~>name))))
         (fig~>inst                      ; a pin of a device
             list("insts" CwbMembers(fig~>inst~>name)))
         (fig~>net
@@ -368,6 +379,19 @@ procedure(CwbInside(win)
         or(car(errset(geGetEditCellView(win))) win~>cellView))
 )
 
+; Names of the schematic as the netlist has them, each once: two pins of a
+; device can be selected, or all wires of a net.
+procedure(CwbOnce(all)
+    let((seen names)
+        seen = makeTable("CwbSeen" nil)
+        foreach(name all
+            name = CwbPlain(name)
+            unless(seen[name]
+                seen[name] = t
+                names = cons(name names)))
+        reverse(names))
+)
+
 ; Which schematic is in front in Virtuoso and what is selected in it, in the
 ; words of the netlist.
 procedure(CwbHere()
@@ -383,17 +407,18 @@ procedure(CwbHere()
         when(cv
             foreach(fig CwbSelected(win)
                 one = car(errset(CwbMeans(fig)))
-                if(car(one) == "insts" then
-                    insts = append(cadr(one) insts)
-                else
-                    nets = append(cadr(one) nets)))
+                foreach(name cadr(one)
+                    if(car(one) == "insts" then
+                        insts = cons(name insts)
+                    else
+                        nets = cons(name nets))))
             list(
                 list("lib" cv~>libName)
                 list("cell" cv~>cellName)
                 list("view" cv~>viewName)
                 list("way" car(errset(CwbWay(win cv))))
-                list("insts" mapcar('CwbPlain insts))
-                list("nets" mapcar('CwbPlain nets)))))
+                list("insts" CwbOnce(reverse(insts)))
+                list("nets" CwbOnce(reverse(nets))))))
 )
 
 ; ---------------------------------------------------------------- the entry in a menu, the button
@@ -1356,5 +1381,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 7
+CwbVersion = 8
 ))

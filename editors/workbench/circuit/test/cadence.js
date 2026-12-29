@@ -78,15 +78,20 @@ class Cadence extends Skill {
     this.descend(name, member);
     this.current.around = cv;
   }
-  // A right click on a device (M9), a pin of it (M9.G), a pin of the schematic (PIN_A), the wire of a net or beside all (nothing), and
-  // then the entry `text` in the menu that comes. What was not selected is selected then
+  // What can be selected: a device (M9), a pin of it (M9.G), a pin of the schematic (PIN_A) or the first wire of a net
+  figure(name) {
+    const { cv } = this.current, [of, pin] = name.split("."), inst = cv.insts.find((one) => one.name === of), shape = cv.shapes.find(({ kind, net }) => kind === "wire" && net && net.name === of);
+    if (!inst && !shape) throw new Error(`there is no ${name} in ${cv.cell}`);
+    if (pin) return { kind: "instPin", thing: new Thing("db", { objType: "instPin", name: pin, cellName: null, purpose: null, pin: null, inst: inst.thing, net: () => inst.terms.get(pin).thing }) };
+    return inst ? { kind: inst.purpose === "pin" ? "schPin" : "instance", thing: inst.thing } : { kind: "wire", thing: shape.thing };
+  }
+  select(...names) { this.current.chosen = names.map((name) => this.figure(name).thing); }
+  // A right click on one of them, or beside all (nothing), and then the entry `text` in the menu that comes. What was not selected is
+  // selected then; and when several are, it is another menu
   rightClick(name, text) {
-    const { cv, chosen } = this.current, [of, pin] = (name || "").split("."), inst = cv.insts.find((one) => one.name === of), shape = cv.shapes.find(({ kind, net }) => kind === "wire" && net && net.name === of), one = inst || shape, kind = !one ? "schNone" : pin ? "instPin" : inst ? (inst.purpose === "pin" ? "schPin" : "instance") : "wire";
-    if (name && !one) throw new Error(`there is no ${name} in ${cv.cell}`);
-    if (!one) this.current.chosen = [];
-    else if (pin) this.current.chosen = [new Thing("db", { objType: "instPin", name: pin, cellName: null, purpose: null, pin: null, inst: inst.thing, net: () => inst.terms.get(pin).thing })];
-    else if (!chosen.includes(one.thing)) this.current.chosen = [one.thing];
-    const entries = this.menus[cv.mode === "r" ? "read" : "edit"].get(kind).items.filter((item) => item.text === text);
+    const { cv, chosen } = this.current, one = name && this.figure(name);
+    if (!one || !chosen.includes(one.thing)) this.current.chosen = one ? [one.thing] : [];
+    const kind = !one ? "schNone" : this.current.chosen.length > 1 ? "schMultiple" : one.kind, entries = this.menus[cv.mode === "r" ? "read" : "edit"].get(kind).items.filter((item) => item.text === text);
     if (entries.length !== 1) throw new Error(`the menu of ${kind} has ${entries.length} entries ${text}`);
     return this.ask(entries[0].callback);
   }

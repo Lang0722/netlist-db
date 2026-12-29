@@ -75,7 +75,7 @@ function viewOf({ circuit, media }) {
   function place() {
     const now = circuit.state();
     if (!now) return tell("place", { parts: ["No netlist is open"], title: "Open a netlist", acts: [] });
-    const { deck, level, selected } = now, what = selected && (selected.part || selected.net);
+    const { deck, level, selected: { parts, nets } } = now, what = circuit.library().Words.names([...parts, ...nets.map(({ net }) => net)], 3);
     return tell("place", {
       parts: [path.basename(deck), level.path || "top level", ...(what ? [what] : [])], title: "The agent sees this place. Click to show it",
       acts: isBusy ? [["Stop", "stop", "Stop the agent (Esc)", "stop"]] : [["Explain", "explain", `Explain ${what || level.path || "the netlist"} (Ctrl+F9)`], ["Checks", "checks", "Go through what may be a mistake in the netlist"]],

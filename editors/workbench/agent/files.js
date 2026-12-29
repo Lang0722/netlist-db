@@ -55,8 +55,8 @@ function filesOf(circuit) {
     async cursor() {
       const editor = await textNow();
       if (!editor || editor.document.uri.scheme !== "file") return undefined;
-      const { document, selection } = editor, { line } = selection.active;
-      return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(selection.isEmpty ? {} : { from: selection.start.line + 1, to: selection.end.line + 1 }) };
+      const { document, selection: { active: { line }, start, end, isEmpty } } = editor, isTouched = end.line > start.line && !end.character; // (the last line is only touched at its beginning)
+      return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(isEmpty ? {} : { from: start.line + 1, to: end.line + (isTouched ? 0 : 1) }) };
     },
     watcher: vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
   };

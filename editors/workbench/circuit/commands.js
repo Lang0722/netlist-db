@@ -1,21 +1,23 @@
 // What the person asks for: with a key, in a menu, or in the palette.
 const vscode = require("vscode");
 const { inform, warn } = require("./boxes");
+const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { wordAt } = require("./text");
 
-const PAGE = ["back", "forward", "up", "into", "find", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "update", "picture", "pictureSvg", "copyPicture", "help"];
+const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "update", "picture", "pictureSvg", "copyPicture", "help"];
 
 function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back }) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),
-  // or of the whole netlist. Without a `line` it is the one of the cursor. `isNet`: the net under the cursor
+  // or of the whole netlist. Without a `line` it is the one of the cursor, or all lines that are selected. `isNet`: the net under
+  // the cursor
   async function showSchematic({ uri, line, isInto, isNet }) {
     const editor = await editors.find(uri);
     if (!editor) return uri ? showFile(uri) : view.open();
-    const { document, viewColumn: column } = editor, file = document.uri.fsPath, k = line ? line - 1 : editors.lineOf(editor), net = isNet && wordAt(document, editor.selection.active);
+    const { document, viewColumn: column } = editor, file = document.uri.fsPath, net = isNet && wordAt(document, editor.selection.active), all = line || isNet ? [] : editors.linesOf(editor), isSeveral = all.length > 1, k = line ? line - 1 : isSeveral ? all[0] : editors.lineOf(editor);
     if (isNet && !net) return;
     const find = async () => {
-      const { fault: why, at = "", what } = (await places.placeOf(document, k, isInto)) || {};
+      const { fault: why, at = "", what } = (await (isSeveral ? places.placeOfAll(document, all) : places.placeOf(document, k, isInto))) || {};
       if (why) warn(why);
       return why && !what ? undefined : { at, what: net ? { net } : what };
     };
@@ -56,18 +58,18 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     await netlist.open(vscode.Uri.joinPath(to, "ldo.sp"));
   }
 
-  // From the text: what the cursor is on. A net of the line, its device, or the cell
+  // From the text: what the cursor is on. A net of the line, its device, or the cell. Or the devices of all lines that are selected
   async function textToVirtuoso(uri) {
     const editor = await editors.find(uri);
     if (!editor) return;
     const { document } = editor;
     if (!now.level || !now.files.has(document.uri.fsPath)) await netlist.read(document.uri.fsPath, "");
-    const to = now.level && (await places.placeOf(document, editor.selection.active.line));
+    const to = now.level && (await places.placeOfAll(document, editors.linesOf(editor)));
     if (!to) return;
     if (to.fault) return void warn(to.fault);
-    const { element } = to.what ? await now.engine.ask("element", to.at, to.what.part) : {}, word = wordAt(document, editor.selection.active).toLowerCase();
+    const { element } = to.what && !Picked.isGroup(to.what) ? await now.engine.ask("element", to.at, to.what.part) : {}, word = wordAt(document, editor.selection.active).toLowerCase();
     const pin = element && element.name.toLowerCase() !== word && element.pins.find(([, net]) => net.toLowerCase() === word);
-    await jump.to({ at: to.at, ...(pin ? { nets: [pin[1]] } : element ? { parts: [element.name] } : {}) });
+    await jump.to({ at: to.at, what: pin ? { net: pin[1] } : to.what });
   }
 
   // The places where a cell is used: the only one is opened, and of several the user picks one

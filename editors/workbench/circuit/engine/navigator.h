@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "devices.h"
@@ -87,6 +88,11 @@ class Navigator {
     // its defaults. `calculated` has the numbers of those that are formulas.
     std::string children(std::string_view path);
     std::string element(std::string_view path, std::string_view name); // with the voltages of its nets
+    // Some elements and nets of a level. `names`: those of the elements, and behind an empty one those of the nets; `missing` has the
+    // names that are not there. `elements`: as in `children`. `nets`: the ones asked for, and all that are on these elements, each with
+    // how many of them it joins (`mine`), how many other elements of the level (`others`), and the first `most` of those (`names`).
+    // `way`: its direction, if a cell had these elements alone and the net were a pin of it
+    std::string around(std::string_view path, std::size_t most, const std::vector<std::string>& names);
     std::string cells() const;
     std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
@@ -151,8 +157,10 @@ class Navigator {
     std::vector<Match> matches_in(const Cell& cell) const;
     void write_matches(JsonWriter& out, const Cell& cell) const;
 
-    // ---- directions of the ports, see `reach_of`
-    std::vector<unsigned> reach_of(const Cell& cell) const;
+    // ---- directions of the ports, see `reach_in`
+    using Lines = std::unordered_set<const spice::ElementLine*>;
+    std::vector<unsigned> reach_in(const Cell& cell, const Lines* only = nullptr) const; // of each node; `only`: what these elements do
+    std::vector<unsigned> reach_of(const Cell& cell) const; // of each port
     void add_written(const Cell& cell, std::vector<unsigned>& ports) const;
     static const char* direction(unsigned reach);
     static char bulks_of(unsigned reach); // 'n' or 'p': a port with bulks of that type only; else 0

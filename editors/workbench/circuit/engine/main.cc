@@ -8,6 +8,8 @@
 //
 //     children<TAB>PATH              a level of the hierarchy; no path: the top level
 //     element<TAB>PATH<TAB>NAME      one element of a level: `children` leaves most of them out of a very large one
+//     around<TAB>PATH<TAB>MOST<TAB>NAME...<TAB><TAB>NET...   some elements and nets of a level: what the elements share, what
+//                                    leads out of them, and what else is on these nets
 //     net<TAB>PATH<TAB>NET<TAB>MOST  what is on a net of a level, through all levels
 //     find<TAB>TEXT<TAB>MOST<TAB>PATH_OF_THE_OPEN_LEVEL
 //     uses<TAB>DEFINITION<TAB>MOST   where a cell is used; its number is in `children`
@@ -94,6 +96,7 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
     const std::string& question = field[0];
     return question == "children"   ? of.children(field[1])
            : question == "element"  ? of.element(field[1], field[2])
+           : question == "around"   ? of.around(field[1], number(2), {field.begin() + 3, field.end()})
            : question == "net"      ? of.net(field[1], field[2], number(3))
            : question == "find"     ? of.find(field[1], number(2), field[3])
            : question == "uses"     ? of.uses(number(1), number(2))

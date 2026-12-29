@@ -90,49 +90,69 @@ what can be done with it. `?` explains the symbols and the keys.
 | In the drawing | |
 |---|---|
 | click | show what it is; a net stays lit in every level that you open |
+| `Ctrl+click` | select one more, or one less: devices, blocks and nets |
+| `Shift+drag` | select all that is in a box |
 | double click, or `E` | go into the block |
 | `B`, or `Ctrl+E` | go up one level; the block that you leave is selected, so `E` returns |
 | double click on a pin of the cell | go up to the net that it is connected to |
 | `Alt+Left`, `Alt+Right` | back, forward |
 | wheel, drag, right drag | zoom, move, zoom into a box |
-| `F` | show the whole drawing |
+| `F` | fit the drawing into the window |
+| `O` | draw only what is selected, and once more the whole schematic |
 | `Ctrl+F` | find |
-| `Ctrl+C` | copy the path of what is selected |
+| `Ctrl+C` | copy the paths of what is selected, one in each line |
 | `Q` | show or hide the panel on the right |
-| `V` | show it in Virtuoso, see below |
+| `V` | show what is selected in Virtuoso, see below |
 | `Esc` | clear the selection, then the net |
 
 The drawing glides from one state to the next, into a block and out of it, to what you looked
 for and to what has changed, so that you do not lose your place. Where the desktop asks for less
 motion, or with `workbench.reduceMotion` set to `on`, it goes there at once.
 
-**From the text to the schematic.** Open a netlist as a text and put the cursor anywhere
-in a subcircuit: `F9` shows its schematic, with the device of the line selected. On the
-line of a block (`X…`) it shows what is in that block, and `Shift+F9` shows the net under
-the cursor. The line above each `.subckt` says "Show schematic" and how often the cell is
-used, a right click and the button above the text do the same, and the tip at the name of
-a cell has a small picture of its schematic. It works in included files too, and for cells
-that nothing uses: the list "Cells" on the left has them under "Not used".
+**A part of a large schematic.** To understand how a few devices in it work together, select
+them: one after the other with `Ctrl+click`, or with a box. Nets can be selected as well. The
+panel on the right lists the devices with their sizes, and says how they are connected: which
+nets are only between them, which lead to the rest of the circuit and to what there, and which
+are supplies. `O` draws them alone, and each one stands as in the whole schematic. A dashed pin
+leads to the rest: a double click on it draws what is there, too, "Add neighbours" does so for
+all of these pins, and `Del` takes out what is selected. `O` once more, or `Alt+Left`, goes back
+to the whole. `Ctrl+F9` asks the [agent](#the-agent) how the part works.
+
+A level with more than 10,000 elements is not drawn as a whole. What you select in it is drawn:
+from the search, the table of devices, the text, or from Virtuoso. So you begin with one device
+and add its neighbours.
+
+**From the text to the schematic.** Open a netlist as a text and put the cursor anywhere in a
+subcircuit: `F9` shows its schematic, with the device of the line selected. On the line of a
+block (`X…`) it shows what is in that block, and `Shift+F9` shows the net under the cursor. With
+several lines selected, `F9` shows the devices of all of them. The line above each `.subckt` says
+"Show schematic" and how often the cell is used, a right click and the button above the text do
+the same, and the tip at the name of a cell has a small picture of its schematic. It works in
+included files too, and for cells that nothing uses: the list "Cells" on the left has them under
+"Not used".
 
 | In the text | |
 |---|---|
-| `F9` | show the schematic of the cell, or of the block on the line |
+| `F9` | show the schematic of the cell, or of the block on the line, or the devices of all lines that are selected |
 | `Shift+F9` | show the net under the cursor |
 | `F12`, `Shift+F12` | go to the definition of a cell, list where it is used |
 
-**The real schematic, in Virtuoso.** The button "Virtuoso", or `V`, opens the schematic that
-this level was written from, selects the device or net there that is selected here, and
-zooms to it. With a right click on a block, the schematic of its cell opens; a right click
-in the text of the netlist shows the device or the net under the cursor. For this, schematics
-are opened for reading only, and nothing in them is changed. The first click asks before it
-sends anything.
+**The real schematic, in Virtuoso.** The button "Virtuoso", or `V`, opens the schematic that this
+level was written from, selects all devices and nets there that are selected here, and zooms to
+them. With a right click on a block, the schematic of its cell opens; a right click in the text
+of the netlist shows the device or the net under the cursor, or the devices of all lines that are
+selected. For this, schematics are opened for reading only, and nothing in them is changed. The
+first click asks before it sends anything.
 
-**And back from Virtuoso.** A right click on a symbol, a pin or a wire there has the entry "Show in
-Circuit Workbench". This window comes to the front and shows the same device or net, in the instance
-to which you have gone down in Virtuoso. When several windows are open, the one that you used last
-answers if its netlist has that schematic, and otherwise another one that has it. If a right click
-does not select the symbol in your version of Virtuoso, click on it first. The other way to ask is a
-right click on the empty drawing here: "Show here what is selected in Virtuoso".
+**And back from Virtuoso.** Select symbols, pins and wires there, one or many, and right-click on
+one of them: the menu has the entry "Show in Circuit Workbench". This window comes to the front
+and has the same devices and nets selected, in the instance to which you have gone down in
+Virtuoso. They are lit in the drawing, and marked in the text of the netlist; `O` then draws them
+alone. The symbol of a supply, such as `vdd`, counts as its net. When several windows are open,
+the one that you used last answers if its netlist has that schematic, and otherwise another one
+that has it. If a right click does not select the symbol in your version of Virtuoso, click on it
+first. The other way to ask is a right click on the empty drawing here: "Show here what is
+selected in Virtuoso".
 
 **The netlist, with a button in Virtuoso.** The window of a schematic there has the button
 "HSPICE Netlist" in its toolbar. hspiceD writes the netlist of the design in that window, and it
@@ -272,12 +292,13 @@ of the lines and other ways to write a number are no difference. In the drawing 
 devices have a yellow ground and new ones a green one, and "Before" shows the level as the
 other version has it, with what is gone in red.
 
-**The text.** The button "Netlist" shows the text below the drawing. A click in the
-drawing goes to the line, and the cursor on a line selects the element in the drawing.
-Change a value and save: the drawing follows, and the view stays at its place. The same
-happens when another program writes the netlist anew. In a netlist, Enter always ends the
-line, and Tab takes a suggestion: with the usual setting of VS Code, Enter after `w=wn`
-can write another word of the file.
+**The text.** The button "Netlist" shows the text below the drawing. A click in the drawing goes
+to the line, and the cursor on a line selects the element in the drawing. With several devices
+and nets selected, the lines of all of them are marked, and the names of the nets in the cell;
+several lines that you select there are selected in the drawing. Change a value and save: the
+drawing follows, and the view stays at its place. The same happens when another program writes
+the netlist anew. In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
+usual setting of VS Code, Enter after `w=wn` can write another word of the file.
 
 **Very large netlists.** One with a million lines and 160 MB is drawn some 10 seconds after you
 open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. With
@@ -313,8 +334,11 @@ circuit, with its levels, nets and calculated sizes, for the checks, the operati
 what is different in another version. It has [ten tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
 for that, and each answer is short enough for a model, however large the netlist is.
 
-It also knows what you have selected, so "what is this for?" is a whole question. The line
-above the terminal shows what that is.
+It also knows what you have selected, so "what is this for?" is a whole question. The line above
+the terminal shows what that is. With several devices and nets selected, it gets all of them,
+with their sizes and what is between them and the rest: `Ctrl+F9` then explains how this part of
+the circuit works. The other way round, it can select a part of a schematic for you, or draw it
+alone, to show what it writes about.
 
 | | |
 |---|---|
@@ -339,7 +363,7 @@ the schematic there, see [above](#use).
 
 | | |
 |---|---|
-| `Ctrl+F9`, or a right click | explain what is selected: a device, a net, a block, a cell, lines of the text |
+| `Ctrl+F9`, or a right click | explain what is selected: a device, a net, a block, several of them as a part of the circuit, a cell, lines of the text |
 | Circuit → "Go Through the Checks" | what is a mistake, what is intended, and how to correct it |
 | Circuit → "Write a Test Bench" | a netlist of its own for the selected cell, with supplies, inputs, loads, analyses and measures |
 | Circuit → "Write Here with the Agent" | say what is missing at the cursor in the text, and the agent writes it |
@@ -469,11 +493,13 @@ has some: a cell or a model that is missing can be in it.
 ## The way to Virtuoso and back
 
 For those who work on it. `jump.js` shows a schematic there, and `back.js` shows here what is
-selected there. In the menus of a right click, Virtuoso offers `CwbSend()` (`virtuoso.il`). It
-writes the schematic, the way on which the designer went down to it, and what is selected into a
-file in the folder that this program has for its own data. All windows look at that file
-(`post.js`), and the one that suits best takes it away and answers. So this needs neither a port
-nor a program that listens, and it works without the bridge, too.
+selected there. What is selected is always written in the same way, one thing or many
+(`media/picked.js`), and all of the plugin and the page use that. In the menus of a right click,
+Virtuoso offers `CwbSend()` (`virtuoso.il`). It writes the schematic, the way on which the
+designer went down to it, and all that is selected into a file in the folder that this program
+has for its own data. All windows look at that file (`post.js`), and the one that suits best
+takes it away and answers. So this needs neither a port nor a program that listens, and it works
+without the bridge, too.
 
 The button calls `CwbNetlist()`. It writes the netlist as a script of OCEAN does, with
 `simulator('hspiceD)`, `design(…)` and `createNetlist(…)`, in a folder of its own, so that
@@ -556,9 +582,9 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - `engine/` is a prototype: its questions (a net through all levels, find, the checks)
   belong into the library, next to the other queries.
 - A level with some hundred elements is larger than the window: it opens at a part of it, in a
-  size that can be read, and `F` shows all of it. 4,000 elements take about 5 s; with more than
-  10,000 it is not drawn. The search, the checks, the table of devices and the agent work with a
-  level of any size, and the list on the left has its first 100,000 blocks.
+  size that can be read, and `F` shows all of it. 4,000 elements take about 5 s; of a level with
+  more than 10,000 only parts are drawn. The search, the checks, the table of devices and the agent
+  work with a level of any size, and the list on the left has its first 100,000 blocks.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
 - VS Code hands a text above 50 MB to no plugin. A click in the drawing still goes to its line,

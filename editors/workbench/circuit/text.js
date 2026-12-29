@@ -1,6 +1,6 @@
-// What the text of a netlist says at a line: the cell that holds it, the element that stands there, and the word under
-// the cursor. It is read from the text itself, so it is also right after changes that are not saved. Lines count from 0,
-// as in VS Code; `line` in an answer counts from 1, as in the netlist.
+// What the text of a netlist says at a line: the cell that holds it, the element that stands there, the word under the cursor,
+// and where nets are named. It is read from the text itself, so it is also right after changes that are not saved. Lines count
+// from 0, as in VS Code; `line` in an answer counts from 1, as in the netlist. A range is `[line, column, last line, column]`.
 
 const START = /^\s*\.(?:subckt|macro)\b/i, END = /^\s*\.(?:ends|eom)\b/i, NAME = /[^\s'"=(),]+/;
 const isNothing = (text) => /^\s*([*$].*)?$/.test(text); // an empty line or a comment
@@ -48,6 +48,23 @@ function startOf(document, k) {
   }
 }
 
+// The last line of the statement that begins at line `k`. GOES_ON, for two lines: the lower one can belong to the statement of the
+// other, or is a comment, behind which it can go on
+const GOES_ON = String.raw`\\\s*\n|\n\s*([+*$]|$)`;
+function endOf(document, k) {
+  let end = k;
+  for (let n = k + 1; n < document.lineCount; n++) {
+    const { text } = document.lineAt(n);
+    if (/^\s*\+/.test(text) || (n === end + 1 && /\\\s*$/.test(document.lineAt(end).text))) end = n;
+    else if (!isNothing(text)) break;
+  }
+  return end;
+}
+function rangeOf(document, k) {
+  const end = endOf(document, k);
+  return [k, 0, end, document.lineAt(end).text.length];
+}
+
 // The element whose text holds the line: `{ name, line }`
 function elementAt(document, k) {
   const start = startOf(document, k), name = /^\s*([a-z][^\s'"=(),]*)/i.exec(document.lineAt(start).text);
@@ -62,6 +79,24 @@ function wordAt(document, { line, character }) {
   return text.slice(from, to);
 }
 
+// Where one of `nets` (a set, in lower case) is named in the statement that begins at line `k`, an element or the head of a cell. `most`:
+// so many of its words are nets, and those behind them are something else. What stands in quotes or beside a `=` is a value
+const GROUND = /^(0|gnd!?|ground)$/; // (one net, whatever it is called)
+function netsAt(document, k, nets, most = Infinity) {
+  const found = [], end = endOf(document, k), hasGround = [...nets].some((net) => GROUND.test(net)), blank = (part) => " ".repeat(part.length);
+  let own = START.test(document.lineAt(k).text) ? 2 : 1; // the words before the first net: the name of the element, or `.subckt` and that of the cell
+  for (let n = k; n <= end; n++) {
+    const { text } = document.lineAt(n), words = isNothing(text) ? "" : text.replace(/^\s*\+/, blank).replace(/'[^']*'|"[^"]*"|\s\$.*$/g, blank);
+    for (const { 0: word, index } of words.matchAll(/[^\s'"=(),]+/g)) {
+      if (own-- > 0) continue;
+      if (most-- <= 0) return found;
+      const name = word.toLowerCase(), to = index + word.length;
+      if ((nets.has(name) || (hasGround && GROUND.test(name))) && !/^\s*=/.test(words.slice(to)) && !/=\s*$/.test(words.slice(0, index))) found.push([n, index, n, to]);
+    }
+  }
+  return found;
+}
+
 // All cells in the text, in their order: `[{ name, line }]`
 function cellsIn(document) {
   const text = document.getText(), all = [], find = /^[ \t]*\.(?:subckt|macro)\b/gim;
@@ -72,4 +107,4 @@ function cellsIn(document) {
   return all;
 }
 
-module.exports = { cellAt, elementAt, wordAt, cellsIn };
+module.exports = { cellAt, elementAt, rangeOf, netsAt, wordAt, cellsIn, GOES_ON };

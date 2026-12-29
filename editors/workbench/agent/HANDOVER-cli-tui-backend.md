@@ -225,14 +225,14 @@ tool_timeout_sec = 300
 | Tool | Gives |
 |---|---|
 | `circuit_overview` | The files, the top level, the cells with their sizes, and what is simulated: analyses, corner, options, parameters, measurements, and which operating point is shown. The one to begin with. |
-| `circuit_level` | One level: its ports, each element with its nets and calculated values, its mirrors and pairs, its checks. "How does this amplifier work?" |
+| `circuit_level` | One level: its ports, each element with its nets and calculated values, its mirrors and pairs, its checks. "How does this amplifier work?" With `selected`, only the part that the person has selected, and how it is connected with the rest. |
 | `circuit_net` | All that is on a net, through the whole hierarchy, with the sizes of the devices. "What drives this gate?" |
 | `circuit_find` | Devices, nets and cells by a part of their name, and where a cell is used. |
 | `circuit_devices` | The devices below a level that fit a filter, with their operating points, and how often there is each size. "Which are not in saturation?" |
 | `circuit_checks` | What looks like a mistake. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_compare` | What is different from another version of the netlist. |
-| `circuit_show` | Shows a device, a net or a block to the person, lit in the drawing. |
+| `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
 
 An answer has at most 30,000 letters, however large the netlist is. Where
@@ -242,8 +242,9 @@ ask for the rest (`first`, or a filter).
 ### 4. Tell the model where the person is
 
 "What is this for?" is a whole question here, because the agent is told
-what is selected. That comes from the socket of the window. It takes one
-JSON object per line and answers with one:
+what is selected: one thing, or a part of a circuit, with its devices, what
+is between them, and which nets lead out of it. That comes from the socket
+of the window. It takes one JSON object per line and answers with one:
 
 ```
 → {"id":1,"ask":"context"}
@@ -493,7 +494,7 @@ example" on the first page). The demo keeps its conversations in
 |---|---|
 | (nothing) | `mock-model` in the header, and no notice that there is no model |
 | `mcp call circuit.circuit_overview {}` | the files and cells of the netlist that is open |
-| `mcp call circuit.circuit_show {"name":"XLDO.XAMP.MPD2"}` | the drawing glides to this device |
+| `mcp call circuit.circuit_show {"names":["XLDO.XAMP.MPD2"]}` | the drawing glides to this device |
 | `Ctrl+F9` | `/explain XLDO.XAMP.MPD2`, "Stop" above the terminal, and then an answer of the demo |
 | `Ctrl+I` in the drawing | the name `XLDO.XAMP.MPD2` in your message |
 | `subagents` | a 1 at the tab while a helper asks, gone after `y` |

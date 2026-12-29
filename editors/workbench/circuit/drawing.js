@@ -20,20 +20,21 @@ function drawingOf({ now, view, lists, moved, renewed }) {
   }
 
   // Selects `what` in the open level, for the text
-  function select(what) {
-    if (view.isReady) view.tell({ type: "select", what });
-    else view.wanted = { what, isFromText: true };
+  function select(what, isAlone) {
+    if (view.isReady) view.tell({ type: "select", what, isAlone });
+    else view.wanted = { what, isAlone, isFromText: true };
   }
 
-  // Opens the level `at`. `what`: `{ part }` or `{ net }` to select in it. `isFromText`: the text asks for it, and stays as it
-  // is. `again`: the netlist was read again, and the user is at work in one of its files. `isFirst`: it was opened just now
-  async function go(at, { again, isFirst, what, isFromText } = {}) {
+  // Opens the level `at`. `what`: what to select in it (media/picked.js). `isAlone`: nothing else is drawn. `isFromText`: the text asks for
+  // it, and stays as it is. `again`: the netlist was read again, and the user is at work in one of its files. `isFirst`: it was opened
+  // just now
+  async function go(at, { again, isFirst, what, isAlone, isFromText } = {}) {
     if (!now.engine && !now.draft) return;
     const one = again || isFirst ? undefined : now.draft, asked = now.engine, { level: open_, home: first } = one || now;
     if (!at && first) at = open_ && open_.top && open_.copies ? open_.top : first; // above a top cell there is nothing
     if (open_ && at === open_.path && isFromText) {
       view.open();
-      return select(what);
+      return select(what, isAlone);
     }
     const answer = await (one || now.engine).ask("children", at);
     if (asked !== now.engine || (one && one !== now.draft)) return;
@@ -45,16 +46,16 @@ function drawingOf({ now, view, lists, moved, renewed }) {
     if (one) one.level = next;
     else [now.level, now.top] = [next];
     if (!again && !one) now.place = now.level.path;
-    arrive({ again, isFirst, what, isFromText });
+    arrive({ again, isFirst, what, isAlone, isFromText });
   }
   // The level that is open now goes to the page
-  function arrive({ again, isFirst, what, isFromText }) {
+  function arrive({ again, isFirst, ...more }) {
     moved.fire();
     if (now.draft && (again || isFirst)) return; // (what is proposed stays in front)
     if (!again) view.open();
     view.title = titleOf(now.shown);
-    if (view.isReady) send({ what, isFromText });
-    else if (!again) view.wanted = { what, isFromText };
+    if (view.isReady) send(more);
+    else if (!again) view.wanted = more;
     lists.place(); // (nothing waits for it: after F9 the keyboard has to be in the drawing before the next key)
     if (again) renewed();
   }

@@ -33,6 +33,7 @@ const { jumpOf } = require("./jump");
 const { keptOf } = require("./kept");
 const { lensOf } = require("./lens");
 const { listsOf } = require("./lists");
+const Picked = require("./media/picked");
 const { netlistOf } = require("./netlist");
 const { Origins } = require("./origin");
 const { toolsOf } = require("./picture");
@@ -68,7 +69,7 @@ function activate(context) {
     draft: undefined, // what somebody proposes, while it is drawn in place of the netlist
     before: undefined, // the netlist `{ file, at }` that a new one has taken the place of
     // the page
-    picked: undefined, // what is selected in the drawing: `{ at, what }`, the path of the level and `{ part }` or `{ net, full }`
+    picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
     get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
   };
   const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run }`; the user goes elsewhere
@@ -144,11 +145,11 @@ function activate(context) {
 
   // `vscode.extensions.getExtension("netlist-db.circuit").exports`
   return {
-    // What is open; undefined: nothing. `level`: the top level, until one is drawn. `selected` is `{ part }`, or `{ net, full }` with
-    // its name in all levels
+    // What is open; undefined: nothing. `level`: the top level, until one is drawn. `selected`: what is selected in it, `{ parts: [names],
+    // nets: [{ net, full }] }`, with the name of a net in all levels
     state() {
-      const level = now.level || now.top;
-      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, selected: now.picked && now.picked.at === level.path ? now.picked.what : undefined };
+      const level = now.level || now.top, { parts, nets } = now.picked && level && now.picked.at === level.path ? now.picked : { parts: [], nets: [] };
+      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, selected: { parts, nets } };
     },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
@@ -170,12 +171,13 @@ function activate(context) {
       const found = now.level && (await places.placeOf(document, line));
       return found && !found.fault ? found : undefined;
     },
-    // Opens a level and selects `{ part }` or `{ net }` in it. Answers why it does not
-    async show(at, what) {
-      const { error } = now.engine ? await (now.draft || now.engine).ask("children", at) : { error: "no netlist is open" };
+    // Opens a level and selects `{ part }`, `{ net }` or `{ parts: [names], nets: [names] }` in it. `isAlone`: nothing else of it is
+    // drawn. Answers why it does not
+    async show(at, some, { isAlone } = {}) {
+      const { error } = now.engine ? await (now.draft || now.engine).ask("children", at) : { error: "no netlist is open" }, what = Picked.of(Picked.partsOf(some), Picked.netsOf(some));
       if (error) return error;
-      await drawing.go(at, { what, isFromText: true });
-      if (view.look.isText) await editors.showShown({ name: what && what.part });
+      await drawing.go(at, { what, isAlone, isFromText: true });
+      if (view.look.isText) await editors.showShown({ what });
     },
     // What somebody wants to change in the netlist, or a new netlist, before it is written (above). `state` and `ask` go on with
     // the netlist as it is

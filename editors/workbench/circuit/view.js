@@ -11,7 +11,7 @@ function viewOf({ context, take, begin, end, title }) {
   let panel, isHere = false, isReady = false; // its page has begun; it listens
   let hasKeys = false, gotKeys = 0, wantsKeys = 0; // it has the keyboard; when it got it; since when it waits for it (it gets it as soon as it listens)
   let elsewhere = 0; // when the person was last in the page of another plugin. Infinity: the keyboard stays where it is
-  let wanted, late = []; // until it listens: what to select, `{ what, isFromText }` as in drawing.js; and what else it was told
+  let wanted, late = []; // until it listens: what to select, `{ what, isAlone, isFromText }` as in drawing.js; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => {
     if (isReady) panel.webview.postMessage(message);

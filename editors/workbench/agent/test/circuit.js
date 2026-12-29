@@ -6,10 +6,13 @@ const { toolsOf } = require("../../circuit/picture");
 const tool = process.env.CIRCUIT_ENGINE;
 
 async function circuitOf(deck, listing) {
-  let engine, level, result, selected, changes, files, version = 0, shown = [];
+  const NOTHING = { parts: [], nets: [] };
+  let engine, level, result, selected = NOTHING, changes, files, version = 0, shown = [];
+  // `{ part }`, `{ net }` or `{ parts, nets }`, as the page tells it
+  function select({ part, net, parts = part === undefined ? [] : [part], nets = net === undefined ? [] : [net] } = {}) { selected = { parts, nets: nets.map((name) => ({ net: name, full: level.path ? `${level.path}.${name}` : name })) }; }
   async function open(file) {
     if (engine) engine.dispose();
-    [deck, engine, result, selected, changes] = [file, new Engine(tool, file, () => {})];
+    [deck, engine, selected, result, changes] = [file, new Engine(tool, file, () => {}), NOTHING];
     level = await engine.ask("children", "");
     files = await engine.ask("files");
     version++;
@@ -26,12 +29,12 @@ async function circuitOf(deck, listing) {
     ask: (...question) => engine.ask(...question),
     library: toolsOf, open,
     compare: async (file) => void (changes = { ...(await engine.ask("compare", file)), file, version }),
-    async show(at, what) {
+    async show(at, what, { isAlone } = {}) {
       level = await engine.ask("children", at);
-      shown.push([at, what]);
-      selected = what;
+      shown.push([at, what, ...(isAlone ? ["alone"] : [])]);
+      select(what);
     },
-    select: (what) => (selected = what), shown,
+    select, shown,
     dispose: () => engine.dispose(),
   };
 }

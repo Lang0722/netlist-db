@@ -5,8 +5,10 @@ const vscode = require("vscode");
 const path = require("path");
 const { fail, warn, tellError } = require("./boxes");
 const { short } = require("./files");
+const Picked = require("./media/picked");
+const Words = require("./media/words");
 const { Post } = require("./post");
-const { elementOf, netOf, errorIn } = require("./virtuoso");
+const { namesIn, errorIn } = require("./virtuoso");
 
 const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist"; // (as they are called there)
 
@@ -25,12 +27,13 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
     const row = now.rows.find((one) => one.cell.toLowerCase() === is.cell.toLowerCase()), { file, line } = row && row.first !== undefined ? await now.engine.ask("children", row.first) : {};
     return line && !(await origins.at(file, line).catch(() => undefined)) ? { file, line, name: row.cell } : undefined;
   }
-  // The element and the net of a level that Virtuoso means by a name. (Of a very large level the engine finds what is like it)
-  async function elementIn(level, name) {
-    return elementOf(level.count > level.elements.length ? (await now.engine.ask("find", name, 50, level.path)).rows.filter(({ path: at }) => at === level.path) : level.elements, name);
-  }
-  async function netIn(level, name) {
-    return netOf(level, name) ?? (level.count > level.elements.length ? (await now.engine.ask("net", level.path, name, 0)).net : undefined);
+  // What Virtuoso means by the names `insts` and `nets` in a level: see `namesIn`. Of a very large one we have only its blocks. So the
+  // engine is asked for all that a netlister usually makes of such a name, and has to search for a few others
+  async function namesOf(level, insts, nets) {
+    if (level.count <= level.elements.length) return namesIn(level);
+    const { engine } = now, letters = ["", ..."abcdefghijklmnopqrstuvwxyz"], { elements, nets: wires } = await engine.ask("around", level.path, 0, ...insts.flatMap((name) => letters.map((letter) => letter + name)), "", ...nets), ports = wires.map(({ net }) => [net, net]);
+    const { elementOf } = namesIn({ elements }), others = await Promise.all(insts.filter((name) => !elementOf(name)).slice(0, 20).map((name) => engine.ask("find", name, 50, level.path)));
+    return namesIn({ elements: [...elements, ...others.flatMap(({ rows }) => rows).filter(({ path: at }) => at === level.path)], ports });
   }
   // The level of a schematic `{ lib, cell, view }`: the engine's answer for it, and the `lib` that the netlist has it from; or undefined:
   // the netlist does not have it. A cell can be there many times. Then it is the instance to which the user has gone down in Virtuoso,
@@ -48,7 +51,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
       const first = (await cellOf({ lib, cell, view: viewName })) || (!isTopKnown && { isTop: true }); // (none: it is a schematic above those of the netlist)
       let level = first && (await nearest(first));
       for (const [, , , instance] of way.slice(k)) {
-        const one = level && !level.error && (await elementIn(level, instance));
+        const one = level && !level.error && (await namesOf(level, [instance], [])).elementOf(instance);
         level = one && (await open(level.path ? `${level.path}.${one.name}` : one.name));
       }
       if (level && level.file === own.file && level.line === own.line) return level;
@@ -56,20 +59,21 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
     return nearest(own);
   }
 
-  // What is selected in the schematic of this level: `{ part }` or `{ net }`, or undefined
-  async function selectedIn(level, { insts, nets }) {
-    const parts = await Promise.all((insts || []).map((name) => elementIn(level, name))), all = await Promise.all((nets || []).map((name) => netIn(level, name))), part = parts.find(Boolean), net = all.find((one) => one !== undefined);
-    return part ? { part: part.name } : net === undefined ? undefined : { net };
+  // What is selected in the schematic of this level: `{ what, missing }`, as the drawing takes it, and the names that are not in the netlist
+  async function selectedIn(level, wish) {
+    const [insts, nets] = [wish.insts || [], wish.nets || []], { elementOf, netOf } = await namesOf(level, insts, nets), isThere = (one) => one !== undefined;
+    return { what: Picked.of(insts.map(elementOf).filter(isThere).map(({ name }) => name), nets.map(netOf).filter(isThere)), missing: [...insts.filter((name) => !elementOf(name)), ...nets.filter((name) => netOf(name) === undefined)] };
   }
-  const bringText = (what) => view.look.isText && editors.showShown({ name: what && what.part }); // (the text below the drawing goes along)
+  const bringText = (what) => view.look.isText && editors.showShown({ what }); // (the text below the drawing goes along)
 
   async function show(level, wish) {
-    const { lib, cell, insts, nets } = wish, [first] = insts || nets || [], said = [];
+    const { lib, cell } = wish, said = [];
     if (level.error) return report(`${cell}: ${level.error}`);
-    const what = await selectedIn(level, wish);
+    const { what, missing } = await selectedIn(level, wish);
     await drawing.go(level.path, { what, isFromText: true });
     await bringText(what);
-    if (!what) said.push(first === undefined ? `Nothing is selected in ${cell} in Virtuoso` : `${first} is not in the netlist of ${cell}`);
+    if (missing.length) said.push(`${Words.names(missing, 4)} ${missing.length > 1 ? "are" : "is"} not in the netlist of ${cell}`);
+    else if (!what) said.push(`Nothing is selected in ${cell} in Virtuoso`);
     if (level.lib && level.lib !== lib) said.push(`This netlist has ${cell} from the library ${level.lib}`);
     if (said.length) report(said.join(". "));
   }
@@ -82,7 +86,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
     let to;
     const find = async () => {
       const level = await levelOf(wish);
-      return (to = level && !level.error ? { at: level.path, what: await selectedIn(level, wish) } : undefined);
+      return (to = level && !level.error ? { at: level.path, what: (await selectedIn(level, wish)).what } : undefined);
     };
     if (file !== now.deck) await read(file, find);
     else {

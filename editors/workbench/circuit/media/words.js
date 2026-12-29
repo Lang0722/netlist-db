@@ -259,6 +259,12 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start };
+// What a list of kinds has: "2 NMOS transistors, 1 resistor"
+function kinds(all) {
+  const counts = new Map();
+  for (const name of all) counts.set(kind(name), (counts.get(kind(name)) || 0) + 1);
+  return [...counts].map(([words, n]) => some(n, words, /[s)]$/.test(words) ? words : undefined)).join(", ");
+}
+return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

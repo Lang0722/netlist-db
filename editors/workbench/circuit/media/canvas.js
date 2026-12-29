@@ -1,13 +1,14 @@
 // The sheet: a drawing that can be moved and enlarged, and in which parts, nets and marks are picked with the mouse.
 //
-// What is picked is `{ part }`, `{ net, isPin }` or `{ check }`, with the names of the drawing, or undefined. The page
-// gives the functions of `tell`: pick(what), enter(what) after a double click, menu(what, x, y), hover(what, event),
-// zoomed(k). What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
+// What is picked is `{ part }`, `{ net, isPin, isOpen }` or `{ check }`, with the names of the drawing, or undefined; `isPin`: it
+// was its pin, and `isOpen` a pin that leads to what is not drawn. The page gives the functions of `tell`: pick(what), more(what)
+// for a click with Shift or Ctrl, or for a box, which has `{ parts }`, enter(what) after a double click, menu(what, x, y),
+// hover(what, event), zoomed(k). What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
-  const MARGIN = 30, TOP = 10; // around the whole drawing; more at the top, for what lies there (`#compared`)
-  let drawing, world, nodes, runs, size; // `runs`: the wires by the place on the sheet
+  const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#compared`)
+  let drawing, world, nodes, runs, size, symbols = new Map(); // `runs`: the wires by the place on the sheet; `symbols`: the parts by their names
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
 
   // All that is new until the next picture glides there from what this one shows. `way`: how the two drawings belong together
@@ -43,21 +44,29 @@ function Canvas(tell) {
     const k = Math.min(1.7, (w - 2 * MARGIN) / size.width, (height - 2 * MARGIN) / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
-      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), part = sheet.querySelector(".selected");
+      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), chosen = [...sheet.querySelectorAll(".selected")];
       view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: TOP + 20 - Math.max(size.y, first.y - 120) * 0.75 };
       apply();
-      if (part) bringIn(part.getBoundingClientRect());
+      if (chosen.length) bringIn(frameOf(chosen), chosen.length > 1);
     } else {
       view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
       apply();
     }
   }
 
-  // Moves what is out of the window, a rectangle on the screen, to the middle
-  function bringIn(r) {
+  // What holds all of these, on the screen
+  function frameOf(all) {
+    const rects = all.map((node) => node.getBoundingClientRect()), end = (side, best) => rects.reduce((most, r) => best(most, r[side]), rects[0][side]);
+    return { left: end("left", Math.min), right: end("right", Math.max), top: end("top", Math.min), bottom: end("bottom", Math.max) };
+  }
+  // Moves what is out of the window, a rectangle on the screen, to the middle. `isWhole`: all of it has to be seen, so what is
+  // larger than the window gets smaller
+  function bringIn(r, isWhole) {
     const s = sheet.getBoundingClientRect();
     if (r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom) return;
-    view = { ...view, x: view.x + (s.left + s.right - r.left - r.right) / 2, y: view.y + (s.top + s.bottom - r.top - r.bottom) / 2 };
+    const k = isWhole ? Math.max(LEAST, view.k * Math.min(1, (s.width - 2 * MARGIN) / (r.right - r.left), (s.height - TOP - 2 * MARGIN) / (r.bottom - r.top))) : view.k;
+    const x = ((r.left + r.right) / 2 - s.left - view.x) / view.k, y = ((r.top + r.bottom) / 2 - s.top - view.y) / view.k;
+    view = { k, x: s.width / 2 - x * k, y: (s.height + TOP) / 2 - y * k };
     isMoved = true;
     apply();
   }
@@ -104,11 +113,12 @@ function Canvas(tell) {
     leave(way);
     drawing = next;
     world = undefined;
-    [nodes, runs, shown] = [new Map(), new Map(), {}];
+    [nodes, runs, shown, symbols] = [new Map(), new Map(), {}, new Map()];
     sheet.replaceChildren();
     if (!drawing) return;
     ({ world, nodes } = Symbols.draw(drawing, point));
     sheet.append(world);
+    for (const node of world.querySelectorAll(".part")) symbols.set(node.dataset.name, node);
     size = world.getBBox();
     for (const wire of drawing.wires) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
     ({ view, isMoved, isAll } = was || { view, isMoved: false, isAll: false });
@@ -119,35 +129,34 @@ function Canvas(tell) {
   function stateFor(next, nameIn) {
     if (!isMoved || !drawing || !next) return state();
     const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), part = sheet.querySelector(".selected");
-    const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(nameIn(p.name))]).filter(([, other]) => other);
+    const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(next.drawnAs.get(nameIn(p.name)) || nameIn(p.name))]).filter(([, other]) => other);
     const [p, other] = same.find(([one]) => part && one.name === part.dataset.name) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];
     return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll };
   }
 
-  function light(cls, nets, part) {
+  function light(cls, nets, parts = []) {
     for (const n of sheet.querySelectorAll("." + cls)) n.classList.remove(cls);
     for (const net of nets) for (const n of (nodes && nodes.get(net)) || []) n.classList.add(cls);
-    if (part !== undefined && partOf(part)) partOf(part).classList.add(cls);
+    for (const part of parts) if (symbols.has(part)) symbols.get(part).classList.add(cls);
   }
-  const partOf = (name) => sheet.querySelector(`.part[data-name="${CSS.escape(name)}"]`);
-  // `mates`: other parts that belong to it
-  function select(name, mates = []) {
+  // `parts`: the names of those that are selected. `mates`: others that belong to them
+  function select(parts = [], mates = []) {
     for (const n of sheet.querySelectorAll(".selected, .mate")) n.classList.remove("selected", "mate");
-    const part = name !== undefined && partOf(name);
-    if (part) part.classList.add("selected");
-    for (const mate of mates) if (partOf(mate) && partOf(mate) !== part) partOf(mate).classList.add("mate");
+    for (const name of parts) if (symbols.has(name)) symbols.get(name).classList.add("selected");
+    for (const name of mates) if (symbols.has(name) && !symbols.get(name).classList.contains("selected")) symbols.get(name).classList.add("mate");
   }
 
-  // Shows the place of `{ part }` or `{ net }`, large enough to read it if `isClose`
+  // Shows the place of what is selected (picked.js): of all its parts, or else of the nets, large enough to read it if `isClose`
   function reveal(what, isClose) {
-    const node = what.part !== undefined ? partOf(what.part) : ((nodes && nodes.get(what.net)) || [])[0];
-    if (!node) return;
+    const parts = Picked.partsOf(what).filter((name) => symbols.has(name)).map((name) => symbols.get(name)), nets = parts.length ? [] : Picked.netsOf(what).filter((net) => nodes && nodes.has(net));
+    if (!parts.length && !nets.length) return;
     leave();
     if (isClose && view.k < READABLE) zoomTo(0.9);
-    const r = node.getBoundingClientRect();
-    if (what.part !== undefined) return bringIn(r);
-    const s = sheet.getBoundingClientRect(), isSeen = nodes.get(what.net).some((n) => { const q = n.getBoundingClientRect(); return q.right > s.left && q.left < s.right && q.bottom > s.top && q.top < s.bottom; });
-    if (!isSeen) bringIn(r.width > s.width || r.height > s.height ? { left: r.left, right: r.left, top: r.top, bottom: r.top } : r);
+    if (parts.length) return bringIn(frameOf(parts), parts.length > 1);
+    const s = sheet.getBoundingClientRect(), isSeen = (n) => { const q = n.getBoundingClientRect(); return q.right > s.left && q.left < s.right && q.bottom > s.top && q.top < s.bottom; };
+    const away = nets.filter((net) => !nodes.get(net).some(isSeen)).map((net) => nodes.get(net)[0]), r = away.length > 0 && frameOf(away);
+    if (away.length > 1) bringIn(r, true);
+    else if (r) bringIn(r.right - r.left > s.width || r.bottom - r.top > s.height ? { left: r.left, right: r.left, top: r.top, bottom: r.top } : r); // (of a long wire its start)
   }
 
   // Where a mark can stand without covering a name
@@ -183,7 +192,7 @@ function Canvas(tell) {
     for (const n of sheet.querySelectorAll(".broken")) n.classList.remove("broken");
     const marks = make("g", { id: "marks" }), taken = new Set();
     checks.forEach((check, k) => {
-      const place = taken.size < 1000 && placeOf(check), part = check.isBroken && partOf(check.part);
+      const place = taken.size < 1000 && placeOf(check), part = check.isBroken && symbols.get(check.part);
       if (part) part.classList.add("broken");
       if (!place || taken.has(String(place))) return;
       taken.add(String(place));
@@ -206,7 +215,7 @@ function Canvas(tell) {
         const halo = Symbols.halo(p, is);
         halo.dataset.on = part;
         halos.append(halo);
-        if (partOf(part)) partOf(part).classList.add("marked");
+        symbols.get(part).classList.add("marked");
       }
       done.add(part);
     }
@@ -220,15 +229,24 @@ function Canvas(tell) {
     if (!world) return undefined;
     const node = e.target.closest("[data-check], [data-net], .part"), of = node && node.dataset;
     if (node && of.check !== undefined) return { check: +of.check };
-    if (node && of.net !== undefined) return { net: of.net, isPin: node.classList.contains("port") };
+    if (node && of.net !== undefined) return { net: of.net, isPin: node.classList.contains("port"), isOpen: node.classList.contains("open") };
     if (node) return { part: of.name };
     const [x, y] = spot(e), net = wireAt((x - view.x) / view.k, (y - view.y) / view.k, Math.min(60, 7 / view.k));
     return net === undefined ? undefined : { net };
   }
 
+  // The parts that are wholly in a box between two corners on the sheet. (Not the texts beside them: nobody draws a box around
+  // those)
+  function partsIn(from, to) {
+    const [[x0, y0], [x1, y1]] = [Math.min, Math.max].map((end) => [(end(from[0], to[0]) - view.x) / view.k, (end(from[1], to[1]) - view.y) / view.k]);
+    const cornersOf = (p) => (p.width === undefined ? p.pins.map(([, x, y]) => [x, y]) : [[0, 0], [p.width, p.height]]);
+    return drawing.parts.filter((p) => cornersOf(p).every(([x, y]) => p.x + x >= x0 && p.x + x <= x1 && p.y + y >= y0 && p.y + y <= y1)).map((p) => p.name);
+  }
+
+  const isMore = (e) => e.shiftKey || e.ctrlKey || e.metaKey; // it is picked beside what is selected already
   let drag, isDragged = false;
   sheet.addEventListener("mousedown", (e) => {
-    drag = { at: spot(e), view, button: e.button, x: e.clientX, y: e.clientY };
+    drag = { at: spot(e), view, button: e.button, x: e.clientX, y: e.clientY, isBox: e.button === 2 || (e.button === 0 && isMore(e)) };
     isDragged = false;
     tell.hover();
   });
@@ -238,10 +256,11 @@ function Canvas(tell) {
     if (!isDragged && Math.hypot(dx, dy) < 4) return;
     if (!isDragged) Motion.end();
     isDragged = true;
-    if (drag.button === 2) { // a box: what is in it gets as large as the window
+    if (drag.isBox) { // what is in it is selected, or with the right button gets as large as the window
       const [x, y] = spot(e);
       box.hidden = false;
       Object.assign(box.style, { left: `${Math.min(x, drag.at[0])}px`, top: `${Math.min(y, drag.at[1])}px`, width: `${Math.abs(dx)}px`, height: `${Math.abs(dy)}px` });
+      if (drag.button !== 2) light("near", [], partsIn(drag.at, [x, y]));
       return;
     }
     sheet.classList.add("is-moving");
@@ -254,7 +273,12 @@ function Canvas(tell) {
     drag = undefined;
     box.hidden = true;
     sheet.classList.remove("is-moving");
-    if (!was || e.button !== was.button || e.button !== 2) return;
+    if (!was || e.button !== was.button || !was.isBox) return;
+    if (e.button !== 2) {
+      const parts = isDragged && world ? partsIn(was.at, spot(e)) : [];
+      light("near", []);
+      return void (parts.length && tell.more({ parts }));
+    }
     if (!isDragged) return tell.menu(targetOf(e), e.clientX, e.clientY);
     const [x, y] = spot(e), [w, height] = [Math.abs(x - was.at[0]), Math.abs(y - was.at[1])];
     if (!world || w < 8 || height < 8) return;
@@ -264,8 +288,13 @@ function Canvas(tell) {
     isMoved = true;
     apply();
   });
-  sheet.addEventListener("click", (e) => { if (!isDragged) tell.pick(targetOf(e)); });
-  sheet.addEventListener("dblclick", (e) => { const what = targetOf(e); if (what && !isDragged) tell.enter(what); });
+  sheet.addEventListener("click", (e) => {
+    const what = targetOf(e);
+    if (isDragged) return;
+    if (!isMore(e)) tell.pick(what);
+    else if (what) tell.more(what); // (beside all: it was meant for something, so nothing gets lost)
+  });
+  sheet.addEventListener("dblclick", (e) => { const what = targetOf(e); if (what && !isDragged && !isMore(e)) tell.enter(what); });
   sheet.addEventListener("contextmenu", (e) => e.preventDefault()); // (it comes before the button is up)
   sheet.addEventListener("wheel", (e) => {
     e.preventDefault();

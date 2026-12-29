@@ -36,8 +36,9 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
     }
     const now = circuit.state();
     if (!now) return "";
-    const { level, selected } = now;
-    return selected ? (selected.part !== undefined ? join(level.path, selected.part) : selected.full || selected.net) : level.path;
+    const { level: { path: at }, selected: { parts, nets } } = now, names = [...parts, ...nets.map(({ net }) => net)];
+    if (names.length > 1) return `${circuit.library().Words.names(names, 12)} in ${at || "the top level"}`; // (the agent is told all of them: `context` in tools.js)
+    return parts.length ? join(at, parts[0]) : nets.length ? nets[0].full : at;
   }
   async function explain(given) {
     const name = await subject(given);
@@ -98,8 +99,8 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   function showPlace() {
     const now = circuit.state();
     if (!now) return openNetlist();
-    const { level, selected } = now;
-    return circuit.show(level.path, selected && (selected.part ? { part: selected.part } : { net: selected.net }));
+    const { level, selected: { parts, nets } } = now;
+    return circuit.show(level.path, { parts, nets: nets.map(({ net }) => net) });
   }
 
   const onPage = (act) => async () => { await view.focus(); await act(); }, earlier = () => conversation.begin("");

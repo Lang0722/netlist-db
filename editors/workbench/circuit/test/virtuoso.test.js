@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { Fault, valueOf, written, elementOf, netOf } = require("../virtuoso");
+const { Fault, valueOf, written, namesIn } = require("../virtuoso");
 const { Cadence } = require("./cadence");
 const { samples, nested, calls } = require("./library");
 const { SkillError } = require("./skill");
@@ -99,7 +99,7 @@ test("a session with the version that had no button yet", (t) => {
   v.windows[0].bars = [];
   for (const name of ["CwbBars", "CwbStart", "CwbStarted"]) v.values.delete(name);
   v.told = [];
-  v.ask(skill.replace("CwbVersion == 7", "CwbVersion == 0"));
+  v.ask(skill.replace("CwbVersion == 8", "CwbVersion == 0"));
   assert.deepEqual([enter(), new Set(entriesOf(v)), Math.max(...entriesOf(v, NETLIST)), buttonsOf(v), v.told], [{ state: "there", trouble: null, button: "there", buttonTrouble: null }, new Set([1]), 1, [BUTTON], TOLD]);
 });
 
@@ -145,6 +145,29 @@ test("what is right-clicked, in which schematic, and on which way the designer c
     v.editInPlace("I0");
     assert.deepEqual(click("M9"), is("strongarm", [["comp_lib", "tb_comp", "schematic", "i0"]], ["m9"], null));
   }
+});
+
+test("several devices and nets are selected: each one has its name once, and they stay in their order", (t) => {
+  const { v, enter, open, wish } = startBack(t);
+  enter();
+  open("strongarm");
+  v.select("M9", "M7", "M9.G", "M3.S", "net3", "PIN_CLK", "CLK", "net1");
+  v.rightClick("M7", ENTRY);
+  assert.deepEqual([wish().insts, wish().nets], [["m9", "m7", "m3"], ["net3", "clk", "net1"]]);
+  open("tb_comp");
+  v.select("I1<0:1>", "I0");
+  v.rightClick("I0", ENTRY);
+  assert.deepEqual([wish().insts, wish().nets], [["i1_0", "i1_1", "i0"], null]);
+});
+
+test("a jump to devices and to a net that goes everywhere: all are selected, and the view is on the devices", () => {
+  const { v } = start(), at = ([[x1, y1], [x2, y2]]) => [x1, y1, x2, y2].map(Math.round), view = (insts, nets) => { v.windows[0].box = [[-9000, -9000], [-8000, -8000]]; v.ask(`CwbJump(${HERE} ${insts} ${nets})`); return [v.windows[0].chosen.length, at(v.windows[0].box)]; };
+  v.ask(`CwbJump(${HERE} '(("mm7" nil)) nil)`); // (a window that is new does not zoom at once)
+  const [alone, both, net] = [view(`'(("mm9" nil) ("mm8" nil))`, "nil"), view(`'(("mm9" nil) ("mm8" nil))`, `'("vdd!")`), view("nil", `'("vdd!")`)];
+  assert.equal(alone[0], 2);
+  assert.ok(both[0] > 10, "the wires of the net");
+  assert.deepEqual(both[1], alone[1]);
+  assert.ok(net[1][0] < alone[1][0] && net[1][2] > alone[1][2], "the net alone is seen as a whole");
 });
 
 test("somebody takes the file away, or nobody does", (t) => {
@@ -460,12 +483,12 @@ test("values as they stand in a line of SKILL", () => {
 });
 
 test("the element of the netlist that an instance became", () => {
-  const of = (name, ...names) => (elementOf(names.map((one) => ({ name: one })), name) || {}).name;
+  const of = (name, ...names) => (namesIn({ elements: names.map((one) => ({ name: one })) }).elementOf(name) || {}).name;
   assert.deepEqual([of("m9", "mm8", "mm9"), of("m9", "mm9", "M9"), of("m9", "xm9"), of("i1_0", "XI1_0"), of("m9", "m90")], ["mm9", "M9", "xm9", "XI1_0", undefined]);
   assert.deepEqual([of("i1_1", "xi1<0>", "xi1<1>"), of("i1_1", "xi1<1>", "xi1_1"), of("m1_2", "XM1[2]")], ["xi1<1>", "xi1_1", "XM1[2]"]); // (the CDL export writes I1<1> as it is)
 });
 
 test("the net of the netlist that a net became", () => {
-  const level = { ports: [["A", "a"], ["VDD", "vdd!"]], elements: [{ name: "mm0", pins: [["d", "out<3>"], ["g", "a"], ["s", "0"], ["b", "VBN"]] }, { name: "r1" }] }, of = (name) => netOf(level, name);
-  assert.deepEqual([of("a"), of("vbn"), of("out_3"), of("vdd!"), of("gnd!"), of("b"), netOf({ elements: [] }, "a")], ["a", "VBN", "out<3>", "vdd!", "0", undefined, undefined]);
+  const level = { ports: [["A", "a"], ["VDD", "vdd!"]], elements: [{ name: "mm0", pins: [["d", "out<3>"], ["g", "a"], ["s", "0"], ["b", "VBN"]] }, { name: "r1" }] }, { netOf: of } = namesIn(level);
+  assert.deepEqual([of("a"), of("vbn"), of("out_3"), of("vdd!"), of("gnd!"), of("b"), namesIn({ elements: [] }).netOf("a")], ["a", "VBN", "out<3>", "vdd!", "0", undefined, undefined]);
 });

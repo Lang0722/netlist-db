@@ -143,7 +143,12 @@ function placesOf(circuit, { ask, know, once }) {
     const cells = await once("ports");
     return Boolean(await first(levels, (one) => elementIn(one, name))) || (!cells.error && cells.some((one) => lower(one.cell) === lower(name)));
   }
-  const wordsFor = ({ at, what, cell }) => (what ? `${what.part || `the net ${what.net}`} in the schematic of ${levelName(at)}` : `the schematic of ${levelName(at)}${cell ? ` (cell ${cell})` : ""}`);
+  // (`what` can be several things, `{ parts, nets }`)
+  function wordsFor({ at, what, cell }) {
+    if (!what) return `the schematic of ${levelName(at)}${cell ? ` (cell ${cell})` : ""}`;
+    const { part, net, parts = part === undefined ? [] : [part], nets = net === undefined ? [] : [net] } = what;
+    return `${circuit.library().Words.names([...parts, ...nets.map((name) => `the net ${name}`)], 12)} in the schematic of ${levelName(at)}`;
+  }
 
   return { resolve, find, levelIn, levelOf, elementIn, pathOf, levelsAt, isElementOrCell, wordsFor };
 }

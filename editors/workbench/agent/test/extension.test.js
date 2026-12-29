@@ -54,8 +54,8 @@ async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings 
   }
   const type = (text) => w.pages["agent.page"].tells("input", { text }), says = (text) => type(`${text}\r`);
   const isBusy = (is = true) => until(() => w.contexts["agent.isBusy"] === is, is ? "a turn" : "the end of the turn");
-  // The person selects something in the drawing
-  const pick = async (level, what) => { await w.circuit.show(level); drawing.tells("picked", { at: level, what }); };
+  // The person selects something in the drawing: devices, and nets
+  const pick = async (level, parts, nets = []) => { await w.circuit.show(level); drawing.tells("picked", { at: level, parts, nets: nets.map((net) => ({ net, full: `${level}.${net}` })) }); };
   return { w, page, drawing, at, folder, secrets, show, text, shows, type, says, isBusy, pick };
 }
 
@@ -174,15 +174,21 @@ test("a page that is not there yet: what is said and written waits for it", { sk
 // ------------------------------------------------------------------------ what the person asks for with a command
 
 test("commands name what is meant: a place in the drawing, a row, a line, some lines", { skip }, async (t) => {
-  const { w, at, shows, says, text, pick } = await start(t);
+  const { w, page, at, shows, says, text, pick } = await start(t);
   await shows("Test Agent");
   const explains = async (name, ...given) => { await w.run("agent.explain", ...given); await shows(`› /explain ${name}  `, "I got: "); };
   await explains("the whole netlist"); // nothing is selected: all of it
   assert.match(text(), /I got: (?!\/explain)/); // the agent of the person's own gets the whole text of a command, and not only its name
-  await pick("XLDO.XAMP", { part: "MN1" });
+  await pick("XLDO.XAMP", ["MN1"]);
   await explains("XLDO.XAMP.MN1");
   await w.run("agent.testbench");
   await shows("› /testbench XLDO.XAMP.MN1");
+  await pick("XLDO.XAMP", [], ["tail"]);
+  await explains("XLDO.XAMP.tail");
+  // several are a part of the circuit
+  await pick("XLDO.XAMP", ["MN0", "MN1", "MN2"], ["tail"]);
+  assert.deepEqual([page.last("place").parts, page.last("place").acts[0][2]], [["ldo.sp", "XLDO.XAMP", "MN0, MN1 and 2 others"], "Explain MN0, MN1 and 2 others (Ctrl+F9)"]);
+  await explains("MN0, MN1, MN2 and tail in XLDO.XAMP");
   // a row of the lists: a block, a cell that is used, one that is not
   await explains("XLDO", { path: "XLDO", cell: "ldo" });
   await explains("error_amp", { first: "XLDO.XAMP", cell: "error_amp", copies: 1 });
@@ -285,9 +291,12 @@ test("names in an answer lead into the drawing and into the text", { skip }, asy
   await until(() => w.status.length, "what is wrong");
   assert.equal(w.status.at(-1), "Nothing in the netlist that is open is called XNONE.M1");
   // the line with the place of the person leads to what is selected there
-  await pick("XLDO.XBIAS", { part: "MN1" });
+  await pick("XLDO.XBIAS", ["MN1"]);
   page.tells("act", { act: "place" });
   assert.deepEqual((await drawing.gets("select", ({ what }) => what)).what, { part: "MN1" });
+  await pick("XLDO.XBIAS", ["MN1", "MP2"], ["vbn"]);
+  page.tells("act", { act: "place" });
+  assert.deepEqual((await drawing.gets("select", ({ what }) => what && what.parts)).what, { parts: ["MN1", "MP2"], nets: ["vbn"] });
   page.tells("act", { act: "settings" });
   await until(() => w.done.includes("workbench.action.openSettings"), "the settings");
 });
@@ -345,8 +354,8 @@ test("a netlist above 50 MB, whose text VS Code hands to no plugin", { skip }, a
   await shows("Test Agent");
   w.large.add(file);
   await w.run("vscode.open", w.vscode.Uri.file(file), { viewColumn: 2 });
-  const tab = w.groups[1].tabs[0], cursor = { file, isDirty: false, line, column: 5, text: LDO.split("\n")[line - 1], first: line, last: line + 20 };
-  w.cursors = [cursor];
+  const tab = w.groups[1].tabs[0];
+  w.cursors = [w.cursorIn(file, line)];
   // the agent hears where the person is in it, and so do the commands of the right click
   assert.match((await ask("context")).text, new RegExp(`ldo\\.sp:${line}: MNS d ck`));
   await w.run("agent.explain", w.vscode.Uri.file(file));
@@ -357,7 +366,7 @@ test("a netlist above 50 MB, whose text VS Code hands to no plugin", { skip }, a
   await w.run("agent.writeHere");
   await shows(`› /complete ldo.sp:${line} a cascode`, "I got: ");
   // a line in an answer leads to its place in the drawing, too
-  w.cursors = [{ ...cursor, line: lineOf("XBIAS"), text: LDO.split("\n")[lineOf("XBIAS") - 1] }];
+  w.cursors = [w.cursorIn(file, lineOf("XBIAS"))];
   w.pages["agent.page"].tells("open", { word: `ldo.sp:${lineOf("XBIAS")}`, text: `ldo.sp:${lineOf("XBIAS")}` });
   assert.deepEqual((await drawing.gets("level", ({ level }) => level.path === "XLDO")).what, { part: "XBIAS" });
   // it is written on the disk, and the editor reads it again, but not over changes of the person

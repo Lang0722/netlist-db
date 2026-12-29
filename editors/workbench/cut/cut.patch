@@ -5257,10 +5257,10 @@ index b47c9bc5..2cdbcb1a 100644
  			id: AccessibleViewProviderId.DiffEditor,
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/largeText.ts b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
 new file mode 100644
-index 00000000..28e8f779
+index 00000000..9ec35085
 --- /dev/null
 +++ b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,90 @@
 +/*---------------------------------------------------------------------------------------------
 + *  Copyright (c) Microsoft Corporation. All rights reserved.
 + *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -5279,11 +5279,11 @@ index 00000000..28e8f779
 +import { IEditorService } from 'vs/workbench/services/editor/common/editorService';
 +import { ITextFileService } from 'vs/workbench/services/textfile/common/textfiles';
 +
-+// A text above 50 MB is handed to no plugin. That for netlists asks here where the cursors are, hears when one of
-+// them is moved, and marks lines.
++// A text above 50 MB is handed to no plugin. That for netlists asks here where the cursors are and what stands in some
++// lines, hears when a cursor is moved, and marks what it shows. Lines and columns count from 1, those of marks from 0.
 +
 +const LISTENER = '_circuit.cursor'; // a command of the plugin
-+const MARK = 'largeText.mark';
++const MOST = 5000; // lines of one statement
 +
 +function cursorOf(editor: ICodeEditor, textFileService: ITextFileService) {
 +	const model = editor.getModel(), position = editor.getPosition(), seen = editor.getVisibleRanges();
@@ -5291,13 +5291,15 @@ index 00000000..28e8f779
 +		return undefined;
 +	}
 +	const { lineNumber: line, column } = position;
-+	return { file: model.uri.fsPath, isDirty: textFileService.isDirty(model.uri), line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber };
++	const selections = (editor.getSelections() ?? []).map(one => [one.startLineNumber, one.startColumn, one.endLineNumber, one.endColumn]);
++	return { file: model.uri.fsPath, isDirty: textFileService.isDirty(model.uri), line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber, selections };
 +}
 +
 +// The active one is the first
-+function editorsOf(accessor: ServicesAccessor): ICodeEditor[] {
++function editorsOf(accessor: ServicesAccessor, file?: string): ICodeEditor[] {
 +	const { activeTextEditorControl, visibleTextEditorControls } = accessor.get(IEditorService);
-+	return coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor));
++	const all = coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor));
++	return file === undefined ? all : all.filter(editor => editor.getModel()?.uri.fsPath === file);
 +}
 +
 +CommandsRegistry.registerCommand('_workbench.getCursors', accessor => {
@@ -5305,12 +5307,31 @@ index 00000000..28e8f779
 +	return coalesce(editorsOf(accessor).map(editor => cursorOf(editor, textFileService)));
 +});
 +
-+// `look`: as for a TextEditorDecorationType of a plugin. The lines that were marked before are not any more
-+CommandsRegistry.registerCommand('_workbench.markLines', (accessor, file: string, look: IDecorationRenderOptions, lines: number[]) => {
-+	accessor.get(ICodeEditorService).registerDecorationType('largeText', MARK, look); // (if there is one, that stays)
-+	for (const editor of editorsOf(accessor)) {
-+		if (editor.getModel()?.uri.fsPath === file) {
-+			editor.setDecorationsByType('largeText', MARK, lines.map(line => ({ range: new Range(line, 1, line, 1) })));
++// The statements that begin at these lines, each as the texts of its lines. `goesOn`: a regular expression, which is found
++// in the texts of two lines, with a line break between them, if the lower one belongs to the statement of the other
++CommandsRegistry.registerCommand('_workbench.getLines', (accessor, file: string, lines: number[], goesOn: string) => {
++	const model = editorsOf(accessor, file)[0]?.getModel(), isMore = new RegExp(goesOn);
++	return model ? lines.map(line => {
++		const all = [model.getLineContent(Math.min(line, model.getLineCount()))];
++		for (let next = line + 1; next <= model.getLineCount() && all.length < MOST; next++) {
++			const text = model.getLineContent(next);
++			if (!isMore.test(`${all[all.length - 1]}\n${text}`)) {
++				break;
++			}
++			all.push(text);
++		}
++		return all;
++	}) : [];
++});
++
++// `all`: the kinds of marks, each as `[look, ranges]`. `look`: as for a TextEditorDecorationType of a plugin. A range is
++// `[line, column, last line, column]`. What was marked before is not any more
++CommandsRegistry.registerCommand('_workbench.mark', (accessor, file: string, all: [IDecorationRenderOptions, number[][]][]) => {
++	const codeEditorService = accessor.get(ICodeEditorService), editors = editorsOf(accessor, file);
++	for (const [k, [look, ranges]] of all.entries()) {
++		codeEditorService.registerDecorationType('largeText', `largeText.mark${k}`, look); // (if there is one, that stays)
++		for (const editor of editors) {
++			editor.setDecorationsByType('largeText', `largeText.mark${k}`, ranges.map(([line, column, last, end]) => ({ range: new Range(line + 1, column + 1, last + 1, end + 1) })));
 +		}
 +	}
 +});

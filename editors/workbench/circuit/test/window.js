@@ -61,6 +61,7 @@ const CLASSES = {
   WorkspaceEdit: class { constructor() { this.edits = []; } replace(uri, range, text) { this.edits.push({ uri, range, text }); } },
 };
 
+const linesIn = (file) => fs.readFileSync(file, "utf8").split("\n");
 class Document {
   constructor(uri, text, languageId, saved) { Object.assign(this, { uri, languageId, saved, isDirty: false, isClosed: false }); this.text = text; }
   set text(text) { this.all = text; this.starts = [0, ...[...text.matchAll(/\n/g)].map(({ index }) => index + 1)]; }
@@ -76,6 +77,18 @@ class Document {
   getText(range) { return range ? this.all.slice(this.offsetAt(range.start), this.offsetAt(range.end)) : this.all; }
   // (`isRefused`: the disk is full, for example)
   async save() { if (this.isRefused) return false; fs.writeFileSync(this.uri.fsPath, this.all); this.isDirty = false; this.saved(this); return true; }
+}
+
+// Lines as VS Code marks them for a plugin. `marks`: those that are marked as a whole, counted from 1. `named`: marked words, `[line, word]`
+const marksOf = (textAt, isWhole, ranges) => (isWhole ? { marks: ranges.flatMap(({ start, end }) => Array.from({ length: end.line - start.line + 1 }, (_, k) => start.line + 1 + k)) } : { named: ranges.map(({ start, end }) => [start.line + 1, textAt(start.line).slice(start.character, end.character)]) });
+
+class Editor {
+  constructor(document, viewColumn) { const start = new Position(0, 0); Object.assign(this, { document, viewColumn, selection: new Selection(start, start), marks: [], named: [], visibleRanges: [new Range(0, 0, document.lineCount - 1, 0)], shown: [] }); }
+  get selection() { return this.selections[0]; }
+  set selection(one) { this.selections = [one]; }
+  get marked() { return this.marks.map((line) => this.document.lineAt(line - 1).text); }
+  revealRange({ start }) { this.shown.push(start.line + 1); } // (`shown`: where the text went)
+  setDecorations({ isWholeLine }, ranges) { Object.assign(this, marksOf((line) => this.document.lineAt(line).text, isWholeLine, ranges)); }
 }
 
 // ------------------------------------------------------------------------ a page
@@ -127,7 +140,7 @@ Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more)
 // the last session. `appRoot`: where VS Code is
 function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/resources/app" } = {}) {
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
-  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
+  const w = { own, large: new Set(), marked: {}, boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
   // ---- tabs and texts
@@ -146,8 +159,8 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   const editorOf = (group) => {
     const { uri } = (group.activeTab && group.activeTab.input) || {}, document = uri && w.documents.find((one) => String(one.uri) === String(uri));
     if (!document) return undefined;
-    const key = `${group.viewColumn} ${uri}`, start = new Position(0, 0);
-    if (!editors.has(key)) editors.set(key, { document, viewColumn: group.viewColumn, selection: new Selection(start, start), marks: [], visibleRanges: [new Range(0, 0, document.lineCount - 1, 0)], revealRange() {}, setDecorations(_, ranges) { this.marks = ranges.map(({ start: at }) => at.line + 1); this.marked = this.marks.map((line) => document.lineAt(line - 1).text); } });
+    const key = `${group.viewColumn} ${uri}`;
+    if (!editors.has(key)) editors.set(key, new Editor(document, group.viewColumn));
     return editors.get(key);
   };
   const language = (file) => (/\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i.test(file) ? "spice" : "plaintext");
@@ -242,7 +255,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       const seen = new EventEmitter(), view = (w.views[id] = { rows: treeDataProvider, visible: false, shown: undefined, onDidChangeVisibility: seen.event, async reveal(row) { view.shown = row; }, dispose() {}, show(is = true) { if (view.visible === is) return; view.visible = is; seen.fire({ visible: is }); } });
       return view;
     },
-    createTextEditorDecorationType: () => new Disposable(), withProgress: (_, act) => act(...progress), setStatusBarMessage(text) { w.status.push(text); return new Disposable(); },
+    createTextEditorDecorationType: (look) => Object.assign(new Disposable(), look), withProgress: (_, act) => act(...progress), setStatusBarMessage(text) { w.status.push(text); return new Disposable(); },
     ...Object.fromEntries(["showInformationMessage", "showWarningMessage", "showErrorMessage", "showOpenDialog", "showSaveDialog", "showQuickPick", "showInputBox"].map((name) => [name, ask(name)])),
     onDidChangeWindowState: on.window.event, onDidChangeTextEditorSelection: on.cursor.event, onDidChangeActiveTextEditor: on.editor.event,
   };
@@ -257,8 +270,13 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     async "vscode.diff"(original, modified, _, options) { const group = groupAt(options.viewColumn); await workspace.openTextDocument(modified); show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }, options.preserveFocus); },
     "workbench.view.extension.circuit": () => { for (const view of Object.values(w.views)) view.show(); },
     "workbench.action.revertAndCloseActiveEditor": () => { const group = w.groups.find((one) => one.isActive); return group && group.activeTab && window.tabGroups.close(group.activeTab); },
-    // (these are of this program: for a text above 50 MB)
-    "_workbench.getCursors": () => w.cursors || [], "_workbench.markLines": (file, look, lines) => void (w.marked = { [path.basename(file)]: lines, isWholeLine: look.isWholeLine }),
+    // (these are of this program: for a text above 50 MB, see largeText.ts in cut/cut.patch)
+    "_workbench.getCursors": () => w.cursors || [],
+    "_workbench.getLines"(file, lines, goesOn) {
+      const all = linesIn(file), isMore = new RegExp(goesOn), endOf = (k) => { while (k + 1 < all.length && isMore.test(`${all[k]}\n${all[k + 1]}`)) k++; return k; };
+      return lines.map((line) => all.slice(line - 1, endOf(line - 1) + 1));
+    },
+    "_workbench.mark"(file, all) { for (const [look, ranges] of all) Object.assign((w.marked[path.basename(file)] ||= {}), marksOf((line) => linesIn(file)[line], look.isWholeLine, ranges.map((range) => new Range(...range)))); },
     "agent.page.focus": () => w.showView("agent.page"),
   };
   // A page in the panel below, which begins when it is seen first
@@ -299,6 +317,13 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     api = vscode;
     w.exports[id] = await require(path.join(at, "extension.js")).activate(context);
     return Object.assign(w, { [name]: w.exports[id], [`${name}Context`]: context })[name];
+  };
+  // Where the person is in a text above 50 MB, as this program tells it: at the end of line `line`, if the lines from `from` to it are selected
+  w.cursorIn = (file, line, { from = line, ...more } = {}) => { const text = linesIn(file)[line - 1], column = from < line ? text.length + 1 : 1; return { file, isDirty: false, line, column, text, first: line, last: line + 20, selections: [[from, 1, line, column]], ...more }; };
+  // The person selects lines in a text that is seen, each one `[first, last]`, counted from 1
+  w.select = (editor, ...all) => {
+    editor.selections = all.map(([first, last]) => new Selection(first - 1, 0, last - 1, editor.document.lineAt(last - 1).text.length));
+    on.cursor.fire({ textEditor: editor });
   };
   // The person puts the cursor somewhere in a text that is seen: a line counted from 1, a text in it
   w.put = (editor, line, text = "") => {

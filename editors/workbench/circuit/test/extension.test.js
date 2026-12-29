@@ -160,7 +160,7 @@ test("a page that does not load is replaced by another one", async (t) => {
 test("the text goes along with the drawing, and the drawing with the cursor in the text", async (t) => {
   const { w, page, at, put, last } = await start(t);
   page.tells("look", { look: { isText: true } });
-  page.tells("text", { name: "XOSC" });
+  page.tells("text", { what: { part: "XOSC" } });
   const editor = await until(() => w.window.visibleTextEditors[0], "the text");
   assert.deepEqual([editor.document.uri.fsPath, editor.viewColumn, editor.marks, w.groups.length], [at("ldo.sp"), 2, [lineOf("XOSC")], 2]);
   await pause(200); // (the page has moved the cursor)
@@ -174,6 +174,43 @@ test("the text goes along with the drawing, and the drawing with the cursor in t
   // the person closes the text: then it stays closed
   await w.window.tabGroups.close(w.groups[1].tabs[0]);
   await page.gets("look", ({ look }) => look.isText === false);
+});
+
+test("several devices and nets: the text marks all of them, and goes to the one that was picked last", async (t) => {
+  const { w, page } = await start(t, { first: ["ldo.sp", "XLDO.XAMP"] }), words = (net, ...starts) => starts.map((one) => [lineOf(one), net]);
+  page.tells("look", { look: { isText: true } });
+  page.tells("text", { what: { parts: ["MP4", "MN1"], nets: ["tail"] } });
+  const editor = await until(() => w.window.visibleTextEditors[0], "the text"), next = async (what, is) => { page.tells("text", { what }); await until(is, "the next marks"); return [editor.marks, editor.named, editor.shown.splice(0)]; };
+  await until(() => editor.named.length, "the marks");
+  assert.deepEqual([editor.marks, editor.named, editor.shown.splice(0)], [[lineOf("MN1 mirror"), lineOf("MP4")], words("tail", "MN0 tail", "MN1 mirror", "MN2 out"), [lineOf("MP4")]]);
+  // one more is picked. Its line is seen already, so the text stays where it is
+  assert.deepEqual(await next({ parts: ["MP3", "MP4", "MN1"], nets: [] }, () => editor.marks.length === 3), [[lineOf("MN1 mirror"), lineOf("MP3"), lineOf("MP4")], [], []]);
+  // a net alone: in the line of the cell, too, when it is a pin of it
+  assert.deepEqual(await next({ net: "vbn" }, () => editor.named.length), [[], words("vbn", ".subckt error_amp", "MN0 tail"), []]);
+  // a source has numbers that look like the ground
+  page.tells("go", { path: "" });
+  await until(() => page.last("level").level.path === "", "the top level");
+  const [, ground] = await next({ net: "0" }, () => editor.named.length > 5);
+  assert.deepEqual(ground, words("0", "VSUP", "VREF", "VPD", "VEN", "XLDO vin", "COUT", "XOSC", "XDIV", "CLOAD"));
+});
+
+test("lines that are selected in the text: their devices are selected in the drawing", async (t) => {
+  const { w, page, text, last } = await start(t), editor = await text(), next = () => page.gets("select").then(({ what }) => what);
+  await pause(200); // (the text was opened just now)
+  w.select(editor, [lineOf("MN2 out"), lineOf("XPDB")]); // the cursor is at the end
+  const { level, what } = await page.gets("level");
+  assert.deepEqual([level.path, what], ["XLDO.XAMP", { parts: ["XPDB", "MN2", "MP3", "MP4"], nets: [] }]);
+  w.select(editor, [lineOf("MPD2"), lineOf("MPD2")], [lineOf("MN1 mirror"), lineOf("MN1 mirror")]); // two cursors
+  assert.deepEqual(await next(), { parts: ["MPD2", "MN1"], nets: [] });
+  // over the end of the cell: MN1 and MN2 of the other one are not meant
+  w.select(editor, [lineOf("MN1 vbn"), lineOf("MN0 tail")]);
+  assert.deepEqual([await next(), last()], [{ part: "MN0" }, "XLDO.XAMP"]);
+  // the same with F9, for a netlist that is not open; and the line below is only touched
+  const other = await start(t, { first: [] }), shown = await other.w.show(other.at("ldo.sp"));
+  shown.selections = [new other.w.vscode.Selection(lineOf("R1 vout") - 1, 3, lineOf("CFF") - 1, 0)];
+  await other.w.run("circuit.schematic", shown.document.uri);
+  const first = await other.w.pages["circuit.schematic"].gets("level");
+  assert.deepEqual([first.level.path, first.what], ["XLDO", { parts: ["R1", "R2"], nets: [] }]);
 });
 
 test("the lists mark the level that is open, however quickly the person goes on", async (t) => {
@@ -203,7 +240,7 @@ test("a text that VS Code does not open: the drawing goes along with the cursor 
   const { w, page, text, put, last } = await start(t), editor = await text(), { workspace } = w, { openTextDocument } = workspace;
   await pause(200); // (the page has moved the cursor)
   workspace.openTextDocument = async () => { throw new Error("File seems to be binary and cannot be opened as text"); };
-  page.tells("text", { name: "XOSC" });
+  page.tells("text", { what: { part: "XOSC" } });
   await until(() => w.boxes.some(({ text }) => /binary/.test(text)), "the message");
   workspace.openTextDocument = openTextDocument;
   await pause(200);
@@ -243,20 +280,30 @@ test("F9 in a text: the schematic of what the cursor is on", async (t) => {
 test("a text that is too large for plugins: its cursor is told by VS Code itself", async (t) => {
   const { w, page, at } = await start(t);
   w.large.add(at("ldo.sp"));
-  page.tells("text", { name: "XOSC" });
-  await until(() => w.marked, "the text");
-  assert.deepEqual([w.window.visibleTextEditors.length, w.groups[1].tabs.length, w.marked], [0, 1, { "ldo.sp": [lineOf("XOSC")], isWholeLine: true }]);
+  page.tells("text", { what: { part: "XOSC" } });
+  await until(() => w.marked["ldo.sp"], "the text");
+  assert.deepEqual([w.window.visibleTextEditors.length, w.groups[1].tabs.length, w.marked], [0, 1, { "ldo.sp": { marks: [lineOf("XOSC")], named: [] } }]);
   await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp"))); // (an unmodified VS Code)
   assert.match(w.boxes.at(-1).text, /^This text is larger than 50 MB/);
   // the cursor is moved: the drawing goes there, and the line that was shown last is not marked any more
-  const cursor = (start, more) => { const line = lineOf(start); return { file: at("ldo.sp"), isDirty: false, line, column: 1, text: LDO.split("\n")[line - 1], first: line, last: line + 20, ...more }; };
+  const cursor = (start, more) => w.cursorIn(at("ldo.sp"), lineOf(start), more);
   await pause(200); // (the text was opened just now)
   w.run("_circuit.cursor", cursor("MNK s ckb"));
   await until(() => page.last("level").level.cell === "latch", "the cell of the cursor");
-  assert.deepEqual([page.last("level").what, w.marked["ldo.sp"]], [{ part: "MNK" }, []]);
+  assert.deepEqual([page.last("level").what, w.marked["ldo.sp"]], [{ part: "MNK" }, { marks: [], named: [] }]);
   w.run("_circuit.cursor", cursor("MNS d ck"));
   await until(() => page.last("select"), "the next device");
   assert.deepEqual(page.last("select").what, { part: "MNS" });
+  // several devices and a net, and several lines that are selected
+  page.tells("go", { path: "XLDO.XAMP" });
+  await until(() => page.last("level").level.cell === "error_amp", "the level");
+  page.tells("text", { what: { parts: ["MN1", "MP3"], nets: ["pdb"] } });
+  await until(() => w.marked["ldo.sp"].marks.length, "the marks");
+  assert.deepEqual(w.marked["ldo.sp"], { marks: [lineOf("MN1 mirror"), lineOf("MP3")], named: [[lineOf("XPDB"), "pdb"], [lineOf("MPD out"), "pdb"]] });
+  await pause(200);
+  w.run("_circuit.cursor", cursor("MN2 out", { from: lineOf("MN0 tail") }));
+  await until(() => (page.last("select").what || {}).parts, "the devices of the lines");
+  assert.deepEqual([page.last("select").what, w.marked["ldo.sp"]], [{ parts: ["MN2", "MN0", "MN1"], nets: [] }, { marks: [], named: [] }]);
   // F9, with some lines more that are not saved
   const line = lineOf("XBIAS");
   w.cursors = [cursor("XBIAS", { isDirty: true, line: line + 7, first: line, last: line + 20 })];
@@ -444,9 +491,9 @@ test("a change that is proposed is drawn in place of the netlist until it is dec
   assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
   assert.deepEqual([level.path, draft, what, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, { part: "MPASS" }, 6e-5]);
   assert.equal(w.circuit.state().level.path, ""); // (the netlist itself, for all others)
-  page.tells("text", { name: "MPASS" });
+  page.tells("text", { what: { part: "MPASS" } });
+  await until(() => told.length, "the text");
   page.tells("decide", { id: "p1", is: true });
-  await until(() => told.length === 2, "the two questions");
   assert.deepEqual(told, [["ldo.sp", lineOf("MPASS")], true]);
   // it is wanted: the drawing stays until the netlist has it
   await w.circuit.endProposal("p1", true);
@@ -479,11 +526,11 @@ test("a proposal that is not wanted, that changes nothing, or that cannot be dra
 
 test("others ask what is open, and propose a change, in the moment when another netlist is opened", async (t) => {
   const OTHER = "* two\nR1 in out 1k\nR2 out 0 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", { w, page, at } = await start(t, { files: { "ldo.sp": LDO, "two.sp": OTHER } });
-  page.tells("picked", { at: "", what: { part: "COUT" } });
-  await until(() => w.circuit.state().selected, "the selection");
+  page.tells("picked", { at: "", parts: ["COUT"], nets: [] });
+  await until(() => w.circuit.state().selected.parts.length, "the selection");
   const by = { id: "n1", texts: () => ({ [at("two.sp")]: OTHER.replace("R2 out 0 1k", "R2 out 0 3k") }), decide() {}, showText() {}, hideText() {} };
   const [now, why] = await whileItOpens(w, () => w.circuit.open(at("two.sp")), async () => [w.circuit.state(), await w.circuit.propose(by)]);
-  assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], undefined]);
+  assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected.parts], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], []]);
   // what is proposed stays in front, and the netlist is there when that is over
   const { changes, draft } = page.last("level");
   assert.deepEqual([why, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [undefined, ["R2"], "n1", 1000]);
@@ -539,10 +586,10 @@ test("the text of a change that is proposed: of a new cell, and of a file that s
   assert.deepEqual([low.cell, told, seen()], ["low", [], [["cells.inc", 2]]]);
   // the same from the page
   await w.run("circuit.go", "X1");
-  page.tells("text", { name: "C1" });
+  page.tells("text", { what: { part: "C1" } });
   await until(() => seen()[0][1] === 4, "the line of C1");
   await w.run("circuit.go", "X2");
-  page.tells("text", { name: "C1" });
+  page.tells("text", { what: { part: "C1" } });
   await until(() => told.length, "the text that is proposed");
   assert.deepEqual(told, [["top.sp", 6]]);
 });
@@ -612,11 +659,11 @@ const shownIn = (v) => { const [{ cv, chosen }] = v.windows; return [cv.cell, ch
 
 test("the schematic in Virtuoso, from the drawing and from the text, and the way back", async (t) => {
   const { v, bridge, text: deck } = virtuoso(), { w, page, said, text, put } = await start(t, { files: { netlist: deck }, bridge });
-  page.tells("virtuoso", { at: "xi0", parts: ["mm7"], nets: [] }); // the person says no
+  page.tells("virtuoso", { at: "xi0", what: { part: "mm7" } }); // the person says no
   await until(() => w.boxes.length, "the question");
   assert.deepEqual([w.boxes[0].text, v.windows.length], ["Show schematics in Virtuoso?", 0]);
   w.answers.push([/^Show schematics in Virtuoso/, "Connect"]);
-  page.tells("virtuoso", { at: "xi0", parts: ["mm7"], nets: [] });
+  page.tells("virtuoso", { at: "xi0", what: { part: "mm7" } });
   await until(() => said().some((one) => /^Virtuoso shows/.test(one)), "the answer of Virtuoso");
   assert.deepEqual([shownIn(v)[0], shownIn(v)[1], said().at(-1)], ["strongarm", ["M7"], "Virtuoso shows strongarm of comp_lib, M7 selected · it was saved after this netlist was written"]);
   // the net under the cursor
@@ -628,21 +675,40 @@ test("the schematic in Virtuoso, from the drawing and from the text, and the way
   v.ask('geDeselectAllFig() geSelectFig(car(setof(i hiGetCurrentWindow()~>cellView~>instances i~>name == "M9")))');
   await w.run("circuit.fromVirtuoso");
   assert.deepEqual([page.last("level").level.path, page.last("level").what], ["xi0", { part: "mm9" }]);
+  // several devices and nets, both ways. What the netlist does not have is said
+  page.tells("virtuoso", { at: "xi0", what: { parts: ["mm9", "mm8"], nets: ["net3"] } });
+  await until(() => /M9, M8 and net3 selected/.test(said().at(-1)), "the answer of Virtuoso");
+  assert.deepEqual(shownIn(v), ["strongarm", ["net3", "M8", "M9"]]);
+  v.select("M7", "M1.G", "net4", "M0");
+  page.tells("look", { look: { isText: true } });
+  await w.run("circuit.fromVirtuoso");
+  assert.deepEqual([page.last("select").what, editor.marked.map((line) => line.split(" ")[0]), editor.named.map(([, word]) => word)], [{ parts: ["mm7", "mm1", "mm0"], nets: ["net4"] }, ["mm7", "mm1", "mm0"], ["net4", "net4"]]);
+  v.select("M7", "VDD", "GND"); // (the symbols of supplies are nets)
+  await w.run("circuit.fromVirtuoso");
+  assert.deepEqual(page.last("select").what, { parts: ["mm7"], nets: ["vdd!", "0"] });
+  v.ask('dbReopen(hiGetCurrentWindow()~>cellView "a") foreach(name list("M7" "M8") car(setof(i hiGetCurrentWindow()~>cellView~>instances i~>name == name))~>name = strcat(name "_new"))');
+  v.select("M7_new", "M8_new", "M9");
+  await w.run("circuit.fromVirtuoso");
+  assert.deepEqual([page.last("select").what, said().at(-1)], [{ part: "mm9" }, "m7_new and m8_new are not in the netlist of strongarm"]);
+  // the lines that are selected in the text
+  w.select(editor, [lineOf("mm3 outn", deck), lineOf("mm3 outn", deck) + 1]);
+  await w.run("circuit.virtuoso", editor.document.uri);
+  assert.equal(shownIn(v)[1].length, 2);
   // it is not there
   bridge.fault = "off";
   w.answers.push([/^Virtuoso is not connected/, "Copy a Line for Virtuoso"]);
-  page.tells("virtuoso", { at: "xi0", parts: [], nets: [] });
+  page.tells("virtuoso", { at: "xi0" });
   await until(() => w.clipboard, "the line to paste");
   assert.match(w.clipboard, /^load\("[^"]*virtuoso\.il"\) CwbEnter\("[^"]*wanted" ""\) CwbJump\("comp_lib" "strongarm" "schematic" nil nil\)$/);
 });
 
 // A right click in Virtuoso, in a schematic of four inverters that are on two levels (library.js): `click(way, name)` goes down on the way,
-// and clicks on what has that name
+// and clicks on what has that name. Of several names, `[name]`, all are selected, and the click is on the last one
 async function startBack(t, { change = (text) => text, prepare = () => {}, ...more } = {}) {
   const ENTRY = "Show in Circuit Workbench", { v, bridge, text } = virtuoso(nested(), "tb_chain"), open = (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`);
   prepare(v, bridge);
   const own = await start(t, { files: { netlist: change(text) }, bridge, state: { circuit: { virtuoso: true } }, ...more });
-  return { ...own, v, bridge, open, ENTRY, entries: () => (v.menus ? [...v.menus.read.values()].filter(({ items }) => items.some((item) => item.text === ENTRY)).length : 0), click(way, name, first = "tb_chain") { open(first); for (const one of way) v.descend(one); v.rightClick(name, ENTRY); }, shown: () => { const { level, what } = own.page.last("level"); return [level.path, what]; } };
+  return { ...own, v, bridge, open, ENTRY, entries: () => (v.menus ? [...v.menus.read.values()].filter(({ items }) => items.some((item) => item.text === ENTRY)).length : 0), click(way, name, first = "tb_chain") { open(first); for (const one of way) v.descend(one); if (Array.isArray(name)) v.select(...name); v.rightClick([name].flat().at(-1), ENTRY); }, shown: () => { const { level, what } = own.page.last("level"); return [level.path, what]; } };
 }
 
 test("a right click on a symbol in Virtuoso, and it is shown here", async (t) => {
@@ -669,6 +735,10 @@ test("a right click on a symbol in Virtuoso, and it is shown here", async (t) =>
   click([], "between");
   await until(() => shown()[0] === "", "the drawing");
   assert.deepEqual([shown()[1], said()], [{ net: "between" }, []]);
+  // several of them
+  click(["I1"], ["I3", "mid", "I2"]);
+  await until(() => shown()[0] === "xi1" && editor.marked.length === 2, "the drawing, and the text");
+  assert.deepEqual([shown()[1], editor.marked, editor.named.map(([, word]) => word), said()], [{ parts: ["xi3", "xi2"], nets: ["mid"] }, ["xi2 a mid inv", "xi3 mid y inv"], ["mid", "mid"], []]);
   click(["I0"], undefined);
   await until(() => said().length, "the answer");
   assert.deepEqual([shown(), said()], [["xi0", undefined], ["Nothing is selected in chain in Virtuoso"]]);
@@ -701,6 +771,18 @@ test("a level with more elements than the page gets: from Virtuoso, to it, and f
   await until(() => page.last("select").what.part === "r5", "the device of the cursor");
   await w.run("circuit.virtuoso", w.vscode.Uri.file(at("netlist")));
   assert.deepEqual([shownIn(v), w.boxes], [["chain", ["R5"]], []]);
+  // several of them at once: from there, in the text, and back
+  page.tells("look", { look: { isText: true } });
+  v.select("R5", "I3", "n70000");
+  await w.run("circuit.fromVirtuoso");
+  assert.deepEqual([page.last("select").what, editor.marked, editor.named.map(([, word]) => word)], [{ parts: ["r5", "xi3"], nets: ["n70000"] }, ["xi3 mid y inv", "r5 n5 n6 10"], ["n70000", "n70000"]]);
+  await pause(200);
+  w.select(editor, [editor.marks[0], editor.marks[0] + 1], [editor.marks[1], editor.marks[1]]);
+  await until(() => page.last("select").what.parts.length === 3, "the devices of the lines");
+  assert.deepEqual(page.last("select").what, { parts: ["r0", "xi3", "r5"], nets: [] }); // (that at the cursor first)
+  v.select();
+  await w.run("circuit.virtuoso", w.vscode.Uri.file(at("netlist")));
+  assert.deepEqual([shownIn(v)[1].sort(), w.boxes], [["I3", "R5"], []]);
 });
 
 test("the window comes to the front when it is asked for in Virtuoso", async (t) => {
@@ -763,8 +845,8 @@ test("the entry in the menus of Virtuoso: a Virtuoso that is busy gets it later,
   assert.deepEqual(other.w.boxes.map(({ text }) => text), ['Virtuoso did not take the entry "Show in Circuit Workbench" into its menu of a right click. The command "Show What Is Selected in Virtuoso" does the same. hiInsertMenuItem: this menu is full']);
 });
 
-// The button in the toolbar of a schematic there: `press(way, name)` goes down on the way, selects what has that name, and clicks on the
-// button. `written(k)`: the name that its netlist has here
+// The button in the toolbar of a schematic there: `press(way, name)` goes down on the way, selects what has that name or these names, and
+// clicks on the button. `written(k)`: the name that its netlist has here
 async function startButton(t, more) {
   const own = await startBack(t, { first: [], ...more }), { v, folder, open, page } = own;
   v.home = folder;
@@ -774,7 +856,7 @@ async function startButton(t, more) {
     press(way = [], name, first = "tb_chain") {
       open(first);
       for (const one of way) v.descend(one);
-      v.ask(`geDeselectAllFig()${name ? ` geSelectFig(car(setof(i hiGetCurrentWindow()~>cellView~>instances i~>name == "${name}")))` : ""}`);
+      v.select(...[name || []].flat());
       v.press("HSPICE Netlist");
     },
     comes: (is) => until(() => page.last("level") && is(page.last("level")), "the netlist"),
@@ -803,6 +885,11 @@ test("the button in Virtuoso: its netlist is opened here, at the schematic that 
   assert.deepEqual([deck(), w.circuit.state().version > version, shown(), v.questions.length], [written(), true, ["xi0", { part: "xi3" }], 1]);
   assert.deepEqual(fs.readFileSync(written(), "utf8").match(/^mm\d/gm), ["mm0"]);
   assert.deepEqual(below.marked, ["xi3 mid y inv"]); // (the line is another one now, and the text in the editor is as old as before for a moment)
+  // with several of its symbols
+  press(["I1"], ["I2", "mid", "I3"]);
+  await comes(({ level, what }) => level.path === "xi1" && what.parts);
+  await until(() => said().length > 2, "the answer");
+  assert.deepEqual([shown()[1], below.marked], [{ parts: ["xi2", "xi3"], nets: ["mid"] }, ["xi2 a mid inv", "xi3 mid y inv"]]);
   // another design, from its top
   press([], undefined, "strongarm");
   await comes(({ level }) => level.cell === "strongarm");
@@ -945,10 +1032,10 @@ test("a change of the netlist goes into the schematic in Virtuoso, and is saved 
 test("Virtuoso has another library, or does not have the cell", async (t) => {
   const { v, bridge, text } = virtuoso(), other = text.replace(/comp_lib/g, "my_lib").replace("** Cell name: inv", "** Cell name: buf4"), { w, page, said } = await start(t, { files: { netlist: other }, bridge, state: { circuit: { virtuoso: true } } });
   w.answers.push([/^This Virtuoso does not know the library my_lib/, ({ rows }) => rows[0]]);
-  page.tells("virtuoso", { at: "xi0", parts: [], nets: [] });
+  page.tells("virtuoso", { at: "xi0" });
   await until(() => said().some((one) => /^Virtuoso shows/.test(one)), "the schematic in the other library");
   assert.deepEqual([shownIn(v)[0], said().at(-1).split(" ·")[0]], ["strongarm", "Virtuoso shows strongarm of comp_lib"]);
-  page.tells("virtuoso", { at: "xi1<0>", parts: [], nets: [] });
+  page.tells("virtuoso", { at: "xi1<0>" });
   await until(() => w.boxes.some(({ kind }) => kind === "showWarningMessage"), "the answer");
   assert.equal(w.boxes.at(-1).text, "This Virtuoso does not know the library my_lib, and no other one has a cell buf4. Was it started in another folder?");
 });
@@ -990,9 +1077,13 @@ test("what another plugin can ask and do", async (t) => {
   const moved = circuit.onDidMove(() => moves.push(circuit.state().level.path));
   assert.equal(await circuit.show("XNONE"), "no instance has this path");
   assert.equal(await circuit.show("XLDO", { net: "vfb" }), undefined);
-  page.tells("picked", { at: "XLDO", what: { net: "vfb", full: "XLDO.vfb" } });
-  assert.deepEqual([circuit.state().selected, moves], [{ net: "vfb", full: "XLDO.vfb" }, ["XLDO", "XLDO"]]);
+  page.tells("picked", { at: "XLDO", parts: [], nets: [{ net: "vfb", full: "XLDO.vfb" }] });
+  assert.deepEqual([circuit.state().selected, moves], [{ parts: [], nets: [{ net: "vfb", full: "XLDO.vfb" }] }, ["XLDO", "XLDO"]]);
   moved.dispose();
+  assert.equal(await circuit.show("XLDO.XAMP", { parts: ["MN1", "MN2"], nets: ["tail"] }, { isAlone: true }), undefined);
+  assert.deepEqual([page.last("level").what, page.last("level").isAlone, circuit.state().selected], [{ parts: ["MN1", "MN2"], nets: ["tail"] }, true, { parts: [], nets: [] }]);
+  await circuit.show("XLDO.XAMP", { parts: ["MN1"], nets: [] });
+  assert.deepEqual([page.last("select").what, page.last("select").isAlone], [{ part: "MN1" }, undefined]);
   const line = LDO.split("\n").findIndex((one) => one.startsWith("MNK s ckb")) + 1;
   await circuit.showLine({ file: at("ldo.sp"), line });
   assert.deepEqual([page.last("level").level.cell, page.last("level").what], ["latch", { part: "MNK" }]);
@@ -1019,4 +1110,6 @@ test("the commands of the menu go to the page, which is opened for them", async 
   const again = w.pages["circuit.schematic"];
   assert.notEqual(again, page);
   assert.deepEqual([again.last("do"), again.last("level").deck], [{ type: "do", command: "help", isOpened: true }, "ldo.sp"]);
+  const { commands, menus } = require("../package.json").contributes, titles = commands.map(({ command }) => command);
+  assert.deepEqual([titles.filter((name) => !w.commands.has(name)), Object.values(menus).flat().filter(({ command }) => !titles.includes(command))], [[], []]);
 });

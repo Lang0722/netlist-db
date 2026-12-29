@@ -35,7 +35,7 @@ const ICONS = {
   table: "M1.8 2.8h12.4v10.4H1.8ZM1.8 6.2h12.4M1.8 9.7h12.4M6 2.8v10.4", save: "M2.5 2.5h9l2 2v9h-11ZM5 2.5v3.5h5v-3.5M4.8 13.5V9.2h6.4v4.3",
   compare: "M2 3h5v10H2ZM9 3h5v10H9ZM3.5 6h2M3.5 8.5h2M10.5 6h2M10.5 10h2", point: "M2.5 2v11.5H14M2.5 11C7 11 6 5 13.5 4.5M4.5 2.8 13 12M8.6 7.3h.1",
   file: "M3.5 1.5h6l3 3v10h-9ZM9.5 1.5v3h3", supply: "M3 3.5h10M8 3.5v9", device: "M2 8h3M5 4.5v7M7 3.5v9M7 5h5V2.5M7 11h5v2.5", play: "M4.5 2.5v11l9-5.5Z",
-  spark: "M7.5 2.5 9 6.8l4.3 1.5L9 9.8 7.5 14 6 9.8 1.7 8.3 6 6.8ZM12.5 1.5v3M11 3h3",
+  part: "M2 4.5V2h2.5M6.8 2h2.4M11.5 2H14v2.5M14 6.8v2.4M14 11.5V14h-2.5M9.2 14H6.8M4.5 14H2v-2.5M2 9.2V6.8M5.5 5.5h5v5h-5Z", spark: "M7.5 2.5 9 6.8l4.3 1.5L9 9.8 7.5 14 6 9.8 1.7 8.3 6 6.8ZM12.5 1.5v3M11 3h3",
 };
 const icon = (name, cls = "") => make("svg", { viewBox: "0 0 16 16", class: `icon ${cls}`.trim(), "aria-hidden": "true" }, make("path", { d: ICONS[name] || ICONS.device }));
 

@@ -5,6 +5,8 @@ const os = require("os");
 const path = require("path");
 const { warn, tellError } = require("./boxes");
 const { short, startOf } = require("./files");
+const Picked = require("./media/picked");
+const Words = require("./media/words");
 const { startLine } = require("./starter");
 const { Virtuoso, errorIn } = require("./virtuoso");
 
@@ -85,11 +87,11 @@ function jumpOf({ context, now, view, recent, origins, seen }) {
     report("Copied. Put it at the end of the file .cdsinit that Virtuoso reads: in the folder where you start it, or in your home.");
   }
 
-  // Shows the schematic of the level `at` (without it: of the open one), with these devices and nets selected. Virtuoso does one
-  // thing after the other: of all that is asked for while it is at work, only the last one counts, and a double click is one click
+  // Shows the schematic of the level `at` (without it: of the open one), with `what` selected, devices and nets (media/picked.js). Virtuoso
+  // does one thing after the other: of all that is asked for while it is at work, only the last one counts, and a double click is one click
   let atWork, after;
-  async function toVirtuoso({ at = now.level && (now.draft && !now.draft.isNew ? now.draft : now).level.path, parts = [], nets = [] } = {}) {
-    const wish = { deck: now.deck, at, parts, nets };
+  async function toVirtuoso({ at = now.level && (now.draft && !now.draft.isNew ? now.draft : now).level.path, what } = {}) {
+    const wish = { deck: now.deck, at, what };
     after = atWork && JSON.stringify(atWork) === JSON.stringify(wish) ? undefined : wish;
     if (atWork) return;
     try {
@@ -101,14 +103,14 @@ function jumpOf({ context, now, view, recent, origins, seen }) {
       atWork = undefined;
     }
   }
-  async function jump({ deck: of, at, parts, nets }) {
+  async function jump({ deck: of, at, what }) {
     if (!now.level || of !== now.deck) return;
     const asked = now.engine, shown = at === now.level.path ? now.level : await now.engine.ask("children", at);
     if (asked !== now.engine || shown.error) return;
     const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck), said = await origins.at(file, shown.line).catch(() => undefined);
     if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     let from = said || { cell: shown.cell };
-    const found = await Promise.all(parts.map((part) => asked.ask("element", at, part))), chosen = found.flatMap(({ element: e }) => (e ? [{ name: e.name, of: e.cell || e.model }] : [])), other = []; // what is not as the netlist says
+    const { elements } = await asked.ask("around", at, 0, ...Picked.partsOf(what)), chosen = elements.map((e) => ({ name: e.name, of: e.cell || e.model })), nets = Picked.netsOf(what), other = []; // what is not as the netlist says
     if (!(await allow())) return;
     const ask = (more) => {
       from = { ...from, ...more };
@@ -152,15 +154,15 @@ function jumpOf({ context, now, view, recent, origins, seen }) {
     return Math.min(mtimeMs, Number.isNaN(said) ? Infinity : said) / 1000;
   }
   function tellShown({ lib, cell }, { found, several, missing, kept, trouble, edited, saved }, other, written) {
-    const names = [...new Set((found || []).map(([, name]) => name))], many = names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
-    if (several) other.push(`${several.join(" and ")} have the same name in the netlist`);
-    if (missing && names.length) other.push(`not in it: ${missing.join(", ")}`);
+    const names = [...new Set((found || []).map(([, name]) => name))];
+    if (several) other.push(`${Words.names(several, 4)} have the same name in the netlist`);
+    if (missing && names.length) other.push(`not in it: ${Words.names(missing, 4)}`);
     if (kept && !trouble) other.push("its selection filter keeps some of them out");
     if (edited) other.push("it has changes that are not saved");
     else if (saved > written + 60) other.push("it was saved after this netlist was written");
-    report(`Virtuoso shows ${cell} of ${lib}${names.length && !trouble ? `, ${many} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
+    report(`Virtuoso shows ${cell} of ${lib}${names.length && !trouble ? `, ${Words.names(names, 4)} selected` : ""}${other.length ? ` · ${other.join(" · ")}` : ""}`);
     if (trouble) tellError(`The schematic is open in Virtuoso, but it could not select or show all of it: ${errorIn(trouble).slice(0, 300)}`);
-    if (missing && !names.length) warn(`${missing.slice(0, 5).join(", ")} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
+    if (missing && !names.length) warn(`${Words.names(missing, 4)} ${missing.length > 1 ? "are" : "is"} not in the schematic ${cell} in Virtuoso.${saved > written + 60 ? " It was saved after this netlist was written, so it can have changed." : ""}`);
   }
 
   return {

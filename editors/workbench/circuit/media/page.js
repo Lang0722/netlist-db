@@ -3,16 +3,20 @@
 // The plugin (extension.js) sends what is open: { type: "level" | "start" | "reading" | "select" | "do" | "answer" }. The
 // page asks it for a level (`go`), and the engine for all else (`ask`). `api` is the way to it (page.html).
 const elk = new ELK();
-// What is open: deck, level, drawing, selection, group, net, checks, followed, `changes` if the netlist is compared with another
-// version, and `result` if the operating point of a simulation is shown: what the engine says of its listing (engine/results.h),
-// with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the other version is shown,
-// `level` is its one, and `now` the one of the netlist.
+// What is open: deck, level, drawing, `only` if it shows not all of the level (only.js), checks, followed, `changes` if the netlist
+// is compared with another version, and `result` if the operating point of a simulation is shown: what the engine says of its
+// listing (engine/results.h), with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the
+// other version is shown, `level` is its one, and `now` the one of the netlist (`left`: the part of each that was drawn then).
+//
+// `selection`: what is selected (picked.js). `group`: all elements that its symbols stand for, as equal ones are drawn as one. What
+// the engine knows of it: `net` of a single net, `around` of several things.
 //
 // `draft`: what is drawn is a change that somebody proposes, and `changes` compares it with the netlist, which is its version
 // before: `{ id, isNew: the file is a new one, isDone: it is accepted }`
 //
 // `ahead`: what was changed in the netlist and is not in the schematics in Virtuoso yet, as ../sync.js tells it.
-const at = { group: [] };
+const NOTHING = { selection: undefined, net: undefined, around: undefined, group: [] }; // is selected
+const at = { ...NOTHING };
 let look = { side: 300, isSide: true, isText: false, table: 260, isTable: false, beside: "current" }; // as the user likes it; the plugin keeps it
 
 document.head.append(h("style", {}, Symbols.css));
@@ -45,43 +49,52 @@ const lower = (text) => text.toLowerCase();
 
 // The full name of a net of the open level, which is the same in each level where the net is: `xtop.xpll.vctl`
 let fullNames = new Map(), busesOf = new Map(); // of the nets here; the buses in the drawing that hold a net
+let ownNames = { parts: new Map(), nets: new Map() }; // how this level writes a name: a netlist does not tell VDD from vdd
 function readNames() {
-  const { level, drawing } = at, own = level.top ? level.path.slice(level.top.length + 1) : level.path;
+  const { level } = at, own = level.top ? level.path.slice(level.top.length + 1) : level.path;
   const above = new Map(level.ports.map(([pin, net]) => [lower(pin), net && net !== "?" ? net : ""])), globals = new Set((level.globals || []).map(lower));
   fullNames = new Map();
   const add = (net) => { if (!fullNames.has(net)) fullNames.set(net, above.get(lower(net)) || (globals.has(lower(net)) && !above.has(lower(net)) ? net : join(own, net))); };
   for (const [pin] of level.ports) add(pin);
   for (const e of level.elements) for (const [, net] of e.pins || []) add(net);
-  for (const [net, whole] of level.nets || []) fullNames.set(net, whole);
-  busesOf = new Map();
-  for (const [bus, nets] of (drawing && drawing.buses) || []) for (const net of nets) busesOf.set(net, [...(busesOf.get(net) || []), bus]);
+  for (const net of level.nets || []) add(net);
+  const index = (names) => new Map([...names.map((name) => [lower(name), name]).reverse(), ...names.map((name) => [name, name])]);
+  ownNames = { parts: index(level.elements.map((e) => e.name)), nets: index([...fullNames.keys()]) };
 }
-// A level with very many elements comes without them. The page asks for what is picked in it: `{ part }` or `{ net }`
+function readBuses() {
+  busesOf = new Map();
+  for (const [bus, nets] of (at.drawing && at.drawing.buses) || []) for (const net of nets) busesOf.set(net, [...(busesOf.get(net) || []), bus]);
+}
+// What the engine says of some elements and nets of the open level (its question `around`), once
+const known = new Map();
+function around(parts, nets = [], most = 8) {
+  const question = ["around", at.level.path, most, ...parts, "", ...nets], key = JSON.stringify(question);
+  if (known.size > 30) known.clear();
+  if (!known.has(key)) known.set(key, askHere(...question));
+  return known.get(key);
+}
+// A level with very many elements comes without them. The page asks for what is picked in it
 async function bring(what) {
-  const { level } = at, { part, net } = what || {};
-  if (level.count <= level.elements.length || here(what)) return;
-  if (part !== undefined) {
-    const { element, volts } = await askHere("element", level.path, part);
-    if (element) level.elements.push(element);
-    if (volts) level.volts = { ...level.volts, ...volts };
-  } else if (net !== undefined) {
-    const { net: name, whole } = await askHere("net", level.path, net, 0);
-    if (name !== undefined) (level.nets ||= []).push([name, whole]);
-  }
+  const { level } = at, isAway = (all) => (name) => !all.has(name) && !all.has(lower(name)), parts = Picked.partsOf(what).filter(isAway(ownNames.parts)), nets = Picked.netsOf(what).flatMap(bitsOf).filter(isAway(ownNames.nets));
+  if (level.count <= level.elements.length || !(parts.length || nets.length)) return;
+  const { elements = [], nets: found = [], volts } = await around(parts, nets), there = new Set(level.elements.map((e) => e.name));
+  level.elements.push(...elements.filter((e) => !there.has(e.name)));
+  level.nets = [...new Set([...(level.nets || []), ...found.map(({ net }) => net)])];
+  if (volts) level.volts = { ...level.volts, ...volts };
   if (at.level === level) readNames();
 }
 const bitsOf = (net) => (at.drawing && at.drawing.buses.get(net)) || [net];
 const nameOf = (net) => fullNames.get(net) || net;
 const keyOf = (net) => `${at.level.top || ""}\t${lower(nameOf(net))}`;
 
-// The names in the drawing of the net that is followed
+// The names in the drawing of the nets that are followed
 function followedHere() {
   if (!at.followed) return [];
   const all = [...fullNames.keys()].filter((net) => at.followed.keys.has(keyOf(net)));
   return [...new Set(all.flatMap((net) => [net, ...(busesOf.get(net) || [])]))];
 }
-function follow(net) {
-  at.followed = net === undefined ? undefined : { name: net, keys: new Set(bitsOf(net).map(keyOf)), path: openLevel().path };
+function follow(nets = []) {
+  at.followed = nets.length ? { nets, keys: new Set(nets.flatMap(bitsOf).map(keyOf)), path: openLevel().path } : undefined;
   showFollowed();
 }
 function showFollowed() {
@@ -89,93 +102,133 @@ function showFollowed() {
   canvas.light("hot", here);
   $("followed").hidden = !at.followed;
   if (!at.followed) return;
-  $("followed").replaceChildren(icon("net"), h("span", {}, "Following ", h("b", {}, at.followed.name)), ...(here.length ? [] : [h("span.away", {}, "it is not in this level"), h("button.link", { onclick: () => go(at.followed.path, { net: at.followed.name }) }, "Show it")]),
-    h("button.plain", { title: "Stop following (Esc)", "aria-label": "Stop following", onclick: () => { if (at.selection && at.selection.net !== undefined) pick(); follow(); } }, icon("close")));
+  const { nets, path } = at.followed, isOne = nets.length === 1;
+  $("followed").replaceChildren(icon("net"), h("span", { title: nets.join("\n") }, "Following ", h("b", {}, Words.names(nets, 3))), ...(here.length ? [] : [h("span.away", {}, `${isOne ? "it is" : "they are"} not in this level`), h("button.link", { onclick: () => go(path, Picked.of([], nets)) }, `Show ${isOne ? "it" : "them"}`)]),
+    h("button.plain", { title: "Stop following (Esc)", "aria-label": "Stop following", onclick: stopFollowing }, icon("close")));
+}
+// Without the nets that are selected: they would stay lit
+function stopFollowing() {
+  if (Picked.netsOf(at.selection).length) pick(Picked.of(Picked.partsOf(at.selection)));
+  follow();
 }
 
 // ------------------------------------------------------------------------ picking
 
 const partOf = (name) => (at.drawing && at.drawing.drawnAs.get(name)) || name;
-// `{ part }` or `{ net }` with the name that this level has for it (a netlist does not tell VDD from vdd); undefined: it is not here
+const elementOf = (name) => at.level.elements.find((e) => e.name === name);
+// What there is of `what` in this level, with the names that it has here; undefined: nothing
 function here(what) {
-  if (!what) return undefined;
-  if (what.part !== undefined) {
-    const one = at.level.elements.find((e) => e.name === what.part) || at.level.elements.find((e) => lower(e.name) === lower(what.part));
-    return one && { part: one.name };
-  }
-  const net = fullNames.has(what.net) || bitsOf(what.net).length > 1 ? what.net : [...fullNames.keys()].find((one) => lower(one) === lower(what.net));
-  return net === undefined ? undefined : { net };
+  const nameIn = (all) => (name) => all.get(name) ?? all.get(lower(name)), isThere = (name) => name !== undefined;
+  return Picked.of(Picked.partsOf(what).map(nameIn(ownNames.parts)).filter(isThere), Picked.netsOf(what).map((net) => (bitsOf(net).length > 1 ? net : nameIn(ownNames.nets)(net))).filter(isThere));
 }
+// What is selected, with all elements that its symbols stand for: another drawing can have another symbol for them. `inNetlist`: and with
+// all nets of its buses, as only the drawing has these
+const inNetlist = () => Picked.of(at.group, Picked.netsOf(at.selection).flatMap(bitsOf));
+const chosen = () => (Picked.isGroup(at.selection) ? Picked.of(at.group, Picked.netsOf(at.selection)) : at.selection);
 
-// Selects `{ part }`, `{ net }` or nothing; `isClose`: it is shown large enough to read it
-function pick(what, isClose) {
-  if (what && what.check !== undefined) {
-    const check = marks[what.check];
-    if (!check) return;
-    what = check.element ? { part: check.element } : { net: check.net };
-  }
+// Selects `what`, which is in this level, or nothing. The drawing stays where it is
+function select(what) {
+  const { level } = at, nets = Picked.netsOf(what), drawn = [...new Set(Picked.partsOf(what).map(partOf))], symbols = new Set(drawn), isLit = Picked.isGroup(at.selection) && Picked.netsOf(at.selection).length > 0;
+  if (Picked.isGroup(what)) what = Picked.of(drawn, nets);
   awaited = undefined;
-  at.selection = what;
-  at.net = undefined;
-  at.group = [];
-  if (what && what.part !== undefined) {
-    const drawn = partOf(what.part);
-    at.group = at.drawing ? at.level.elements.map((e) => e.name).filter((name) => partOf(name) === drawn) : [];
-    const mates = (at.level.matches || []).flatMap(({ branches }) => { const all = branches.flatMap(({ names }) => names); return all.includes(what.part) ? all : []; });
-    canvas.select(drawn, new Set(mates.map(partOf)));
-  } else canvas.select();
-  if (what && what.net !== undefined) {
-    follow(what.net);
-    const { level } = at;
-    if (bitsOf(what.net).length === 1) askHere("net", level.path, what.net, 60).then((answer) => {
-      if (at.level !== level || at.selection !== what) return;
-      at.net = { ...answer, asked: what.net };
-      panel.update(at);
-    });
-  }
-  if (what && (isClose || what.net === undefined)) canvas.reveal(what.part !== undefined ? { part: partOf(what.part) } : { net: followedHere().find((net) => canvas.has(net)) }, isClose);
+  Object.assign(at, { selection: what, net: undefined, around: undefined, group: symbols.size ? level.elements.map((e) => e.name).filter((name) => symbols.has(partOf(name))) : [] });
+  lightSelection();
+  if (nets.length) follow(nets);
+  else if (isLit) follow(); // (a single net stays lit when a device is picked. Those of a group were lit as a part of it)
+  const isNew = () => at.level === level && at.selection === what;
+  if (Picked.isGroup(what)) around(at.group, nets.flatMap(bitsOf)).then((answer) => {
+    if (!isNew()) return;
+    at.around = answer;
+    panel.update(at);
+  });
+  else if (nets.length && bitsOf(nets[0]).length === 1) askHere("net", level.path, nets[0], 60).then((answer) => {
+    if (!isNew()) return;
+    at.net = { ...answer, asked: nets[0] };
+    panel.update(at);
+  });
+}
+function lightSelection() {
+  const { selection, level } = at, isOne = selection !== undefined && selection.part !== undefined;
+  const mates = isOne ? (level.matches || []).flatMap(({ branches }) => { const all = branches.flatMap(({ names }) => names); return all.includes(selection.part) ? all : []; }) : [];
+  canvas.select(Picked.partsOf(selection).map(partOf), new Set(mates.map(partOf)));
+}
+const ofCheck = (what) => { const check = marks[what.check]; return check && (check.element ? { part: check.element } : { net: check.net }); };
+// The same, and shows where it is; `isClose`: large enough to read it
+function pick(what, isClose) {
+  if (what && what.check !== undefined && !(what = ofCheck(what))) return;
+  select(what);
+  const parts = Picked.partsOf(at.selection).map(partOf), nets = Picked.netsOf(at.selection).map(followable);
+  if (parts.length || isClose) canvas.reveal({ parts, nets }, isClose);
   update();
   hint();
 }
-// The same for `{ part }` or `{ net }` that the page may not have yet (`bring`). `absent` is called when it is not in this level
+// With `what` as well, or without it if all of it was selected
+function toggle(what) {
+  if (what.check !== undefined && !(what = ofCheck(what))) return;
+  const drawn = (some) => Picked.of(Picked.partsOf(some).map(partOf), Picked.netsOf(some)), was = drawn(at.selection), one = drawn(what), next = Picked.toggled(was, one);
+  select(next);
+  if (Picked.netsOf(was).length && !Picked.netsOf(next).length) follow();
+  update();
+  hint();
+  tellText(Picked.has(next, one) ? one : Picked.of(Picked.partsOf(next).slice(-1)));
+}
+// Like `pick`, for what the page may not have yet (`bring`), what is not in the part that is drawn, or what is not here at all.
+// `isAlone`: nothing else is drawn
 let awaited; // (when something else is picked meanwhile, that counts)
-async function pickSoon(what, isClose, absent = () => pick(what, isClose)) {
-  const { level } = at;
+async function pickSoon(what, isClose, isAlone) {
+  const { level } = at, isOver = () => at.level !== level || awaited !== what;
   awaited = what;
   await bring(what);
-  if (at.level !== level || awaited !== what) return;
-  const one = here(what);
-  if (one) pick(one, isClose);
-  else absent();
+  if (isOver()) return;
+  const one = here(what), parts = Picked.partsOf(one), nets = Picked.netsOf(one).flatMap(bitsOf), only = (isAlone && (await Only.alone(at.only, parts, nets, around))) || (await Only.roomFor(level, at.only, parts, nets, around));
+  if (isOver()) return;
+  if (only !== at.only) await showOnly(only, one, isClose);
+  else if (one) pick(one, isClose);
+  if (at.level === level) sayNot(what);
 }
 const canvas = Canvas({
   pick(what) {
-    if (!what && !at.selection) follow(); // the first click beside all clears the selection, the second one the net
-    if (!what && at.selection && at.selection.net !== undefined) follow();
-    if (what && !isShown("properties") && (look.isSide || what.check !== undefined)) openSide("properties"); // a click asks what it is
+    if (!what) return COMMANDS.clear();
+    if (!isShown("properties") && (look.isSide || what.check !== undefined)) openSide("properties"); // a click asks what it is
     pick(what);
-    if (what && what.part !== undefined) tellText();
+    tellText();
+  },
+  more(what) {
+    if (look.isSide && !isShown("properties")) openSide("properties");
+    toggle(what);
   },
   enter(what) {
     if (what.part !== undefined) goIn(what.part);
+    else if (what.isOpen) grow(bitsOf(what.net));
     else if (what.isPin) goUp(what.net);
   },
   menu: (what, x, y) => showMenu(what, x, y),
   hover: (what, e) => showTip(what, e),
   zoomed: (k) => { const n = $("zoom"); if (n) n.textContent = `${Math.round(k * 100)} %`; },
 });
-const tellText = () => { if (look.isText && !at.now && at.selection && at.selection.part !== undefined) api.postMessage({ type: "text", name: at.selection.part }); };
+// The text of the netlist shows what is selected, and goes to the `newest` of it. (That of the other version is not open)
+function inText(newest) {
+  const symbols = new Set(Picked.partsOf(newest).map(partOf)), what = inNetlist();
+  return { type: "text", what: Picked.of([...at.group.filter((name) => symbols.has(partOf(name))), ...Picked.partsOf(what)], Picked.netsOf(what)) };
+}
+const tellText = (newest) => { if (look.isText && !at.now && at.selection) api.postMessage(inText(newest)); };
+function showInText() {
+  setLook({ isText: true });
+  api.postMessage(inText());
+}
+const glance = (what) => canvas.light("near", Picked.netsOf(what).map(followable), Picked.partsOf(what).map(partOf));
 // The netlist that `changes` compares with, in words
 const nameBefore = () => (at.draft ? "the netlist as it is" : at.changes.name);
 const panel = Panel({
-  go: (path, what) => go(path, what, true), pick: (what) => { pick(what, true); tellText(); }, copy: (text, words) => copy(text, words), nameOf,
+  go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggle(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal({ parts: Picked.partsOf(what).map(partOf) }, true), copy: (text, words) => copy(text, words), nameOf,
+  only: () => showChosen(), all: () => showOnly(), virtuoso: () => toVirtuoso(), inText: () => showInText(), copyPaths: () => copyChosen(), offered: () => offered(),
   text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
   table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
   changeHere: () => changeHere(), before: (change, what) => showBefore(change, what), compare: () => api.postMessage({ type: "compare" }), noCompare: () => api.postMessage({ type: "noCompare" }),
   ahead: (step, more) => api.postMessage({ type: "ahead", do: step, ...more }), shown: () => { showBar(); showAhead(); },
 });
 const table = Table({
-  ask, go: (path, what) => go(path, what, true), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
+  ask, go: (path, what) => go(path, what, true), more: (what) => toggle(what), say: (text) => say(text), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
   close: () => { setLook({ isTable: false }); $("sheet").focus(); }, resize: (height) => setLook({ table: height }),
 });
 // What is open and what is selected is new: all around the drawing shows it
@@ -188,15 +241,15 @@ function update() {
 let told;
 function tellPicked() {
   if (!at.level) return;
-  const { selection } = atNow(), what = selection && (selection.net !== undefined ? { net: selection.net, full: nameOf(selection.net) } : selection), now = JSON.stringify([openLevel().path, what]);
-  if (now !== told) api.postMessage({ type: "picked", at: openLevel().path, what });
+  const { selection } = atNow(), what = { at: openLevel().path, parts: Picked.isGroup(selection) ? at.group : Picked.partsOf(selection), nets: Picked.netsOf(selection).flatMap(bitsOf).map((net) => ({ net, full: nameOf(net) })) }, now = JSON.stringify(what);
+  if (now !== told) api.postMessage({ type: "picked", ...what });
   told = now;
 }
-const atNow = () => (at.now ? { ...at, level: at.now, selection: undefined } : at); // (the table is always of the netlist)
+const atNow = () => (at.now ? { ...at, level: at.now, ...NOTHING } : at); // (the table is always of the netlist)
 
 // ----------------------------------------------------------------- the levels
 
-const trail = { list: [], k: -1 }; // the levels that were open, for Back and Forward: { path, was, selection }
+const trail = { list: [], k: -1 }; // what was shown, for Back and Forward: { path, was: the view, selection, only }
 const trails = new Map(); // the same of the netlists that were open before, by their files: { list, k }
 let coming; // what was asked for: { path, what, isClose, step, isBefore }
 let marks = []; // the checks of the open level
@@ -204,14 +257,14 @@ let marks = []; // the checks of the open level
 function go(path, what, isClose, step) {
   if (at.level && lower(path) === lower(openLevel().path)) {
     if (at.now) return showVersion(false, what, true);
-    if (what) pickSoon(what, isClose).then(tellText);
+    if (what) pickSoon(what, isClose).then(() => tellText());
     return;
   }
   coming = { path, what, isClose, step };
   api.postMessage({ type: "go", path });
 }
 function goIn(name) {
-  const e = at.level.elements.find((one) => one.name === name);
+  const e = elementOf(name);
   if (!e || Schematic.kindOf(e) !== "block") return;
   if (at.now && !nowOf(name)) return say(`${name} is only in ${nameBefore()}, so there is nothing to go into.`);
   if (e.cell) go(join(openLevel().path, at.now ? nowOf(name) : name));
@@ -229,7 +282,16 @@ function goUp(net) { // with a net: to the net that this pin of the cell is conn
 }
 function step(by) {
   const to = trail.list[trail.k + by];
-  if (to) go(to.path, to.selection, false, by);
+  if (!to) return;
+  if (lower(to.path) !== lower(openLevel().path)) return go(to.path, to.selection, false, by);
+  if (at.now) return showVersion(false);
+  keepPlace(); // (it is another part of the same level)
+  trail.k += by;
+  showing = drawOnly(to.only, to);
+}
+// What is shown now, for the way back to it
+function keepPlace() {
+  if (trail.k >= 0) trail.list[trail.k] = { ...trail.list[trail.k], was: canvas.state(), selection: chosen(), only: onlyNow() };
 }
 
 // The last drawings, by all that they were made from: the way back is immediate. With an operating point there is room for its
@@ -263,49 +325,56 @@ function namesIn(change, isBefore) {
   return (name) => names.get(name) ?? name;
 }
 
-// `what`: what to select in it. `isFromText`: the cursor in the text has asked for it, so the text stays as it is. `changes` and
-// `checks`, if they come with it, are those of what is drawn from now on
-async function showLevel({ level, deck, file, version, extra, result, state, from, what, isFromText, draft, changes, checks }) {
+// `what`: what to select in it. `isAlone`: nothing else is drawn. `isFromText`: the cursor in the text has asked for it, so the text
+// stays as it is. `changes` and `checks`, if they come with it, are those of what is drawn from now on
+async function showLevel({ level, deck, file, version, extra, result, state, from, what, isAlone, isFromText, draft, changes, checks }) {
   api.setState(state); // for the next session
-  const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && left.path === level.path, was = canvas.state();
+  const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && left.path === level.path;
   const want = coming && lower(coming.path) === lower(level.path) ? coming : undefined, way = left && !isOther ? wayTo(level, draft, changes) : {};
   coming = undefined;
-  if (!isAgain && trail.k >= 0) trail.list[trail.k] = { ...trail.list[trail.k], was, selection: at.selection };
+  if (!isAgain) keepPlace();
   let isBack = want && want.step; // to where one was
   if (isOther) {
     if (at.file) trails.set(at.file, { ...trail });
     const own = trails.get(file);
     isBack = own && own.k >= 0 && own.list[own.k].path === level.path;
     Object.assign(trail, isBack ? own : { list: [], k: -1 });
-    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined, ahead: undefined });
+    Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined, ahead: undefined, only: undefined });
     panel.reset();
   } else if (isBack) trail.k += want.step;
-  let next = { what: what || at.selection, isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn) }; // it was read again: all stays
-  if (!isAgain) {
+  let next;
+  if (isAgain) { // it was read again: all stays. What somebody proposes has to be seen, also when only a part is drawn
+    const change = draft && changes && changes.cells.find((c) => c.definition === level.definition), more = change ? change.rows.filter((r) => r.is !== "gone").map((r) => r.element) : [], picked = chosen();
+    next = { what: what || Picked.of(Picked.partsOf(picked).map(way.nameIn).filter(Boolean), Picked.netsOf(picked)), isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), level, way.nameIn, more) };
+  } else {
+    const inside = level.path ? level.path + "." : "", isUp = left && !isOther && left.path !== level.path && left.path.startsWith(inside), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => one.path === level.path);
     if (!isBack) trail.list.splice(++trail.k, Infinity, { path: level.path });
-    next = isBack ? { what: what || trail.list[trail.k].selection, was: trail.list[trail.k].was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
-    const inside = level.path ? level.path + "." : "";
-    if (!next.what && !isFromText && left && !isOther && left.path !== level.path && left.path.startsWith(inside)) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
+    next = isBack ? { what: what || before.selection, was: before.was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
+    if ((isBack || isUp) && before) next.only = Only.again(before.only, level); // (only a part of it was drawn before one went into a block)
+    if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
-  Object.assign(at, { level, deck, file, version, extra, result, from, draft, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined, now: undefined });
+  Object.assign(at, { level, deck, file, version, extra, result, from, draft, drawing: undefined, only: next.only, content: undefined, now: undefined, ...NOTHING });
   if (changes !== undefined) at.changes = changes || undefined;
   if (checks) at.checks = checks;
+  known.clear();
+  readNames();
   document.body.classList.remove("is-empty");
   $("view").classList.toggle("is-draft", draft !== undefined);
   $("start").replaceChildren();
   showCrumbs();
   showPoint();
-  if (!(await draw(next.was, way))) return;
   await bring(next.what);
   if (at.level !== level) return;
-  const kept = at.followed, picked = here(next.what);
-  pick(picked, next.isClose);
-  if (kept && !(picked && picked.net !== undefined)) at.followed = kept;
+  const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(next.only, parts, nets, around) : undefined, room = own || (await Only.roomFor(level, next.only, parts, nets, around));
+  if (at.level !== level) return;
+  at.only = own || room === next.only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
+  if (!(await draw(next.was, way))) return;
+  pick(here(next.what), next.isClose); // (only the drawing knows the buses)
   showFollowed();
   showMarks();
-  if (what && !picked) sayNot(what);
-  if (!isAgain && look.isText && !isFromText) api.postMessage({ type: "text", name: at.selection && at.selection.part });
+  if (what) sayNot(what);
+  if (!isAgain && look.isText && !isFromText) api.postMessage(inText());
   ask("content", level.path).then((content) => {
     if (at.level !== level || content.error) return;
     at.content = content;
@@ -327,26 +396,79 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
 // Draws the open level. `was`: the view, as `canvas.state()` said, or a function of the drawing. `way`: how one comes here from
 // the last drawing. false: another level was opened meanwhile
 async function draw(was, way) {
-  const { level } = at;
-  if (level.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300) { // (this takes a while, and nothing moves meanwhile)
-    say(`Drawing ${Words.whole(level.count)} elements …`);
+  const { level, only } = at, isOver = () => at.level !== level || at.only !== only;
+  if (only) await bring(Picked.of(only.names));
+  const { nets = [] } = only && !isOver() ? await around(only.names) : {}, shown = only ? Schematic.onlyOf(level, only.names, nets) : level;
+  if (isOver()) return false;
+  at.ends = new Map(nets.map((one) => [one.net, one])); // (where the nets of a part lead to)
+  if (shown.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300 && !Only.isLarge(shown)) { // (this takes a while, and nothing moves meanwhile)
+    say(`Drawing ${Words.whole(shown.count)} elements …`);
     await new Promise((done) => setTimeout(done, 30));
-    if (at.level !== level) return false;
+    if (isOver()) return false;
   }
   const start = performance.now();
   let fault; // (then the drawing of another level must not stay)
-  const drawing = await drawingOf(level).catch((e) => void (fault = e));
-  if (at.level !== level) return false;
+  const drawing = await drawingOf(shown).catch((e) => void (fault = e));
+  if (isOver()) return false;
   document.body.dataset.took = (performance.now() - start).toFixed(1);
   at.drawing = drawing;
   canvas.show(drawing, typeof was === "function" ? was(drawing) : was, valuesHere(), way);
-  readNames();
+  readBuses();
+  showPart();
   showMessage(fault);
   canvas.look();
   return true;
 }
 
-const sayNot = ({ part, net }) => say(net !== undefined ? `${net} is not a net of this level.` : `${part} is not in the drawing. If it is new, save the netlist first.`);
+// Says what of `what` is not in this level
+function sayNot(what) {
+  const parts = Picked.partsOf(what).filter((name) => !here({ part: name })), nets = Picked.netsOf(what).filter((net) => !here({ net }));
+  if (parts.length) say(`${Words.names([...parts, ...nets], 4)} ${parts.length + nets.length > 1 ? "are" : "is"} not in this level. If that is new, save the netlist first.`);
+  else if (nets.length) say(nets.length > 1 ? `${Words.names(nets, 4)} are not nets of this level.` : `${nets[0]} is not a net of this level.`);
+}
+
+// ------------------------------------------------------------- a part of a level
+
+// Draws another part of the open level, or all of it (`only`, as in only.js), and selects `what`. It is a step of its own for Back
+function showOnly(only, what = chosen(), isClose) {
+  const { path } = openLevel();
+  keepPlace();
+  const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => one.path === path && !one.only), isGrown = only && at.only && at.only.names.every((name) => only.names.includes(name));
+  if ((only && only.isOwn) || (at.only && at.only.isOwn)) trail.list.splice(++trail.k, Infinity, { path });
+  return (showing = drawOnly(only, { selection: what, isClose, was: isGrown ? (drawing) => canvas.stateFor(drawing, (name) => name) : whole && whole.was }));
+}
+async function drawOnly(only, { selection, was, isClose }) {
+  at.only = only;
+  if (!(await draw(was, { nameIn: (name) => name }))) return;
+  pick(here(selection), isClose);
+  showMarks();
+  showBar();
+}
+// The part of the netlist as it is now. While the other version is shown: what was left, if it was not changed there
+const onlyNow = () => (!at.now ? at.only : at.only === at.left.other ? at.left.own : Only.again(at.only, at.now, nowOf));
+// What is selected, alone. Of nets alone all that is on them
+async function showChosen() {
+  const { level, only, selection, group } = at, nets = Picked.netsOf(selection), next = await Only.alone(only, group, nets.flatMap(bitsOf), around);
+  if (at.selection !== selection || at.level !== level) return;
+  if (!next) say(nets.length ? `Too many elements are on ${Words.names(nets, 3)} to draw them alone.` : "First select what you want to see alone: one after the other with Ctrl+click, or with a box: Shift and drag.");
+  else if (next !== only) await showOnly(next);
+}
+const toggleOnly = () => (at.only && !Only.isLarge(at.level) ? showOnly() : showChosen());
+// Draws more of the level: what else is on these nets, or on all that lead out of the part
+async function grow(nets) {
+  const { level, only, drawing } = at, supplies = new Set(drawing ? drawing.supplies.flatMap(({ net }) => bitsOf(net)) : []), more = await Only.grown(only, nets, (net) => supplies.has(net), around);
+  if (at.level !== level || at.only !== only) return;
+  if (typeof more === "string") say(more);
+  else await showOnly(more);
+}
+const leaveOut = () => at.only && at.group.length && showOnly(Only.without(at.only, at.group), null);
+const isOpenEnd = (net) => at.drawing !== undefined && at.drawing.ports.some((one) => one.net === net && one.isOpen);
+function showPart() {
+  const { only, level } = at, isLarge = Only.isLarge(level);
+  $("only").hidden = !only;
+  if (only) $("only").replaceChildren(icon("part"), h("span", {}, h("b", {}, `Only ${Words.whole(only.names.length)}`), ` of ${Words.some(level.count, "element")}`), h("button.link", { title: "Draw what is connected to these as well, but not all that is on a supply. A double-click on a dashed pin draws only what is on that one", onclick: () => grow() }, "Add neighbours"),
+    h("button.answer.second", { title: isLarge ? "Take all of these out, to begin with something else" : "Draw the whole schematic again (O)", onclick: () => (isLarge ? showOnly(undefined, null) : showOnly()) }, isLarge ? "Clear" : "Show all"));
+}
 
 function showMarks() {
   marks = at.checks && !at.now ? at.checks.rows.filter((c) => c.definition === at.level.definition && c.level !== "note") : [];
@@ -356,9 +478,9 @@ function showMarks() {
 const followable = (net) => (canvas.has(net) ? net : (busesOf.get(net) || [])[0] || net);
 
 function showMessage(fault) {
-  const { level, drawing } = at, lines = [];
+  const { level, drawing, only } = at, lines = [];
   if (fault) lines.push(h("p", {}, `This level is not drawn, by a fault of this program: ${fault.message}`));
-  else if (!drawing && level.count) lines.push(h("p", {}, `This level has ${Words.whole(level.count)} elements: too many to draw.`), h("p", {}, "Find a block, a device or a net by its name, or choose a block on the left."));
+  else if (!drawing && level.count) lines.push(h("p", {}, `${only ? "These are" : "This level has"} ${Words.whole(only ? only.names.length : level.count)} elements: too many for one drawing.`), h("p", {}, "What you select is drawn alone: find a block, a device or a net by its name, click on its line in the netlist, or choose a block on the left."));
   else if (!drawing) lines.push(h("p", {}, "There is nothing to draw in this netlist."));
   else if (drawing.wrong.length) lines.push(h("p.warning", {}, icon("warning"), ` This drawing does not show all connections of ${drawing.wrong.slice(0, 5).join(", ")}. Please read them in the netlist.`));
   $("message").hidden = !lines.length;
@@ -425,9 +547,9 @@ function showAhead() {
 }
 
 // The open level as the other version has it, or as it is now. The view stays, so that one can go to and fro and see what moves
-async function showVersion(isBefore, what = at.selection, isPicked) {
+async function showVersion(isBefore, what = chosen(), isPicked) {
   const change = changeHere(), now = openLevel(), shown = at.level;
-  if ((!change && isBefore) || isBefore === (at.now !== undefined)) return what && isPicked && pick(here(what), true); // (without `change` the comparison is over: then it goes back to the netlist)
+  if ((!change && isBefore) || isBefore === (at.now !== undefined)) return what && isPicked && pickSoon(what, true); // (without `change` the comparison is over: then it goes back to the netlist)
   let level = now;
   if (isBefore) {
     const same = await ask("was", "children", now.path); // (another instance can have had this path)
@@ -435,15 +557,19 @@ async function showVersion(isBefore, what = at.selection, isPicked) {
     if (at.level !== shown || level.error) return;
   }
   // (one version can write MM1, and the other one mm1)
-  const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), followed = at.followed, otherIn = namesIn(change, isBefore), nameIn = (name) => names.get(lower(otherIn(name))) || otherIn(name);
-  Object.assign(at, { level, now: isBefore ? now : undefined, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined });
+  const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), otherIn = namesIn(change, isBefore), nameIn = (name) => names.get(lower(otherIn(name))) || otherIn(name);
+  const target = Picked.of(Picked.partsOf(what).map(nameIn), Picked.netsOf(what)), only = isBefore ? Only.again(at.only, level, nameIn) : onlyNow();
+  Object.assign(at, { level, now: isBefore ? now : undefined, left: isBefore ? { own: at.only, other: only } : undefined, only, drawing: undefined, content: undefined, ...NOTHING });
+  known.clear();
+  readNames();
   showPoint();
-  if (!(await draw((next) => canvas.stateFor(next, nameIn), { nameIn }))) return;
-  const target = what && what.part !== undefined ? { part: nameIn(what.part) } : what;
   await bring(target);
   if (at.level !== level) return;
+  const asked = here(target);
+  if (isPicked) at.only = await Only.roomFor(level, only, Picked.partsOf(asked), Picked.netsOf(asked), around);
+  if (isBefore) at.left.other = at.only;
+  if (at.level !== level || !(await draw((next) => canvas.stateFor(next, nameIn), { nameIn }))) return;
   pick(here(target), isPicked);
-  if (followed && !(at.selection && at.selection.net !== undefined)) at.followed = followed;
   showFollowed();
   showMarks();
   askHere("content", level.path).then((content) => {
@@ -497,7 +623,7 @@ function showPoint() {
 function showValues() {
   if (!at.drawing) return;
   canvas.show(at.drawing, canvas.state(), valuesHere(), { nameIn: (name) => name });
-  if (at.selection) pick(at.selection);
+  lightSelection();
   showFollowed();
   showMarks();
   canvas.look();
@@ -510,13 +636,13 @@ const COMMANDS = {
   zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), fit: () => { canvas.fit(); hint(); }, into: () => at.selection && at.selection.part !== undefined && goIn(at.selection.part),
   checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
-  text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? { type: "text", name: at.selection && at.selection.part } : { type: "noText" }); },
+  text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
+  clear: () => { if (!at.selection || at.selection.net !== undefined) follow(); pick(); }, // (first the selection, then the net that is followed)
   virtuoso: () => toVirtuoso(), update: () => openSide("ahead"), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
-// The schematic in Virtuoso, with what is selected here. (Equal devices are drawn as one, and a bus as one wire)
-function toVirtuoso(at_) {
-  const { selection, level } = at, name = selection && selection.part;
-  api.postMessage({ type: "virtuoso", ...(at_ !== undefined ? { at: at_ } : at.now || !selection ? {} : name === undefined ? { nets: bitsOf(selection.net) } : { parts: level.elements.map((e) => e.name).filter((one) => partOf(one) === partOf(name)) }) });
+// The schematic in Virtuoso, with all that is selected here, or that of another level
+function toVirtuoso(path) {
+  api.postMessage({ type: "virtuoso", ...(path !== undefined ? { at: path } : at.now ? {} : { what: inNetlist() }) });
 }
 const isShown = (tab) => look.isSide && panel.tab() === tab;
 function openSide(tab) {
@@ -550,8 +676,8 @@ function makeBar() {
   $("bar").replaceChildren(button("open", "open", "Open", "Open a netlist"), gap(),
     button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
     h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), h("span.space"),
-    button("zoomOut", "minus", "", "Smaller", "−"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+"), button("fit", "fit", "Fit", "Show the whole drawing", "F"), gap(),
-    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with the device or net that is selected here", "V"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
+    button("zoomOut", "minus", "", "Smaller", "−"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+"), button("fit", "fit", "Fit", "Fit the drawing into the window", "F"), gap(),
+    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
 }
 function showBar() {
   if (!$("do-back")) return;
@@ -563,7 +689,7 @@ function showBar() {
   press("text", look.isText);
   const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: "Virtuoso is not connected" }[is];
   $("do-virtuoso").dataset.light = is || "";
-  $("do-virtuoso").title = `Show the schematic in Virtuoso, with the device or net that is selected here (V)${words ? `\n${words}` : ""}`;
+  $("do-virtuoso").title = `Show the schematic in Virtuoso, with all that is selected here (V)${words ? `\n${words}` : ""}`;
   press("devices", look.isTable);
   press("point", at.result !== undefined);
   press("properties", isShown("properties"));
@@ -652,14 +778,18 @@ function say(text) {
   $("note").textContent = text;
 }
 function hint() {
-  const { selection, level } = at;
+  const { selection, level, only } = at;
   if (!level) return say("");
+  if (Picked.isGroup(selection)) return say(`${chosenWords()} selected · ${only ? "" : "O: draw only these · "}${at.now ? "" : "V: show them in Virtuoso · "}Ctrl+click: one more, or one less · Esc: clear`);
   if (selection && selection.net !== undefined) return say("The net stays lit in every level that you open · click a connection on the right to go there · Esc: stop following");
-  const e = selection && level.elements.find((one) => one.name === selection.part);
-  if (e && e.cell && Schematic.kindOf(e) === "block") return say(`Double-click or E: go into ${e.name} · right click: more`);
-  if (e) return say("Click one of its connections to follow the net · right click: more");
-  say(canvas.isPart() ? "This is a part of a large drawing · F: show all of it · drag to move, wheel to zoom" : "Click a device or a wire to see what it is · double-click a block to go in · drag to move, wheel to zoom");
+  const e = selection && elementOf(selection.part);
+  if (e && e.cell && Schematic.kindOf(e) === "block") return say(`Double-click or E: go into ${e.name} · Ctrl+click: select another one too · right click: more`);
+  if (e) return say("Click one of its connections to follow the net · Ctrl+click: select another one too · right click: more");
+  if (only) return say("A dashed pin leads to what is not drawn: double-click it to draw that too · drag to move, wheel to zoom");
+  say(canvas.isPart() ? "This is a part of a large drawing · F: show all of it · drag to move, wheel to zoom" : "Click a device or a wire to see what it is · Ctrl+click, or Shift and drag: select several · double-click a block to go in · drag to move, wheel to zoom");
 }
+// "5 elements and 2 nets"
+const chosenWords = () => { const nets = Picked.netsOf(at.selection).length, parts = at.group.length; return [parts && Words.some(parts, "element"), nets && Words.some(nets, "net")].filter(Boolean).join(" and "); };
 
 let tipTimer, tipAt; // `tipAt`: what the pointer is on
 function showTip(what, e) {
@@ -694,8 +824,9 @@ function tipOf(what) {
   if (what.check !== undefined) { const c = marks[what.check]; return c && [h("b", {}, c.title), h("p", {}, c.more)]; }
   if (what.net !== undefined) {
     const bits = bitsOf(what.net), n = bits.length, pins = at.drawing.parts.reduce((sum, p) => sum + p.e.pins.filter(([, net]) => net === what.net).length, 0), volts = (at.level.volts && bits.map((bit) => at.level.volts[bit]).filter((x) => x !== undefined)) || [];
-    const voltage = n === 1 ? volts.map(Words.volts) : volts.length > 0 && (volts.every((x) => Math.abs(x - volts[0]) < 1e-6) ? `each ${Words.volts(volts[0])}` : `${Words.volts(Math.min(...volts))} … ${Words.volts(Math.max(...volts))}`);
-    return [h("b", {}, what.net), voltage && h("span.volt", {}, "  ", voltage), h("p", {}, n > 1 ? `bus of ${n} nets` : `net, ${Words.some(pins, "connection")} here`), h("p.hint", {}, what.isPin && !isTop() ? "Click: follow it · double-click: go up to the net above" : "Click: follow it through all levels")].filter(Boolean);
+    const voltage = n === 1 ? volts.map((x) => Words.volts(x)) : volts.length > 0 && (volts.every((x) => Math.abs(x - volts[0]) < 1e-6) ? `each ${Words.volts(volts[0])}` : `${Words.volts(Math.min(...volts))} … ${Words.volts(Math.max(...volts))}`);
+    const { others = 0, names = [] } = (what.isOpen && at.ends.get(bits[0])) || {}, away = others > names.length ? [...names, ...Array(others - names.length).fill("")] : names;
+    return [h("b", {}, what.net), voltage && h("span.volt", {}, "  ", voltage), h("p", {}, n > 1 ? `bus of ${n} nets` : `net, ${Words.some(pins, "connection")} here`), others > 0 && h("p", {}, `leads to ${Words.names(away, Math.min(5, names.length + 1))}`), h("p.hint", {}, what.isOpen ? "Click: follow it · double-click: draw what it leads to" : what.isPin && !isTop() ? "Click: follow it · double-click: go up to the net above" : "Click: follow it through all levels")].filter(Boolean);
   }
   const p = at.drawing.parts.find((one) => one.name === what.part);
   if (!p) return undefined;
@@ -729,16 +860,21 @@ $("menu").addEventListener("mouseover", ({ target }) => { const over = target.cl
 function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
-  if (what) pick(what);
-  const { selection } = at, sheet = [["Show the whole drawing", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], ["Update the schematic in Virtuoso …", COMMANDS.update], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
+  if (what && !isChosen(what)) pick(what);
+  const { selection, only } = at, isAll = !only && !Only.isLarge(at.level), all = only && !Only.isLarge(at.level) && ["Show the whole schematic", () => showOnly(), "O"], alone = ["Show only what is selected", selection && (() => showChosen()), isAll && "O"];
+  const sheet = [["Fit the drawing into the window", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], all || (isAll && alone), "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], ["Update the schematic in Virtuoso …", COMMANDS.update], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
   if (!what || !selection) return openMenu([...sheet, more.length > 0 && "-", ...more], x, y);
+  const text = !at.now && ["Show in the netlist", showInText], virtuoso = !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], out = only && at.group.length > 0 && ["Leave out of this drawing", leaveOut, "Del"];
+  if (Picked.isGroup(selection)) return openMenu([alone, ["Properties", () => openSide("properties"), "Q"], text, virtuoso, ...more, "-", [at.group.length ? "Copy their paths" : "Copy their full names", () => copyChosen(), "Ctrl+C"], "-", out, all, ["Clear the selection", COMMANDS.clear, "Esc"]], x, y);
   if (selection.net !== undefined) {
     const full = nameOf(selection.net), isBus = bitsOf(selection.net).length > 1, pin = !isTop() && at.level.ports.find(([name]) => name === selection.net);
-    return openMenu([["Show where it goes", () => openSide("properties")], !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], pin && ["Go up to the net above", () => goUp(selection.net)], ...more, "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
+    return openMenu([["Show where it goes", () => openSide("properties")], isOpenEnd(selection.net) && ["Draw what it leads to", () => grow(bitsOf(selection.net))], !only && alone, text, virtuoso, pin && ["Go up to the net above", () => goUp(selection.net)], ...more, "-", ["Copy its name", () => copy(selection.net)], !isBus && ["Copy its full name", () => copy(full), "Ctrl+C"], !isBus && [`Copy as v(${full.length > 28 ? "…" + full.slice(-26) : full})`, () => copy(`v(${full})`)], "-", all, ["Stop following it", () => { pick(); follow(); }, "Esc"]], x, y);
   }
-  const e = at.level.elements.find((one) => one.name === selection.part), isBlock = e && Schematic.kindOf(e) === "block", path = join(at.level.path, selection.part);
-  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], !at.now && ["Show in the netlist", () => { setLook({ isText: true }); api.postMessage({ type: "text", name: selection.part }); }], !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], !at.now && isBlock && e.cell && ["Open its schematic in Virtuoso", () => toVirtuoso(path)], ...more, "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", ...sheet.slice(0, 2)], x, y);
+  const e = elementOf(selection.part), isBlock = e && Schematic.kindOf(e) === "block", path = join(at.level.path, selection.part);
+  openMenu([isBlock && ["Go in", e.cell && COMMANDS.into, "E"], ["Properties", () => openSide("properties"), "Q"], text, virtuoso, !at.now && isBlock && e.cell && ["Open its schematic in Virtuoso", () => toVirtuoso(path)], ...more, "-", ["Copy its path", () => copy(path), "Ctrl+C"], ["Copy its name", () => copy(selection.part)], e && e.cell && isBlock && ["Copy the name of its cell", () => copy(e.cell)], "-", out, ...sheet.slice(0, 3)], x, y);
 }
+// Is it one of those that are selected? Then a right click is on all of them
+const isChosen = (what) => what.check === undefined && Picked.has(Picked.of(Picked.partsOf(at.selection).map(partOf), Picked.netsOf(at.selection)), what);
 const below = (button) => { const r = button.getBoundingClientRect(); return [r.left, r.bottom + 4]; };
 function openFiles(button) {
   const browse = () => api.postMessage({ type: "open" }), { recent = [], here = [], folder } = files;
@@ -753,12 +889,18 @@ function copy(text, words) {
   api.postMessage({ type: "copy", text });
   say(words || `Copied: ${text}`);
 }
+// The paths of what is selected, one in a line
+function chosenText() {
+  const { selection, level, group } = at, nets = Picked.netsOf(selection).map(nameOf), parts = Picked.isGroup(selection) ? group : Picked.partsOf(selection);
+  return [...parts.map((name) => join(level.path, name)), ...nets].join("\n");
+}
+const copyChosen = () => copy(chosenText(), Picked.isGroup(at.selection) ? `Copied: ${chosenWords()}, one in each line` : undefined);
 
 // --------------------------------------------------------------------- a picture
 
 // The drawing as a file: dark on white, as a document needs it, with the net that is followed
 function pictureOf() {
-  const { level, deck } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.cell || "top level", at.now && !at.draft ? at.changes.name : deck, changeHere() && !at.now && (at.draft ? "with a change that is proposed" : `compared with ${at.changes.name}`), level.volts && `operating point of ${at.result.name}, ${Words.points(at.result.points)[at.result.open]}`].filter(Boolean).join(" · ");
+  const { level, deck, only } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.cell || "top level", only && `only ${Words.whole(only.names.length)} of ${Words.some(level.count, "element")}`, at.now && !at.draft ? at.changes.name : deck, changeHere() && !at.now && (at.draft ? "with a change that is proposed" : `compared with ${at.changes.name}`), level.volts && `operating point of ${at.result.name}, ${Words.points(at.result.points)[at.result.open]}`].filter(Boolean).join(" · ");
   for (const n of world.querySelectorAll("#marks, .hit")) n.remove();
   for (const n of world.querySelectorAll(".selected, .near")) n.classList.remove("selected", "near");
   world.setAttribute("transform", `translate(${20 - b.x},${44 - b.y})`);
@@ -808,11 +950,11 @@ let files = {}; // for the menu of the button "Open", too: { recent, here, folde
 function showStart(message) {
   files = message;
   if (at.draft && !message.isOpening) { // what was drawn was proposed, and is not wanted
-    Object.assign(at, { level: undefined, drawing: undefined, draft: undefined, file: undefined, checks: undefined, selection: undefined, followed: undefined });
+    Object.assign(at, { level: undefined, drawing: undefined, only: undefined, draft: undefined, file: undefined, checks: undefined, followed: undefined, ...NOTHING });
     Object.assign(trail, { list: [], k: -1 });
     canvas.show();
     $("view").classList.remove("is-draft");
-    $("compared").hidden = $("followed").hidden = true;
+    $("compared").hidden = $("followed").hidden = $("only").hidden = true;
     $("crumbs").replaceChildren();
     showBar();
   }
@@ -833,16 +975,16 @@ function showReading({ name }) {
 
 function showHelp() {
   if (!$("help").hidden) return closeHelp();
-  const symbols = [["nmos", "NMOS transistor"], ["pmos", "PMOS transistor: a circle at the gate"], ["resistor", "Resistor"], ["capacitor", "Capacitor"], ["diode", "Diode"], ["inductor", "Inductor"], ["vsource", "Voltage source"], ["isource", "Current source"], ["e", "Controlled source: E, F, G, H"], ["block", "A block: a cell with a circuit inside"], ["supply", "Power supply"], ["ground", "Ground"], ["pin", "A pin of this cell; it points where the signal goes"], ["bus", "A thick wire: a bus, several nets"]];
+  const symbols = [["nmos", "NMOS transistor"], ["pmos", "PMOS transistor: a circle at the gate"], ["resistor", "Resistor"], ["capacitor", "Capacitor"], ["diode", "Diode"], ["inductor", "Inductor"], ["vsource", "Voltage source"], ["isource", "Current source"], ["e", "Controlled source: E, F, G, H"], ["block", "A block: a cell with a circuit inside"], ["supply", "Power supply"], ["ground", "Ground"], ["pin", "A pin of this cell; it points where the signal goes"], ["open", "Only a part is drawn: this net leads to more"], ["bus", "A thick wire: a bus, several nets"]];
   const keys = (rows) => h("dl", {}, rows.map(([key, words]) => [h("dt", {}, key.split(" / ").map((k, n) => [n ? " or " : "", h("kbd", {}, k)])), h("dd", {}, words)]));
   $("help").replaceChildren(h("div.sheet", {}, h("button.plain.close", { "aria-label": "Close", title: "Close (Esc)", onclick: closeHelp }, icon("close")), h("h2", {}, "How to read and use this drawing"), h("div.columns", {},
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),
       h("p.hint", {}, "A netlist has no places, so the program chooses them: it is not the drawing in Virtuoso (the key V shows that one), but each connection is the one in the netlist. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
-    h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Double-click", "A block: go in. A pin of the cell: go up"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Right drag", "Zoom into a box"]]),
-      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["V", "Show it in Virtuoso"], ["Esc", "Clear the selection, then the net"]]),
+    h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Ctrl+click", "Select one more, or one less: devices, blocks and nets"], ["Shift+drag", "Select all in a box"], ["Double-click", "A block: go in. A pin of the cell: go up. A dashed pin: draw what it leads to"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Right drag", "Zoom into a box"]]),
+      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["O", "Draw only what is selected, and all again"], ["V", "Show what is selected in Virtuoso"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the paths of what is selected"], ["F", "Fit the drawing into the window"], ["+ / −", "Zoom"], ["Q", "Properties"], ["Esc", "Clear the selection, then the net"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
-    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. The other way is a right click on a symbol, a pin or a wire in Virtuoso: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "A part of a large schematic: "), "select its devices, and press O. They are drawn alone, and a dashed pin leads to the rest: a double-click on it draws that too. The panel on the right says what is between them, and what leads out."), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
+      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -858,9 +1000,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("menu").hidden) return closeMenu();
     if (!$("help").hidden) return closeHelp();
-    if (at.selection && at.selection.net === undefined) pick();
-    else { pick(); follow(); }
-    return;
+    return COMMANDS.clear();
   }
   if (!$("menu").hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
     const all = [...$("menu").querySelectorAll("button:not(:disabled)")], k = all.indexOf(document.activeElement);
@@ -873,22 +1013,21 @@ window.addEventListener("keydown", (e) => {
     showMenu(at.selection, (r.left + r.right) / 2, (r.top + r.bottom) / 2);
     return e.preventDefault();
   }
-  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help", v: "virtuoso" }[lower(e.key)];
+  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help", v: "virtuoso", o: "only", delete: "leaveOut" }[lower(e.key)];
   if (command) {
     COMMANDS[command]();
     e.preventDefault();
   }
 });
-// Ctrl+C copies the path of what is selected in the drawing, if no text is selected. VS Code takes the key for itself and
+// Ctrl+C copies the paths of what is selected in the drawing, if no text is selected. VS Code takes the key for itself and
 // sends the command `copy`; that does nothing without a text, unless `beforecopy` says that there is something to copy.
 const isCopied = () => at.selection !== undefined && !String(getSelection()) && document.activeElement !== $("find"); // (the target of the event can be the field that had the keyboard before)
 window.addEventListener("beforecopy", (e) => { if (isCopied()) e.preventDefault(); });
 window.addEventListener("copy", (e) => {
   if (!isCopied()) return;
-  const text = at.selection.part !== undefined ? join(at.level.path, at.selection.part) : nameOf(at.selection.net);
-  e.clipboardData.setData("text/plain", text);
+  e.clipboardData.setData("text/plain", chosenText());
   e.preventDefault();
-  say(`Copied: ${text}`);
+  say(Picked.isGroup(at.selection) ? `Copied: ${chosenWords()}` : `Copied: ${chosenText()}`);
 });
 window.addEventListener("mousedown", (e) => {
   if (!e.target.closest("#menu, #do-pictures, #do-open")) closeMenu();
@@ -948,11 +1087,11 @@ const TAKE = {
   glance({ at: path, what }) { // the mouse is on its name in another page
     if (path === undefined) return canvas.light("near", []);
     const own = at.level && openLevel().path, inside = own ? `${own}.` : "", isHere = at.level && lower(path) === lower(own), one = isHere ? what && here(what) : at.level && lower(path).startsWith(lower(inside)) && here({ part: path.slice(inside.length).split(".")[0] });
-    canvas.light("near", one && one.net !== undefined ? [followable(one.net)] : [], one && one.part !== undefined ? partOf(one.part) : undefined);
+    glance(one || undefined);
   },
   select(m) { // the cursor in the text is on it
     if (at.now) return showVersion(false, m.what, true);
-    if (m.what && at.level) pickSoon(m.what, m.what.net !== undefined, () => sayNot(m.what));
+    if (m.what && at.level) pickSoon(m.what, !Picked.partsOf(m.what).length, m.isAlone);
   },
   do({ command, isOpened }) { // `isOpened`: the command has opened the page, which shows some of it already
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();

@@ -290,7 +290,7 @@ string Navigator::pin_name(const ElementLine& line, string_view kind, size_t pin
 // ------------------------------------------------------ directions of the ports
 
 // (the cells that `cell` calls come before it, so theirs is known)
-std::vector<unsigned> Navigator::reach_of(const Cell& cell) const {
+std::vector<unsigned> Navigator::reach_in(const Cell& cell, const Lines* only) const {
     std::vector<unsigned> all(circuit_.shared_nodes.size() + cell.ports + cell.nodes.size());
     auto add = [&](NodeId node, unsigned bits) {
         if (node < all.size()) all[node] |= bits; // (not kNoId, nor a node of an instance)
@@ -313,17 +313,24 @@ std::vector<unsigned> Navigator::reach_of(const Cell& cell) const {
     };
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
+            if (only != nullptr && only->count(d.line) == 0) continue;
             const string_view kind = devices_.kind_of(d);
             if (is_transistor(kind) && d.nodes.size() > kSource) add_mosfet(d.nodes, kind == "pmos");
             else for (NodeId node : d.nodes) add(node, kOther);
         }
     });
     for (const Call& call : cell.calls) {
+        if (only != nullptr && only->count(call.line) == 0) continue;
         const string_view kind = devices_.kind_of(call);
         if (is_transistor(kind)) add_mosfet(call.nodes, kind == "pmos");
         else for (size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], reach_[call.cell][k] & ~(kInput | kOutput | kBoth));
         for (size_t k = 0; k < call.nodes.size(); ++k) if (reach_[call.cell][k] & kOutput) add(call.nodes[k], kDriven);
     }
+    return all;
+}
+
+std::vector<unsigned> Navigator::reach_of(const Cell& cell) const {
+    const std::vector<unsigned> all = reach_in(cell);
     std::vector<unsigned> ports;
     for (NodeId node : port_nodes(cell)) ports.push_back(node < all.size() ? all[node] : 0);
     if (cell.def != nullptr) add_written(cell, ports);

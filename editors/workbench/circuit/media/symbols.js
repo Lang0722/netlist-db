@@ -21,9 +21,9 @@ function supply({ x, y, net, up, shift, isGround, isShort, anchor }, volt) {
   return g;
 }
 
-// A pin of the cell: it points where the signal goes
-function port({ x, y, net, side, way, width }, volt) {
-  const g = make("g", { class: "port", "data-net": net, transform: `translate(${x},${y})` });
+// A pin of the cell: it points where the signal goes. `isOpen`: it is none, but leads to elements that are not drawn
+function port({ x, y, net, side, way, width, isOpen }, volt) {
+  const g = make("g", { class: isOpen ? "port open" : "port", "data-net": net, transform: `translate(${x},${y})` });
   const far = width * side, near = 8 * side; // both ends are pointed where the signal goes both ways
   const shape = way === "in" ? `M0 0L${near} -9H${far}V9H${near}Z` : way === "out" ? `M0 -9H${far - near}L${far} 0L${far - near} 9H0Z` : `M0 0L${near} -9H${far - near}L${far} 0L${far - near} 9H${near}Z`;
   g.append(make("path", { d: shape }), label((far + (way === "in" ? near : way === "out" ? -near : 0)) / 2, 4, net, "", "middle"));
@@ -177,7 +177,7 @@ function sample(kind) {
     npn: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "n" })), pnp: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "p", sourceAt: "a" })),
     block: () => svg("-3 -3 66 46", symbol({ ...none, kind: "block", width: 60, height: 40 }, (_, node) => node)),
     supply: () => svg("-15 -14 30 20", supply({ x: 0, y: 5, net: "", up: true, shift: 0, anchor: "middle" })), ground: () => svg("-13 -3 26 20", supply({ x: 0, y: 0, net: "", shift: 0, isGround: true, isShort: true, anchor: "start" })),
-    pin: () => svg("-37 -11 42 22", port({ x: 0, y: 0, net: "", side: -1, way: "in", width: 32 })), bus: () => svg("0 -6 40 12", line("M3 0H37", true)),
+    pin: () => svg("-37 -11 42 22", port({ x: 0, y: 0, net: "", side: -1, way: "in", width: 32 })), open: () => svg("-37 -11 42 22", port({ x: 0, y: 0, net: "", side: -1, way: "in", width: 32, isOpen: true })), bus: () => svg("0 -6 40 12", line("M3 0H37", true)),
   };
   return draws[kind] ? draws[kind]() : svg("-2 -16 64 32", symbol({ ...none, kind, dir: "h", turn: false }));
 }
@@ -204,6 +204,8 @@ text.volt, tspan.volt, text.value { font-size: 10px; fill: var(--volt); }
 .supply .wire, .sample .supply .wire { stroke: var(--supply); }
 .port path { fill: none; stroke: var(--pin); stroke-width: calc(1.4px * var(--thick, 1)); }
 .port text:not(.volt) { font-size: 12px; font-weight: 600; }
+.port.open path { stroke: var(--wire); stroke-dasharray: 4 3; }
+.port.open text:not(.volt) { fill: var(--wire); font-weight: 400; }
 .near.wire, .near .wire, .near.dot { stroke: var(--lit); }
 .near.dot, .near.net, .near .net, .near.pin, tspan.near { fill: var(--lit); }
 .near.port path { stroke: var(--lit); }
