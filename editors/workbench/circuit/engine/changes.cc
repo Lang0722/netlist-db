@@ -46,9 +46,12 @@ string key_of(const Value& value, string_view text) {
 bool is_in(string_view name, std::initializer_list<const char*> names) {
     return std::any_of(names.begin(), names.end(), [&](const char* one) { return name == one; });
 }
-// What follows from the layout, and changes with each extraction
+// What follows from the layout, and changes with each extraction (as in media/words.js). The second line is of newer processes:
+// distances to the neighbours, `sa1`, `spa2`, `sodx1`
 bool is_layout(string_view name) {
-    return is_in(name, {"ad", "as", "pd", "ps", "nrd", "nrs", "sa", "sb", "sd", "sc", "sca", "scb", "scc", "sapb", "sbpb", "rdc", "rsc", "geo", "lpe", "dfm_flag"});
+    while (!name.empty() && name.back() >= '0' && name.back() <= '9') name.remove_suffix(1);
+    return is_in(name, {"ad", "as", "pd", "ps", "nrd", "nrs", "sa", "sb", "sd", "sc", "sca", "scb", "scc", "sapb", "sbpb", "rdc", "rsc", "geo", "lpe", "dfm_flag",
+                        "sw", "spa", "spb", "spba", "sap", "spmt", "spomt", "spbmt", "sodx", "sodxa", "sodxb", "sody", "sodya", "sodyb", "sodym", "enx", "eny", "rex", "rey"});
 }
 bool is_one(const string& name) { return is_in(name, {"m", "nf", "ng", "multi", "mult", "mf"}); }
 

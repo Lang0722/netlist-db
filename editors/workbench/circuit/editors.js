@@ -1,6 +1,5 @@
 // The text of the netlist, in the editors of the window: below the drawing when the page asks for it, or where the person has it.
 const vscode = require("vscode");
-const fs = require("fs");
 const { inform } = require("./boxes");
 const { isCalledNetlist } = require("./files");
 const { cellAt } = require("./text");
@@ -12,7 +11,8 @@ const asNetlist = async (document) => {
 };
 
 function editorsOf({ context, now, view }) {
-  const mark = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") });
+  const LOOK = { isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") }; // of the line that is shown
+  const mark = vscode.window.createTextEditorDecorationType(LOOK);
   let probing = 0; // texts in which the page is moving the cursor
   let showing = 0; // texts that this program is opening or closing
   const isText = (tab) => tab.input instanceof vscode.TabInputText && now.files.has(tab.input.uri.fsPath);
@@ -24,7 +24,7 @@ function editorsOf({ context, now, view }) {
     if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (view.look.below || 0.32) }, { size: view.look.below || 0.32 }] });
     return vscode.ViewColumn.Two;
   }
-  // Shows a line of a file
+  // Shows a line of a file. The answer is its document
   async function showText({ file, line }) {
     const uri = vscode.Uri.file(file), n = line || 1;
     const shown = !view.isOpen && vscode.window.visibleTextEditors.find((editor) => editor.document.uri.fsPath === uri.fsPath);
@@ -34,13 +34,18 @@ function editorsOf({ context, now, view }) {
       const at = { viewColumn: (shown && shown.viewColumn) || (await columnOfText()), preserveFocus: true, preview: false };
       if ((await vscode.workspace.fs.stat(uri)).size > 50 * 2 ** 20) { // VS Code shows such a file, but hands it to no plugin
         const start = new vscode.Position(n - 1, 0);
-        return await vscode.commands.executeCommand("vscode.open", uri, { ...at, selection: new vscode.Range(start, start) });
+        await vscode.commands.executeCommand("vscode.open", uri, { ...at, selection: new vscode.Range(start, start) });
+        await asNetlist({ uri, languageId: "plaintext" }); // (it is done, although there is no document to answer with)
+        await markLarge(uri.fsPath, [n]);
+        const { editor } = await largeIn(vscode.window.tabGroups.all, (one) => one === uri.fsPath);
+        return editor && editor.document;
       }
       const document = await asNetlist(await vscode.workspace.openTextDocument(uri)), editor = await vscode.window.showTextDocument(document, at);
       const { range } = document.lineAt(Math.min(n, document.lineCount) - 1); // (it can have edits that are not saved)
       editor.selection = new vscode.Selection(range.start, range.start);
       editor.setDecorations(mark, [range]);
       editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+      return document;
     } finally {
       showing--;
       setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
@@ -48,8 +53,8 @@ function editorsOf({ context, now, view }) {
   }
   // The text of what is drawn: the line of an element of the open level, of the level itself, or any line. What somebody proposes is not
   // in the file yet: so they show it
-  function textOfShown({ name, line, file }) {
-    const { draft, shown: { level: on } } = now, one = on.elements.find((e) => e.name === name), at = { file: file || (one && one.file) || on.file, line: line || (one ? one.line : on.line) || 1 };
+  async function textOfShown({ name, line, file }) {
+    const { draft, shown: { level: on } } = now, one = name && (on.elements.find((e) => e.name === name) || (await (draft || now.engine).ask("element", on.path, name)).element), at = { file: file || (one && one.file) || on.file, line: line || (one ? one.line : on.line) || 1 };
     return draft && draft.changed.includes(at.file) ? draft.by.showText(at.file, at.line) : showText(at);
   }
   async function hideText() { // (a text with edits that are not saved stays)
@@ -73,41 +78,43 @@ function editorsOf({ context, now, view }) {
     const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || now.files.has(document.uri.fsPath)));
     return all.find((editor) => editor === vscode.window.activeTextEditor) || all[0];
   };
-  // VS Code hands a text above 50 MB to no plugin. The one of this program tells where its cursor is (cut/cut.patch), and the
-  // file has the lines: so this is like an editor of VS Code, as far as commands.js needs one
-  async function largeText(uri) {
-    const { activeTabGroup, all } = vscode.window.tabGroups, fileOf = ({ activeTab: tab }) => (tab && tab.input instanceof vscode.TabInputText ? tab.input.uri.fsPath : "");
-    const group = [activeTabGroup, ...all].find((one) => (uri ? fileOf(one) === uri.fsPath : isCalledNetlist(fileOf(one)) || now.files.has(fileOf(one)))), file = group && fileOf(group);
-    if (!file) return undefined;
-    const at = (await vscode.commands.executeCommand("_workbench.getCursors").then((all) => all, () => [])).find((one) => one.file === file);
-    if (!at) return void inform("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
-    const bytes = await fs.promises.readFile(file), starts = [0], textAt = (k) => bytes.toString("utf8", starts[k], (starts[k + 1] || bytes.length + 1) - 1).replace(/\r$/, "");
-    for (let k = bytes.indexOf(10); k >= 0; k = bytes.indexOf(10, k + 1)) starts.push(k + 1);
-    let line = at.line - 1; // (after changes that are not saved, it is some lines away in the file)
-    for (let d = 0; d < 1000; d++) {
-      const near = [line - d, line + d].find((k) => k >= 0 && k < starts.length && textAt(k) === at.text);
-      if (near === undefined) continue;
-      line = near;
-      break;
-    }
-    return {
-      document: { uri: vscode.Uri.file(file), isDirty: false, lineCount: starts.length, lineAt: (k) => ({ text: textAt(k) }) }, viewColumn: group.viewColumn,
-      selection: { active: { line, character: at.column - 1 } }, visibleRanges: at.first ? [{ start: { line: at.first - 1 }, end: { line: at.last - 1 } }] : [],
-    };
+  // VS Code hands a text above 50 MB to no plugin. That of this program has commands for it (cut/cut.patch, largeText.ts): one says
+  // where the cursors are, one marks lines, and it calls ours when a cursor is moved. So this is like an editor of VS Code, as far as
+  // this plugin needs one. It has only one line, that of the cursor: the engine has read the others (places.js)
+  const largeEditor = ({ file, isDirty, line, column, text, first, last }, viewColumn) => ({
+    document: { uri: vscode.Uri.file(file), languageId: "spice", isDirty, isLarge: true, lineAt: (k) => ({ text: k === line - 1 ? text : "" }) }, viewColumn,
+    selection: { active: { line: line - 1, character: column - 1 }, isEmpty: true }, visibleRanges: first ? [{ start: { line: first - 1 }, end: { line: last - 1 } }] : [],
+  });
+  const markLarge = (file, lines) => vscode.commands.executeCommand("_workbench.markLines", file, LOOK, lines).then(undefined, () => {}); // (an unmodified VS Code does not have it)
+  async function largeIn(groups, isIt) {
+    const fileOf = ({ activeTab: tab }) => (tab && tab.input instanceof vscode.TabInputText ? tab.input.uri.fsPath : ""), group = groups.find((one) => fileOf(one) && isIt(fileOf(one)));
+    if (!group) return {};
+    const cursors = await vscode.commands.executeCommand("_workbench.getCursors").then((all) => all, () => []), at = cursors.find((one) => one.file === fileOf(group));
+    return at ? { editor: largeEditor(at, group.viewColumn) } : { isUnknown: true };
   }
+  // The one with the text `uri`, or without that the one where the person is
+  async function find(uri) {
+    const small = textOf(uri), { activeTabGroup, all } = vscode.window.tabGroups;
+    if (small) return small;
+    const { editor, isUnknown } = await largeIn([activeTabGroup, ...all], (file) => (uri ? file === uri.fsPath : isCalledNetlist(file) || now.files.has(file)));
+    if (isUnknown) inform("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
+    return editor;
+  }
+  // The one with the keyboard, if a text of the netlist has it
+  const active = async () => vscode.window.activeTextEditor || (await largeIn([vscode.window.tabGroups.activeTabGroup], (file) => now.files.has(file))).editor;
+
   // The line that the user looks at: that of the cursor, or if it is out of the window, one in the middle of it
   function lineOf(editor) {
     const cursor = editor.selection.active.line, seen = editor.visibleRanges, [first, last] = seen.length ? [seen[0].start.line, seen[seen.length - 1].end.line] : [cursor, cursor];
     if (cursor >= first && cursor <= last) return cursor;
-    for (let k = (first + last) >> 1; k <= last; k++) if (cellAt(editor.document, k)) return k;
+    if (!editor.document.isLarge) for (let k = (first + last) >> 1; k <= last; k++) if (cellAt(editor.document, k)) return k;
     return (first + last) >> 1;
   }
 
   context.subscriptions.push(mark, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
   return {
-    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, showShown: textOfShown, hide: hideText, close, lineOf, unmark: (editor) => editor.setDecorations(mark, []),
-    // The one with the text `uri`, or without that the one where the person is
-    find: async (uri) => textOf(uri) || largeText(uri),
+    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, showShown: textOfShown, hide: hideText, close, lineOf, find, active, large: largeEditor,
+    unmark: (editor) => (editor.document.isLarge ? markLarge(editor.document.uri.fsPath, []) : editor.setDecorations(mark, [])),
   };
 }
 

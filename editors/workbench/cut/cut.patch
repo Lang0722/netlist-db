@@ -3866,39 +3866,6 @@ index 15e58a58..4b2c6684 100644
 -		}
  		actions.push(new Separator());
  		actions.push(...this.getActivityBarContextMenuActions());
-diff --git a/src/vs/workbench/browser/parts/editor/editorCommands.ts b/src/vs/workbench/browser/parts/editor/editorCommands.ts
-index 89795c71..095f96e9 100644
---- a/src/vs/workbench/browser/parts/editor/editorCommands.ts
-+++ b/src/vs/workbench/browser/parts/editor/editorCommands.ts
-@@ -13,5 +13,5 @@ import { extname } from 'vs/base/common/resources';
- import { isNumber, isObject, isString, isUndefined } from 'vs/base/common/types';
- import { URI, UriComponents } from 'vs/base/common/uri';
--import { isDiffEditor } from 'vs/editor/browser/editorBrowser';
-+import { getCodeEditor, isDiffEditor } from 'vs/editor/browser/editorBrowser';
- import { EditorContextKeys } from 'vs/editor/common/editorContextKeys';
- import { localize, localize2 } from 'vs/nls';
-@@ -363,4 +363,21 @@ function registerEditorGroupsLayoutCommands(): void {
- 		}
- 	});
-+
-+	// A text above 50 MB is handed to no plugin. This tells it where the cursors are: of the active text first
-+	CommandsRegistry.registerCommand({
-+		id: '_workbench.getCursors',
-+		handler: (accessor: ServicesAccessor) => {
-+			const { activeTextEditorControl, visibleTextEditorControls } = accessor.get(IEditorService);
-+
-+			return coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor)).flatMap(editor => {
-+				const model = editor.getModel(), position = editor.getPosition(), seen = editor.getVisibleRanges();
-+				if (!model || !position) {
-+					return [];
-+				}
-+				const { lineNumber: line, column } = position;
-+				return [{ file: model.uri.fsPath, line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber }];
-+			});
-+		}
-+	});
- }
- 
 diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
 index 77d8a445..6eae8e96 100644
 --- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
@@ -5240,10 +5207,16 @@ index fd189588..7baa596f 100644
  			} else {
  				logService.warn('UNKNOWN edit type', edit);
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
-index ed593625..2790d1be 100644
+index ed593625..5659ed00 100644
 --- a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
 +++ b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
-@@ -21,6 +21,4 @@ import './toggleRenderControlCharacter';
+@@ -11,4 +11,5 @@ import './editorSettingsMigration';
+ import './inspectKeybindings';
+ import './largeFileOptimizations';
++import './largeText';
+ import './inspectEditorTokens/inspectEditorTokens';
+ import './quickaccess/gotoLineQuickAccess';
+@@ -21,6 +22,4 @@ import './toggleRenderControlCharacter';
  import './toggleRenderWhitespace';
  import './toggleWordWrap';
 -import './emptyTextEditorHint/emptyTextEditorHint';
@@ -5282,6 +5255,81 @@ index b47c9bc5..2cdbcb1a 100644
 -		}
  		accessibleViewService.show({
  			id: AccessibleViewProviderId.DiffEditor,
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/largeText.ts b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
+new file mode 100644
+index 00000000..28e8f779
+--- /dev/null
++++ b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
+@@ -0,0 +1,69 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { coalesce } from 'vs/base/common/arrays';
++import { Disposable } from 'vs/base/common/lifecycle';
++import { Schemas } from 'vs/base/common/network';
++import { ICodeEditor, getCodeEditor } from 'vs/editor/browser/editorBrowser';
++import { EditorContributionInstantiation, registerEditorContribution } from 'vs/editor/browser/editorExtensions';
++import { ICodeEditorService } from 'vs/editor/browser/services/codeEditorService';
++import { Range } from 'vs/editor/common/core/range';
++import { IDecorationRenderOptions, IEditorContribution } from 'vs/editor/common/editorCommon';
++import { CommandsRegistry, ICommandService } from 'vs/platform/commands/common/commands';
++import { ServicesAccessor } from 'vs/platform/instantiation/common/instantiation';
++import { IEditorService } from 'vs/workbench/services/editor/common/editorService';
++import { ITextFileService } from 'vs/workbench/services/textfile/common/textfiles';
++
++// A text above 50 MB is handed to no plugin. That for netlists asks here where the cursors are, hears when one of
++// them is moved, and marks lines.
++
++const LISTENER = '_circuit.cursor'; // a command of the plugin
++const MARK = 'largeText.mark';
++
++function cursorOf(editor: ICodeEditor, textFileService: ITextFileService) {
++	const model = editor.getModel(), position = editor.getPosition(), seen = editor.getVisibleRanges();
++	if (!model || !position || model.uri.scheme !== Schemas.file) {
++		return undefined;
++	}
++	const { lineNumber: line, column } = position;
++	return { file: model.uri.fsPath, isDirty: textFileService.isDirty(model.uri), line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber };
++}
++
++// The active one is the first
++function editorsOf(accessor: ServicesAccessor): ICodeEditor[] {
++	const { activeTextEditorControl, visibleTextEditorControls } = accessor.get(IEditorService);
++	return coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor));
++}
++
++CommandsRegistry.registerCommand('_workbench.getCursors', accessor => {
++	const textFileService = accessor.get(ITextFileService);
++	return coalesce(editorsOf(accessor).map(editor => cursorOf(editor, textFileService)));
++});
++
++// `look`: as for a TextEditorDecorationType of a plugin. The lines that were marked before are not any more
++CommandsRegistry.registerCommand('_workbench.markLines', (accessor, file: string, look: IDecorationRenderOptions, lines: number[]) => {
++	accessor.get(ICodeEditorService).registerDecorationType('largeText', MARK, look); // (if there is one, that stays)
++	for (const editor of editorsOf(accessor)) {
++		if (editor.getModel()?.uri.fsPath === file) {
++			editor.setDecorationsByType('largeText', MARK, lines.map(line => ({ range: new Range(line, 1, line, 1) })));
++		}
++	}
++});
++
++class LargeText extends Disposable implements IEditorContribution {
++
++	constructor(editor: ICodeEditor, @ICommandService commandService: ICommandService, @ITextFileService textFileService: ITextFileService) {
++		super();
++
++		this._register(editor.onDidChangeCursorPosition(() => {
++			const cursor = editor.getModel()?.isTooLargeForSyncing() && CommandsRegistry.getCommand(LISTENER) && cursorOf(editor, textFileService);
++			if (cursor) {
++				commandService.executeCommand(LISTENER, cursor).catch(() => { }); // (the plugin was just stopped)
++			}
++		}));
++	}
++}
++
++registerEditorContribution('editor.contrib.largeText', LargeText, EditorContributionInstantiation.AfterFirstRender);
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts b/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts
 index d04fd459..2ee3a44d 100644
 --- a/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts

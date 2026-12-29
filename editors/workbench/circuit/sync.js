@@ -80,7 +80,7 @@ class Sync {
     const cells = (told.cells || []).filter(({ rows, ports, defaults = [] }) => ports || defaults.length || !rows.every(isLayout)), others = open.map((one) => one.sheets[one.sheets.length - 1].cell).filter(({ definition }) => !cells.some((one) => one.definition === definition));
     for (const cell of [...cells, ...others.map(({ cell: name, definition, path, copies }) => ({ cell: name, definition, path, copies, rows: [], count: 0 }))]) {
       const level = await netlist.ask("children", cell.path), file = level.file || netlist.deck, from = level.error ? undefined : await this.origins.at(file, level.line).catch(() => undefined), name = cell.cell || (from && from.cell) || "The top level";
-      const why = level.error ? ["It cannot be read", level.error] : !from || !from.lib ? ["The netlist does not say which schematic this is", "So its changes are to be made by hand."] : cell.count > cell.rows.length || level.elements.length > LARGE || (cell.nets || []).length >= LARGE ? ["It is too different", "These are too many changes to bring over one by one."] : undefined;
+      const why = level.error ? ["It cannot be read", level.error] : !from || !from.lib ? ["The netlist does not say which schematic this is", "So its changes are to be made by hand."] : cell.count > cell.rows.length || level.count > LARGE || (cell.nets || []).length >= LARGE ? ["It is too different", "These are too many changes to bring over one by one."] : undefined;
       sheets.push({ id: from ? idOf(from) : name, name, cell, level, file, stamp: stamps.get(file), why, from: from && { lib: from.lib, cell: from.cell, view: from.view || "schematic" }, done: new Set(), put: new Map() });
     }
     if (isOld() || this.reading !== reading) return;

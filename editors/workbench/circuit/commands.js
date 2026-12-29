@@ -65,7 +65,7 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     const to = now.level && (await places.placeOf(document, editor.selection.active.line));
     if (!to) return;
     if (to.fault) return void warn(to.fault);
-    const { elements = [] } = await now.engine.ask("children", to.at), word = wordAt(document, editor.selection.active).toLowerCase(), element = to.what && elements.find((e) => e.name.toLowerCase() === to.what.part.toLowerCase());
+    const { element } = to.what ? await now.engine.ask("element", to.at, to.what.part) : {}, word = wordAt(document, editor.selection.active).toLowerCase();
     const pin = element && element.name.toLowerCase() !== word && element.pins.find(([, net]) => net.toLowerCase() === word);
     await jump.to({ at: to.at, ...(pin ? { nets: [pin[1]] } : element ? { parts: [element.name] } : {}) });
   }

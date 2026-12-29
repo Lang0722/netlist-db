@@ -25,6 +25,8 @@ bool is_other_device(std::string_view name);
 std::string_view other_device_in(std::string_view cell, std::size_t pins);
 
 bool is_transistor(std::string_view kind);
+// An X line that is no device: the kind of one is "", or `instance` when the netlist does not have its cell
+inline bool is_block(std::string_view kind) { return kind.empty() || kind == "instance"; }
 
 // What a parameter tells of the size of a transistor: `w`, or `wr`, `lr` and `nr` of an RF one, `nfin` of a FinFET
 enum class Measure { None, Width, Length, Fingers, Fins, Times };

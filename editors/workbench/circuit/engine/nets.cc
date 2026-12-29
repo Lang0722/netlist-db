@@ -4,6 +4,7 @@
 #include <unordered_set>
 
 #include "navigator.h"
+#include "results.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -262,6 +263,10 @@ string Navigator::net(string_view path, string_view name, size_t most) {
     out.string("name", net_name(home, net.node));
     out.string("home", path_of(global != kNoGlobal ? 0 : net.way.size()));
     out.string("kind", net.node == kGround ? "ground" : global != kNoGlobal ? "global" : is_pin ? "pin" : "net");
+    if (results_ != nullptr) {
+        const double volts = results_->volts(results_->number_of({"", at.top, at.start, net.way, &home}), net.node);
+        if (!std::isnan(volts)) out.real("volts", volts);
+    }
     static constexpr const char* kNames[] = {"drives", "gates", "passives", "bulks", "unknowns"};
     out.key("counts");
     out.begin_object();

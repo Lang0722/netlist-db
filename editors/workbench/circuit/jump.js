@@ -84,7 +84,7 @@ function jumpOf({ context, now, view, origins, seen }) {
     const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck), said = await origins.at(file, shown.line).catch(() => undefined);
     if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     let from = said || { cell: shown.cell };
-    const chosen = parts.map((part) => shown.elements.find((e) => e.name === part)).filter(Boolean).map((e) => ({ name: e.name, of: e.cell || e.model })), other = []; // what is not as the netlist says
+    const found = await Promise.all(parts.map((part) => asked.ask("element", at, part))), chosen = found.flatMap(({ element: e }) => (e ? [{ name: e.name, of: e.cell || e.model }] : [])), other = []; // what is not as the netlist says
     if (!(await allow())) return;
     const ask = (more) => {
       from = { ...from, ...more };

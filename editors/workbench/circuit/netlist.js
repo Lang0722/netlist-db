@@ -37,7 +37,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     const point = await simulation.pointOf(next, file), [all, top, text, files] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => ""), next.ask("files")]);
     if (next !== now.coming) return;
     next.took = Date.now() - began;
-    const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.elements.length);
+    const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.count);
     if (why) {
       now.coming = undefined;
       next.dispose();

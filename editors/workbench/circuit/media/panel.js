@@ -39,7 +39,7 @@ function Panel(tell) {
 
   // ---- the operating point of a simulation
 
-  const voltOf = (net) => (at.level.volts || {})[net], sumHint = () => at.level.sum_of !== undefined && h("p.hint", {}, `The currents are the sum of ${Words.whole(at.level.sum_of)} instances that are alike.`);
+  const voltOf = (net) => (at.level.volts || {})[net] ?? (at.net && at.net.asked === net ? at.net.volts : undefined), sumHint = () => at.level.sum_of !== undefined && h("p.hint", {}, `The currents are the sum of ${Words.whole(at.level.sum_of)} instances that are alike.`);
   // What a block takes: `{ supplies: [[net, current]], sum }`; NaN: something in it is not known
   function supplyOf(e) {
     const supplies = at.drawing && e.op && e.op.into ? Schematic.supplyOf(e, at.drawing.isFeed) : [];
@@ -67,9 +67,10 @@ function Panel(tell) {
       !Number.isNaN(power) && !op.shared && ["Power", Words.amount(Math.abs(power), "W"), "What stays in it, and becomes heat"]]), sumHint());
   }
 
+  const withFormula = (text, formula) => [text, h("small", {}, ` = ${formula}`)];
   function valuesOf(kind, element) {
-    const { main, more } = Words.values(kind, element);
-    return [main.length > 0 && facts(main.map(([words, text, name]) => [words, text, name])), more.length > 0 && fold(`More values (${more.length})`, facts(more.map(([words, text, name]) => [words, text, name])))];
+    const { main, more } = Words.values(kind, element), rows = (all) => facts(all.map(([words, text, name, formula]) => [words, formula ? withFormula(text, formula) : text, name]));
+    return [main.length > 0 && rows(main), more.length > 0 && fold(`More values (${more.length})`, rows(more))];
   }
 
   const textLink = (line, file) => !at.now && h("p.foot", {}, link([icon("text"), `Show in the netlist, line ${Words.whole(line)}`], () => tell.text(line, file)));
@@ -117,7 +118,7 @@ function Panel(tell) {
   // The open level: the cell, its pins, and what is in it
   function level() {
     const { level: open } = at, isTop = open.path === open.top, name = open.path ? open.path.split(".").pop() : at.deck;
-    const values = { ...open.defaults, ...open.passed }, isUsed = open.path && !isTop;
+    const values = Words.parameters(open), isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
     const words = (kind, e) => (kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind));
     const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: () => tell.pick({ part: e.name }), ondblclick: () => tell.into(e.name), title: Words.start(Words.kind(kind)), data: { part: e.name } },
@@ -126,12 +127,12 @@ function Panel(tell) {
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
       isUsed && fold("Where it is used", uses(open)), open.op && powerOf({ pins: open.ports.map(([pin, , way]) => [pin, pin, way]), op: open.op }, voltOf), made(open), matching(open), !open.path && simulation(),
-      Object.keys(values).length > 0 && section("Values", undefined, facts(Object.entries(values).map(([key, value]) => [key, [String(value), open.passed && key in open.passed ? "" : h("small", {}, " default")]]))),
+      values.length > 0 && section("Values", undefined, facts(values.map(([name, text, isDefault, number]) => [name, [number === undefined ? text : withFormula(Words.amount(number), text), isDefault && h("small", {}, " default")]]))),
       open.ports.length > 0 && section(isTop ? "Pins" : "Pins, and their nets one level up", open.ports.length, list(`ports ${open.path}`, open.ports, ([pin, above, way], k) => netRow(pin, pin, way, above ? `${pin} is the net ${above}` : `Show the net ${pin}`, above ? above.split(".").pop() : (WAYS[way] || [])[1] || "pin", open.op ? open.op.into[k] : undefined))),
       open.count > open.elements.length ? h("p.hint", {}, `${Words.whole(open.count)} elements: too many to list. Find one by its name.`) : [
         blocks.length > 0 && section("Blocks", blocks.length, rows("blocks", blocks)),
-        devices.length > 0 && section("Devices", devices.length, rows("devices", devices)),
-        h("p.foot", {}, link([icon("table"), "All sizes in a table"], () => tell.table({ isDeep: !devices.length, filter: "" })))],
+        devices.length > 0 && section("Devices", devices.length, rows("devices", devices))],
+      h("p.foot", {}, link([icon("table"), "All sizes in a table"], () => tell.table({ isDeep: open.blocks === open.count, filter: "" }))),
       open.line && textLink(open.line, open.file)];
   }
 
@@ -159,10 +160,11 @@ function Panel(tell) {
 
   // What the netlist simulates
   function simulation() {
-    const { analyses = [], measures = [], params = [], temperatures = [] } = at.simulation || {}, at_ = ({ line, file }) => () => tell.text(line, file);
-    if (!analyses.length && !measures.length && !params.length) return undefined;
+    const { analyses = [], measures = [], params = [], temperatures = [], libraries = [] } = at.simulation || {}, at_ = ({ line, file }) => () => tell.text(line, file);
+    if (!analyses.length && !measures.length && !params.length && !libraries.length) return undefined;
     const rows = (key, all, wordsOf) => list(key, all, (one) => { const [what, how] = wordsOf(one); return row({ onclick: at_(one), title: one.name ? "Show it in the netlist" : one.text }, h("span.what", {}, what), h("span.net", {}, how)); }, 12);
-    return [analyses.length > 0 && section("Simulation", undefined, rows("analyses", analyses, (one) => Words.analysis(one.text)), facts([["Temperature", temperatures.map((t) => Words.amount(t, "°C")).join(", ")]])),
+    const corners = libraries.map((one) => ["Library", link(Words.corner(one), at_(one), one.library), "The section of the library: the corner of the process"]);
+    return [analyses.length + corners.length > 0 && section("Simulation", undefined, rows("analyses", analyses, (one) => Words.analysis(one.text)), facts([["Temperature", temperatures.map((t) => Words.amount(t, "°C")).join(", ")], ...corners])),
       params.length > 0 && section("Parameters", params.length, rows("params", params, ({ name, text }) => [name, text])), measures.length > 0 && section("Measures", measures.length, rows("measures", measures, (one) => Words.measure(one.text)))];
   }
 

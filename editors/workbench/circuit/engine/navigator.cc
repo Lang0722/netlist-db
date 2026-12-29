@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <numeric>
 #include <set>
 #include <type_traits>
 #include <unordered_set>
 
+#include "parameters.h"
 #include "query/element.h"
 #include "query/show.h"
 #include "results.h"
@@ -66,7 +68,7 @@ Navigator::Navigator(const Session& session)
         size_t blocks = 0;
         devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
             if (is_transistor(kind)) n = add_counts(n, 1);
-            else if (kind.empty() || kind == "instance") ++blocks;
+            else if (is_block(kind)) ++blocks;
         });
         for (const Call& call : cell.calls) {
             if (!is_transistor(devices_.kind_of(call))) n = add_counts(n, below_[call.cell]);
@@ -413,6 +415,15 @@ void Navigator::write_params(JsonWriter& out, const ElementLine& line) const {
     out.end_object();
 }
 
+// What those are that are formulas, `"calculated": {"w": 8e-7}`, if there are some
+void Navigator::write_calculated(JsonWriter& out, const std::vector<std::pair<string_view, EvalResult>>& all) {
+    if (std::none_of(all.begin(), all.end(), [](const auto& one) { return one.second.ok; })) return;
+    out.key("calculated");
+    out.begin_object();
+    for (const auto& [name, one] : all) if (one.ok) out.real(name, one.value);
+    out.end_object();
+}
+
 // The values of a device: its parameters, and what stands on its line without a name
 template <class D>
 void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device) const {
@@ -500,6 +511,8 @@ void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device)
     }
 }
 
+constexpr size_t kMostElements = 100000; // of a level, in one answer
+
 string Navigator::children(string_view path) {
     if (path.empty() && session_.root_kind() == RootKind::None) return top_cells();
     Place at;
@@ -515,11 +528,26 @@ string Navigator::children(string_view path) {
     out.number("definition", definition_of_[id]);
     out.number("copies", copies_[id]);
     out.number("mosfets", below_[id]);
-    if (!at.way.empty() && !at.way.back()->line->subckt_call().params.empty()) {
+    const size_t count = device_count(cell) + cell.calls.size();
+    const bool is_whole = count <= kMostElements;
+    out.number("count", count);
+    out.number("blocks", blocks_[id]);
+    const std::vector<KeyValue> none, &passed = at.way.empty() ? none : at.way.back()->line->subckt_call().params;
+    if (!passed.empty()) {
         out.key("passed"); // to this instance
         write_params(out, *at.way.back()->line);
     }
     write_defaults(out, cell);
+    Parameters parameters(session_, circuit_, at);
+    std::vector<std::pair<string_view, EvalResult>> own; // (with `parhier=global` a number is another one, too)
+    const auto add = [&](string_view name, const Value& written) {
+        const EvalResult one = is_multiplier(name) ? EvalResult() : parameters.own(name);
+        if (one.ok && !(written.is_number() && written.as_number() == one.value)) own.emplace_back(name, one);
+    };
+    for (const KeyValue& p : passed) add(at.way.back()->line->text(p.key), p.value);
+    const auto is_passed = [&](string_view name) { return std::any_of(passed.begin(), passed.end(), [&](const KeyValue& p) { return equals_ignore_case(at.way.back()->line->text(p.key), name); }); };
+    if (cell.def != nullptr) for (const KeyValue& p : cell.def->def->params) if (const string_view name = text_of(cell.def->file->text, p.key); !is_passed(name)) add(name, p.value);
+    write_calculated(out, own);
     out.key("globals"); // the nets of all levels
     out.begin_array();
     for (string_view name : circuit_.shared_nodes) out.string(name);
@@ -540,14 +568,17 @@ string Navigator::children(string_view path) {
     const std::uint32_t number = results_ == nullptr ? Results::kNone : results_->number_of(at);
     out.key("elements");
     out.begin_array();
-    write_elements(out, cell, false, number);
+    size_t written = 0;
+    write_elements(out, cell, parameters, number, true, [&](const ElementLine&, string_view kind) { return is_whole || (is_block(kind) && written++ < kMostElements); });
     out.end_array();
-    out.key("matches"); // the transistors that have to match
-    write_matches(out, cell);
+    if (is_whole) {
+        out.key("matches"); // the transistors that have to match
+        write_matches(out, cell);
+    }
     if (results_ != nullptr) {
         out.key("volts"); // of the nets; `null`: the simulation does not have this instance
         if (number == Results::kNone) out.null();
-        else write_volts(out, cell, number);
+        else write_volts(out, cell, number, is_whole ? all_nodes(cell) : std::vector<NodeId>());
     }
     if (number != Results::kNone) {
         if (results_->copies(number) != 1) out.real("sum_of", results_->copies(number)); // so many instances have the currents
@@ -557,6 +588,31 @@ string Navigator::children(string_view path) {
             at.cell = &circuit_.cells[at.way.empty() ? at.start : at.way.back()->cell];
             results_->write_block(out, results_->number_of(at), call);
         } else if (!at.top.empty()) results_->write_flow(out, number, 1);
+    }
+    out.end_object();
+    return out.take();
+}
+
+string Navigator::element(string_view path, string_view name) {
+    Place at;
+    if (!find_place(path, at)) return error_text("no instance has this path");
+    const std::uint32_t number = results_ == nullptr ? Results::kNone : results_->number_of(at);
+    const ElementLine* found = nullptr;
+    JsonWriter out;
+    out.begin_object();
+    out.key("element");
+    Parameters parameters(session_, circuit_, at);
+    write_elements(out, *at.cell, parameters, number, true, [&](const ElementLine& line, string_view) {
+        if (found != nullptr || !equals_ignore_case(line.name(), name)) return false;
+        found = &line;
+        return true;
+    });
+    if (found == nullptr) return error_text("this level has no such element");
+    if (number != Results::kNone) {
+        out.key("volts");
+        devices_.for_each_part(*at.cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+            if (&line == found) write_volts(out, *at.cell, number, nodes);
+        });
     }
     out.end_object();
     return out.take();
@@ -572,10 +628,15 @@ void Navigator::write_defaults(JsonWriter& out, const Cell& cell) const {
     out.end_object();
 }
 
-void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const {
+std::vector<NodeId> Navigator::all_nodes(const Cell& cell) const {
+    std::vector<NodeId> nodes(circuit_.shared_nodes.size() + cell.ports + cell.nodes.size() + cell.inner_nodes.size());
+    std::iota(nodes.begin(), nodes.end(), NodeId{0});
+    return nodes;
+}
+
+void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at, const std::vector<NodeId>& nodes) const {
     out.begin_object();
-    const size_t count = circuit_.shared_nodes.size() + cell.ports + cell.nodes.size() + cell.inner_nodes.size();
-    for (NodeId node = 0; node < count; ++node) {
+    for (NodeId node : nodes) {
         const double volts = results_->volts(at, node);
         if (!std::isnan(volts)) out.real(net_name(cell, node), volts);
     }
@@ -597,13 +658,13 @@ string Navigator::point(size_t number) {
     return results_->open(number, fault) ? results_->summary() : error_text(fault);
 }
 
-void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only, std::uint32_t at) const {
+void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at, bool are_all, const IsWanted& is_wanted) const {
     size_t part = device_count(cell);
     for (const Call& call : cell.calls) {
         const size_t number = part++;
         const Cell& callee = circuit_.cells[call.cell];
         const string_view kind = devices_.kind_of(call);
-        if (kind.empty() && are_devices_only) continue;
+        if (!is_wanted(*call.line, kind)) continue;
         out.begin_object();
         write_element(out, cell, *call.line, kind, call.nodes, callee.def, &reach_[call.cell]);
         out.string("cell", def_name(callee.def));
@@ -612,13 +673,16 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
         out.number("mosfets", below_[call.cell]);
         out.number("inside", blocks_[call.cell]);
         out.number("parts", callee.calls.size() + device_count(callee));
-        if (!call.line->subckt_call().params.empty()) {
+        if (const std::vector<KeyValue>& given = call.line->subckt_call().params; !given.empty()) {
             out.key("given");
             write_params(out, *call.line);
+            std::vector<std::pair<string_view, EvalResult>> formulas;
+            for (const KeyValue& p : given) if (p.value.is_expr()) formulas.emplace_back(call.line->text(p.key), parameters.value(*call.line, p.value));
+            write_calculated(out, formulas);
         }
         if (at == Results::kNone) {}
         else if (kind.empty()) results_->write_block(out, at, call);
-        else results_->write_part(out, at, number, !are_devices_only);
+        else results_->write_part(out, at, number, are_all);
         out.end_object();
     }
     part = 0;
@@ -626,10 +690,10 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
         for (const auto& device : list) {
             const size_t number = part++;
             const string_view kind = devices_.kind_of(device);
-            if (are_devices_only && kind == "instance") continue; // (a block without a cell)
+            if (!is_wanted(*device.line, kind)) continue;
             out.begin_object();
             write_element(out, cell, *device.line, kind, device.nodes, nullptr, nullptr);
-            if (device.line->kind() == RecordKind::SubcktCall && kind != "instance") out.string("device", kind);
+            if (device.line->kind() == RecordKind::SubcktCall && !is_block(kind)) out.string("device", kind);
             if (is_transistor(kind) || kind == "npn" || kind == "pnp") out.string("polarity", kind[0] == 'p' ? "p" : "n");
             if (device.model != kNoId) {
                 const spice::ModelCard& card = circuit_.models[device.model];
@@ -639,7 +703,7 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, bool are_devic
                 if (name.size() < card.name.size()) out.string("bin", string_view(card.name).substr(name.size() + 1));
             }
             write_values(out, cell, device);
-            if (at != Results::kNone) results_->write_part(out, at, number, !are_devices_only);
+            if (at != Results::kNone) results_->write_part(out, at, number, are_all);
             out.end_object();
         }
     });
@@ -655,6 +719,8 @@ string Navigator::top_cells() const {
     for (CellId k : tops_) mosfets = add_counts(mosfets, below_[k]);
     out.number("copies", 1);
     out.number("mosfets", mosfets);
+    out.number("count", tops_.size());
+    out.number("blocks", tops_.size());
     out.key("ports");
     out.begin_array();
     out.end_array();

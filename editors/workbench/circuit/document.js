@@ -65,7 +65,7 @@ async function levelsOf(ask, start) {
   async function visit(path, depth) {
     const level = await ask("children", path), isList = level.definitions; // (a netlist without a top level: its top cells)
     seen.add(level.definition);
-    if (!isList && (level.elements.length || level.cell)) all.push({ path: level.path, depth, definition: level.definition, cell: level.cell, copies: level.copies, mosfets: level.mosfets });
+    if (!isList && (level.count || level.cell)) all.push({ path: level.path, depth, definition: level.definition, cell: level.cell, copies: level.copies, mosfets: level.mosfets });
     for (const e of level.elements) if (isBlock(e) && !seen.has(e.definition)) await visit(join(level.path, e.name), depth + (isList ? 0 : 1));
   }
   await visit(start, 0);
@@ -76,15 +76,15 @@ const heading = (title, table) => (table ? `<h3>${safe(title)}</h3>${table}` : "
 const tableOf = (titles, rows) => (rows.length ? `<table><thead><tr>${titles.map((title) => `<th>${title}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "");
 
 // What a test bench does
-function simulationOf({ temperatures, analyses, measures, params }) {
-  const { Words } = toolsOf(), rows = [...(temperatures.length ? [["Temperature", temperatures.map((t) => `${t} °C`).join(", ")]] : []), ...analyses.map(({ text }) => Words.analysis(text)), ...measures.map(({ text }) => { const [name, what] = Words.measure(text); return [`Measure ${name}`, what]; }), ...params.map(({ name, text }) => [`Parameter ${name}`, text])];
+function simulationOf({ temperatures, analyses, measures, params, libraries }) {
+  const { Words } = toolsOf(), rows = [...(temperatures.length ? [["Temperature", temperatures.map((t) => `${t} °C`).join(", ")]] : []), ...libraries.map((one) => ["Library", Words.corner(one)]), ...analyses.map(({ text }) => Words.analysis(text)), ...measures.map(({ text }) => { const [name, what] = Words.measure(text); return [`Measure ${name}`, what]; }), ...params.map(({ name, text }) => [`Parameter ${name}`, text])];
   return heading("What is simulated", rows.length && `<table>${rows.map(([name, value]) => `<tr><td>${safe(name)}</td><td>${safe(value)}</td></tr>`).join("")}</table>`);
 }
 
 // The devices of a level with their sizes, and its blocks with what they are connected to; of a level that is too large to be
 // drawn, only how many blocks it has of each cell. `to(element)`: the link to the cell of a block
 function partsOf(level, to) {
-  const { Devices, Schematic, Words } = toolsOf(), isLarge = level.elements.length > LARGE, isDevice = (e) => Schematic.kindOf(e) !== "block";
+  const { Devices, Schematic, Words } = toolsOf(), isLarge = level.count > LARGE, isDevice = (e) => Schematic.kindOf(e) !== "block";
   const rows = Devices.sorted(level.elements.filter(isDevice).map((e) => Devices.rowOf(e, { path: level.path, cell: level.cell, copies: level.copies })), { key: "name" }), columns = Devices.COLUMNS.filter(([key]) => key !== "cell" && rows.some((row) => Devices.textOf(row, key) !== ""));
   const cells = (tag, textOf) => `<tr>${columns.map((column) => `<${tag}${column[3] ? ' class="right"' : ""}>${safe(textOf(column))}</${tag}>`).join("")}</tr>`;
   const devices = rows.length && `<table><thead>${cells("th", ([, title]) => title)}</thead><tbody>${rows.slice(0, LARGE).map((row) => cells("td", ([key]) => Devices.textOf(row, key))).join("")}</tbody></table>`;
@@ -92,7 +92,7 @@ function partsOf(level, to) {
   for (const e of isLarge ? blocks : []) counts.set(link(e), (counts.get(link(e)) || 0) + 1);
   const matches = (level.matches || []).map(Words.match);
   return heading("Current mirrors and pairs", matches.length > 0 && tableOf(["Transistors", "", "Widths"], matches.map(({ title, names, ratio }) => [safe(names), title, safe(ratio)]))) + heading(`Devices${rows.length > LARGE ? `: the first ${Words.whole(LARGE)} of ${Words.whole(rows.length)}` : ""}`, devices) +
-    heading("Blocks", isLarge ? tableOf(["Cell", "Blocks"], [...counts].sort((a, b) => b[1] - a[1]).map(([cell, n]) => [cell, Words.whole(n)])) : tableOf(["Name", "Cell", "Pins"], blocks.map((e) => [safe(e.name), link(e), e.pins.map(([pin, net]) => `${safe(pin)}=<b>${safe(net)}</b>`).join(" ")])));
+    heading(`Blocks${level.blocks > blocks.length ? `: the first ${Words.whole(blocks.length)} of ${Words.whole(level.blocks)}` : ""}`, isLarge ? tableOf(["Cell", "Blocks"], [...counts].sort((a, b) => b[1] - a[1]).map(([cell, n]) => [cell, Words.whole(n)])) : tableOf(["Name", "Cell", "Pins"], blocks.map((e) => [safe(e.name), link(e), e.pins.map(([pin, net]) => `${safe(pin)}=<b>${safe(net)}</b>`).join(" ")])));
 }
 
 // What is different in a level from the version that the netlist is compared with. The parameters and the commands of the
@@ -119,7 +119,7 @@ async function make(ask, { path, netlist, changes, point }, tell, pens) {
   let next = 0, count = 0;
   const titleOf = (one) => one.cell || "Top level", isNewHere = (one) => changes && changes.new.some((c) => c.definition === one.definition);
   async function write(k, draw) {
-    const one = levels[k], level = await ask("children", one.path), isTop = !one.path && !one.cell, change = changes && changes.cells.find((c) => c.definition === one.definition), isNew = isNewHere(one), size = level.elements.length;
+    const one = levels[k], level = await ask("children", one.path), isTop = !one.path && !one.cell, change = changes && changes.cells.find((c) => c.definition === one.definition), isNew = isNewHere(one), size = level.count;
     const to = (e) => isBlock(e) && places.get(e.definition), links = new Map(level.elements.filter(to).map((e) => [e.name, `#${to(e)}`])), halos = (change ? change.rows : []).filter((r) => isMark(r) && r.is !== "gone").map((r) => ({ part: r.element, is: r.is }));
     const differences = differencesOf(changes, change, isTop), lists = [differences, isTop ? simulationOf(await ask("simulation")) : "", partsOf(level, to)].join(""), sheet = size > LARGE ? undefined : await draw({ level, links, halos, beside: point && point.beside });
     const example = one.copies > 1 ? (level.volts ? `the values are those of ${one.path}` : level.defaults || level.passed ? `the sizes are those of ${one.path}` : `for example as ${one.path}`) : one.copies ? `as ${one.path}` : "";

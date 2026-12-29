@@ -21,6 +21,13 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
     const row = now.rows.find((one) => one.cell.toLowerCase() === is.cell.toLowerCase()), { file, line } = row && row.first !== undefined ? await now.engine.ask("children", row.first) : {};
     return line && !(await origins.at(file, line).catch(() => undefined)) ? { file, line, name: row.cell } : undefined;
   }
+  // The element and the net of a level that Virtuoso means by a name. (Of a very large level the engine finds what is like it)
+  async function elementIn(level, name) {
+    return elementOf(level.count > level.elements.length ? (await now.engine.ask("find", name, 50, level.path)).rows.filter(({ path: at }) => at === level.path) : level.elements, name);
+  }
+  async function netIn(level, name) {
+    return netOf(level, name) ?? (level.count > level.elements.length ? (await now.engine.ask("net", level.path, name, 0)).net : undefined);
+  }
   // The level of a schematic `{ lib, cell, view }`: the engine's answer for it, and the `lib` that the netlist has it from; or undefined:
   // the netlist does not have it. A cell can be there many times. Then it is the instance to which the user has gone down in Virtuoso,
   // on the `way` [[lib, cell, view, instance]], or else the one that is nearest to the open level
@@ -37,7 +44,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
       const first = (await cellOf({ lib, cell, view: viewName })) || (!isTopKnown && { isTop: true }); // (none: it is a schematic above those of the netlist)
       let level = first && (await nearest(first));
       for (const [, , , instance] of way.slice(k)) {
-        const one = level && !level.error && elementOf(level.elements, instance);
+        const one = level && !level.error && (await elementIn(level, instance));
         level = one && (await open(level.path ? `${level.path}.${one.name}` : one.name));
       }
       if (level && level.file === own.file && level.line === own.line) return level;
@@ -47,7 +54,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
 
   async function show(level, { lib, cell, insts, nets }) {
     if (level.error) return report(`${cell}: ${level.error}`);
-    const part = (insts || []).map((name) => elementOf(level.elements, name)).find(Boolean), net = (nets || []).map((name) => netOf(level, name)).find((one) => one !== undefined), what = part ? { part: part.name } : net === undefined ? undefined : { net };
+    const parts = await Promise.all((insts || []).map((name) => elementIn(level, name))), all = await Promise.all((nets || []).map((name) => netIn(level, name))), part = parts.find(Boolean), net = all.find((one) => one !== undefined), what = part ? { part: part.name } : net === undefined ? undefined : { net };
     await drawing.go(level.path, { what, isFromText: true });
     if (view.look.isText) await editors.showShown({ name: part && part.name }); // (the text below the drawing goes along)
     const [first] = insts || nets || [], said = [];

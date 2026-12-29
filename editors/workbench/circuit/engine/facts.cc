@@ -3,6 +3,7 @@
 #include <map>
 
 #include "navigator.h"
+#include "parameters.h"
 #include "query/analyses.h"
 #include "query/subckts.h"
 #include "results.h"
@@ -53,26 +54,19 @@ bool Navigator::starts_at(string_view path, std::vector<Below>& starts) {
     return true;
 }
 
-// The devices in a level and below it, those of each cell once: at most `most`
-string Navigator::devices(string_view path, size_t most) {
+string Navigator::devices(string_view path, size_t most, size_t from) {
     std::vector<Below> starts;
     if (!starts_at(path, starts)) return error_text("no instance has this path");
-    size_t total = 0, written = 0, unlisted = 0;
+    size_t total = 0;
     JsonWriter out;
     out.begin_object();
     out.key("cells");
     out.begin_array();
     for (const Below& one : below(starts)) {
         const Cell& cell = circuit_.cells[one.cell];
-        size_t n = 0;
-        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) { n += !kind.empty() && kind != "instance"; });
-        total += n;
-        if (n == 0) continue;
-        if (written != 0 && written + n > most) { // (all devices of a cell, or none of them)
-            ++unlisted;
-            continue;
-        }
-        written += n;
+        size_t number = total; // of a device
+        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) { total += !is_block(kind); });
+        if (total == number || total <= from || number >= from + most) continue;
         out.begin_object();
         out.string("path", one.path);
         out.string("cell", name_of(cell));
@@ -80,15 +74,20 @@ string Navigator::devices(string_view path, size_t most) {
         if (cell.def != nullptr) write_place(out, cell.def->file, cell.def->def->name.line);
         else out.string("file", usual_path(session_.deck().files.front()->path));
         Place at;
+        find_place(one.path, at);
+        Parameters parameters(session_, circuit_, at);
         out.key("devices");
         out.begin_array();
-        write_elements(out, cell, true, results_ != nullptr && find_place(one.path, at) ? results_->number_of(at) : Results::kNone);
+        write_elements(out, cell, parameters, results_ != nullptr ? results_->number_of(at) : Results::kNone, false, [&](const ElementLine&, string_view kind) {
+            if (is_block(kind)) return false;
+            ++number;
+            return number > from && number <= from + most;
+        });
         out.end_array();
         out.end_object();
     }
     out.end_array();
     out.number("total", total);
-    out.number("unlisted", unlisted);
     out.end_object();
     return out.take();
 }
@@ -141,7 +140,8 @@ string Navigator::content(string_view path) {
     return out.take();
 }
 
-// What the netlist simulates: its analyses, temperatures, parameters, measures, and the files with models that it reads
+// What the netlist simulates, and how: its analyses, temperatures, measures, parameters and options, and the sections of the
+// libraries that it asks for (the corners of the process)
 string Navigator::simulation() const {
     static constexpr size_t kMost = 200; // of each list
     Page page;
@@ -173,12 +173,43 @@ string Navigator::simulation() const {
     rows("analyses", answer.analyses.items, [](const AnalysisRow& row) { return row.text; });
     rows("measures", answer.measures.items, [](const MeasureRow& row) { return row.text; });
 
+    const Deck& deck = session_.deck();
+    out.key("libraries");
+    out.begin_array();
+    for (const auto& file : deck.files) {
+        if (!file->section.empty()) continue; // (a section asks for others)
+        for (const Include& line : file->root.includes) {
+            const IncludeResult& read = deck.includes[line.request];
+            const SourceFile* library = read.ok() ? deck.files[read.file].get() : nullptr;
+            const string& name = library != nullptr ? library->section : read.section;
+            if (name.empty()) continue; // `.include`
+            out.begin_object();
+            out.string("section", name);
+            out.string("library", usual_path(library != nullptr ? library->path : read.path));
+            place({file->path, line.pos.line});
+            out.end_object();
+        }
+    }
+    out.end_array();
+
+    const Level& top = session_.netlist().top;
+    out.key("options");
+    out.begin_array();
+    for (size_t k = 0; k < std::min(kMost, top.options.size()); ++k) {
+        const Item<Option>& option = top.options[k];
+        out.begin_object();
+        out.string("name", option.text(option->name));
+        if (option->value.is_set()) out.string("text", one_line(option.text(option->value.text()), false));
+        place(session_.loc(option.file, option->name.line));
+        out.end_object();
+    }
+    out.end_array();
+
     out.key("params"); // of the top level, as they are written
     out.begin_array();
     size_t n = 0;
-    const Level& top = session_.netlist().top;
     for (const Item<KeyValue>& p : top.params) {
-        if (p.file != session_.deck().files.front().get() || n++ >= kMost) continue; // (a model file has thousands)
+        if (p.file != deck.files.front().get() || n++ >= kMost) continue; // (a model file has thousands)
         out.begin_object();
         out.string("name", p.text(p->key));
         out.string("text", one_line(p.text(p->value.text()), false));

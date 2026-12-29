@@ -7,11 +7,14 @@
 // (navigator.h says what each one tells):
 //
 //     children<TAB>PATH              a level of the hierarchy; no path: the top level
+//     element<TAB>PATH<TAB>NAME      one element of a level: `children` leaves most of them out of a very large one
 //     net<TAB>PATH<TAB>NET<TAB>MOST  what is on a net of a level, through all levels
 //     find<TAB>TEXT<TAB>MOST<TAB>PATH_OF_THE_OPEN_LEVEL
 //     uses<TAB>DEFINITION<TAB>MOST   where a cell is used; its number is in `children`
 //     cell<TAB>NAME<TAB>FILE<TAB>LINE<TAB>PATH_OF_THE_OPEN_LEVEL   where to see a cell of the text
-//     devices<TAB>PATH<TAB>MOST      the devices in a level and below it, with their values
+//     line<TAB>FILE<TAB>LINE<TAB>TEXT   what stands in a line of the text. TEXT, with blanks for tabs: the line as it is now, if
+//                                    the text has changes that are not saved
+//     devices<TAB>PATH<TAB>MOST<TAB>FROM   the devices in a level and below it, with their values, behind the first FROM
 //     content<TAB>PATH               how many devices of each model that are
 //     simulation
 //     checks
@@ -90,11 +93,13 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
     const auto number = [&](std::size_t k) { return static_cast<std::size_t>(std::strtoull(field[k].c_str(), nullptr, 10)); };
     const std::string& question = field[0];
     return question == "children"   ? of.children(field[1])
+           : question == "element"  ? of.element(field[1], field[2])
            : question == "net"      ? of.net(field[1], field[2], number(3))
            : question == "find"     ? of.find(field[1], number(2), field[3])
            : question == "uses"     ? of.uses(number(1), number(2))
            : question == "cell"     ? of.cell(field[1], field[2], static_cast<std::uint32_t>(number(3)), field[4])
-           : question == "devices"  ? of.devices(field[1], number(2))
+           : question == "line"     ? of.line(field[1], static_cast<std::uint32_t>(number(2)), field[3])
+           : question == "devices"  ? of.devices(field[1], number(2), number(3))
            : question == "content"  ? of.content(field[1])
            : question == "simulation" ? of.simulation()
            : question == "checks"   ? of.checks()

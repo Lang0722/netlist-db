@@ -245,7 +245,8 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     async "vscode.diff"(original, modified, _, options) { const group = groupAt(options.viewColumn); await workspace.openTextDocument(modified); show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }, options.preserveFocus); },
     "workbench.view.extension.circuit": () => { for (const view of Object.values(w.views)) view.show(); },
     "workbench.action.revertAndCloseActiveEditor": () => { const group = w.groups.find((one) => one.isActive); return group && group.activeTab && window.tabGroups.close(group.activeTab); },
-    "_workbench.getCursors": () => w.cursors || [],
+    // (these are of this program: for a text above 50 MB)
+    "_workbench.getCursors": () => w.cursors || [], "_workbench.markLines": (file, look, lines) => void (w.marked = { [path.basename(file)]: lines, isWholeLine: look.isWholeLine }),
     "agent.page.focus": () => w.showView("agent.page"),
   };
   // A page in the panel below, which begins when it is seen first

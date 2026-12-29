@@ -1,6 +1,6 @@
 // The two lists on the left (trees.js), in the window: what they show, and what is marked in them.
 const vscode = require("vscode");
-const { Hierarchy, Cells, isBlock } = require("./trees");
+const { Hierarchy, Cells } = require("./trees");
 
 function listsOf({ context, now, view }) {
   const hierarchy = new Hierarchy(), cells = new Cells();
@@ -50,7 +50,7 @@ function listsOf({ context, now, view }) {
     get isSeen() { return tree.visible; },
     show: showLists, showBlocks, mark: showMarks, place: showPlace, arrange, cellOf: (name) => cells.find(name),
     // The netlist begins with this level. Without a block in it the tree says so
-    begin: (top) => void (tree.message = !top.elements.length ? "This file has no cell and no element." : top.elements.some(isBlock) ? undefined : "This netlist has no blocks: all of it is in one level."),
+    begin: (top) => void (tree.message = !top.count ? "This file has no cell and no element." : top.blocks ? undefined : "This netlist has no blocks: all of it is in one level."),
   };
 }
 

@@ -1,0 +1,111 @@
+// The values that a netlist has as formulas, and what it says of the simulation: what the engine makes of them (../engine/parameters.h,
+// ../engine/facts.cc), and how the page has them in words. It needs the engine:
+//   CIRCUIT_ENGINE=…/circuit-engine node --test
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { Engine } = require("../client");
+const Words = require("../media/words");
+const { toolsOf } = require("../picture");
+const { tool } = require("./desk");
+
+const it = (name, run) => test(name, { skip: !tool }, run);
+// An engine for the first one of these files `{ name: text }`
+async function asker(t, files) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "values-")), at = (name) => path.join(folder, name), names = Object.keys(files);
+  for (const name of names) fs.writeFileSync(at(name), files[name]);
+  const engine = new Engine(tool, at(names[0]), (why) => { throw new Error(why); });
+  t.after(() => { engine.dispose(); fs.rmSync(folder, { recursive: true }); });
+  await engine.ask("cells");
+  return Object.assign((...question) => engine.ask(...question), { file: at });
+}
+const near = (all) => all && Object.fromEntries(Object.entries(all).map(([name, x]) => [name, +x.toPrecision(6)]));
+const calculatedOf = ({ elements }) => Object.fromEntries(elements.map((one) => [one.name, near(one.calculated)]));
+
+const PDK = ["n", "p"].map((x) => `.subckt ${x}ch_mac d g s b l=30n w=100n multi=1\nm1 d g s b ${x}ch l=l w=w m=multi\n.ends\n.model ${x}ch ${x}mos level=1\n`).join("");
+const DECK = `* formulas
+.param wn=400n k=3
+.param twice(x)='2*x'
+.subckt inv a y vdd vss wp='2*wn' lp=30n
+xmn y a vss vss nch_mac l=lp w=wn multi=1
+xmp y a vdd vdd pch_mac l=lp w='wp*1.5' multi='k-1'
+xmq y a vdd vdd pch_mac l=60n w='twice(wp)'
+xmr y a vdd vdd pch_mac l=60n w='wp*nobody'
+.ends
+.subckt buf a y vdd vss wx=1u
+xi0 a n vdd vss inv wp='wx*2'
+xi1 n y vdd vss inv WP='3*wx' lp=40n
+.ends
+xb a b vdd 0 buf wx='k*1u'
+xd a b vdd 0 buf
+xe a b vdd 0 inv
+`;
+
+it("a formula on an X line comes with its number, also in a cell in a cell", async (t) => {
+  const ask = await asker(t, { "tb.sp": `${DECK}${PDK}.end\n` }), level = (at) => ask("children", at), [xe, inner, deep, other] = await Promise.all(["xe", "xb", "xb.xi0", "xd.xi1"].map(level));
+  assert.deepEqual(calculatedOf(xe), { xmn: { l: 3e-8, w: 4e-7 }, xmp: { l: 3e-8, w: 1.2e-6, multi: 2 }, xmq: { w: 1.6e-6 }, xmr: undefined }); // (nobody knows what `nobody` is)
+  assert.deepEqual([xe, inner, deep, other].map((one) => near(one.calculated)), [{ wp: 8e-7 }, { wx: 3e-6 }, { wp: 6e-6 }, { WP: 3e-6 }]); // (its own ones: as passed, or by default)
+  assert.deepEqual([calculatedOf(inner).xi0, calculatedOf(deep).xmp, calculatedOf(other).xmn], [{ wp: 6e-6 }, { l: 3e-8, w: 9e-6, multi: 2 }, { l: 4e-8, w: 4e-7 }]);
+  // what is written stays as it is, and so the values of the circuit
+  assert.deepEqual([xe.elements[1].given, inner.elements[0].given], [{ l: "lp", w: "wp*1.5", multi: "k-1" }, { wp: "wx*2" }]);
+  // one element, and the list of all devices, have them too
+  assert.deepEqual(near((await ask("element", "xb.xi0", "xmp")).element.calculated), { l: 3e-8, w: 9e-6, multi: 2 });
+  const { cells } = await ask("devices", "xb.xi0", 100);
+  assert.deepEqual(cells[0].devices.map((one) => near(one.calculated)).slice(0, 2), [{ l: 3e-8, w: 4e-7 }, { l: 3e-8, w: 9e-6, multi: 2 }]);
+});
+
+it("where a parameter comes from is what the options say", async (t) => {
+  const deck = (more) => `* scope\n${more}.param w=5u\n.subckt pair d g w=1u\nxm d g 0 0 nch_mac w='2*w' l=30n\n.ends\nx1 a b pair\nx2 a b pair w=3u\n${PDK}.end\n`;
+  const widths = async (more) => { const ask = await asker(t, { "tb.sp": deck(more) }); return Promise.all(["x1", "x2"].map(async (at) => near((await ask("children", at)).elements[0].calculated).w)); };
+  assert.deepEqual([await widths(".option parhier=local\n"), await widths(".option parhier=global\n"), await widths("")], [[2e-6, 6e-6], [1e-5, 1e-5], [1e-5, 1e-5]]); // (HSPICE without the option: global)
+});
+
+it("a netlist of definitions alone has the numbers of its defaults", async (t) => {
+  const cells = `* cells\n.param wn=100n\n.subckt inv a y vdd vss wp='2*wn'\nxmp y a vdd vdd pch_mac l=30n w='wp*2'\n.ends\n`;
+  const [one, alone] = await Promise.all([cells + PDK, cells].map(async (text) => (await asker(t, { "cells.cdl": text }))("children", "inv")));
+  assert.deepEqual([near(one.calculated), calculatedOf(one), near(alone.calculated)], [{ wp: 2e-7 }, { xmp: { w: 4e-7 } }, { wp: 2e-7 }]);
+  assert.deepEqual([alone.elements[0].calculated, near(alone.elements[0].params)], [undefined, { l: 3e-8, w: 4e-7 }]); // (without the cell of the PDK it is a device of the circuit, with its numbers)
+});
+
+it("the corner: which sections of which libraries, and the options", async (t) => {
+  const ask = await asker(t, {
+    "tb.sp": "* tb\n.lib 'models.lib' tt\n.lib \"models.lib\" res_typ\n.option post ingold=2\n+ scale=1u\n.temp -40 25\nr1 a 0 rpoly l=1 w=1\n.op\n.end\n",
+    "models.lib": "* models\n.lib tt\n.lib 'nmos.lib' nmos_tt\n.endl tt\n.lib ff\n.model nch nmos level=1 vto=0.3\n.endl ff\n.lib res_typ\n.model rpoly r rsh=100\n.endl\n", "nmos.lib": ".lib nmos_tt\n.model nch nmos level=1 vto=0.4\n.endl\n",
+  });
+  const { libraries, options, temperatures } = await ask("simulation");
+  // (the section that `tt` itself takes from another file is no choice of who has written this netlist)
+  assert.deepEqual(libraries.map(({ section, library, file, line }) => [section, path.basename(library), path.basename(file), line]), [["tt", "models.lib", "tb.sp", 2], ["res_typ", "models.lib", "tb.sp", 3]]);
+  assert.deepEqual([options.map(({ name, text, line }) => [name, text, line]), temperatures.length], [[["post", undefined, 4], ["ingold", "2", 4], ["scale", "1u", 5]], 2]);
+  assert.equal(Words.corner(libraries[0]), "tt of models.lib");
+});
+
+it("two versions of a netlist: values that follow from the layout are no change of the circuit", async (t) => {
+  const deck = (layout, w) => `* pdk\nx1 d g s b nch_mac l=30n w=${w} ${layout}\nx2 d g s b nch_mac l=30n w=1u ${layout}\n${PDK}.end\n`;
+  const ask = await asker(t, { "new.sp": deck("sa=2u sa1=3u spa2=0.3u sodx1=1u enx=2u sca=1.5", "2u"), "old.sp": deck("sa=1u sa1=2u spa2=0.2u sodx1=2u enx=1u sca=2.5", "1u") }), { cells: [{ rows }] } = await ask("compare", ask.file("old.sp"));
+  assert.deepEqual(rows.map(({ element, is, values = [] }) => [element, is, values]), [["x1", "changed", [["w", "1u", "2u"]]], ["x2", "changed", []]], JSON.stringify(rows));
+});
+
+// ------------------------------------------------------------------------ in words
+
+test("a value that is a formula has its number, and the formula beside it", () => {
+  const { main, more } = Words.values("nmos", { given: { l: "30n", w: "2*wn", multi: "1", spa1: "2e-7", vfin: "a+b" }, calculated: { w: 8e-7 } });
+  assert.deepEqual([main, more], [[["Width", "800 nm", "w", "2*wn"], ["Length", "30 nm", "l"], ["In parallel", "1", "multi"]], [["spa1", "2e-7", "spa1"], ["vfin", "a+b", "vfin"]]]);
+});
+
+test("the parameters of a level: a name is the same in small and in capital letters", () => {
+  assert.deepEqual(Words.parameters({ defaults: { wp: "2*wn", LP: "30n", n: "1" }, passed: { WP: "wx*2", lp: "40n" }, calculated: { wp: 6e-6 } }), [["WP", "wx*2", false, 6e-6], ["lp", "40n", false, undefined], ["n", "1", true, undefined]]);
+  assert.deepEqual(Words.parameters({}), []);
+});
+
+test("which values follow from the layout", () => {
+  const all = ["ad", "PS", "nrd", "sca", "sa", "sa1", "spa2", "sodx1", "enx"], others = ["w", "l", "nf", "multi", "m", "fingers", "spice", "delvto"];
+  assert.deepEqual([all.filter(Words.isLayout), others.filter(Words.isLayout)], [all, []]);
+});
+
+test("the list of the devices finds them by what a formula is", () => {
+  const { Devices } = toolsOf(), place = { path: "x1", cell: "inv", copies: 1 }, rows = [["xmn", "wn", 4e-7], ["xmp", "wp*1.5", 1.2e-6]].map(([name, w, x]) => Devices.rowOf({ name, kind: "instance", device: "nmos", model: "nch_mac", given: { w, l: "30n" }, calculated: { w: x }, pins: [] }, place));
+  const found = (text) => { const { test: is, fault } = Devices.filterOf(text, rows); return fault || rows.filter(is).map(({ name }) => name); };
+  assert.deepEqual([found("w>1u"), found("w=400n"), found("l=30n"), found("w>2u")], [["xmp"], ["xmn"], ["xmn", "xmp"], []]);
+});

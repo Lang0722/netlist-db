@@ -231,14 +231,27 @@ test("a text that is too large for plugins: its cursor is told by VS Code itself
   const { w, page, at } = await start(t);
   w.large.add(at("ldo.sp"));
   page.tells("text", { name: "XOSC" });
-  await until(() => w.done.includes("vscode.open"), "the text");
-  assert.deepEqual([w.window.visibleTextEditors.length, w.groups[1].tabs.length], [0, 1]);
-  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp")));
+  await until(() => w.marked, "the text");
+  assert.deepEqual([w.window.visibleTextEditors.length, w.groups[1].tabs.length, w.marked], [0, 1, { "ldo.sp": [lineOf("XOSC")], isWholeLine: true }]);
+  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp"))); // (an unmodified VS Code)
   assert.match(w.boxes.at(-1).text, /^This text is larger than 50 MB/);
-  const line = lineOf("MNK s ckb");
-  w.cursors = [{ file: at("ldo.sp"), line: line + 7, column: 1, text: LDO.split("\n")[line - 1], first: line, last: line + 20 }]; // (some lines more, that are not saved)
+  // the cursor is moved: the drawing goes there, and the line that was shown last is not marked any more
+  const cursor = (start, more) => { const line = lineOf(start); return { file: at("ldo.sp"), isDirty: false, line, column: 1, text: LDO.split("\n")[line - 1], first: line, last: line + 20, ...more }; };
+  await pause(200); // (the text was opened just now)
+  w.run("_circuit.cursor", cursor("MNK s ckb"));
+  await until(() => page.last("level").level.cell === "latch", "the cell of the cursor");
+  assert.deepEqual([page.last("level").what, w.marked["ldo.sp"]], [{ part: "MNK" }, []]);
+  w.run("_circuit.cursor", cursor("MNS d ck"));
+  await until(() => page.last("select"), "the next device");
+  assert.deepEqual(page.last("select").what, { part: "MNS" });
+  // F9, with some lines more that are not saved
+  const line = lineOf("XBIAS");
+  w.cursors = [cursor("XBIAS", { isDirty: true, line: line + 7, first: line, last: line + 20 })];
   await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp")));
-  assert.deepEqual([page.last("level").level.cell, page.last("level").what], ["latch", { part: "MNK" }]);
+  assert.deepEqual([page.last("level").level.cell, page.last("level").what], ["bias_gen", undefined]);
+  w.cursors = [cursor("XBIAS", { isDirty: true, text: "R77 a b 1k" })];
+  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp")));
+  assert.match(w.boxes.at(-1).text, /^The netlist does not have this line/);
 });
 
 test("the text of a cell from the lists, and a netlist from the list of files", async (t) => {

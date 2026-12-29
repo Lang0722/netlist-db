@@ -53,6 +53,9 @@ const TIMES = [["nf", "Fingers", digits], ["nr", "Fingers", digits], ["ng", "Fin
 const MOS = [SIZE[0], ["nfin", "Fins", digits], ...SIZE.slice(1), ...TIMES];
 const LAYOUT = [["ad", "Drain area", area], ["as", "Source area", area], ["pd", "Drain perimeter", length], ["ps", "Source perimeter", length],
   ["nrd", "Drain squares", digits], ["nrs", "Source squares", digits], ["sa", "Gate to active edge (a)", length], ["sb", "Gate to active edge (b)", length], ["sd", "Between fingers", length]];
+// All that follows from the layout of a transistor (as in engine/changes.cc): Virtuoso writes it on each line of a PDK
+const OF_LAYOUT = new Set("ad as pd ps nrd nrs sa sb sd sc sca scb scc sapb sbpb rdc rsc geo lpe dfm_flag sw spa spb spba sap spmt spomt spbmt sodx sodxa sodxb sody sodya sodyb sodym enx eny rex rey".split(" "));
+const isLayout = (name) => OF_LAYOUT.has(name.toLowerCase().replace(/\d+$/, ""));
 const VOLTS = ["V", "Voltage"], AMPERES = ["A", "Current"];
 const source = ([unit, words]) => [["dc", `DC ${words.toLowerCase()}`, (x) => amount(x, unit)], ["ac", "AC", (x) => amount(x, unit)], ["acphase", "AC phase", (x) => amount(x, "°")]];
 const controlled = (gain, unit) => [["gain", gain, (x) => (unit ? amount(x, unit) : digits(x))], ["vol", "Formula", String], ["cur", "Formula", String]];
@@ -119,22 +122,31 @@ function about({ kind, about: text }) {
 }
 
 const FORMS = { poly: "polynomial", pwl: "table of points", laplace: "Laplace transform" };
-// The values of an element: `{main: [[words, text, name]], more: [...]}`
+// The values of an element by their names. On an X line `w='2*wn'` is written: it is the number that the engine has calculated
+const valuesOf = ({ params, given, calculated }) => ({ ...params, ...given, ...calculated });
+// The same in words: `{main: [[words, text, name, formula]], more: [...]}`, with the formula where one is written
 function values(kind, element) {
-  const written = { ...element.params, ...element.given }, left = new Map(Object.entries(written).map(([name, value]) => [name.toLowerCase(), [name, value]]));
+  const { given = {}, calculated = {} } = element, left = new Map(Object.entries(valuesOf(element)).map(([name, value]) => [name.toLowerCase(), [name, value]])), formula = (name) => (name in calculated ? [given[name]] : []);
   const take = (list) => list.flatMap(([name, words, write]) => {
     const one = left.get(name);
     if (!one) return [];
     left.delete(name);
     const x = number(one[1]);
-    return [[words, x === undefined ? String(one[1]) : write(x), one[0]]];
+    return [[words, x === undefined ? String(one[1]) : write(x), one[0], ...formula(one[0])]];
   });
   const main = take(isMos(kind) ? MOS : PARAMS[kind] || []), layout = isMos(kind) ? take(LAYOUT) : [];
   if (element.wave) main.push(...waveRows(kind, element), ...take((WAVES[element.wave.toLowerCase()] || [])[2] || []));
-  const more = [...left.values(), ...(element.bin ? [["Bin of the model", element.bin]] : [])].map(([name, value]) => [name, typeof value === "number" ? amount(value) : value, name]);
+  const more = [...left.values(), ...(element.bin ? [["Bin of the model", element.bin]] : [])].map(([name, value]) => [name, typeof value === "number" ? amount(value) : value, name, ...formula(name)]);
   if (element.form && element.form !== "behavioral") main.push(["Form", FORMS[element.form] || element.form, element.form]);
   if ((element.controls || []).length) main.push(kind === "k" ? ["Inductors", element.controls.join(", "), "controls"] : ["Controlled by", element.controls.map((name) => `I(${name})`).join(", "), "controls"]);
   return PARAMS[kind] || isMos(kind) ? { main, more: [...layout, ...more] } : { main: [...main, ...more], more: [] };
+}
+
+// The parameters of a level: `[[name, text, isDefault, number]]`, `number` where the text is a formula. (A name is the same in
+// small and in capital letters)
+function parameters({ defaults = {}, passed = {}, calculated = {} }) {
+  const by = (all) => new Map(Object.entries(all).map(([name, value]) => [name.toLowerCase(), [name, value]])), own = by(defaults), given = by(passed), numbers = by(calculated);
+  return [...new Map([...own, ...given]).entries()].map(([key, [name, text]]) => [name, text, !given.has(key), (numbers.get(key) || [])[1]]);
 }
 
 // A value that is different in two versions: `["w", "20u", "30u"]` is ["Width", "20 µm", "30 µm"]
@@ -234,6 +246,8 @@ function analysis(text) {
 }
 // `.meas tran delay trig …`: [its name, what is measured]
 const measure = (text) => (/^\s*\.\w+\s+(?:(?:tran|ac|dc|noise|hb\w*|sn\w*|fft|four|lstb|ptdnoise)\s+)?(\S+)\s*(.*)$/i.exec(text) || ["", text, ""]).slice(1);
+// `.lib '/pdk/models.lib' tt`: "tt of models.lib"
+const corner = ({ section, library }) => `${section} of ${library.split("/").pop()}`;
 
 // ------------------------------------------------------------------ counts
 const whole = (n) => n.toLocaleString("en-US");
@@ -245,6 +259,6 @@ const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
-return { kind, tag, pin, amount, number, values, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, whole, some, names, used, short, start };
+return { kind, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start };
 })();
 if (typeof module !== "undefined") module.exports = Words;

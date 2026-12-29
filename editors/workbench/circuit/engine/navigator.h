@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -24,6 +25,7 @@
 #include "kinds.h"
 #include "query/json.h"
 #include "query/session.h"
+#include "spice/eval.h"
 
 namespace view {
 
@@ -67,6 +69,7 @@ struct Definition {
 
 struct Match;
 class Results;
+class Parameters;
 
 class Navigator {
   public:
@@ -74,7 +77,16 @@ class Navigator {
     ~Navigator();
 
     // The answers. Each is a JSON text; an error is `{"error": "..."}`.
-    std::string children(std::string_view path); // empty: the top level
+
+    // A level; an empty path: the top level. `count` is the number of its elements, and `blocks` that of the blocks among them. A flat
+    // netlist can have millions in one level, and nobody can use an answer of 500 MB: a level with more than 100000 of them comes
+    // with its blocks alone, the first 100000 at most, and without `matches` and the voltages. Then there are fewer `elements` than
+    // `count` says, and `element` tells of the others, one by one.
+    //
+    // A block has the parameters on its line as they are written (`given`), and a level those that it is called with (`passed`) and
+    // its defaults. `calculated` has the numbers of those that are formulas.
+    std::string children(std::string_view path);
+    std::string element(std::string_view path, std::string_view name); // with the voltages of its nets
     std::string cells() const;
     std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
@@ -86,10 +98,15 @@ class Navigator {
     // Where to see a cell of the text: its instance that is nearest to the level `here`. Without a
     // name: the level with the element that starts in this line
     std::string cell(std::string_view name, std::string_view file, std::uint32_t line, std::string_view here);
-    // The devices in a level and in all below it, at most `most`: those of each cell once
-    std::string devices(std::string_view path, std::size_t most);
+    // What stands in a line of a file: the cell whose text holds it, and the element (lines.cc). `text`: the line as it is now, when
+    // the text has changes that are not saved
+    std::string line(std::string_view file, std::uint32_t line, const std::string& text) const;
+    // The devices in a level and in all below it, those of each cell once: at most `most`, behind the first `from`
+    std::string devices(std::string_view path, std::size_t most, std::size_t from);
     std::string content(std::string_view path); // how many devices of each model are in it
-    std::string simulation() const; // the analyses, temperatures, parameters and measures
+    // The analyses, temperatures, measures, parameters and options, and in `libraries` the sections of libraries that the netlist
+    // takes (`.lib 'models.lib' tt`): those are the corner. What such a section takes itself is not told
+    std::string simulation() const;
     // The operating points in a listing of HSPICE (results.h). The answers of `children`, `devices` and `checks` then have the
     // values of the one that is open. Without a name: none any more
     std::string results(const std::string& file);
@@ -153,13 +170,16 @@ class Navigator {
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
 
     void write_params(JsonWriter& out, const spice::ElementLine& line) const;
+    static void write_calculated(JsonWriter& out, const std::vector<std::pair<std::string_view, spice::EvalResult>>& all);
     void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;
-    // The devices of a cell, and its blocks if they are asked for
-    // `at`: the number of the instance in `results_`
-    void write_elements(JsonWriter& out, const Cell& cell, bool are_devices_only, std::uint32_t at) const;
-    void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at) const; // of all nets of a level
+    // The elements of a cell that are wanted, the X lines first. `at`: the number of the instance in `results_`; `are_all`: with all
+    // values that the simulator prints
+    using IsWanted = std::function<bool(const spice::ElementLine& line, std::string_view kind)>;
+    void write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at, bool are_all, const IsWanted& is_wanted) const;
+    std::vector<NodeId> all_nodes(const Cell& cell) const;
+    void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at, const std::vector<NodeId>& nodes) const; // by the names of the nets
     void write_element(JsonWriter& out, const Cell& cell, const spice::ElementLine& line, std::string_view kind,
                        const std::vector<NodeId>& nodes, const spice::SubcktDef* callee,
                        const std::vector<unsigned>* ways) const;

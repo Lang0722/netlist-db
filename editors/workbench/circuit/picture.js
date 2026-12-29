@@ -45,7 +45,7 @@ const FEW = 80; // elements that a small picture can show
 // `level`: the engine's answer; it is changed. The picture is not wider and not higher than asked for. undefined: there is
 // nothing to draw, or so much that nobody could read it
 async function pictureOf(level, { width, height, isDark }) {
-  if (level.elements.length > FEW) return undefined;
+  if (level.count > FEW) return undefined;
   const { Schematic, Symbols, elk } = toolsOf(), drawing = await Schematic.layout(level, elk);
   if (!drawing) return undefined;
   const box = Symbols.boxOf(drawing, Schematic.style.measure), k = Math.min(1, width / box.width, height / box.height), [w, h] = [box.width * k, box.height * k].map(Math.ceil);
@@ -70,4 +70,4 @@ async function sheetOf(level, linkOf, marks = [], beside) {
   return { width, height, svg: `<svg width="${width}" height="${height}" viewBox="${box.x} ${box.y} ${box.width} ${box.height}">${world}</svg>` };
 }
 
-module.exports = { pictureOf, sheetOf, toolsOf, safe };
+module.exports = { pictureOf, sheetOf, toolsOf, safe, FEW };

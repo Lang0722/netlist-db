@@ -16,8 +16,7 @@ const MAIN = { resistor: "r", capacitor: "c", inductor: "l", vsource: "dc", isou
 
 // `element` as the engine tells it, in `place`: { path, cell, copies }
 function rowOf(element, place) {
-  const values = {};
-  for (const all of [element.params, element.given]) for (const [name, value] of Object.entries(all || {})) values[name.toLowerCase()] = value;
+  const values = Object.fromEntries(Object.entries(Words.valuesOf(element)).map(([name, value]) => [name.toLowerCase(), value]));
   const kind = Schematic.kindOf(element), isPassive = kind === "inductor" || kind === "capacitor", first = (...names) => names.map((name) => values[name]).find((x) => x !== undefined);
   const written = { w: first("w", "wr", "wf"), l: isPassive && element.kind === kind ? undefined : first("l", "lr", "lf"), nf: first("nf", "nr", "ng", "fingers"), nfin: values.nfin, value: values[MAIN[kind]] };
   const times = ["m", "multi", "mult"].map((name) => values[name]).filter((x) => x !== undefined), product = times.reduce((n, x) => n * (Words.number(x) ?? NaN), 1);
@@ -105,7 +104,7 @@ return { COLUMNS, rowOf, textOf, filterOf, sorted, sheetOf };
 function Table(tell) {
   const HIGH = 24, MOST = 50000, box = $("table"); // px of a row; devices of one table
   let at, root, isDeep = false, filter = "", order = { key: "", isDown: false }; // `root`: the level that the table is of
-  let all = [], rows = [], total = 0, unlisted = 0, fault, columns = [], asked, current = -1;
+  let all = [], rows = [], total = 0, fault, columns = [], asked, current = -1;
 
   const field = h("input", { type: "search", id: "table-filter", placeholder: "Filter, for example:  nch  l<40n  m>=2  net=vout", spellcheck: "false", autocomplete: "off", "aria-label": "Filter", oninput: () => { filter = field.value; choose(); }, onkeydown: fieldKey });
   const scopes = h("span.choices"), count = h("span.hint", { role: "status" }), head = h("div.table-head", { role: "row" }), lines = h("div.table-lines"), body = h("div.table-body", { tabindex: "0", role: "grid", "aria-label": "Devices", onscroll: draw, onkeydown: bodyKey }, lines);
@@ -120,17 +119,19 @@ function Table(tell) {
     if (asked === key) return;
     asked = key;
     const { level } = at;
-    if (!isDeep) return take([{ path: level.path, cell: level.cell, copies: 1, devices: level.elements.filter((e) => Schematic.kindOf(e) !== "block") }], { total: 0, unlisted: 0 }, isAgain);
+    if (!isDeep && level.count === level.elements.length) return take([{ path: level.path, cell: level.cell, copies: 1, devices: level.elements.filter((e) => Schematic.kindOf(e) !== "block") }], 0, isAgain);
     count.textContent = "Reading …";
     const answer = await tell.ask("devices", root.path, MOST);
     if (asked !== key) return;
     if (answer.error && root.path !== at.level.path) return open(); // (the netlist does not have the block any more)
-    take(answer.cells || [], { total: 0, unlisted: 0, ...answer }, isAgain);
+    const { cells = [] } = answer;
+    if (isDeep) take(cells, answer.total, isAgain);
+    else take(cells.filter(({ path }) => path === level.path).map((one) => ({ ...one, copies: 1 })), level.count - level.blocks, isAgain); // (the page has no elements of a very large level)
   }
-  function take(cells, answer, isAgain) {
+  function take(cells, all_, isAgain) { // `all_`: how many devices there are
     const top = body.scrollTop;
     all = cells.flatMap(({ path, cell, copies, devices }) => devices.map((e) => Devices.rowOf(e, { path, cell: cell || "top level", copies })));
-    [total, unlisted] = [answer.total, answer.unlisted];
+    total = all_;
     choose();
     if (isAgain) body.scrollTop = top;
   }
@@ -151,7 +152,7 @@ function Table(tell) {
     head.replaceChildren(...columns.map(([key, title, words, isNumber]) => h(`button.${isNumber ? "is-number" : "is-text"}`, { role: "columnheader", title: `${words}. Click: sort`, onclick: () => sortBy(key), "aria-sort": order.key !== key ? undefined : order.isDown ? "descending" : "ascending" }, title, order.key === key && h("span", {}, order.isDown ? " ▾" : " ▴"))));
     scopes.replaceChildren(...[["This level", false], ["All levels below too", true]].map(([words, is]) => h("button.choice", { "aria-pressed": String(isDeep === is), onclick: () => { isDeep = is; open(); } }, words)));
     const n = rows.length;
-    count.textContent = fault || `${n === all.length ? Words.some(n, "device") : `${Words.whole(n)} of ${Words.some(all.length, "device")}`}${isDeep ? `, each cell once${at.result ? ", as its first instance is" : ""}` : ""}${unlisted ? `. ${Words.some(unlisted, "more cell")} with ${Words.some(total - all.length, "device")} did not fit: open a block further down` : ""}`;
+    count.textContent = fault || `${n === all.length ? Words.some(n, "device") : `${Words.whole(n)} of ${Words.some(all.length, "device")}`}${isDeep ? `, each cell once${at.result ? ", as its first instance is" : ""}` : ""}${total > all.length ? `. The table has the first ${Words.whole(all.length)} of ${Words.whole(total)}${isDeep ? ": open a block to see its own" : ""}` : ""}`;
     count.classList.toggle("is-fault", fault !== undefined);
     lines.style.height = `${n * HIGH}px`;
     body.scrollTop = 0;

@@ -37,10 +37,10 @@ const engineering = (x) => {
   return unit === undefined ? x.toPrecision(3) : +(x / 1000 ** power).toPrecision(3) + unit;
 };
 const UNITS = { "": 1, f: 1e-15, p: 1e-12, n: 1e-9, u: 1e-6, m: 1e-3, k: 1e3, x: 1e6, meg: 1e6, g: 1e9, t: 1e12 };
-// A parameter of an element: a number, or of an X line what is written there
+// A parameter of an element: a number, or of an X line what is written there, if it is a formula that nobody could calculate
 const ALSO = { w: ["wr", "wf"], l: ["lr", "lf"], nf: ["nr", "ng", "fingers"] }; // (an RF transistor, a resistor)
 function valueOf(element, name) {
-  for (const [key, value] of Object.entries(element.params || {})) if (key.toLowerCase() === name) return value;
+  for (const known of [element.params, element.calculated]) for (const [key, value] of Object.entries(known || {})) if (key.toLowerCase() === name) return value;
   for (const [key, text] of Object.entries(element.given || {})) if (key.toLowerCase() === name) {
     const number = /^([-+]?[\d.]+(?:e[-+]?\d+)?)(meg|[fpnumkxgt]?)$/i.exec(text);
     return number ? number[1] * UNITS[number[2].toLowerCase()] : text;

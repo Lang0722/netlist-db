@@ -52,7 +52,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => { const one = new Engine(tool, file, () => {}, [], all); await one.ask("cells"); return one; }), ask = (...question) => own.ask(...question);
     const [checks, cells, top] = await Promise.all([ask("checks"), ask("cells"), ask("children", "")]);
-    if (!top.error && top.elements.length) return { isNew: true, engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
+    if (!top.error && top.count) return { isNew: true, engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
     own.dispose();
     return { why: top.error || "there is nothing to draw in it" };
   }

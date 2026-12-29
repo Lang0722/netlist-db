@@ -52,8 +52,23 @@ function readNames() {
   const add = (net) => { if (!fullNames.has(net)) fullNames.set(net, above.get(lower(net)) || (globals.has(lower(net)) && !above.has(lower(net)) ? net : join(own, net))); };
   for (const [pin] of level.ports) add(pin);
   for (const e of level.elements) for (const [, net] of e.pins || []) add(net);
+  for (const [net, whole] of level.nets || []) fullNames.set(net, whole);
   busesOf = new Map();
   for (const [bus, nets] of (drawing && drawing.buses) || []) for (const net of nets) busesOf.set(net, [...(busesOf.get(net) || []), bus]);
+}
+// A level with very many elements comes without them. The page asks for what is picked in it: `{ part }` or `{ net }`
+async function bring(what) {
+  const { level } = at, { part, net } = what || {};
+  if (level.count <= level.elements.length || here(what)) return;
+  if (part !== undefined) {
+    const { element, volts } = await askHere("element", level.path, part);
+    if (element) level.elements.push(element);
+    if (volts) level.volts = { ...level.volts, ...volts };
+  } else if (net !== undefined) {
+    const { net: name, whole } = await askHere("net", level.path, net, 0);
+    if (name !== undefined) (level.nets ||= []).push([name, whole]);
+  }
+  if (at.level === level) readNames();
 }
 const bitsOf = (net) => (at.drawing && at.drawing.buses.get(net)) || [net];
 const nameOf = (net) => fullNames.get(net) || net;
@@ -99,6 +114,7 @@ function pick(what, isClose) {
     if (!check) return;
     what = check.element ? { part: check.element } : { net: check.net };
   }
+  awaited = undefined;
   at.selection = what;
   at.net = undefined;
   at.group = [];
@@ -120,6 +136,17 @@ function pick(what, isClose) {
   if (what && (isClose || what.net === undefined)) canvas.reveal(what.part !== undefined ? { part: partOf(what.part) } : { net: followedHere().find((net) => canvas.has(net)) }, isClose);
   update();
   hint();
+}
+// The same for `{ part }` or `{ net }` that the page may not have yet (`bring`). `absent` is called when it is not in this level
+let awaited; // (when something else is picked meanwhile, that counts)
+async function pickSoon(what, isClose, absent = () => pick(what, isClose)) {
+  const { level } = at;
+  awaited = what;
+  await bring(what);
+  if (at.level !== level || awaited !== what) return;
+  const one = here(what);
+  if (one) pick(one, isClose);
+  else absent();
 }
 const canvas = Canvas({
   pick(what) {
@@ -177,8 +204,7 @@ let marks = []; // the checks of the open level
 function go(path, what, isClose, step) {
   if (at.level && lower(path) === lower(openLevel().path)) {
     if (at.now) return showVersion(false, what, true);
-    if (what) pick(what, isClose);
-    if (what) tellText();
+    if (what) pickSoon(what, isClose).then(tellText);
     return;
   }
   coming = { path, what, isClose, step };
@@ -194,11 +220,10 @@ function goIn(name) {
 const isTop = () => !at.level || !openLevel().path || openLevel().path === openLevel().top;
 function goUp(net) { // with a net: to the net that this pin of the cell is connected to
   if (isTop()) return;
-  const own = openLevel().path, path = own.slice(0, Math.max(0, own.lastIndexOf("."))), above = net !== undefined && ask("children", path);
-  if (!above) return go(path);
-  const name = own.slice(path ? path.length + 1 : 0), pin = lower(net);
-  above.then((level) => {
-    const block = (level.elements || []).find((e) => lower(e.name) === lower(name)), one = block && block.pins.find((p) => lower(p[0]) === pin);
+  const own = openLevel().path, path = own.slice(0, Math.max(0, own.lastIndexOf(".")));
+  if (net === undefined) return go(path);
+  ask("element", path, own.slice(path ? path.length + 1 : 0)).then(({ element }) => {
+    const one = element && element.pins.find((p) => lower(p[0]) === lower(net));
     go(path, one && { net: one[1] });
   });
 }
@@ -272,6 +297,8 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   showCrumbs();
   showPoint();
   if (!(await draw(next.was, way))) return;
+  await bring(next.what);
+  if (at.level !== level) return;
   const kept = at.followed, picked = here(next.what);
   pick(picked, next.isClose);
   if (kept && !(picked && picked.net !== undefined)) at.followed = kept;
@@ -406,14 +433,16 @@ async function showVersion(isBefore, what = at.selection, isPicked) {
     const same = await ask("was", "children", now.path); // (another instance can have had this path)
     level = !same.error && lower(same.cell || "") === lower(change.was || change.cell) ? same : await ask("was", "children", change.wasPath);
     if (at.level !== shown || level.error) return;
-    level.count = level.elements.length;
   }
   // (one version can write MM1, and the other one mm1)
   const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), followed = at.followed, otherIn = namesIn(change, isBefore), nameIn = (name) => names.get(lower(otherIn(name))) || otherIn(name);
   Object.assign(at, { level, now: isBefore ? now : undefined, drawing: undefined, selection: undefined, net: undefined, group: [], content: undefined });
   showPoint();
   if (!(await draw((next) => canvas.stateFor(next, nameIn), { nameIn }))) return;
-  pick(here(what && what.part !== undefined ? { part: nameIn(what.part) } : what), isPicked);
+  const target = what && what.part !== undefined ? { part: nameIn(what.part) } : what;
+  await bring(target);
+  if (at.level !== level) return;
+  pick(here(target), isPicked);
   if (followed && !(at.selection && at.selection.net !== undefined)) at.followed = followed;
   showFollowed();
   showMarks();
@@ -923,9 +952,7 @@ const TAKE = {
   },
   select(m) { // the cursor in the text is on it
     if (at.now) return showVersion(false, m.what, true);
-    const what = at.level && here(m.what);
-    if (what) pick(what, what.net !== undefined);
-    else if (m.what && at.level) sayNot(m.what);
+    if (m.what && at.level) pickSoon(m.what, m.what.net !== undefined, () => sayNot(m.what));
   },
   do({ command, isOpened }) { // `isOpened`: the command has opened the page, which shows some of it already
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();

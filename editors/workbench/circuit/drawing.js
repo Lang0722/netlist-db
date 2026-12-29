@@ -13,8 +13,8 @@ function drawingOf({ now, view, lists, moved, renewed }) {
   let told; // the differences that the page has
   function send(more) {
     const { deck: file, level: on, version, result, changes, checks } = now.shown, from = now.draft ? now.draft.isNew && now.deck : now.before && now.before.file;
-    // (a flat netlist has no drawing, and its elements would keep the page busy for half a minute)
-    const count = on.elements.length, level = count > 100000 ? { ...on, elements: [], count } : { ...on, count };
+    // (a level with very many elements has no drawing: the page asks for the one that is picked)
+    const level = on.count > on.elements.length ? { ...on, elements: [] } : on;
     view.tell({ type: "level", level, deck: path.basename(file), file, version, extra: now.engine && now.engine.more, result, state: { deck: now.deck, at: now.draft && now.draft.isNew ? now.place : on.path }, from: from ? path.basename(from) : undefined, draft: now.draft && draftOf(now.draft), ...(changes !== told && { changes: changes || null, checks }), ...more });
     told = changes;
   }

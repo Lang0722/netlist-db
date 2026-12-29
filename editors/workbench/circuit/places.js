@@ -12,18 +12,23 @@ function placesOf({ context, now, view, drawing, editors }) {
     return all.reduce((best, one) => (best && Math.abs(best.line - line) <= Math.abs(one.line - line) ? best : one), undefined);
   }
 
+  // A text above 50 MB is not here (editors.js), but the engine has read the file. With edits that are not saved a line can be in
+  // another place there: so it gets the words of the line, too
+  const readLine = (document, k) => now.engine.ask("line", document.uri.fsPath, k + 1, document.isDirty ? document.lineAt(k).text.replace(/\t/g, " ") : "");
+
   // Where line `k` of a text is in the circuit: `{ at, what }`, the level and the element in it, or `{ fault }`; undefined
   // when no cell and no element is there. `isInto`: of a block, the level inside it, with the names of `block` and `cell`
   async function placeOf(document, k, isInto) {
-    const cell = cellAt(document, k), element = elementAt(document, k), file = document.uri.fsPath;
+    const file = document.uri.fsPath, { cell, element, error } = document.isLarge ? await readLine(document, k) : { cell: cellAt(document, k), element: elementAt(document, k) };
+    if (error) return { fault: "The netlist does not have this line: it is in a part of the file that is not used, or it is not saved yet." };
     if (!cell && !element) return undefined;
     // (without a cell: it is at the top level, or in a file that a cell includes)
-    const { line } = cell || (document.isDirty && (await savedAt(file, element))) || element, on = now.draft && document.uri.scheme !== "file" ? now.draft : now.engine; // (the text that is proposed is no file)
+    const { line } = cell || (document.isDirty && !document.isLarge && (await savedAt(file, element))) || element, on = now.draft && document.uri.scheme !== "file" ? now.draft : now.engine; // (the text that is proposed is no file)
     const found = await on.ask("cell", (cell && cell.name) || "", file, line, now.level ? now.shown.level.path : "");
     if (found.error) return cell && { fault: `The netlist has no cell ${cell.name || ""}: it is in a part of the file that is not used, or it is not saved yet.` };
     const name = cell ? element && element.name : found.element, at = found.path;
     if (!name || !isInto) return { at, what: name && { part: name } };
-    const { elements = [] } = await on.ask("children", at), one = elements.find((e) => e.name.toLowerCase() === name.toLowerCase());
+    const { element: one } = await on.ask("element", at, name);
     if (!one || one.kind !== "instance" || one.device) return { at, what: { part: name } };
     return one.cell ? { at: join(at, one.name), block: one.name, cell: one.cell } : { at, what: { part: name }, fault: `The netlist does not have the cell ${one.model || "of this block"}, so only the block is shown.` };
   }
@@ -45,7 +50,7 @@ function placesOf({ context, now, view, drawing, editors }) {
     }, 200);
   }
 
-  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)));
+  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)), vscode.commands.registerCommand("_circuit.cursor", (at) => follow(editors.large(at))));
   return { placeOf, follow };
 }
 

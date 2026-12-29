@@ -1,7 +1,7 @@
 // In the text of a netlist: "Show schematic" above each cell, and over the name of one its schematic, small.
 const vscode = require("vscode");
 const Words = require("./media/words");
-const { pictureOf } = require("./picture");
+const { pictureOf, FEW } = require("./picture");
 const { cellAt, wordAt, cellsIn } = require("./text");
 
 const isTop = (row) => row.first.toLowerCase() === row.cell.toLowerCase(); // (of a netlist of definitions alone)
@@ -23,7 +23,14 @@ function lensOf({ context, now, view, lists, places }) {
   };
 
   // Over the name of a cell or a block in the text: its schematic, small. The other plugin says what the line means
-  const small = new Map(), space = vscode.env.appName === "Circuit Workbench" ? 300 : 140; // by the cell, its values and the colours. (An unmodified VS Code cuts a tip after 250 pixels)
+  const pictures = new Map(), space = vscode.env.appName === "Circuit Workbench" ? 300 : 140; // by the cell, its values and the colours. (An unmodified VS Code cuts a tip after 250 pixels)
+  function small(inside, isDark) {
+    if (inside.count > FEW) return undefined; // (nobody could read it, and the name of it alone would be large)
+    const key = JSON.stringify([isDark, inside.ports, inside.elements]);
+    if (!pictures.has(key)) pictures.set(key, pictureOf(inside, { width: 480, height: space, isDark }).catch(() => undefined));
+    if (pictures.size > 50) pictures.delete(pictures.keys().next().value);
+    return pictures.get(key);
+  }
   const hover = {
     async provideHover(document, position) {
       const word = wordAt(document, position).toLowerCase(), k = position.line;
@@ -32,10 +39,7 @@ function lensOf({ context, now, view, lists, places }) {
       if (!to || to.fault || (!isStart && ![to.block, to.cell].some((name) => name && name.toLowerCase() === word))) return undefined;
       const inside = await now.engine.ask("children", to.at), { kind } = vscode.window.activeColorTheme, isDark = kind !== vscode.ColorThemeKind.Light && kind !== vscode.ColorThemeKind.HighContrastLight;
       if (inside.error) return undefined;
-      const key = JSON.stringify([isDark, inside.ports, inside.elements]);
-      if (!small.has(key)) small.set(key, pictureOf(inside, { width: 480, height: space, isDark }).catch(() => undefined));
-      if (small.size > 50) small.delete(small.keys().next().value);
-      const picture = await small.get(key), text = new vscode.MarkdownString();
+      const picture = await small(inside, isDark), text = new vscode.MarkdownString();
       text.appendText(`${inside.cell}: ${Words.some(inside.mosfets, "transistor")}  `).appendMarkdown(`[Show schematic](command:circuit.schematic?${encodeURIComponent(JSON.stringify([String(document.uri), k + 1, !isStart]))} "F9")`);
       if (picture) text.appendMarkdown(`\n\n![schematic](data:image/svg+xml;base64,${Buffer.from(picture.svg).toString("base64")}|width=${picture.width},height=${picture.height})`);
       text.isTrusted = { enabledCommands: ["circuit.schematic"] };
