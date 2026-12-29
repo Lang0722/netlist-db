@@ -267,6 +267,16 @@ test("a text that is too large for plugins: its cursor is told by VS Code itself
   assert.match(w.boxes.at(-1).text, /^The netlist does not have this line/);
 });
 
+test("a level with more blocks than a list can have", async (t) => {
+  const { w, page } = await start(t, { files: { "many.sp": `.subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=30n\n.ends\n${Array.from({ length: 100003 }, (_, k) => `x${k} n${k} n${k + 1} vdd 0 inv`).join("\n")}\nr1 n0 0 1k\n.end\n` } }), { rows } = w.views["circuit.hierarchy"];
+  const { level } = page.last("level"), all = await rows.getChildren(), items = all.map((one) => rows.getTreeItem(one));
+  assert.deepEqual([level.count, level.blocks, level.elements], [100004, 100003, []]); // (it is not drawn, so the page does not get what it cannot use)
+  assert.deepEqual(items.map(({ label, description }) => [label, description]), [["x<0:99999>", "inv ×100000 · 100 k MOS"], ["… 3 more blocks", undefined]]);
+  assert.deepEqual([rows.getParent(all[1]), items[1].command], [undefined, undefined]);
+  page.tells("go", { path: "x100002" }); // (one that is not in the list can be opened all the same)
+  await until(() => page.last("level").level.path === "x100002", "the block");
+});
+
 test("the text of a cell from the lists, and a netlist from the list of files", async (t) => {
   const { w, page, at } = await start(t), { rows } = w.views["circuit.cells"], cells = await rows.getChildren();
   await w.run("circuit.cellText", cells.find(({ cell }) => cell === "latch"));
@@ -329,6 +339,30 @@ test("the netlist is saved: it is read again, and the place stays", async (t) =>
   assert.equal(await at(6), "XOSC");
   await edit("ldo.sp", [".subckt nand3", ".subckt nand2"], ["s1 vdd vss nand4", "s1 vdd vss nand2"]);
   assert.equal(await at(7), "XOSC.XEN");
+});
+
+test("a change that was read when it was saved is not read once more when the disk tells of it", async (t) => {
+  const seen = new Map(), { watchFile, unwatchFile } = fs;
+  t.after(() => Object.assign(fs, { watchFile, unwatchFile }));
+  Object.assign(fs, { watchFile: (file, _, act) => seen.set(file, act), unwatchFile: (file) => seen.delete(file) });
+  const { w, at, edit } = await start(t, { files: { "top.sp": ".include 'inv.sp'\nx1 a b vdd 0 inv\n.end\n", "inv.sp": ".subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=30n\n.ends\n" } }), version = () => w.circuit.state().version, tell = (name) => seen.get(at(name))(fs.statSync(at(name)));
+  assert.equal(version(), 1);
+  await edit("inv.sp", ["w=1u", "w=2u"]);
+  await until(() => version() === 2, "the change");
+  tell("inv.sp");
+  await pause(1300);
+  assert.equal(version(), 2);
+  // the disk tells of it while it is still read
+  const { size } = fs.statSync(at("top.sp"));
+  await edit("top.sp", ["x1 a b", "x1 b a"]);
+  tell("top.sp");
+  await until(() => version() === 3, "the next change");
+  await pause(1300);
+  assert.deepEqual([version(), fs.statSync(at("top.sp")).size], [3, size]);
+  // somebody else changes it
+  fs.writeFileSync(at("inv.sp"), fs.readFileSync(at("inv.sp"), "utf8").replace("w=2u", "w=3u"));
+  tell("inv.sp");
+  await until(() => version() === 4, "what somebody else has changed");
 });
 
 test("the netlist cannot be read again: what is shown stays, and it is said why", async (t) => {
@@ -643,6 +677,30 @@ test("a right click on a symbol in Virtuoso, and it is shown here", async (t) =>
   await pause(700);
   v.pass(6);
   assert.deepEqual([shown()[0], v.boxes, w.boxes], ["xi0", ['No answer. Open the netlist that has this schematic there, and try again. The button "HSPICE Netlist" in the toolbar writes one.'], []]);
+});
+
+test("a level with more elements than the page gets: from Virtuoso, to it, and from the text", async (t) => {
+  const more = Array.from({ length: 100001 }, (_, k) => `r${k} n${k} n${k + 1} 10\n`).join(""), { w, v, at, page, click, shown, text, put } = await startBack(t, {
+    change: (deck) => { assert.ok(deck.includes("xi3 mid y inv\n")); return deck.replace("xi3 mid y inv\n", `xi3 mid y inv\n${more}`); },
+    prepare(v) { // (the schematic has some of them, too)
+      const { what: { parts, wires, labels } } = v.file("comp_lib", "chain", "schematic");
+      Object.assign(parts, { R5: ["analogLib", "res", [240, 200]] });
+      labels.push(["n70000", [510, 7], wires.push([[500, 0], [600, 0]]) - 1]);
+    },
+  });
+  await until(() => v.triggers.length, "that Virtuoso knows of us");
+  for (const [name, what] of [["I3", { part: "xi3" }], ["R5", { part: "r5" }], ["n70000", { net: "n70000" }], ["mid", { net: "mid" }]]) {
+    click(["I1"], name);
+    await until(() => shown()[0] === "xi1" && JSON.stringify([shown()[1], (page.last("select") || {}).what]).includes(JSON.stringify(what)), `${name}`);
+  }
+  assert.deepEqual([page.last("level").level.count, page.last("level").level.elements], [100003, []]);
+  // the cursor in the text, and from there to Virtuoso
+  const editor = await text();
+  await pause(200); // (the text was opened just now)
+  put(editor, "r5 n5 ");
+  await until(() => page.last("select").what.part === "r5", "the device of the cursor");
+  await w.run("circuit.virtuoso", w.vscode.Uri.file(at("netlist")));
+  assert.deepEqual([shownIn(v), w.boxes], [["chain", ["R5"]], []]);
 });
 
 test("the window comes to the front when it is asked for in Virtuoso", async (t) => {

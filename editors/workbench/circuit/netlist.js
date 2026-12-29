@@ -9,6 +9,9 @@ const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
 const { ENDINGS, isListing, startOf, watcher, whyNot } = require("./files");
 
+// How these files are on the disk: file => stamp
+const stampsOf = async (files) => new Map(await Promise.all(files.map(async (file) => [file, await stampOf(file).catch(() => undefined)])));
+
 function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens }) {
   async function openNetlist(file, at = "") {
     if (!file) {
@@ -27,7 +30,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     if (now.coming) now.coming.dispose(); // (its answer is not used)
     const name = path.basename(file), more = kept.moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now(), stamp = stampOf(file).catch(() => undefined);
     const next = (now.coming = new Engine(tool, file, (why) => next === now.engine && lost(why), more));
-    Object.assign(next, { again, name, more });
+    Object.assign(next, { again, name, more, stamps: stampsOf(again ? watched() : [file]) });
     if (!again) {
       view.open();
       view.tell({ type: "reading", name });
@@ -119,11 +122,18 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   // The same, and waits for it. Answers why it cannot be read
   async function readNow() {
     await readAgain();
-    while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (the change was seen, too, and it is read once more)
+    while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well)
     return now.unread;
   }
   // (the version that the netlist is compared with can change as well)
-  const watchAll = watcher(1000, readAgain), watch = () => watchAll([...now.files, ...(now.other ? [now.other] : [])]);
+  const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
+  // Is it read already as it is on the disk now, or just being read? The disk tells of a change some seconds after VS Code does, and a
+  // large netlist takes that long to be read
+  async function isRead() {
+    const had = await (now.coming || now.engine || {}).stamps, is = await stampsOf(watched());
+    return had !== undefined && [...is].every(([file, stamp]) => stamp !== undefined && stamp === had.get(file));
+  }
+  const watchAll = watcher(1000, async () => (await isRead()) || readAgain()), watch = () => watchAll(watched());
   function end() {
     watchAll([]);
     for (const one of [now.engine, now.coming]) if (one) one.dispose();

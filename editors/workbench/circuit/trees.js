@@ -1,6 +1,6 @@
 // The two lists on the left: the blocks of the netlist, one inside the other, and its cells.
 const vscode = require("vscode");
-const { some, short, whole, used, amperes } = require("./media/words");
+const { some, short, used, amperes } = require("./media/words");
 const { currentsOf } = require("./media/schematic");
 
 const join = (above, name) => (above ? `${above}.${name}` : name);
@@ -66,9 +66,9 @@ class Hierarchy {
     return node.parent;
   }
   getTreeItem(node) {
-    if (node.more) return Object.assign(new vscode.TreeItem(`… ${whole(node.more)} more blocks`, None), { tooltip: "Too many for this list. Find one by its name in the drawing (Ctrl+F)" });
+    if (node.more) return Object.assign(new vscode.TreeItem(`… ${some(node.more, "more block")}`, None), { tooltip: "Too many for this list. Find one by its name in the drawing (Ctrl+F)" });
     const item = new vscode.TreeItem(node.name, node.group || node.inside ? Collapsed : None), times = node.group ? node.group.length : 1;
-    const of = node.group ? node.group[0] : node, isTop = node.path === node.cell; // a top cell has no instance name
+    const of = node.group ? node.group[0] : node, isTop = of.path === of.cell; // a top cell has no instance name
     item.id = (node.group ? "group " : "") + of.path;
     item.contextValue = node.group ? "group" : of.cell ? "cell" : "missing";
     if (!of.cell) {
