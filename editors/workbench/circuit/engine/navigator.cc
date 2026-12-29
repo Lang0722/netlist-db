@@ -651,6 +651,7 @@ void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at,
 }
 
 string Navigator::results(const string& file) {
+    checks_.clear();
     if (file.empty()) return results_.reset(), "{}";
     auto results = std::make_unique<Results>(*this);
     string fault;
@@ -660,6 +661,7 @@ string Navigator::results(const string& file) {
 }
 
 string Navigator::point(size_t number) {
+    checks_.clear();
     string fault;
     if (results_ == nullptr) return error_text("No simulation is open.");
     return results_->open(number, fault) ? results_->summary() : error_text(fault);

@@ -642,8 +642,9 @@ class Checker {
 };
 
 string Navigator::checks() {
+    if (!checks_.empty()) return checks_; // (they take seconds for a million devices, and the page, the lists and the agent all ask)
     if (ends_.empty()) make_ends();
-    return Checker(*this).answer();
+    return checks_ = Checker(*this).answer();
 }
 
 } // namespace view

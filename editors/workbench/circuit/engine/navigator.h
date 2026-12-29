@@ -208,6 +208,7 @@ class Navigator {
     std::vector<std::string> comment_globals_; // the names after `*.GLOBAL`
     mutable std::unordered_map<std::string, std::string> usual_paths_; // (a disk of the network is slow)
     std::unique_ptr<Results> results_; // null: no listing is open
+    std::string checks_; // the answer about this listing and its point; empty: nobody has asked yet
 };
 
 std::string error_text(std::string_view what);

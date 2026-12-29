@@ -4,23 +4,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { Engine } = require("../client");
 const Words = require("../media/words");
 const { toolsOf } = require("../picture");
-const { tool } = require("./desk");
+const { it, asker } = require("./asker");
 
-const it = (name, run) => test(name, { skip: !tool }, run);
-// An engine for the first one of these files `{ name: text }`
-async function asker(t, files) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "values-")), at = (name) => path.join(folder, name), names = Object.keys(files);
-  for (const name of names) fs.writeFileSync(at(name), files[name]);
-  const engine = new Engine(tool, at(names[0]), (why) => { throw new Error(why); });
-  t.after(() => { engine.dispose(); fs.rmSync(folder, { recursive: true }); });
-  await engine.ask("cells");
-  return Object.assign((...question) => engine.ask(...question), { file: at });
-}
 const near = (all) => all && Object.fromEntries(Object.entries(all).map(([name, x]) => [name, +x.toPrecision(6)]));
 const calculatedOf = ({ elements }) => Object.fromEntries(elements.map((one) => [one.name, near(one.calculated)]));
 
@@ -85,6 +73,25 @@ it("two versions of a netlist: values that follow from the layout are no change 
   const deck = (layout, w) => `* pdk\nx1 d g s b nch_mac l=30n w=${w} ${layout}\nx2 d g s b nch_mac l=30n w=1u ${layout}\n${PDK}.end\n`;
   const ask = await asker(t, { "new.sp": deck("sa=2u sa1=3u spa2=0.3u sodx1=1u enx=2u sca=1.5", "2u"), "old.sp": deck("sa=1u sa1=2u spa2=0.2u sodx1=2u enx=1u sca=2.5", "1u") }), { cells: [{ rows }] } = await ask("compare", ask.file("old.sp"));
   assert.deepEqual(rows.map(({ element, is, values = [] }) => [element, is, values]), [["x1", "changed", [["w", "1u", "2u"]]], ["x2", "changed", []]], JSON.stringify(rows));
+});
+
+// The answer to `checks` is kept, because it takes seconds for a very large netlist. But it is another one with a simulation
+it("the checks are those of the operating point that is open", async (t) => {
+  const example = (name) => fs.readFileSync(path.join(__dirname, "../example", name), "utf8"), listing = example("ldo.lis"), at = listing.indexOf(" ****** operating point information");
+  // two points: in the first one no bulk conducts
+  const quiet = listing.slice(at).replace("temp=  25.000", "temp= 125.000").replace(/^ +(ibs|ibd) .*\n/gm, "").replace(/^.*job concluded[^]*/m, "");
+  const ask = await asker(t, { "tb.sp": example("ldo.sp"), "two.lis": listing.slice(0, at) + quiet + listing.slice(at) });
+  const said = async () => (await ask("checks")).rows.filter(({ kind }) => kind === "bulk_current").map(({ title }) => title), conducts = ["The bulk of MPB conducts 396 mA"];
+  assert.deepEqual(await said(), []);
+  const { points, open } = await ask("results", ask.file("two.lis"));
+  assert.deepEqual([points.map(({ temperature }) => temperature), open, await said()], [[125, 25], 0, []]);
+  await ask("point", 1);
+  assert.deepEqual([await said(), await said()], [conducts, conducts]);
+  await ask("point", 0);
+  assert.deepEqual(await said(), []);
+  await ask("point", 1);
+  await ask("results", "");
+  assert.deepEqual(await said(), []);
 });
 
 // ------------------------------------------------------------------------ in words
