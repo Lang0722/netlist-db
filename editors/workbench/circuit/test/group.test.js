@@ -18,6 +18,9 @@ test("one thing is always written as one", () => {
   const both = Picked.of(["m1"], ["out"]);
   assert.deepEqual([Picked.partsOf(both), Picked.netsOf(both), Picked.partsOf({ net: "a" }), Picked.netsOf({ net: "a" }), Picked.partsOf(undefined)], [["m1"], ["out"], [], ["a"], []]);
   assert.deepEqual([undefined, { part: "m1" }, both].map(Picked.isGroup), [false, false, true]);
+  // the same in another version of the netlist: one has another name there, and one is gone
+  const nameIn = (name) => ({ m1: "m9", m2: "" })[name] ?? name;
+  assert.deepEqual([Picked.again({ parts: ["m1", "m2", "m3"], nets: ["m1"] }, nameIn), Picked.again({ part: "m1" }, nameIn), Picked.again({ part: "m2" }, nameIn), Picked.again(undefined, nameIn)], [{ parts: ["m9", "m3"], nets: ["m1"] }, { part: "m9" }, undefined, undefined]);
 });
 
 test("a click adds a thing to the selection, or takes it out", () => {
@@ -165,7 +168,9 @@ it("which part of a very large level is drawn", async (t) => {
   assert.deepEqual([Only.without(more, ["r8", "r9"]), Only.without(one, ["r5"])], [{ names: ["r7", "r20"], isOwn: true }, undefined]);
   assert.deepEqual([await Only.alone(more, ["r20", "r7", "r8"], [], around) === more, await Only.alone(more, ["r7"], [], around)], [true, { names: ["r7"], isOwn: true }]);
   // the netlist was read again, and one of them is gone or has another name
-  assert.deepEqual([Only.again(more, level, (name) => (name === "r7" ? "" : name)), Only.again({ names: ["R7"], isOwn: true }, level)], [{ names: ["r8", "r20"], isOwn: true }, undefined]);
+  const again = (nameIn, others) => Only.again(more, nameIn, others), names = (is) => (name) => (name in is ? is[name] : name);
+  assert.deepEqual([again(names({ r7: "" })), again(names({ r7: undefined, r8: "r9" }), ["r20", "r21"])], [{ names: ["r8", "r20"], isOwn: true }, { names: ["r9", "r20", "r21"], isOwn: true }]);
+  assert.deepEqual([again(names({})) === more, again(() => undefined), Only.again(undefined, names({}), ["r1"])], [true, undefined, undefined]);
 });
 
 it("the names of what one symbol stands for: an iterated device of a PDK, equal ones in parallel, and both at once", async (t) => {

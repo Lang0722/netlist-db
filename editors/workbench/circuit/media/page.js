@@ -74,15 +74,18 @@ function around(parts, nets = [], most = 8) {
   if (!known.has(key)) known.set(key, askHere(...question));
   return known.get(key);
 }
-// A level with very many elements comes without them. The page asks for what is picked in it, and for the part `only` that is drawn
+// A level with very many elements comes without them. The page asks for what is picked in it, and for the part `only` that is drawn.
+// The answer is this part as it is here: when the netlist was read again, some of it can be gone, or all
 async function bring(what, only) {
   const { level } = at, isAway = (all) => (name) => !all.has(name) && !all.has(lower(name)), parts = [...new Set([...Picked.partsOf(what), ...(only ? only.names : [])])].filter(isAway(ownNames.parts)), nets = Picked.netsOf(what).flatMap(bitsOf).filter(isAway(ownNames.nets));
-  if (level.count <= level.elements.length || !(parts.length || nets.length)) return;
-  const { elements = [], nets: found = [], volts } = await around(parts, nets), there = new Set(level.elements.map((e) => e.name));
-  level.elements.push(...elements.filter((e) => !there.has(e.name)));
-  level.nets = [...new Set([...(level.nets || []), ...found.map(({ net }) => net)])];
-  if (volts) level.volts = { ...level.volts, ...volts };
-  if (at.level === level) readNames();
+  if (level.count > level.elements.length && (parts.length || nets.length)) {
+    const { elements = [], nets: found = [], volts } = await around(parts, nets), there = new Set(level.elements.map((e) => e.name));
+    level.elements.push(...elements.filter((e) => !there.has(e.name)));
+    level.nets = [...new Set([...(level.nets || []), ...found.map(({ net }) => net)])];
+    if (volts) level.volts = { ...level.volts, ...volts };
+    if (at.level === level) readNames();
+  }
+  return Only.again(only, nameHere);
 }
 const bitsOf = (net) => (at.drawing && at.drawing.buses.get(net)) || [net];
 const nameOf = (net) => fullNames.get(net) || net;
@@ -119,10 +122,13 @@ const partOf = (name) => (at.drawing && at.drawing.drawnAs.get(name)) || name;
 // The same with the names of the drawing: a symbol can stand for several elements, and a wire for a bus
 const drawnOf = (what) => ({ parts: Picked.partsOf(what).map(partOf), nets: Picked.netsOf(what).map(followable) });
 const elementOf = (name) => at.level.elements.find((e) => e.name === name);
+// The name that an element has in this level; undefined: it is not here
+const nameHere = (name) => ownNames.parts.get(name) ?? ownNames.parts.get(lower(name));
+const netHere = (net) => (bitsOf(net).length > 1 ? net : ownNames.nets.get(net) ?? ownNames.nets.get(lower(net)));
 // What there is of `what` in this level, with the names that it has here; undefined: nothing
 function here(what) {
-  const nameIn = (all) => (name) => all.get(name) ?? all.get(lower(name)), isThere = (name) => name !== undefined;
-  return Picked.of(Picked.partsOf(what).map(nameIn(ownNames.parts)).filter(isThere), Picked.netsOf(what).map((net) => (bitsOf(net).length > 1 ? net : nameIn(ownNames.nets)(net))).filter(isThere));
+  const isThere = (name) => name !== undefined;
+  return Picked.of(Picked.partsOf(what).map(nameHere).filter(isThere), Picked.netsOf(what).map(netHere).filter(isThere));
 }
 // What is selected, with all elements that its symbols stand for: another drawing can have another symbol for them. `inNetlist`: and with
 // all nets of its buses, as only the drawing has these
@@ -269,11 +275,16 @@ function go(path, what, isClose, step) {
   coming = { path, what, isClose, step };
   api.postMessage({ type: "go", path });
 }
-function goIn(name) {
-  const e = elementOf(name);
+async function goIn(name) {
+  const { now } = at, e = elementOf(name);
   if (!e || Schematic.kindOf(e) !== "block") return;
-  if (at.now && !nowOf(name)) return say(`${name} is only in ${nameBefore()}, so there is nothing to go into.`);
-  if (e.cell) go(join(openLevel().path, at.now ? nowOf(name) : name));
+  if (now) { // (inside of it the netlist is shown as it is now)
+    const own = namesIn(changeHere(), false)(name), { element } = own ? await ask("element", now.path, own) : {};
+    if (at.now !== now) return;
+    if (!element) return say(`${name} is only in ${nameBefore()}, so there is nothing to go into.`);
+    name = element.name;
+  }
+  if (e.cell) go(join(openLevel().path, name));
   else say(`The netlist does not have the cell ${e.model || "of this block"}, so there is nothing to go into.`);
 }
 const isTop = () => !at.level || !openLevel().path || openLevel().path === openLevel().top;
@@ -293,7 +304,7 @@ function step(by) {
   if (at.now) return showVersion(false);
   keepPlace(); // (it is another part of the same level)
   trail.k += by;
-  showing = drawOnly(Only.again(to.only, at.level), to);
+  showing = drawOnly(to.only, to);
 }
 // What is shown now, for the way back to it
 function keepPlace() {
@@ -351,12 +362,12 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   let next;
   if (isAgain) { // it was read again: all stays. What somebody proposes has to be seen, also when only a part is drawn
     const change = draft && changes && changes.cells.find((c) => c.definition === level.definition), more = change ? change.rows.filter((r) => r.is !== "gone").map((r) => r.element) : [], picked = chosen();
-    next = { what: what || Picked.of(Picked.partsOf(picked).map(way.nameIn).filter(Boolean), Picked.netsOf(picked)), isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), level, way.nameIn, more) };
+    next = { what: what || Picked.again(picked, way.nameIn), isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), way.nameIn, more) };
   } else {
     const inside = level.path ? level.path + "." : "", isUp = left && !isOther && lower(left.path).startsWith(lower(inside)), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => isSame(one.path, level.path));
     if (!isBack) trail.list.splice(++trail.k, Infinity, { path: level.path });
     next = isBack ? { what: what || before.selection, was: before.was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
-    if ((isBack || isUp) && before) next.only = Only.again(before.only, level); // (only a part of it was drawn before one went into a block)
+    if ((isBack || isUp) && before) next.only = before.only; // (only a part of it was drawn before one went into a block)
     if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
@@ -370,11 +381,11 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   $("start").replaceChildren();
   showCrumbs();
   showPoint();
-  await bring(next.what, next.only);
+  const only = await bring(next.what, next.only);
   if (at.level !== level) return;
-  const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(next.only, parts, nets, around) : undefined, room = own || (await Only.roomFor(level, next.only, parts, nets, around));
+  const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(only, parts, nets, around) : undefined, room = own || (await Only.roomFor(level, only, parts, nets, around));
   if (at.level !== level) return;
-  at.only = own || room === next.only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
+  at.only = own || room === only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
   if (!(await draw(next.was, way))) return;
   pick(here(next.what), next.isClose); // (only the drawing knows the buses)
   showFollowed();
@@ -402,9 +413,10 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
 // Draws the open level. `was`: the view, as `canvas.state()` said, or a function of the drawing. `way`: how one comes here from
 // the last drawing. false: another level was opened meanwhile
 async function draw(was, way) {
-  const { level, only } = at, isOver = () => at.level !== level || at.only !== only;
-  await bring(undefined, only);
-  const { nets = [] } = only && !isOver() ? await around(only.names) : {}, shown = only ? Schematic.onlyOf(level, only.names, nets) : level;
+  const { level, only: asked } = at, only = await bring(undefined, asked), isOver = () => at.level !== level || at.only !== only;
+  if (at.level !== level || at.only !== asked) return false;
+  at.only = only;
+  const { nets = [] } = only ? await around(only.names) : {}, shown = only ? Schematic.onlyOf(level, only.names, nets) : level;
   if (isOver()) return false;
   at.ends = new Map(nets.map((one) => [one.net, one])); // (where the nets of a part lead to)
   if (shown.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300 && !Only.isLarge(shown)) { // (this takes a while, and nothing moves meanwhile)
@@ -451,7 +463,7 @@ async function drawOnly(only, { selection, was, isClose }) {
   showBar();
 }
 // The part of the netlist as it is now. While the other version is shown: what was left, if it was not changed there
-const onlyNow = () => (!at.now ? at.only : at.only === at.left.other ? at.left.own : Only.again(at.only, at.now, nowOf));
+const onlyNow = () => (!at.now ? at.only : at.only === at.left.other ? at.left.own : Only.again(at.only, namesIn(changeHere(), false)));
 // What is selected, alone. Of nets alone all that is on them
 async function showChosen() {
   const { level, only, selection, group } = at, nets = Picked.netsOf(selection), next = await Only.alone(only, group, nets.flatMap(bitsOf), around);
@@ -505,11 +517,6 @@ function showCrumbs() {
 
 // What is different in the open cell. (The numbers of the cells are new when the netlist was read again)
 const changeHere = () => (at.changes && at.changes.version === at.version ? at.changes.cells.find((c) => c.definition === openLevel().definition) : undefined);
-// The name that an element of the other version has now; undefined: it is gone
-function nowOf(name) {
-  const own = lower(namesIn(changeHere(), false)(name)), one = at.now.elements.find((e) => lower(e.name) === own);
-  return one && one.name;
-}
 function showCompared() {
   const { changes, now, draft } = at, change = changeHere(), isShown_ = changes !== undefined && changes.version === at.version && at.level.count > 0, isNew = isShown_ && changes.new.some((c) => c.definition === openLevel().definition);
   showAhead();
@@ -564,12 +571,12 @@ async function showVersion(isBefore, what = chosen(), isPicked) {
   }
   // (one version can write MM1, and the other one mm1)
   const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), otherIn = namesIn(change, isBefore), nameIn = (name) => names.get(lower(otherIn(name))) || otherIn(name);
-  const target = Picked.of(Picked.partsOf(what).map(nameIn), Picked.netsOf(what)), only = isBefore ? Only.again(at.only, level, nameIn) : onlyNow();
-  Object.assign(at, { level, now: isBefore ? now : undefined, left: isBefore ? { own: at.only, other: only } : undefined, only, drawing: undefined, content: undefined, ...NOTHING });
+  const target = Picked.again(what, nameIn), next = isBefore ? Only.again(at.only, nameIn) : onlyNow();
+  Object.assign(at, { level, now: isBefore ? now : undefined, left: isBefore ? { own: at.only, other: next } : undefined, only: next, drawing: undefined, content: undefined, ...NOTHING });
   known.clear();
   readNames();
   showPoint();
-  await bring(target, only);
+  const only = await bring(target, next);
   if (at.level !== level) return;
   const asked = here(target), room = isPicked ? await Only.roomFor(level, only, Picked.partsOf(asked), Picked.netsOf(asked), around) : only;
   if (at.level !== level) return;

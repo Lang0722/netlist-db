@@ -19,6 +19,8 @@ const Picked = (() => {
     const [isPart, isNet] = [among(partsOf(one)), among(netsOf(one))];
     return of(partsOf(what).filter((name) => !isPart(name)), netsOf(what).filter((name) => !isNet(name)));
   }
-  return { of, partsOf, netsOf, isGroup, among, has, toggled };
+  // The same when the level was read again, or is another version. `nameIn`: the name that an element has there, or nothing if it is gone
+  const again = (what, nameIn) => of(partsOf(what).map(nameIn).filter(Boolean), netsOf(what));
+  return { of, partsOf, netsOf, isGroup, among, has, toggled, again };
 })();
 if (typeof module !== "undefined") module.exports = Picked;

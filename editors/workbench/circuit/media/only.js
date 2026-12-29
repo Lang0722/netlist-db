@@ -53,12 +53,12 @@ const Only = (() => {
     const isOut = Picked.among(names), left = only.names.filter((name) => !isOut(name));
     return left.length ? { names: left, isOwn: true } : undefined;
   }
-  // The same part when the level was read again, or is another version. `nameIn`: the name that an element has there; `more`:
-  // others that it has to show too
-  function again(only, level, nameIn = (name) => name, more = []) {
+  // The same part when the level was read again, or is another version. `nameIn`: the name that an element has there, or nothing if
+  // it is gone; `more`: others that it has to show too
+  function again(only, nameIn, more = []) {
     if (!only) return undefined;
-    const there = level.count > level.elements.length ? undefined : new Set(level.elements.map((e) => e.name)), names = unique([...only.names.map(nameIn), ...more]).filter((name) => name && (!there || there.has(name)));
-    return names.length ? { ...only, names } : undefined;
+    const names = unique([...only.names.map(nameIn), ...more]).filter(Boolean), isSame = names.length === only.names.length && names.every((name, k) => name === only.names[k]);
+    return isSame ? only : names.length ? { ...only, names } : undefined;
   }
   return { isLarge, roomFor, alone, grown, without, again };
 })();
