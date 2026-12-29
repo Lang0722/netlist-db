@@ -1,0 +1,146 @@
+// Opens a netlist, and reads it again when one of its files was changed. All that is told of it comes from its engine (client.js).
+const vscode = require("vscode");
+const fs = require("fs");
+const path = require("path");
+const { inform } = require("./boxes");
+const { Engine } = require("./client");
+const { homeOf } = require("./drawing");
+const { asNetlist } = require("./editors");
+const { ENDINGS, isListing, stampOf, stampsOf, startOf, watcher, whyNot } = require("./files");
+
+function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens }) {
+  async function openNetlist(file, at = "") {
+    if (!file) {
+      const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: now.deck && vscode.Uri.file(path.dirname(now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
+      if (!picked) return;
+      file = picked;
+    }
+    const name = typeof file === "string" ? path.resolve(file) : file.fsPath;
+    await (isListing(name) ? simulation.openWithNetlist(name) : read(name, at));
+  }
+
+  // `at`: the level to open, or a function that finds `{ at, what }` when the netlist is read. `again`: after a change of the
+  // one that is open; then the place stays, and so do the view and the cursor
+  async function read(file, at, again) {
+    if (now.coming && again && !now.coming.again) return; // another netlist is on its way
+    if (now.coming) now.coming.dispose(); // (its answer is not used)
+    const name = path.basename(file), more = kept.moreOf(file).filter((one) => fs.existsSync(one)), began = Date.now(), stamp = stampOf(file).catch(() => undefined);
+    const next = (now.coming = new Engine(tool, file, (why) => next === now.engine && lost(why), more));
+    Object.assign(next, { again, name, more, stamps: stampsOf(again ? watched() : [file]) });
+    if (!again) {
+      view.open();
+      view.tell({ type: "reading", name });
+    }
+    const answer = next.ask("cells");
+    if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
+    const point = await simulation.pointOf(next, file), [all, top, text, files] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => ""), next.ask("files")]);
+    if (next !== now.coming) return;
+    next.took = Date.now() - began;
+    const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.count);
+    if (why) {
+      now.coming = undefined;
+      next.dispose();
+      return failed(file, again, ...why);
+    }
+    if (!again) await editors.hide(); // of the netlist that was open
+    if (next !== now.coming) return;
+    // All of it changes at once: whoever asks what is open gets the one or the other
+    now.coming = undefined;
+    if (now.draft && (!again || (now.draft.isDone && !now.draft.isNew))) proposals.leave(); // (now the netlist has what was proposed)
+    if (now.engine) now.engine.dispose();
+    [now.engine, now.deck, now.files, now.fault, now.unread, now.result, now.rows, now.top] = [next, file, new Set(files), undefined, undefined, point, all, { ...top, file: top.file || file }];
+    now.version++;
+    if (!again) {
+      [now.level, now.other, now.changes, now.before, now.picked] = [];
+      recent.remember(file);
+    }
+    watch();
+    simulation.watch();
+    vscode.workspace.textDocuments.filter((d) => now.files.has(d.uri.fsPath)).forEach(asNetlist);
+    now.home = homeOf(top);
+    lists.begin(top);
+    await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
+    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...now.files].map((file) => [file, true]))); // (for the keys in a text that VS Code takes for something else)
+    vscode.commands.executeCommand("setContext", "circuit.hasPoint", now.result !== undefined);
+    lists.show();
+    lens.renew();
+    if (again) {
+      await drawing.go(await drawing.placeAgain() || now.home || "", { again });
+      if (now.draft && !now.draft.isNew) await proposals.again();
+      ahead.find(next, stamp);
+      return comparison.again();
+    }
+    await lists.arrange(view.elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
+    const to = typeof at === "function" ? await at() : { at };
+    await drawing.go((to && to.at) || now.home || "", { isFirst: true, ...(to && { what: to.what, isFromText: typeof at === "function" }) });
+    ahead.find(next, stamp);
+  }
+
+  function failed(file, again, why, more = "") {
+    const name = path.basename(file);
+    if (!now.engine) { // the start page says it
+      now.fault = `${name} was not opened: ${why}`;
+      return recent.remember(file, true);
+    }
+    const what = `${name} was not ${again ? "read again" : "opened"}`;
+    if (again) now.unread = why;
+    view.tell({ type: "say", text: what });
+    // (without a button VS Code would cut a long text)
+    vscode.window.showErrorMessage(`${what}: ${why}${more && `. ${more}`}`, "Open Another Netlist").then((isWanted) => isWanted && openNetlist());
+  }
+  async function lost(why) {
+    if (await vscode.window.showErrorMessage(`The program that reads the netlist stopped: ${why}`, "Read It Again")) readAgain();
+  }
+
+  // Files that have cells or models which the netlist lacks
+  async function addFile() {
+    if (!now.engine) return;
+    const was = kept.moreOf(now.deck), lacks = async () => {
+      const rows = ((await now.engine.ask("checks")).rows || []).filter((c) => /^(no_cell|no_model|models)$/.test(c.kind));
+      return { all: rows.map((c) => `${c.title} ${c.kind === "no_cell" ? "" : c.more}`).join("\n"), cells: [...new Set(rows.flatMap((c) => (/^The cell (.+) is missing$/.exec(c.title) || []).slice(1)))] };
+    };
+    const picked = await vscode.window.showOpenDialog({ title: "Choose the File That Has the Missing Cells", openLabel: "Read It Too", canSelectMany: true, defaultUri: vscode.Uri.file(path.dirname(was[was.length - 1] || now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } });
+    if (!picked) return;
+    const file = now.deck, before = await lacks(), names = picked.map((uri) => path.basename(uri.fsPath)).join(", ");
+    await kept.keepMore(file, [...new Set([...was, ...picked.map((uri) => uri.fsPath)])].filter((one) => one !== file));
+    await read(file, "", true);
+    if (now.deck !== file || !now.engine) return;
+    const after = await lacks(), still = after.cells;
+    if (before.all === after.all) { // (nothing of it was needed)
+      await kept.keepMore(file, was);
+      await read(file, "", true);
+      return vscode.window.showWarningMessage(`${names} has nothing that this netlist lacks, so it is not read with it.`, "Choose Another File").then((isWanted) => isWanted && addFile());
+    }
+    inform(still.length ? `${before.cells.filter((name) => !still.includes(name)).length} of ${before.cells.length} missing cells are in ${names}. Still missing: ${still.slice(0, 3).join(", ")}${still.length > 3 ? " …" : ""}` : `What was missing is in ${names}. It is read with this netlist from now on.`);
+  }
+
+  const readAgain = async () => now.deck && read(now.deck, "", true);
+  // The same, and waits for it. Answers why it cannot be read
+  async function readNow() {
+    if (!now.coming || !(await isRead())) await readAgain();
+    while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well)
+    return now.unread;
+  }
+  // (the version that the netlist is compared with can change as well)
+  const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
+  // Is it read already as it is on the disk now, or just being read? The disk tells of a change some seconds after VS Code does,
+  // and a large netlist takes that long to be read
+  async function isRead() {
+    const had = await (now.coming || now.engine || {}).stamps, is = await stampsOf(watched());
+    return had !== undefined && [...is].every(([file, stamp]) => stamp !== undefined && stamp === had.get(file));
+  }
+  const watchAll = watcher(1000, async () => (await isRead()) || readAgain()), watch = () => watchAll(watched());
+  function end() {
+    watchAll([]);
+    for (const one of [now.engine, now.coming]) if (one) one.dispose();
+    now.coming = undefined; // (its answer is not used)
+  }
+  context.subscriptions.push({ dispose: end },
+    vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && readAgain()));
+  return {
+    open: openNetlist, read, readAgain, readNow, failed, addFile, watch,
+    leaveFile: (one) => kept.keepMore(now.deck, kept.moreOf(now.deck).filter((file) => file !== one)).then(readAgain),
+  };
+}
+
+module.exports = { netlistOf };

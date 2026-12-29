@@ -36,15 +36,6 @@ bool document_path(const Value& params, std::string& path) {
     return path_of(params["textDocument"]["uri"], path);
 }
 
-// The position that `value` writes
-bool position_of(const Value& value, Position& position) {
-    std::optional<std::uint64_t> line = value["line"].natural();
-    std::optional<std::uint64_t> character = value["character"].natural();
-    if (!line || !character) return false;
-    position = {static_cast<std::uint32_t>(*line), static_cast<std::uint32_t>(*character)};
-    return true;
-}
-
 // A document in each deck that holds it, its own deck first
 using Documents = std::vector<std::pair<const Deck*, std::uint32_t>>;
 
@@ -150,11 +141,11 @@ void Session::initialize(const Value& params, JsonWriter& json) {
 }
 
 void Session::folding(const Value& params, JsonWriter& json) const {
-    std::string path;
-    auto text = document_path(params, path) ? buffers_.find(path) : buffers_.end();
-    if (text == buffers_.end()) return json.null();
-    std::vector<language::Fold> folds = language::within(language::folds_of(*text->second),
-                                                         fold_limit_);
+    const std::string* uri = params["textDocument"]["uri"].string();
+    auto open = uri != nullptr ? documents_.find(*uri) : documents_.end();
+    if (open == documents_.end()) return json.null();
+    std::vector<language::Fold> folds =
+        language::within(language::folds_of(*open->second.text), fold_limit_);
     json.begin_array();
     for (const language::Fold& fold : folds) write_fold(json, fold);
     json.end_array();

@@ -767,8 +767,8 @@ TEST(Elaborate, ACalleeThatIsNoSubckt) {
 
     b = build(".prot freelib\nx1234\n.unprot\nX1 a b amp\nM1 a b 0 0 nch l=1u w=1u\n");
     EXPECT_EQ(b->circuit.errors, 0u);
-    EXPECT_TRUE(b->has_problem("X1", "`.prot freelib`"));
-    EXPECT_TRUE(b->has_problem("M1", "`.prot freelib`"));
+    EXPECT_TRUE(b->has_problem("X1", "encrypted text"));
+    EXPECT_TRUE(b->has_problem("M1", "encrypted text"));
 
     // (the block can also have a subckt of the name of a card)
     b = build(".prot freelib\nx1234\n.unprot\n.model amp nmos level=1\nX1 a b amp\n");
@@ -997,7 +997,7 @@ TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
         // (these errors hide no name)
         {".param time=1 q={1}\n.data d x\n1 2 3\n.enddata\nR9 a 0 1 m=2 3\n", "", true},
         {".prot freelib\nx1234\n.unprot\n",
-         "; an encrypted block (`.prot freelib`), which is not read, can define it", false},
+         "; encrypted text, which is not read, can define it", false},
     };
     for (const auto& row : rows) {
         SCOPED_TRACE(row.part);
@@ -1007,7 +1007,7 @@ TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
             if (p.kind == ElabProblem::Kind::ParserError) continue;
             const bool has_note = p.kind != ElabProblem::Kind::Multiplier;
             const std::string note = has_note ? row.note : "";
-            const std::size_t end = p.message.find("; a");
+            const std::size_t end = p.message.find("; ");
             EXPECT_EQ(end == std::string::npos ? "" : p.message.substr(end), note) << p.message;
             EXPECT_EQ(p.is_error, row.is_error || !has_note) << p.message;
             kinds.push_back(kind_name(p.kind));

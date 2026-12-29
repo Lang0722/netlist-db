@@ -302,7 +302,7 @@ struct Instance {
 
 // What is wrong with the deck where an instance reads it. One problem stands for all the instances
 // that have it. What the lines name and the deck does not have (a parameter, a model, a subckt) is
-// one problem for all the lines that name it: a warning when an encrypted block can define it.
+// one problem for all the lines that name it: a warning when encrypted text can define it.
 struct ElabProblem {
     enum class Kind : std::uint8_t {
         ParserError, // the parser found an error in the line: a value can be missing

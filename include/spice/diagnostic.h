@@ -16,7 +16,7 @@ enum class DiagnosticKind {
     OrphanContinuation, // a `+` line with no statement before it
     Unsupported,        // valid HSPICE that this parser does not read yet
     NonHspice,          // syntax of another simulator; ignored
-    Encrypted,          // a `.prot freelib` block, skipped
+    Encrypted,          // an encrypted block (`.prot freelib`) or file, skipped
     UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text, and a
                         // `.control` block whose lines HSPICE ignores
     ControlBlock,       // another `.control` block of ngspice, kept as text: HSPICE has none
@@ -32,7 +32,6 @@ enum class DiagnosticKind {
     MissingEnds,        // a `.subckt` body with no `.ends`
     TrailingText,       // text after a complete statement
     AlterInSubckt,      // `.alter` inside a `.subckt`
-    MissingUnprot,      // `.prot` with no `.unprot`
     NestingTooDeep,     // `.subckt` nested deeper than kMaxNesting
     PlusAfterTitle,     // a `+` line right after the title line
     // A fault of the text of a value (Value::Fault): the statement is kept

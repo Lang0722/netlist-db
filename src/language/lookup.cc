@@ -24,6 +24,9 @@ Target card_target(const Reader& reader, const Item<Model>& card) {
     return Target{Target::Kind::Model, reader.file_of(card.file), card->name};
 }
 
+// The name of `def`, as it is written
+Span span_of(const editor::NameDef& def) { return span_at(def.name.start, def.name.len); }
+
 // The definition that a parameter or function read of `name` finds in `scope`
 bool value_target(const Reader& reader, const ParamScope& scope, string_view name,
                   Target& found) {
@@ -111,7 +114,37 @@ void model_targets(const Reader& reader, const InstancePath& path, const Element
     }
 }
 
+// Whether the contexts of a level can change what a word of it names
+bool reads_contexts(Asked::Kind kind) {
+    switch (kind) {
+    case Asked::Kind::Include:
+    case Asked::Kind::Argument:
+    case Asked::Kind::Definition:
+    case Asked::Kind::Element:
+    case Asked::Kind::Node: return false;
+    default: return true;
+    }
+}
+
 } // namespace
+
+bool depends_on_instance(const Reader& reader, const Asked& asked) {
+    if (!reads_contexts(asked.kind)) return false;
+    if (asked.kind != Asked::Kind::Callee && asked.kind != Asked::Kind::Subckt) return true;
+    const editor::Document& document = reader.document();
+    const string_view name = reader.text(asked.file, asked.word);
+    const editor::NameDef* only = nullptr;
+    for (const editor::NameDef& def : document.defs) {
+        if (def.kind != editor::DefKind::Subckt) continue;
+        if (!equals_ignore_case(reader.text(def.file, span_of(def)), name)) continue;
+        if (only != nullptr) return true;
+        only = &def;
+    }
+    if (only == nullptr) return false; // (no instance sees one)
+    const editor::NameLevel& level = document.levels[only->level];
+    return level.subckt != nullptr || level.block != nullptr || level.netlist != 0 ||
+           level.alter != 0;
+}
 
 Target target_of(const Reader& reader, std::uint32_t def) {
     const editor::NameDef& written = reader.document().defs[def];
@@ -124,7 +157,7 @@ Target target_of(const Reader& reader, std::uint32_t def) {
     default: found.kind = Target::Kind::Port; break;
     }
     found.file = written.file;
-    found.name = span_at(written.name.start, written.name.len);
+    found.name = span_of(written);
     return found;
 }
 
@@ -277,17 +310,9 @@ std::vector<LineAt> lines_in(Reader& reader, const std::function<bool(std::uint3
 }
 
 std::vector<Target> definitions(Reader& reader, const Asked& asked) {
-    switch (asked.kind) {
-    case Asked::Kind::Include:
-    case Asked::Kind::Argument:
-    case Asked::Kind::Definition:
-    case Asked::Kind::Element:
-    case Asked::Kind::Node: {
-        // (no context changes them)
+    if (!reads_contexts(asked.kind)) {
         Context none;
         return find_in(reader, none, asked);
-    }
-    default: break;
     }
     std::vector<Target> found;
     if (asked.level == editor::kNone) return found;

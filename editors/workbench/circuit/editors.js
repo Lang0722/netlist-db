@@ -1,0 +1,136 @@
+// The text of the netlist, in the editors of the window: below the drawing when the page asks for it, or where the person has it.
+const vscode = require("vscode");
+const fs = require("fs");
+const { inform } = require("./boxes");
+const { isCalledNetlist } = require("./files");
+const Picked = require("./media/picked");
+const { cellAt, rangeOf, netsAt } = require("./text");
+
+const LOOKS = [ // of what is marked: the lines of what is shown, and the names of nets
+  { isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") },
+  { backgroundColor: new vscode.ThemeColor("editor.findMatchBackground"), overviewRulerColor: new vscode.ThemeColor("charts.blue") },
+];
+const USERS = 1000; // a net is marked at so many elements
+const CHOSEN = 2000; // a person selects so many lines for what is on them. More are no choice
+
+// VS Code knows a netlist by the ending of its name. This one can have another, or none
+const asNetlist = async (document) => {
+  if (document.languageId !== "plaintext") return document;
+  return vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document);
+};
+
+function editorsOf({ context, now, view }) {
+  const marks = LOOKS.map((look) => vscode.window.createTextEditorDecorationType(look));
+  let turn = 0; // what was asked for last counts: something else can take longer
+  let probing = 0; // texts in which the page is moving the cursor
+  let showing = 0; // texts that this program is opening or closing
+  const isText = (tab) => tab.input instanceof vscode.TabInputText && now.files.has(tab.input.uri.fsPath);
+
+  // The column for a text. A drawing is wide, and so are the lines of a netlist: the text is below the drawing. If there are
+  // two groups of editors already, they stay where the user has put them. Without a drawing the text has all the room.
+  async function columnOfText() {
+    if (!view.isOpen) return vscode.ViewColumn.Active;
+    if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (view.look.below || 0.32) }, { size: view.look.below || 0.32 }] });
+    return vscode.ViewColumn.Two;
+  }
+  // Shows a line of a file, and marks it; or marks all of `lines`, and the `nets` in those of `users`: a statement begins at each of
+  // them, and a user is `[line, how many nets it names]`. If one of the lines `enough` is seen already, the text stays where it is. The
+  // answer is its document. undefined: VS Code does not hand this text to plugins, so nothing is marked in it. It is too large (above
+  // 450 MB, or in an unmodified VS Code above 50 MB), or no text; VS Code shows it all the same, or says there why not
+  async function showText({ file, line = 1, lines = [line], users = [], nets = [], enough = [] }) {
+    const own = ++turn, uri = vscode.Uri.file(file), shown = textOf(uri), isSeen = shown && enough.some((n) => shown.visibleRanges.some(({ start, end }) => n > start.line && n <= end.line + 1)), start = new vscode.Position(line - 1, 0);
+    showing++;
+    probing++;
+    try {
+      const viewColumn = (!view.isOpen && shown && shown.viewColumn) || (await columnOfText());
+      // (so a person sees a large text as soon as the window has it: the plugins get it a second later)
+      await vscode.commands.executeCommand("vscode.open", uri, { viewColumn, preserveFocus: true, preview: false, ...(!isSeen && { selection: new vscode.Range(start, start) }) });
+      const editor = vscode.window.visibleTextEditors.find((one) => one.viewColumn === viewColumn && String(one.document.uri) === String(uri)) || textOf(uri);
+      if (!editor) return undefined;
+      const document = await asNetlist(editor.document), within = (n) => Math.min(n, document.lineCount) - 1, names = new Set(nets.map((net) => net.toLowerCase())); // (it can have edits that are not saved)
+      if (own === turn) markIn(editor, [lines.map((n) => rangeOf(document, within(n))), users.flatMap(([n, most]) => netsAt(document, within(n), names, most))]);
+      return document;
+    } finally {
+      showing--;
+      setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
+    }
+  }
+  const markIn = (editor, all) => marks.forEach((mark, k) => editor.setDecorations(mark, all[k].map((range) => new vscode.Range(...range))));
+  // Somebody else has written this file. VS Code has its new text in the editor a moment later than the engine has read it, and a line
+  // that is marked before that goes along with the old one. So this waits for it
+  async function settle(file) {
+    const document = vscode.workspace.textDocuments.find(({ uri }) => uri.scheme === "file" && uri.fsPath === file), text = document && (await fs.promises.readFile(file, "utf8").catch(() => undefined));
+    const isDone = () => text === undefined || document.isDirty || document.getText() === text;
+    if (isDone()) return;
+    await new Promise((done) => {
+      const on = vscode.workspace.onDidChangeTextDocument((e) => e.document === document && isDone() && end()), timer = setTimeout(end, 3000); // (in another encoding it is never the same)
+      function end() { on.dispose(); clearTimeout(timer); done(); }
+    });
+  }
+  // The text of what is drawn: any line; or `what` is in the open level, the first element of it in front, and its nets wherever they are;
+  // or the level itself
+  async function textOfShown({ what, line, file }) {
+    const own = ++turn, { level: on } = now.shown, found = line ? {} : await linesOfShown(on, Picked.partsOf(what), Picked.netsOf(what));
+    if (own === turn) await showOrTell({ file: file || on.file, line: line || on.line, ...found });
+  }
+  // (what somebody proposes is not in the file yet: so they show it)
+  const showOrTell = (at) => (now.draft && now.draft.changed.includes(at.file) ? now.draft.by.showText(at.file, at.line || 1) : showText(at));
+  // Where elements and nets of a level are in the netlist, as `showText` takes it. Nothing: they are not there
+  async function linesOfShown(on, names, nets) {
+    const ask = (...question) => (now.draft || now.engine).ask("around", on.path, ...question), elementsOf = async (all) => (all.length ? (await ask(0, ...all)).elements || [] : []);
+    const [parts, { nets: found = [] }] = await Promise.all([elementsOf(names), nets.length ? ask(USERS, "", ...nets) : {}]), isPin = on.line && on.ports.some(([pin]) => found.some(({ net }) => net === pin));
+    const users = [...(isPin ? [on] : []), ...(await elementsOf([...new Set(found.flatMap((one) => one.names))]))].sort((a, b) => a.line - b.line), first = parts.find((e) => e.name === names[0]) || parts[0] || users[0];
+    if (!first) return {};
+    const file = first.file || on.file, here = (all) => all.filter((e) => (e.file || on.file) === file), lines = here(parts).map((e) => e.line), named = here(users).map((e) => [e.line, /^[eg]$/.test(e.kind) ? undefined : (e.pins || e.ports).length]); // (E and G lines can have other words between their nets)
+    return { file, line: first.line, lines, users: named, nets: found.map(({ net }) => net), enough: !parts.length ? named.map(([n]) => n) : names.length + nets.length > 1 ? [first.line] : [] };
+  }
+  async function hideText() { // (a text with edits that are not saved stays)
+    if (now.draft) now.draft.by.hideText();
+    const below = vscode.window.tabGroups.all.filter((group) => group.viewColumn !== view.column), tabs = below.flatMap((group) => group.tabs).filter((tab) => isText(tab) && !tab.isDirty);
+    if (!tabs.length) return;
+    const { orientation, groups } = await vscode.commands.executeCommand("vscode.getEditorLayout"), [above, text] = groups.map((g) => g.size);
+    if (orientation === 1 && groups.length === 2 && text > 0) view.keepLook({ below: Math.min(0.85, Math.max(0.1, text / (above + text))) }); // (the next time it is as high)
+    await close(tabs);
+  }
+  async function close(tabs) {
+    showing++;
+    await vscode.window.tabGroups.close(tabs, true).then(undefined, () => {});
+    showing--;
+  }
+  function tabsChanged({ closed }) { // the user closed the text: then it stays closed
+    if (view.look.isText && !showing && view.isOpen && closed.some(isText)) view.setLook({ isText: false, isTextClosed: true });
+  }
+
+  const textOf = (uri) => {
+    const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || now.files.has(document.uri.fsPath)));
+    return all.find((editor) => editor === vscode.window.activeTextEditor) || all[0];
+  };
+  // The one with the text `uri`, or without that the one where the person is
+  function find(uri) {
+    const editor = textOf(uri), { input } = vscode.window.tabGroups.activeTabGroup.activeTab || {}, file = !editor && input instanceof vscode.TabInputText && input.uri.fsPath;
+    if (file && (uri ? file === uri.fsPath : isCalledNetlist(file) || now.files.has(file))) inform("This text is too large: VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
+    return editor;
+  }
+
+  // The line that the user looks at: that of the cursor, or if it is out of the window, one in the middle of it
+  function lineOf({ document, selection, visibleRanges: seen }) {
+    const cursor = selection.active.line, [first, last] = seen.length ? [seen[0].start.line, seen[seen.length - 1].end.line] : [cursor, cursor], middle = (first + last) >> 1;
+    if (cursor >= first && cursor <= last) return cursor;
+    for (let k = middle; k <= last; k++) if (cellAt(document, k, k > middle ? middle : 0)) return k;
+    return middle;
+  }
+  // The lines that the person has selected, that of the cursor first. One that is only touched at its beginning is none of them
+  function linesOf({ selection: { active }, selections }) {
+    const all = new Set();
+    for (const { start, end } of selections) for (let k = start.line; k <= end.line - (end.line > start.line && !end.character) && all.size <= CHOSEN; k++) all.add(k);
+    return all.size > CHOSEN ? [active.line] : [...new Set([active.line, ...all])].filter((k) => all.has(k));
+  }
+
+  context.subscriptions.push(...marks, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
+  return {
+    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, linesOf, find,
+    unmark: (editor) => markIn(editor, LOOKS.map(() => [])),
+  };
+}
+
+module.exports = { editorsOf, asNetlist };

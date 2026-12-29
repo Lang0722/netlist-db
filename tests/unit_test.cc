@@ -111,6 +111,64 @@ TEST(Decode, DoubleSlashStartsAComment) {
     EXPECT_EQ(decode_text("r1 a b 1 // one\n").text, "r1 a b 1 $  one\n");
 }
 
+// Only HSPICE can read the lines below `.prot freelib`. They become blanks, so all else keeps its
+// place, and no character of them joins lines, starts a comment or is a statement.
+TEST(Decode, EncryptedLinesBecomeBlanks) {
+    const auto blanked = [](std::string text, const std::string& encrypted) {
+        const std::size_t at = text.find(encrypted);
+        for (std::size_t k = at; k < at + encrypted.size(); ++k) {
+            if (text[k] != '\n') text[k] = ' ';
+        }
+        return text;
+    };
+    const std::string encrypted = "Q'x{;//\nm1 .op\n.ab 3 \"\n $\\";
+    for (const std::string start : {".prot freelib", " .PROTECT  FreeLib", ".prot custom $ 1",
+                                    ".protec ddl1", ".prot ddl2"}) {
+        // `metaencrypt` encrypts the `.unprot` line too: the next command ends the text then
+        for (const std::string next :
+             {".unprot", " .UNPROTECT", ".ends nch", ".endl tt", ".subckt a b", ".prot freelib",
+              ".MODEL n nmos", ".end", ""}) {
+            const std::string text =
+                ".subckt nch d g s b\n" + start + "\n" + encrypted + "\n" + next + "\n";
+            SCOPED_TRACE(text);
+            const DecodedText decoded = decode_text(text);
+            EXPECT_EQ(decoded.text, blanked(text, encrypted));
+            EXPECT_TRUE(decoded.semicolon.empty());
+        }
+    }
+    EXPECT_EQ(decode_text(".prot freelib\n\xB5\n").first_non_utf8, 0u);
+    // Up to the `.unprot` line, whatever comes before it
+    std::string text = ".prot freelib\nx1\n.end\n.ends\n.unprot\n.end\n";
+    EXPECT_EQ(decode_text(text).text, blanked(text, "x1\n.end\n.ends"));
+    // ... unless it is that of another `.prot` line: of a later one, or of the region around
+    text = ".prot freelib\nx1\n.ends\n.prot\nr1 a b 1\n.unprot\n";
+    EXPECT_EQ(decode_text(text).text, blanked(text, "x1"));
+    text = ".prot\n.prot freelib\nx1\n.ends\nr1 a b 1\n.unprot\n";
+    EXPECT_EQ(decode_text(text).text, blanked(text, "x1"));
+}
+
+// Without such a word the text can be read
+TEST(Decode, OtherProtectedLinesStay) {
+    for (const std::string text :
+         {".prot\nx1\n.unprot\n", ".prot $ freelib\nx1\n", ".protect all\nx1\n.unprot\n",
+          "* .prot freelib\nx1\n", ".param prot=1 .prot freelib\nx1\n", ".prot freelibs\nx1\n"}) {
+        EXPECT_EQ(decode_text(text).text, text);
+    }
+}
+
+// HSPICE reads a file that is encrypted with a key, and netlists that are compressed
+TEST(Decode, AFileThatIsNoText) {
+    std::string bytes;
+    for (unsigned k = 0; k < 600; ++k) bytes.push_back(static_cast<char>(k * 167 + k / 256));
+    EXPECT_TRUE(decode_text(bytes).is_binary);
+    EXPECT_EQ(decode_text(bytes).text, "");
+    EXPECT_TRUE(decode_text(std::string("r\0""1\0 \0a\0 \0b\0 \0""1\0\n\0", 18)).is_binary);
+    // Odd characters are no reason to leave a text out
+    const std::string text = "\x1Br1 a b 1\x01\n\tc1 a b 1p\r\n\x1A";
+    EXPECT_FALSE(decode_text(text).is_binary);
+    EXPECT_EQ(decode_text(text).text, text);
+}
+
 TEST(LibFile, Sections) {
     LibFile lib(decode_bytes("* corners\n"
                              ".lib tt\n"

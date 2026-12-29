@@ -49,7 +49,7 @@ std::uintptr_t place_of(const ElabProblem& problem) {
 
 std::string can_define_it(const Netlist& netlist) {
     if (netlist.has_encrypted) {
-        return "; an encrypted block (`.prot freelib`), which is not read, can define it";
+        return "; encrypted text, which is not read, can define it";
     }
     if (netlist.has_unread) {
         return "; a file or a statement that could not be read can define it";

@@ -4,6 +4,7 @@
 
 #include "text/chars.h"
 #include "text/command_names.h"
+#include "text/encrypted.h"
 
 namespace spice {
 
@@ -290,15 +291,19 @@ std::uint32_t count_lines(string_view text) {
 
 DecodedText decode_bytes(std::string bytes) {
     DecodedText decoded;
+    decoded.is_binary = is_binary(bytes);
+    if (decoded.is_binary) return decoded;
     bool lossy = false;
     std::string text = to_utf8(std::move(bytes), lossy);
     replace_all(text, "\xEF\xBB\xBF", ""); // byte order marks
     replace_all(text, "\f", " ");
     decoded.lone_cr = lone_cr_to_lf(text);
     // After the lone CRs are LF: these are found line by line
+    blank_encrypted_lines(text);
     decoded.semicolon = other_comments(text);
-    if (lossy) {
-        decoded.first_non_utf8 = 1 + count_lines(string_view(text).substr(0, find_raw_byte(text)));
+    const std::size_t raw_byte = lossy ? find_raw_byte(text) : kNotFound;
+    if (raw_byte != kNotFound) {
+        decoded.first_non_utf8 = 1 + count_lines(string_view(text).substr(0, raw_byte));
     }
     decoded.text = std::move(text);
     return decoded;

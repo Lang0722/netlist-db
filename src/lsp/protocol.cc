@@ -63,6 +63,14 @@ void write_symbol(JsonWriter& json, const Deck& deck, std::uint32_t entry,
 
 } // namespace
 
+bool position_of(const Value& value, Position& position) {
+    std::optional<std::uint64_t> line = value["line"].natural();
+    std::optional<std::uint64_t> character = value["character"].natural();
+    if (!line || !character) return false;
+    position = {static_cast<std::uint32_t>(*line), static_cast<std::uint32_t>(*character)};
+    return true;
+}
+
 void write_range(JsonWriter& json, const Deck& deck, std::uint32_t file, std::size_t start,
                  std::size_t end) {
     json.begin_object();
@@ -249,8 +257,8 @@ void write_capabilities(JsonWriter& json, bool inlay_hints) {
     json.key("openClose");
     json.boolean(true);
     json.key("change");
-    // 1: the whole text at each change
-    json.number(1);
+    // 2: what changed in the text, and not the whole text (1)
+    json.number(2);
     json.key("save");
     json.boolean(true);
     json.end_object();

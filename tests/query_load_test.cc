@@ -298,6 +298,26 @@ TEST(QueryLoad, AnEncryptedBlockIsAWarning) {
     EXPECT_TRUE(contains(diags[0].message, "missing")) << diags[0].message;
 }
 
+// A kit can come as files that are encrypted as a whole. No line of them is read, so what the deck
+// misses can be there.
+TEST(QueryLoad, AnEncryptedFileIsAWarning) {
+    TempFolder folder;
+    string bytes;
+    for (unsigned k = 0; k < 5000; ++k) bytes.push_back(static_cast<char>(k * 167 + k / 256));
+    folder.write("deck/kit.inc", bytes);
+    for (const string line : {".include 'kit.inc'", ".lib 'kit.inc' tt"}) {
+        SCOPED_TRACE(line);
+        Net net = load_text(folder, "deck",
+                            "* t\n" + line + "\nv1 1 0 1\nx1 1 0 0 0 nch_mac w=1u l=30n\n.end\n");
+        EXPECT_EQ(net.summary().errors, 0u) << shown(all_diags(net));
+        const std::vector<DiagnosticRow> found = with_code(net, "encrypted_block");
+        ASSERT_EQ(found.size(), 1u) << shown(all_diags(net));
+        EXPECT_TRUE(contains(found[0].loc.file, "kit.inc"));
+        EXPECT_EQ(found[0].loc.line, 1u);
+        EXPECT_EQ(with_code(net, "unresolved_subckt").size(), 1u);
+    }
+}
+
 TEST(QueryLoad, LibOverrideUnusedWarned) {
     auto with_override = [](const string& from, const string& to = "ff") {
         return load_with(deck_path("lib_corner"), [&](LoadOptions& options) {

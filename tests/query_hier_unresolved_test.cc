@@ -231,7 +231,7 @@ TEST(HierUnresolved, AnEncryptedBlockCanHaveTheSubckt) {
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u) << shown(unres);
     EXPECT_EQ(unres[0].level, "warning");
-    EXPECT_TRUE(contains(unres[0].message, "`.prot freelib`")) << unres[0].message;
+    EXPECT_TRUE(contains(unres[0].message, "encrypted text")) << unres[0].message;
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u);
     EXPECT_TRUE(contains(s.expanded_note, "encrypted") && !contains(s.expanded_note, "rejects"))

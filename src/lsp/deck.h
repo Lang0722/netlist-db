@@ -51,7 +51,14 @@ struct Deck {
     std::vector<std::uint32_t> files_of(const std::string& path) const;
     // The URI of the file of the document of the deck; null when it has none
     const std::string* root_uri() const;
+    // The text that the parse holds of its document, when it is `text`; else
+    // null. It lives as long as the parse.
+    std::shared_ptr<const std::string> own_text(const std::string& text) const;
 };
+
+// Frees `deck` on a thread (the parse of a long one takes a while to free), and
+// gives its memory back to the system.
+void free_deck(Deck deck);
 
 // Parses the document `root` (a canonical path) and the files it includes,
 // with the `.lib` sections it defines; the texts of `buffers` stand for their

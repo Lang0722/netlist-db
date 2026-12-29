@@ -27,6 +27,13 @@ namespace {
 using editor::File;
 using std::string_view;
 
+// Whether the line at `line` starts with `command`
+bool starts_with_command(Cursor line, string_view command) {
+    skip_spaces(line);
+    std::string found;
+    return read_command(line, found) && found == command;
+}
+
 class Reader {
   public:
     explicit Reader(const File& file) : file_(file) {}
@@ -76,8 +83,10 @@ void Reader::statement(Cursor& c) {
     read_command(after, s.command);
     const std::string& command = s.command;
 
-    Cursor rows_end = after; // a `.data` block: at the line of the next command
-    bool encrypted = false;  // `.prot freelib`: `after` is before its `.unprot` line
+    // The rows of a `.data` block, or the encrypted lines of a `.prot` block, are
+    // no statements. They end at the line of the next command.
+    bool has_rows = false;
+    Cursor rows_end = after;
     if (command == "subckt" || command == "macro") {
         s.opens = Block::Subckt;
     } else if (command == "ends" || command == "eom") {
@@ -94,26 +103,26 @@ void Reader::statement(Cursor& c) {
     } else if (command == "endif") {
         s.closes = Block::If;
     } else if (command == "data") {
+        has_rows = true;
         rows_end.skip_lines(data_end(after.rest()));
-        Cursor next = rows_end;
-        skip_spaces(next);
-        std::string next_command;
-        if (read_command(next, next_command) && next_command == "enddata") s.opens = Block::Data;
+        if (starts_with_command(rows_end, "enddata")) s.opens = Block::Data;
     } else if (command == "enddata") {
         s.closes = Block::Data;
     } else if (command == "protect") {
-        s.opens = Block::Prot;
         Diagnostic ignored;
-        encrypted = skip_encrypted_block(after, ignored);
+        has_rows = skip_encrypted_block(rows_end, ignored);
+        if (has_rows) rows_end = at_line(rows_end.line);
+        // (the `.unprot` line can be encrypted too)
+        if (!has_rows || starts_with_command(rows_end, "unprot")) s.opens = Block::Prot;
     } else if (command == "unprot") {
         s.closes = Block::Prot;
     }
 
-    if (s.opens == Block::Data || encrypted) {
-        // Its rows are no statements: the statement is its first line
+    if (has_rows && s.opens != Block::None) {
+        // The statement is its first line
         s.last = editor::place_of(file_, line_end(c).offset).line;
         out_.statements.push_back(std::move(s));
-        c = encrypted ? at_line(after.line) : rows_end;
+        c = rows_end;
         return;
     }
     Cursor end = c;
@@ -121,7 +130,7 @@ void Reader::statement(Cursor& c) {
         // A `.variation` block is one statement of the parser, up to its
         // `.end_variation` line or the end of the text
         find_block_end(after, command, end);
-    } else if (command == "data") {
+    } else if (has_rows) {
         end = rows_end;
     } else {
         skip_statement(end);

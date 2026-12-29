@@ -927,6 +927,30 @@ TEST(Protected, AnEncryptedBlockIsSkipped) {
     EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Encrypted);
 }
 
+// As `metaencrypt` leaves the devices of a kit: the lines of each body are encrypted, with the
+// `.unprot` line below them. What is around them can be read.
+TEST(Protected, AnEncryptedBlockWithNoEnd) {
+    Parsed p = parse(".subckt nch d g s b w=1u l=30n\n.prot freelib\n)Q x;\nm1 a\\\n.ends nch\n"
+                     ".subckt pch d g s b w=1u l=30n\n.PROT Custom\n)Q x;\n.ends pch\n"
+                     "m1 a b 0 0 nmos\n.prot freelib\nx1 y z\n");
+    ASSERT_EQ(p.root().subckts.size(), 2u);
+    for (const Subckt& subckt : p.root().subckts) {
+        EXPECT_EQ(subckt.ports.size(), 4u);
+        EXPECT_EQ(subckt.body.order.size(), 1u);
+        EXPECT_EQ(subckt.body.encrypted_blocks.size(), 1u);
+    }
+    EXPECT_EQ(p.root().mosfets.size(), 1u);
+    ASSERT_EQ(p.root().encrypted_blocks.size(), 1u);
+    EXPECT_EQ(p.root().encrypted_blocks[0].first_line, 12u); // (after a title line)
+    EXPECT_EQ(p.root().encrypted_blocks[0].last_line, 14u);
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Encrypted);
+    const std::vector<Diagnostic>& inside = p.root().subckts[1].body.diagnostics;
+    ASSERT_EQ(inside.size(), 1u);
+    EXPECT_EQ(inside[0].message, "the text below `.prot Custom` is encrypted: it is not read, and "
+                                 "what it defines is missing");
+}
+
 // The rows go up to the next command. `.enddata` is one, and does nothing more (decks
 // `data_no_enddata*`, `data_unknown_command`, `enddata_*` of tests/hspice).
 TEST(DataBlock, EndsAtTheNextCommand) {

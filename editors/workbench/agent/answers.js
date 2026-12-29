@@ -1,0 +1,50 @@
+// What the agent asks this window, and the answers (harness/workbench.go is the other end): the tools for the circuit, the files as
+// the editor has them, and to write one. So the person sees a change in the drawing and in the text, and the agent hears what it
+// has done to the checks.
+const { newsOf } = require("./tools");
+
+function answersOf({ circuit, files, proposed, tools, view }) {
+  const before = new Map(); // what the checks said of a file before the agent wrote it
+  const checks = async (file) => (files.isPart(file) ? circuit.ask("checks") : undefined);
+
+  // A file was written: what the agent should know then
+  async function news(file) {
+    const was = before.get(file);
+    before.delete(file);
+    proposed.written(file);
+    if (!files.isPart(file)) return "The netlist that is open does not use this file.";
+    const why = await circuit.read();
+    if (why) return `The netlist cannot be read now: ${why}`;
+    const now = await circuit.ask("checks");
+    return was && !was.error && !now.error ? newsOf(was, now) : "";
+  }
+  // A file is about to be written. `isOpen`: that is done in the editor (`write`). Else the agent writes it itself, and says so (`changed`)
+  async function begin({ path: file }) {
+    const isOpen = files.isEdited(file);
+    before.set(file, await checks(file));
+    return { isOpen };
+  }
+  // `done`: false: the file is not open here (any more). An agent of the person's own can ask this alone
+  async function write({ path: file, unified_diff: difference }) {
+    const { isOpen } = before.has(file) ? { isOpen: files.isEdited(file) } : await begin({ path: file });
+    if (!isOpen) return { done: false };
+    const { note } = await files.edit(file, difference);
+    return { done: true, note: note || (await news(file)) };
+  }
+
+  const ANSWERS = {
+    tools: () => ({ about: tools.about, tools: tools.tools, prompts: tools.prompts }),
+    call: ({ name, arguments: given }) => view.keepKeys(() => tools.call(name, given)),
+    context: async () => ({ text: await tools.context(files.cursor()) }),
+    read: ({ path: file }) => ({ text: files.unsavedOf(file) }), // (without a text it is the one on the disk)
+    has: ({ path: file }) => ({ has: files.isPart(file) || files.hasTab(file) }), // so the agent can read it without a question, wherever it is
+    begin, write, changed: async ({ path: file }) => ({ note: await news(file) }),
+  };
+  // The answer to `{ ask, … }`; it throws why there is none
+  return (question) => {
+    if (!(question.ask in ANSWERS)) throw new Error(`there is no question ${question.ask}`);
+    return ANSWERS[question.ask](question);
+  };
+}
+
+module.exports = { answersOf };

@@ -1,0 +1,218 @@
+ ****** the operating point of ldo.sp, computed with ngspice and written as HSPICE prints it ******
+
+ ****** circuit name directory ******
+ circuit number to circuit name directory
+   number circuitname                     definition         multiplier
+        0 main circuit
+        1 xldo.                            ldo                1.00
+        2 xosc.                            ring_osc           1.00
+        3 xdiv.                            div2               1.00
+        4 xldo.xbias.                      bias_gen           1.00
+        5 xldo.xamp.                       error_amp          1.00
+        6 xosc.xen.                        nand2              1.00
+        7 xosc.xi2.                        inv                1.00
+        8 xosc.xi3.                        inv                1.00
+        9 xosc.xi4.                        inv                1.00
+       10 xosc.xi5.                        inv                1.00
+       11 xosc.xbuf.                       inv                1.00
+       12 xdiv.xckb.                       inv                1.00
+       13 xdiv.xm.                         latch              1.00
+       14 xdiv.xs.                         latch              1.00
+       15 xdiv.xdb.                        inv                1.00
+       16 xdiv.xout.                       inv                1.00
+       17 xldo.xamp.xpdb.                  inv                1.00
+       18 xdiv.xm.xqb.                     inv                1.00
+       19 xdiv.xm.xq.                      inv                1.00
+       20 xdiv.xs.xqb.                     inv                1.00
+       21 xdiv.xs.xq.                      inv                1.00
+1****** ngspice 42, in the format of an HSPICE listing ******
+ ******  
+ * An example for the circuit view: a voltage regulator (LDO) that supplies a r
+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is     0.     
+    node    =voltage      node    =voltage      node    =voltage
+
+ + 0:clk     = 164.7800p  0:clk_div = 812.3948m  0:en      =   0.     
+ + 0:pd      =   0.       0:vcore   = 812.3948m  0:vin     =   1.8000 
+ + 0:vref    = 600.0000m  1:gate    = 144.3279u  1:vbn     = 614.6274m
+ + 1:vfb     = 406.1974m  2:s1      = 606.3678m  2:s2      =   1.3235n
+ + 2:s3      = 812.3948m  2:s4      = 659.1199p  2:s5      = 812.3948m
+ + 3:ckb     = 812.3948m  3:db      = 812.3948m  3:m       = 812.3948m
+ + 3:q       =   2.6365n  4:nref    =   1.1438   4:nsrc    = 110.8586m
+ + 5:mirror  =   1.7999   5:pd_n    =   0.       5:pdb     =   1.8000 
+ + 5:tail    = 144.3267u  6:mid     =-5.554e-88 13:qb      = 659.1199p
+ +13:s       = 812.3948m 14:qb      = 812.3948m 14:s       =   5.2730n
+
+
+ **** voltage sources
+
+ subckt  
+ element   0:vsup      0:vref      0:vpd       0:ven
+  volts       1.8000    600.0000m     0.          0.
+  current  -396.1999m  -600.0000f     0.          0.
+  power     713.1597m   360.0000f     0.          0.
+
+  total voltage source power dissipation= 713.1597m       watts
+
+
+
+ **** resistors
+
+ subckt   xldo        xldo        xldo.xbias
+ element   1:r1        1:r2        4:rs
+  r value   120.0000k   120.0000k     4.0000k
+  v drop    406.1974m   406.1974m   110.8586m
+  current     3.3850u     3.3850u    27.7147u
+  power       1.3750u     1.3750u     3.0724u
+
+
+
+ **** mosfets
+
+ subckt   xldo        xldo.xbias  xldo.xbias  xldo.xbias  xldo.xbias  xldo.xamp
+ element   1:mpass     4:mp1       4:mp2       4:mn1       4:mn2       5:mn0
+ model     0:pch       0:pch       0:pch       0:nch       0:nch       0:nch
+ region    Linear      Saturation  Saturation  Saturation  Saturation  Linear
+  id       -396.1429m   -27.7147u   -29.0909u    29.0909u    27.7147u   148.7561n
+  ibs         0.          0.          0.          0.       -140.1976f     0.
+  ibd         1.1050p   663.5566f     1.1927p  -621.9621f    -1.1731p  -226.5009a
+  vgs        -1.7999   -656.2219m  -656.2219m   614.6274m   503.7687m   614.6274m
+  vds      -987.6052m  -656.2219m    -1.1854    614.6274m     1.0329    144.3267u
+  vbs         0.          0.          0.          0.       -110.8586m     0.
+  vth      -402.5073m  -402.5073m  -402.5073m   401.9738m   401.9738m   401.9738m
+  vdsat      -1.3973   -253.7146m  -253.7146m   212.6536m   101.7950m   212.6536m
+  vod        -1.3973   -253.7146m  -253.7146m   212.6536m   101.7950m   212.6536m
+  gm        438.4314m   218.4711u   229.3196u   273.5987u   544.5193u   699.7607n
+  gds       217.9525m     2.6008u     2.6008u     2.7406u     2.5120u     1.0304m
+
+ subckt   xldo.xamp   xldo.xamp   xldo.xamp   xldo.xamp   xldo.xamp   xldo.xamp
+ element   5:mn1       5:mn2       5:mp3       5:mp4       5:mpd       5:mpd2
+ model     0:nch       0:nch       0:pch       0:pch       0:pch       0:pch
+ region    Saturation  Linear      Cutoff      Cutoff      Cutoff      Linear
+  id        148.7525n     3.6141p   4.000e-25  -2.000e-20  -2.000e-20  -148.7561n
+  ibs      -185.4138a  -185.4138a     0.          0.          0.          0.
+  ibd        -1.8073p  -185.4154a    67.7194a     1.8072p     1.8072p    67.7194a
+  vgs       406.0531m   599.8557m   -52.6900u   -52.6900u     0.         -1.8000
+  vds         1.7998      1.2050n   -52.6900u    -1.7999     -1.7999    -52.6900u
+  vbs      -144.3267u  -144.3267u     0.          0.          0.          0.
+  vth       401.9738m   401.9738m  -402.5073m  -402.5073m  -402.5073m  -402.5073m
+  vdsat       4.0793m   197.8819m     0.          0.          0.         -1.3975
+  vod         4.0793m   197.8819m   402.4546m   402.4546m   402.5073m    -1.3975
+  gm         72.9303u    18.2637p     0.          0.          0.        106.4470n
+  gds        12.6064n     2.9981m     0.          0.          0.          2.8231m
+
+ subckt   xosc.xen    xosc.xen    xosc.xen    xosc.xen    xosc.xi2    xosc.xi2
+ element   6:mna       6:mnb       6:mpa       6:mpb       7:mn        7:mp
+ model     0:nch       0:nch       0:pch       0:pch       0:nch       0:pch
+ region    Cutoff      Linear      Linear      Cutoff      Linear      Cutoff
+  id       -4.000e-21     0.       -130.3546u     4.0000p   819.7296f  -5.000e-21
+  ibs      5.554e-100     0.          0.       -396.0092m     0.          0.
+  ibd      -613.7026f     0.        213.3618f  -130.3546u  -1.701e-21   819.7296f
+  vgs       5.554e-88   812.3948m  -812.3948m    -2.0000n   606.3678m  -206.0270m
+  vds       606.3678m  -5.554e-88  -206.0270m  -206.0270m     1.3235n  -812.3948m
+  vbs       5.554e-88     0.          0.       -812.3948m     0.          0.
+  vth       401.9738m   401.9738m  -402.5073m  -402.5073m   401.9738m  -402.5073m
+  vdsat       0.        410.4211m  -409.8876m     0.        204.3940m     0.
+  vod      -401.9738m   410.4211m  -409.8876m   402.5073m   204.3940m   196.4802m
+  gm          0.          0.        424.7821u     0.          4.0105p     0.
+  gds         0.          2.4873m   433.0876u     0.        619.3623u     0.
+
+ subckt   xosc.xi3    xosc.xi3    xosc.xi4    xosc.xi4    xosc.xi5    xosc.xi5
+ element   8:mn        8:mp        9:mn        9:mp       10:mn       10:mp
+ model     0:nch       0:pch       0:nch       0:pch       0:nch       0:pch
+ region    Cutoff      Linear      Linear      Cutoff      Cutoff      Linear
+  id        4.000e-21    -1.6321p   819.7296f   5.000e-21   4.000e-21    -1.6321p
+  ibs         0.          0.          0.          0.          0.          0.
+  ibd      -819.7296f   2.534e-21  -8.473e-22   819.7296f  -819.7296f   2.534e-21
+  vgs         1.3235n  -812.3948m   812.3948m    -2.0000n   659.1199p  -812.3948m
+  vds       812.3948m    -2.0000n   659.1199p  -812.3948m   812.3948m    -2.0000n
+  vbs         0.          0.          0.          0.          0.          0.
+  vth       401.9738m  -402.5073m   401.9738m  -402.5073m   401.9738m  -402.5073m
+  vdsat       0.       -409.8876m   410.4211m     0.          0.       -409.8876m
+  vod      -401.9738m  -409.8876m   410.4211m   402.5073m  -401.9738m  -409.8876m
+  gm          0.          3.9819p     1.9973p     0.          0.          3.9819p
+  gds         0.        828.0376u     1.2437m     0.          0.        828.0376u
+
+ subckt   xosc.xbuf   xosc.xbuf   xdiv.xckb   xdiv.xckb   xdiv.xm     xdiv.xm
+ element  11:mn       11:mp       12:mn       12:mp       13:mns      13:mps
+ model     0:nch       0:pch       0:nch       0:pch       0:nch       0:pch
+ region    Linear      Cutoff      Cutoff      Linear      Cutoff      Linear
+  id        819.7296f   4.000e-21   4.000e-21    -1.6321p     0.          2.4519p
+  ibs         0.          0.          0.          0.       -819.7296f   1.142e-20
+  ibd      -2.118e-22   819.7296f  -819.7296f   2.534e-21  -819.7296f   7.613e-21
+  vgs       812.3948m    -2.0000n   164.7800p  -812.3948m     7.0000n  -812.3948m
+  vds       164.7800p  -812.3948m   812.3948m    -2.0000n     3.0000n     3.0000n
+  vbs         0.          0.          0.          0.       -812.3948m     9.0000n
+  vth       401.9738m  -402.5073m   401.9738m  -402.5073m   401.9738m  -402.5073m
+  vdsat     410.4211m     0.          0.       -409.8876m     0.       -409.8876m
+  vod       410.4211m   402.5073m  -401.9738m  -409.8876m  -401.9738m  -409.8876m
+  gm          1.9973p     0.          0.          3.9819p     0.          5.9818p
+  gds         4.9747m     0.          0.        828.0376u     0.        828.0376u
+
+ subckt   xdiv.xm     xdiv.xm     xdiv.xs     xdiv.xs     xdiv.xs     xdiv.xs
+ element  13:mnk      13:mpk      14:mns      14:mps      14:mnk      14:mpk
+ model     0:nch       0:pch       0:nch       0:pch       0:nch       0:pch
+ region    Saturation  Cutoff      Cutoff      Saturation  Linear      Cutoff
+  id       -3.000e-21   4.000e-28   2.000e-21  -4.000e-29     1.6395p  -1.000e-21
+  ibs      -819.7296f   5.079e-21  -6.778e-21   819.7296f  -3.389e-21   819.7296f
+  ibd      -819.7296f   1.142e-20  -819.7296f   5.079e-21  -6.778e-21   819.7296f
+  vgs      -812.3948m     2.0000n    -5.1082n   812.3948m   812.3948m    -2.4717n
+  vds        -5.0000n    -5.0000n   812.3948m   812.3948m     2.6365n     2.6365n
+  vbs      -812.3948m     4.0000n    -5.2730n   812.3948m    -2.6365n   812.3948m
+  vth       401.9738m  -402.5073m   401.9738m  -402.5073m   401.9738m  -402.5073m
+  vdsat       0.          0.          0.          0.        410.4211m     0.
+  vod        -1.2144    402.5073m  -401.9738m     1.2149    410.4211m   402.5073m
+  gm          0.          0.          0.          0.          3.9946p     0.
+  gds         0.          0.          0.          0.        621.8365u     0.
+
+ subckt   xdiv.xdb    xdiv.xdb    xdiv.xout   xdiv.xout   xldo.xamp.  xldo.xamp.
+ element  15:mn       15:mp       16:mn       16:mp       17:mn       17:mp
+ model     0:nch       0:pch       0:nch       0:pch       0:nch       0:pch
+ region    Cutoff      Linear      Cutoff      Linear      Cutoff      Linear
+  id          0.         -4.9037p  -5.000e-21    -1.6321p  -5.000e-20    -3.6073p
+  ibs         0.          0.          0.          0.          0.          0.
+  ibd      -819.7296f   7.613e-21  -819.7296f   6.334e-22    -1.8073p   1.643e-21
+  vgs         2.6365n  -812.3948m     2.6365n  -812.3948m     0.         -1.8000
+  vds       812.3948m    -6.0000n   812.3948m     0.          1.8000      0.
+  vbs         0.          0.          0.          0.          0.          0.
+  vth       401.9738m  -402.5073m   401.9738m  -402.5073m   401.9738m  -402.5073m
+  vdsat       0.       -409.8876m     0.       -409.8876m     0.         -1.3975
+  vod      -401.9738m  -409.8876m  -401.9738m  -409.8876m  -401.9738m    -1.3975
+  gm          0.         11.9635p     0.          3.9819p     0.          2.5813p
+  gds         0.        828.0376u     0.          3.3122m     0.          2.8232m
+
+ subckt   xdiv.xm.xq  xdiv.xm.xq  xdiv.xm.xq  xdiv.xm.xq  xdiv.xs.xq  xdiv.xs.xq
+ element  18:mn       18:mp       19:mn       19:mp       20:mn       20:mp
+ model     0:nch       0:pch       0:nch       0:pch       0:nch       0:pch
+ region    Linear      Cutoff      Cutoff      Linear      Cutoff      Linear
+  id        819.7296f   5.000e-21   2.000e-21    -3.2716p   4.000e-21    -1.6321p
+  ibs         0.          0.          0.          0.          0.          0.
+  ibd      -8.473e-22   819.7296f  -819.7296f   5.079e-21  -819.7296f   2.534e-21
+  vgs       812.3948m    -9.0000n   659.1199p  -812.3948m     5.2730n  -812.3948m
+  vds       659.1199p  -812.3948m   812.3948m    -4.0000n   812.3948m    -2.0000n
+  vbs         0.          0.          0.          0.          0.          0.
+  vth       401.9738m  -402.5073m   401.9738m  -402.5073m   401.9738m  -402.5073m
+  vdsat     410.4211m     0.          0.       -409.8876m     0.       -409.8876m
+  vod       410.4211m   402.5073m  -401.9738m  -409.8876m  -401.9738m  -409.8876m
+  gm          1.9973p     0.          0.          7.9817p     0.          3.9819p
+  gds         1.2437m     0.          0.        828.0376u     0.        828.0376u
+
+ subckt   xdiv.xs.xq  xdiv.xs.xq
+ element  21:mn       21:mp
+ model     0:nch       0:pch
+ region    Linear      Cutoff
+  id          3.2789p  -3.000e-21
+  ibs         0.          0.
+  ibd      -3.389e-21   819.7296f
+  vgs       812.3948m    -2.0000n
+  vds         2.6365n  -812.3948m
+  vbs         0.          0.
+  vth       401.9738m  -402.5073m
+  vdsat     410.4211m     0.
+  vod       410.4211m   402.5073m
+  gm          7.9892p     0.
+  gds         1.2437m     0.
+
+
+           ***** job concluded

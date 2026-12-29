@@ -1,0 +1,195 @@
+// Shows a netlist as a circuit: its blocks in a tree on the left, a page with the drawing in the middle (media/page.js),
+// and its text below the drawing when it is asked for. Only the public plugin API is used, so the same files also run in
+// an unmodified VS Code. This file only puts the parts together:
+//
+//     netlist.js      opens a netlist, and reads it again. client.js: the engine, which reads it and answers all questions about it
+//     drawing.js      the level that is in front. view.js: the page that draws it; lists.js: the lists on the left (trees.js)
+//     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); lens.js: what is shown in it
+//     simulation.js   the operating point
+//     comparison.js   what is different from another version
+//     proposals.js    what somebody proposes to change
+//     jump.js         the schematic in Virtuoso (virtuoso.js, origin.js). back.js: and back to the drawing (post.js)
+//     button.js       the netlist that the button in Virtuoso has written. starter.js: how Virtuoso starts this program for it
+//     ahead.js        what goes into the schematics there (sync.js, base.js, update.js)
+//     saving.js       a picture, a table, or all schematics in a file (picture.js, document.js)
+//     commands.js     what the person asks for with a key or in a menu
+//     begin.js        what a window begins with. recent.js: the start page
+//     files.js, boxes.js, kept.js: what a file is, the messages, and what is kept for a netlist
+//
+// What other plugins can ask for is at the end.
+const vscode = require("vscode");
+const path = require("path");
+const { aheadOf } = require("./ahead");
+const { backOf } = require("./back");
+const { Base } = require("./base");
+const { beginOf } = require("./begin");
+const { inform } = require("./boxes");
+const { buttonOf } = require("./button");
+const { commandsOf } = require("./commands");
+const { comparisonOf } = require("./comparison");
+const { drawingOf, titleOf } = require("./drawing");
+const { editorsOf } = require("./editors");
+const { jumpOf } = require("./jump");
+const { keptOf } = require("./kept");
+const { lensOf } = require("./lens");
+const { listsOf } = require("./lists");
+const Picked = require("./media/picked");
+const { netlistOf } = require("./netlist");
+const { Origins } = require("./origin");
+const { toolsOf } = require("./picture");
+const { placesOf } = require("./places");
+const { proposalsOf } = require("./proposals");
+const { recentOf } = require("./recent");
+const { savingOf } = require("./saving");
+const { simulationOf } = require("./simulation");
+const { viewOf } = require("./view");
+
+function activate(context) {
+  const settings = vscode.workspace.getConfiguration("circuit");
+  const tool = settings.get("engine") || context.asAbsolutePath("bin/circuit-engine");
+  // What is open. All parts read it, and above each group is the part that changes it. While something is awaited it can change: so it
+  // is asked for again after that
+  const now = {
+    // netlist.js. Another netlist begins there, without what is below that is of the one before
+    deck: undefined, engine: undefined, // the netlist that is open, and the engine that has read it
+    coming: undefined, // the engine that is reading
+    files: new Set(), // all files of the netlist
+    rows: [], // its cells: the answer to `cells`
+    top: undefined, // its top level (the answer to `children`), until a level is drawn
+    version: 0, // counts how often a netlist was read
+    home: undefined, // where to start in a netlist of definitions alone (a CDL export, a library): its largest top cell
+    fault: undefined, // why the last netlist was not opened
+    unread: undefined, // why the open netlist could not be read again
+    // drawing.js
+    level: undefined, // the engine's answer for the level that is open; undefined: none is drawn yet
+    place: "", // where the user went: `level` is above it while the netlist does not have the instance. (Also in the last session, begin.js, and in what was proposed, proposals.js)
+    // simulation.js, comparison.js, proposals.js
+    result: undefined, // the operating point that is shown, as the page wants it
+    other: undefined, changes: undefined, // the file of the version that the netlist is compared with, and what is different
+    draft: undefined, // what somebody proposes, while it is drawn in place of the netlist
+    before: undefined, // the netlist `{ file, at }` that a new one has taken the place of
+    // the page
+    picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
+    get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
+  };
+  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run }`; the user goes elsewhere
+  const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key }) => [title, key]) });
+  context.subscriptions.push(moved);
+
+  const take = { // what the page asks for
+    ask: async ({ id, question }) => view.tell({ type: "answer", id, answer: now.draft || now.engine ? await (now.draft || now.engine).ask(...question) : { error: "no netlist is open" } }),
+    go: (m) => drawing.go(m.path),
+    decide: (m) => now.draft && now.draft.id === m.id && now.draft.by.decide(m.is),
+    goBack: () => (now.draft && now.draft.isNew ? proposals.end(now.draft.id) : now.before && netlist.open(now.before.file, now.before.at)),
+    open: (m) => netlist.open(m.path),
+    example: () => commands.all.example(),
+    text: (m) => now.shown.level && editors.showShown(m),
+    noText: () => editors.hide(),
+    picked(m) {
+      now.picked = m;
+      moved.fire();
+    },
+    offer: (m) => offers[m.number] && offers[m.number].run(),
+    save: (m) => saving.save(m),
+    document: () => saving.saveDocument(),
+    addFile: () => netlist.addFile(),
+    leaveFile: (m) => netlist.leaveFile(m.path),
+    compare: () => comparison.compare(),
+    noCompare: () => comparison.end(),
+    listing: () => simulation.open(),
+    showListing: () => simulation.show(),
+    noListing: () => simulation.hide(),
+    point: (m) => simulation.choose(m.number),
+    virtuoso: (m) => jump.to(m),
+    fromVirtuoso: () => back.from(),
+    connect: () => jump.connect(),
+    ahead: ({ do: step, ...more }) => ahead.step(step, more),
+  };
+
+  // ------------------------------------------------------------------------- the parts
+
+  // Each one knows those above it. What it needs of one below comes as a function
+  const kept = keptOf(context.globalState), openNetlist = (...given) => netlist.open(...given);
+  const openFirst = (text) => inform(text, "Open a Netlist").then((isWanted) => isWanted && openNetlist()); // (what is asked for needs one)
+  const view = viewOf({
+    context, take, title: () => now.shown.level && titleOf(now.shown),
+    begin() {
+      jump.begin();
+      recent.send();
+      sendOffers();
+      if (drawing.begin()) ahead.send();
+      else if (now.coming) view.tell({ type: "reading", name: now.coming.name });
+    },
+    end() {
+      now.picked = undefined;
+      lens.renew();
+    },
+  });
+  const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), editors = editorsOf({ context, now, view });
+  const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.follow(vscode.window.activeTextEditor) });
+  const places = placesOf({ context, now, view, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
+  const proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
+  const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
+  const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
+  const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
+  const jump = jumpOf({ context, now, view, recent, origins, seen: (all) => back.enter(all) }), button = buttonOf({ kept, base, virtuoso: jump.virtuoso });
+  const back = backOf({ context, now, view, drawing, editors, origins, jump, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
+  const ahead = aheadOf({ context, now, tool, view, jump, base, origins });
+  const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });
+  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back });
+
+  context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
+  // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
+  async function showLine(one) {
+    const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));
+    if (to && !to.fault) await drawing.go(to.at, { what: to.what, isFromText: true });
+  }
+  beginOf({ context, settings, now, view, lists, recent, netlist, showLine })().finally(back.begin); // (what was asked for in Virtuoso goes before the last session)
+
+  // ------------------------------------------------------------------ for other plugins
+
+  // `vscode.extensions.getExtension("netlist-db.circuit").exports`
+  return {
+    // What is open; undefined: nothing. `level`: the top level, until one is drawn. `selected`: what is selected in it, `{ parts: [names],
+    // nets: [{ net, full }] }`, with the name of a net in all levels
+    state() {
+      const level = now.level || now.top, { parts, nets } = now.picked && level && now.picked.at === level.path ? now.picked : { parts: [], nets: [] };
+      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, selected: { parts, nets } };
+    },
+    onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
+    ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
+    library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
+    open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
+    // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
+    // Infinity: whatever is shown leaves it where it is, until this is called again
+    leaveKeys: view.leaveKeys,
+    // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
+    read: netlist.readNow,
+    // Where a line of a text is in the circuit: `{ at, what }`, the level and the element in it; undefined: nowhere
+    async placeOf(document, line) {
+      const found = now.level && (await places.placeOf(document, line));
+      return found && !found.fault ? found : undefined;
+    },
+    // Opens a level and selects `{ part }`, `{ net }` or `{ parts: [names], nets: [names] }` in it. `isAlone`: nothing else of it is
+    // drawn. Answers why it does not
+    async show(at, some, { isAlone } = {}) {
+      const { error } = now.engine ? await (now.draft || now.engine).ask("children", at) : { error: "no netlist is open" }, what = Picked.of(Picked.partsOf(some), Picked.netsOf(some));
+      if (error) return error;
+      await drawing.go(at, { what, isAlone, isFromText: true });
+      if (view.look.isText) await editors.showShown({ what });
+    },
+    // What somebody wants to change in the netlist, or a new netlist, before it is written (above). `state` and `ask` go on with
+    // the netlist as it is
+    propose: proposals.propose, endProposal: proposals.end, openDraft: proposals.openDraft,
+    // Lights up a level, or `{ part }` or `{ net }` in it, while the mouse is on its name in another page; nothing: that is over
+    glance: (at, what) => view.tell({ type: "glance", at, what }),
+    // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for
+    offer(one) {
+      offers.push(one);
+      sendOffers();
+      return new vscode.Disposable(() => { offers.splice(offers.indexOf(one), 1); sendOffers(); });
+    },
+  };
+}
+
+module.exports = { activate };

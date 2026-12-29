@@ -139,8 +139,8 @@ void add_errors(const Session& session, std::vector<string>& notes) {
     }
     if (const std::size_t n = encrypted) {
         notes.push_back("lower bound: " + counted(n, "encrypted block", "encrypted blocks") +
-                        " (`.prot freelib`, diagnostic `encrypted_block`) not read; the elements "
-                        "and instances inside are not counted");
+                        " (diagnostic `encrypted_block`) not read; the elements and instances "
+                        "inside are not counted");
     }
     if (const std::size_t n = load) {
         notes.push_back("caveat: the load gave " +

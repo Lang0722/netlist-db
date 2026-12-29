@@ -421,8 +421,8 @@ struct Command {
                // block up to `.end_variation`
 };
 
-// The lines of a `.prot freelib` ... `.unprot` block: only HSPICE can read its text. (What is in
-// a plain `.prot` region counts, as in HSPICE.)
+// The lines of a `.prot freelib` block, or a whole file that is encrypted: only HSPICE can read the
+// text. (What is in a plain `.prot` region counts, as in HSPICE.)
 struct EncryptedBlock {
     std::uint32_t first_line = 0;
     std::uint32_t last_line = 0;

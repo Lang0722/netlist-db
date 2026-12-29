@@ -191,7 +191,8 @@ and they hold for every extension.
 
 When such a netlist is opened, the extension asks whether to split a copy
 of it. "Split a copy" writes, beside the file, parts that the editor takes
-and one file that includes them in their order, and opens that file:
+and one file that includes them in their order, and opens that file (with
+the setting `hspiceNetlist.offerToSplit` off, it does not ask):
 
 ```
 big.sp              the file, which is only read
@@ -289,7 +290,7 @@ waits more than 5 s is answered without values.
   disk: save the file to see a change inside a section. A file that is
   changed outside the editor is read again when a document of its deck
   changes or is saved.
-- An encrypted block (`.prot freelib`) is not read: its names have no
+- Encrypted text (below `.prot freelib`) is not read: its names have no
   definitions and its words name nothing.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced, and `~` is not the home folder. HSPICE reads such a

@@ -51,14 +51,14 @@ def clean_deck():
 
 
 def text_error():
-    # (the block with no end takes M2: the user sees why, on which line,
+    # (the definition with no end takes M2: the user sees why, on which line,
     # and the rows that the tool could read)
-    deck = f"{MODEL}M1 d g s b n l=1u w=1u\n.prot freelib\nxx\nM2 d g s b n l=1u w=1u\n.end\n"
+    deck = f"{MODEL}M1 d g s b n l=1u w=1u\n.subckt a b\nM2 d g s b n l=1u w=1u\n.end\n"
     for mode, options in MODES:
         status, stdout, stderr = run(f"text{mode}", options, deck)
         case = f"an error of the text{mode}"
         check(case, status == 1, stderr)
-        check(case, "`.prot freelib` has no `.unprot`" in stderr, stderr)
+        check(case, "`.subckt a` has no `.ends`" in stderr, stderr)
         check(case, f"tools_cli_text{mode}.sp:5:" in stderr, stderr)
         check(case, "the netlist has errors" in stderr, stderr)
         check(case, "error" not in stdout, stdout)

@@ -39,8 +39,7 @@ const char* const kAsWritten =
     "not computed";
 
 const char* const kEncrypted =
-    "the deck has an encrypted block (`.prot freelib`), which is not read: a card defined there is "
-    "not seen";
+    "the deck has encrypted text, which is not read: a card defined there is not seen";
 
 const char* const kKnownGap =
     "HSPICE evaluates the limits of a bin in the instance of the first MOSFET that looks at the "

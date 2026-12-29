@@ -71,11 +71,13 @@ One parser reads a deck, and every stage below it uses the tree:
   names and the values. The facts of the hierarchy are computed when the
   server asks, on a thread of its own. The answers about names read a place in
   its contexts: the instance paths that reach its level, else where it is
-  written. A hover and the value hints ask the query session (`resolve_param`,
-  `resolve_element`). A subckt that no open deck instantiates is read as the
-  top cell of a session of its own, which the document keeps for its last four
-  such subckts. The folds of a buffer and the split of a long file need no
-  parse: they read the statements of the text by the parser's rules.
+  written. A name that means the same in all of them, such as that of a cell,
+  does not wait for the facts. A hover and the value hints ask the query
+  session (`resolve_param`, `resolve_element`). A subckt that no open deck
+  instantiates is read as the top cell of a session of its own, which the
+  document keeps for its last four such subckts. The folds of a buffer and the
+  split of a long file need no parse: they read the statements of the text by
+  the parser's rules.
 - **The Python module** (`pybind/`). Each method of `Netlist` asks one query
   without the GIL and gives the JSON that `query/json.h` writes, which
   `netlist_db/__init__.py` reads into a `dict`.
@@ -151,7 +153,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root, and on first use the circuit, the facts of the hierarchy, what the analysis lines run and what the output lines read. One file for each answer (`summary`, `diagnostics` with those of the DSPF files in `dspf_diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `devices`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`). `answers` and `json` are the answers and their JSON |
 | `src/editor/` | The tables of a document for an editor (the language server `src/lsp/` reads them), made from the parse and the Netlists of its deck (`src/language/deck`). `document` (the files, the tables), `names` (the levels, which are the Netlists', the definitions, and what each word of a file was read as), `outline` (the tree of the outline: the subckts of a level, then its other statements, with their names and details, and each `.lib` section of the document), `places` (a byte of a text as a line and a column of the file as written: the pieces of the lines that a `\` joins, which `src/text/decode` records), `faults` (the diagnostics, each with the text that it marks), `tables` (the rows of the tables) |
 | `src/language/` | The language of an editor. Without a parse: `statements` (the statements of a text by the scanner's lines and the parser's block rules), `folds` (the regions an editor folds), `split` (the plan of the copy of a long file in parts). On the deck of a document: `deck` (one parse, its Netlists, the tables and the query session), `contexts` (the instance paths that reach a level, else where it is written), `reader` (what the lookups of a deck share), `asked` (what the word at a place asks for), `lookup` (where it is defined in a context), then one file for each answer (`definition`, `references`, `highlights`, `calls`, `nets`, `hover`, `hints`) as the plain values of `answers`, and `values` (what a hover and the hints share) |
-| `src/lsp/` | The language server `netlist-lsp` (`tools/netlist_lsp.cc` is its `main`): `json` (a strict reader of the editor's JSON), `rpc` (the framing of the messages), `columns` (UTF-16 columns and bytes), `uri` (`file:` URIs and the paths of files), `deck` (the deck of an open document, read with the texts of the editor), `protocol` (the shapes of the protocol, written with the engine's JSON writer), `events` and `evaluations` (the queue of the loop and the evaluations on threads), `session` and `requests` (the loop, the open documents, the waits and the answers), `split` (the command `netlist-lsp split`) |
+| `src/lsp/` | The language server `netlist-lsp` (`tools/netlist_lsp.cc` is its `main`): `json` (a strict reader of the editor's JSON), `rpc` (the framing of the messages), `columns` (UTF-16 columns and bytes), `uri` (`file:` URIs and the paths of files), `changes` (what the editor changed in a text, put into it), `deck` (the deck of an open document, read with the texts of the editor), `protocol` (the shapes of the protocol, written with the engine's JSON writer), `events` and `evaluations` (the queue of the loop and the evaluations on threads), `session` and `requests` (the loop, the open documents, the waits and the answers), `split` (the command `netlist-lsp split`) |
 | `tools/`, `tests/` | The programs and the tests. `tests/hspice/` holds the decks that HSPICE ran with what it printed, `tests/decks/` other decks, `tests/expected/` the kept outputs |
 
 ### The rules of the code

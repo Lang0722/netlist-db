@@ -1,7 +1,7 @@
 // The answers as the protocol writes them: the one place that knows the JSON
-// of a range, a location, a diagnostic, a symbol, a fold or an entry of the
-// call tree. The engine gives the answers about names as texts of the files
-// of a deck (a file and its bytes).
+// of a position, a range, a location, a diagnostic, a symbol, a fold or an
+// entry of the call tree. The engine gives the answers about names as texts of
+// the files of a deck (a file and its bytes).
 #pragma once
 
 #include <cstddef>
@@ -15,13 +15,18 @@
 #include "language/folds.h"
 #include "language/highlights.h"
 #include "language/hints.h"
+#include "lsp/columns.h"
 #include "lsp/deck.h"
+#include "lsp/json.h"
 #include "query/json.h"
 #include "spice/span.h"
 
 namespace spice::lsp {
 
 using query::JsonWriter;
+
+// The position that `value` writes; false when it is none
+bool position_of(const Value& value, Position& position);
 
 // The range of the bytes `start` to `end` of file `file`
 void write_range(JsonWriter& json, const Deck& deck, std::uint32_t file, std::size_t start,

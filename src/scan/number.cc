@@ -107,6 +107,10 @@ double parse_decimal(string_view mantissa, std::int64_t exp10) {
         text.push_back('e');
         text.append(std::to_string(exp10));
     }
+#if defined(_LIBCPP_VERSION) && _LIBCPP_VERSION < 200000
+    // The library of an older Clang has no `from_chars` for a double
+    value = std::strtod(text.c_str(), nullptr);
+#else
     const char* end = text.data() + text.size();
     std::from_chars_result result = std::from_chars(text.data(), end, value);
     if (result.ec == std::errc::result_out_of_range) {
@@ -114,6 +118,7 @@ double parse_decimal(string_view mantissa, std::int64_t exp10) {
         // nearest tiny value
         value = std::strtod(text.c_str(), nullptr);
     }
+#endif
     return value;
 }
 

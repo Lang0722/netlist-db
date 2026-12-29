@@ -268,6 +268,11 @@ and nothing else. Its tests use GoogleTest, which is vendored in
 `third_party/googletest` (`third_party/README.md` gives the version and how
 to update it); `CMakeLists.txt` downloads nothing.
 
+`editors/workbench`, a program for circuit designers on a cut down VS Code, is
+built from `third_party/workbench`: the source of VS Code, Electron, Node, a C++
+compiler, Go and the npm modules. The Go modules of its agent are in
+`editors/workbench/agent/harness/vendor`. Its `build.sh` downloads nothing either.
+
 The Python packages are not vendored: `scikit-build-core` builds the
 module (pip fetches it), and `mcp` is the one dependency of `mcp_server`.
 With CMake alone, `cmake -B build -DSPICE_PYTHON=ON` and

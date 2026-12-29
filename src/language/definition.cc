@@ -11,8 +11,10 @@ Definition definition(const std::vector<Place>& places, bool wait) {
         Reader& reader = place.deck->reader();
         Asked asked;
         if (!asked_at(reader, place.file, place.offset, asked)) continue;
-        answer.waits = waits_for_facts(place, asked.level, wait);
-        if (answer.waits) return answer;
+        if (depends_on_instance(reader, asked)) {
+            answer.waits = waits_for_facts(place, asked.level, wait);
+            if (answer.waits) return answer;
+        }
         std::vector<Target> found = definitions(reader, asked);
         if (!answer.asks || !found.empty()) {
             answer.asks = true;

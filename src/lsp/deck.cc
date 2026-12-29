@@ -3,7 +3,12 @@
 
 #include <optional>
 #include <string_view>
+#include <thread>
 #include <utility>
+
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 #include "deck/paths.h"
 #include "lsp/uri.h"
@@ -50,6 +55,24 @@ const std::string* Deck::root_uri() const {
         if (file.path == root) return &file.uri;
     }
     return nullptr;
+}
+
+std::shared_ptr<const std::string> Deck::own_text(const std::string& text) const {
+    const spice::Deck* parsed = language->deck();
+    // (the document is the first file of its parse)
+    if (parsed == nullptr || parsed->files.empty() || parsed->files[0]->text != text) return nullptr;
+    return {language, &parsed->files[0]->text};
+}
+
+void free_deck(Deck deck) {
+    std::thread([deck = std::move(deck)]() mutable {
+        deck = Deck();
+#ifdef __GLIBC__
+        // (else glibc keeps it for the threads to come: more than 1 GB for a
+        // netlist of 160 MB)
+        malloc_trim(0);
+#endif
+    }).detach();
 }
 
 Deck load_deck(const std::string& root, std::shared_ptr<const Buffers> buffers, const Uris& uris,
