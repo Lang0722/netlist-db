@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { promisify } = require("util");
-const { START, startOf } = require("./files");
+const { START, stampOf, startOf } = require("./files");
 
 const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir } = fs.promises;
 const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist; how many are kept
@@ -162,6 +162,6 @@ class Base {
     return { ...about, text };
   }
 }
-const latin = (file) => readFile(file, "latin1"), stampOf = (file) => stat(file).then(({ mtimeMs, size }) => `${mtimeMs} ${size}`);
+const latin = (file) => readFile(file, "latin1");
 
-module.exports = { Base, stampOf, pick, withStatements };
+module.exports = { Base, pick, withStatements };

@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { Base, stampOf, pick, withStatements } = require("../base");
+const { Base, pick, withStatements } = require("../base");
+const { stampOf } = require("../files");
 const { Origins, originsIn, originsSince } = require("../origin");
 
 const WAS = `** Generated for: hspiceD

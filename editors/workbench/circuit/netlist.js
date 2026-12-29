@@ -2,15 +2,11 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
-const { stampOf } = require("./base");
 const { inform } = require("./boxes");
 const { Engine } = require("./client");
 const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
-const { ENDINGS, isListing, startOf, watcher, whyNot } = require("./files");
-
-// How these files are on the disk: file => stamp
-const stampsOf = async (files) => new Map(await Promise.all(files.map(async (file) => [file, await stampOf(file).catch(() => undefined)])));
+const { ENDINGS, isListing, stampOf, stampsOf, startOf, watcher, whyNot } = require("./files");
 
 function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens }) {
   async function openNetlist(file, at = "") {
@@ -121,14 +117,14 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   const readAgain = async () => now.deck && read(now.deck, "", true);
   // The same, and waits for it. Answers why it cannot be read
   async function readNow() {
-    await readAgain();
+    if (!now.coming || !(await isRead())) await readAgain();
     while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well)
     return now.unread;
   }
   // (the version that the netlist is compared with can change as well)
   const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
-  // Is it read already as it is on the disk now, or just being read? The disk tells of a change some seconds after VS Code does, and a
-  // large netlist takes that long to be read
+  // Is it read already as it is on the disk now, or just being read? The disk tells of a change some seconds after VS Code does,
+  // and a large netlist takes that long to be read
   async function isRead() {
     const had = await (now.coming || now.engine || {}).stamps, is = await stampsOf(watched());
     return had !== undefined && [...is].every(([file, stamp]) => stamp !== undefined && stamp === had.get(file));

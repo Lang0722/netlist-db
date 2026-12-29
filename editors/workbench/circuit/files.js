@@ -39,20 +39,32 @@ function whyNot(text, isEmpty) {
 
 // ------------------------------------------------------------------------------- when it changes
 
-// Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now
-// and then. It is read when they are at rest. A simulator writes its listing for a while: that one is at rest when nothing was
-// new the next time.
+// Which state of a file this is; and those of some files, `file => stamp`, undefined for one that is not there
+const stampOf = (file) => fs.promises.stat(file).then(({ mtimeMs, size }) => `${mtimeMs} ${size}`);
+const stampsOf = async (files) => new Map(await Promise.all(files.map(async (file) => [file, await stampOf(file).catch(() => undefined)])));
+
+// Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now and then.
+// `act` comes when they are at rest: all of them are as they were `rest` ms before. A large netlist is written for seconds, and a
+// listing for as long as the simulator is at work
 function watcher(rest, act) {
-  let watched = [], timer;
-  const changed = (now) => {
-    clearTimeout(timer);
-    if (now.mtimeMs) timer = setTimeout(act, rest);
-  };
+  let watched = [], turn = 0;
+  const stamps = async () => String([...(await stampsOf(watched)).values()]);
+  async function changed(now) {
+    const own = ++turn;
+    if (!now.mtimeMs) return; // (it is gone: another one comes in its place)
+    for (let was, is = await stamps(); own === turn; is = await stamps()) {
+      if (is === was) return act();
+      was = is;
+      await new Promise((done) => setTimeout(done, rest));
+    }
+  }
+  // (one that stays is watched without a gap: what is new in it while the others change is not lost)
   return function watch(next) {
-    clearTimeout(timer);
-    for (const file of watched) fs.unwatchFile(file, changed);
+    const had = watched;
     watched = next.slice(0, 200);
-    for (const file of watched) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
+    if (!had.some((file) => watched.includes(file))) turn++; // these are others
+    for (const file of had) if (!watched.includes(file)) fs.unwatchFile(file, changed);
+    for (const file of watched) if (!had.includes(file)) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
   };
 }
 
@@ -69,4 +81,4 @@ async function withTexts(texts, act) {
   }
 }
 
-module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, watcher, withTexts };
+module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts };
