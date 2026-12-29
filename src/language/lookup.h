@@ -27,6 +27,11 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
 // first context first, each once
 std::vector<Target> definitions(Reader& reader, const Asked& asked);
 
+// Whether `asked` can name another definition in each instance of its level.
+// It cannot when no context changes it, nor when it is a subckt whose name the
+// deck defines once, at its top level, which every instance sees.
+bool depends_on_instance(const Reader& reader, const Asked& asked);
+
 // The definition `def` of the tables
 Target target_of(const Reader& reader, std::uint32_t def);
 

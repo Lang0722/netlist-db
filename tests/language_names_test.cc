@@ -232,6 +232,56 @@ TEST(LanguageContexts, AnAnswerWaitsForTheFactsOfASubckt) {
     EXPECT_EQ(language::definition({d.at(3, "w")}, false).found.size(), 1u);
 }
 
+// (the facts of a deck with a million devices take seconds)
+TEST(LanguageContexts, ANameThatIsTheSameInEveryInstanceWaitsForNothing) {
+    Opened d(".subckt leaf a b\n"
+             "r1 a b 1\n"
+             ".ends\n"
+             ".subckt cell a b\n"
+             "x1 a b leaf\n"
+             "x2 a b inner\n"
+             ".subckt inner a b\n"
+             "r1 a b 1\n"
+             ".ends\n"
+             "x3 a b nowhere\n"
+             ".ends\n"
+             "x1 1 0 cell\n",
+             false);
+    auto waits = [&](std::size_t line, string_view word) {
+        return language::definition({d.at(line, word)}, true).waits.has_value();
+    };
+    EXPECT_FALSE(waits(5, "leaf"));
+    EXPECT_EQ(d.definition(5, "leaf"), (Places{"1:leaf"}));
+    EXPECT_FALSE(waits(2, "a"));
+    EXPECT_EQ(d.definition(2, "a"), (Places{"1:a"}));
+    EXPECT_FALSE(waits(10, "nowhere"));
+    // the instances of a cell see what is defined inside it, and others do not
+    EXPECT_TRUE(waits(6, "inner"));
+    d.deck->evaluate();
+    d.deck->reader().begin_answer();
+    EXPECT_EQ(d.definition(5, "leaf"), (Places{"1:leaf"}));
+    EXPECT_EQ(d.definition(6, "inner"), (Places{"7:inner"}));
+}
+
+// Another definition of the name can be the one that an instance sees
+TEST(LanguageContexts, ANameWithSeveralDefinitionsWaitsForTheFacts) {
+    Opened d(".subckt leaf a b\n"
+             "r1 a b 1\n"
+             ".ends\n"
+             ".subckt cell a b\n"
+             "x1 a b leaf\n"
+             ".ends\n"
+             ".subckt around a b\n"
+             ".subckt LEAF a b\n"
+             "r1 a b 2\n"
+             ".ends\n"
+             "x1 a b cell\n"
+             ".ends\n"
+             "x1 1 0 around\n",
+             false);
+    EXPECT_TRUE(language::definition({d.at(5, "leaf")}, true).waits.has_value());
+}
+
 // A MOSFET names the cards that the bin selection considers; another device
 // names a card of its type; an R, C or L value names a card or a parameter.
 TEST(LanguageDefinition, AModelWordNamesTheCardsOfItsDevice) {

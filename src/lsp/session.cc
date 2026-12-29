@@ -10,6 +10,7 @@
 
 #include "deck/paths.h"
 #include "language/split.h"
+#include "lsp/changes.h"
 #include "lsp/protocol.h"
 #include "lsp/rpc.h"
 #include "lsp/uri.h"
@@ -24,6 +25,10 @@ constexpr std::size_t kMaxIncludedDiagnostics = 100;
 
 // The most files that are not open that one deck publishes diagnostics for
 constexpr std::size_t kMaxIncludedFiles = 50;
+
+// A request about a long text waits longer for its deck: one second more for
+// so many bytes of it (the parse of them takes less, also on a busy computer)
+constexpr std::size_t kBytesOfASecond = 8 * 1024 * 1024;
 
 // The error codes of the protocol
 constexpr std::int64_t kMethodNotFound = -32601;
@@ -51,8 +56,7 @@ void Session::run(std::istream& input, std::ostream& output) {
     read_on_a_thread(input);
     bool input_ended = false;
     for (;;) {
-        std::optional<Clock::time_point> deadline;
-        if (!pending_.empty()) deadline = pending_.front().deadline;
+        std::optional<Clock::time_point> deadline = next_deadline();
         Event event;
         bool arrived = true;
         if (deadline) {
@@ -120,7 +124,7 @@ bool Session::handle(const Value& message, std::vector<std::string>& out) {
         if (answer(id, method, params, Patience::Waits, reply, wait)) {
             out.push_back(std::move(reply));
         } else {
-            pending_.push_back(Pending{id, method, params, Clock::now() + patience_, wait});
+            pending_.push_back(Pending{id, method, params, Clock::now() + patience(), wait});
         }
         return false;
     }
@@ -167,13 +171,26 @@ bool Session::answer(const Value& id, const std::string& method, const Value& pa
     return false;
 }
 
+std::chrono::milliseconds Session::patience() const {
+    std::size_t bytes = 0;
+    for (const auto& text : buffers_) bytes += text.second->size();
+    return patience_ + std::chrono::seconds(bytes / kBytesOfASecond);
+}
+
+std::optional<Session::Clock::time_point> Session::next_deadline() const {
+    std::optional<Clock::time_point> next;
+    for (const Pending& request : pending_) {
+        if (!next || request.deadline < *next) next = request.deadline;
+    }
+    return next;
+}
+
 void Session::answer_pending(const std::optional<Wait>& arrived, std::vector<std::string>& out) {
     Clock::time_point now = Clock::now();
     auto due = [&](const Pending& request) {
         return now >= request.deadline || (arrived && *arrived == request.waits_for);
     };
-    bool overdue = !pending_.empty() && now >= pending_.front().deadline;
-    if (!overdue && (!arrived || std::none_of(pending_.begin(), pending_.end(), due))) return;
+    if (std::none_of(pending_.begin(), pending_.end(), due)) return;
     std::vector<Pending> waiting = std::move(pending_);
     pending_.clear();
     for (Pending& request : waiting) {
@@ -216,25 +233,23 @@ void Session::notify(const std::string& method, const Value& params,
     path = real_path(path);
     if (method == "textDocument/didOpen") {
         const std::string* text = params["textDocument"]["text"].string();
-        std::string none;
         uris_[path] = *uri;
         std::string top = split_top_of(path);
         if (!top.empty()) split_tops_[path] = top;
-        set_text(path, text != nullptr ? text : &none);
+        set_text(path, text != nullptr ? *text : std::string());
         parse_readers(path);
     } else if (method == "textDocument/didChange") {
-        // (full sync: the last change holds the whole text)
-        const std::vector<Value>& changes = params["contentChanges"].elements();
-        if (!changes.empty() && changes.back()["text"].string() != nullptr) {
-            set_text(path, changes.back()["text"].string());
-        }
+        auto open = buffers_.find(path);
+        if (open == buffers_.end()) return;
+        set_text(path, changed_text(*open->second, params["contentChanges"].elements()));
         parse_readers(path);
     } else if (method == "textDocument/didSave") {
         // (the files on the disk may be new too)
         touch(path);
         parse_readers(path);
     } else if (method == "textDocument/didClose") {
-        set_text(path, nullptr);
+        buffers_.erase(path);
+        touch(path);
         uris_.erase(path);
         auto split_top = split_tops_.extract(path);
         out.push_back(publish_diagnostics(*uri, nullptr, {}));
@@ -253,12 +268,8 @@ void Session::set_call_listing(const Value& options) {
 
 void Session::touch(const std::string& path) { changed_at_[path] = ++clock_; }
 
-void Session::set_text(const std::string& path, const std::string* text) {
-    if (text != nullptr) {
-        buffers_[path] = std::make_shared<const std::string>(*text);
-    } else {
-        buffers_.erase(path);
-    }
+void Session::set_text(const std::string& path, std::string text) {
+    buffers_[path] = std::make_shared<const std::string>(std::move(text));
     touch(path);
 }
 
@@ -281,7 +292,8 @@ bool Session::held(const std::string& root) const {
 
 void Session::release(const std::string& root, std::vector<std::string>& out) {
     if (held(root)) return;
-    decks_.erase(root);
+    auto deck = decks_.extract(root);
+    if (!deck.empty()) free_deck(std::move(deck.mapped()));
     evaluations_.forget(root);
     publish_included(out);
 }
@@ -314,7 +326,7 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     auto ended = parsing_.extract(root);
     const bool again = !ended.empty() && ended.mapped();
     // (the document was closed while its deck was parsed)
-    if (!held(root)) return;
+    if (!held(root)) return free_deck(std::move(deck));
     // (a parse that failed is made again for a new text only: the same text
     // would fail again)
     if (deck.language == nullptr) {
@@ -328,13 +340,18 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     auto uri = uris_.find(root);
     if (uri != uris_.end()) out.push_back(publish_diagnostics(uri->second, &deck, own));
     evaluations_.forget(root);
+    // a long text is held once: by the deck, unless the parser reads it in
+    // another form than the editor has it
+    auto text = buffers_.find(root);
+    if (text != buffers_.end()) {
+        if (auto same = deck.own_text(*text->second)) text->second = std::move(same);
+    }
     auto kept = decks_.find(root);
     if (kept == decks_.end()) {
         kept = decks_.emplace(root, std::move(deck)).first;
     } else {
-        // (the parse of a long deck takes a while to free)
-        std::thread([replaced = std::move(kept->second)] {}).detach();
-        kept->second = std::move(deck);
+        std::swap(kept->second, deck);
+        free_deck(std::move(deck));
     }
     publish_included(out);
     // a text of the deck changed after the parse read it (also a file that
