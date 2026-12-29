@@ -42,7 +42,7 @@ const bundle = series(optimize.optimizeTask({
 			'out-build/vs/**/*.{svg,png,html,jpg,mp3}', '!out-build/vs/code/browser/**/*.html', '!out-build/vs/code/**/*-dev.html', '!out-build/vs/editor/standalone/**/*.svg',
 			'out-build/vs/base/common/performance.js', 'out-build/vs/base/node/{stdForkStart.js,terminateProcess.sh,cpuUsage.sh,ps.sh}',
 			'out-build/vs/base/browser/ui/codicons/codicon/**', 'out-build/vs/base/parts/sandbox/electron-sandbox/{preload,preload-aux}.js',
-			'out-build/vs/workbench/browser/media/*-theme.css', 'out-build/vs/workbench/contrib/webview/browser/pre/*.js', 'out-build/vs/**/markdown.css', '!**/test/**'
+			'out-build/vs/workbench/browser/media/{*-theme.css,JetBrainsMono*}', 'out-build/vs/workbench/contrib/webview/browser/pre/*.js', 'out-build/vs/**/markdown.css', '!**/test/**'
 		]
 	},
 	commonJS: { src: 'out-build', entryPoints: ['out-build/main.js', 'out-build/cli.js'], platform: 'node', external: ['electron', 'minimist', '../product.json', '../package.json'] },

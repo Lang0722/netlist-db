@@ -56,7 +56,7 @@ step agent "$id" agent
 
 printf '\n== VS Code, cut down to the file editor and the plugin system\n'
 editor() {
-  mkdir "$1/source"; cp -r "$vscode/." "$modules/editor/." "$1/source"
+  mkdir "$1/source"; cp -r "$vscode/." "$modules/editor/." "$1/source"; cp "$font"/* "$1/source/src/vs/workbench/browser/media"
   "$node" "$here/make/patch.js" "$1/source" "$here/cut/cut.patch"
   "$here/make/compile.sh" modules "$zig" "$headers" "$1/source"
   "$node" --max-old-space-size=8192 "$here/make/editor.js" "$1/source" "$electron" "$1/program"
@@ -73,7 +73,7 @@ package() {
   local app=$1/circuit-workbench plugins=$1/circuit-workbench/resources/app/extensions
   cp -al "$work/$editor/program" "$app" # as links: the files of the editor are there once
   tar -C "$here" -cf - --exclude=circuit/engine --exclude=circuit/test circuit | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
-  mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$plugins/circuit-agent/media"
+  mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$font"/* "$plugins/circuit-agent/media"
   mkdir "$plugins/hspice-netlist"; tar -C "$repo/editors/vscode" -cf - --exclude=./node_modules --exclude=./server . | tar -xf - -C "$plugins/hspice-netlist"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
   mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"

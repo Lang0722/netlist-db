@@ -2728,6 +2728,43 @@ index 9a59ccce..c794a79f 100644
 -
  	handledClientConnection(e: MessageEvent): boolean {
  
+diff --git a/src/vs/editor/browser/config/fontMeasurements.ts b/src/vs/editor/browser/config/fontMeasurements.ts
+index 4b1ac7e2..887806bc 100644
+--- a/src/vs/editor/browser/config/fontMeasurements.ts
++++ b/src/vs/editor/browser/config/fontMeasurements.ts
+@@ -37,6 +37,7 @@ export interface ISerializedFontInfo {
+ export class FontMeasurementsImpl extends Disposable {
+ 
+ 	private readonly _cache = new Map<number, FontMeasurementsCache>();
++	private readonly _windows = new WeakSet<Window>();
+ 
+ 	private _evictUntrustedReadingsTimeout = -1;
+ 
+@@ -60,6 +61,11 @@ export class FontMeasurementsImpl extends Disposable {
+ 	}
+ 
+ 	private _ensureCache(targetWindow: Window): FontMeasurementsCache {
++		// (the font of the program is loaded when a window uses it for the first time: until then another one is measured)
++		if (!this._windows.has(targetWindow)) {
++			this._windows.add(targetWindow);
++			targetWindow.document.fonts.addEventListener('loadingdone', () => this.clearAllFontInfos());
++		}
+ 		const windowId = getWindowId(targetWindow);
+ 		let cache = this._cache.get(windowId);
+ 		if (!cache) {
+diff --git a/src/vs/editor/common/config/editorOptions.ts b/src/vs/editor/common/config/editorOptions.ts
+index fab22345..16c9bf05 100644
+--- a/src/vs/editor/common/config/editorOptions.ts
++++ b/src/vs/editor/common/config/editorOptions.ts
+@@ -5227,7 +5227,7 @@ class EditorPasteAs extends BaseEditorOption<EditorOption.pasteAs, IPasteAsOptio
+ 
+ const DEFAULT_WINDOWS_FONT_FAMILY = 'Consolas, \'Courier New\', monospace';
+ const DEFAULT_MAC_FONT_FAMILY = 'Menlo, Monaco, \'Courier New\', monospace';
+-const DEFAULT_LINUX_FONT_FAMILY = '\'Droid Sans Mono\', \'monospace\', monospace';
++const DEFAULT_LINUX_FONT_FAMILY = '\'JetBrains Mono\', \'Droid Sans Mono\', \'monospace\', monospace';
+ 
+ /**
+  * @internal
 diff --git a/src/vs/editor/common/core/textModelDefaults.ts b/src/vs/editor/common/core/textModelDefaults.ts
 index cb0150ba..33e1337e 100644
 --- a/src/vs/editor/common/core/textModelDefaults.ts
@@ -3787,6 +3824,33 @@ index 94ec1087..e8ef9e89 100644
 +		// On the right it holds the agent, whose page is a terminal: 640 are some 75 columns. The first 1000 are for the lists and the drawing
 +		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : Math.max(workbenchDimensions.width / 4, Math.min(640, workbenchDimensions.width - 1000));
  		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = this.contextService.getWorkbenchState() === WorkbenchState.EMPTY;
+ 
+diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
+index 8d4313f5..4b537652 100644
+--- a/src/vs/workbench/browser/media/style.css
++++ b/src/vs/workbench/browser/media/style.css
+@@ -7,6 +7,13 @@
+ 
+ @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+ 
++/* The font of the program for all that has a fixed width: so it looks the same on each machine. The build puts its files here */
++
++@font-face { font-family: "JetBrains Mono"; font-display: block; src: url("./JetBrainsMono_400Regular.ttf") format("truetype"); }
++@font-face { font-family: "JetBrains Mono"; font-display: block; font-style: italic; src: url("./JetBrainsMono_400Regular_Italic.ttf") format("truetype"); }
++@font-face { font-family: "JetBrains Mono"; font-display: block; font-weight: bold; src: url("./JetBrainsMono_700Bold.ttf") format("truetype"); }
++.monaco-workbench { font-variant-ligatures: none; } /* (`>=` in a formula is two letters. In the text `editor.fontLigatures` decides) */
++
+ /* Font Families (with CJK support) */
+ 
+ .mac { font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+@@ -30,7 +37,7 @@
+ 
+ .mac { --monaco-monospace-font: "SF Mono", Monaco, Menlo, Courier, monospace; }
+ .windows { --monaco-monospace-font: Consolas, "Courier New", monospace; }
+-.linux { --monaco-monospace-font: "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace; }
++.linux { --monaco-monospace-font: "JetBrains Mono", "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace; }
+ 
+ /* Global Styles */
  
 diff --git a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
 index 15e58a58..4b2c6684 100644

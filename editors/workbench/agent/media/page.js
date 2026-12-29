@@ -19,12 +19,15 @@ function theme() {
   };
 }
 
-// Who has set no `editor.fontFamily` gets from VS Code on Linux what `monospace` is there. In the usual one an underscore is hardly to be
-// seen, and the names of nets are full of them: so this page has a font of its own for that.
+// The font is the one of the text in the editor. In the Circuit Workbench that is JetBrains Mono, unless another one is set. Without a
+// setting, VS Code takes what `monospace` is on the machine: in the usual one an underscore is hardly to be seen, and the names of nets
+// are full of them. So it is JetBrains Mono there as well, and in place of a font that the machine does not have. A page sees no font of
+// the editor: it has its own copy.
 const FONT = '"JetBrains Mono"';
 let hasFont = false; // it is loaded: the terminal measures the letters when it gets the name of a font, and not again
 function font() {
-  const given = css("editor-font-family") || "monospace", fontFamily = hasFont && /^(monospace|'Droid Sans Mono')/.test(given) ? `${FONT}, ${given}` : given, fontSize = parseFloat(css("editor-font-size")) || 13;
+  const given = css("editor-font-family"), others = given.replace(/^(["']?)JetBrains Mono\1(,\s*|$)/, ""), isOther = given && others === given && !/^(monospace|'Droid Sans Mono')/.test(given);
+  const fontFamily = [isOther && given, hasFont && FONT, !isOther && others, "monospace"].filter(Boolean).join(", "), fontSize = parseFloat(css("editor-font-size")) || 13;
   return { fontFamily, fontSize, fontWeight: "normal", lineHeight: rowOf(`${fontSize}px ${fontFamily}`) };
 }
 // The height of a row, as a multiple of what the font asks for: with some sizes of some fonts the lowest pixels of `_` do not fit in, and

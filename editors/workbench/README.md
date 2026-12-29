@@ -251,6 +251,10 @@ happens when another program writes the netlist anew. In a netlist, Enter always
 line, and Tab takes a suggestion: with the usual setting of VS Code, Enter after `w=wn`
 can write another word of the file.
 
+**The font** of the text, and of the terminal of the agent, is JetBrains Mono. It comes with the
+program, so nothing has to be installed. For another font or size, in both, set
+`editor.fontFamily` and `editor.fontSize`.
+
 **Pictures, and all schematics in one file.** The button "Picture" copies the drawing or
 saves it as PNG or SVG, dark on white. "All schematics in one file" makes a page of HTML
 with each cell of a block or of the whole netlist: its schematic, the sizes of its devices,
@@ -344,10 +348,6 @@ that you have connected (`agent.baseUrl`), and to no other. If it is not one of 
 whether your netlists, and what a foundry gave you, may go there. The conversations are kept in
 `~/.local/share/circuit-agent/sessions`. If you want no agent, disable "Circuit Agent" in the
 extensions view, where `@builtin` lists it.
-
-**The font of the terminal** is JetBrains Mono, which comes with the program: what `monospace` is
-on many machines hardly shows an underscore. A font that you set as `editor.fontFamily` is taken
-instead, and the size is `editor.fontSize`.
 
 **More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
 an address. The agent asks before it uses a tool that does not say that it only reads.

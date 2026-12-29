@@ -15,7 +15,7 @@ beside its source, where Go looks for them.
 | `modules.tar.xz`, `hspice-netlist/` | The npm modules of the HSPICE plugin | as in `editors/vscode/package-lock.json` | https://registry.npmjs.org | MIT, ISC |
 | `go.tar.xz` | Go, which compiles the programs of the agent. Without its own source, its tests and the tools that a build does not run | 1.27.5 | https://proxy.golang.org, the module `golang.org/toolchain` | BSD 3-clause |
 | `xterm.tar.xz` | xterm.js, the terminal on the page of the agent | 6.0.0, its addon-fit 0.11.0 | https://github.com/xtermjs/xterm.js | MIT |
-| `xterm.tar.xz`, `JetBrainsMono*` | The font of that page: JetBrains Mono, regular, italic and bold | 2.211, in the npm package `@expo-google-fonts/jetbrains-mono` 0.4.1 | https://github.com/JetBrains/JetBrainsMono | OFL 1.1 |
+| `font.tar.xz` | JetBrains Mono, regular, italic and bold: the font of the text and of that terminal | 2.211, in the npm package `@expo-google-fonts/jetbrains-mono` 0.4.1 | https://github.com/JetBrains/JetBrainsMono | OFL 1.1 |
 | `x11/` | Eleven headers of X11, for the module that reads the keyboard | libX11 1.8.7, xorgproto 2023.2, libxkbfile 1.1.0 | the packages `libx11-dev`, `x11proto-dev` and `libxkbfile-dev` of Ubuntu 24.04 | MIT and alike, in each file |
 | `editors/workbench/agent/harness/vendor/` | The Go modules of the agent, and cli-tui, whose program draws the terminal page | as in `go.mod` beside it | https://proxy.golang.org, https://github.com/Lang0722/cli-tui | of each module in its folder: MIT, BSD and Apache 2.0. cli-tui belongs to the owner of this repository |
 
