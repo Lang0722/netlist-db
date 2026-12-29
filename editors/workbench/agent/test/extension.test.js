@@ -327,6 +327,9 @@ test("the tools: the circuit, files that are open, and changes in the editor", {
   // one that is not open the harness writes, and then tells about it
   assert.deepEqual(await ask("begin", { path: at("other.txt") }), { isOpen: false });
   assert.deepEqual(await ask("changed", { path: at("other.txt") }), { note: "The netlist that is open does not use this file." });
+  // an agent of the person's own can ask to write at once
+  assert.deepEqual([await ask("write", { path: at("other.txt"), text: "x" }), fs.readFileSync(at("other.txt"), "utf8")], [{ done: false }, ""]);
+  assert.deepEqual([(await ask("write", { path: at("note.txt"), text: "4\n" })).done, document.getText()], [true, "4\n"]);
   // the netlist: it is read again, and the agent hears what the checks say now
   await w.show(at("ldo.sp"));
   const version = w.circuit.state().version, isOpen = await ask("begin", { path: at("ldo.sp") }), news = await ask("write", { path: at("ldo.sp"), text: LDO.replace(/^COUT .*$/m, "COUT vout 0 1u\nRLOST vout lost 1k") });

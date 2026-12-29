@@ -54,7 +54,7 @@ In this folder, `editors/workbench/agent`:
 | `setup.js`, `connect.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings, and the way to the model of the built-in agent. |
 | `answers.js` | What the backend can ask the window, and `write` (step 5). |
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
-| `tools.js` | The tools for the circuit, the texts of the commands (`PROMPTS`), and what the model has to know about the tools (`ABOUT`). |
+| `tools.js`, `about.js` | The tools for the circuit. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
 | `names.js` | What a name in an answer means: the links on the page. |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
 | `harness/workbench.go` | A client for the socket of the window, to copy from. Its first comment lists the questions. |
@@ -224,18 +224,20 @@ tool_timeout_sec = 300
 
 | Tool | Gives |
 |---|---|
-| `circuit_overview` | The files, the top level, the cells with their sizes, what is simulated. The one to begin with. |
-| `circuit_level` | One level: its ports, and each element with its nets and calculated values. |
-| `circuit_net` | All that is on a net, through the whole hierarchy. |
-| `circuit_find` | Devices, nets and cells by a part of their name. |
-| `circuit_devices` | The devices below a level that fit a filter, with their operating points: "which are not in saturation?" |
-| `circuit_uses` | Where a cell is used. |
+| `circuit_overview` | The files, the top level, the cells with their sizes, and what is simulated: analyses, corner, options, parameters, measurements, and which operating point is shown. The one to begin with. |
+| `circuit_level` | One level: its ports, each element with its nets and calculated values, its mirrors and pairs, its checks. "How does this amplifier work?" |
+| `circuit_net` | All that is on a net, through the whole hierarchy, with the sizes of the devices. "What drives this gate?" |
+| `circuit_find` | Devices, nets and cells by a part of their name, and where a cell is used. |
+| `circuit_devices` | The devices below a level that fit a filter, with their operating points, and how often there is each size. "Which are not in saturation?" |
 | `circuit_checks` | What looks like a mistake. |
-| `circuit_text` | The lines of a cell, or those around a device. |
-| `circuit_simulation` | Analyses, measurements, parameters, and which operating point is shown. |
+| `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_compare` | What is different from another version of the netlist. |
 | `circuit_show` | Shows a device, a net or a block to the person, lit in the drawing. |
 | `circuit_open` | Opens another netlist in the window. |
+
+An answer has at most 30,000 letters, however large the netlist is. Where
+there is more, it counts all, begins with what tells most, and says how to
+ask for the rest (`first`, or a filter).
 
 ### 4. Tell the model where the person is
 
@@ -305,9 +307,15 @@ the circuit. All paths at the socket are full paths.
    open: write it to the disk yourself, then ask
    `{"ask":"changed","path":…}`, which gives the `note`. Ask `write` first
    in any case: that is when the window remembers what the checks said
-   before.
+   before. Or ask `{"ask":"begin","path":…}` first, which does the same and
+   gives `{"isOpen":…}`: then a netlist of 100 MB goes to the window only if
+   it is written there.
 5. **Give the `note` to the model** with the result of its tool. It says
    which checks are gone and which are new.
+
+An `{"error":…}` in place of any of these answers says why nothing may be
+written. VS Code hands a text above 50 MB to no plugin: such a file counts
+as not open, and if the person has changes in it, that is an error.
 
 `edit_file` in `harness/files.go` does this (`open`, `change`, `write`).
 

@@ -24,9 +24,13 @@ function answersOf({ circuit, files, proposed, tools, view }) {
     before.set(file, await checks(file));
     return { isOpen };
   }
+  // `done`: false: the file is not open here (any more). An agent of the person's own can ask this alone: `begin` spares it a large
+  // text that is not written here
   async function write({ path: file, text }) {
+    const { isOpen } = before.has(file) ? { isOpen: files.isEdited(file) } : await begin({ path: file });
+    if (!isOpen) return { done: false };
     const { note } = await files.edit(file, text);
-    return { note: note || (await news(file)) };
+    return { done: true, note: note || (await news(file)) };
   }
 
   const ANSWERS = {

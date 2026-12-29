@@ -384,12 +384,13 @@ func has(t *testing.T, text string, parts ...string) {
 
 // A bench stands in for the window with the netlist.
 type fakeBench struct {
-	path string
-	mu   sync.Mutex
-	open map[string]string // files in the editor
-	part string            // a file of the netlist
-	log  []string
-	info string
+	path    string
+	mu      sync.Mutex
+	open    map[string]string // files in the editor
+	closing string            // one that the person closes when it is written
+	part    string            // a file of the netlist
+	log     []string
+	info    string
 }
 
 func newFakeBench(t *testing.T) *fakeBench {
@@ -464,8 +465,13 @@ func (b *fakeBench) talk(link net.Conn) {
 			_, isOpen := b.open[q.Path]
 			answer = map[string]any{"isOpen": isOpen}
 		case "write":
-			b.open[q.Path] = q.Text
-			answer = map[string]any{"note": "The checks find nothing new."}
+			answer = map[string]any{"done": true, "note": "The checks find nothing new."}
+			if q.Path == b.closing {
+				delete(b.open, q.Path)
+				answer = map[string]any{"done": false}
+			} else {
+				b.open[q.Path] = q.Text
+			}
 		case "changed":
 			answer = map[string]any{"note": "1 new warning"}
 		}

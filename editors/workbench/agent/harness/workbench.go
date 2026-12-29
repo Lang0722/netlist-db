@@ -26,7 +26,7 @@ import (
 //	{"id":3,"ask":"context"}                               {"text":…}  where the person is
 //	{"id":4,"ask":"read","path":…}                         {"text":…}  if the file is open in the editor
 //	{"id":5,"ask":"begin","path":…}                        {"isOpen":…}  before a file is written: whether that is done in the editor
-//	{"id":6,"ask":"write","path":…,"text":…}               {"note":…}    there
+//	{"id":6,"ask":"write","path":…,"text":…}               {"done":…,"note":…}  there, if the file is still open
 //	{"id":7,"ask":"changed","path":…}                      {"note":…}    not there: the agent has written it
 //	{"id":8,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
 //
@@ -244,9 +244,15 @@ func (b *workbench) write(ctx context.Context, path, text string) (isDone bool, 
 	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path}, &is); err != nil || !is.IsOpen {
 		return false, "", err
 	}
-	var r struct{ Note string }
+	var r struct {
+		Done bool
+		Note string
+	}
 	err = b.ask(ctx, map[string]any{"ask": "write", "path": path, "text": text}, &r)
-	return true, r.Note, err
+	if err == nil && !r.Done { // (what is on the disk can be another text)
+		err = errors.New("the file was closed in the editor just now. Nothing was written: read it again")
+	}
+	return err == nil, r.Note, err
 }
 
 // changed tells the workbench that a file was written, and returns its note.

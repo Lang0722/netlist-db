@@ -32,7 +32,10 @@ func TestWorkbench(t *testing.T) {
 		set.Approval = modeEdit
 		write(t, filepath.Join(set.Cwd, "open.sp"), "* saved\n")
 		write(t, filepath.Join(set.Cwd, "other.sp"), "* other\n")
+		write(t, filepath.Join(set.Cwd, "closing.sp"), "* saved\n")
 		bench.open[filepath.Join(set.Cwd, "open.sp")] = "* not saved yet\n"
+		bench.closing = filepath.Join(set.Cwd, "closing.sp")
+		bench.open[bench.closing] = "* not saved yet\n"
 	})
 	if c := next[protocol.SlashCommands](p).Commands; len(c) != 1 || c[0].Name != "explain" {
 		t.Errorf("the page gets the commands %+v", c)
@@ -43,10 +46,13 @@ func TestWorkbench(t *testing.T) {
 		"read_file", `{"path":"open.sp"}`,
 		"edit_file", `{"path":"open.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
 		"edit_file", `{"path":"other.sp","edits":[{"old":"other","new":"changed"}]}`,
+		"read_file", `{"path":"closing.sp"}`,
+		"edit_file", `{"path":"closing.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
 	)
 	for i, want := range []string{
 		`asked for {"net":"vout"}`, "Error: The input does not fit the tool", "     1\t* not saved yet\n",
 		"Done: open.sp is changed.\n\nThe checks find nothing new.", "Done: other.sp is changed.\n\n1 new warning",
+		"     1\t* not saved yet\n", "Error: the file was closed in the editor just now.",
 	} {
 		if !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
@@ -60,6 +66,9 @@ func TestWorkbench(t *testing.T) {
 	}
 	if text := read(t, filepath.Join(p.set.Cwd, "other.sp")); text != "* changed\n" {
 		t.Errorf("other.sp is %q", text)
+	}
+	if text := read(t, bench.closing); text != "* saved\n" {
+		t.Errorf("a file that was closed in the editor just then is %q", text)
 	}
 	q := p.model.questions()
 	has(t, string(q[0].System), "The tools circuit_… know the circuit.")
