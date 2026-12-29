@@ -306,8 +306,8 @@ usual setting of VS Code, Enter after `w=wn` can write another word of the file.
 open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. The
 text has all that a small one has: tips, suggestions, "Show schematic" above a cell, marks at
 mistakes, and typing is as quick. Only a few seconds later, when all of it is read, the tips say
-everything. The program needs 2.5 GB of memory for the drawing of such a netlist, and 4.5 GB with
-its text.
+everything. The program needs 2.5 GB of memory for the drawing of such a netlist, 4.5 GB with its
+text, 6 GB while you type in it, and 9 GB for some seconds when the agent changes it.
 
 **The font** of the text, and of the terminal of the agent, is JetBrains Mono. It comes with the
 program, so nothing has to be installed. For another font or size, in both, set
