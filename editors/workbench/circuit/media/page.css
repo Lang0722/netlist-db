@@ -124,7 +124,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .answer.second { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 .answer.second:hover { background: var(--vscode-button-secondaryHoverBackground); }
 #view.is-draft::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--agent); opacity: 0.55; pointer-events: none; }
-#message { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; text-align: center; line-height: 1.7; opacity: 0.9; pointer-events: none; }
+#message { position: absolute; left: 50%; top: max(40%, 100px); transform: translate(-50%, -50%); width: max-content; max-width: min(460px, 100% - 20px); text-align: center; line-height: 1.7; opacity: 0.9; pointer-events: none; }
 #message.is-small { top: auto; bottom: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 6px; background: var(--vscode-editorWidget-background); border: 1px solid var(--warning); }
 #message .icon { vertical-align: -3px; color: var(--warning); }
 #box { position: absolute; border: 1px dashed var(--vscode-focusBorder); background: color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent); pointer-events: none; }

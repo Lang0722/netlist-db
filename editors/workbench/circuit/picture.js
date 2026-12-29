@@ -70,4 +70,4 @@ async function sheetOf(level, linkOf, marks = [], beside) {
   return { width, height, svg: `<svg width="${width}" height="${height}" viewBox="${box.x} ${box.y} ${box.width} ${box.height}">${world}</svg>` };
 }
 
-module.exports = { pictureOf, sheetOf, toolsOf, safe, FEW };
+module.exports = { pictureOf, sheetOf, toolsOf, load, safe, FEW };

@@ -6,9 +6,11 @@ const assert = require("node:assert/strict");
 const path = require("path");
 const Picked = require("../media/picked");
 const Schematic = require("../media/schematic");
+const Words = require("../media/words");
+const { load } = require("../picture");
 const { it, asker } = require("./asker");
 
-const EXAMPLE = path.join(__dirname, "../example");
+const EXAMPLE = path.join(__dirname, "../example"), Only = load("only.js", "Only", { Schematic, Words, Picked });
 
 test("one thing is always written as one", () => {
   assert.deepEqual([Picked.of([]), Picked.of(["m1"]), Picked.of([], ["out"]), Picked.of(["m1", "m1"])], [undefined, { part: "m1" }, { net: "out" }, { part: "m1" }]);
@@ -25,6 +27,16 @@ test("a click adds a thing to the selection, or takes it out", () => {
   // several at once, as with a box: those that are not there come, and only when all are there they go
   const some = { parts: ["m2", "m3"], nets: [] };
   assert.deepEqual([Picked.toggled({ part: "m2" }, some), Picked.toggled({ parts: ["m1", "m2", "m3"], nets: [] }, some)], [some, { part: "m1" }]);
+});
+
+test("very many things at once take no longer than reading their names", () => {
+  const MANY = 50000, names = (letter) => Array.from({ length: MANY }, (_, k) => `${letter}${k}`), [parts, nets] = [names("m"), names("n")], began = performance.now();
+  assert.equal(Picked.toggled(Picked.of(parts, nets), Picked.of([...parts].reverse(), [...nets].reverse())), undefined);
+  // a chain of transistors, and each net leads to more
+  const elements = parts.map((name, k) => ({ name, kind: "mosfet", polarity: "n", pins: [["d", nets[k]], ["g", nets[Math.max(0, k - 1)]], ["s", "0"], ["b", "0"]], params: {} })), level = { path: "", ports: [], elements, count: MANY + 1 };
+  const { open, ports } = Schematic.onlyOf(level, parts, nets.map((net) => ({ net, way: "", mine: 2, others: 1, names: ["x"] })));
+  assert.deepEqual([open.length, ports.length, ports[1]], [MANY, MANY, ["n1", "", ""]]);
+  assert.ok(performance.now() - began < 1000, `${Math.round(performance.now() - began)} ms`); // (it was 12 s when each name was looked for in a list)
 });
 
 // ------------------------------------------------------------------- a part of a level
@@ -121,6 +133,39 @@ it("in a drawing of some elements each one stands as in the drawing of all", asy
     const drawing = await part(some, large);
     assert.deepEqual(some.map((name) => endsIn(drawing, name)), expected, String(some));
   }
+});
+
+// A chain of resistors, too long for one drawing, and a net with 50 capacitors
+const LONG = `* a chain
+.subckt long n0 vss
+${Array.from({ length: Schematic.MOST + 100 }, (_, k) => `r${k} n${k} n${k + 1} 10`).join("\n")}
+${Array.from({ length: 50 }, (_, k) => `c${k} n${k * 100} vss 1p`).join("\n")}
+.ends
+xl a 0 long
+v1 a 0 1
+.end
+`;
+it("which part of a very large level is drawn", async (t) => {
+  const ask = await asker(t, { "long.sp": LONG }), level = await ask("children", "xl"), around = (parts, nets = [], most = 8) => ask("around", "xl", most, ...parts, "", ...nets);
+  const room = (only, parts, nets = []) => Only.roomFor(level, only, parts, nets, around);
+  assert.equal(await room(undefined, []), undefined);
+  // one device alone, and the next one instead of it. Several stay, and what is picked then comes to them
+  const one = await room(undefined, ["r5"]), some = await room(one, ["r7", "r8"]), more = await room(some, ["r20"]);
+  assert.deepEqual([one, some, more], [{ names: ["r5"], isOwn: false }, { names: ["r7", "r8"], isOwn: true }, { names: ["r7", "r8", "r20"], isOwn: true }]);
+  // what can be seen already changes nothing, and of a net all is drawn that is on it, if it is not too much
+  assert.deepEqual([await room(more, ["r8"]), await room(more, [], ["n8"]), await room(more, [], ["vss"]), await room(more, [])].map((next) => next === more), [true, true, true, true]);
+  assert.deepEqual([await room(one, [], ["n50"]), await room(undefined, [], ["vss"])], [{ names: ["r49", "r50"], isOwn: false }, undefined]);
+  // a part that is too large for a drawing does not stay: what is picked next is drawn
+  const all = await room(undefined, level.elements.map(({ name }) => name).slice(0, Schematic.MOST + 1));
+  assert.deepEqual([all.names.length, all.isOwn, await room(all, []) === all, await room(all, ["r5"])], [Schematic.MOST + 1, true, true, one]);
+  // more of it, or less
+  const grown = (only, nets) => Only.grown(only, nets, (net) => net === "vss", around);
+  assert.deepEqual([await grown(some), await grown(more, ["n21"])], [{ names: ["r7", "r8", "r6", "r9"], isOwn: true }, { names: ["r7", "r8", "r20", "r21"], isOwn: true }]);
+  assert.deepEqual([await grown({ names: ["c3"] }, ["vss"]), await grown({ names: ["r7"] }, ["n9"])], ["vss leads to 49 more elements: too many to draw them all.", "Nothing else is on it."]);
+  assert.deepEqual([Only.without(more, ["r8", "r9"]), Only.without(one, ["r5"])], [{ names: ["r7", "r20"], isOwn: true }, undefined]);
+  assert.deepEqual([await Only.alone(more, ["r20", "r7", "r8"], [], around) === more, await Only.alone(more, ["r7"], [], around)], [true, { names: ["r7"], isOwn: true }]);
+  // the netlist was read again, and one of them is gone or has another name
+  assert.deepEqual([Only.again(more, level, (name) => (name === "r7" ? "" : name)), Only.again({ names: ["R7"], isOwn: true }, level)], [{ names: ["r8", "r20"], isOwn: true }, undefined]);
 });
 
 it("the names of what one symbol stands for: an iterated device of a PDK, equal ones in parallel, and both at once", async (t) => {

@@ -371,10 +371,10 @@ const portsOf = (level) => new Map(level.ports.map(([name, , way]) => [name, way
 // and how each element stands (`stands`): so a part looks as it does in the drawing of the whole
 function onlyOf(level, names, nets) {
   const chosen = new Set(names), elements = level.elements.filter((e) => chosen.has(e.name)), above = new Map(level.ports.map((port) => [port[0], port])), isWhole = level.count === level.elements.length;
-  const tell = isWhole ? supplies(level.elements.map((e) => withTexts(withPolarity(e))), portsOf(level)) : () => undefined, open = nets.filter(({ net, others }) => others > 0 && !above.has(net) && !tell(net)).map(({ net }) => net);
-  const ports = nets.filter(({ net }) => above.has(net) || open.includes(net)).map(({ net, way }) => { const [, whole, own] = above.get(net) || [net, "", ""]; return [net, whole, way === "in" || way === "out" ? way : own || way]; });
+  const tell = isWhole ? supplies(level.elements.map((e) => withTexts(withPolarity(e))), portsOf(level)) : () => undefined, isOpen = ({ net, others }) => others > 0 && !above.has(net) && !tell(net);
+  const ports = nets.filter((one) => above.has(one.net) || isOpen(one)).map(({ net, way }) => { const [, whole, own] = above.get(net) || [net, "", ""]; return [net, whole, way === "in" || way === "out" ? way : own || way]; });
   const all = isWhole && level.elements.length <= MOST ? standsOf(level) : undefined;
-  return { ...level, elements, count: elements.length, ports, open, rails: isWhole ? nets.map(({ net }) => [net, tell(net)]) : undefined, stands: all && elements.filter((e) => all.has(e.name)).map((e) => [e.name, ...all.get(e.name)]) };
+  return { ...level, elements, count: elements.length, ports, open: nets.filter(isOpen).map(({ net }) => net), rails: isWhole ? nets.map(({ net }) => [net, tell(net)]) : undefined, stands: all && elements.filter((e) => all.has(e.name)).map((e) => [e.name, ...all.get(e.name)]) };
 }
 // How the devices of a level stand: `[dir, isUp]` by their names, `isUp` if the first end is the upper or the left one
 const standing = new WeakMap();

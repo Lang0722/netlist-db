@@ -439,7 +439,7 @@ function sayNot(what) {
 function showOnly(only, what = chosen(), isClose) {
   const { path } = openLevel();
   keepPlace();
-  const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => isSame(one.path, path) && !one.only), isGrown = only && at.only && at.only.names.every((name) => only.names.includes(name));
+  const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => isSame(one.path, path) && !one.only), isGrown = only && at.only && at.only.names.every(Picked.among(only.names));
   if ((only && only.isOwn) || (at.only && at.only.isOwn)) trail.list.splice(++trail.k, Infinity, { path });
   return (showing = drawOnly(only, { selection: what, isClose, was: isGrown ? (drawing) => canvas.stateFor(drawing, (name) => name) : whole && whole.was }));
 }

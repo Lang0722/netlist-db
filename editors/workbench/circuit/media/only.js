@@ -23,6 +23,7 @@ const Only = (() => {
   async function roomFor(level, only, parts, nets, around) {
     const isAll = !isLarge(level);
     if (!(parts.length || nets.length) || (!only && isAll)) return only;
+    if (only && only.names.length > Schematic.MOST) only = undefined; // (it is too large for a drawing: with more of it nothing would ever be drawn)
     const own = new Set(only && only.names), more = parts.filter((name) => !own.has(name));
     if (only && !more.length && hasNets(level, only, nets)) return only;
     if (parts.length > 1 && isAll) return undefined; // (several were selected somewhere else: where are they in all of it?)
@@ -35,7 +36,7 @@ const Only = (() => {
   // too much
   async function alone(only, parts, nets, around) {
     const names = parts.length ? unique(parts) : nets.length ? await onNets(nets, around) : undefined;
-    return names && (only && only.names.length === names.length && names.every((name) => only.names.includes(name)) ? only : { names, isOwn: true });
+    return names && (only && only.names.length === names.length && names.every(Picked.among(only.names)) ? only : { names, isOwn: true });
   }
 
   // The part with its neighbours: what else is on `nets`, or without them what is on all that lead out of it, but not on supplies
@@ -49,7 +50,7 @@ const Only = (() => {
     return { names: unique([...only.names, ...more]), isOwn: true };
   }
   function without(only, names) {
-    const left = only.names.filter((name) => !names.includes(name));
+    const isOut = Picked.among(names), left = only.names.filter((name) => !isOut(name));
     return left.length ? { names: left, isOwn: true } : undefined;
   }
   // The same part when the level was read again, or is another version. `nameIn`: the name that an element has there; `more`:

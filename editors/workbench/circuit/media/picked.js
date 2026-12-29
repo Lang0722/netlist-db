@@ -3,6 +3,8 @@
 // written as one, so the same selection is always written in the same way.
 const Picked = (() => {
   const unique = (all) => [...new Set(all)];
+  // Whether a name is in `all`. (A table can select 50 000 devices at once: to look through all of them for each one would take seconds)
+  const among = (all) => { const names = new Set(all); return (name) => names.has(name); };
   const partsOf = (what) => (!what ? [] : what.parts || (what.part !== undefined ? [what.part] : []));
   const netsOf = (what) => (!what ? [] : what.nets || (what.net !== undefined ? [what.net] : []));
   function of(parts, nets = []) {
@@ -10,12 +12,13 @@ const Picked = (() => {
     return sum > 1 ? { parts: all[0], nets: all[1] } : all[0].length ? { part: all[0][0] } : sum ? { net: all[1][0] } : undefined;
   }
   const isGroup = (what) => partsOf(what).length + netsOf(what).length > 1;
-  const has = (what, one) => partsOf(one).every((name) => partsOf(what).includes(name)) && netsOf(one).every((name) => netsOf(what).includes(name));
+  const has = (what, one) => partsOf(one).every(among(partsOf(what))) && netsOf(one).every(among(netsOf(what)));
   // With `one` as well; or without it, if all of it is there already
   function toggled(what, one) {
-    const [parts, nets] = [partsOf(one), netsOf(one)];
-    return has(what, one) ? of(partsOf(what).filter((name) => !parts.includes(name)), netsOf(what).filter((name) => !nets.includes(name))) : of([...partsOf(what), ...parts], [...netsOf(what), ...nets]);
+    if (!has(what, one)) return of([...partsOf(what), ...partsOf(one)], [...netsOf(what), ...netsOf(one)]);
+    const [isPart, isNet] = [among(partsOf(one)), among(netsOf(one))];
+    return of(partsOf(what).filter((name) => !isPart(name)), netsOf(what).filter((name) => !isNet(name)));
   }
-  return { of, partsOf, netsOf, isGroup, has, toggled };
+  return { of, partsOf, netsOf, isGroup, among, has, toggled };
 })();
 if (typeof module !== "undefined") module.exports = Picked;
