@@ -20,8 +20,9 @@ function waveOf(cell, given) {
 const membersOf = (name) => { const [, base, a, b] = /^(.*)<(\d+):(\d+)>$/.exec(name) || []; return base === undefined ? [name] : Array.from({ length: Math.abs(a - b) + 1 }, (_, k) => `${base}<${+a + k * Math.sign(b - a)}>`); };
 const wordOf = (letter, name) => (name[0].toLowerCase() === letter && letter !== "m" ? name.toLowerCase() : letter + name.toLowerCase());
 
-// The netlist of a cell and of all that is in it. `names`: what the others call a cell, if that is not its name
-function netlist(v, lib, cell, { date = "Mar  3 10:12:45 2025", names = {} } = {}) {
+// The netlist of a cell and of all that is in it. `names`: what the others call a cell, if that is not its name; `vars`: the design
+// variables, [[name, value]]; `isCell`: the design itself is written as a .subckt, too
+function netlist(v, lib, cell, { date = "Mar  3 10:12:45 2025", names = {}, vars = [], isCell = false } = {}) {
   const done = new Map(), lines = [];
   const say = (what) => [`** Library name: ${what.lib}`, `** Cell name: ${what.cell}`, "** View name: schematic"];
   const write = (one, isTop) => {
@@ -42,8 +43,8 @@ function netlist(v, lib, cell, { date = "Mar  3 10:12:45 2025", names = {} } = {
     else lines.push(...say(one), `.subckt ${names[one.cell] || one.cell} ${ports.join(" ")}${params}`, ...own, `.ends ${names[one.cell] || one.cell}`, "** End of subcircuit definition.", "");
     v.close(cv);
   };
-  write({ lib, cell }, true);
-  return [`** Generated for: hspiceD`, `** Generated on: ${date}`, `** Design library name: ${lib}`, `** Design cell name: ${cell}`, "** Design view name: schematic", ".GLOBAL vdd! gnd!", "", ".TRAN 10e-12 20e-9 START=0.0", ".MODEL nch NMOS LEVEL=54", ".MODEL pch PMOS LEVEL=54", ".MODEL pch_lvt PMOS LEVEL=54", "", ...lines, ".END", ""].join("\n");
+  write({ lib, cell }, !isCell);
+  return [`** Generated for: hspiceD`, `** Generated on: ${date}`, `** Design library name: ${lib}`, `** Design cell name: ${cell}`, "** Design view name: schematic", ".GLOBAL vdd! gnd!", ...(vars.length ? [`.PARAM ${vars.map(([name, text]) => `${name}=${value(text)}`).join(" ")}`] : []), "", ".TRAN 10e-12 20e-9 START=0.0", ".MODEL nch NMOS LEVEL=54", ".MODEL pch PMOS LEVEL=54", ".MODEL pch_lvt PMOS LEVEL=54", "", ...lines, ".END", ""].join("\n");
 }
 
 // { cell or "": Map(name of a device: { of, nets, values }), ports }

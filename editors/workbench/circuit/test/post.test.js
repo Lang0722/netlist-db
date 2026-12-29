@@ -8,14 +8,18 @@ const path = require("path");
 const { Post } = require("../post");
 const { until } = require("./window");
 
-const pause = (time) => new Promise((done) => setTimeout(done, time)), wishOf = (cell) => `(("lib" "comp_lib") ("cell" "${cell}") ("view" "schematic") ("way" nil) ("insts" ("m9")) ("nets" nil))\n`;
+const pause = (time) => new Promise((done) => setTimeout(done, time)), wishOf = (cell) => `(("lib" "comp_lib") ("cell" "${cell}") ("view" "schematic") ("way" nil) ("insts" ("m9")) ("nets" nil))\n`, netlistOf = (file) => `(("lib" "comp_lib") ("cell" "tb") ("view" "schematic") ("way" nil) ("insts" nil) ("nets" nil) ("top" ("comp_lib" "tb" "schematic")) ("netlist" "${file}"))\n`;
 
 // (Node says once that a file is not there: from then on nothing is missed)
 class Watching extends Post { look(is) { this.isWatching = true; return super.look(is); } }
-// Windows with these cells. `shown`: [the number of a window, the cell, what it has found]
-async function start(t, ...windows) {
+// Windows with these cells, and `turns`: of each window, for a netlist. `shown`: [the number of a window, the cell, what it has found]
+async function start(t, ...windows) { return startWith(t, windows); }
+async function startWith(t, windows, turns = []) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-")), file = path.join(folder, "virtuoso", "wanted"), shown = [];
-  const posts = windows.map((cells, k) => new Watching(file, { find: async ({ cell }) => (cells.includes(cell) ? `${cell} of ${k}` : undefined), show: async (found, { cell, insts }) => void shown.push([k, cell, found, insts]) }));
+  const posts = windows.map((cells, k) => new Watching(file, async ({ cell, insts, netlist }, isInFront) => {
+    if (netlist) return { turn: turns[k] ?? (isInFront ? 1 : 2), act: async () => void shown.push([k, netlist]) };
+    return cells.includes(cell) ? { turn: isInFront ? 0 : 1, act: async () => void shown.push([k, cell, `${cell} of ${k}`, insts]) } : undefined;
+  }));
   t.after(() => { for (const post of posts) post.dispose(); fs.rmSync(folder, { recursive: true, force: true }); });
   await until(() => posts.every(({ isWatching }) => isWatching), "the first look");
   return { file, posts, shown, folder, write: (text) => fs.writeFileSync(file, text), left: () => fs.readdirSync(path.dirname(file)).filter((name) => name !== "first") };
@@ -61,8 +65,9 @@ describe("the file", { concurrency: true }, () => {
     await until(() => shown.length > 1, "the same again");
     await posts[0].dispose();
     write(wishOf("amp"));
-    const late = new Post(file, { find: async () => true, show: async () => void shown.push("from before") });
+    const late = new Post(file, async () => ({ turn: 0, act: async () => void shown.push("from before") }));
     t.after(() => late.dispose());
+    await late.begin();
     await pause(1500);
     assert.deepEqual([shown.map((one) => one[1]), fs.statSync(path.join(folder, "virtuoso")).mode & 0o777], [["inv", "inv"], 0o700]);
   });
@@ -75,5 +80,31 @@ describe("the file", { concurrency: true }, () => {
     await until(() => shown.length, "the answer");
     await pause(1000);
     assert.deepEqual(shown.map(([, cell]) => cell), ["amp"]);
+  });
+
+  test("a netlist: each window can open it, and the one that has an older one of it goes first", async (t) => {
+    const { posts, shown, write, left } = await startWith(t, [[], [], []], [undefined, 0]);
+    await posts[2].come();
+    write(netlistOf("/tmp/a.ckt"));
+    await until(() => shown.length, "the answer");
+    assert.deepEqual([shown, left()], [[[1, "/tmp/a.ckt"]], []]);
+    const other = await start(t, [], [], []);
+    await other.posts[2].come();
+    other.write(netlistOf("/tmp/b.ckt"));
+    await until(() => other.shown.length, "the answer of the one in front");
+    await pause(1200);
+    assert.deepEqual(other.shown, [[2, "/tmp/b.ckt"]]);
+  });
+
+  test("a netlist that was written before a window was there is opened, if somebody can still wait for it", async (t) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-")), file = path.join(folder, "wanted"), shown = [], open = () => new Post(file, async ({ netlist }) => ({ turn: 0, act: async () => void shown.push(netlist) }));
+    t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    for (const [text, age] of [[undefined, 0], [wishOf("inv"), 5], [netlistOf("/tmp/old.ckt"), 600], [netlistOf("/tmp/new.ckt"), 20]]) {
+      if (text) { fs.writeFileSync(file, text); fs.utimesSync(file, new Date(), new Date(Date.now() - age * 1000)); }
+      const post = open();
+      t.after(() => post.dispose());
+      await post.begin();
+    }
+    assert.deepEqual([shown, fs.existsSync(file)], [["/tmp/new.ckt"], false]);
   });
 });

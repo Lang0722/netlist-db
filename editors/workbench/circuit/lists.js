@@ -18,8 +18,11 @@ function listsOf({ context, now, view }) {
     view.reveal();
   }
 
-  // The open level is marked in the tree, and its cell in the list of cells. (Not in one that is hidden: that would show it)
-  async function showPlace() {
+  // The open level is marked in the tree, and its cell in the list of cells. (Not in one that is hidden: that would show it.) One after
+  // the other: for a deeper level VS Code takes longer, and the one that is open now has to be the last
+  let placing = Promise.resolve();
+  const showPlace = () => (placing = placing.then(markPlace, markPlace));
+  async function markPlace() {
     const { level: on } = now.shown, node = on && on.path && tree.visible && (await hierarchy.find(on.path));
     if (node && tree.visible) await tree.reveal(node, { select: true, focus: false, expand: false }).then(undefined, () => {}); // (the tree can be a new one by now)
     const row = on && on.cell && list.visible && cells.find(on.cell, on.copies > 0);

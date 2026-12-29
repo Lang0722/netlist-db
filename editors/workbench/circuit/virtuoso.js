@@ -1,8 +1,9 @@
 // The way to a schematic in Virtuoso, and back. The program virtuoso-bridge-lite runs in Virtuoso and takes a line of SKILL
 // from a program of the same user. This file finds it by the files that it keeps, and speaks to it: nothing is started here,
 // and no file is written. The functions that the line calls are in virtuoso.il: they open a schematic for reading, select in
-// it and zoom to it. `enter` puts an entry into its menus, for the way back. Three of them do more, and each of these is asked for by
-// the user: `change` leaves a schematic changed and not saved, `keep` checks and saves it, `back` takes the change back.
+// it and zoom to it. `enter` puts an entry into its menus and a button into its toolbar, for the way back. Three of them do more, and
+// each of these is asked for by the user: `change` leaves a schematic changed and not saved, `keep` checks and saves it, `back` takes
+// the change back.
 const crypto = require("crypto");
 const fs = require("fs");
 const net = require("net");
@@ -148,16 +149,17 @@ function written(one) {
 const inLines = (all) => (all.length ? `'(${all.map((one) => `\n${written(one)}`).join("")})` : "nil");
 // `from`: { lib, cell, view }; `parts`: [{ name, of: its cell or model }]
 const jumpLine = ({ lib = "", cell, view = "schematic" }, parts = [], nets = []) => `CwbJump(${[lib, cell, view].map(quoted).join(" ")} ${listOf(parts, ({ name, of }) => `(${quoted(name)} ${of ? quoted(of) : "nil"})`)} ${listOf(nets, quoted)})`;
-const entryLine = (post) => `CwbMenu(${quoted(post)})`;
+const entryLine = (post, start) => `CwbEnter(${quoted(post)} ${quoted(start)})`;
 
 const nameIn = ({ lib, cell, view }) => [lib, cell, view].map(quoted).join(" ");
 
 // ------------------------------------------------------------------------------ Virtuoso
 
 class Virtuoso {
-  // `post`: the file into which it writes what the user wants to see here (post.js). `where`: as for `known`
-  constructor(file, { post, ...where } = {}) {
-    Object.assign(this, { file, post, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the port of the one that was used last; `homes`: of the one in which a schematic was read
+  // `post`: the file into which it writes what the user wants to see here (post.js). `start`: a line for the shell with which it can
+  // start this program, or "". `where`: as for `known`
+  constructor(file, { post, start = "", ...where } = {}) {
+    Object.assign(this, { file, post, start, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the port of the one that was used last; `homes`: of the one in which a schematic was read
     this.functions = fs.readFileSync(file, "utf8");
     this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
   }
@@ -230,14 +232,17 @@ class Virtuoso {
     }
     return answer;
   }
-  // The entry in the menu of a right click there, which asks for the same. A Virtuoso on another machine cannot write our file: it keeps
-  // what is asked for until somebody comes for it (`wanted`)
-  enter(bridge) { return this.call(bridge, entryLine(bridge.far ? "" : this.post)); }
+  // The entry in the menu of a right click there, which asks for the same, and the button that writes the netlist. A Virtuoso on another
+  // machine cannot write our file: it keeps what is asked for until somebody comes for it (`wanted`), and gives its netlist in parts:
+  // { text, next: where the next one begins, time: when the file was written }
+  enter(bridge) { return this.call(bridge, bridge.far ? entryLine("", "") : entryLine(this.post, this.start)); }
   wanted(bridge) { return this.call(bridge, "CwbTake()"); }
+  part(bridge, file, from) { return this.call(bridge, `CwbPart(${quoted(file)} ${from})`, 60); }
   // For somebody who has no bridge: to paste into the main window of Virtuoso
-  line(from, parts, nets) {
-    return `load(${quoted(this.file)}) ${entryLine(this.post)} ${jumpLine(from, parts, nets)}`;
-  }
+  line(from, parts, nets) { return `load(${quoted(this.file)}) ${entryLine(this.post, this.start)} ${jumpLine(from, parts, nets)}`; }
+  // The entry and the button alone. This one can also stand in the file .cdsinit, which Virtuoso runs when it starts: an error in it, as
+  // when this program is not there any more, would keep Virtuoso from the rest of that file
+  always() { return `when(isFile(${quoted(this.file)}) load(${quoted(this.file)}) ${entryLine(this.post, this.start)})`; }
 }
 
 // ---------------------------------------------------------------------------- names

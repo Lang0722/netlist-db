@@ -1,12 +1,13 @@
 ; From a netlist to the schematic it was written from, and back.
 ; Circuit Workbench sends this to Virtuoso. It opens a schematic for reading,
-; selects and zooms (CwbJump), and the menu of a right click in a schematic
-; gets an entry for the way back (CwbMenu). It changes a schematic only in
-; CwbChange, which leaves it unsaved, and saves one only in CwbKeep. The user
-; asks for each of them.
+; selects and zooms (CwbJump). For the way back, the menu of a right click in a
+; schematic gets an entry, and its toolbar a button that writes the netlist
+; (CwbMenu, CwbNetlist). It changes a schematic only in CwbChange, which leaves
+; it unsaved. It saves one only in CwbKeep, and before a netlist is written. The
+; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 6
+unless(boundp('CwbVersion) && CwbVersion == 7
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -117,6 +118,16 @@ procedure(CwbTry(name args)
         unless(done || CwbTrouble
             CwbTrouble = sprintf(nil "%L" errset.errset))
         car(done))
+)
+
+; The same in words, for the user: ("load" 0 t nil ("*Error* load: no file"))
+; is load: no file. OTHER is what is said when there is no error.
+procedure(CwbWhy(other)
+    if(CwbTrouble
+        buildString(parseString(
+            or(substring(or(index(CwbTrouble "*Error*") "") 9) CwbTrouble)
+            "\"()") "")
+        other)
 )
 
 ; What is selected in a window. The function takes the window, or, should it be
@@ -385,7 +396,7 @@ procedure(CwbHere()
                 list("nets" mapcar('CwbPlain nets)))))
 )
 
-; ---------------------------------------------------------------- the entry in a menu
+; ---------------------------------------------------------------- the entry in a menu, the button
 
 ; These stay when a newer version of the definitions is loaded.
 ;   CwbPosts    the programs that want to be told: the file that each of them
@@ -393,12 +404,19 @@ procedure(CwbHere()
 ;   CwbWish     what the user has asked for last, and nobody has shown yet
 ;   CwbSent     the files that have it
 ;   CwbCount    how often something was asked for
-;   CwbFilled   menus with our entry that do not tell what is in them
+;   CwbFilled   (menu name) of entries in menus that do not tell what they have
 ;   CwbHooked   does Virtuoso report new windows?
-;   CwbTold     what the user knows of the entry: "there" or "failed"
+;   CwbTold     what the user was told of the entry and the button
+;   CwbBars     (window toolbar) of the windows that have the button
+;   CwbStart    how a program is started, as a line for the shell, or nil
+;   CwbStarted  for which of the wishes it was started
 unless(boundp('CwbPosts)
     CwbPosts = CwbWish = CwbSent = CwbFilled = CwbHooked = CwbTold = nil
     CwbCount = 0)
+unless(boundp('CwbBars)
+    ; (version 6 did not have the button: it kept the menus alone, and one word)
+    CwbFilled = foreach(mapcar menu CwbFilled list(menu 'CwbItem))
+    CwbBars = CwbStart = CwbStarted = CwbTold = nil)
 
 ; For the user: in the main window of Virtuoso, and in a box that holds
 ; nothing up.
@@ -406,25 +424,36 @@ procedure(CwbTell(text)
     printf("Circuit Workbench: %s\n" text)
     errset(hiDisplayAppDBox(?name 'CwbNote ?dboxBanner "Circuit Workbench"
         ?dboxText text ?dialogStyle 'modeless ?buttonLayout 'Close))
+    nil
 )
 
-procedure(CwbHas(menu)
-    member(menu CwbFilled) || setof(item hiGetMenuItems(menu)
-        item == 'CwbItem || car(errset(item->_name)) == 'CwbItem)
+; In the main window alone, and once.
+procedure(CwbNews(text)
+    unless(member(text CwbTold)
+        CwbTold = cons(text CwbTold)
+        printf("Circuit Workbench: %s\n" text))
 )
 
-; Our entry, at the end of a menu.
-procedure(CwbFill(menu)
-    hiInsertMenuItem(menu
-        hiCreateMenuItem(?name 'CwbItem ?itemText "Show in Circuit Workbench"
-            ?callback "CwbSend()")
-        length(hiGetMenuItems(menu)))
-    unless(CwbHas(menu) CwbFilled = cons(menu CwbFilled))
+procedure(CwbHas(menu name)
+    member(list(menu name) CwbFilled) || setof(item hiGetMenuItems(menu)
+        item == name || car(errset(item->_name)) == name)
+)
+
+; An entry of ours, at the end of a menu, once.
+procedure(CwbFill(menu name text call)
+    unless(CwbHas(menu name)
+        hiInsertMenuItem(menu
+            hiCreateMenuItem(?name name ?itemText text ?callback call)
+            length(hiGetMenuItems(menu)))
+        unless(CwbHas(menu name)
+            CwbFilled = cons(list(menu name) CwbFilled)))
 )
 
 ; The entry in all menus of a right click in a schematic, whether it is open
 ; for reading or can be changed: "there", "failed", or "later", when the menus
-; are not made yet. Virtuoso makes them for the first schematic.
+; are not made yet. Virtuoso makes them for the first schematic. A click beside
+; all devices and wires is about the schematic as a whole: its menu has what the
+; button does, too.
 procedure(CwbOffer()
     let((menu state (count 0))
         foreach(get '(schGetPopUpMenu schGetViewPopUpMenu)
@@ -433,18 +462,60 @@ procedure(CwbOffer()
                         "schMultiple" "schNone" "schStandard")
                     menu = car(errset(apply(get list(kind))))
                     when(menu && hiIsMenu(menu)
-                        unless(CwbHas(menu) CwbTry('CwbFill list(menu)))
-                        when(CwbHas(menu) count = count + 1)))))
+                        CwbTry('CwbFill list(menu 'CwbItem
+                            "Show in Circuit Workbench" "CwbSend()"))
+                        when(member(kind '("schNone" "schStandard"))
+                            CwbTry('CwbFill list(menu 'CwbNetlistItem
+                                "HSPICE Netlist in Circuit Workbench"
+                                "CwbNetlist()")))
+                        when(CwbHas(menu 'CwbItem) count = count + 1)))))
         state = cond(
             (count > 0 "there")
             (setof(win hiGetWindowList()
                 win~>cellView~>cellViewType == "schematic") "failed")
             (t "later"))
-        unless(state == "later" || state == CwbTold
-            CwbTold = state
-            printf("Circuit Workbench: a right click in a schematic %s\n"
-                if(state == "there" "has the entry \"Show in Circuit Workbench\"."
-                    strcat("could not get its entry. " or(CwbTrouble "")))))
+        when(state == "there" CwbNews(strcat("a right click in a schematic has "
+            "the entry \"Show in Circuit Workbench\".")))
+        when(state == "failed" CwbNews(strcat("a right click in a schematic "
+            "could not get its entry. " CwbWhy(""))))
+        state)
+)
+
+; The button, in the toolbar of a window.
+procedure(CwbBar(win)
+    let((bar)
+        bar = hiCreateToolbar(?name 'CwbToolbar ?title "Circuit Workbench"
+            ?toolButtonStyle 'textOnly
+            ?items list(hiCreateAction(?name 'CwbNetlistAction
+                ?iconText "HSPICE Netlist"
+                ?toolTip strcat("Write the HSPICE netlist of this design, "
+                    "and open it in Circuit Workbench")
+                ?callback "CwbNetlist()")))
+        unless(bar && hiPlaceToolbar(win bar 'top)
+            error("hiPlaceToolbar: Virtuoso does not take the toolbar"))
+        CwbBars = cons(list(win bar) CwbBars))
+)
+
+; The button in all windows with a schematic, and in the NEW one: "there",
+; "failed", or "later", when there is no such window. Virtuoso reports a window
+; again each time that somebody goes down in it. So it is noted here which ones
+; have the button: what Virtuoso tells of toolbars does not name all of them.
+procedure(CwbButton(new)
+    let((wins state)
+        CwbBars = setof(one CwbBars memq(car(one) hiGetWindowList()))
+        wins = setof(win hiGetWindowList()
+            win~>cellView~>cellViewType == "schematic")
+        when(new && !memq(new wins) wins = cons(new wins))
+        foreach(win wins
+            unless(assoc(win CwbBars) CwbTry('CwbBar list(win))))
+        state = cond(
+            (!wins "later")
+            (setof(win wins !assoc(win CwbBars)) "failed")
+            (t "there"))
+        when(state == "there" CwbNews(strcat("the toolbar of a schematic has "
+            "the button \"HSPICE Netlist\".")))
+        when(state == "failed" CwbNews(strcat("the toolbar of a schematic "
+            "could not get its button. " CwbWhy(""))))
         state)
 )
 
@@ -452,22 +523,40 @@ procedure(CwbOffer()
 procedure(CwbOpened(args)
     CwbTrouble = nil
     CwbTry('CwbOffer nil)
+    CwbTrouble = nil
+    CwbTry('CwbButton list(car(errset(args->window))))
     t
 )
 
-; The entry, for the program that reads the file POST ("": see above).
+; The entry and the button, for the program that reads the file POST ("": see
+; above).
 procedure(CwbMenu(post)
-    let((state)
+    let((state button trouble)
         unless(member(post CwbPosts) CwbPosts = cons(post CwbPosts))
         CwbTrouble = nil
         unless(CwbHooked
             CwbTry('deRegUserTriggers list("schematic" nil nil 'CwbOpened))
             CwbHooked = !CwbTrouble)
         state = CwbTry('CwbOffer nil)
+        trouble = CwbTrouble
+        CwbTrouble = nil
+        button = CwbTry('CwbButton list(nil))
         list(
             list("state" or(state "failed"))
-            list("trouble" CwbTrouble)))
+            list("trouble" trouble)
+            list("button" or(button "failed"))
+            list("buttonTrouble" CwbTrouble)))
 )
+
+; The same for a program that can be started here, with the line START for the
+; shell. That is done when a netlist was written and no program is there. "": it
+; cannot, or it is on another machine.
+procedure(CwbEnter(post start)
+    when(start != "" CwbStart = start)
+    CwbMenu(post)
+)
+
+; ---------------------------------------------------------------- the programs are told
 
 ; A value in a file, written as the bridge writes one.
 procedure(CwbWrite(file value)
@@ -479,39 +568,60 @@ procedure(CwbWrite(file value)
             t))
 )
 
-; What the entry does: the programs are told what is selected.
-procedure(CwbSend()
-    CwbTrouble = nil
+; What the user wants to see goes to all programs. nil: there is no way to one.
+procedure(CwbSpread(wish)
     CwbCount = CwbCount + 1
-    CwbWish = CwbTry('CwbHere nil)
-    CwbSent = when(CwbWish setof(file CwbPosts
-        file != "" && CwbTry('CwbWrite list(file CwbWish))))
+    CwbWish = wish
+    CwbSent = setof(file CwbPosts
+        file != "" && CwbTry('CwbWrite list(file CwbWish)))
     cond(
-        (!CwbWish
-            CwbTell(strcat("There is no schematic in this window. "
-                or(CwbTrouble ""))))
         (CwbSent
-            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50))
+            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50)
+            t)
         (member("" CwbPosts)            ; it asks when its window is in front
             printf("Circuit Workbench: click into its window now.\n")
-            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000))
-        (t
-            CwbTell(strcat("What is selected could not be written into a file. "
-                or(CwbTrouble "")))))
+            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000)
+            t))
+)
+
+; What the entry does: the programs are told what is selected.
+procedure(CwbSend()
+    let((wish)
+        CwbTrouble = nil
+        wish = CwbTry('CwbHere nil)
+        cond(
+            (!wish
+                CwbTell(strcat("There is no schematic in this window. "
+                    CwbWhy(""))))
+            (!CwbSpread(wish)
+                CwbTell(strcat("What is selected could not be written into a "
+                    "file. " CwbWhy(""))))))
 )
 
 ; After a while it is not wanted any more: after five seconds, or after five
 ; minutes by a program that comes to ask. Who reads a file takes it away: one
-; that is still there was read by nobody.
+; that is still there was read by nobody. For a netlist a program is started
+; then, which has a minute to come up and read it.
 procedure(CwbOver(count)
-    let((left)
+    let((left netlist)
         when(count == CwbCount
             left = setof(file CwbSent isFile(file))
-            foreach(file left errset(deleteFile(file)))
-            when(left && length(left) == length(CwbSent)
-                CwbTell(strcat("No answer. Open the netlist that has this "
-                    "schematic there, and try again.")))
-            CwbWish = CwbSent = nil))
+            left = left && length(left) == length(CwbSent)
+            netlist = cadr(assoc("netlist" CwbWish))
+            if(left && netlist && CwbStart && CwbStarted != count then
+                CwbStarted = count
+                system(CwbStart)
+                hiRegTimer(sprintf(nil "CwbOver(%d)" count) 600)
+            else
+                foreach(file CwbSent
+                    when(isFile(file) errset(deleteFile(file))))
+                when(left CwbTell(if(netlist
+                    strcat("No answer. Is the program open? The netlist is "
+                        netlist)
+                    strcat("No answer. Open the netlist that has this "
+                        "schematic there, and try again. The button \"HSPICE "
+                        "Netlist\" in the toolbar writes one."))))
+                CwbWish = CwbSent = nil)))
 )
 
 ; For a program on another machine: what was asked for since it was here.
@@ -520,6 +630,211 @@ procedure(CwbTake()
         wish = CwbWish
         CwbWish = nil
         wish)
+)
+
+; ---------------------------------------------------------------- the netlist
+
+; A question that the user has to answer before anything goes on.
+procedure(CwbAsk(text)
+    hiDisplayAppDBox(?name 'CwbQuestion ?dboxBanner "Circuit Workbench"
+        ?dboxText text ?dialogStyle 'modal ?buttonLayout 'YesNo)
+)
+
+; Is what the schematic connects worked out from its wires as they are now?
+procedure(CwbIsChecked(cv)
+    let((is)
+        is = errset(dbIsConnCurrent(cv))
+        if(is if(car(is) t nil) t))
+)
+
+; Check a schematic, and save it if the check finds no error: ("saved"),
+; ("errors" how many) or ("failed").
+procedure(CwbCheckAndSave(cv)
+    let((checked)
+        checked = schCheck(cv)
+        cond(
+            (car(checked) && car(checked) > 0 list("errors" car(checked)))
+            (dbSave(cv) list("saved"))
+            (t list("failed"))))
+)
+
+; Of these open schematics, those that a design uses, at whatever depth. Its
+; cells are looked at from the top '(lib cell view) down, each once, until all
+; of them are found.
+procedure(CwbUsed(top open)
+    let((seen views todo one held cv cell used)
+        seen = makeTable("CwbSeen" nil)
+        foreach(view append(list(caddr(top) "schematic") open~>viewName)
+            unless(member(view views) views = cons(view views)))
+        todo = list(top)
+        while(todo && length(used) < length(open)
+            one = car(todo)
+            todo = cdr(todo)
+            held = apply('CwbHeld one)
+            when(memq(held open) used = cons(held used))
+            cv = or(held car(errset(
+                dbOpenCellViewByType(car(one) cadr(one) caddr(one) nil "r"))))
+            foreach(inst cv~>instances
+                cell = list(inst~>libName inst~>cellName)
+                unless(seen[cell]
+                    seen[cell] = t
+                    foreach(view views
+                        when(ddGetObj(car(cell) cadr(cell) view)
+                            todo = cons(append(cell list(view)) todo)))))
+            when(cv && !held dbClose(cv)))
+        used)
+)
+
+; Is the design '(lib cell view) checked and saved as it is now? The netlister
+; does not take others. The user is asked whether that should be done.
+; nil: there will be no netlist, and the user knows why.
+procedure(CwbReady(top)
+    let((open is (ready t))
+        open = setof(cv dbGetOpenCellViews()
+            cv~>cellViewType == "schematic" && cv~>mode != "r"
+                && (cv~>modifiedButNotSaved || !CwbIsChecked(cv)))
+        when(open open = CwbUsed(top open))
+        when(open
+            ready = CwbAsk(strcat(
+                buildString(sort(open~>cellName 'alphalessp) ", ")
+                if(cdr(open) " have" " has") " changes that are not checked "
+                "and saved. Check and save, and then write the netlist?")))
+        foreach(cv open
+            when(ready
+                is = CwbTry('CwbCheckAndSave list(cv))
+                unless(car(is) == "saved"
+                    ready = CwbTell(if(car(is) == "errors"
+                        sprintf(nil strcat("%s is not saved, and there is no "
+                            "netlist: the check finds errors in it (%d).")
+                            cv~>cellName cadr(is))
+                        strcat(cv~>cellName " could not be saved, so there is "
+                            "no netlist. " CwbWhy("")))))))
+        ready)
+)
+
+; The folder for the netlists of a library: beside those of the simulations. It
+; is made if it is not there.
+procedure(CwbFolder(lib)
+    let((folder (path ""))
+        folder = car(errset(envGetVal("asimenv.startup" "projectDir")))
+        unless(stringp(folder) && folder != "" folder = "~/simulation")
+        foreach(part parseString(strcat(simplifyFilename(folder t)
+                "/circuit-workbench/" lib) "/")
+            path = strcat(path "/" part)
+            unless(isDir(path) createDir(path)))
+        path)
+)
+
+; The design variables of a schematic, ((name value) ...): those of ADE, if it
+; is open for this design, or else those that are stored with the cell.
+procedure(CwbVariables(cv)
+    let((session top all)
+        session = car(errset(asiGetCurrentSession()))
+        top = when(session car(errset(asiGetTopCellView(session))))
+        when(top && top~>libName == cv~>libName && top~>cellName == cv~>cellName
+            all = car(errset(asiGetDesignVarList(session))))
+        or(all
+            car(errset(artGetCellViewDesignVarList(cv)))
+            car(errset(ddGetObj(cv~>libName cv~>cellName)~>designVarList))))
+)
+
+; hspiceD writes the netlist of a design into a folder, as a script of OCEAN
+; has it done. ADE and its folders are left alone. The answer is the name of the
+; file, or nil.
+procedure(CwbWriteNetlist(lib cell view folder)
+    let((held cv vars pins file was before made)
+        held = CwbHeld(lib cell view)
+        cv = or(held dbOpenCellViewByType(lib cell view nil "r"))
+        vars = CwbVariables(cv)
+        pins = cv~>terminals
+        unless(held dbClose(cv))
+        ; (an older one would look as if it had been written now)
+        file = strcat(folder "/" cell "/hspiceD/" view "/netlist/input.ckt")
+        when(isFile(file) deleteFile(file))
+        was = car(errset(envGetVal("asimenv.startup" "projectDir")))
+        before = car(errset(simulator()))
+        unwindProtect(
+            progn(
+                ; (where it writes is looked up when the simulator is chosen)
+                envSetVal("asimenv.startup" "projectDir" 'string folder)
+                simulator('hspiceD)
+                design(lib cell view "r")
+                ; A cell with pins is written as a .subckt, so that it has them
+                ; in the netlist. (Older versions do not know that)
+                when(pins errset(envOption('setTopLevelAsSubckt t)))
+                foreach(one vars
+                    when(cadr(one) && cadr(one) != ""
+                        desVar(car(one) cadr(one))))
+                made = createNetlist(?recreateAll t ?display nil))
+            progn(
+                when(was errset(
+                    envSetVal("asimenv.startup" "projectDir" 'string was)))
+                ; (this gives the licence back, too)
+                if(before errset(simulator(before)) errset(ocnCloseSession()))))
+        cond(
+            (stringp(made) && isFile(made) made)
+            (isFile(file) file)))
+)
+
+; The netlist of a design '(lib cell view), and the wish to see it: all that a
+; program needs to open it. nil: there is none, and the user knows why.
+procedure(CwbNetlistOf(top)
+    let((folder file)
+        CwbTrouble = nil
+        printf("Circuit Workbench: hspiceD writes the netlist of %s ...\n"
+            cadr(top))
+        folder = CwbTry('CwbFolder list(car(top)))
+        file = when(folder CwbTry('CwbWriteNetlist
+            list(car(top) cadr(top) caddr(top) folder)))
+        if(file then
+            printf("Circuit Workbench: it is %s\n" file)
+            list(
+                list("top" top)
+                list("netlist" file)
+                list("folder" folder)
+                list("time" car(errset(fileTimeModified(file))))
+                list("size" car(errset(fileLength(file)))))
+        else
+            CwbTell(strcat("There is no netlist of " cadr(top) ". "
+                CwbWhy("The main window of Virtuoso says why.")))))
+)
+
+; What the button does: hspiceD writes the netlist of the design in this window,
+; from the schematic with which it was opened, and the programs are told of it.
+; One of them opens it, at the schematic that is in front here.
+procedure(CwbNetlist()
+    let((wish way top netlist)
+        CwbTrouble = nil
+        wish = CwbTry('CwbHere nil)
+        way = cadr(assoc("way" wish))
+        top = if(way
+            foreach(mapcar k '(0 1 2) nth(k car(way)))
+            foreach(mapcar word '("lib" "cell" "view") cadr(assoc(word wish))))
+        if(!wish || apply('CwbKind top) != "schematic" then
+            CwbTell(strcat("There is no schematic in this window. " CwbWhy("")))
+        else
+            netlist = when(CwbReady(top) CwbNetlistOf(top))
+            when(netlist && !CwbSpread(append(wish netlist))
+                CwbTell(strcat("No program could be told of the netlist. It is "
+                    cadr(assoc("netlist" netlist)))))))
+)
+
+; A part of a netlist, for a program on another machine: the lines from this
+; byte on, and where the next ones begin. The time tells whether it is still the
+; same netlist.
+procedure(CwbPart(file from)
+    let((port line lines (count 0) next)
+        port = infile(file)
+        fileSeek(port from 0)
+        while(count < 1000 && gets(line port)
+            lines = cons(line lines)
+            count = count + 1)
+        next = fileTell(port)
+        close(port)
+        list(
+            list("text" buildString(reverse(lines) ""))
+            list("next" when(lines next))
+            list("time" car(errset(fileTimeModified(file))))))
 )
 
 ; ---------------------------------------------------------------- a schematic in numbers
@@ -684,7 +999,7 @@ procedure(CwbForget(lib cell view)
 ;   all      all devices with their pins, and the drawing
 ;   sim      the netlister that has written the netlist, 'hspiceD or 'auCdl
 procedure(CwbRead(lib cell view insts formed all sim)
-    let((kind held cv file found parts forms is)
+    let((kind held cv file found parts forms)
         kind = CwbKind(lib cell view)
         held = CwbHeld(lib cell view)
         cv = when(kind == "schematic"
@@ -710,7 +1025,6 @@ procedure(CwbRead(lib cell view insts formed all sim)
                                                 sim)) forms)))))
                         when(all parts = CwbParts(cv))
                         file = ddGetObj(lib cell view "*")~>readPath
-                        is = errset(dbIsConnCurrent(cv))
                         append(
                             list(
                                 list("state" "read")
@@ -718,7 +1032,7 @@ procedure(CwbRead(lib cell view insts formed all sim)
                                 list("mode" when(held held~>mode))
                                 list("edited" if(cv~>modifiedButNotSaved t nil))
                                 list("ours" if(CwbIsOurs(lib cell view) t nil))
-                                list("current" if(is if(car(is) t nil) t))
+                                list("current" CwbIsChecked(cv))
                                 list("writable" isWritable(file) == t)
                                 list("lock" unless(held && held~>mode != "r"
                                     CwbLock(file)))
@@ -997,18 +1311,18 @@ procedure(CwbChange(lib cell view steps shown)
 ; Check and save our change. With an error it is not saved. "closed": it is not
 ; open there any more, so there is nothing to save.
 procedure(CwbKeep(lib cell view)
-    let((cv ours checked)
+    let((cv ours is)
         cv = CwbHeld(lib cell view)
         ours = CwbIsOurs(lib cell view)
         if(!ours || !cv || !cv~>modifiedButNotSaved then
             CwbForget(lib cell view)
             list(list("state" "closed"))
         else
-            checked = schCheck(cv)
+            is = CwbCheckAndSave(cv)
             cond(
-                (car(checked) && car(checked) > 0
-                    list(list("state" "errors") list("errors" car(checked))))
-                (!dbSave(cv) list(list("state" "failed")))
+                (car(is) == "errors"
+                    list(list("state" "errors") list("errors" cadr(is))))
+                (car(is) == "failed" list(list("state" "failed")))
                 (t
                     when(nth(3 ours) == "r" errset(dbReopen(cv "r")))
                     CwbForget(lib cell view)
@@ -1042,5 +1356,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 6
+CwbVersion = 7
 ))

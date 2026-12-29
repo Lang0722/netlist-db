@@ -124,9 +124,9 @@ const { _load: load } = Module;
 Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more));
 
 // `folder`: the one that is open. `settings`: those that are not as in package.json. `state`: what the plugins have kept from
-// the last session
-function windowOf(t, { folder, settings = {}, state = {} } = {}) {
-  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "settings", "trust"].map((name) => [name, new EventEmitter()]));
+// the last session. `appRoot`: where VS Code is
+function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/resources/app" } = {}) {
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
   const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
@@ -147,7 +147,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     const { uri } = (group.activeTab && group.activeTab.input) || {}, document = uri && w.documents.find((one) => String(one.uri) === String(uri));
     if (!document) return undefined;
     const key = `${group.viewColumn} ${uri}`, start = new Position(0, 0);
-    if (!editors.has(key)) editors.set(key, { document, viewColumn: group.viewColumn, selection: new Selection(start, start), marks: [], visibleRanges: [new Range(0, 0, document.lineCount - 1, 0)], revealRange() {}, setDecorations(_, ranges) { this.marks = ranges.map(({ start: at }) => at.line + 1); } });
+    if (!editors.has(key)) editors.set(key, { document, viewColumn: group.viewColumn, selection: new Selection(start, start), marks: [], visibleRanges: [new Range(0, 0, document.lineCount - 1, 0)], revealRange() {}, setDecorations(_, ranges) { this.marks = ranges.map(({ start: at }) => at.line + 1); this.marked = this.marks.map((line) => document.lineAt(line - 1).text); } });
     return editors.get(key);
   };
   const language = (file) => (/\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i.test(file) ? "spice" : "plaintext");
@@ -177,7 +177,19 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
     },
     asRelativePath: (file) => (folder && !path.relative(folder, file).startsWith("..") ? path.relative(folder, file) : file),
     registerTextDocumentContentProvider(scheme, one) { w.providers[scheme] = one; return new Disposable(); },
-    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
+    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeTextDocument: on.changed.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
+  };
+
+  // A file that somebody else writes: VS Code takes its new text into an open document after some time. (Only if a test wants that)
+  w.follow = (delay) => {
+    const times = new Map(), timer = setInterval(() => {
+      for (const document of w.documents.filter(({ uri }) => uri.scheme === "file" && fs.existsSync(uri.fsPath))) {
+        const { mtimeMs } = fs.statSync(document.uri.fsPath), was = times.get(document);
+        times.set(document, mtimeMs);
+        if (was !== undefined && was !== mtimeMs) setTimeout(() => { if (document.isDirty) return; document.text = fs.readFileSync(document.uri.fsPath, "utf8"); on.changed.fire({ document, contentChanges: [{}] }); }, delay);
+      }
+    }, 10);
+    t.after(() => clearInterval(timer));
   };
 
   // ---- the window
@@ -268,7 +280,7 @@ function windowOf(t, { folder, settings = {}, state = {} } = {}) {
   const vscode = {
     ...CONSTANTS, ...CLASSES, version: "1.89.1", workspace, window, commands,
     languages: { setTextDocumentLanguage: async (document, languageId) => Object.assign(document, { languageId }), registerCodeLensProvider: provider("lens"), registerHoverProvider: provider("hover"), registerInlineCompletionItemProvider: provider("completion"), registerCodeActionsProvider: provider("actions") },
-    env: { appName: "Circuit Workbench", uriScheme: "circuit-workbench", asExternalUri: async (uri) => new Uri({ ...uri, query: "windowId=1" }), clipboard: { writeText: async (text) => void (w.clipboard = text), readText: async () => w.clipboard }, openExternal: async (uri) => w.web.push(String(uri)) },
+    env: { appName: "Circuit Workbench", appRoot, uriScheme: "circuit-workbench", asExternalUri: async (uri) => new Uri({ ...uri, query: "windowId=1" }), clipboard: { writeText: async (text) => void (w.clipboard = text), readText: async () => w.clipboard }, openExternal: async (uri) => w.web.push(String(uri)) },
     extensions: { getExtension: (id) => ({ exports: w.exports[id], extensionUri: Uri.file(path.join(plugins, id.split(".")[1].replace(/^circuit-/, ""))) }) },
   };
 

@@ -1,14 +1,18 @@
 // The way back from Virtuoso: what is selected in a schematic there is shown here. The user asks for it there, in the menu of a right
-// click, which gets an entry for that; or here, with the command. What Virtuoso does for it is in virtuoso.il.
+// click, which gets an entry for that; or here, with the command. And the button that a schematic there has in its toolbar: it writes
+// the netlist, which is opened here. What Virtuoso does for all this is in virtuoso.il.
 const vscode = require("vscode");
-const { warn, tellError } = require("./boxes");
+const path = require("path");
+const { fail, warn, tellError } = require("./boxes");
+const { short } = require("./files");
 const { Post } = require("./post");
 const { elementOf, netOf, errorIn } = require("./virtuoso");
 
-const ENTRY = "Show in Circuit Workbench"; // (as it is called there)
+const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist"; // (as they are called there)
 
-// `jump`: the way there (jump.js)
-function backOf({ context, now, view, drawing, editors, origins, jump }) {
+// `jump`: the way there (jump.js). `button`: the files of the netlists from there (button.js). `read`, `readNow`: reads a netlist, or
+// reads the open one again (netlist.js)
+function backOf({ context, now, view, drawing, editors, origins, jump, button, read, readNow }) {
   const { virtuoso, report } = jump;
 
   // ------------------------------------------------------------------------ the schematic here
@@ -52,17 +56,44 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
     return nearest(own);
   }
 
-  async function show(level, { lib, cell, insts, nets }) {
+  // What is selected in the schematic of this level: `{ part }` or `{ net }`, or undefined
+  async function selectedIn(level, { insts, nets }) {
+    const parts = await Promise.all((insts || []).map((name) => elementIn(level, name))), all = await Promise.all((nets || []).map((name) => netIn(level, name))), part = parts.find(Boolean), net = all.find((one) => one !== undefined);
+    return part ? { part: part.name } : net === undefined ? undefined : { net };
+  }
+  const bringText = (what) => view.look.isText && editors.showShown({ name: what && what.part }); // (the text below the drawing goes along)
+
+  async function show(level, wish) {
+    const { lib, cell, insts, nets } = wish, [first] = insts || nets || [], said = [];
     if (level.error) return report(`${cell}: ${level.error}`);
-    const parts = await Promise.all((insts || []).map((name) => elementIn(level, name))), all = await Promise.all((nets || []).map((name) => netIn(level, name))), part = parts.find(Boolean), net = all.find((one) => one !== undefined), what = part ? { part: part.name } : net === undefined ? undefined : { net };
+    const what = await selectedIn(level, wish);
     await drawing.go(level.path, { what, isFromText: true });
-    if (view.look.isText) await editors.showShown({ name: part && part.name }); // (the text below the drawing goes along)
-    const [first] = insts || nets || [], said = [];
+    await bringText(what);
     if (!what) said.push(first === undefined ? `Nothing is selected in ${cell} in Virtuoso` : `${first} is not in the netlist of ${cell}`);
     if (level.lib && level.lib !== lib) said.push(`This netlist has ${cell} from the library ${level.lib}`);
     if (said.length) report(said.join(". "));
   }
-  const tellAbsent = ({ lib, cell }) => void warn(`The schematic ${cell} of ${lib} is not in this netlist.`);
+  const tellAbsent = ({ lib, cell }) => void warn(now.deck ? `The schematic ${cell} of ${lib} is not in this netlist.` : `No netlist is open that has the schematic ${cell} of ${lib}. The button "${BUTTON}" in its toolbar writes one.`);
+
+  // The netlist that the button there has written: it is opened at the schematic that is in front there. `bridge`: see button.js
+  async function openNetlist(wish, bridge) {
+    const { cell, top: [, design] } = wish, { file, changed } = (await button.take(wish, bridge).catch((e) => (e.kind ? jump.tellFault(e) : fail(`The netlist of ${design} was not opened: ${e.message}`)))) || {};
+    if (!file) return;
+    let to;
+    const find = async () => {
+      const level = await levelOf(wish);
+      return (to = level && !level.error ? { at: level.path, what: await selectedIn(level, wish) } : undefined);
+    };
+    if (file !== now.deck) await read(file, find);
+    else {
+      await readNow();
+      if (await find()) await drawing.go(to.at, { what: to.what, isFromText: true });
+    }
+    await editors.settle(file);
+    if (to) await bringText(to.what);
+    if (now.deck !== file || now.unread) return; // (it is said why)
+    report(`${changed ? `${path.basename(changed)} was changed here, so it stays. The new netlist` : "The netlist that Virtuoso has written"} is ${short(file)}${to ? "" : `. The schematic ${cell} is not in it`}`);
+  }
 
   // Virtuoso is in front, whatever `window.state` says, and the user wants to look here. No command brings a window to the front, but an
   // address does that belongs to it, and the program has its own kind of them. (VS Code itself would ask first)
@@ -75,16 +106,19 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
 
   // --------------------------------------------------------------------- it is asked for there
 
-  const post = new Post(virtuoso.post, {
-    find: levelOf,
-    async show(level, wish) {
-      comeForward().catch(() => {}); // (then the user goes there by hand)
-      await show(level, wish);
-      if (view.isOpen) view.focus();
-    },
+  // (a window that has an older netlist of the same design shows the new one, whether it is in front or not)
+  const post = new Post(virtuoso.post, async (wish, isInFront) => {
+    if (wish.netlist) return { turn: now.deck && button.isOf(now.deck, wish) ? 0 : isInFront ? 1 : 2, act: () => inFront(() => openNetlist(wish)) };
+    const level = await levelOf(wish);
+    return level && { turn: isInFront ? 0 : 1, act: () => inFront(() => show(level, wish)) };
   });
+  async function inFront(act) {
+    comeForward().catch(() => {}); // (then the user goes there by hand)
+    await act();
+    if (view.isOpen) view.focus();
+  }
 
-  // The entry in the menus there: each Virtuoso that is seen gets it once
+  // The entry in the menus there, and the button: each Virtuoso that is seen gets them once
   const known = new Map(); // the name of a Virtuoso => its bridge
   async function enter(all) {
     for (const bridge of all) {
@@ -94,6 +128,8 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
       const is = await virtuoso.enter(bridge).catch((e) => ({ state: "failed", fault: e }));
       if (is.fault && is.fault.kind !== "skill") known.delete(own); // (it is busy, or it was just closed: the next time)
       else if (is.state === "failed") tellError(`Virtuoso did not take the entry "${ENTRY}" into its menu of a right click. The command "Show What Is Selected in Virtuoso" does the same. ${errorIn(is.trouble || (is.fault ? is.fault.message : "It has no such menu")).slice(0, 300)}`);
+      else if (is.button === "failed") tellError(`Virtuoso did not take the button "${BUTTON}" into the toolbar of a schematic. A right click beside all devices has it in its menu, as "${BUTTON} in Circuit Workbench". ${errorIn(is.buttonTrouble || "It has no such toolbar").slice(0, 300)}`);
+      if (bridge.far && known.has(own) && vscode.window.state.focused) fetch(); // (somebody can have started this program for it)
     }
   }
   // A Virtuoso on another machine cannot write our file. It is asked when the user comes here
@@ -101,6 +137,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
     for (const bridge of known.values()) {
       const wish = bridge.far && (await virtuoso.wanted(bridge).catch(() => undefined));
       if (!wish) continue;
+      if (wish.netlist) return openNetlist(wish, bridge);
       const level = await levelOf(wish);
       return level ? show(level, wish) : tellAbsent(wish);
     }
@@ -126,7 +163,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump }) {
     return level ? show(level, is) : tellAbsent(is);
   }
 
-  return { enter, from: fromVirtuoso };
+  return { enter, from: fromVirtuoso, begin: () => post.begin() };
 }
 
 module.exports = { backOf };

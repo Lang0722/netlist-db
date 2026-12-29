@@ -11,7 +11,7 @@ function recentOf({ context, now, view }) {
   const row = (file, folder) => ({ path: file, name: path.basename(file), place: folder });
   function sendFiles() {
     const [folder] = vscode.workspace.workspaceFolders || [];
-    view.tell({ type: "start", recent: recent().map((file) => row(file, short(path.dirname(file)))), here: here.map((file) => row(file, path.dirname(vscode.workspace.asRelativePath(file, false)).replace(/^\.$/, ""))), folder: folder && folder.name, fault: now.fault, isOpening: (now.engine || now.coming || now.draft) !== undefined });
+    view.tell({ type: "start", recent: recent().map((file) => row(file, short(path.dirname(file)))), here: here.map((file) => row(file, path.dirname(vscode.workspace.asRelativePath(file, false)).replace(/^\.$/, ""))), folder: folder && folder.name, fault: now.fault, isConnected: context.globalState.get("virtuoso", false), isOpening: (now.engine || now.coming || now.draft) !== undefined });
   }
   // The newest netlists of the folder. It can be a tree of a million files on a slow disk: so not for long
   async function findHere() {

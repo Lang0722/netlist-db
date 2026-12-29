@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { warn, tellError } = require("./boxes");
 const { short, startOf } = require("./files");
+const { startLine } = require("./starter");
 const { Virtuoso, errorIn } = require("./virtuoso");
 
 const ASKED = 20; // seconds
@@ -25,8 +26,8 @@ const missingIn = ({ lib, cell, view = "schematic" }, name, { what, views }) => 
     : what === "cell" ? `The library ${lib} has no cell ${cell}.` : `The cell ${cell} in ${lib} has no view ${view}.${views ? ` It has: ${views.join(", ")}.` : ""}`);
 
 // `origins`: which schematic a cell of the netlist is from (origin.js). `seen`: these are there, and can be told something
-function jumpOf({ context, now, view, origins, seen }) {
-  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il"), { post: path.join(context.globalStorageUri.fsPath, "virtuoso", "wanted") });
+function jumpOf({ context, now, view, recent, origins, seen }) {
+  const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il"), { post: path.join(context.globalStorageUri.fsPath, "virtuoso", "wanted"), start: startLine(vscode.env.appRoot) });
   const isAllowed = () => context.globalState.get("virtuoso", false);
   const tellFault = (e) => {
     if (!e.kind) throw e;
@@ -55,10 +56,33 @@ function jumpOf({ context, now, view, origins, seen }) {
     if (isAllowed()) return true;
     const [one] = await virtuoso.all(true);
     if (!one) return true; // (`jump` says how to connect it)
-    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. In Virtuoso, a right click on a symbol gets the entry "Show in Circuit Workbench". A schematic is changed only when you choose that, and you are asked before the first time.`;
+    const detail = `Found: Virtuoso ${placeOfVirtuoso(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. In Virtuoso, a right click on a symbol gets the entry "Show in Circuit Workbench", and the toolbar of a schematic the button "HSPICE Netlist", which writes the netlist and opens it here. A schematic is changed only when you choose that, and you are asked before the first time.`;
     const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
-    if (isWanted) await context.globalState.update("virtuoso", true);
+    if (isWanted) await context.globalState.update("virtuoso", true).then(recent.send);
     return isWanted;
+  }
+
+  // For somebody who has no bridge. (Nobody waits for the answer: the box can stay open while the user goes on)
+  function offerLine(text, line, words) {
+    warn(text, "Copy a Line for Virtuoso").then(async (isWanted) => {
+      if (!isWanted) return;
+      await vscode.env.clipboard.writeText(line);
+      report(words);
+    });
+  }
+  const isAway = ({ kind }) => /^(off|elsewhere)$/.test(kind);
+  // Virtuoso gets the button and the entry for the way back. Nothing has to be open here for that
+  async function connect() {
+    const all = await virtuoso.some().catch((e) => e);
+    if (isAway(all)) return offerLine(`${faultOf(all).join(". ")} Or without a bridge: a line that you paste there gives Virtuoso the button "HSPICE Netlist", which opens the netlist of a schematic here.`, virtuoso.always(), "Copied. Paste it into the main window of Virtuoso (the CIW). In the file .cdsinit it gives each Virtuoso the button from its start.");
+    if (!Array.isArray(all)) return tellFault(all);
+    if (!(await allow())) return;
+    asked = 0;
+    await showLight();
+    const isWanted = await vscode.window.showInformationMessage(`Connected: Virtuoso ${placeOfVirtuoso(all[0])}. The toolbar of a schematic has the button "HSPICE Netlist" there, and a right click the entry "Show in Circuit Workbench". With a line in your .cdsinit, each Virtuoso has both from its start.`, "Copy This Line");
+    if (!isWanted) return;
+    await vscode.env.clipboard.writeText(virtuoso.always());
+    report("Copied. Put it at the end of the file .cdsinit that Virtuoso reads: in the folder where you start it, or in your home.");
   }
 
   // Shows the schematic of the level `at` (without it: of the open one), with these devices and nets selected. Virtuoso does one
@@ -110,13 +134,8 @@ function jumpOf({ context, now, view, origins, seen }) {
       warn(missingIn(from, name, answer));
     } catch (e) {
       report("");
-      if (!/^(off|elsewhere)$/.test(e.kind)) return void tellFault(e);
-      // (nobody waits for the answer: the box can stay open while the user goes on)
-      warn(faultOf(e).join(". "), "Copy a Line for Virtuoso").then(async (isWanted) => {
-        if (!isWanted) return;
-        await vscode.env.clipboard.writeText(virtuoso.line(from, chosen, nets));
-        report("Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge.");
-      });
+      if (!isAway(e)) return void tellFault(e);
+      offerLine(faultOf(e).join(". "), virtuoso.line(from, chosen, nets), "Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge.");
     } finally {
       showLight();
     }
@@ -145,7 +164,7 @@ function jumpOf({ context, now, view, origins, seen }) {
   }
 
   return {
-    virtuoso, isAllowed, allow, faultOf, tellFault, report, to: toVirtuoso, showLight,
+    virtuoso, isAllowed, allow, connect, faultOf, tellFault, report, to: toVirtuoso, showLight,
     // A page that knows nothing yet needs it as well
     begin() {
       [light, asked] = [undefined, 0];

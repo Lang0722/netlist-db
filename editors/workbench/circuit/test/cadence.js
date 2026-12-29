@@ -3,6 +3,9 @@
 // not kind: a dialog that would hold all of it is an error here. What is connected follows from the drawing alone: `schCheck`
 // works it out from the wires, the pins and the names.
 const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { netlist } = require("./netlister");
 const { Skill, SkillError, Thing, Key, Sym, sym, real, list, items, amount, print } = require("./skill");
 
 const UNIT = 160; // (of the database in a unit of the drawing: the grid of 0.0625 is 10 of them)
@@ -32,6 +35,9 @@ class Cadence extends Skill {
     super();
     Object.assign(this, { libraries, labelsFollow, isRepeated, menusTell, isUpward, files: new Map(), memory: [], windows: [], current: null, waiting: [], forms: new Map(), clock: 1741000000, asked: [], hidden: new Set(), filtered: () => false });
     Object.assign(this, { menus: undefined, triggers: [], timers: [], told: [], boxes: [] }); // (the menus of a right click are there once a schematic is)
+    // Questions that hold all of it, and the answers to the next ones; where `~` is; the lines that were given to a shell; ADE, when it is
+    // open: { lib, cell, vars }; the session of OCEAN; the design variables that are stored with a cell, { "library/cell": [[name, value]] }
+    Object.assign(this, { questions: [], answers: [], home: os.homedir(), started: [], ade: undefined, ocean: undefined, simulators: ["spectre", "hspiceD"], variables: {}, env: new Map([["asimenv.startup projectDir", "~/simulation"]]) });
     libraries.basic ||= Object.fromEntries(Object.values(PIN).map((name) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] } } }]));
     for (const [lib, cells] of Object.entries(libraries)) for (const [cell, one] of Object.entries(cells)) for (const [view, what] of Object.entries(one)) {
       if (view === "form" || view === "rules") continue;
@@ -56,6 +62,15 @@ class Cadence extends Skill {
     const win = this.current, inst = win.cv.insts.find((one) => one.name === name);
     win.steps.push([inst.thing, member]);
     Object.assign(win, { cv: this.open(inst.lib, inst.cell, "schematic", win.cv.mode), chosen: [] });
+    this.report(win);
+  }
+  // Who has asked for it is told of a window with a schematic, also when another schematic comes into it
+  report(win) { for (const name of this.triggers) this.call(name, [[null, sym("window"), win.thing]]); }
+  shut(win) {
+    this.windows.splice(this.windows.indexOf(win), 1);
+    win.thing.isGone = true;
+    if (this.current === win) this.current = this.windows[0] || null;
+    this.close(win.cv);
   }
   // The same, and the schematic around it stays in sight
   editInPlace(name, member) {
@@ -74,6 +89,12 @@ class Cadence extends Skill {
     const entries = this.menus[cv.mode === "r" ? "read" : "edit"].get(kind).items.filter((item) => item.text === text);
     if (entries.length !== 1) throw new Error(`the menu of ${kind} has ${entries.length} entries ${text}`);
     return this.ask(entries[0].callback);
+  }
+  // The button `text` in the toolbar of the window in front
+  press(text) {
+    const all = this.current.bars.flatMap((bar) => bar.items).filter((one) => one.text === text);
+    if (all.length !== 1) throw new Error(`the toolbar has ${all.length} buttons ${text}`);
+    return this.ask(all[0].callback);
   }
   // `seconds` go by
   pass(seconds) {
@@ -248,13 +269,13 @@ class Cadence extends Skill {
 
 const functionsOf = (v) => {
   const theWindow = (cv) => v.windows.find((win) => win.cv === cv), show = (lib, cell, view, mode) => {
-    const cv = v.open(lib, cell, view, mode), win = { cv, box: [[-1000, -1000], [1000, 1000]], isNew: true, chosen: [], steps: [] };
+    const cv = v.open(lib, cell, view, mode), win = { cv, box: [[-1000, -1000], [1000, 1000]], isNew: true, chosen: [], steps: [], bars: [] };
     win.thing = new Thing("window", { cellView: () => (win.around || win.cv).thing });
     win.thing.win = win;
     v.windows.push(win);
     v.current = win;
     v.menus ||= { edit: menusOf(), read: menusOf() };
-    for (const name of v.triggers) v.call(name, [[null, sym("window"), win.thing]]);
+    v.report(win);
     return win;
   };
   // (one menu can be that of several things)
@@ -262,7 +283,7 @@ const functionsOf = (v) => {
   const itemOf = (name, text, callback) => Object.assign(new Thing("menuItem", v.menusTell === "items" ? { _name: name } : { _name: null }), { name, text, callback }), menuOf = (mode, kind) => (v.menus && v.menus[mode].get(kind)) || null;
   const named = (given) => Object.fromEntries(given.flatMap((one, k) => (k % 2 ? [[given[k - 1].name, one]] : []))), say = (who, text, all) => v.functions.sprintf[1].call(v, null, text, ...all);
   const libOf = (lib) => (lib instanceof Thing ? lib.facts.name : lib), dialog = (text) => { throw new Error(`Virtuoso waits at a dialog: ${text}`); };
-  const time = (path) => { const file = v.files.get(path); return file ? file.time : null; };
+  const onDisk = (name) => { try { return fs.statSync(name); } catch (_) { return undefined; } }, isRight = (one, is) => Object.entries(is).every(([key, type]) => (type instanceof Function ? type(one[key]) : typeof one[key] === type));
   return {
     // ---- libraries
     ddGetObj: [["text|dd", "text?", "text?", "text?"], (lib, cell, view, file) => {
@@ -275,14 +296,22 @@ const functionsOf = (v) => {
     }],
     ddGetLibList: [[], () => Object.keys(v.libraries).map((name) => new Thing("dd", { name }))],
     ddMapGetFileViewType: [["dd"], ({ facts }) => v.file(facts.lib, facts.cell, facts.view).type],
-    fileTimeModified: [["text"], (path) => { if (time(path) === null) throw new SkillError("fileTimeModified", "no such file", path); return time(path); }],
+    fileTimeModified: [["text"], (name) => { const own = v.files.get(name), other = onDisk(name); if (!own && !other) throw new SkillError("fileTimeModified", "no such file", name); return own ? own.time : Math.floor(other.mtimeMs / 1000); }],
     isWritable: [["text"], (path) => (v.files.get(path) && !v.files.get(path).isReadOnly ? true : null)],
-    isFile: [["text"], (path) => (path.endsWith(".cdslck") ? (v.files.get(path.slice(0, -7)).lock ? true : null) : v.files.has(path) || fs.existsSync(path) ? true : null)],
-    infile: [["text"], (path) => Object.assign(new Thing("port", {}), { lines: v.files.get(path.slice(0, -7)).lock.match(/[^\n]*\n|[^\n]+$/g) || [] })],
-    gets: [["symbol", "port"], (name, port) => { const line = port.lines.shift() || null; v.values.set(name.name, line); return line; }],
+    isFile: [["text"], (path) => (path.endsWith(".cdslck") ? (v.files.get(path.slice(0, -7)).lock ? true : null) : v.files.has(path) || (onDisk(path) && onDisk(path).isFile()) ? true : null)],
+    isDir: [["text"], (name) => (onDisk(name) && onDisk(name).isDirectory() ? true : null)],
+    createDir: [["text"], (name) => { if (onDisk(name)) return null; try { fs.mkdirSync(name); } catch (e) { throw new SkillError("createDir", "cannot create the directory", name, e.code); } return true; }],
+    simplifyFilename: [["text", "any?"], (name) => path.resolve(name.replace(/^~(?=\/|$)/, v.home))],
+    fileLength: [["text"], (name) => { if (!onDisk(name)) throw new SkillError("fileLength", "no such file", name); return onDisk(name).size; }],
+    infile: [["text"], (name) => { const lock = name.endsWith(".cdslck") && v.files.get(name.slice(0, -7)); return lock || onDisk(name) ? Object.assign(new Thing("port", {}), { from: lock ? lock.lock : fs.readFileSync(name, "latin1"), at: 0 }) : null; }],
+    fileSeek: [["port", "whole", "whole"], (port, at, whence) => { if (whence !== 0) throw new Error("the stand-in goes only from the start of a file"); port.at = at; return true; }],
+    fileTell: [["port"], (port) => port.at],
+    gets: [["symbol", "port"], (name, port) => { const end = port.from.indexOf("\n", port.at) + 1 || port.from.length, line = port.from.slice(port.at, end) || null; port.at = end; v.values.set(name.name, line); return line; }],
     close: [["port"], (port) => { port.isGone = true; if (port.path) fs.writeFileSync(port.path, port.text); return true; }],
     // (what is written is in the file when it is closed)
     outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch (_) { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
+    system: [["text"], (line) => { v.started.push(line); return 0; }],
+    load: [["text"], (name) => { v.ask(fs.readFileSync(name, "utf8")); return true; }],
     fprintf: [["port", "text", "any*"], (port, text, ...all) => { port.text += say("fprintf", text, all); return true; }],
     printf: [["text", "any*"], (text, ...all) => { v.told.push(say("printf", text, all)); return true; }],
     deleteFile: [["text"], (path) => { if (!fs.existsSync(path)) return null; fs.unlinkSync(path); return true; }],
@@ -355,10 +384,18 @@ const functionsOf = (v) => {
     hiRegTimer: [["text", "whole"], (text, time) => { if (time > 10) v.timers.push({ text, time }); else v.waiting.push(text); return true; }],
     hiDisplayAppDBox: [null, (...given) => {
       const { dboxText, dialogStyle, buttonLayout } = named(given);
-      if (typeof dboxText !== "string" || dialogStyle !== sym("modeless") || buttonLayout !== sym("Close")) dialog("a box that holds all of it");
+      if (dialogStyle === sym("modal") && buttonLayout === sym("YesNo") && v.answers.length) {
+        v.questions.push(dboxText);
+        return v.answers.shift() ? true : null;
+      }
+      if (typeof dboxText !== "string" || dialogStyle !== sym("modeless") || buttonLayout !== sym("Close")) dialog(`a box that holds all of it: ${dboxText}`);
       v.boxes.push(dboxText);
       return true;
     }],
+    // ---- toolbars. One is in one window
+    hiCreateAction: [null, (...given) => { const one = named(given); if (!isRight(one, { name: (is) => is instanceof Sym, iconText: "string", toolTip: "string", callback: "string" })) throw new SkillError("hiCreateAction", "bad arguments", given); return Object.assign(new Thing("action", {}), { text: one.iconText, callback: one.callback }); }],
+    hiCreateToolbar: [null, (...given) => { const one = named(given); if (!isRight(one, { name: (is) => is instanceof Sym, title: "string", toolButtonStyle: (is) => is === sym("textOnly"), items: (all) => items(all).length && all.every(({ kind }) => kind === "action") })) throw new SkillError("hiCreateToolbar", "bad arguments", given); return Object.assign(new Thing("toolbar", {}), { items: one.items }); }],
+    hiPlaceToolbar: [["window", "toolbar", "symbol"], ({ win }, bar, side) => { if (!["top", "bottom", "left", "right"].includes(side.name) || bar.win) throw new SkillError("hiPlaceToolbar", "bad arguments", side); bar.win = win; win.bars.push(bar); return true; }],
     // ---- the menus of a right click
     schGetPopUpMenu: [["text"], (kind) => menuOf("edit", kind)],
     schGetViewPopUpMenu: [["text"], (kind) => menuOf("read", kind)],
@@ -384,6 +421,41 @@ const functionsOf = (v) => {
     geDeselectAll: [["window?"], ({ win } = v.current.thing) => { win.chosen = []; return true; }],
     geDeselectAllFig: [["db|window?"], (one = v.current.thing) => { (one.win || theWindow(one.cv)).chosen = []; return true; }],
     geSelectFig: [["db"], (fig) => { if (v.filtered(fig)) return null; const win = theWindow((fig.inst || fig.shape).cv); win.chosen.push(fig); return true; }],
+    // ---- the netlister, as a script of OCEAN uses it
+    envGetVal: [["text", "text"], (tool, name) => { if (!v.env.has(`${tool} ${name}`)) throw new SkillError("envGetVal", "no such variable", tool, name); return v.env.get(`${tool} ${name}`); }],
+    envSetVal: [["text", "text", "symbol", "text"], (tool, name, type, value) => { if (!v.env.has(`${tool} ${name}`) || type !== sym("string")) throw new SkillError("envSetVal", "no such variable", tool, name); v.env.set(`${tool} ${name}`, value); return true; }],
+    // (where it writes is what the variable says at this moment)
+    simulator: [["symbol?"], (name) => {
+      if (!name) return v.ocean ? v.ocean.name : null;
+      if (!v.simulators.includes(name.name)) throw new SkillError("simulator", "the simulator is not registered", name);
+      v.ocean = { name, folder: v.env.get("asimenv.startup projectDir"), vars: [], options: {} };
+      return name;
+    }],
+    design: [["text", "text", "text", "text?"], (lib, cell, view, mode = "a") => {
+      if (!v.ocean) throw new SkillError("design", "there is no simulator");
+      if (mode !== "r") dialog("the schematic is open for reading: change that?");
+      if (!v.file(lib, cell, view)) return null;
+      v.ocean.design = { lib, cell, view };
+      return `${lib}/${cell}/${view}`;
+    }],
+    envOption: [["symbol", "any"], (name, value) => { v.ocean.options[name.name] = value; return true; }],
+    desVar: [["text", "any"], (...one) => { v.ocean.vars.push(one); return true; }],
+    createNetlist: [null, (...given) => {
+      const { recreateAll, display } = named(given), { design: { lib, cell, view } = {}, folder, options, vars } = v.ocean || {};
+      if (!lib) throw new SkillError("createNetlist", "there is no design");
+      if (recreateAll !== true || display !== null) throw new Error("an old netlist, or one in a window");
+      const text = netlist(v, lib, cell, { date: new Date().toString().replace(/^\w+ (\w+ \d+) (\d+) (\S+).*$/, "$1 $3 $2"), vars, isCell: options.setTopLevelAsSubckt === true }), old = v.memory.filter((cv) => cv.insts && (cv.isEdited || !cv.isChecked) && text.includes(`** Library name: ${cv.lib}\n** Cell name: ${cv.cell}\n`));
+      if (old.length) { v.told.push(...old.map((cv) => `ERROR: ${cv.cell} was changed since it was checked\n`)); return null; }
+      const file = path.join(folder.replace(/^~/, v.home), cell, "hspiceD", view, "netlist", "input.ckt");
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+      return file;
+    }],
+    ocnCloseSession: [[], () => { if (!v.ocean) throw new SkillError("ocnCloseSession", "there is no session"); v.ocean = undefined; return true; }],
+    asiGetCurrentSession: [[], () => (v.ade ? new Thing("session", {}) : null)],
+    asiGetTopCellView: [["session"], () => new Thing("db", { libName: v.ade.lib, cellName: v.ade.cell })],
+    asiGetDesignVarList: [["session"], () => list(v.ade.vars)],
+    artGetCellViewDesignVarList: [["db"], ({ cv }) => list(v.variables[`${cv.lib}/${cv.cell}`])],
     // ---- forms
     cdfGetCellCDF: [["dd"], ({ facts }) => v.form(facts.lib, facts.name)],
     cdfGetInstCDF: [["db"], ({ inst }) => { const { form, rules = {} } = v.libraries[inst.lib][inst.cell]; return form ? v.cdf(form, rules, (one) => (one.name in inst.values ? inst.values[one.name] : one.value)) : null; }],

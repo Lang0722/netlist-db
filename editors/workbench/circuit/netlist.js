@@ -116,6 +116,12 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   }
 
   const readAgain = async () => now.deck && read(now.deck, "", true);
+  // The same, and waits for it. Answers why it cannot be read
+  async function readNow() {
+    await readAgain();
+    while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (the change was seen, too, and it is read once more)
+    return now.unread;
+  }
   // (the version that the netlist is compared with can change as well)
   const watchAll = watcher(1000, readAgain), watch = () => watchAll([...now.files, ...(now.other ? [now.other] : [])]);
   function end() {
@@ -126,7 +132,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   context.subscriptions.push({ dispose: end },
     vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && readAgain()));
   return {
-    open: openNetlist, read, readAgain, failed, addFile, watch,
+    open: openNetlist, read, readAgain, readNow, failed, addFile, watch,
     leaveFile: (one) => kept.keepMore(now.deck, kept.moreOf(now.deck).filter((file) => file !== one)).then(readAgain),
   };
 }

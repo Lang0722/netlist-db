@@ -157,7 +157,7 @@ class Skill {
       if (!Array.isArray(form)) return;
       const name = !isData && form[0] instanceof Sym && form[0].name;
       if (name === "procedure") { own.add(form[1][0].name); return form.slice(2).forEach((one) => look(one)); }
-      if (name === "quote") return void (form[1] instanceof Sym && /^[a-z]\w*[A-Z]|^Cwb/.test(form[1].name) && !/^(alphalessp|hspiceD|auCdl)$/.test(form[1].name) && found.add(form[1].name));
+      if (name === "quote") return void (form[1] instanceof Sym && /^[a-z]\w*[A-Z]|^Cwb/.test(form[1].name) && !/^(alphalessp|hspiceD|auCdl|textOnly|setTopLevelAsSubckt)$/.test(form[1].name) && found.add(form[1].name));
       if (name === "let") { for (const one of items(form[1])) if (Array.isArray(one)) look(one[1]); return form.slice(2).forEach((one) => look(one)); }
       if (name === "cond") return form.slice(1).forEach((clause) => clause.forEach((one) => look(one)));
       if (name === "foreach" || name === "setof") return form.slice(name === "foreach" && form[1].name === "mapcar" ? 3 : 2).forEach((one) => look(one));
@@ -204,7 +204,7 @@ class Skill {
         const type = types[Math.min(k, types.length - 1)].replace(/[?*]$/, "");
         const isRight = type.split("|").some((one2) => (one2 === "nil" ? one === null : WORDS[one2] ? WORDS[one2](one) : one instanceof Thing && one.kind === one2));
         if (!isRight) throw new SkillError(what.name, `argument #${k + 1} should be ${type}`, one);
-        if (one instanceof Thing && one.isGone) throw new SkillError(what.name, `argument #${k + 1} is purged/deleted`, one);
+        if (type !== "any" && one instanceof Thing && one.isGone) throw new SkillError(what.name, `argument #${k + 1} is purged/deleted`, one); // (it can still be looked for in a list)
       });
     }
     const value = run.apply(this, given);
@@ -278,7 +278,7 @@ const FORMS = {
     return name;
   },
   unwindProtect([one, last, ...more]) { if (more.length || last === undefined) throw new SkillError("unwindProtect", "it takes two forms"); try { return this.eval(one); } finally { this.eval(last); } },
-  errset([one, isTold, ...more]) {
+  errset([one, , ...more]) {
     if (more.length) throw new SkillError("errset", "too many arguments");
     try { return [this.eval(one)]; } catch (e) {
       if (!(e instanceof SkillError)) throw e;
@@ -301,6 +301,7 @@ const BASE = {
   list: [["any*"], (...all) => list(all)], cons: [["any", "list"], (one, all) => [one, ...items(all)]], append: [["list", "list*"], (...all) => list(all.flatMap(items))], reverse: [["list"], (all) => list([...items(all)].reverse())],
   length: [["list"], (all) => items(all).length], nth: [["whole", "list"], (k, all) => (k < items(all).length && k >= 0 ? all[k] : null)],
   member: [["any", "list"], (one, all) => { const k = items(all).findIndex((two) => isEqual(one, two)); return k < 0 ? null : all.slice(k); }],
+  assoc: [["any", "list"], (key, all) => items(all).find((one) => isEqual(one[0], key)) || null],
   memq: [["any", "list"], (one, all) => { const k = items(all).indexOf(one); return k < 0 ? null : all.slice(k); }],
   remq: [["any", "list"], (one, all) => list(items(all).filter((two) => two !== one))],
   mapcar: [["any", "list", "list*"], function (how, ...lists) { return list(Array.from({ length: Math.min(...lists.map((one) => items(one).length)) }, (_, k) => this.call(how, lists.map((one) => one[k])))); }],

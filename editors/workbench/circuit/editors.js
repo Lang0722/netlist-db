@@ -1,5 +1,6 @@
 // The text of the netlist, in the editors of the window: below the drawing when the page asks for it, or where the person has it.
 const vscode = require("vscode");
+const fs = require("fs");
 const { inform } = require("./boxes");
 const { isCalledNetlist } = require("./files");
 const { cellAt } = require("./text");
@@ -50,6 +51,17 @@ function editorsOf({ context, now, view }) {
       showing--;
       setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
     }
+  }
+  // Somebody else has written this file. VS Code has its new text in the editor a moment later than the engine has read it, and a line
+  // that is marked before that goes along with the old one. So this waits for it
+  async function settle(file) {
+    const document = vscode.workspace.textDocuments.find(({ uri }) => uri.scheme === "file" && uri.fsPath === file), text = document && (await fs.promises.readFile(file, "utf8").catch(() => undefined));
+    const isDone = () => text === undefined || document.isDirty || document.getText() === text;
+    if (isDone()) return;
+    await new Promise((done) => {
+      const on = vscode.workspace.onDidChangeTextDocument((e) => e.document === document && isDone() && end()), timer = setTimeout(end, 3000); // (in another encoding it is never the same)
+      function end() { on.dispose(); clearTimeout(timer); done(); }
+    });
   }
   // The text of what is drawn: the line of an element of the open level, of the level itself, or any line. What somebody proposes is not
   // in the file yet: so they show it
@@ -113,7 +125,7 @@ function editorsOf({ context, now, view }) {
 
   context.subscriptions.push(mark, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
   return {
-    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, showShown: textOfShown, hide: hideText, close, lineOf, find, active, large: largeEditor,
+    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, find, active, large: largeEditor,
     unmark: (editor) => (editor.document.isLarge ? markLarge(editor.document.uri.fsPath, []) : editor.setDecorations(mark, [])),
   };
 }

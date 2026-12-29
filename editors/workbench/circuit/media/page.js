@@ -804,7 +804,7 @@ async function copyPicture() {
 
 // ----------------------------------------------------------------- start and help
 
-let files = {}; // for the menu of the button "Open", too: { recent, here, folder }
+let files = {}; // for the menu of the button "Open", too: { recent, here, folder, isConnected: Virtuoso may be told something }
 function showStart(message) {
   files = message;
   if (at.draft && !message.isOpening) { // what was drawn was proposed, and is not wanted
@@ -817,11 +817,11 @@ function showStart(message) {
     showBar();
   }
   if (at.level || message.isOpening) return;
-  const { recent, here, folder, fault } = message, list = (title, all) => all.length > 0 && h("section", {}, h("h3", {}, title), all.map((f) => h("button.file", { onclick: () => api.postMessage({ type: "open", path: f.path }), title: f.path }, icon("file"), h("span", {}, h("b", {}, f.name), h("small", {}, f.place)))));
+  const { recent, here, folder, fault, isConnected } = message, list = (title, all) => all.length > 0 && h("section", {}, h("h3", {}, title), all.map((f) => h("button.file", { onclick: () => api.postMessage({ type: "open", path: f.path }), title: f.path }, icon("file"), h("span", {}, h("b", {}, f.name), h("small", {}, f.place)))));
   document.body.classList.add("is-empty");
-  $("start").replaceChildren(h("div", {}, h("h1", {}, "See a netlist as a schematic"), h("p", {}, "Open an HSPICE, SPICE or CDL netlist. From Virtuoso: File → Export → CDL in its main window, or the simulator hspiceD in ADE."),
+  $("start").replaceChildren(h("div", {}, h("h1", {}, "See a netlist as a schematic"), h("p", {}, "Open an HSPICE, SPICE or CDL netlist. From Virtuoso: the button “HSPICE Netlist” in the toolbar of a schematic writes one and opens it here", !isConnected && ", once Virtuoso is connected", ". File → Export → CDL in its main window, and the simulator hspiceD in ADE, write one too."),
     fault && h("p.fault", {}, icon("error"), fault),
-    h("p.choices", {}, h("button.big", { id: "start-open", onclick: () => api.postMessage({ type: "open" }) }, icon("open"), "Open a netlist …"), h("button.big.second", { id: "start-example", onclick: () => api.postMessage({ type: "example" }) }, icon("play"), "Try the example")),
+    h("p.choices", {}, h("button.big", { id: "start-open", onclick: () => api.postMessage({ type: "open" }) }, icon("open"), "Open a netlist …"), h("button.big.second", { id: "start-example", onclick: () => api.postMessage({ type: "example" }) }, icon("play"), "Try the example"), !isConnected && h("button.big.second", { id: "start-connect", onclick: () => api.postMessage({ type: "connect" }) }, icon("away"), "Connect to Virtuoso")),
     list(`Netlists in the folder ${folder}`, here), list("Opened before", recent),
     h("p.hint", {}, "Then: click a device or a wire to see what it is, double-click a block to go in, and look at Checks for what may be a mistake.")));
 }
@@ -842,7 +842,7 @@ function showHelp() {
       h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the path of what is selected"], ["F", "Show the whole drawing"], ["+ / −", "Zoom"], ["Q", "Properties"], ["V", "Show it in Virtuoso"], ["Esc", "Clear the selection, then the net"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
     h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. The other way is a right click on a symbol, a pin or a wire in Virtuoso: “Show in Circuit Workbench”. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, a click on the button says what to do."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with the device or net that is selected here. The other way is a right click on a symbol, a pin or a wire in Virtuoso: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "Compare with Another Version "), "in the menu Circuit marks what is different in the circuit."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }

@@ -98,7 +98,7 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     listing: (uri) => (uri && uri.fsPath ? simulation.openWithNetlist(uri.fsPath) : simulation.open()),
     noListing: simulation.hide,
     virtuoso: (uri) => (uri && uri.fsPath ? textToVirtuoso(uri) : view.command("virtuoso")),
-    fromVirtuoso: back.from,
+    fromVirtuoso: back.from, connect: jump.connect,
     open: () => view.open(),
     go: (at) => (view.isOpen && now.level && at === now.shown.level.path ? view.open() : drawing.go(at)),
     ...Object.fromEntries(PAGE.map((name) => [name, () => view.command(name)])),
