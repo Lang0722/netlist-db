@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { changed } = require("./change");
 
-const SCHEME = "agent-change";
+const SCHEME = "agent-change", LARGE = 50 * 2 ** 20; // bytes: VS Code does not compare larger texts
 // The first line that is different
 const firstLine = (difference) => { const [, start] = /^@@ -\d+(?:,\d+)? \+(\d+)/m.exec(difference) || [0, 1], [, after = ""] = difference.split(/^@@.*@@.*\n/m); return Math.max(1, +start + Math.max(0, after.split("\n").findIndex((line) => /^[+-]/.test(line)))); };
 const uriOf = ({ input }) => (input instanceof vscode.TabInputTextDiff ? input.modified : input instanceof vscode.TabInputText ? input.uri : undefined);
@@ -23,7 +23,9 @@ function textsOf({ circuit, files: { fullOf, textOf } }) {
     shown.set(id, texts);
     for (const [name, change] of Object.entries(changes)) {
       if (change.type === "delete") continue;
-      const file = fullOf(name), isNew = change.type === "add", text = await newText(change, file), line = isNew ? 1 : firstLine(change.unified_diff);
+      const file = fullOf(name), isNew = change.type === "add", line = isNew ? 1 : firstLine(change.unified_diff);
+      if (!isNew && (await fs.promises.stat(file)).size > LARGE) { await circuit.showText({ file, line }); continue; } // (the terminal has the difference, and this is its place)
+      const text = await newText(change, file);
       if (text === undefined) { await circuit.showLine({ file, line }); continue; }
       const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id });
       texts[uri] = text;

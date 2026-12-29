@@ -21,7 +21,7 @@ function namesOf(circuit, tools) {
       const now = !isOld && circuit.state();
       asked.unshift({ helper, said: "", code: new Set(), looked: [...(now ? [now.level.path] : []), ...(one ? one.looked.slice(0, MOST) : [])] });
     } else if (one && m.type === "tool_call_begin") {
-      const isOurs = tools.tools.some(({ name }) => name === m.tool || (m.server === "circuit" && name === `circuit_${m.tool}`)), { path, name, net, cell } = isOurs ? parse(m.arguments) : {}, place = path ?? name ?? net ?? cell;
+      const isOurs = tools.tools.some(({ name }) => name === m.tool || (m.server === "circuit" && name === `circuit_${m.tool}`)), { path, name, net, text } = isOurs ? parse(m.arguments) : {}, place = path ?? name ?? net ?? text;
       if (typeof place === "string") one.looked.unshift(tools.pathOf(place)); // (a promise: what it means now, where the drawing is now)
     } else if (one && m.type === "tool_call_end") one.said += lettersOf(m.result);
     else if (one && m.type === "agent_message") {

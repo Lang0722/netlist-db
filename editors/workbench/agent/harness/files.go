@@ -31,13 +31,13 @@ const (
 	mostText   = 80_000
 	mostFound  = 200
 	mostNames  = 500
-	mostEdit   = 64 << 20 // of a file that is changed
+	mostEdit   = 256 << 20 // of a file that is changed: a netlist of a whole chip has more than 100 MB
 )
 
 var fileTools = []*tool{
 	{
 		name:  "read_file",
-		about: "Reads a text file, with the number of each line before it. A long file comes in parts: `first` is the line to begin with. Text that is open in the editor is read from there, also when it is not saved yet. For a part of a netlist, `circuit_text` is often shorter.",
+		about: "Reads a text file, with the number of each line before it. A long file comes in parts: `first` is the line to begin with. Text that is open in the editor is read from there, also when it is not saved yet. For a part of a netlist, which can have millions of lines, use `circuit_text`: it finds the place, too.",
 		schema: json.RawMessage(`{"type":"object","properties":{
 			"path":{"type":"string","description":"The file. A relative path begins at the folder of the conversation."},
 			"first":{"type":"integer","minimum":1,"description":"The first line to read. Default 1."},

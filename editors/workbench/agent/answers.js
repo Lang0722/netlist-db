@@ -18,20 +18,24 @@ function answersOf({ circuit, files, proposed, tools, view }) {
     const now = await circuit.ask("checks");
     return was && !was.error && !now.error ? newsOf(was, now) : "";
   }
-  // `done`: false: the file is not open here, so the agent writes it itself, and says so with `changed`
-  async function write({ path: file, text }) {
+  // A file is about to be written. `isOpen`: that is done in the editor (`write`). Else the agent writes it itself, and says so (`changed`)
+  async function begin({ path: file }) {
+    const isOpen = files.isEdited(file);
     before.set(file, await checks(file));
-    const one = await files.edit(file, text);
-    return one ? { done: true, note: one.note || (await news(file)) } : { done: false };
+    return { isOpen };
+  }
+  async function write({ path: file, text }) {
+    const { note } = await files.edit(file, text);
+    return { note: note || (await news(file)) };
   }
 
   const ANSWERS = {
     tools: () => ({ about: tools.about, tools: tools.tools, prompts: tools.prompts }),
     call: ({ name, arguments: given }) => view.keepKeys(() => tools.call(name, given)),
-    context: () => ({ text: tools.context(files.cursor()) }),
+    context: async () => ({ text: await tools.context(await files.cursor()) }),
     read({ path: file }) { const document = files.documentOf(file); return document ? { text: document.getText() } : {}; },
     has: ({ path: file }) => ({ has: files.isPart(file) || files.hasTab(file) }), // so the agent can read it without a question, wherever it is
-    write, changed: async ({ path: file }) => ({ note: await news(file) }),
+    begin, write, changed: async ({ path: file }) => ({ note: await news(file) }),
   };
   // The answer to `{ ask, … }`; it throws why there is none
   return (question) => {

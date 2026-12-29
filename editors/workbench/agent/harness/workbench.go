@@ -25,9 +25,10 @@ import (
 //	{"id":2,"ask":"call","name":…,"arguments":{…}}         {"text":…,"isError":…}
 //	{"id":3,"ask":"context"}                               {"text":…}  where the person is
 //	{"id":4,"ask":"read","path":…}                         {"text":…}  if the file is open in the editor
-//	{"id":5,"ask":"write","path":…,"text":…}               {"done":…,"note":…}  the same
-//	{"id":6,"ask":"changed","path":…}                      {"note":…}
-//	{"id":7,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
+//	{"id":5,"ask":"begin","path":…}                        {"isOpen":…}  before a file is written: whether that is done in the editor
+//	{"id":6,"ask":"write","path":…,"text":…}               {"note":…}    there
+//	{"id":7,"ask":"changed","path":…}                      {"note":…}    not there: the agent has written it
+//	{"id":8,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
 //
 // An answer is {"id":1,"answer":…} or {"id":1,"error":"…"}.
 type workbench struct {
@@ -236,15 +237,16 @@ func (b *workbench) has(ctx context.Context, path string) bool {
 func (b *workbench) write(ctx context.Context, path, text string) (isDone bool, note string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	var r struct {
-		Done bool
-		Note string
-	}
 	if b.isCut() { // the file can still be written
 		return false, "", nil
 	}
+	var is struct{ IsOpen bool }
+	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path}, &is); err != nil || !is.IsOpen {
+		return false, "", err
+	}
+	var r struct{ Note string }
 	err = b.ask(ctx, map[string]any{"ask": "write", "path": path, "text": text}, &r)
-	return r.Done, r.Note, err
+	return true, r.Note, err
 }
 
 // changed tells the workbench that a file was written, and returns its note.

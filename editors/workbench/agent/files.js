@@ -7,14 +7,19 @@ const path = require("path");
 
 const NETLIST = { language: "spice" }; // what the editor calls the text of a netlist
 const documentOf = (file) => vscode.workspace.textDocuments.find((one) => one.uri.scheme === "file" && one.uri.fsPath === file && !one.isClosed);
-const hasTab = (file) => vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ input }) => input instanceof vscode.TabInputText && input.uri.scheme === "file" && input.uri.fsPath === file));
+const tabOf = (file) => vscode.window.tabGroups.all.flatMap(({ tabs }) => tabs).find(({ input }) => input instanceof vscode.TabInputText && input.uri.scheme === "file" && input.uri.fsPath === file);
 async function textOf(file) { const document = documentOf(file); return document ? document.getText() : fs.promises.readFile(file, "utf8"); }
 
-// Changes a file that is open. The answer is what is not as it should be, `{ note }`; undefined: the file is not open
+// Whether a file is changed in the editor. VS Code hands a text above 50 MB to no plugin, so that is changed on the disk, and the
+// editor reads it again: but not when it has changes of its own
+function isEdited(file) {
+  if (documentOf(file)) return true;
+  if ((tabOf(file) || {}).isDirty) throw new Error("the person has changes in this file that are not saved, and it is too large to be changed in the editor. Nothing was written: ask the person to save it first");
+  return false;
+}
+// Changes a file that is open. The answer is what is not as it should be, `{ note }`
 async function edit(file, text) {
-  const document = documentOf(file);
-  if (!document) return undefined;
-  const old = document.getText(), wasDirty = document.isDirty, most = Math.min(old.length, text.length);
+  const document = documentOf(file), old = document.getText(), wasDirty = document.isDirty, most = Math.min(old.length, text.length);
   let [start, end] = [0, 0]; // only what is different, or the cursor would go to the end
   while (start < most && old[start] === text[start]) start++;
   while (end < most - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
@@ -38,17 +43,17 @@ function filesOf(circuit) {
 
   // The text where the user is, or was before they went to another page
   let lastText = vscode.window.activeTextEditor;
-  const textNow = () => vscode.window.activeTextEditor || vscode.window.visibleTextEditors.find((one) => one === lastText);
+  const textNow = async () => (await circuit.activeEditor()) || vscode.window.visibleTextEditors.find((one) => one === lastText);
 
   return {
-    documentOf, hasTab, textOf, edit, isPart, // (it is a part of the netlist that is open)
+    documentOf, hasTab: (file) => Boolean(tabOf(file)), textOf, isEdited, edit, isPart, // (it is a part of the netlist that is open)
     folder: folderOf,
     // A conversation works there. Without a folder it is a new one
     workIn: (one = folderNow()) => (folder = one),
     fullOf: (name) => path.resolve(folderOf(), name), // (an agent of the user's own can name a file from its folder)
     shortOf(file) { const name = path.relative(folderOf(), file); return name.startsWith("..") ? file : name; }, // (as the agent finds it)
-    cursor() {
-      const editor = textNow();
+    async cursor() {
+      const editor = await textNow();
       if (!editor || editor.document.uri.scheme !== "file") return undefined;
       const { document, selection } = editor, { line } = selection.active;
       return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(selection.isEmpty ? {} : { from: selection.start.line + 1, to: selection.end.line + 1 }) };

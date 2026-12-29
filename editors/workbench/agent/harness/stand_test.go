@@ -460,12 +460,12 @@ func (b *fakeBench) talk(link net.Conn) {
 			}
 		case "has":
 			answer = map[string]any{"has": q.Path == b.part}
-		case "write":
+		case "begin":
 			_, isOpen := b.open[q.Path]
-			if isOpen {
-				b.open[q.Path] = q.Text
-			}
-			answer = map[string]any{"done": isOpen, "note": map[bool]string{true: "The checks find nothing new."}[isOpen]}
+			answer = map[string]any{"isOpen": isOpen}
+		case "write":
+			b.open[q.Path] = q.Text
+			answer = map[string]any{"note": "The checks find nothing new."}
 		case "changed":
 			answer = map[string]any{"note": "1 new warning"}
 		}

@@ -2,6 +2,9 @@
 // slow as the test wants
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const { windowOf, until } = require("../../circuit/test/window");
 
 const pause = () => new Promise((done) => setTimeout(done, 20));
@@ -59,8 +62,18 @@ test("an answer while the text is on its way", async (t) => {
   let read;
   files.textOf = () => new Promise((done) => (read = done));
   const { textsOf } = require("../texts"), late = textsOf({ circuit: { showText: async () => {} }, files }), shown = late.show("c1", CHANGES);
+  await until(() => read, "the question for the text");
   late.answered("c1", true);
   read("old text\n");
   await shown;
   assert.equal(beside(), 0);
+});
+
+test("a text above 50 MB is not compared: its line is shown", async (t) => {
+  const { files, beside } = open(t), folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-")), file = path.join(folder, "large.sp"), told = [];
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(file, "");
+  fs.truncateSync(file, 51 * 2 ** 20); // (it takes no room)
+  await require("../texts").textsOf({ circuit: { showText: async (one) => void told.push(one) }, files: { ...files, fullOf: () => file, textOf: () => assert.fail("nobody needs its text") } }).show("c1", { "large.sp": { type: "update", unified_diff: "@@ -700000,2 +700000,2 @@\n .ends\n-old text\n+new text\n" } });
+  assert.deepEqual([told, beside()], [[{ file, line: 700001 }], 0]);
 });

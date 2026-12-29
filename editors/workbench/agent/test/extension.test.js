@@ -306,7 +306,7 @@ function socketOf(t) {
 test("the tools: the circuit, files that are open, and changes in the editor", { skip }, async (t) => {
   const { w, at } = await start(t, { files: { "ldo.sp": LDO, "note.txt": "one\ntwo\n", "other.txt": "" } }), ask = socketOf(t);
   const { about, tools, prompts } = await ask("tools");
-  assert.ok(about && tools.length > 10 && prompts.length > 3);
+  assert.ok(about && tools.length === 10 && prompts.length > 3);
   const { text } = await ask("call", { name: "circuit_level", arguments: { path: "XLDO.XAMP" } });
   assert.match(text, /error_amp/);
   assert.deepEqual(await ask("nothing"), { error: "there is no question nothing" });
@@ -321,19 +321,46 @@ test("the tools: the circuit, files that are open, and changes in the editor", {
   w.put(editor, 2, "2");
   assert.match((await ask("context")).text, /note\.txt/);
   // a file with changes of the person is changed, and not saved
-  const { done, note } = await ask("write", { path: at("note.txt"), text: "one\n2\n3\n" });
-  assert.deepEqual([done, /not saved now either/.test(note), document.getText(), fs.readFileSync(at("note.txt"), "utf8")], [true, true, "one\n2\n3\n", "one\ntwo\n"]);
+  assert.deepEqual(await ask("begin", { path: at("note.txt") }), { isOpen: true });
+  const { note } = await ask("write", { path: at("note.txt"), text: "one\n2\n3\n" });
+  assert.deepEqual([/not saved now either/.test(note), document.getText(), fs.readFileSync(at("note.txt"), "utf8")], [true, "one\n2\n3\n", "one\ntwo\n"]);
   // one that is not open the harness writes, and then tells about it
-  assert.deepEqual(await ask("write", { path: at("other.txt"), text: "x" }), { done: false });
+  assert.deepEqual(await ask("begin", { path: at("other.txt") }), { isOpen: false });
   assert.deepEqual(await ask("changed", { path: at("other.txt") }), { note: "The netlist that is open does not use this file." });
   // the netlist: it is read again, and the agent hears what the checks say now
   await w.show(at("ldo.sp"));
-  const version = w.circuit.state().version, news = await ask("write", { path: at("ldo.sp"), text: LDO.replace(/^COUT .*$/m, "COUT vout 0 1u\nRLOST vout lost 1k") });
-  assert.deepEqual([news.done, w.circuit.state().version > version, fs.readFileSync(at("ldo.sp"), "utf8").includes("RLOST")], [true, true, true]);
+  const version = w.circuit.state().version, isOpen = await ask("begin", { path: at("ldo.sp") }), news = await ask("write", { path: at("ldo.sp"), text: LDO.replace(/^COUT .*$/m, "COUT vout 0 1u\nRLOST vout lost 1k") });
+  assert.deepEqual([isOpen, w.circuit.state().version > version, fs.readFileSync(at("ldo.sp"), "utf8").includes("RLOST")], [{ isOpen: true }, true, true]);
   assert.match(news.note, /^The checks find 1 new:\n- .*RLOST/);
   // the harness has written it, but it cannot be read
   fs.rmSync(at("ldo.sp"));
   assert.match((await ask("changed", { path: at("ldo.sp") })).note, /^The netlist cannot be read now: ./);
+});
+
+test("a netlist above 50 MB, whose text VS Code hands to no plugin", { skip }, async (t) => {
+  const { w, at, shows, drawing } = await start(t), ask = socketOf(t), file = at("ldo.sp"), line = lineOf("MNS d ck");
+  await shows("Test Agent");
+  w.large.add(file);
+  await w.run("vscode.open", w.vscode.Uri.file(file), { viewColumn: 2 });
+  const tab = w.groups[1].tabs[0], cursor = { file, isDirty: false, line, column: 5, text: LDO.split("\n")[line - 1], first: line, last: line + 20 };
+  w.cursors = [cursor];
+  // the agent hears where the person is in it, and so do the commands of the right click
+  assert.match((await ask("context")).text, new RegExp(`ldo\\.sp:${line}: MNS d ck`));
+  await w.run("agent.explain", w.vscode.Uri.file(file));
+  await shows("› /explain XDIV.XM.MNS", "I got: ");
+  await w.run("agent.explain"); // (with the keyboard in the text)
+  await shows("› /explain XDIV.XM.MNS", "I got: ");
+  w.answers.push([/What Is Missing at ldo\.sp/, "a cascode"]);
+  await w.run("agent.writeHere");
+  await shows(`› /complete ldo.sp:${line} a cascode`, "I got: ");
+  // a line in an answer leads to its place in the drawing, too
+  w.cursors = [{ ...cursor, line: lineOf("XBIAS"), text: LDO.split("\n")[lineOf("XBIAS") - 1] }];
+  w.pages["agent.page"].tells("open", { word: `ldo.sp:${lineOf("XBIAS")}`, text: `ldo.sp:${lineOf("XBIAS")}` });
+  assert.deepEqual((await drawing.gets("level", ({ level }) => level.path === "XLDO")).what, { part: "XBIAS" });
+  // it is written on the disk, and the editor reads it again, but not over changes of the person
+  assert.deepEqual(await ask("begin", { path: file }), { isOpen: false });
+  tab.isDirty = true;
+  assert.match((await ask("begin", { path: file })).error, /^the person has changes in this file that are not saved, and it is too large/);
 });
 
 // ------------------------------------------------------------------------ a change that the agent proposes

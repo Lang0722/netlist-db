@@ -3,6 +3,8 @@
 //     conversation.js   the conversation, with the programs behind it (talk.js, harness/)
 //     view.js           the page in the window: a terminal (media/page.js) that has the conversation (screen.js)
 //     answers.js        what the agent asks this window: about the circuit (tools.js), and to write a file (files.js)
+//     about.js          what the model is told of the circuit, and the commands with a slash
+//     places.js         which element, net or level a name means that it gives
 //     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js), until the person has said yes or no
 //     commands.js       what the person asks the agent for
 //     links.js          where the names in an answer lead (names.js)
