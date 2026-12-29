@@ -64,7 +64,12 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
     const [insts, nets] = [wish.insts || [], wish.nets || []], { elementOf, netOf } = await namesOf(level, insts, nets), isThere = (one) => one !== undefined;
     return { what: Picked.of(insts.map(elementOf).filter(isThere).map(({ name }) => name), nets.map(netOf).filter(isThere)), missing: [...insts.filter((name) => !elementOf(name)), ...nets.filter((name) => netOf(name) === undefined)] };
   }
-  const bringText = (what) => view.look.isText && editors.showShown({ what }); // (the text below the drawing goes along)
+  // The text below the drawing goes along. When something is selected there it opens for that, unless the user has closed it once
+  async function bringText(what) {
+    const { isText, isTextClosed } = view.look;
+    if (what && !isText && !isTextClosed) view.setLook({ isText: true });
+    if (view.look.isText) await editors.showShown({ what });
+  }
 
   async function show(level, wish) {
     const { lib, cell } = wish, said = [];

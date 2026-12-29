@@ -721,11 +721,19 @@ test("a right click on a symbol in Virtuoso, and it is shown here", async (t) =>
   click(["I1", "I3"], "M1");
   await until(() => shown()[0] === "xi1.xi3", "the drawing");
   assert.deepEqual([shown(), w.window.activeTextEditor, page.panel.active], [["xi1.xi3", { part: "mm1" }], undefined, true]);
+  // the text of the netlist opens for it below the drawing. When the person closes that, it stays closed
+  const { marked } = await until(() => w.window.visibleTextEditors.find((one) => one.marked.length), "the text");
+  assert.deepEqual([marked, w.groups.length, page.last("look").look.isText, page.panel.active], [["mm1 y a vdd! vdd! pch l=30e-9 w=600e-9 m=1"], 2, true, true]);
+  await w.window.tabGroups.close(w.groups[1].tabs[0]);
+  click([], "M1", "inv");
+  await until(() => page.last("select"), "the device");
+  await pause(100);
+  assert.deepEqual([w.window.visibleTextEditors.length, page.last("look").look.isText], [0, false]);
   // the open level is the nearest one, when it was opened there from nowhere. The text below the drawing goes along
   page.tells("look", { look: { isText: true } });
   const editor = await text();
   click([], "M0", "inv");
-  await until(() => page.last("select"), "the device");
+  await until(() => page.last("select").what.part === "mm0", "the device");
   await until(() => editor.document.lineAt(editor.selection.active.line).text.startsWith("mm0 y a"), "its line in the text");
   assert.deepEqual([shown()[0], page.last("select").what, page.panel.active], ["xi1.xi3", { part: "mm0" }, true]);
   // a pin, a net, and nothing
@@ -864,17 +872,17 @@ async function startButton(t, more) {
 }
 
 test("the button in Virtuoso: its netlist is opened here, at the schematic that is in front there", async (t) => {
-  const { w, v, page, said, text, press, comes, shown, deck, written } = await startButton(t);
+  const { w, v, page, said, press, comes, shown, deck, written } = await startButton(t);
   assert.equal(page.last("start").isConnected, true);
   press(["I1", "I3"], "M1");
   await comes(({ level }) => level.path === "xi1.xi3");
   assert.deepEqual([deck(), shown()[1], page.last("level").deck], [written(), { part: "mm1" }, "tb_chain.sp"]);
   await until(() => said().length, "where it is");
   assert.deepEqual([said(), page.panel.active, w.web.length, v.boxes, w.boxes, page.last("start").recent[0].path], [[`The netlist that Virtuoso has written is ${written()}`], true, 1, [], [], written()]);
-  // the schematic is changed, and the button is pressed again: the same file has the new netlist, and the text below the drawing goes along
-  page.tells("look", { look: { isText: true } });
-  const below = await text("simulation/circuit-workbench/comp_lib/tb_chain.sp"), { version } = w.circuit.state();
-  assert.deepEqual(below.marked, [".subckt inv a y"]);
+  // the text comes with it, below the drawing
+  const [below] = w.window.visibleTextEditors, { version } = w.circuit.state();
+  assert.deepEqual([below.document.uri.fsPath, below.marked, page.last("look").look.isText], [written(), ["mm1 y a vdd! vdd! pch l=30e-9 w=600e-9 m=1"], true]);
+  // the schematic is changed, and the button is pressed again: the same file has the new netlist, and the text goes along
   w.follow(200);
   await pause(50);
   v.ask('dbReopen(hiGetCurrentWindow()~>cellView "a") dbDeleteObject(car(setof(i hiGetCurrentWindow()~>cellView~>instances i~>name == "M1")))');

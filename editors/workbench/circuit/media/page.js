@@ -17,7 +17,8 @@ const elk = new ELK();
 // `ahead`: what was changed in the netlist and is not in the schematics in Virtuoso yet, as ../sync.js tells it.
 const NOTHING = { selection: undefined, net: undefined, around: undefined, group: [] }; // is selected
 const at = { ...NOTHING };
-let look = { side: 300, isSide: true, isText: false, table: 260, isTable: false, beside: "current" }; // as the user likes it; the plugin keeps it
+// As the user likes it; the plugin keeps it. `isTextClosed`: the user has closed the text, so it does not come by itself any more
+let look = { side: 300, isSide: true, isText: false, isTextClosed: false, table: 260, isTable: false, beside: "current" };
 
 document.head.append(h("style", {}, Symbols.css));
 // The texts get the room that they need in the font of this machine
@@ -115,6 +116,8 @@ function stopFollowing() {
 // ------------------------------------------------------------------------ picking
 
 const partOf = (name) => (at.drawing && at.drawing.drawnAs.get(name)) || name;
+// The same with the names of the drawing: a symbol can stand for several elements, and a wire for a bus
+const drawnOf = (what) => ({ parts: Picked.partsOf(what).map(partOf), nets: Picked.netsOf(what).map(followable) });
 const elementOf = (name) => at.level.elements.find((e) => e.name === name);
 // What there is of `what` in this level, with the names that it has here; undefined: nothing
 function here(what) {
@@ -157,8 +160,7 @@ const ofCheck = (what) => { const check = marks[what.check]; return check && (ch
 function pick(what, isClose) {
   if (what && what.check !== undefined && !(what = ofCheck(what))) return;
   select(what);
-  const parts = Picked.partsOf(at.selection).map(partOf), nets = Picked.netsOf(at.selection).map(followable);
-  if (parts.length || isClose) canvas.reveal({ parts, nets }, isClose);
+  if (Picked.partsOf(at.selection).length || isClose) canvas.reveal(drawnOf(at.selection), isClose);
   update();
   hint();
 }
@@ -205,6 +207,7 @@ const canvas = Canvas({
   menu: (what, x, y) => showMenu(what, x, y),
   hover: (what, e) => showTip(what, e),
   zoomed: (k) => { const n = $("zoom"); if (n) n.textContent = `${Math.round(k * 100)} %`; },
+  selected: () => drawnOf(at.selection),
 });
 // The text of the netlist shows what is selected, and goes to the `newest` of it. (That of the other version is not open)
 function inText(newest) {
@@ -216,11 +219,14 @@ function showInText() {
   setLook({ isText: true });
   api.postMessage(inText());
 }
-const glance = (what) => canvas.light("near", Picked.netsOf(what).map(followable), Picked.partsOf(what).map(partOf));
+function glance(what) {
+  const { parts, nets } = drawnOf(what);
+  canvas.light("near", nets, parts);
+}
 // The netlist that `changes` compares with, in words
 const nameBefore = () => (at.draft ? "the netlist as it is" : at.changes.name);
 const panel = Panel({
-  go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggle(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal({ parts: Picked.partsOf(what).map(partOf) }, true), copy: (text, words) => copy(text, words), nameOf,
+  go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggle(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal(drawnOf(what), true), copy: (text, words) => copy(text, words), nameOf,
   only: () => showChosen(), all: () => showOnly(), virtuoso: () => toVirtuoso(), inText: () => showInText(), copyPaths: () => copyChosen(), offered: () => offered(),
   text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
   table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
@@ -636,7 +642,7 @@ const COMMANDS = {
   zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), fit: () => { canvas.fit(); hint(); }, into: () => at.selection && at.selection.part !== undefined && goIn(at.selection.part),
   checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
-  text: () => { setLook({ isText: !look.isText }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
+  text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || at.selection.net !== undefined) follow(); pick(); }, // (first the selection, then the net that is followed)
   virtuoso: () => toVirtuoso(), update: () => openSide("ahead"), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };

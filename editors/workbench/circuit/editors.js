@@ -114,7 +114,7 @@ function editorsOf({ context, now, view }) {
     showing--;
   }
   function tabsChanged({ closed }) { // the user closed the text: then it stays closed
-    if (view.look.isText && !showing && view.isOpen && closed.some(isText)) view.setLook({ isText: false });
+    if (view.look.isText && !showing && view.isOpen && closed.some(isText)) view.setLook({ isText: false, isTextClosed: true });
   }
 
   const textOf = (uri) => {

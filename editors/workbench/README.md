@@ -147,12 +147,13 @@ first click asks before it sends anything.
 **And back from Virtuoso.** Select symbols, pins and wires there, one or many, and right-click on
 one of them: the menu has the entry "Show in Circuit Workbench". This window comes to the front
 and has the same devices and nets selected, in the instance to which you have gone down in
-Virtuoso. They are lit in the drawing, and marked in the text of the netlist; `O` then draws them
-alone. The symbol of a supply, such as `vdd`, counts as its net. When several windows are open,
-the one that you used last answers if its netlist has that schematic, and otherwise another one
-that has it. If a right click does not select the symbol in your version of Virtuoso, click on it
-first. The other way to ask is a right click on the empty drawing here: "Show here what is
-selected in Virtuoso".
+Virtuoso. They are lit in the drawing, and marked in the text of the netlist, which opens below
+the drawing for that. (Once you have closed the text, it stays closed until you press "Netlist".)
+`O` then draws them alone. The symbol of a supply, such as `vdd`, counts as its net. When several
+windows are open, the one that you used last answers if its netlist has that schematic, and
+otherwise another one that has it. If a right click does not select the symbol in your version of
+Virtuoso, click on it first. The other way to ask is a right click on the empty drawing here:
+"Show here what is selected in Virtuoso".
 
 **The netlist, with a button in Virtuoso.** The window of a schematic there has the button
 "HSPICE Netlist" in its toolbar. hspiceD writes the netlist of the design in that window, and it

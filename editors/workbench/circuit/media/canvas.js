@@ -3,7 +3,8 @@
 // What is picked is `{ part }`, `{ net, isPin, isOpen }` or `{ check }`, with the names of the drawing, or undefined; `isPin`: it
 // was its pin, and `isOpen` a pin that leads to what is not drawn. The page gives the functions of `tell`: pick(what), more(what)
 // for a click with Shift or Ctrl, or for a box, which has `{ parts }`, enter(what) after a double click, menu(what, x, y),
-// hover(what, event), zoomed(k). What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
+// hover(what, event), zoomed(k), and selected(), which answers with what is selected (picked.js), with the names of the drawing.
+// What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
@@ -146,17 +147,20 @@ function Canvas(tell) {
     for (const name of mates) if (symbols.has(name) && !symbols.get(name).classList.contains("selected")) symbols.get(name).classList.add("mate");
   }
 
-  // Shows the place of what is selected (picked.js): of all its parts, or else of the nets, large enough to read it if `isClose`
+  const partsOf = (what) => Picked.partsOf(what).filter((name) => symbols.has(name)).map((name) => symbols.get(name)), netsOf = (what) => Picked.netsOf(what).filter((net) => nodes && nodes.has(net));
+  // What is not seen of it (picked.js) in the frame `s` on the screen: all its parts, if one of them is not wholly there; or
+  // when it has no parts the first piece of each net of which nothing is there
+  function unseen(what, s) {
+    const parts = partsOf(what), isIn = (r) => r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom, isSeen = (n) => { const r = n.getBoundingClientRect(); return r.right > s.left && r.left < s.right && r.bottom > s.top && r.top < s.bottom; };
+    return parts.length ? (isIn(frameOf(parts)) ? [] : parts) : netsOf(what).filter((net) => !nodes.get(net).some(isSeen)).map((net) => nodes.get(net)[0]);
+  }
+  // Shows the place of it, large enough to read it if `isClose`
   function reveal(what, isClose) {
-    const parts = Picked.partsOf(what).filter((name) => symbols.has(name)).map((name) => symbols.get(name)), nets = parts.length ? [] : Picked.netsOf(what).filter((net) => nodes && nodes.has(net));
-    if (!parts.length && !nets.length) return;
+    if (!partsOf(what).length && !netsOf(what).length) return;
     leave();
     if (isClose && view.k < READABLE) zoomTo(0.9);
-    if (parts.length) return bringIn(frameOf(parts), parts.length > 1);
-    const s = sheet.getBoundingClientRect(), isSeen = (n) => { const q = n.getBoundingClientRect(); return q.right > s.left && q.left < s.right && q.bottom > s.top && q.top < s.bottom; };
-    const away = nets.filter((net) => !nodes.get(net).some(isSeen)).map((net) => nodes.get(net)[0]), r = away.length > 0 && frameOf(away);
-    if (away.length > 1) bringIn(r, true);
-    else if (r) bringIn(r.right - r.left > s.width || r.bottom - r.top > s.height ? { left: r.left, right: r.left, top: r.top, bottom: r.top } : r); // (of a long wire its start)
+    const s = sheet.getBoundingClientRect(), away = unseen(what, s), r = away.length > 0 && frameOf(away), isLong = r && !partsOf(what).length && (r.right - r.left > s.width || r.bottom - r.top > s.height);
+    if (r) bringIn(isLong && away.length === 1 ? { left: r.left, right: r.left, top: r.top, bottom: r.top } : r, away.length > 1); // (of a long wire its start)
   }
 
   // Where a mark can stand without covering a name
@@ -316,9 +320,14 @@ function Canvas(tell) {
     light("near", []);
     tell.hover();
   });
+  // What is selected, and was seen, is seen as well when there is less room, as when the text opens below the drawing
+  let room = { width: 0, height: 0 };
   new ResizeObserver(() => {
-    if (Motion.isMoving() && !isMoved) leave(); // (it goes on to the new middle)
+    if (Motion.isMoving()) leave(); // (it goes on to the new middle)
     look();
+    const s = sheet.getBoundingClientRect(), what = tell.selected(), before = { left: s.left, top: s.top, right: s.left + room.width, bottom: s.top + room.height };
+    if (isMoved && !unseen(what, before).length && unseen(what, s).length) reveal(what);
+    room = { width: s.width, height: s.height };
   }).observe(sheet);
 
   return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
