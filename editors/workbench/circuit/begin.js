@@ -5,28 +5,31 @@ const path = require("path");
 const { isCalledNetlist, isNetlist, short } = require("./files");
 
 function beginOf({ context, settings, now, view, lists, recent, netlist }) {
-  // In a window that has nothing open there is the start page. A netlist of the command line, which VS Code shows as a
-  // text, is shown as a circuit. If it does not exist, VS Code shows an empty new text of that name: the start page says so.
+  // In a window that has nothing open there is the start page. A netlist of the command line, which VS Code shows as a text, is
+  // shown as a circuit. If it does not exist, VS Code shows an empty new text of that name: the start page says so. Our VS Code
+  // (cut/cut.patch) does not load the text of a large file, so that a large netlist is drawn sooner: it is loaded if it is no netlist.
   async function begin() {
-    const first = settings.get("netlist") || process.env.CIRCUIT_NETLIST;
+    const first = settings.get("netlist") || process.env.CIRCUIT_NETLIST, isWanted = settings.get("startPage");
     if (first) return netlist.open(first, process.env.CIRCUIT_AT);
     recent.find();
-    if (!settings.get("startPage")) return;
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs), [tab] = tabs;
-    const uri = tabs.length === 1 && !vscode.workspace.workspaceFolders && tab.input instanceof vscode.TabInputText ? tab.input.uri : undefined;
-    const isNew = uri && uri.scheme === "untitled" && path.isAbsolute(uri.path) && vscode.workspace.textDocuments.some((d) => String(d.uri) === String(uri) && !d.getText());
-    const isWrong = isNew && (isCalledNetlist(uri.fsPath) || !path.extname(uri.fsPath)); // (`notes.txt` can be a text to write)
-    if (isWrong) {
+    const uri = tabs.length === 1 && !vscode.workspace.workspaceFolders && tab.input instanceof vscode.TabInputText ? tab.input.uri : undefined, document = uri && vscode.workspace.textDocuments.find((d) => String(d.uri) === String(uri));
+    const isNew = uri && uri.scheme === "untitled" && path.isAbsolute(uri.path) && document && !document.getText();
+    if (isWanted && !tabs.length) await showStart();
+    else if (isWanted && isNew && (isCalledNetlist(uri.fsPath) || !path.extname(uri.fsPath))) { // (`notes.txt` can be a text to write)
       await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
       netlist.failed(uri.fsPath, false, `there is no such file in ${short(path.dirname(uri.fsPath))}`);
+      await showStart();
+    } else if (uri && uri.scheme === "file" && !tab.isDirty) {
+      if (isWanted && (await isNetlist(uri.fsPath))) {
+        await netlist.open(uri);
+        if (now.level) await vscode.window.tabGroups.close(tab, true);
+      } else if (!document) await vscode.commands.executeCommand("vscode.open", uri);
     }
-    if (!tabs.length || isWrong) {
-      view.open();
-      await lists.arrange();
-    } else if (uri && uri.scheme === "file" && !tab.isDirty && (await isNetlist(uri.fsPath))) {
-      await netlist.open(uri);
-      if (now.level) await vscode.window.tabGroups.close(tab, true);
-    }
+  }
+  async function showStart() {
+    view.open();
+    await lists.arrange();
   }
 
   // The drawing was open at the end of the last session

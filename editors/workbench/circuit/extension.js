@@ -126,7 +126,7 @@ function activate(context) {
     },
   });
   const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), editors = editorsOf({ context, now, view });
-  const drawing = drawingOf({ now, view, lists, moved, renewed: async () => places.follow(await editors.active()) });
+  const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.follow(vscode.window.activeTextEditor) });
   const places = placesOf({ context, now, view, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
   const proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
@@ -155,7 +155,6 @@ function activate(context) {
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     open: netlist.open, compare: comparison.compare, showText: editors.show, columnOfText: editors.column,
-    activeEditor: editors.active, // where the keyboard is, also in a text of the netlist above 50 MB: of that only the line of the cursor is known
     // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
     async showLine(one) {
       const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));

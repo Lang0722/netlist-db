@@ -834,26 +834,30 @@ string Navigator::nearest(size_t definition, string_view here) {
     return definitions_[definition].path;
 }
 
-string Navigator::cell(string_view name, string_view file, std::uint32_t line, string_view here) {
+string Navigator::cell(string_view name, string_view file, std::uint32_t line, string_view here, string_view wanted) {
     size_t best = definitions_.size();
     string element;
+    const auto distance = [line](const Loc& loc) { return std::max(loc.line, line) - std::min(loc.line, line); };
     if (!name.empty()) {
-        // (the text can have been changed since it was read: so the place only tells cells of the same name apart)
-        int fit = -1;
+        // (the text can have been changed since it was read: so the place only tells cells of the same name apart. One that is
+        // defined in a cell has a longer name here)
+        std::pair<std::uint32_t, bool> fit; // how near it is, and whether it is used
         for (size_t d = 0; d < definitions_.size(); ++d) {
             const SubcktDef* def = circuit_.cells[definitions_[d].cell].def;
-            if (def == nullptr || !equals_ignore_case(def_name(def), name)) continue;
+            if (def == nullptr || (!equals_ignore_case(def->name(), name) && !equals_ignore_case(def_name(def), name))) continue;
             const Loc loc = session_.loc(def->file, def->def->name.line);
-            const bool is_there = usual_path(loc.file) == file;
-            const int f = (is_there && loc.line == line ? 4 : 0) + (is_there ? 2 : 0) + (definitions_[d].is_used ? 1 : 0);
-            if (f > fit) best = d, fit = f;
+            const std::pair<std::uint32_t, bool> f{usual_path(loc.file) == file ? ~distance(loc) : 0, definitions_[d].is_used};
+            if (best == definitions_.size() || f > fit) best = d, fit = f;
         }
     } else {
-        for (size_t d = 0; d < definitions_.size() && best == definitions_.size(); ++d) {
-            devices_.for_each_part(circuit_.cells[definitions_[d].cell], [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
-                if (!element.empty() || part.name_span().line > line) return;
+        std::uint32_t off = wanted.empty() ? 1 : ~0u; // it is less than so many lines away
+        for (size_t d = 0; d < definitions_.size() && off > 0; ++d) {
+            const Cell& cell = circuit_.cells[definitions_[d].cell];
+            if (!wanted.empty() && cell.def != nullptr && usual_path(session_.loc(cell.def->file, cell.def->def->name.line).file) == file) continue; // (the text would say so)
+            devices_.for_each_part(cell, [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
+                if (wanted.empty() ? off == 0 || part.name_span().line > line : !equals_ignore_case(part.name(), wanted)) return;
                 const Loc loc = session_.loc(part.file, part.name_span().line);
-                if (loc.line == line && usual_path(loc.file) == file) best = d, element = part.name();
+                if (distance(loc) < off && usual_path(loc.file) == file) best = d, off = distance(loc), element = part.name();
             });
         }
     }

@@ -289,8 +289,8 @@ read and write such a file through the window. Then the person keeps
 these edits and can undo yours, and the model hears what the change did to
 the circuit. All paths at the socket are full paths.
 
-1. **Read.** `{"ask":"read","path":…}` gives `{"text":…}` if the file is
-   open, else `{}`: then read it from the disk.
+1. **Read.** `{"ask":"read","path":…}` gives `{"text":…}` if the file has
+   edits that are not saved, else `{}`: then read it from the disk.
 2. **Ask the person** with an `apply_patch_approval_request`. The drawing
    then shows the circuit as it would be, and below it each file stands
    side by side with its text before. For that the plugin puts the
@@ -303,20 +303,20 @@ the circuit. All paths at the socket are full paths.
    `changes` of the question, and a `patch_apply_end` when it is done:
    agenttui keeps the lines of the change in the conversation. A change
    that nobody is asked about is not drawn before it is written.
-4. **Write.** `{"ask":"write","path":…,"text":…}` with the whole new text
-   gives `{"done":true,"note":…}`. On `{"done":false}` the file is not
-   open: write it to the disk yourself, then ask
-   `{"ask":"changed","path":…}`, which gives the `note`. Ask `write` first
-   in any case: that is when the window remembers what the checks said
-   before. Or ask `{"ask":"begin","path":…}` first, which does the same and
-   gives `{"isOpen":…}`: then a netlist of 100 MB goes to the window only if
-   it is written there.
+4. **Write.** Ask `{"ask":"begin","path":…}` first: the window remembers
+   what the checks say before the change, and gives `{"isOpen":…}`. If the
+   file is open, `{"ask":"write","path":…,"unified_diff":…}` changes it
+   there and gives `{"done":true,"note":…}`. The difference is that of the
+   question. On `{"done":false}` the person has closed the file just now:
+   read it again. If it is not open, write it to the disk yourself, then
+   ask `{"ask":"changed","path":…}`, which gives the `note`. That is also
+   the way for a new file, and for one that is not UTF-8.
 5. **Give the `note` to the model** with the result of its tool. It says
    which checks are gone and which are new.
 
 An `{"error":…}` in place of any of these answers says why nothing may be
-written. VS Code hands a text above 50 MB to no plugin: such a file counts
-as not open, and if the person has changes in it, that is an error.
+written: the text in the editor is another one than that of the difference,
+for example. Then read it again.
 
 `edit_file` in `harness/files.go` does this (`open`, `change`, `write`).
 

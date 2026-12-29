@@ -17,7 +17,10 @@ function si(x, digits = 6) {
 const whole = (n) => n.toLocaleString("en-US");
 const count = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`;
 const MOST = 30000; // letters of an answer
-const cut = (text) => (text.length > MOST ? `${text.slice(0, text.lastIndexOf("\n", MOST))}\n… cut here: ask for a smaller part.` : text);
+function cut(text) {
+  const end = text.lastIndexOf("\n", MOST); // (a block with a thousand pins has one line, and it alone can be longer)
+  return text.length > MOST ? `${text.slice(0, end > MOST / 2 ? end : MOST)}\n… cut here: ask for a smaller part.` : text;
+}
 const PAGE = { elements: 200, devices: 100, checks: 80, lines: 400 }; // how many of them are in one answer
 const FEW = 40; // elements that the person has selected, and that are told with every message
 // As many of these lines as fit into an answer, beside the other things that it tells

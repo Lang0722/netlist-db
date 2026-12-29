@@ -4,9 +4,8 @@ const fs = require("fs");
 const { inform } = require("./boxes");
 const { isCalledNetlist } = require("./files");
 const Picked = require("./media/picked");
-const { cellAt, rangeOf, netsAt, GOES_ON } = require("./text");
+const { cellAt, rangeOf, netsAt } = require("./text");
 
-const LARGE = 50 * 2 ** 20; // bytes: VS Code shows a larger text, but hands it to no plugin
 const LOOKS = [ // of what is marked: the lines of what is shown, and the names of nets
   { isWholeLine: true, backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"), overviewRulerColor: new vscode.ThemeColor("charts.yellow") },
   { backgroundColor: new vscode.ThemeColor("editor.findMatchBackground"), overviewRulerColor: new vscode.ThemeColor("charts.blue") },
@@ -36,42 +35,27 @@ function editorsOf({ context, now, view }) {
   }
   // Shows a line of a file, and marks it; or marks all of `lines`, and the `nets` in those of `users`: a statement begins at each of
   // them, and a user is `[line, how many nets it names]`. If one of the lines `enough` is seen already, the text stays where it is. The
-  // answer is its document
+  // answer is its document. undefined: VS Code does not hand this text to plugins, so nothing is marked in it. It is too large (above
+  // 450 MB, or in an unmodified VS Code above 50 MB), or no text; VS Code shows it all the same, or says there why not
   async function showText({ file, line = 1, lines = [line], users = [], nets = [], enough = [] }) {
-    const own = ++turn, uri = vscode.Uri.file(file), shown = await editorOf(uri), isSeen = shown && enough.some((n) => shown.visibleRanges.some(({ start, end }) => n > start.line && n <= end.line + 1));
+    const own = ++turn, uri = vscode.Uri.file(file), shown = textOf(uri), isSeen = shown && enough.some((n) => shown.visibleRanges.some(({ start, end }) => n > start.line && n <= end.line + 1)), start = new vscode.Position(line - 1, 0);
     showing++;
     probing++;
     try {
-      const at = { viewColumn: (!view.isOpen && shown && shown.viewColumn) || (await columnOfText()), preserveFocus: true, preview: false }, isLarge = (await vscode.workspace.fs.stat(uri)).size > LARGE;
-      const { document, read, mark } = await (isLarge ? openLarge : openSmall)(uri, at, isSeen ? undefined : line), [all, names] = [await read([...lines, ...users.map(([n]) => n)]), new Set(nets.map((net) => net.toLowerCase()))];
-      const found = all.map(([text, k, above], n) => (n < lines.length ? [rangeOf(text, k)] : netsAt(text, k, names, users[n - lines.length][1])).map(([from, column, to, last]) => [from + above, column, to + above, last]));
-      if (own === turn) await mark([found.slice(0, lines.length).flat(), found.slice(lines.length).flat()]);
+      const viewColumn = (!view.isOpen && shown && shown.viewColumn) || (await columnOfText());
+      // (so a person sees a large text as soon as the window has it: the plugins get it a second later)
+      await vscode.commands.executeCommand("vscode.open", uri, { viewColumn, preserveFocus: true, preview: false, ...(!isSeen && { selection: new vscode.Range(start, start) }) });
+      const editor = vscode.window.visibleTextEditors.find((one) => one.viewColumn === viewColumn && String(one.document.uri) === String(uri)) || textOf(uri);
+      if (!editor) return undefined;
+      const document = await asNetlist(editor.document), within = (n) => Math.min(n, document.lineCount) - 1, names = new Set(nets.map((net) => net.toLowerCase())); // (it can have edits that are not saved)
+      if (own === turn) markIn(editor, [lines.map((n) => rangeOf(document, within(n))), users.flatMap(([n, most]) => netsAt(document, within(n), names, most))]);
       return document;
     } finally {
       showing--;
       setTimeout(() => probing--, 150); // (VS Code tells of the cursor a moment later)
     }
   }
-  // Opens a text, and goes to a `line` if there is one. `read`: the statements that begin at these lines, each as `[text, k, above]`: line
-  // `k` of a text that begins `above` lines further down in the file. `mark`: marks these ranges, for each of LOOKS
-  async function openSmall(uri, at, line) {
-    const document = await asNetlist(await vscode.workspace.openTextDocument(uri)), editor = await vscode.window.showTextDocument(document, at), within = (n) => Math.min(n, document.lineCount) - 1; // (it can have edits that are not saved)
-    if (line) {
-      const { range } = document.lineAt(within(line));
-      editor.selection = new vscode.Selection(range.start, range.start);
-      editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
-    }
-    return { document, read: (lines) => lines.map((n) => [document, within(n), 0]), mark: (all) => markIn(editor, all) };
-  }
-  async function openLarge(uri, at, line) {
-    const start = line && new vscode.Position(line - 1, 0);
-    await vscode.commands.executeCommand("vscode.open", uri, start ? { ...at, selection: new vscode.Range(start, start) } : at);
-    await asNetlist({ uri, languageId: "plaintext" }); // (it is done, although there is no document to answer with)
-    const editor = (await editorOf(uri)) || { document: { uri, isLarge: true } };
-    const read = async (lines) => ((await ofLarge("getLines", uri.fsPath, lines, GOES_ON)) || []).map((texts, k) => [{ lineCount: texts.length, lineAt: (n) => ({ text: texts[n] }) }, 0, lines[k] - 1]);
-    return { document: editor.document, read, mark: (all) => markIn(editor, all) };
-  }
-  const markIn = (editor, all) => (editor.document.isLarge ? ofLarge("mark", editor.document.uri.fsPath, LOOKS.map((look, k) => [look, all[k]])) : marks.forEach((mark, k) => editor.setDecorations(mark, all[k].map((range) => new vscode.Range(...range)))));
+  const markIn = (editor, all) => marks.forEach((mark, k) => editor.setDecorations(mark, all[k].map((range) => new vscode.Range(...range))));
   // Somebody else has written this file. VS Code has its new text in the editor a moment later than the engine has read it, and a line
   // that is marked before that goes along with the old one. So this waits for it
   async function settle(file) {
@@ -121,41 +105,19 @@ function editorsOf({ context, now, view }) {
     const all = vscode.window.visibleTextEditors.filter(({ document }) => (uri ? String(document.uri) === String(uri) : document.languageId === "spice" || now.files.has(document.uri.fsPath)));
     return all.find((editor) => editor === vscode.window.activeTextEditor) || all[0];
   };
-  // VS Code hands a text above 50 MB to no plugin. That of this program has commands for it (cut/cut.patch, largeText.ts): they say
-  // where the cursors are and what stands in a line, and mark what we want; and it calls ours when a cursor is moved. So this is like
-  // an editor of VS Code, as far as this plugin needs one. Its document has only the line of the cursor: the engine has read the others
-  // (places.js)
-  const largeEditor = ({ file, isDirty, line, column, text, first, last, selections }, viewColumn) => {
-    const position = (n, at) => ({ line: n - 1, character: at - 1 }), all = selections.map(([from, at, to, end]) => ({ start: position(from, at), end: position(to, end), active: position(line, column), isEmpty: from === to && at === end }));
-    const document = { uri: vscode.Uri.file(file), languageId: "spice", isDirty, isLarge: true, lineAt: (k) => ({ text: k === line - 1 ? text : "" }) };
-    return { document, viewColumn, selection: all[0], selections: all, visibleRanges: first ? [{ start: position(first, 1), end: position(last, 1) }] : [] };
-  };
-  const ofLarge = (command, ...given) => vscode.commands.executeCommand(`_workbench.${command}`, ...given).then((answer) => answer, () => undefined); // (an unmodified VS Code does not have them)
-  async function largeIn(groups, isIt) {
-    const fileOf = ({ activeTab: tab }) => (tab && tab.input instanceof vscode.TabInputText ? tab.input.uri.fsPath : ""), group = groups.find((one) => fileOf(one) && isIt(fileOf(one)));
-    if (!group) return {};
-    const at = ((await ofLarge("getCursors")) || []).find((one) => one.file === fileOf(group));
-    return at ? { editor: largeEditor(at, group.viewColumn) } : { isUnknown: true };
-  }
-  // The one that shows this file
-  const editorOf = async (uri) => textOf(uri) || (await largeIn(vscode.window.tabGroups.all, (file) => file === uri.fsPath)).editor;
   // The one with the text `uri`, or without that the one where the person is
-  async function find(uri) {
-    const small = textOf(uri), { activeTabGroup, all } = vscode.window.tabGroups;
-    if (small) return small;
-    const { editor, isUnknown } = await largeIn([activeTabGroup, ...all], (file) => (uri ? file === uri.fsPath : isCalledNetlist(file) || now.files.has(file)));
-    if (isUnknown) inform("This text is larger than 50 MB, and VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
+  function find(uri) {
+    const editor = textOf(uri), { input } = vscode.window.tabGroups.activeTabGroup.activeTab || {}, file = !editor && input instanceof vscode.TabInputText && input.uri.fsPath;
+    if (file && (uri ? file === uri.fsPath : isCalledNetlist(file) || now.files.has(file))) inform("This text is too large: VS Code tells no plugin where the cursor is in it. Find the cell by its name in the schematic (Ctrl+F).");
     return editor;
   }
-  // The one with the keyboard, if a text of the netlist has it
-  const active = async () => vscode.window.activeTextEditor || (await largeIn([vscode.window.tabGroups.activeTabGroup], (file) => now.files.has(file))).editor;
 
   // The line that the user looks at: that of the cursor, or if it is out of the window, one in the middle of it
-  function lineOf(editor) {
-    const cursor = editor.selection.active.line, seen = editor.visibleRanges, [first, last] = seen.length ? [seen[0].start.line, seen[seen.length - 1].end.line] : [cursor, cursor];
+  function lineOf({ document, selection, visibleRanges: seen }) {
+    const cursor = selection.active.line, [first, last] = seen.length ? [seen[0].start.line, seen[seen.length - 1].end.line] : [cursor, cursor], middle = (first + last) >> 1;
     if (cursor >= first && cursor <= last) return cursor;
-    if (!editor.document.isLarge) for (let k = (first + last) >> 1; k <= last; k++) if (cellAt(editor.document, k)) return k;
-    return (first + last) >> 1;
+    for (let k = middle; k <= last; k++) if (cellAt(document, k, k > middle ? middle : 0)) return k;
+    return middle;
   }
   // The lines that the person has selected, that of the cursor first. One that is only touched at its beginning is none of them
   function linesOf({ selection: { active }, selections }) {
@@ -166,7 +128,7 @@ function editorsOf({ context, now, view }) {
 
   context.subscriptions.push(...marks, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
   return {
-    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, linesOf, find, active, large: largeEditor,
+    get isProbing() { return probing > 0; }, column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, linesOf, find,
     unmark: (editor) => markIn(editor, LOOKS.map(() => [])),
   };
 }

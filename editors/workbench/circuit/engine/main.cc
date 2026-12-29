@@ -13,9 +13,8 @@
 //     net<TAB>PATH<TAB>NET<TAB>MOST  what is on a net of a level, through all levels
 //     find<TAB>TEXT<TAB>MOST<TAB>PATH_OF_THE_OPEN_LEVEL
 //     uses<TAB>DEFINITION<TAB>MOST   where a cell is used; its number is in `children`
-//     cell<TAB>NAME<TAB>FILE<TAB>LINE<TAB>PATH_OF_THE_OPEN_LEVEL   where to see a cell of the text
-//     line<TAB>FILE<TAB>LINE<TAB>TEXT   what stands in a line of the text. TEXT, with blanks for tabs: the line as it is now, if
-//                                    the text has changes that are not saved
+//     cell<TAB>NAME<TAB>FILE<TAB>LINE<TAB>PATH_OF_THE_OPEN_LEVEL<TAB>ELEMENT   where to see a cell of the text. No name: the element
+//                                    of this line. ELEMENT: its name, if the text has changes that are not saved
 //     devices<TAB>PATH<TAB>MOST<TAB>FROM   the devices in a level and below it, with their values, behind the first FROM
 //     content<TAB>PATH               how many devices of each model that are
 //     simulation
@@ -100,8 +99,7 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
            : question == "net"      ? of.net(field[1], field[2], number(3))
            : question == "find"     ? of.find(field[1], number(2), field[3])
            : question == "uses"     ? of.uses(number(1), number(2))
-           : question == "cell"     ? of.cell(field[1], field[2], static_cast<std::uint32_t>(number(3)), field[4])
-           : question == "line"     ? of.line(field[1], static_cast<std::uint32_t>(number(2)), field[3])
+           : question == "cell"     ? of.cell(field[1], field[2], static_cast<std::uint32_t>(number(3)), field[4], field[5])
            : question == "devices"  ? of.devices(field[1], number(2), number(3))
            : question == "content"  ? of.content(field[1])
            : question == "simulation" ? of.simulation()

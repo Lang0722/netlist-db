@@ -30,12 +30,14 @@ func TestWorkbench(t *testing.T) {
 	p := newPage(t, func(set *settings) {
 		set.Workbench = bench.path
 		set.Approval = modeEdit
-		write(t, filepath.Join(set.Cwd, "open.sp"), "* saved\n")
-		write(t, filepath.Join(set.Cwd, "other.sp"), "* other\n")
-		write(t, filepath.Join(set.Cwd, "closing.sp"), "* saved\n")
-		bench.open[filepath.Join(set.Cwd, "open.sp")] = "* not saved yet\n"
+		for name, text := range map[string]string{"open.sp": "* saved\n", "edited.sp": "* saved\n", "other.sp": "* other\n", "closing.sp": "* saved\n", "latin.sp": "* 5 \xb5m\n", "stray.sp": "* a\r\r\n* b\r\n"} {
+			write(t, filepath.Join(set.Cwd, name), text)
+		}
+		for _, name := range []string{"open.sp", "edited.sp", "closing.sp", "latin.sp", "stray.sp", "gone.sp"} {
+			bench.tabs = append(bench.tabs, filepath.Join(set.Cwd, name))
+		}
+		bench.unsaved[filepath.Join(set.Cwd, "edited.sp")] = "* not saved yet\n"
 		bench.closing = filepath.Join(set.Cwd, "closing.sp")
-		bench.open[bench.closing] = "* not saved yet\n"
 	})
 	if c := next[protocol.SlashCommands](p).Commands; len(c) != 1 || c[0].Name != "explain" {
 		t.Errorf("the page gets the commands %+v", c)
@@ -43,16 +45,21 @@ func TestWorkbench(t *testing.T) {
 	got := use(t, p,
 		"circuit_net", `{"net":"vout"}`,
 		"circuit_net", `{"knot":"vout"}`,
-		"read_file", `{"path":"open.sp"}`,
-		"edit_file", `{"path":"open.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
+		"read_file", `{"path":"edited.sp"}`,
+		"edit_file", `{"path":"edited.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
+		"edit_file", `{"path":"open.sp","edits":[{"old":"saved","new":"changed"}]}`,
 		"edit_file", `{"path":"other.sp","edits":[{"old":"other","new":"changed"}]}`,
-		"read_file", `{"path":"closing.sp"}`,
-		"edit_file", `{"path":"closing.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
+		"edit_file", `{"path":"closing.sp","edits":[{"old":"saved","new":"changed"}]}`,
+		"write_file", `{"path":"gone.sp","text":"* new\n"}`,
+		"edit_file", `{"path":"latin.sp","edits":[{"old":"* 5","new":"* 6"}]}`,
+		"edit_file", `{"path":"stray.sp","edits":[{"old":"* b","new":"* c"}]}`,
 	)
 	for i, want := range []string{
 		`asked for {"net":"vout"}`, "Error: The input does not fit the tool", "     1\t* not saved yet\n",
-		"Done: open.sp is changed.\n\nThe checks find nothing new.", "Done: other.sp is changed.\n\n1 new warning",
-		"     1\t* not saved yet\n", "Error: the file was closed in the editor just now.",
+		"Done: edited.sp is changed.\n\nThe checks find nothing new.", "Done: open.sp is changed.\n\nThe checks find nothing new.",
+		"Done: other.sp is changed.\n\n1 new warning", "Error: the file was closed in the editor just now.",
+		"Done: gone.sp is written.\n\n1 new warning", "Done: latin.sp is changed.\n\n1 new warning",
+		"Done: stray.sp is changed.\n\n1 new warning",
 	} {
 		if !strings.HasPrefix(got[i], want) {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
@@ -61,15 +68,18 @@ func TestWorkbench(t *testing.T) {
 	if calls := all[protocol.ToolCallBegin](p); len(calls) != 1 || calls[0].Server != "circuit" || calls[0].Tool != "net" {
 		t.Errorf("the page shows the calls %+v", calls)
 	}
-	if text := read(t, filepath.Join(p.set.Cwd, "open.sp")); text != "* saved\n" {
-		t.Errorf("a file that is open in the editor was written on the disk: %q", text)
+	// What is open is written by the editor, which gets the difference. But not a new file, although its text before is still
+	// there, not one in another encoding, which the editor would spoil, and not one that has other lines there.
+	for name, want := range map[string]string{"open.sp": "* saved\n", "edited.sp": "* saved\n", "closing.sp": "* saved\n", "other.sp": "* changed\n", "gone.sp": "* new\n", "latin.sp": "* 6 \xb5m\n", "stray.sp": "* a\r\r\n* c\r\n"} {
+		if text := read(t, filepath.Join(p.set.Cwd, name)); text != want {
+			t.Errorf("%s is %q on the disk", name, text)
+		}
 	}
-	if text := read(t, filepath.Join(p.set.Cwd, "other.sp")); text != "* changed\n" {
-		t.Errorf("other.sp is %q", text)
+	bench.mu.Lock()
+	if want := []string{"edited.sp @@ -1 +1 @@\n-* not saved yet\n+* changed\n", "open.sp @@ -1 +1 @@\n-* saved\n+* changed\n"}; !slices.Equal(bench.written, want) {
+		t.Errorf("the editor got %q", bench.written)
 	}
-	if text := read(t, bench.closing); text != "* saved\n" {
-		t.Errorf("a file that was closed in the editor just then is %q", text)
-	}
+	bench.mu.Unlock()
 	q := p.model.questions()
 	has(t, string(q[0].System), "The tools circuit_… know the circuit.")
 	has(t, string(q[0].Messages[0]), `<workbench>\nFolder: `, "Netlist: ldo.sp")
@@ -320,7 +330,7 @@ func TestBridge(t *testing.T) {
 	if tools, err := collect(link.Tools(ctx, nil)); err != nil || len(tools) != 0 {
 		t.Errorf("without a window it has %d tools (%v)", len(tools), err)
 	}
-	bench := &fakeBench{path: filepath.Join(folder, "77.tools.sock"), open: map[string]string{}, info: "Netlist: ldo.sp"}
+	bench := &fakeBench{path: filepath.Join(folder, "77.tools.sock"), unsaved: map[string]string{}, info: "Netlist: ldo.sp"}
 	door := bench.listen(t)
 	select {
 	case <-news:

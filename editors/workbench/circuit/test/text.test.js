@@ -1,7 +1,7 @@
 // What the text of a netlist says at a line (../text.js): where a statement ends, and where nets are named in it
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { cellAt, elementAt, rangeOf, netsAt, GOES_ON } = require("../text");
+const { cellAt, cellsIn, rangeOf, netsAt } = require("../text");
 
 const TEXT = `* title
 .subckt inv a y vdd
@@ -22,10 +22,15 @@ const at = (start) => TEXT.split("\n").findIndex((line) => line.startsWith(start
 test("the lines of a statement", () => {
   const of = (start) => rangeOf(own, at(start));
   assert.deepEqual([of(".subckt"), of("MN"), of("MP"), of("X1"), of("V1")], [[1, 0, 2, 5], [3, 0, 5, 9], [7, 0, 7, 18], [8, 0, 9, 13], [12, 0, 12, 35]]); // (behind a comment it can go on)
-  // the same rule in one expression, for a text that only the editor has: it can take a line too many, but never one too few
-  const more = new RegExp(GOES_ON), lines = TEXT.split("\n");
-  for (let k = 0; k < lines.length; k++) if (elementAt(own, k) || cellAt(own, k)) for (let n = k; n < rangeOf(own, k)[2]; n++) assert.ok(more.test(`${lines[n]}\n${lines[n + 1]}`), `line ${n + 1} of the text`);
-  assert.deepEqual([["a", "R1 b"], ["a", "+ b"], ["a \\ ", "b"], ["a", "  * b"], ["a", ""]].map((two) => more.test(two.join("\n"))), [false, true, true, true, true]);
+});
+
+test("the cells of a text, and the one that holds a line", () => {
+  const text = document("* title\n* of the library\n.subckt a x\nr1 x 0 1\n.subckt in y\nr2 y 0 1\n.ends\nr3 x 0 1\n.ends\n* between\nr4 x 0 1\n* Cell name: b\n\n.MACRO\n+ b z\n.eom\nr5 x 0 1\n.subckt\n");
+  assert.deepEqual(cellsIn(text), [{ name: "a", line: 3 }, { name: "a>in", line: 5 }, { name: "b", line: 14 }]);
+  const all = Array.from({ length: text.lineCount }, (_, k) => cellAt(text, k)).map((cell) => (cell ? cell.name : "")); // (the first line is the title, and the last cell has no name yet)
+  assert.deepEqual(all, ["", "a", "a", "a", "in", "in", "in", "a", "a", "", "", "b", "b", "b", "b", "b", "", undefined, undefined]);
+  // a line that is in no cell is known: nothing above it is looked at
+  assert.deepEqual([cellAt(text, 3, 2), cellAt(text, 3, 3), cellAt(text, 16, 10)], [{ name: "a", line: 3 }, undefined, undefined]);
 });
 
 test("the names of nets in a statement", () => {

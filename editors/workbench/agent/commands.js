@@ -24,9 +24,9 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   // the agent knows; "": nothing is meant
   async function subject(given) {
     if (given && (given.path !== undefined || given.first !== undefined) && !given.scheme) return given.path ?? (given.copies === 0 ? given.first : given.cell);
-    const editor = await circuit.activeEditor(), isInText = given ? given.scheme : editor && NETLIST.language === editor.document.languageId;
+    const editor = vscode.window.activeTextEditor, isInText = given ? given.scheme : editor && NETLIST.language === editor.document.languageId;
     if (isInText && editor) {
-      const { file, line, from, to } = await files.cursor(), short = files.shortOf(file);
+      const { file, line, from, to } = files.cursor(), short = files.shortOf(file);
       if (from !== undefined && to > from) return `${short}:${from} to ${to}`;
       const found = files.isPart(file) && (await circuit.placeOf(editor.document, line - 1));
       if (!found) return `${short}:${line}`;
@@ -53,7 +53,7 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
     await view.focus();
   }
   async function writeHere() {
-    const now = await files.cursor();
+    const now = files.cursor();
     if (!now) return void inform("Put the cursor in the text of the netlist where something is missing.");
     const at = `${files.shortOf(now.file)}:${now.line}`;
     const text = await vscode.window.showInputBox({ title: `What Is Missing at ${path.basename(now.file)}:${now.line}?`, prompt: "The agent writes it, and shows you the change first. Leave it empty if the text says it already.", placeHolder: "for example: a cascode for the mirror above, same sizes" });

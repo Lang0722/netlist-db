@@ -22,8 +22,9 @@ import (
 	"agenttui/protocol"
 )
 
-// The tools for files. What is open in the editor is read and written there:
-// the model sees what the person sees, and a change can be undone.
+// The tools for files. The model sees what the person sees, also edits that
+// are not saved. What is open in the editor is written there, so that a
+// change can be undone.
 
 const (
 	mostLines  = 2000 // of one read
@@ -678,7 +679,8 @@ func writeFile(t *turn, c call) (result, error) {
 	if seen != sha256.Sum256([]byte(before)) {
 		return failed("%s has changed since you read it. Read it again first.", in.Path), nil
 	}
-	return t.change(path, in.Reason, before, in.Text, nil, false)
+	after := strings.ReplaceAll(evenOf(in.Text).text, "\n", evenOf(before).end(0)) // the model writes "\n", also where the file has "\r\n"
+	return t.change(path, in.Reason, before, after, nil, false)
 }
 
 // difference is a unified diff without the names of the files. Most of a
@@ -736,7 +738,7 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	}
 	id := a.nextID("patch")
 	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: changes})
-	note, err := a.write(t.ctx, path, before, after, isNew)
+	note, err := a.write(t.ctx, path, before, after, what)
 	if err != nil {
 		a.tell(protocol.PatchApplyEnd{CallID: id, Stderr: err.Error()})
 		return wrong(err.Error()), nil
@@ -753,11 +755,17 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	return done(text), nil
 }
 
+// isForEditor says whether the editor has the same lines. It would spoil a
+// text that is not UTF-8, and it ends a line at a "\r" alone, too.
+func isForEditor(text string) bool {
+	return utf8.ValidString(text) && strings.Count(text, "\r") == strings.Count(text, "\r\n")
+}
+
 // write puts the text in the file, if that is still what it was. The answer
 // is what the workbench has to say to the change.
-func (a *agent) write(ctx context.Context, path, before, after string, isNew bool) (string, error) {
+func (a *agent) write(ctx context.Context, path, before, after string, change protocol.FileChange) (string, error) {
 	now, err := a.all(ctx, path)
-	switch {
+	switch isNew := change.Kind == protocol.ChangeAdd; {
 	case isNew && err == nil:
 		return "", errors.New("the file is there by now: read it first")
 	case !isNew && err != nil:
@@ -765,8 +773,8 @@ func (a *agent) write(ctx context.Context, path, before, after string, isNew boo
 	case !isNew && now != before:
 		return "", errors.New("the file changed while the person was asked. Nothing was written: read it again")
 	}
-	if a.bench != nil && utf8.ValidString(before) { // the editor would spoil a text that is not UTF-8
-		isDone, note, err := a.bench.write(ctx, path, after)
+	if a.bench != nil && isForEditor(before) {
+		isDone, note, err := a.bench.write(ctx, path, change.UnifiedDiff)
 		if isDone || err != nil {
 			return note, err
 		}

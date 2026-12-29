@@ -386,11 +386,13 @@ func has(t *testing.T, text string, parts ...string) {
 type fakeBench struct {
 	path    string
 	mu      sync.Mutex
-	open    map[string]string // files in the editor
+	tabs    []string          // files that are open in the editor
+	unsaved map[string]string // the texts there with edits that are not saved
 	closing string            // one that the person closes when it is written
 	part    string            // a file of the netlist
 	log     []string
 	info    string
+	written []string // the differences that the editor got
 }
 
 func newFakeBench(t *testing.T) *fakeBench {
@@ -399,7 +401,7 @@ func newFakeBench(t *testing.T) *fakeBench {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(folder) })
-	b := &fakeBench{path: filepath.Join(folder, "1.tools.sock"), open: map[string]string{}, info: "Netlist: ldo.sp"}
+	b := &fakeBench{path: filepath.Join(folder, "1.tools.sock"), unsaved: map[string]string{}, info: "Netlist: ldo.sp"}
 	b.listen(t)
 	return b
 }
@@ -433,7 +435,7 @@ func (b *fakeBench) talk(link net.Conn) {
 		var q struct {
 			ID              int
 			Ask, Name, Path string
-			Text            string
+			UnifiedDiff     string `json:"unified_diff"`
 			Arguments       json.RawMessage
 		}
 		if json.Unmarshal(raw, &q) != nil {
@@ -456,21 +458,19 @@ func (b *fakeBench) talk(link net.Conn) {
 			answer = map[string]any{"text": b.info}
 		case "read":
 			answer = map[string]any{}
-			if text, ok := b.open[q.Path]; ok {
+			if text, ok := b.unsaved[q.Path]; ok {
 				answer = map[string]any{"text": text}
 			}
 		case "has":
 			answer = map[string]any{"has": q.Path == b.part}
 		case "begin":
-			_, isOpen := b.open[q.Path]
-			answer = map[string]any{"isOpen": isOpen}
+			answer = map[string]any{"isOpen": slices.Contains(b.tabs, q.Path)}
 		case "write":
 			answer = map[string]any{"done": true, "note": "The checks find nothing new."}
 			if q.Path == b.closing {
-				delete(b.open, q.Path)
 				answer = map[string]any{"done": false}
 			} else {
-				b.open[q.Path] = q.Text
+				b.written = append(b.written, filepath.Base(q.Path)+" "+q.UnifiedDiff)
 			}
 		case "changed":
 			answer = map[string]any{"note": "1 new warning"}

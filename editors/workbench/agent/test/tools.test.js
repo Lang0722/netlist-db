@@ -206,6 +206,13 @@ test("very many checks, and long lines", { skip }, async (t) => {
   assert.match(await say("text", { path: "x1" }), /^open\.sp:2 to 401 of 1503 \(go on with first: 401\)\n {5}2\t\.subckt load a\n {5}3\tr0 a n0 1k\n/); // (without the other half of the end of a line)
 });
 
+test("a block with very many pins: its line alone is longer than an answer", { skip }, async (t) => {
+  const pins = Array.from({ length: 3000 }, (_, k) => `bus${k}`), deck = written(t, { "pins.sp": `* pins\n.subckt macro ${pins.join(" ")}\nr1 bus0 bus1 1k\n.ends\nx1 ${pins.map((pin) => `net_${pin}`).join(" ")} macro\n.end\n` }), { say } = await open(t, deck);
+  const all = await say("level", { path: "" });
+  assert.match(all, /\n5 x1 bus0=net_bus0 bus1=net_bus1 [^\n]*\n… cut here: ask for a smaller part\.$/);
+  assert.ok(all.length > 30000 && all.length < 30100, `${all.length} letters`);
+});
+
 test("another version, and what a change does to the checks", { skip }, async (t) => {
   const deck = changed(t, EXAMPLE, ["MPD2 mirror pd_n", "MPD2 mirror pdb"], ["w=50u", "w=60u"]);
   const { say, refuse, circuit } = await open(t, deck);

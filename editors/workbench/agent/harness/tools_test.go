@@ -240,7 +240,7 @@ func TestWriteFile(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, func(set *settings) {
 		set.Approval = modeEdit
-		write(t, filepath.Join(set.Cwd, "old.sp"), "* old\r\nm1 a b c d nch\r\n")
+		write(t, filepath.Join(set.Cwd, "old.sp"), "* old\nm1 a b c d nch\n")
 		write(t, filepath.Join(set.Cwd, "real", "x.sp"), "* x\n")
 		if err := os.Symlink("real/x.sp", filepath.Join(set.Cwd, "link.sp")); err != nil {
 			t.Fatal(err)
@@ -283,17 +283,19 @@ func TestLineEnds(t *testing.T) {
 		set.Approval = modeEdit
 		write(t, filepath.Join(set.Cwd, "dos.sp"), "* one\r\n* two\r\n* three")
 		write(t, filepath.Join(set.Cwd, "mixed.sp"), "* one\r\n* two\n* three\n* four\r\n* five\r\n")
+		write(t, filepath.Join(set.Cwd, "anew.sp"), "* one\r\n* two\r\n")
 	})
 	got := use(t, p,
 		"edit_file", `{"path":"dos.sp","edits":[{"old":"one","new":"1\r\n* 1a"},{"old":"\n* two\n* three","new":"\n* 2\n* 3\n"}]}`,
 		"edit_file", `{"path":"mixed.sp","edits":[{"old":"* one\n* two\n* th","new":"* 1\n* 2\n* th"},{"old":"ree\n","new":"ree\n* 3a\n"},{"old":"* four\r\n* five\n","new":"* 4\n"}]}`,
+		"read_file", `{"path":"anew.sp"}`, "write_file", `{"path":"anew.sp","text":"* one\n* 2\n* 3\n"}`,
 	)
-	for i, want := range []string{"Done: dos.sp is changed.", "Done: mixed.sp is changed."} {
+	for i, want := range []string{"Done: dos.sp is changed.", "Done: mixed.sp is changed.", "     1\t* one\n     2\t* two\n", "Done: anew.sp is changed."} {
 		if got[i] != want {
 			t.Errorf("number %d is %q, not %q", i, got[i], want)
 		}
 	}
-	for name, want := range map[string]string{"dos.sp": "* 1\r\n* 1a\r\n* 2\r\n* 3\r\n", "mixed.sp": "* 1\r\n* 2\r\n* three\n* 3a\n* 4\r\n"} {
+	for name, want := range map[string]string{"dos.sp": "* 1\r\n* 1a\r\n* 2\r\n* 3\r\n", "mixed.sp": "* 1\r\n* 2\r\n* three\n* 3a\n* 4\r\n", "anew.sp": "* one\r\n* 2\r\n* 3\r\n"} {
 		if text := read(t, filepath.Join(p.set.Cwd, name)); text != want {
 			t.Errorf("%s is %q, not %q", name, text, want)
 		}
@@ -313,7 +315,7 @@ func TestWriteProtected(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		bench.open[filepath.Join(set.Cwd, "open.sp")] = "* checked in\n"
+		bench.tabs = []string{filepath.Join(set.Cwd, "open.sp")}
 	})
 	got := use(t, p, "read_file", `{"path":"a.sp"}`, "edit_file", `{"path":"a.sp","edits":[{"old":"in","new":"out"}]}`, "write_file", `{"path":"a.sp","text":"* new\n"}`, "edit_file", `{"path":"open.sp","edits":[{"old":"in","new":"out"}]}`)
 	for i, name := range []string{"", "a.sp", "a.sp", "open.sp"} {
@@ -326,8 +328,8 @@ func TestWriteProtected(t *testing.T) {
 	}
 	bench.mu.Lock()
 	defer bench.mu.Unlock()
-	if text := bench.open[filepath.Join(p.set.Cwd, "open.sp")]; text != "* checked in\n" {
-		t.Errorf("open.sp is %q in the editor", text)
+	if len(bench.written) > 0 {
+		t.Errorf("the editor got %q", bench.written)
 	}
 }
 

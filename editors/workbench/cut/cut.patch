@@ -1791,7 +1791,7 @@ index 5f0902d4..bf175323 100644
    },
    "repository": {
 diff --git a/product.json b/product.json
-index ad46ae24..6d4dc08c 100644
+index ad46ae24..c36eec69 100644
 --- a/product.json
 +++ b/product.json
 @@ -1,84 +1,22 @@
@@ -2732,16 +2732,13 @@ diff --git a/src/vs/editor/browser/config/fontMeasurements.ts b/src/vs/editor/br
 index 4b1ac7e2..887806bc 100644
 --- a/src/vs/editor/browser/config/fontMeasurements.ts
 +++ b/src/vs/editor/browser/config/fontMeasurements.ts
-@@ -37,6 +37,7 @@ export interface ISerializedFontInfo {
- export class FontMeasurementsImpl extends Disposable {
+@@ -38,4 +38,5 @@ export class FontMeasurementsImpl extends Disposable {
  
  	private readonly _cache = new Map<number, FontMeasurementsCache>();
 +	private readonly _windows = new WeakSet<Window>();
  
  	private _evictUntrustedReadingsTimeout = -1;
- 
-@@ -60,6 +61,11 @@ export class FontMeasurementsImpl extends Disposable {
- 	}
+@@ -61,4 +62,9 @@ export class FontMeasurementsImpl extends Disposable {
  
  	private _ensureCache(targetWindow: Window): FontMeasurementsCache {
 +		// (the font of the program is loaded when a window uses it for the first time: until then another one is measured)
@@ -2751,20 +2748,137 @@ index 4b1ac7e2..887806bc 100644
 +		}
  		const windowId = getWindowId(targetWindow);
  		let cache = this._cache.get(windowId);
- 		if (!cache) {
+diff --git a/src/vs/editor/browser/services/editorWorkerService.ts b/src/vs/editor/browser/services/editorWorkerService.ts
+index aa1e41c8..8d0c8380 100644
+--- a/src/vs/editor/browser/services/editorWorkerService.ts
++++ b/src/vs/editor/browser/services/editorWorkerService.ts
+@@ -86,5 +86,5 @@ export class EditorWorkerService extends Disposable implements IEditorWorkerServ
+ 			}
+ 		}));
+-		this._register(languageFeaturesService.completionProvider.register('*', new WordBasedCompletionItemProvider(this._workerManager, configurationService, this._modelService, languageConfigurationService)));
++		this._register(languageFeaturesService.completionProvider.register('*', new WordBasedCompletionItemProvider(configurationService, this._modelService, languageConfigurationService)));
+ 	}
+ 
+@@ -198,7 +198,33 @@ export class EditorWorkerService extends Disposable implements IEditorWorkerServ
+ }
+ 
++// A netlist can have millions of names. Those that a person wants stand near the cursor, so the words are taken from there,
++// and not from the beginning of the text. That is quick enough to need no worker, which would have to have the whole text
++const MOST_WORDS = 10000;
++const MOST_CHARACTERS = 512 * 1024; // the window waits for it at the first letter of each word: some 15 ms
++
++/** The words of texts: those of the first one that are nearest to a line of it, then those of the others */
++function wordsNear(models: ITextModel[], line: number, wordDefinition: RegExp, except?: string): Set<string> {
++	const words = new Set<string>();
++	let left = MOST_CHARACTERS;
++	for (const model of models) {
++		const last = model.getLineCount();
++		for (let distance = 0; distance < last && left > 0; distance++) {
++			for (const at of distance ? [line - distance, line + distance] : [line]) {
++				const text = at >= 1 && at <= last ? model.getLineContent(at).slice(0, left) : '';
++				for (const word of text.match(wordDefinition) ?? []) {
++					if (word && word !== except && isNaN(Number(word)) && words.add(word).size >= MOST_WORDS) {
++						return words;
++					}
++				}
++				left -= text.length;
++			}
++		}
++		line = 1;
++	}
++	return words;
++}
++
+ class WordBasedCompletionItemProvider implements languages.CompletionItemProvider {
+ 
+-	private readonly _workerManager: WorkerManager;
+ 	private readonly _configurationService: ITextResourceConfigurationService;
+ 	private readonly _modelService: IModelService;
+@@ -207,10 +233,8 @@ class WordBasedCompletionItemProvider implements languages.CompletionItemProvide
+ 
+ 	constructor(
+-		workerManager: WorkerManager,
+ 		configurationService: ITextResourceConfigurationService,
+ 		modelService: IModelService,
+ 		private readonly languageConfigurationService: ILanguageConfigurationService
+ 	) {
+-		this._workerManager = workerManager;
+ 		this._configurationService = configurationService;
+ 		this._modelService = modelService;
+@@ -226,29 +250,14 @@ class WordBasedCompletionItemProvider implements languages.CompletionItemProvide
+ 		}
+ 
+-		const models: URI[] = [];
+-		if (config.wordBasedSuggestions === 'currentDocument') {
+-			// only current file and only if not too large
+-			if (canSyncModel(this._modelService, model.uri)) {
+-				models.push(model.uri);
+-			}
+-		} else {
++		const models = [model];
++		if (config.wordBasedSuggestions !== 'currentDocument') {
+ 			// either all files or files of same language
+ 			for (const candidate of this._modelService.getModels()) {
+-				if (!canSyncModel(this._modelService, candidate.uri)) {
+-					continue;
+-				}
+-				if (candidate === model) {
+-					models.unshift(candidate.uri);
+-
+-				} else if (config.wordBasedSuggestions === 'allDocuments' || candidate.getLanguageId() === model.getLanguageId()) {
+-					models.push(candidate.uri);
++				if (candidate !== model && (config.wordBasedSuggestions === 'allDocuments' || candidate.getLanguageId() === model.getLanguageId())) {
++					models.push(candidate);
+ 				}
+ 			}
+ 		}
+ 
+-		if (models.length === 0) {
+-			return undefined; // File too large, no other files
+-		}
+-
+ 		const wordDefRegExp = this.languageConfigurationService.getLanguageConfiguration(model.getLanguageId()).getWordDefinition();
+ 		const word = model.getWordAtPosition(position);
+@@ -256,13 +265,8 @@ class WordBasedCompletionItemProvider implements languages.CompletionItemProvide
+ 		const insert = replace.setEndPosition(position.lineNumber, position.column);
+ 
+-		const client = await this._workerManager.withWorker();
+-		const data = await client.textualSuggest(models, word?.word, wordDefRegExp);
+-		if (!data) {
+-			return undefined;
+-		}
+-
++		const time = new StopWatch(), words = wordsNear(models, position.lineNumber, wordDefRegExp, word?.word);
+ 		return {
+-			duration: data.duration,
+-			suggestions: data.words.map((word): languages.CompletionItem => {
++			duration: time.elapsed(),
++			suggestions: [...words].map((word): languages.CompletionItem => {
+ 				return {
+ 					kind: languages.CompletionItemKind.Text,
+@@ -586,11 +590,4 @@ export class EditorWorkerClient extends Disposable implements IEditorWorkerClien
+ 	}
+ 
+-	public async textualSuggest(resources: URI[], leadingWord: string | undefined, wordDefRegExp: RegExp): Promise<{ words: string[]; duration: number } | null> {
+-		const proxy = await this._withSyncedResources(resources);
+-		const wordDef = wordDefRegExp.source;
+-		const wordDefFlags = wordDefRegExp.flags;
+-		return proxy.textualSuggest(resources.map(r => r.toString()), leadingWord, wordDef, wordDefFlags);
+-	}
+-
+ 	computeWordRanges(resource: URI, range: IRange): Promise<{ [word: string]: IRange[] } | null> {
+ 		return this._withSyncedResources([resource]).then(proxy => {
 diff --git a/src/vs/editor/common/config/editorOptions.ts b/src/vs/editor/common/config/editorOptions.ts
 index fab22345..16c9bf05 100644
 --- a/src/vs/editor/common/config/editorOptions.ts
 +++ b/src/vs/editor/common/config/editorOptions.ts
-@@ -5227,7 +5227,7 @@ class EditorPasteAs extends BaseEditorOption<EditorOption.pasteAs, IPasteAsOptio
- 
+@@ -5228,5 +5228,5 @@ class EditorPasteAs extends BaseEditorOption<EditorOption.pasteAs, IPasteAsOptio
  const DEFAULT_WINDOWS_FONT_FAMILY = 'Consolas, \'Courier New\', monospace';
  const DEFAULT_MAC_FONT_FAMILY = 'Menlo, Monaco, \'Courier New\', monospace';
 -const DEFAULT_LINUX_FONT_FAMILY = '\'Droid Sans Mono\', \'monospace\', monospace';
 +const DEFAULT_LINUX_FONT_FAMILY = '\'JetBrains Mono\', \'Droid Sans Mono\', \'monospace\', monospace';
  
  /**
-  * @internal
 diff --git a/src/vs/editor/common/core/textModelDefaults.ts b/src/vs/editor/common/core/textModelDefaults.ts
 index cb0150ba..33e1337e 100644
 --- a/src/vs/editor/common/core/textModelDefaults.ts
@@ -2786,6 +2900,203 @@ index 7376d0c0..c3822019 100644
 +				'editor.acceptSuggestionOnEnter': 'off', // (in a netlist that is shown as plain text, Enter after `wn` wrote `wen`)
  				'editor.unicodeHighlight.ambiguousCharacters': false,
  				'editor.unicodeHighlight.invisibleCharacters': false
+diff --git a/src/vs/editor/common/model.ts b/src/vs/editor/common/model.ts
+index e21aa7d6..5d47daa4 100644
+--- a/src/vs/editor/common/model.ts
++++ b/src/vs/editor/common/model.ts
+@@ -894,4 +894,10 @@ export interface ITextModel {
+ 	isTooLargeForSyncing(): boolean;
+ 
++	/**
++	 * The text is so large that the plugins do not get it.
++	 * @internal
++	 */
++	isTooLargeForPlugins(): boolean;
++
+ 	/**
+ 	 * The file is so large, that even tokenization is disabled.
+@@ -1493,5 +1499,5 @@ export interface IInternalModelContentChange extends IModelContentChange {
+ export function shouldSynchronizeModel(model: ITextModel): boolean {
+ 	return (
+-		!model.isTooLargeForSyncing() && !model.isForSimpleWidget
++		!model.isTooLargeForPlugins() && !model.isForSimpleWidget
+ 	);
+ }
+diff --git a/src/vs/editor/common/model/mirrorTextModel.ts b/src/vs/editor/common/model/mirrorTextModel.ts
+index 19356007..b3ce822b 100644
+--- a/src/vs/editor/common/model/mirrorTextModel.ts
++++ b/src/vs/editor/common/model/mirrorTextModel.ts
+@@ -47,5 +47,6 @@ export class MirrorTextModel implements IMirrorTextModel {
+ 	private _cachedTextValue: string | null;
+ 
+-	constructor(uri: URI, lines: string[], eol: string, versionId: number) {
++	/** `text`: that of the lines, if it is there already */
++	constructor(uri: URI, lines: string[], eol: string, versionId: number, text?: string) {
+ 		this._uri = uri;
+ 		this._lines = lines;
+@@ -53,5 +54,5 @@ export class MirrorTextModel implements IMirrorTextModel {
+ 		this._versionId = versionId;
+ 		this._lineStarts = null;
+-		this._cachedTextValue = null;
++		this._cachedTextValue = text ?? null;
+ 	}
+ 
+@@ -166,8 +167,9 @@ export class MirrorTextModel implements IMirrorTextModel {
+ 
+ 		// Insert new lines & store lengths
+-		const newLengths = new Uint32Array(insertLines.length - 1);
+-		for (let i = 1; i < insertLines.length; i++) {
+-			this._lines.splice(position.lineNumber + i - 1, 0, insertLines[i]);
+-			newLengths[i - 1] = insertLines[i].length + this._eol.length;
++		// (many at a time: one by one, 10 000 lines in a text of a million take seconds)
++		const newLines = insertLines.slice(1), group = 10000;
++		const newLengths = Uint32Array.from(newLines, line => line.length + this._eol.length);
++		for (let i = 0; i < newLines.length; i += group) {
++			this._lines.splice(position.lineNumber + i, 0, ...newLines.slice(i, i + group));
+ 		}
+ 
+diff --git a/src/vs/editor/common/model/textModel.ts b/src/vs/editor/common/model/textModel.ts
+index 626217e8..6585d6f9 100644
+--- a/src/vs/editor/common/model/textModel.ts
++++ b/src/vs/editor/common/model/textModel.ts
+@@ -176,4 +176,5 @@ export class TextModel extends Disposable implements model.ITextModel, IDecorati
+ 
+ 	static _MODEL_SYNC_LIMIT = 50 * 1024 * 1024; // 50 MB,  // used in tests
++	private static readonly PLUGIN_LIMIT = 450 * 1024 * 1024; // a plugin can ask for a text as one string, and that has at most 512M characters
+ 	private static readonly LARGE_FILE_SIZE_THRESHOLD = 20 * 1024 * 1024; // 20 MB;
+ 	private static readonly LARGE_FILE_LINE_COUNT_THRESHOLD = 300 * 1000; // 300K lines
+@@ -258,6 +259,9 @@ export class TextModel extends Disposable implements model.ITextModel, IDecorati
+ 	private _initialUndoRedoSnapshot: ResourceEditStackSnapshot | null;
+ 	private readonly _isTooLargeForSyncing: boolean;
++	private readonly _isTooLargeForPlugins: boolean;
+ 	private readonly _isTooLargeForTokenization: boolean;
+ 	private readonly _isTooLargeForHeapOperation: boolean;
++	/** A large text has colours where somebody looks. All of its lines would keep a processor at work for minutes */
++	public readonly isColoredWhereSeen: boolean;
+ 
+ 	//#region Editing
+@@ -328,4 +332,5 @@ export class TextModel extends Disposable implements model.ITextModel, IDecorati
+ 		this._guidesTextModelPart = this._register(new GuidesTextModelPart(this, this._languageConfigurationService));
+ 		this._decorationProvider = this._register(new ColorizedBracketPairsDecorationProvider(this));
++		this.isColoredWhereSeen = this._buffer.getLength() > TextModel.LARGE_FILE_SIZE_THRESHOLD || this._buffer.getLineCount() > TextModel.LARGE_FILE_LINE_COUNT_THRESHOLD;
+ 		this._tokenizationTextModelPart = new TokenizationTextModelPart(
+ 			this._languageService,
+@@ -356,4 +361,5 @@ export class TextModel extends Disposable implements model.ITextModel, IDecorati
+ 
+ 		this._isTooLargeForSyncing = (bufferTextLength > TextModel._MODEL_SYNC_LIMIT);
++		this._isTooLargeForPlugins = (bufferTextLength > TextModel.PLUGIN_LIMIT);
+ 
+ 		this._versionId = 1;
+@@ -589,4 +595,8 @@ export class TextModel extends Disposable implements model.ITextModel, IDecorati
+ 	}
+ 
++	public isTooLargeForPlugins(): boolean {
++		return this._isTooLargeForPlugins;
++	}
++
+ 	public isTooLargeForTokenization(): boolean {
+ 		return this._isTooLargeForTokenization;
+diff --git a/src/vs/editor/common/model/tokenizationTextModelPart.ts b/src/vs/editor/common/model/tokenizationTextModelPart.ts
+index 804f63c6..4e3c5d9b 100644
+--- a/src/vs/editor/common/model/tokenizationTextModelPart.ts
++++ b/src/vs/editor/common/model/tokenizationTextModelPart.ts
+@@ -361,4 +361,5 @@ class GrammarTokens extends Disposable {
+ 
+ 	private readonly _attachedViewStates = this._register(new DisposableMap<IAttachedView, AttachedViewHandler>());
++	private readonly _seenLinesChanged = this._register(new RunOnceScheduler(() => this.refreshAllVisibleLineTokens(), 50)); // (if nothing in the background sees to them)
+ 
+ 	constructor(
+@@ -464,8 +465,9 @@ class GrammarTokens extends Disposable {
+ 			};
+ 
+-			if (tokenizationSupport && tokenizationSupport.createBackgroundTokenizer && !tokenizationSupport.backgroundTokenizerShouldOnlyVerifyTokens) {
++			const isInBackground = !this._textModel.isColoredWhereSeen;
++			if (isInBackground && tokenizationSupport && tokenizationSupport.createBackgroundTokenizer && !tokenizationSupport.backgroundTokenizerShouldOnlyVerifyTokens) {
+ 				this._backgroundTokenizer.value = tokenizationSupport.createBackgroundTokenizer(this._textModel, b);
+ 			}
+-			if (!this._backgroundTokenizer.value && !this._textModel.isTooLargeForTokenization()) {
++			if (isInBackground && !this._backgroundTokenizer.value && !this._textModel.isTooLargeForTokenization()) {
+ 				this._backgroundTokenizer.value = this._defaultBackgroundTokenizer =
+ 					new DefaultBackgroundTokenizer(this._tokenizer, b);
+@@ -519,4 +521,7 @@ class GrammarTokens extends Disposable {
+ 			}
+ 			this._defaultBackgroundTokenizer?.handleChanges();
++			if (this._textModel.isColoredWhereSeen) {
++				this._seenLinesChanged.schedule();
++			}
+ 		}
+ 	}
+@@ -568,4 +573,7 @@ class GrammarTokens extends Disposable {
+ 
+ 	public forceTokenization(lineNumber: number): void {
++		if (this._textModel.isColoredWhereSeen && !this.isCheapToTokenize(lineNumber)) {
++			return; // (nothing has come to all the lines above this one)
++		}
+ 		const builder = new ContiguousMultilineTokensBuilder();
+ 		this._tokenizer?.updateTokensUntilLine(builder, lineNumber);
+diff --git a/src/vs/editor/common/services/editorSimpleWorker.ts b/src/vs/editor/common/services/editorSimpleWorker.ts
+index 195a870b..0ed41d59 100644
+--- a/src/vs/editor/common/services/editorSimpleWorker.ts
++++ b/src/vs/editor/common/services/editorSimpleWorker.ts
+@@ -19,5 +19,4 @@ import { DiffAlgorithmName, IDiffComputationResult, ILineChange, IUnicodeHighlig
+ import { createMonacoBaseAPI } from 'vs/editor/common/services/editorBaseApi';
+ import { IEditorWorkerHost } from 'vs/editor/common/services/editorWorkerHost';
+-import { StopWatch } from 'vs/base/common/stopwatch';
+ import { UnicodeTextModelHighlighter, UnicodeHighlighterOptions } from 'vs/editor/common/services/unicodeTextModelHighlighter';
+ import { DiffComputer, IChange } from 'vs/editor/common/diff/legacyLinesDiffComputer';
+@@ -704,37 +703,4 @@ export class EditorSimpleWorker implements IRequestHandler, IDisposable {
+ 	}
+ 
+-	// ---- BEGIN suggest --------------------------------------------------------------------------
+-
+-	private static readonly _suggestionsLimit = 10000;
+-
+-	public async textualSuggest(modelUrls: string[], leadingWord: string | undefined, wordDef: string, wordDefFlags: string): Promise<{ words: string[]; duration: number } | null> {
+-
+-		const sw = new StopWatch();
+-		const wordDefRegExp = new RegExp(wordDef, wordDefFlags);
+-		const seen = new Set<string>();
+-
+-		outer: for (const url of modelUrls) {
+-			const model = this._getModel(url);
+-			if (!model) {
+-				continue;
+-			}
+-
+-			for (const word of model.words(wordDefRegExp)) {
+-				if (word === leadingWord || !isNaN(Number(word))) {
+-					continue;
+-				}
+-				seen.add(word);
+-				if (seen.size > EditorSimpleWorker._suggestionsLimit) {
+-					break outer;
+-				}
+-			}
+-		}
+-
+-		return { words: Array.from(seen), duration: sw.elapsed() };
+-	}
+-
+-
+-	// ---- END suggest --------------------------------------------------------------------------
+-
+ 	//#region -- word ranges --
+ 
+diff --git a/src/vs/editor/contrib/codelens/browser/codelensController.ts b/src/vs/editor/contrib/codelens/browser/codelensController.ts
+index 2cfcb40b..8e294df0 100644
+--- a/src/vs/editor/contrib/codelens/browser/codelensController.ts
++++ b/src/vs/editor/contrib/codelens/browser/codelensController.ts
+@@ -195,6 +195,8 @@ export class CodeLensContribution implements IEditorContribution {
+ 		this._localToDispose.add(scheduler);
+ 		this._localToDispose.add(toDisposable(() => this._resolveCodeLensesScheduler.cancel()));
+-		this._localToDispose.add(this._editor.onDidChangeModelContent(() => {
+-			this._editor.changeDecorations(decorationsAccessor => {
++		this._localToDispose.add(this._editor.onDidChangeModelContent(e => {
++			// (a netlist can have thousands of them, and as long as somebody types in one line none of them moves)
++			const isMoved = e.isFlush || e.changes.some(({ range, text }) => range.startLineNumber !== range.endLineNumber || /[\r\n]/.test(text));
++			isMoved && this._editor.changeDecorations(decorationsAccessor => {
+ 				this._editor.changeViewZones(viewZonesAccessor => {
+ 					const toDispose: CodeLensWidget[] = [];
 diff --git a/src/vs/editor/contrib/comment/browser/comment.ts b/src/vs/editor/contrib/comment/browser/comment.ts
 index 2a2a4c28..e967e060 100644
 --- a/src/vs/editor/contrib/comment/browser/comment.ts
@@ -3375,6 +3686,78 @@ index dfd42572..9aeea9a1 100644
 -		}
  	}
  	return <WorkspaceEdit>data;
+diff --git a/src/vs/workbench/api/browser/mainThreadDocuments.ts b/src/vs/workbench/api/browser/mainThreadDocuments.ts
+index 02d36af3..a811226d 100644
+--- a/src/vs/workbench/api/browser/mainThreadDocuments.ts
++++ b/src/vs/workbench/api/browser/mainThreadDocuments.ts
+@@ -70,6 +70,6 @@ export class BoundModelReferenceCollection {
+ 
+ 	private _cleanup(): void {
+-		// clean-up wrt total length
+-		while (this._length > this._maxLength) {
++		// clean-up wrt total length (the last one stays: a plugin waits for it)
++		while (this._length > this._maxLength && this._data.length > 1) {
+ 			this._data[0].dispose();
+ 		}
+@@ -241,5 +241,5 @@ export class MainThreadDocuments extends Disposable implements MainThreadDocumen
+ 			throw new ErrorNoTelemetry(`cannot open ${canonicalUri.toString()}. Detail: Actual document opened as ${documentUri.toString()}`);
+ 		} else if (!this._modelTrackers.has(canonicalUri)) {
+-			throw new ErrorNoTelemetry(`cannot open ${canonicalUri.toString()}. Detail: Files above 50MB cannot be synchronized with extensions.`);
++			throw new ErrorNoTelemetry(`cannot open ${canonicalUri.toString()}. Detail: Files above 450MB cannot be synchronized with extensions.`);
+ 		} else {
+ 			return canonicalUri;
+diff --git a/src/vs/workbench/api/browser/mainThreadDocumentsAndEditors.ts b/src/vs/workbench/api/browser/mainThreadDocumentsAndEditors.ts
+index dc20f23f..6ccf65b1 100644
+--- a/src/vs/workbench/api/browser/mainThreadDocumentsAndEditors.ts
++++ b/src/vs/workbench/api/browser/mainThreadDocumentsAndEditors.ts
+@@ -4,4 +4,5 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
++import { VSBuffer } from 'vs/base/common/buffer';
+ import { Event } from 'vs/base/common/event';
+ import { combinedDisposable, DisposableStore, DisposableMap } from 'vs/base/common/lifecycle';
+@@ -14,4 +15,5 @@ import { ITextModelService } from 'vs/editor/common/services/resolverService';
+ import { IFileService } from 'vs/platform/files/common/files';
+ import { extHostCustomer, IExtHostContext } from 'vs/workbench/services/extensions/common/extHostCustomers';
++import { SerializableObjectWithBuffers } from 'vs/workbench/services/extensions/common/proxyIdentifier';
+ import { MainThreadDocuments } from 'vs/workbench/api/browser/mainThreadDocuments';
+ import { MainThreadTextEditor } from 'vs/workbench/api/browser/mainThreadEditor';
+@@ -34,4 +36,16 @@ import { ViewContainerLocation } from 'vs/workbench/common/views';
+ import { IConfigurationService } from 'vs/platform/configuration/common/configuration';
+ 
++const LARGE = 1024 * 1024; // characters. The lines of a larger text would take five times as long as its bytes, and the window waits
++
++/** The text of a model in UTF-8 */
++function bytesOf(model: ITextModel): VSBuffer {
++	const encoder = new TextEncoder(), snapshot = model.createSnapshot();
++	const bytes = new Uint8Array(3 * model.getValueLength()); // (it is not longer than that, and what is not used takes no memory)
++	let length = 0;
++	for (let part = snapshot.read(); part !== null; part = snapshot.read()) {
++		length += encoder.encodeInto(part, bytes.subarray(length)).written;
++	}
++	return VSBuffer.wrap(bytes.subarray(0, length));
++}
+ 
+ class TextEditorSnapshot {
+@@ -367,5 +381,5 @@ export class MainThreadDocumentsAndEditors {
+ 		if (!empty) {
+ 			// first update ext host
+-			this._proxy.$acceptDocumentsAndEditorsDelta(extHostDelta);
++			this._proxy.$acceptDocumentsAndEditorsDelta(extHostDelta.addedDocuments?.some(({ text }) => text) ? new SerializableObjectWithBuffers(extHostDelta) : extHostDelta);
+ 
+ 			// second update dependent document/editor states
+@@ -379,8 +393,10 @@ export class MainThreadDocumentsAndEditors {
+ 
+ 	private _toModelAddData(model: ITextModel): IModelAddedData {
++		const isLarge = model.getValueLength() > LARGE;
+ 		return {
+ 			uri: model.uri,
+ 			versionId: model.getVersionId(),
+-			lines: model.getLinesContent(),
++			lines: isLarge ? [] : model.getLinesContent(),
++			text: isLarge ? bytesOf(model) : undefined,
+ 			EOL: model.getEOL(),
+ 			languageId: model.getLanguageId(),
 diff --git a/src/vs/workbench/api/browser/mainThreadEditorTabs.ts b/src/vs/workbench/api/browser/mainThreadEditorTabs.ts
 index 48888b0d..1bc89025 100644
 --- a/src/vs/workbench/api/browser/mainThreadEditorTabs.ts
@@ -3688,6 +4071,71 @@ index 77ef2f78..e0b7a9cb 100644
 -			case DEBUG:
  				return true;
  		}
+diff --git a/src/vs/workbench/api/common/extHost.protocol.ts b/src/vs/workbench/api/common/extHost.protocol.ts
+index e847d35f..5d97ba17 100644
+--- a/src/vs/workbench/api/common/extHost.protocol.ts
++++ b/src/vs/workbench/api/common/extHost.protocol.ts
+@@ -1669,4 +1669,5 @@ export interface IModelAddedData {
+ 	versionId: number;
+ 	lines: string[];
++	text?: VSBuffer; // of a large text: all of it in UTF-8, in place of its lines
+ 	EOL: string;
+ 	languageId: string;
+@@ -1719,5 +1720,5 @@ export interface IDocumentsAndEditorsDelta {
+ 
+ export interface ExtHostDocumentsAndEditorsShape {
+-	$acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta): void;
++	$acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta | SerializableObjectWithBuffers<IDocumentsAndEditorsDelta>): void;
+ }
+ 
+diff --git a/src/vs/workbench/api/common/extHostDocumentData.ts b/src/vs/workbench/api/common/extHostDocumentData.ts
+index ee321b25..f623d244 100644
+--- a/src/vs/workbench/api/common/extHostDocumentData.ts
++++ b/src/vs/workbench/api/common/extHostDocumentData.ts
+@@ -38,6 +38,7 @@ export class ExtHostDocumentData extends MirrorTextModel {
+ 		private _languageId: string,
+ 		private _isDirty: boolean,
++		text?: string,
+ 	) {
+-		super(uri, lines, eol, versionId);
++		super(uri, lines, eol, versionId, text);
+ 	}
+ 
+diff --git a/src/vs/workbench/api/common/extHostDocumentsAndEditors.ts b/src/vs/workbench/api/common/extHostDocumentsAndEditors.ts
+index 224d9d55..48171b64 100644
+--- a/src/vs/workbench/api/common/extHostDocumentsAndEditors.ts
++++ b/src/vs/workbench/api/common/extHostDocumentsAndEditors.ts
+@@ -20,4 +20,5 @@ import { Schemas } from 'vs/base/common/network';
+ import { Iterable } from 'vs/base/common/iterator';
+ import { Lazy } from 'vs/base/common/lazy';
++import { SerializableObjectWithBuffers } from 'vs/workbench/services/extensions/common/proxyIdentifier';
+ 
+ class Reference<T> {
+@@ -56,6 +57,6 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
+ 	) { }
+ 
+-	$acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta): void {
+-		this.acceptDocumentsAndEditorsDelta(delta);
++	$acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta | SerializableObjectWithBuffers<IDocumentsAndEditorsDelta>): void {
++		this.acceptDocumentsAndEditorsDelta(delta instanceof SerializableObjectWithBuffers ? delta.value : delta);
+ 	}
+ 
+@@ -90,12 +91,14 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
+ 				}
+ 				if (!ref) {
++					const text = data.text?.toString();
+ 					ref = new Reference(new ExtHostDocumentData(
+ 						this._extHostRpc.getProxy(MainContext.MainThreadDocuments),
+ 						resource,
+-						data.lines,
++						text === undefined ? data.lines : text.split(data.EOL),
+ 						data.EOL,
+ 						data.versionId,
+ 						data.languageId,
+ 						data.isDirty,
++						text,
+ 					));
+ 					this._documents.set(resource, ref);
 diff --git a/src/vs/workbench/browser/actions/workspaceActions.ts b/src/vs/workbench/browser/actions/workspaceActions.ts
 index d3bb8546..773dac46 100644
 --- a/src/vs/workbench/browser/actions/workspaceActions.ts
@@ -3782,24 +4230,32 @@ index c823b709..a7bccefe 100644
  		const hasResourceChanged = this.hasResourceChanged(label);
  		const hasPathLabelChanged = hasResourceChanged || this.hasPathLabelChanged(label);
 diff --git a/src/vs/workbench/browser/layout.ts b/src/vs/workbench/browser/layout.ts
-index 94ec1087..e8ef9e89 100644
+index 94ec1087..07ba1a00 100644
 --- a/src/vs/workbench/browser/layout.ts
 +++ b/src/vs/workbench/browser/layout.ts
 @@ -10,5 +10,5 @@ import { onDidChangeFullscreen, isFullscreen, isWCOEnabled } from 'vs/base/brows
  import { IWorkingCopyBackupService } from 'vs/workbench/services/workingCopy/common/workingCopyBackup';
  import { isWindows, isLinux, isMacintosh, isWeb, isIOS } from 'vs/base/common/platform';
 -import { EditorInputCapabilities, GroupIdentifier, isResourceEditorInput, IUntypedEditorInput, pathsToEditors } from 'vs/workbench/common/editor';
-+import { EditorInputCapabilities, GroupIdentifier, IUntypedEditorInput, pathsToEditors } from 'vs/workbench/common/editor';
++import { EditorInputCapabilities, GroupIdentifier, IFileLimitedEditorInputOptions, IUntypedEditorInput, pathsToEditors } from 'vs/workbench/common/editor';
  import { SidebarPart } from 'vs/workbench/browser/parts/sidebar/sidebarPart';
  import { PanelPart } from 'vs/workbench/browser/parts/panel/panelPart';
-@@ -683,5 +683,5 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+@@ -28,5 +28,6 @@ import { SerializableGrid, ISerializableView, ISerializedGrid, Orientation, ISer
+ import { Part } from 'vs/workbench/browser/part';
+ import { IStatusbarService } from 'vs/workbench/services/statusbar/browser/statusbar';
+-import { IFileService } from 'vs/platform/files/common/files';
++import { ByteSize, IFileService } from 'vs/platform/files/common/files';
++import { ITextEditorOptions } from 'vs/platform/editor/common/editor';
+ import { isCodeEditor } from 'vs/editor/browser/editorBrowser';
+ import { coalesce } from 'vs/base/common/arrays';
+@@ -683,5 +684,5 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
  				viewContainerToRestore = this.storageService.get(SidebarPart.activeViewletSettingsKey, StorageScope.WORKSPACE, this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id);
  			} else {
 -				viewContainerToRestore = this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id;
 +				viewContainerToRestore = 'workbench.view.extension.circuit';
  			}
  
-@@ -759,17 +759,4 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+@@ -759,17 +760,4 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
  		if (initialEditorsState) {
  
 -			// Merge editor (single)
@@ -3817,7 +4273,22 @@ index 94ec1087..e8ef9e89 100644
 -			}
  
  			// Diff editor (single)
-@@ -2620,5 +2607,6 @@ class LayoutStateModel extends Disposable {
+@@ -788,9 +776,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+ 			const filesToOpenOrCreate: IEditorToOpen[] = [];
+ 			const resolvedFilesToOpenOrCreate = await pathsToEditors(initialEditorsState.filesToOpenOrCreate, fileService, this.logService);
++			// A large file is mostly a netlist, and that is drawn first. So its text is not loaded here (unless a line of it is wanted):
++			// circuit/begin.js sees to it
++			const wanted: ITextEditorOptions | undefined = resolvedFilesToOpenOrCreate[0]?.options, isDrawn = resolvedFilesToOpenOrCreate.length === 1 && this.contextService.getWorkbenchState() === WorkbenchState.EMPTY && !wanted?.selection;
++			const limits: IFileLimitedEditorInputOptions = isDrawn ? { limits: { size: 20 * ByteSize.MB } } : {};
+ 			for (let i = 0; i < resolvedFilesToOpenOrCreate.length; i++) {
+ 				const resolvedFileToOpenOrCreate = resolvedFilesToOpenOrCreate[i];
+ 				if (resolvedFileToOpenOrCreate) {
+ 					filesToOpenOrCreate.push({
+-						editor: resolvedFileToOpenOrCreate,
++						editor: { ...resolvedFileToOpenOrCreate, options: { ...resolvedFileToOpenOrCreate.options, ...limits } },
+ 						viewColumn: initialEditorsState.filesToOpenOrCreate?.[i].viewColumn // take over `viewColumn` from initial state
+ 					});
+@@ -2620,5 +2612,6 @@ class LayoutStateModel extends Disposable {
  		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
  		LayoutStateKeys.AUXILIARYBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
 -		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : workbenchDimensions.width / 4;
@@ -3826,11 +4297,10 @@ index 94ec1087..e8ef9e89 100644
  		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = this.contextService.getWorkbenchState() === WorkbenchState.EMPTY;
  
 diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
-index 8d4313f5..4b537652 100644
+index 8d4313f5..1b48d071 100644
 --- a/src/vs/workbench/browser/media/style.css
 +++ b/src/vs/workbench/browser/media/style.css
-@@ -7,6 +7,13 @@
- 
+@@ -8,4 +8,11 @@
  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
  
 +/* The font of the program for all that has a fixed width: so it looks the same on each machine. The build puts its files here */
@@ -3842,16 +4312,13 @@ index 8d4313f5..4b537652 100644
 +
  /* Font Families (with CJK support) */
  
- .mac { font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-@@ -30,7 +37,7 @@
- 
+@@ -31,5 +38,5 @@
  .mac { --monaco-monospace-font: "SF Mono", Monaco, Menlo, Courier, monospace; }
  .windows { --monaco-monospace-font: Consolas, "Courier New", monospace; }
 -.linux { --monaco-monospace-font: "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace; }
 +.linux { --monaco-monospace-font: "JetBrains Mono", "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace; }
  
  /* Global Styles */
- 
 diff --git a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
 index 15e58a58..4b2c6684 100644
 --- a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
@@ -4663,7 +5130,7 @@ index 697e6742..85f108d7 100644
  
  	/**
 diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
-index 4824d6c8..4cccf17d 100644
+index 4824d6c8..efa73f88 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
 +++ b/src/vs/workbench/browser/workbench.contribution.ts
 @@ -506,5 +506,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
@@ -5207,16 +5674,10 @@ index fd189588..7baa596f 100644
  			} else {
  				logService.warn('UNKNOWN edit type', edit);
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
-index ed593625..5659ed00 100644
+index ed593625..2790d1be 100644
 --- a/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
 +++ b/src/vs/workbench/contrib/codeEditor/browser/codeEditor.contribution.ts
-@@ -11,4 +11,5 @@ import './editorSettingsMigration';
- import './inspectKeybindings';
- import './largeFileOptimizations';
-+import './largeText';
- import './inspectEditorTokens/inspectEditorTokens';
- import './quickaccess/gotoLineQuickAccess';
-@@ -21,6 +22,4 @@ import './toggleRenderControlCharacter';
+@@ -21,6 +21,4 @@ import './toggleRenderControlCharacter';
  import './toggleRenderWhitespace';
  import './toggleWordWrap';
 -import './emptyTextEditorHint/emptyTextEditorHint';
@@ -5255,102 +5716,6 @@ index b47c9bc5..2cdbcb1a 100644
 -		}
  		accessibleViewService.show({
  			id: AccessibleViewProviderId.DiffEditor,
-diff --git a/src/vs/workbench/contrib/codeEditor/browser/largeText.ts b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
-new file mode 100644
-index 00000000..9ec35085
---- /dev/null
-+++ b/src/vs/workbench/contrib/codeEditor/browser/largeText.ts
-@@ -0,0 +1,90 @@
-+/*---------------------------------------------------------------------------------------------
-+ *  Copyright (c) Microsoft Corporation. All rights reserved.
-+ *  Licensed under the MIT License. See License.txt in the project root for license information.
-+ *--------------------------------------------------------------------------------------------*/
-+
-+import { coalesce } from 'vs/base/common/arrays';
-+import { Disposable } from 'vs/base/common/lifecycle';
-+import { Schemas } from 'vs/base/common/network';
-+import { ICodeEditor, getCodeEditor } from 'vs/editor/browser/editorBrowser';
-+import { EditorContributionInstantiation, registerEditorContribution } from 'vs/editor/browser/editorExtensions';
-+import { ICodeEditorService } from 'vs/editor/browser/services/codeEditorService';
-+import { Range } from 'vs/editor/common/core/range';
-+import { IDecorationRenderOptions, IEditorContribution } from 'vs/editor/common/editorCommon';
-+import { CommandsRegistry, ICommandService } from 'vs/platform/commands/common/commands';
-+import { ServicesAccessor } from 'vs/platform/instantiation/common/instantiation';
-+import { IEditorService } from 'vs/workbench/services/editor/common/editorService';
-+import { ITextFileService } from 'vs/workbench/services/textfile/common/textfiles';
-+
-+// A text above 50 MB is handed to no plugin. That for netlists asks here where the cursors are and what stands in some
-+// lines, hears when a cursor is moved, and marks what it shows. Lines and columns count from 1, those of marks from 0.
-+
-+const LISTENER = '_circuit.cursor'; // a command of the plugin
-+const MOST = 5000; // lines of one statement
-+
-+function cursorOf(editor: ICodeEditor, textFileService: ITextFileService) {
-+	const model = editor.getModel(), position = editor.getPosition(), seen = editor.getVisibleRanges();
-+	if (!model || !position || model.uri.scheme !== Schemas.file) {
-+		return undefined;
-+	}
-+	const { lineNumber: line, column } = position;
-+	const selections = (editor.getSelections() ?? []).map(one => [one.startLineNumber, one.startColumn, one.endLineNumber, one.endColumn]);
-+	return { file: model.uri.fsPath, isDirty: textFileService.isDirty(model.uri), line, column, text: model.getLineContent(line), first: seen.at(0)?.startLineNumber, last: seen.at(-1)?.endLineNumber, selections };
-+}
-+
-+// The active one is the first
-+function editorsOf(accessor: ServicesAccessor, file?: string): ICodeEditor[] {
-+	const { activeTextEditorControl, visibleTextEditorControls } = accessor.get(IEditorService);
-+	const all = coalesce([activeTextEditorControl, ...visibleTextEditorControls].map(getCodeEditor));
-+	return file === undefined ? all : all.filter(editor => editor.getModel()?.uri.fsPath === file);
-+}
-+
-+CommandsRegistry.registerCommand('_workbench.getCursors', accessor => {
-+	const textFileService = accessor.get(ITextFileService);
-+	return coalesce(editorsOf(accessor).map(editor => cursorOf(editor, textFileService)));
-+});
-+
-+// The statements that begin at these lines, each as the texts of its lines. `goesOn`: a regular expression, which is found
-+// in the texts of two lines, with a line break between them, if the lower one belongs to the statement of the other
-+CommandsRegistry.registerCommand('_workbench.getLines', (accessor, file: string, lines: number[], goesOn: string) => {
-+	const model = editorsOf(accessor, file)[0]?.getModel(), isMore = new RegExp(goesOn);
-+	return model ? lines.map(line => {
-+		const all = [model.getLineContent(Math.min(line, model.getLineCount()))];
-+		for (let next = line + 1; next <= model.getLineCount() && all.length < MOST; next++) {
-+			const text = model.getLineContent(next);
-+			if (!isMore.test(`${all[all.length - 1]}\n${text}`)) {
-+				break;
-+			}
-+			all.push(text);
-+		}
-+		return all;
-+	}) : [];
-+});
-+
-+// `all`: the kinds of marks, each as `[look, ranges]`. `look`: as for a TextEditorDecorationType of a plugin. A range is
-+// `[line, column, last line, column]`. What was marked before is not any more
-+CommandsRegistry.registerCommand('_workbench.mark', (accessor, file: string, all: [IDecorationRenderOptions, number[][]][]) => {
-+	const codeEditorService = accessor.get(ICodeEditorService), editors = editorsOf(accessor, file);
-+	for (const [k, [look, ranges]] of all.entries()) {
-+		codeEditorService.registerDecorationType('largeText', `largeText.mark${k}`, look); // (if there is one, that stays)
-+		for (const editor of editors) {
-+			editor.setDecorationsByType('largeText', `largeText.mark${k}`, ranges.map(([line, column, last, end]) => ({ range: new Range(line + 1, column + 1, last + 1, end + 1) })));
-+		}
-+	}
-+});
-+
-+class LargeText extends Disposable implements IEditorContribution {
-+
-+	constructor(editor: ICodeEditor, @ICommandService commandService: ICommandService, @ITextFileService textFileService: ITextFileService) {
-+		super();
-+
-+		this._register(editor.onDidChangeCursorPosition(() => {
-+			const cursor = editor.getModel()?.isTooLargeForSyncing() && CommandsRegistry.getCommand(LISTENER) && cursorOf(editor, textFileService);
-+			if (cursor) {
-+				commandService.executeCommand(LISTENER, cursor).catch(() => { }); // (the plugin was just stopped)
-+			}
-+		}));
-+	}
-+}
-+
-+registerEditorContribution('editor.contrib.largeText', LargeText, EditorContributionInstantiation.AfterFirstRender);
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts b/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts
 index d04fd459..2ee3a44d 100644
 --- a/src/vs/workbench/contrib/codeEditor/browser/saveParticipants.ts

@@ -19,7 +19,7 @@ function open(t) {
   };
   const texts = require("../texts").textsOf({ circuit, files }), proposed = require("../proposed").proposedOf({ circuit, files, texts });
   const beside = () => w.groups.flatMap(({ tabs }) => tabs).filter(({ input }) => input instanceof w.vscode.TabInputTextDiff).length; // changes beside the text
-  return { files, proposed, beside, asks: (id) => proposed.asked({ call_id: id, changes: CHANGES }, () => {}), draws: () => drawn(), says: () => told.splice(0) };
+  return { w, files, proposed, beside, asks: (id) => proposed.asked({ call_id: id, changes: CHANGES }, () => {}), draws: () => drawn(), says: () => told.splice(0) };
 }
 
 test("the text comes after the drawing, and both go with the answer", async (t) => {
@@ -69,11 +69,15 @@ test("an answer while the text is on its way", async (t) => {
   assert.equal(beside(), 0);
 });
 
-test("a text above 50 MB is not compared: its line is shown", async (t) => {
-  const { files, beside } = open(t), folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-")), file = path.join(folder, "large.sp"), told = [];
+test("a text above 50 MB is not compared as a whole: only the parts of it that change stand side by side", async (t) => {
+  const { w, files, beside } = open(t), folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-")), file = path.join(folder, "large.sp"), told = [];
   t.after(() => fs.rmSync(folder, { recursive: true }));
   fs.writeFileSync(file, "");
   fs.truncateSync(file, 51 * 2 ** 20); // (it takes no room)
-  await require("../texts").textsOf({ circuit: { showText: async (one) => void told.push(one) }, files: { ...files, fullOf: () => file, textOf: () => assert.fail("nobody needs its text") } }).show("c1", { "large.sp": { type: "update", unified_diff: "@@ -700000,2 +700000,2 @@\n .ends\n-old text\n+new text\n" } });
-  assert.deepEqual([told, beside()], [[{ file, line: 700001 }], 0]);
+  const texts = require("../texts").textsOf({ circuit: { showText: async (one) => void told.push(one) }, files: { ...files, fullOf: () => file, textOf: () => assert.fail("nobody needs its text") } });
+  await texts.show("c1", { "large.sp": { type: "update", unified_diff: "@@ -700000,2 +700000,2 @@\n .ends\n-old text\n+new text\n" } });
+  assert.deepEqual([told, beside()], [[{ file, line: 700001 }], 1]);
+  assert.deepEqual(w.documents.map((one) => one.getText().split("\n").slice(0, 3)), [["* ---------- line 700000 ----------", ".ends", "old text"], ["* ---------- line 700000 ----------", ".ends", "new text"]]);
+  texts.hide("c1");
+  assert.equal(beside(), 0);
 });

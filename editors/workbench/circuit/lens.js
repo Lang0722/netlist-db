@@ -36,7 +36,7 @@ function lensOf({ context, now, view, lists, places }) {
       const word = wordAt(document, position).toLowerCase(), k = position.line;
       if (!word || !now.engine || !now.files.has(document.uri.fsPath)) return undefined;
       const cell = cellAt(document, k), isStart = cell && cell.line === k + 1 && cell.name.toLowerCase() === word, to = await places.placeOf(document, k, !isStart);
-      if (!to || to.fault || (!isStart && ![to.block, to.cell].some((name) => name && name.toLowerCase() === word))) return undefined;
+      if (!to || to.fault || (!isStart && ![to.block, to.cell, (to.cell || "").split(">").pop()].some((name) => name && name.toLowerCase() === word))) return undefined; // (`outer>inner` is only `inner` in the text)
       const inside = await now.engine.ask("children", to.at), { kind } = vscode.window.activeColorTheme, isDark = kind !== vscode.ColorThemeKind.Light && kind !== vscode.ColorThemeKind.HighContrastLight;
       if (inside.error) return undefined;
       const picture = await small(inside, isDark), text = new vscode.MarkdownString();

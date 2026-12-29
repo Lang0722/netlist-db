@@ -24,9 +24,9 @@ import (
 //	{"id":1,"ask":"tools"}                                 {"about":…,"tools":[…],"prompts":[…]}
 //	{"id":2,"ask":"call","name":…,"arguments":{…}}         {"text":…,"isError":…}
 //	{"id":3,"ask":"context"}                               {"text":…}  where the person is
-//	{"id":4,"ask":"read","path":…}                         {"text":…}  if the file is open in the editor
+//	{"id":4,"ask":"read","path":…}                         {"text":…}  if it has edits in the editor that are not saved
 //	{"id":5,"ask":"begin","path":…}                        {"isOpen":…}  before a file is written: whether that is done in the editor
-//	{"id":6,"ask":"write","path":…,"text":…}               {"done":…,"note":…}  there, if the file is still open
+//	{"id":6,"ask":"write","path":…,"unified_diff":…}       {"done":…,"note":…}  there, if the file is still open
 //	{"id":7,"ask":"changed","path":…}                      {"note":…}    not there: the agent has written it
 //	{"id":8,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
 //
@@ -212,7 +212,7 @@ func (b *workbench) context(ctx context.Context) string {
 	return r.Text
 }
 
-// read is the text of a file that is open in the editor.
+// read is the text of a file in the editor, if it is not saved there yet.
 func (b *workbench) read(ctx context.Context, path string) (string, bool) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -232,23 +232,24 @@ func (b *workbench) has(ctx context.Context, path string) bool {
 	return b.ask(ctx, map[string]any{"ask": "has", "path": path}, &r) == nil && r.Has
 }
 
-// write changes a file that is open in the editor. The note tells what the
-// change did to the circuit.
-func (b *workbench) write(ctx context.Context, path, text string) (isDone bool, note string, err error) {
+// write changes a file that is open in the editor. A new file has no
+// difference: the editor can only have its text before. The note tells what
+// the change did to the circuit.
+func (b *workbench) write(ctx context.Context, path, difference string) (isDone bool, note string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	if b.isCut() { // the file can still be written
 		return false, "", nil
 	}
 	var is struct{ IsOpen bool }
-	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path}, &is); err != nil || !is.IsOpen {
+	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path}, &is); err != nil || !is.IsOpen || difference == "" {
 		return false, "", err
 	}
 	var r struct {
 		Done bool
 		Note string
 	}
-	err = b.ask(ctx, map[string]any{"ask": "write", "path": path, "text": text}, &r)
+	err = b.ask(ctx, map[string]any{"ask": "write", "path": path, "unified_diff": difference}, &r)
 	if err == nil && !r.Done { // (what is on the disk can be another text)
 		err = errors.New("the file was closed in the editor just now. Nothing was written: read it again")
 	}

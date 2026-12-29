@@ -124,6 +124,18 @@ test("a netlist that VS Code was started with is shown as a circuit, and one tha
   assert.match((await gone.w.pages["circuit.schematic"].gets("start", ({ fault }) => fault)).fault, /^none\.sp was not opened: there is no such file in /);
 });
 
+// Our VS Code shows the tab of a large file at the start without its text (cut/cut.patch)
+test("a large file that VS Code was started with: the text is loaded only if it is no netlist, or if nobody wants a circuit", async (t) => {
+  const files = { "ldo.sp": LDO, "run.log": "hello\n" }, unread = (name) => async (w, at) => { w.large.add(at(name)); await w.vscode.commands.executeCommand("vscode.open", w.vscode.Uri.file(at(name))); w.large.clear(); };
+  const { w, at } = await start(t, { files, first: [], before: unread("ldo.sp") });
+  await until(() => w.circuit.state() && w.groups.flatMap(({ tabs }) => tabs).length === 1, "the netlist alone");
+  assert.deepEqual([w.circuit.state().deck, w.documents], [at("ldo.sp"), []]);
+  for (const [name, settings] of [["run.log", {}], ["ldo.sp", { "circuit.startPage": false }]]) {
+    const other = await start(t, { files, first: [], settings, before: unread(name) }), editor = await until(() => other.w.window.activeTextEditor, "the text");
+    assert.deepEqual([editor.document.uri.fsPath, other.page, other.w.circuit.state()], [other.at(name), undefined, undefined]);
+  }
+});
+
 test("the drawing of the last session comes back", async (t) => {
   const { w, at } = await start(t, { first: [], settings: { "circuit.startPage": false } }), { window, ViewColumn } = w.vscode;
   const restore = async (state) => { w.isLost = false; const panel = window.createWebviewPanel("circuit.schematic", "Circuit", { viewColumn: ViewColumn.One }); await w.providers["circuit.schematic"].deserializeWebviewPanel(panel, state); return w.pages["circuit.schematic"]; };
@@ -275,43 +287,54 @@ test("F9 in a text: the schematic of what the cursor is on", async (t) => {
   put(below, "R1 a");
   await w.run("circuit.schematic");
   assert.match(w.boxes.at(-1).text, /^The netlist has no cell more/);
+  // and a device at the top level that is not saved yet
+  below.document.text = LDO.replace("COUT ", "RNEW vout 0 1k\nCOUT ");
+  put(below, "RNEW");
+  await w.run("circuit.schematic");
+  assert.match(w.boxes.at(-1).text, /^The netlist has no RNEW: .* not saved yet/);
 });
 
-test("a text that is too large for plugins: its cursor is told by VS Code itself", async (t) => {
-  const { w, page, at } = await start(t);
+test("a cell that is defined in another one is found from the text, too", async (t) => {
+  const NESTED = `* a cell in a cell
+.subckt outer a y vdd vss
+x1 a y vdd vss inner
+.subckt inner a y vdd vss
+MP y a vdd vdd pch w=2u l=30n
+MN y a vss vss nch w=1u l=30n
+.ends
+.ends
+X9 a y vdd 0 outer
+VDD vdd 0 1
+VIN a 0 0
+.model nch nmos
+.model pch pmos
+.end
+`;
+  const { w, page, text, put } = await start(t, { files: { "nested.sp": NESTED }, first: ["nested.sp"] }), { document } = await text(), { lens, hover } = w.providers;
+  assert.deepEqual(lens.provideCodeLenses(document).filter(({ command }) => command.command === "circuit.whereUsed").map(({ range, command }) => [range.start.line + 1, command.title]), [[2, "used once · 2 transistors"], [4, "used once · 2 transistors"]]);
+  put(await text(), "MN y");
+  await w.run("circuit.schematic");
+  assert.deepEqual([page.last("level").level.path, page.last("level").what], ["X9.x1", { part: "MN" }]);
+  for (const start of ["x1 a", ".subckt inner"]) {
+    const line = put(await text(), start, "inner") - 1;
+    assert.match((await hover.provideHover(document, { line, character: document.lineAt(line).text.indexOf("inner") + 1 })).contents.value, /inner: 2 transistors/);
+  }
+  await w.run("circuit.whereUsed", "outer>inner", document.uri.fsPath, 4);
+  assert.deepEqual([page.last("level").level.path, page.last("level").what], ["X9", { part: "x1" }]);
+});
+
+test("a text that VS Code hands to no plugin, because it is too large, is shown at its line all the same", async (t) => {
+  const { w, page, at, said } = await start(t), uri = w.vscode.Uri.file(at("ldo.sp"));
   w.large.add(at("ldo.sp"));
   page.tells("text", { what: { part: "XOSC" } });
-  await until(() => w.marked["ldo.sp"], "the text");
-  assert.deepEqual([w.window.visibleTextEditors.length, w.groups[1].tabs.length, w.marked], [0, 1, { "ldo.sp": { marks: [lineOf("XOSC")], named: [] } }]);
-  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp"))); // (an unmodified VS Code)
-  assert.match(w.boxes.at(-1).text, /^This text is larger than 50 MB/);
-  // the cursor is moved: the drawing goes there, and the line that was shown last is not marked any more
-  const cursor = (start, more) => w.cursorIn(at("ldo.sp"), lineOf(start), more);
-  await pause(200); // (the text was opened just now)
-  w.run("_circuit.cursor", cursor("MNK s ckb"));
-  await until(() => page.last("level").level.cell === "latch", "the cell of the cursor");
-  assert.deepEqual([page.last("level").what, w.marked["ldo.sp"]], [{ part: "MNK" }, { marks: [], named: [] }]);
-  w.run("_circuit.cursor", cursor("MNS d ck"));
-  await until(() => page.last("select"), "the next device");
-  assert.deepEqual(page.last("select").what, { part: "MNS" });
-  // several devices and a net, and several lines that are selected
-  page.tells("go", { path: "XLDO.XAMP" });
-  await until(() => page.last("level").level.cell === "error_amp", "the level");
-  page.tells("text", { what: { parts: ["MN1", "MP3"], nets: ["pdb"] } });
-  await until(() => w.marked["ldo.sp"].marks.length, "the marks");
-  assert.deepEqual(w.marked["ldo.sp"], { marks: [lineOf("MN1 mirror"), lineOf("MP3")], named: [[lineOf("XPDB"), "pdb"], [lineOf("MPD out"), "pdb"]] });
-  await pause(200);
-  w.run("_circuit.cursor", cursor("MN2 out", { from: lineOf("MN0 tail") }));
-  await until(() => (page.last("select").what || {}).parts, "the devices of the lines");
-  assert.deepEqual([page.last("select").what, w.marked["ldo.sp"]], [{ parts: ["MN2", "MN0", "MN1"], nets: [] }, { marks: [], named: [] }]);
-  // F9, with some lines more that are not saved
-  const line = lineOf("XBIAS");
-  w.cursors = [cursor("XBIAS", { isDirty: true, line: line + 7, first: line, last: line + 20 })];
-  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp")));
-  assert.deepEqual([page.last("level").level.cell, page.last("level").what], ["bias_gen", undefined]);
-  w.cursors = [cursor("XBIAS", { isDirty: true, text: "R77 a b 1k" })];
-  await w.run("circuit.schematic", w.vscode.Uri.file(at("ldo.sp")));
-  assert.match(w.boxes.at(-1).text, /^The netlist does not have this line/);
+  const tab = await until(() => w.groups[1] && w.groups[1].activeTab, "the text");
+  assert.deepEqual([String(tab.input.uri), tab.line, w.window.visibleTextEditors.length, w.boxes, said()], [String(uri), lineOf("XOSC"), 0, [], []]);
+  // where its cursor is nobody knows
+  w.groups[0].isActive = !(w.groups[1].isActive = true);
+  for (const given of [[uri], []]) {
+    await w.run("circuit.schematic", ...given);
+    assert.match(w.boxes.at(-1).text, /^This text is too large/);
+  }
 });
 
 test("a level with more blocks than a list can have", async (t) => {

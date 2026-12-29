@@ -1,32 +1,20 @@
 // From the text to the drawing: where a line of the netlist is in the circuit.
 const vscode = require("vscode");
-const fs = require("fs");
 const Picked = require("./media/picked");
 const { cellAt, elementAt } = require("./text");
 const { join } = require("./trees");
 
 function placesOf({ context, now, view, drawing, editors }) {
-  // The element on its line in the file itself: the text has edits that are not saved, and its lines are in other places
-  async function savedAt(file, { name, line }) {
-    const lines = (await fs.promises.readFile(file, "latin1").catch(() => "")).split(/\r?\n/), saved = { lineCount: lines.length, lineAt: (k) => ({ text: lines[k] }) };
-    const all = lines.flatMap((text, k) => { const one = text.slice(0, 200).trimStart().toLowerCase().startsWith(name.toLowerCase()) && elementAt(saved, k); return one && one.name.toLowerCase() === name.toLowerCase() && !cellAt(saved, k) ? [one] : []; });
-    return all.reduce((best, one) => (best && Math.abs(best.line - line) <= Math.abs(one.line - line) ? best : one), undefined);
-  }
-
-  // A text above 50 MB is not here (editors.js), but the engine has read the file. With edits that are not saved a line can be in
-  // another place there: so it gets the words of the line, too
-  const readLine = (document, k) => now.engine.ask("line", document.uri.fsPath, k + 1, document.isDirty ? document.lineAt(k).text.replace(/\t/g, " ") : "");
-
+  const engineOf = (document) => (now.draft && document.uri.scheme !== "file" ? now.draft : now.engine); // (the text that is proposed is no file)
   // Where line `k` of a text is in the circuit: `{ at, what }`, the level and the element in it, or `{ fault }`; undefined
   // when no cell and no element is there. `isInto`: of a block, the level inside it, with the names of `block` and `cell`
   async function placeOf(document, k, isInto) {
-    const file = document.uri.fsPath, { cell, element, error } = document.isLarge ? await readLine(document, k) : { cell: cellAt(document, k), element: elementAt(document, k) };
-    if (error) return { fault: "The netlist does not have this line: it is in a part of the file that is not used, or it is not saved yet." };
+    const cell = cellAt(document, k), element = elementAt(document, k);
     if (!cell && !element) return undefined;
-    // (without a cell: it is at the top level, or in a file that a cell includes)
-    const { line } = cell || (document.isDirty && !document.isLarge && (await savedAt(file, element))) || element, on = now.draft && document.uri.scheme !== "file" ? now.draft : now.engine; // (the text that is proposed is no file)
-    const found = await on.ask("cell", (cell && cell.name) || "", file, line, now.level ? now.shown.level.path : "");
-    if (found.error) return cell && { fault: `The netlist has no cell ${cell.name || ""}: it is in a part of the file that is not used, or it is not saved yet.` };
+    // (without a cell: it is at the top level, or in a file that a cell includes. With edits that are not saved, its line can be
+    // another one in the file)
+    const on = engineOf(document), found = await on.ask("cell", (cell && cell.name) || "", document.uri.fsPath, (cell || element).line, now.level ? now.shown.level.path : "", !cell && document.isDirty ? element.name : "");
+    if (found.error) return { fault: `The netlist has no ${cell ? `cell ${cell.name || ""}` : element.name}: it is in a part of the file that is not used, or it is not saved yet.` };
     const name = cell ? element && element.name : found.element, at = found.path;
     if (!name || !isInto) return { at, what: name && { part: name } };
     const { element: one } = await on.ask("element", at, name);
@@ -37,10 +25,10 @@ function placesOf({ context, now, view, drawing, editors }) {
   // The same for several lines: all elements that stand there, in the cell that the first line with one belongs to
   async function placeOfAll(document, lines) {
     if (lines.length < 2) return placeOf(document, lines[0]);
-    const all = await Promise.all(lines.map(async (k) => (document.isLarge ? (await readLine(document, k)).element : elementAt(document, k)))), first = Math.max(0, all.findIndex(Boolean));
+    const all = lines.map((k) => elementAt(document, k)), first = Math.max(0, all.findIndex(Boolean));
     const to = await placeOf(document, lines[first]), found = new Map(all.filter(Boolean).map((one) => [one.line, one.name]));
     if (!to || to.fault || !to.what || found.size < 2) return to;
-    const { elements } = await (now.draft && document.uri.scheme !== "file" ? now.draft : now.engine).ask("around", to.at, 0, ...found.values()), { file } = elements.find((e) => e.name === to.what.part) || {};
+    const { elements } = await engineOf(document).ask("around", to.at, 0, ...found.values()), { file } = elements.find((e) => e.name === to.what.part) || {};
     // (another cell can have an element of the same name)
     return { at: to.at, what: Picked.of([to.what.part, ...elements.filter((e) => document.isDirty || (found.has(e.line) && e.file === file)).map((e) => e.name)]) };
   }
@@ -63,7 +51,7 @@ function placesOf({ context, now, view, drawing, editors }) {
     }, 200);
   }
 
-  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)), vscode.commands.registerCommand("_circuit.cursor", (at) => follow(editors.large(at))));
+  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)));
   return { placeOf, placeOfAll, follow };
 }
 

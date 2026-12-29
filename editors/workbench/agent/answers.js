@@ -24,20 +24,19 @@ function answersOf({ circuit, files, proposed, tools, view }) {
     before.set(file, await checks(file));
     return { isOpen };
   }
-  // `done`: false: the file is not open here (any more). An agent of the person's own can ask this alone: `begin` spares it a large
-  // text that is not written here
-  async function write({ path: file, text }) {
+  // `done`: false: the file is not open here (any more). An agent of the person's own can ask this alone
+  async function write({ path: file, unified_diff: difference }) {
     const { isOpen } = before.has(file) ? { isOpen: files.isEdited(file) } : await begin({ path: file });
     if (!isOpen) return { done: false };
-    const { note } = await files.edit(file, text);
+    const { note } = await files.edit(file, difference);
     return { done: true, note: note || (await news(file)) };
   }
 
   const ANSWERS = {
     tools: () => ({ about: tools.about, tools: tools.tools, prompts: tools.prompts }),
     call: ({ name, arguments: given }) => view.keepKeys(() => tools.call(name, given)),
-    context: async () => ({ text: await tools.context(await files.cursor()) }),
-    read({ path: file }) { const document = files.documentOf(file); return document ? { text: document.getText() } : {}; },
+    context: async () => ({ text: await tools.context(files.cursor()) }),
+    read: ({ path: file }) => ({ text: files.unsavedOf(file) }), // (without a text it is the one on the disk)
     has: ({ path: file }) => ({ has: files.isPart(file) || files.hasTab(file) }), // so the agent can read it without a question, wherever it is
     begin, write, changed: async ({ path: file }) => ({ note: await news(file) }),
   };

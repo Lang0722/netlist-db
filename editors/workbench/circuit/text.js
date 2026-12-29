@@ -23,11 +23,11 @@ function headOf(document, k) {
   return k;
 }
 
-// The cell whose text holds the line: `{ name, line }`; undefined at the top level
-function cellAt(document, at) {
+// The cell whose text holds the line: `{ name, line }`; undefined at the top level. `from`: a line above, if that is known to be in none
+function cellAt(document, at, from = 0) {
   const k = headOf(document, at);
   let inner = 0; // cells that ended below: they were defined inside of this one, or before the line
-  for (let n = k; n >= 0; n--) {
+  for (let n = k; n >= from; n--) {
     const text = document.lineAt(n).text;
     if (!/^\s*\./.test(text)) continue;
     if (END.test(text)) inner += n < k;
@@ -48,9 +48,7 @@ function startOf(document, k) {
   }
 }
 
-// The last line of the statement that begins at line `k`. GOES_ON, for two lines: the lower one can belong to the statement of the
-// other, or is a comment, behind which it can go on
-const GOES_ON = String.raw`\\\s*\n|\n\s*([+*$]|$)`;
+// The last line of the statement that begins at line `k`
 function endOf(document, k) {
   let end = k;
   for (let n = k + 1; n < document.lineCount; n++) {
@@ -97,14 +95,16 @@ function netsAt(document, k, nets, most = Infinity) {
   return found;
 }
 
-// All cells in the text, in their order: `[{ name, line }]`
+// All cells in the text, in their order: `[{ name, line }]`. One that is defined in a cell has both names, as the engine writes it:
+// `outer>inner`. (Line by line: VS Code has no text as a whole, and makes one if it is asked)
 function cellsIn(document) {
-  const text = document.getText(), all = [], find = /^[ \t]*\.(?:subckt|macro)\b/gim;
-  while (find.exec(text)) {
-    const { line } = document.positionAt(find.lastIndex), name = nameAt(document, line);
-    if (name) all.push({ name, line: line + 1 });
+  const all = [], around = [];
+  for (let k = 0; k < document.lineCount; k++) {
+    const { text } = document.lineAt(k), name = START.test(text) && nameAt(document, k);
+    if (END.test(text)) around.pop();
+    else if (name) all.push({ name: around.push(name) && around.join(">"), line: k + 1 });
   }
   return all;
 }
 
-module.exports = { cellAt, elementAt, rangeOf, netsAt, wordAt, cellsIn, GOES_ON };
+module.exports = { cellAt, elementAt, rangeOf, netsAt, wordAt, cellsIn };

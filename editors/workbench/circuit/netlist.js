@@ -64,7 +64,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     now.home = homeOf(top);
     lists.begin(top);
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
-    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...now.files].map((file) => [file, true]))); // (for the keys in a text: `asNetlist` does not reach a large one)
+    vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...now.files].map((file) => [file, true]))); // (for the keys in a text that VS Code takes for something else)
     vscode.commands.executeCommand("setContext", "circuit.hasPoint", now.result !== undefined);
     lists.show();
     lens.renew();

@@ -102,11 +102,10 @@ class Navigator {
     std::string find(std::string_view text, std::size_t most, std::string_view here);
     std::string uses(std::size_t definition, std::size_t most) const; // the instances of a cell
     // Where to see a cell of the text: its instance that is nearest to the level `here`. Without a
-    // name: the level with the element that starts in this line
-    std::string cell(std::string_view name, std::string_view file, std::uint32_t line, std::string_view here);
-    // What stands in a line of a file: the cell whose text holds it, and the element (lines.cc). `text`: the line as it is now, when
-    // the text has changes that are not saved
-    std::string line(std::string_view file, std::uint32_t line, const std::string& text) const;
+    // name: the level with the element that starts in this line, which is in no cell of this file.
+    // `wanted`: its name, when the text has changes that are not saved. Then it is the one of this
+    // name that is nearest to the line
+    std::string cell(std::string_view name, std::string_view file, std::uint32_t line, std::string_view here, std::string_view wanted);
     // The devices in a level and in all below it, those of each cell once: at most `most`, behind the first `from`
     std::string devices(std::string_view path, std::size_t most, std::size_t from);
     std::string content(std::string_view path); // how many devices of each model are in it

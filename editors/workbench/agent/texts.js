@@ -2,16 +2,14 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
-const { changed } = require("./change");
+const { changed, excerptsOf, placeOf } = require("./change");
 
 const SCHEME = "agent-change", LARGE = 50 * 2 ** 20; // bytes: VS Code does not compare larger texts
-// The first line that is different
-const firstLine = (difference) => { const [, start] = /^@@ -\d+(?:,\d+)? \+(\d+)/m.exec(difference) || [0, 1], [, after = ""] = difference.split(/^@@.*@@.*\n/m); return Math.max(1, +start + Math.max(0, after.split("\n").findIndex((line) => /^[+-]/.test(line)))); };
 const uriOf = ({ input }) => (input instanceof vscode.TabInputTextDiff ? input.modified : input instanceof vscode.TabInputText ? input.uri : undefined);
 const editorOf = (file) => vscode.window.visibleTextEditors.find(({ document, viewColumn }) => viewColumn && document.uri.scheme === "file" && document.uri.fsPath === file);
 
 function textsOf({ circuit, files: { fullOf, textOf } }) {
-  const shown = new Map(); // the changes that are shown, by the ids of their questions: `{ address: text }`, the new texts by the addresses that the editor has for them
+  const shown = new Map(); // the changes that are shown, by the ids of their questions: `{ address: text }`, by the addresses that the editor has for the texts
   let written = Promise.resolve(); // the last new file is in the place of its text before
 
   // The text that a file would have; undefined: it has the change already, or is a newer one, or the change takes the file away
@@ -23,17 +21,16 @@ function textsOf({ circuit, files: { fullOf, textOf } }) {
     shown.set(id, texts);
     for (const [name, change] of Object.entries(changes)) {
       if (change.type === "delete") continue;
-      const file = fullOf(name), isNew = change.type === "add", line = isNew ? 1 : firstLine(change.unified_diff);
-      if (!isNew && (await fs.promises.stat(file)).size > LARGE) { await circuit.showText({ file, line }); continue; } // (the terminal has the difference, and this is its place)
-      const text = await newText(change, file);
-      if (text === undefined) { await circuit.showLine({ file, line }); continue; }
-      const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id });
-      texts[uri] = text;
-      if (!isNew && !editorOf(file)) await circuit.showText({ file, line }); // (so the text is there when the change is made)
-      const at = { viewColumn: isNew ? await circuit.columnOfText() : (editorOf(file) || {}).viewColumn, preserveFocus: true, preview: true, selection: new vscode.Range(line - 1, 0, line - 1, 0) };
+      const file = fullOf(name), isNew = change.type === "add", isLarge = !isNew && (await fs.promises.stat(file)).size > LARGE, place = isNew ? 0 : placeOf(change.unified_diff);
+      const { was, now, line = place } = isLarge ? excerptsOf(change.unified_diff) : { now: await newText(change, file) };
+      if (now === undefined) { await circuit.showLine({ file, line: place + 1 }); continue; }
+      const uri = vscode.Uri.from({ scheme: SCHEME, path: file, query: id }), old = isLarge ? uri.with({ fragment: "was" }) : vscode.Uri.file(file);
+      Object.assign(texts, { [uri]: now, ...(isLarge && { [old]: was }) });
+      if (!isNew && !editorOf(file)) await circuit.showText({ file, line: place + 1 }); // (so the text is there when the change is made)
+      const at = { viewColumn: isNew ? await circuit.columnOfText() : (editorOf(file) || {}).viewColumn, preserveFocus: true, preview: true, selection: new vscode.Range(line, 0, line, 0) };
       if (!shown.has(id)) return; // it was answered meanwhile
       if (isNew) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), at);
-      else await vscode.commands.executeCommand("vscode.diff", vscode.Uri.file(file), uri, `${path.basename(file)}: what the agent wants to change`, at);
+      else await vscode.commands.executeCommand("vscode.diff", old, uri, `${path.basename(file)}: what the agent wants to change`, at);
       if (!shown.has(id)) return void hide(id);
     }
   }

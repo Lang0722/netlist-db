@@ -36,12 +36,13 @@ class Selection extends Range {
   constructor(...given) { const [anchor, active] = given.length > 2 ? [new Position(...given.slice(0, 2)), new Position(...given.slice(2))] : given; super(anchor, active); Object.assign(this, { anchor, active }); }
 }
 class Uri {
-  constructor({ scheme, path: at = "", query = "" }) { Object.assign(this, { scheme, path: at, query }); }
+  constructor({ scheme, path: at = "", query = "", fragment = "" }) { Object.assign(this, { scheme, path: at, query, fragment }); }
   get fsPath() { return this.path; }
-  toString() { return `${this.scheme}://${this.path.split("/").map(encodeURIComponent).join("/")}${this.query && `?${encodeURIComponent(this.query)}`}`; }
+  with(parts) { return new Uri({ ...this, ...parts }); }
+  toString() { return `${this.scheme}://${this.path.split("/").map(encodeURIComponent).join("/")}${this.query && `?${encodeURIComponent(this.query)}`}${this.fragment && `#${encodeURIComponent(this.fragment)}`}`; }
   static file(at) { return new Uri({ scheme: "file", path: at }); }
   static from(parts) { return new Uri(parts); }
-  static parse(text) { const [, scheme, at, query = ""] = /^([\w+.-]+):\/\/([^?]*)(?:\?(.*))?$/.exec(text); return new Uri({ scheme, path: decodeURIComponent(at), query: decodeURIComponent(query) }); }
+  static parse(text) { const [, scheme, ...parts] = /^([\w+.-]+):\/\/([^?#]*)(?:\?([^#]*))?(?:#(.*))?$/.exec(text), [at, query, fragment] = parts.map((part = "") => decodeURIComponent(part)); return new Uri({ scheme, path: at, query, fragment }); }
   static joinPath(uri, ...names) { return new Uri({ ...uri, path: path.join(uri.path, ...names) }); }
 }
 class MarkdownString {
@@ -61,7 +62,6 @@ const CLASSES = {
   WorkspaceEdit: class { constructor() { this.edits = []; } replace(uri, range, text) { this.edits.push({ uri, range, text }); } },
 };
 
-const linesIn = (file) => fs.readFileSync(file, "utf8").split("\n");
 class Document {
   constructor(uri, text, languageId, saved) { Object.assign(this, { uri, languageId, saved, isDirty: false, isClosed: false }); this.text = text; }
   set text(text) { this.all = text; this.starts = [0, ...[...text.matchAll(/\n/g)].map(({ index }) => index + 1)]; }
@@ -79,16 +79,17 @@ class Document {
   async save() { if (this.isRefused) return false; fs.writeFileSync(this.uri.fsPath, this.all); this.isDirty = false; this.saved(this); return true; }
 }
 
-// Lines as VS Code marks them for a plugin. `marks`: those that are marked as a whole, counted from 1. `named`: marked words, `[line, word]`
-const marksOf = (textAt, isWhole, ranges) => (isWhole ? { marks: ranges.flatMap(({ start, end }) => Array.from({ length: end.line - start.line + 1 }, (_, k) => start.line + 1 + k)) } : { named: ranges.map(({ start, end }) => [start.line + 1, textAt(start.line).slice(start.character, end.character)]) });
-
+// `marks`: the lines that are marked as a whole, counted from 1. `named`: the marked words, `[line, word]`. `shown`: where the text went
 class Editor {
   constructor(document, viewColumn) { const start = new Position(0, 0); Object.assign(this, { document, viewColumn, selection: new Selection(start, start), marks: [], named: [], visibleRanges: [new Range(0, 0, document.lineCount - 1, 0)], shown: [] }); }
   get selection() { return this.selections[0]; }
   set selection(one) { this.selections = [one]; }
   get marked() { return this.marks.map((line) => this.document.lineAt(line - 1).text); }
-  revealRange({ start }) { this.shown.push(start.line + 1); } // (`shown`: where the text went)
-  setDecorations({ isWholeLine }, ranges) { Object.assign(this, marksOf((line) => this.document.lineAt(line).text, isWholeLine, ranges)); }
+  revealRange({ start }) { this.shown.push(start.line + 1); }
+  setDecorations({ isWholeLine }, ranges) {
+    if (isWholeLine) this.marks = ranges.flatMap(({ start, end }) => Array.from({ length: end.line - start.line + 1 }, (_, k) => start.line + 1 + k));
+    else this.named = ranges.map((range) => [range.start.line + 1, this.document.getText(range)]);
+  }
 }
 
 // ------------------------------------------------------------------------ a page
@@ -140,7 +141,7 @@ Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more)
 // the last session. `appRoot`: where VS Code is
 function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/resources/app" } = {}) {
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
-  const w = { own, large: new Set(), marked: {}, boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
+  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
   // ---- tabs and texts
@@ -170,6 +171,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     async openTextDocument(at) {
       const uri = typeof at === "string" ? Uri.file(at) : at, known = w.documents.find((one) => String(one.uri) === String(uri));
       if (known) return known;
+      if (w.large.has(uri.fsPath)) throw new Error("Files above 450MB cannot be synchronized with extensions."); // (VS Code shows them all the same)
       const text = uri.scheme === "file" ? fs.readFileSync(uri.fsPath, "utf8") : await w.providers[uri.scheme].provideTextDocumentContent(uri), document = new Document(uri, text, uri.scheme === "file" ? language(uri.fsPath) : "plaintext", (one) => on.saved.fire(one));
       w.documents.push(document);
       on.opened.fire(document);
@@ -177,11 +179,11 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     },
     async applyEdit({ edits }) {
       if (w.isLocked) return false;
-      for (const { uri, range, text } of edits) { const one = w.documents.find((document) => String(document.uri) === String(uri)), old = one.getText(); one.text = old.slice(0, one.offsetAt(range.start)) + text + old.slice(one.offsetAt(range.end)); one.isDirty = true; }
+      for (const { uri, range, text } of [...edits].sort(({ range: { start: a } }, { range: { start: b } }) => b.line - a.line || b.character - a.character)) { const one = w.documents.find((document) => String(document.uri) === String(uri)), old = one.getText(); one.text = old.slice(0, one.offsetAt(range.start)) + text + old.slice(one.offsetAt(range.end)); one.isDirty = true; }
       return true;
     },
     fs: {
-      stat: async ({ fsPath }) => { const { size, mtimeMs } = fs.statSync(fsPath); return { size: w.large.has(fsPath) ? 2 ** 26 : size, mtime: mtimeMs }; }, writeFile: async ({ fsPath }, bytes) => fs.writeFileSync(fsPath, bytes),
+      writeFile: async ({ fsPath }, bytes) => fs.writeFileSync(fsPath, bytes),
       copy: async (from, to, { overwrite }) => fs.cpSync(from.fsPath, to.fsPath, { recursive: true, errorOnExist: !overwrite, force: overwrite }),
     },
     async findFiles(glob, _, most) {
@@ -235,7 +237,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       const document = what instanceof Document ? what : await workspace.openTextDocument(what), group = groupAt(typeof options === "number" ? options : options.viewColumn), had = window.activeTextEditor;
       show(group, group.tabs.find(({ input }) => input instanceof CLASSES.TabInputText && String(input.uri) === String(document.uri)) || { input: new CLASSES.TabInputText(document.uri), group, get isDirty() { return document.isDirty; } }, options.preserveFocus);
       const editor = editorOf(group);
-      if (options.selection) editor.selection = new Selection(options.selection.start, options.selection.end);
+      if (options.selection) { editor.selection = new Selection(options.selection.start, options.selection.end); editor.revealRange(options.selection); }
       if (window.activeTextEditor !== had) on.editor.fire(window.activeTextEditor);
       return editor;
     },
@@ -265,18 +267,14 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   const BUILT_IN = {
     setContext: (name, value) => (w.contexts[name] = value),
     "vscode.setEditorLayout": ({ groups }) => void groupAt(groups.length), "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map(() => ({ size: 1 / w.groups.length })) }),
-    // (`w.large`: files above 50 MB. VS Code shows them, but no plugin gets their text)
-    "vscode.open"(uri, options) { if (!w.large.has(uri.fsPath)) return window.showTextDocument(uri, options); const group = groupAt(options.viewColumn); show(group, { input: new CLASSES.TabInputText(uri), group, isDirty: false }, options.preserveFocus); },
-    async "vscode.diff"(original, modified, _, options) { const group = groupAt(options.viewColumn); await workspace.openTextDocument(modified); show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }, options.preserveFocus); },
+    async "vscode.open"(uri, options = {}) {
+      if (!w.large.has(uri.fsPath)) return void (await window.showTextDocument(uri, options));
+      const group = groupAt(options.viewColumn);
+      show(group, { input: new CLASSES.TabInputText(uri), group, isDirty: false, line: options.selection && options.selection.start.line + 1 }, options.preserveFocus);
+    },
+    async "vscode.diff"(original, modified, _, options) { const group = groupAt(options.viewColumn); await Promise.all([original, modified].map(workspace.openTextDocument)); show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }, options.preserveFocus); },
     "workbench.view.extension.circuit": () => { for (const view of Object.values(w.views)) view.show(); },
     "workbench.action.revertAndCloseActiveEditor": () => { const group = w.groups.find((one) => one.isActive); return group && group.activeTab && window.tabGroups.close(group.activeTab); },
-    // (these are of this program: for a text above 50 MB, see largeText.ts in cut/cut.patch)
-    "_workbench.getCursors": () => w.cursors || [],
-    "_workbench.getLines"(file, lines, goesOn) {
-      const all = linesIn(file), isMore = new RegExp(goesOn), endOf = (k) => { while (k + 1 < all.length && isMore.test(`${all[k]}\n${all[k + 1]}`)) k++; return k; };
-      return lines.map((line) => all.slice(line - 1, endOf(line - 1) + 1));
-    },
-    "_workbench.mark"(file, all) { for (const [look, ranges] of all) Object.assign((w.marked[path.basename(file)] ||= {}), marksOf((line) => linesIn(file)[line], look.isWholeLine, ranges.map((range) => new Range(...range)))); },
     "agent.page.focus": () => w.showView("agent.page"),
   };
   // A page in the panel below, which begins when it is seen first
@@ -318,8 +316,6 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     w.exports[id] = await require(path.join(at, "extension.js")).activate(context);
     return Object.assign(w, { [name]: w.exports[id], [`${name}Context`]: context })[name];
   };
-  // Where the person is in a text above 50 MB, as this program tells it: at the end of line `line`, if the lines from `from` to it are selected
-  w.cursorIn = (file, line, { from = line, ...more } = {}) => { const text = linesIn(file)[line - 1], column = from < line ? text.length + 1 : 1; return { file, isDirty: false, line, column, text, first: line, last: line + 20, selections: [[from, 1, line, column]], ...more }; };
   // The person selects lines in a text that is seen, each one `[first, last]`, counted from 1
   w.select = (editor, ...all) => {
     editor.selections = all.map(([first, last]) => new Selection(first - 1, 0, last - 1, editor.document.lineAt(last - 1).text.length));
