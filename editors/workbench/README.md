@@ -11,7 +11,7 @@ is only a working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it and to change it. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
 | `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
@@ -77,9 +77,10 @@ opens a small voltage regulator with two mistakes in it, to look around.
 window of its own. The next start brings back the netlists of the last session, at the
 same level.
 
-Virtuoso writes a netlist for it with File → Export → CDL in its main window, or from ADE
-with the simulator hspiceD. Netlists for Spectre are not read: the program says so when
-you open one, as it does for other files that it cannot read.
+In Virtuoso, the button "HSPICE Netlist" in the window of a schematic writes its netlist and
+opens it here; more on that below. File → Export → CDL in the main window of Virtuoso, and ADE
+with the simulator hspiceD, write a netlist for this program as well. Netlists for Spectre are
+not read: the program says so when you open one, as it does for other files that it cannot read.
 
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
 middle is the drawing of one level. On the right is what you clicked. All commands are
@@ -129,24 +130,50 @@ sends anything.
 **And back from Virtuoso.** A right click on a symbol, a pin or a wire there has the entry "Show in
 Circuit Workbench". This window comes to the front and shows the same device or net, in the instance
 to which you have gone down in Virtuoso. When several windows are open, the one that you used last
-answers if its netlist has that schematic, and otherwise another one that has it. Virtuoso gets the
-entry when this program sees it for the first time, and a line in its main window (the CIW) says so.
-If a right click does not select the symbol in your version of Virtuoso, click on it first. When
-Virtuoso runs on another machine, choose the entry and then click into the window of this program.
-The other way to ask is a right click on the empty drawing here: "Show here what is selected in
-Virtuoso".
+answers if its netlist has that schematic, and otherwise another one that has it. If a right click
+does not select the symbol in your version of Virtuoso, click on it first. The other way to ask is a
+right click on the empty drawing here: "Show here what is selected in Virtuoso".
 
-Both ways go through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
+**The netlist, with a button in Virtuoso.** The window of a schematic there has the button
+"HSPICE Netlist" in its toolbar. hspiceD writes the netlist of the design in that window, and it
+opens here: at the schematic that is in front there, with what is selected in it. ADE does not
+have to be open. After a change of the schematic, press the button again: the new netlist takes
+the place of the one before, in the same window. When this program is not running, Virtuoso
+starts it. The menu of a right click beside all devices has the button as well.
+
+| | |
+|---|---|
+| Which design it is | the one with which the window was opened, also when you have gone down into a block of it |
+| Schematics that are not saved | hspiceD takes only schematics that are checked and saved. If the design has some that are open with changes, Virtuoso asks whether to check and save them. When the check finds errors, it says so and writes no netlist |
+| Design variables | those of ADE, if it is open for this design, or else those that are stored with the cell |
+| Models, analyses, corners | are not in it: ADE adds them for a simulation. "Checks" can take the models from another file, see below |
+| Where the netlist is | `~/simulation/circuit-workbench/LIBRARY/CELL.sp`, or beside the simulations of ADE if they are elsewhere. The netlists of ADE itself are left alone |
+| When it was changed here | it stays, and the new one is `CELL-1.sp`. (A netlist whose changes are all in the schematic, with "Update Virtuoso …", is replaced: nothing is lost with it) |
+
+**How Virtuoso gets the button and the entry.** Circuit → "Connect to Virtuoso", which is on the
+first page of the program too, does it or says what is missing. From then on each Virtuoso gets
+both when this program sees it for the first time, and a line in its main window (the CIW) says
+so.
+
+This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
 version 1.1 or later (`virtuoso-bridge status` says which one it is). Type
 `virtuoso-bridge start`, on the machine of Virtuoso or on another computer that reaches it over
-ssh, and paste the line that it prints, `load("…")`, into the main window of Virtuoso (the CIW).
-The program finds the bridge when it runs on the same machine as Virtuoso and for the same
-user. When Virtuoso is on another machine, as in a compute farm, start Circuit Workbench there
-as well, or let the bridge connect both over ssh (`VB_REMOTE_HOST`). The dot on the button is
+ssh, and paste the line that it prints, `load("…")`, into the main window of Virtuoso. The
+program finds the bridge when it runs on the same machine as Virtuoso and for the same user. When
+Virtuoso is on another machine, as in a compute farm, start Circuit Workbench there as well, or
+let the bridge connect both over ssh (`VB_REMOTE_HOST`): then click into the window of this
+program after you have chosen the entry or the button there. The dot on the button "Virtuoso" is
 green when Virtuoso is there, and yellow when it does not answer, as while a dialog is open in
-it. Without the bridge, the program gives you a line to paste into the CIW. It shows that one
-schematic, and makes the entry for the way back. The first two parts of that line, `load("…")
-CwbMenu("…")`, can stand in your `.cdsinit` as well: then each Virtuoso has the entry from its start.
+it.
+
+The button and the entry work without the bridge, too: "Connect to Virtuoso" gives you a line for
+that. Paste it into the CIW, or put it at the end of your `.cdsinit`: then each Virtuoso has both
+from its start. Without the bridge, the way from here to a schematic is a line to paste into the
+CIW each time. If you want a key for the button, too, add one after that line in `.cdsinit`:
+
+```
+hiSetBindKey("Schematics" "Ctrl<Key>F9" "CwbNetlist()")
+```
 
 Which schematic it is, the netlist has to say: hspiceD and the CDL export write the library,
 the cell and the view above each cell. When Virtuoso does not have that library, the program
@@ -192,9 +219,10 @@ it is opened here. If one was changed before that, "Choose the netlist as Virtuo
 end of the list takes another file for the comparison. "Forget these changes …" is for a schematic
 that has them already.
 
-The way from here to a schematic is in use with a real Virtuoso. The way back and the update have so
-far been tried with the programs of the bridge and with a stand-in for Virtuoso that runs the same
-SKILL, not with Virtuoso itself. Let the first update go into a copy of a cell.
+The way from here to a schematic is in use with a real Virtuoso. The way back, the button and the
+update have so far been tried with the programs of the bridge and with a stand-in for Virtuoso
+that runs the same SKILL, not with Virtuoso itself. Let the first update go into a copy of a
+cell.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
@@ -251,6 +279,11 @@ happens when another program writes the netlist anew. In a netlist, Enter always
 line, and Tab takes a suggestion: with the usual setting of VS Code, Enter after `w=wn`
 can write another word of the file.
 
+**Very large netlists.** One with a million lines and 160 MB is drawn some 10 seconds after you
+open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. With
+it the program needs between 2 and 3 GB of memory. Above 50 MB the text has fewer helpers, see
+[Limits](#limits).
+
 **The font** of the text, and of the terminal of the agent, is JetBrains Mono. It comes with the
 program, so nothing has to be installed. For another font or size, in both, set
 `editor.fontFamily` and `editor.fontSize`.
@@ -277,7 +310,8 @@ Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there
 words what a block does, why a check stands there, or which transistors are not in
 saturation. The agent does not have to guess from the text: it can ask the program for the
 circuit, with its levels, nets and calculated sizes, for the checks, the operating point, and
-what is different in another version.
+what is different in another version. It has [ten tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
+for that, and each answer is short enough for a model, however large the netlist is.
 
 It also knows what you have selected, so "what is this for?" is a whole question. The line
 above the terminal shows what that is.
@@ -434,12 +468,21 @@ has some: a cell or a model that is missing can be in it.
 
 ## The way to Virtuoso and back
 
-For those who work on it. `jump.js` shows a schematic there, and `back.js` shows here what is selected
-there. In the menus of a right click, Virtuoso offers `CwbSend()` (`virtuoso.il`). It writes the
-schematic, the way on which the designer went down to it, and what is selected into a file in the
-folder that this program has for its own data. All windows look at that file (`post.js`), and the one
-that answers takes it away. So this needs neither a port nor a program that listens, and it works
-without the bridge, too.
+For those who work on it. `jump.js` shows a schematic there, and `back.js` shows here what is
+selected there. In the menus of a right click, Virtuoso offers `CwbSend()` (`virtuoso.il`). It
+writes the schematic, the way on which the designer went down to it, and what is selected into a
+file in the folder that this program has for its own data. All windows look at that file
+(`post.js`), and the one that suits best takes it away and answers. So this needs neither a port
+nor a program that listens, and it works without the bridge, too.
+
+The button calls `CwbNetlist()`. It writes the netlist as a script of OCEAN does, with
+`simulator('hspiceD)`, `design(…)` and `createNetlist(…)`, in a folder of its own, so that
+nothing of ADE changes. Then it writes the same file as `CwbSend()`, with the place of the
+netlist in it. hspiceD calls each netlist `input.ckt` and writes over the one before: so
+`button.js` opens a copy with the name of the cell, and sees to it that no change of the person
+is lost. When nobody has taken the file after 5 seconds, Virtuoso runs the line that starts this
+program, in the way in which it ran last (`starter.js`), and waits a minute more. From a Virtuoso
+on another machine the netlist comes in parts through the bridge, unless both have the same disk.
 
 ## How a change gets into Virtuoso
 
@@ -512,25 +555,33 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 
 - `engine/` is a prototype: its questions (a net through all levels, find, the checks)
   belong into the library, next to the other queries.
-- A level with some hundred elements is larger than the window: it opens at a part
-  of it, in a size that can be read, and `F` shows all of it. 4,000 elements take
-  about 5 s; with more than 10,000 it is not drawn.
+- A level with some hundred elements is larger than the window: it opens at a part of it, in a
+  size that can be read, and `F` shows all of it. 4,000 elements take about 5 s; with more than
+  10,000 it is not drawn. The search, the checks, the table of devices and the agent work with a
+  level of any size, and the list on the left has its first 100,000 blocks.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
-- VS Code hands a text above 50 MB to no plugin. `F9`, `Shift+F9` and the button above the
-  text work there too, because this program tells the plugin where the cursor is. But no
-  line above a cell leads to its schematic, there are no hints, and the drawing does not
-  follow the cursor. In an unmodified VS Code only the whole netlist can be shown.
+- VS Code hands a text above 50 MB to no plugin. A click in the drawing still goes to its line,
+  the drawing follows the cursor, and `F9`, `Shift+F9`, the button above the text and the right
+  click work, because this program tells the plugin where the cursor is. What plugins put into a
+  text is missing: "Show schematic" above a cell, tips, suggestions, marks at mistakes. A change
+  by the agent is shown in the drawing and with its lines in the terminal, not side by side.
+  "Undo" in the text takes it back there, too; the file has it until you save. In an unmodified
+  VS Code, only the whole netlist can be shown.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
-- The update of a schematic and the entry in the menus of Virtuoso were tried with a stand-in for
-  Virtuoso that was written after the documentation of SKILL and the examples of the bridge. Where
-  that leaves something open, the program takes both ways: what becomes of a name when its wire is
-  deleted, what the net of an iterated device is called, and what a menu tells of its entries. A kit
-  can have forms that it does not know; then the list says "By
-  hand", and why. The wide wire of a bus is read, but not changed. Of a netlist above 64 MB no
-  copy is kept, so nothing says what Virtuoso does not have yet.
+- The button "HSPICE Netlist" takes schematics: a config view, and what it says about other views
+  of a cell, is not looked at. A session of OCEAN that you have set up by hand in the CIW is
+  replaced by the one that writes the netlist. Its simulator is chosen again afterwards, the rest
+  is not.
+- The update of a schematic, the button and the entry in the menus of Virtuoso were tried with a
+  stand-in for Virtuoso that was written after the documentation of SKILL and the examples of the
+  bridge. Where that leaves something open, the program takes both ways: what becomes of a name
+  when its wire is deleted, what the net of an iterated device is called, and what a menu tells
+  of its entries. A kit can have forms that it does not know; then the list says "By hand", and
+  why. The wide wire of a bus is read, but not changed. Of a netlist above 64 MB no copy is kept,
+  so nothing says what Virtuoso does not have yet.
 - The operating point comes from the listing (`.lis`) and not from the waveform files. Tried
   with the 962 listings of `tests/hspice` that have one: all from HSPICE P-2019.06, and
   small. What HSPICE does not print has no value: `.tran` without `.op` gives only the

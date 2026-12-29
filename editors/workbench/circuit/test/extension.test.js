@@ -369,7 +369,7 @@ test("the netlist cannot be read again: what is shown stays, and it is said why"
   const { w, page, edit, said, at } = await start(t);
   await edit("ldo.sp", [LDO, "simulator lang=spectre\n"]);
   await until(() => said().length, "the answer");
-  assert.deepEqual([said(), w.boxes.map(({ text }) => text), page.all("level").length, w.circuit.state().version], [["ldo.sp was not read again"], ["ldo.sp was not read again: it is a Spectre netlist. This program reads HSPICE, SPICE and CDL. From Virtuoso: File → Export → CDL in its main window, or the simulator hspiceD in ADE."], 1, 1]);
+  assert.deepEqual([said(), w.boxes.map(({ text }) => text), page.all("level").length, w.circuit.state().version], [["ldo.sp was not read again"], ["ldo.sp was not read again: it is a Spectre netlist. This program reads HSPICE, SPICE and CDL. From Virtuoso: the button “HSPICE Netlist” in the toolbar of a schematic (menu Circuit, “Connect to Virtuoso”), File → Export → CDL in its main window, or the simulator hspiceD in ADE."], 1, 1]);
   assert.equal(await w.circuit.read(), "it is a Spectre netlist"); // (what the agent hears)
   fs.writeFileSync(at("ldo.sp"), LDO);
   assert.equal(await w.circuit.read(), undefined);

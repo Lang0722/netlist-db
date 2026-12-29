@@ -128,10 +128,10 @@ function Table(tell) {
     if (isDeep) take(cells, answer.total, isAgain);
     else take(cells.filter(({ path }) => path === level.path).map((one) => ({ ...one, copies: 1 })), level.count - level.blocks, isAgain); // (the page has no elements of a very large level)
   }
-  function take(cells, all_, isAgain) { // `all_`: how many devices there are
+  function take(cells, inAll, isAgain) { // `inAll`: how many devices there are, if these can be a part of them
     const top = body.scrollTop;
     all = cells.flatMap(({ path, cell, copies, devices }) => devices.map((e) => Devices.rowOf(e, { path, cell: cell || "top level", copies })));
-    total = all_;
+    total = inAll;
     choose();
     if (isAgain) body.scrollTop = top;
   }
