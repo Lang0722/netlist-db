@@ -141,11 +141,11 @@ void Session::initialize(const Value& params, JsonWriter& json) {
 }
 
 void Session::folding(const Value& params, JsonWriter& json) const {
-    std::string path;
-    auto text = document_path(params, path) ? buffers_.find(path) : buffers_.end();
-    if (text == buffers_.end()) return json.null();
-    std::vector<language::Fold> folds = language::within(language::folds_of(*text->second),
-                                                         fold_limit_);
+    const std::string* uri = params["textDocument"]["uri"].string();
+    auto open = uri != nullptr ? documents_.find(*uri) : documents_.end();
+    if (open == documents_.end()) return json.null();
+    std::vector<language::Fold> folds =
+        language::within(language::folds_of(*open->second.text), fold_limit_);
     json.begin_array();
     for (const language::Fold& fold : folds) write_fold(json, fold);
     json.end_array();

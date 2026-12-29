@@ -174,3 +174,84 @@ TEST(LspChanges, ADocumentIsReadAsItsChangesLeaveIt) {
     EXPECT_EQ(place(a.result(callee)), at("top.sp", 8, 8, 13));
     EXPECT_EQ(a.result(folds), json_of(R"([{"startLine": 8, "endLine": 9}])"));
 }
+
+#ifndef _WIN32
+// One file that is open under two names, by a link: each document has a text
+// of its own that its changes are made to. The one that changed last stands
+// for the file, and the other one again once that is closed.
+TEST(LspChanges, OneFileThatIsOpenUnderTwoNames) {
+    Folder folder;
+    std::filesystem::path link = folder.path() + "_link";
+    std::filesystem::remove(link);
+    std::filesystem::create_directory_symlink(folder.path(), link);
+    std::string top = folder.uri("top.sp");
+    std::string same = spice::lsp::uri_of((link / "top.sp").string());
+    auto edit = [](const std::string& uri, const std::string& one) {
+        return R"({"textDocument":{"uri":)" + json_string(uri) + R"(},"contentChanges":)" +
+               list({one}) + "}";
+    };
+    // The line of the wrong `r9 a` in each publish for `uri`, in order
+    auto wrong_lines = [](const Answers& a, const std::string& uri) {
+        std::vector<std::uint64_t> lines;
+        for (const Value& message : a.messages()) {
+            const Value& params = message["params"];
+            const std::string* of = params["uri"].string();
+            const std::vector<Value>& marks = params["diagnostics"].elements();
+            if (of == nullptr || *of != uri || marks.empty()) continue;
+            lines.push_back(*marks[0]["range"]["start"]["line"].natural());
+        }
+        return lines;
+    };
+    auto folds = [](int line) {
+        return json_of(R"([{"startLine": )" + std::to_string(line) + R"(, "endLine": )" +
+                       std::to_string(line + 1) + "}]");
+    };
+    // three lines more at the beginning of the first, then a line more at the
+    // beginning of the second: its wrong line `r9 a` is one line lower
+    Live s;
+    s.notify("textDocument/didOpen", open_params(top, kTop));
+    s.parsed(top);
+    s.notify("textDocument/didOpen", open_params(same, kTop));
+    s.parsed(same);
+    s.notify("textDocument/didChange",
+             edit(top, change(1, 0, 1, 0, ".temp 1\n.temp 2\n.temp 3\n")));
+    s.parsed(top);
+    s.notify("textDocument/didChange", edit(same, change(1, 0, 1, 0, ".temp 4\n")));
+    s.parsed(same);
+    EXPECT_EQ(s.ask("textDocument/foldingRange", document(top)), folds(10));
+    EXPECT_EQ(s.ask("textDocument/foldingRange", document(same)), folds(8));
+    // the second is closed: the first has its three lines, and takes changes
+    s.notify("textDocument/didClose", document(same));
+    s.parsed(top);
+    s.notify("textDocument/didChange", edit(top, change(1, 0, 1, 0, ".temp 4\n")));
+    s.parsed(top);
+    Answers a = s.end();
+    std::filesystem::remove(link);
+    EXPECT_EQ(wrong_lines(a, same), (std::vector<std::uint64_t>{11, 12}));
+    EXPECT_EQ(wrong_lines(a, top), (std::vector<std::uint64_t>{11, 14, 14, 15}));
+}
+
+// A link that leads to another file than when its document was opened (the
+// newest run of a simulation, say): the document is that file from its next
+// change on.
+TEST(LspChanges, ALinkThatLeadsToAnotherFile) {
+    Folder before;
+    Folder after;
+    std::filesystem::path link = before.path() + "_latest";
+    std::filesystem::remove(link);
+    std::filesystem::create_directory_symlink(before.path(), link);
+    std::string top = spice::lsp::uri_of((link / "top.sp").string());
+    Live s;
+    s.notify("textDocument/didOpen", open_params(top, kTop));
+    s.parsed(top);
+    std::filesystem::remove(link);
+    std::filesystem::create_directory_symlink(after.path(), link);
+    s.notify("textDocument/didChange",
+             R"({"textDocument":{"uri":)" + json_string(top) + R"(},"contentChanges":)" +
+                 list({change(1, 0, 1, 0, ".temp 4\n")}) + "}");
+    s.parsed(top);
+    Answers a = s.end();
+    std::filesystem::remove(link);
+    EXPECT_EQ(a.diagnostics(top)[0]["range"]["start"]["line"], json_of("12"));
+}
+#endif

@@ -79,6 +79,13 @@ class Session {
         Wait waits_for;
     };
 
+    // A document that the editor has open: its file, a canonical path, and its
+    // text
+    struct Document {
+        std::string path;
+        std::shared_ptr<const std::string> text;
+    };
+
     // The document `path` in a deck that holds it: the deck and its file
     using DocumentIn = std::pair<const Deck*, std::uint32_t>;
 
@@ -122,8 +129,16 @@ class Session {
     // wants the calls of a cell listed, when it says.
     void set_call_listing(const Value& options);
     void touch(const std::string& path);
-    // The text of the open document `path` is now `text`.
-    void set_text(const std::string& path, std::string text);
+    // The document `uri` is the file `path` and has the text `text`: it was
+    // opened or changed. It stands for the file from now on.
+    void show(const std::string& uri, const std::string& path, std::string text,
+              std::vector<std::string>& out);
+    // The document `uri` is no longer the file `path`: it was closed, or it is
+    // a link that leads to another file now. Another document of the file
+    // stands for it, or else what is on the disk.
+    void leave(const std::string& uri, const std::string& path, std::vector<std::string>& out);
+    // The text of the document that stands for each open file
+    Buffers texts() const;
     // Starts the parse of the decks that read `path`: the deck of the document
     // itself, the deck of the file that includes it when it is a part of a
     // split, and the other decks that include it.
@@ -212,10 +227,12 @@ class Session {
     std::vector<DocumentIn> documents(const Deck& deck, const std::string& path) const;
 
     std::chrono::milliseconds patience_;
-    // The texts of the open documents, by canonical path
-    Buffers buffers_;
-    // The URI of each open document, as the editor names it, by canonical
-    // path: the answers name the files as the editor does
+    // The open documents, by URI
+    std::map<std::string, Document> documents_;
+    // The document that stands for each open file: its URI, as the editor names
+    // it, by canonical path. (One file can be open under two names, by a link.
+    // Then it is the document that changed last.) The answers name the files as
+    // the editor does.
     Uris uris_;
     // The deck of each open document, by canonical path, and of each file that
     // includes the parts of a split of which a part is open
