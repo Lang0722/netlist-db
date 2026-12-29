@@ -105,12 +105,13 @@ function jumpOf({ context, now, view, recent, origins, seen }) {
   }
   async function jump({ deck: of, at, what }) {
     if (!now.level || of !== now.deck) return;
-    const asked = now.engine, shown = at === now.level.path ? now.level : await now.engine.ask("children", at);
-    if (asked !== now.engine || shown.error) return;
+    const asked = now.engine, shown = at === now.level.path ? now.level : await asked.ask("children", at), { elements } = await asked.ask("around", at, 0, ...Picked.partsOf(what));
+    if (asked !== now.engine) return jump({ deck: of, at, what }); // (it was read again meanwhile)
+    if (!elements) return; // (it does not have this level any more)
     const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck), said = await origins.at(file, shown.line).catch(() => undefined);
     if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     let from = said || { cell: shown.cell };
-    const { elements } = await asked.ask("around", at, 0, ...Picked.partsOf(what)), chosen = elements.map((e) => ({ name: e.name, of: e.cell || e.model })), nets = Picked.netsOf(what), other = []; // what is not as the netlist says
+    const chosen = elements.map((e) => ({ name: e.name, of: e.cell || e.model })), nets = Picked.netsOf(what), other = []; // what is not as the netlist says
     if (!(await allow())) return;
     const ask = (more) => {
       from = { ...from, ...more };

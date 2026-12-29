@@ -14,6 +14,7 @@ function placesOf({ context, now, view, drawing, editors }) {
     // (without a cell: it is at the top level, or in a file that a cell includes. With edits that are not saved, its line can be
     // another one in the file)
     const on = engineOf(document), found = await on.ask("cell", (cell && cell.name) || "", document.uri.fsPath, (cell || element).line, now.level ? now.shown.level.path : "", !cell && document.isDirty ? element.name : "");
+    if (on !== engineOf(document)) return placeOf(document, k, isInto); // (the netlist was read again meanwhile)
     if (found.error) return { fault: `The netlist has no ${cell ? `cell ${cell.name || ""}` : element.name}: it is in a part of the file that is not used, or it is not saved yet.` };
     const name = cell ? element && element.name : found.element, at = found.path;
     if (!name || !isInto) return { at, what: name && { part: name } };
@@ -28,7 +29,8 @@ function placesOf({ context, now, view, drawing, editors }) {
     const all = lines.map((k) => elementAt(document, k)), first = Math.max(0, all.findIndex(Boolean));
     const to = await placeOf(document, lines[first]), found = new Map(all.filter(Boolean).map((one) => [one.line, one.name]));
     if (!to || to.fault || !to.what || found.size < 2) return to;
-    const { elements } = await engineOf(document).ask("around", to.at, 0, ...found.values()), { file } = elements.find((e) => e.name === to.what.part) || {};
+    const on = engineOf(document), { elements = [] } = await on.ask("around", to.at, 0, ...found.values()), { file } = elements.find((e) => e.name === to.what.part) || {};
+    if (on !== engineOf(document)) return placeOfAll(document, lines);
     // (another cell can have an element of the same name)
     return { at: to.at, what: Picked.of([to.what.part, ...elements.filter((e) => document.isDirty || (found.has(e.line) && e.file === file)).map((e) => e.name)]) };
   }

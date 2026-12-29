@@ -31,9 +31,10 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
   // engine is asked for all that a netlister usually makes of such a name, and has to search for a few others
   async function namesOf(level, insts, nets) {
     if (level.count <= level.elements.length) return namesIn(level);
-    const { engine } = now, letters = ["", ..."abcdefghijklmnopqrstuvwxyz"], { elements, nets: wires } = await engine.ask("around", level.path, 0, ...insts.flatMap((name) => letters.map((letter) => letter + name)), "", ...nets), ports = wires.map(({ net }) => [net, net]);
+    const { engine } = now, letters = ["", ..."abcdefghijklmnopqrstuvwxyz"], { elements = [], nets: wires = [] } = await engine.ask("around", level.path, 0, ...insts.flatMap((name) => letters.map((letter) => letter + name)), "", ...nets), ports = wires.map(({ net }) => [net, net]);
     const { elementOf } = namesIn({ elements }), others = await Promise.all(insts.filter((name) => !elementOf(name)).slice(0, 20).map((name) => engine.ask("find", name, 50, level.path)));
-    return namesIn({ elements: [...elements, ...others.flatMap(({ rows }) => rows).filter(({ path: at }) => at === level.path)], ports });
+    if (engine !== now.engine) return namesOf(level, insts, nets); // (the netlist was read again meanwhile)
+    return namesIn({ elements: [...elements, ...others.flatMap(({ rows = [] }) => rows).filter(({ path: at }) => at === level.path)], ports });
   }
   // The level of a schematic `{ lib, cell, view }`: the engine's answer for it, and the `lib` that the netlist has it from; or undefined:
   // the netlist does not have it. A cell can be there many times. Then it is the instance to which the user has gone down in Virtuoso,

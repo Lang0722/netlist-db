@@ -74,9 +74,10 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
 
   // The places where a cell is used: the only one is opened, and of several the user picks one
   async function whereUsed(name, file, line) {
-    const found = await now.engine.ask("cell", name, file, line, now.level ? now.level.path : ""), { definition } = found.error ? {} : await now.engine.ask("children", found.path);
-    if (definition === undefined) return;
-    const { rows, total } = await now.engine.ask("uses", definition, 1000), show = (use) => drawing.go(use.path, { what: { part: use.name } });
+    const { engine } = now, found = await engine.ask("cell", name, file, line, now.level ? now.level.path : ""), { definition } = found.error ? {} : await engine.ask("children", found.path), { rows, total } = definition === undefined ? {} : await engine.ask("uses", definition, 1000);
+    if (engine !== now.engine) return whereUsed(name, file, line); // (the netlist was read again meanwhile)
+    if (!rows) return;
+    const show = (use) => drawing.go(use.path, { what: { part: use.name } });
     if (rows.length < 2) return rows.length ? show(rows[0]) : inform(`No block uses ${name}.`);
     const items = rows.map((use) => ({ use, label: `$(chip) ${use.name}`, description: `${use.cell ? `in ${use.cell}` : "at the top level"}${use.copies > 1 ? ` ×${Words.short(use.copies)}` : use.copies ? "" : ", not used"}`, detail: use.path && use.path !== use.cell ? use.path : undefined }));
     const picked = await vscode.window.showQuickPick(items, { title: `Where ${name} is used`, placeHolder: total > rows.length ? `The first ${rows.length} of ${Words.whole(total)} places` : `${total} places: choose one to see it in the drawing`, matchOnDescription: true, matchOnDetail: true });

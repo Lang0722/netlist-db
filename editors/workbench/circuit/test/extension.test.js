@@ -729,6 +729,38 @@ test("the schematic in Virtuoso, from the drawing and from the text, and the way
   assert.match(w.clipboard, /^load\("[^"]*virtuoso\.il"\) CwbEnter\("[^"]*wanted" ""\) CwbJump\("comp_lib" "strongarm" "schematic" nil nil\)$/);
 });
 
+test("the netlist is read again while its engine looks for something: the new one is asked", async (t) => {
+  const more = Array.from({ length: 100001 }, (_, k) => `r${k} n${k} n${k + 1} 10\n`).join(""), { v, bridge, text: deck } = virtuoso();
+  const { w, page, said, text } = await start(t, { files: { netlist: deck.replace("mm7 ", `${more}mm7 `) }, bridge, state: { circuit: { virtuoso: true } } }), { Engine } = require("../client"), { ask } = Engine.prototype;
+  let held;
+  Engine.prototype.ask = async function (...question) {
+    if (held === question[0]) {
+      held = undefined;
+      await w.circuit.read();
+    }
+    return ask.apply(this, question);
+  };
+  const during = (question, act) => { held = question; return act(); }, version = () => [held, w.circuit.state().version];
+  // from the drawing
+  await during("around", () => page.tells("virtuoso", { at: "xi0", what: { parts: ["mm7", "mm8"] } }));
+  await until(() => said().length && /^Virtuoso shows/.test(said().at(-1)), "the answer of Virtuoso");
+  assert.deepEqual([shownIn(v), version()], [["strongarm", ["M8", "M7"]], [undefined, 2]]);
+  // from several lines of the text
+  const editor = await text(), line = lineOf("mm3 outn", editor.document.getText());
+  w.select(editor, [line, line + 1]);
+  await pause(300); // (the drawing follows)
+  await during("around", () => w.run("circuit.virtuoso", editor.document.uri));
+  assert.deepEqual([shownIn(v)[1].length, version()], [2, [undefined, 3]]);
+  // and back, into a level that has so many elements that the engine has to look for them
+  v.select("M7", "M1", "net3");
+  await during("around", () => w.run("circuit.fromVirtuoso"));
+  const shown = () => { const { level, what } = page.last("level"); return [level.path, what]; };
+  assert.deepEqual([shown(), version(), w.boxes], [["xi0", { parts: ["mm7", "mm1"], nets: ["net3"] }], [undefined, 4], []]);
+  // where a cell is used
+  await during("uses", () => w.run("circuit.whereUsed", "strongarm", editor.document.uri.fsPath, lineOf(".subckt strongarm", editor.document.getText())));
+  assert.deepEqual([shown(), version()], [["", { part: "xi0" }], [undefined, 5]]);
+});
+
 // A right click in Virtuoso, in a schematic of four inverters that are on two levels (library.js): `click(way, name)` goes down on the way,
 // and clicks on what has that name. Of several names, `[name]`, all are selected, and the click is on the last one
 async function startBack(t, { change = (text) => text, prepare = () => {}, ...more } = {}) {
