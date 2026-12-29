@@ -10,7 +10,9 @@ function Canvas(tell) {
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
   const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#compared`)
   let drawing, world, nodes, runs, size, symbols = new Map(); // `runs`: the wires by the place on the sheet; `symbols`: the parts by their names
+  let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
+  const roomOf = (width, height) => [Math.max(width - 2 * MARGIN, width / 2), Math.max(height - TOP - 2 * MARGIN, height / 2)]; // without the margins, which get smaller in a very low pane
 
   // All that is new until the next picture glides there from what this one shows. `way`: how the two drawings belong together
   // (Motion.glide)
@@ -40,9 +42,9 @@ function Canvas(tell) {
   // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
   // the selected part, or the upper left corner. `fit` asks for all of it.
   function look() {
-    const w = sheet.clientWidth, height = sheet.clientHeight - TOP;
-    if (!world || !w || isMoved) return apply();
-    const k = Math.min(1.7, (w - 2 * MARGIN) / size.width, (height - 2 * MARGIN) / size.height);
+    const w = sheet.clientWidth, height = sheet.clientHeight - TOP, [wide, high] = roomOf(w, sheet.clientHeight);
+    if (!world || !wide || !high || isMoved) return apply();
+    const k = Math.min(1.7, wide / size.width, high / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
       const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), chosen = [...sheet.querySelectorAll(".selected")];
@@ -63,9 +65,9 @@ function Canvas(tell) {
   // Moves what is out of the window, a rectangle on the screen, to the middle. `isWhole`: all of it has to be seen, so what is
   // larger than the window gets smaller
   function bringIn(r, isWhole) {
-    const s = sheet.getBoundingClientRect();
+    const s = sheet.getBoundingClientRect(), [wide, high] = roomOf(s.width, s.height);
     if (r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom) return;
-    const k = isWhole ? Math.max(LEAST, view.k * Math.min(1, (s.width - 2 * MARGIN) / (r.right - r.left), (s.height - TOP - 2 * MARGIN) / (r.bottom - r.top))) : view.k;
+    const k = isWhole ? Math.max(LEAST, view.k * Math.min(1, wide / (r.right - r.left), high / (r.bottom - r.top))) : view.k;
     const x = ((r.left + r.right) / 2 - s.left - view.x) / view.k, y = ((r.top + r.bottom) / 2 - s.top - view.y) / view.k;
     view = { k, x: s.width / 2 - x * k, y: (s.height + TOP) / 2 - y * k };
     isMoved = true;
@@ -113,7 +115,7 @@ function Canvas(tell) {
   function show(next, was, point, way) {
     leave(way);
     drawing = next;
-    world = undefined;
+    world = larger = undefined;
     [nodes, runs, shown, symbols] = [new Map(), new Map(), {}, new Map()];
     sheet.replaceChildren();
     if (!drawing) return;
@@ -320,13 +322,22 @@ function Canvas(tell) {
     light("near", []);
     tell.hover();
   });
-  // What is selected, and was seen, is seen as well when there is less room, as when the text opens below the drawing
+  // What is selected, and was seen, is seen as well when there is less room, as when the text opens below the drawing. With as much room as
+  // before the view is as it was, if the user has not moved it meanwhile
   let room = { width: 0, height: 0 };
   new ResizeObserver(() => {
+    const s = sheet.getBoundingClientRect(), what = tell.selected();
+    if (!s.width || !s.height) return; // (nothing is seen now)
     if (Motion.isMoving()) leave(); // (it goes on to the new middle)
+    if (larger && larger.view !== view) larger = undefined;
+    if (larger && s.width >= larger.room.width && s.height >= larger.room.height) {
+      leave();
+      [{ view, isMoved, isAll }, larger] = [larger.state, undefined];
+    }
+    const was = state(), isSeen = larger || !unseen(what, { left: s.left, top: s.top, right: s.left + room.width, bottom: s.top + room.height }).length;
     look();
-    const s = sheet.getBoundingClientRect(), what = tell.selected(), before = { left: s.left, top: s.top, right: s.left + room.width, bottom: s.top + room.height };
-    if (isMoved && !unseen(what, before).length && unseen(what, s).length) reveal(what);
+    if (isMoved && isSeen && unseen(what, s).length) reveal(what);
+    if (isMoved && view !== was.view) larger = { room, state: was, ...larger, view };
     room = { width: s.width, height: s.height };
   }).observe(sheet);
 
