@@ -74,7 +74,8 @@ The program starts with a page that opens a netlist: with the button, from the l
 the netlists in the folder, or from those that were open before. "Try the example"
 opens a small voltage regulator with two mistakes in it, to look around.
 `circuit-workbench top.sp` goes straight to the drawing, and a second netlist gets a
-window of its own. The next start brings back the netlists of the last session, at the
+window of its own. `circuit-workbench -g top.sp:5000` shows the text as well, at this line, and
+its place in the drawing. The next start brings back the netlists of the last session, at the
 same level.
 
 In Virtuoso, the button "HSPICE Netlist" in the window of a schematic writes its netlist and

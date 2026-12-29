@@ -116,6 +116,10 @@ test("a netlist that VS Code was started with is shown as a circuit, and one tha
   await until(() => w.circuit.state(), "the netlist");
   await until(() => w.groups.flatMap(({ tabs }) => tabs).length === 1, "the end of the text");
   assert.equal(w.circuit.state().deck, at("ldo_top"));
+  // with a line (`-g ldo.sp:40`) its text stays, and the drawing goes to what is there
+  const line = LDO.split("\n").findIndex((one) => one.startsWith("MNK s ckb")) + 1, both = await start(t, { first: [], before: async (w, at) => { await w.show(at("ldo.sp")); w.put(w.window.activeTextEditor, line); } });
+  const shown = await until(() => { const page = both.w.pages["circuit.schematic"], one = page && page.last("level"); return one && one.what && one; }, "the drawing of the line");
+  assert.deepEqual([shown.level.cell, shown.what, both.w.window.visibleTextEditors.map((editor) => [editor.document.uri.fsPath, editor.viewColumn, editor.selection.active.line + 1])], ["latch", { part: "MNK" }, [[both.at("ldo.sp"), 2, line]]]);
   const other = await start(t, { files: { "notes.txt": "hello\n" }, first: [], before: (w, at) => w.show(at("notes.txt")) });
   await pause(50);
   assert.deepEqual([other.page, other.w.circuit.state()], [undefined, undefined]);

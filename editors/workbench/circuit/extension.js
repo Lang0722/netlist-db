@@ -139,7 +139,12 @@ function activate(context) {
   const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
-  beginOf({ context, settings, now, view, lists, recent, netlist })().finally(back.begin); // (what was asked for in Virtuoso goes before the last session)
+  // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
+  async function showLine(one) {
+    const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));
+    if (to && !to.fault) await drawing.go(to.at, { what: to.what, isFromText: true });
+  }
+  beginOf({ context, settings, now, view, lists, recent, netlist, showLine })().finally(back.begin); // (what was asked for in Virtuoso goes before the last session)
 
   // ------------------------------------------------------------------ for other plugins
 
@@ -154,12 +159,7 @@ function activate(context) {
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
-    open: netlist.open, compare: comparison.compare, showText: editors.show, columnOfText: editors.column,
-    // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
-    async showLine(one) {
-      const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));
-      if (to && !to.fault) await drawing.go(to.at, { what: to.what, isFromText: true });
-    },
+    open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
     // Infinity: whatever is shown leaves it where it is, until this is called again
     leaveKeys: view.leaveKeys,
