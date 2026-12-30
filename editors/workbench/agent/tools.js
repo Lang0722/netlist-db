@@ -329,11 +329,13 @@ function toolsOf(circuit, folder) {
     const exact = (x) => (isExact(si(x), x) ? si(x) : String(Number.isInteger(x) ? x : +x.toPrecision(12))), few = (list, most) => `${list.slice(0, most).join(", ")}${list.length > most ? " …" : ""}`;
     const line = ({ ports = [] }, k) => statement([`xdut${isOne ? "" : k + 1}`, ...ports.map(([port]) => port), own[k].cell, ...own[k].params.map(({ name, value, text }) => `${name}=${value === undefined ? text : exact(value)}`)]);
     const above = ({ path: at, top, ports = [], volts = {} }, k) => ports.length > 0 && `${isOne ? "Its ports" : `The ports of xdut${k + 1}`}${at !== top ? `, and what they are on in the circuit (${at})` : ""}: ${ports.map(([port, net, way]) => `${port}${net ? ` = ${net}` : ""}${brackets(way, volts[port] !== undefined && `${si(volts[port], 4)} V`)}`).join(", ")}`;
-    const nets = (all[0].globals || []).filter((net) => !/^(0|gnd!?|ground)$/i.test(net)), warm = [...new Set(own.flatMap(({ params }) => params.filter((one) => one.warm).map((one) => one.name)))];
+    const nets = (all[0].globals || []).filter((net) => !/^(0|gnd!?|ground)$/i.test(net));
+    const which = (are) => [...new Set(own.flatMap(({ params }) => params.filter((one) => one[are]).map((one) => one.name)))].join(", "), warm = which("warm"), random = which("random");
     return cut([
       `${fileName(to)} has the ${is} ${names.join(", ")}${did.cells ? `, ${count(did.cells, "cell")} that ${it} and what they need` : ` and what ${needs}`}, in ${count(did.lines, "line")}.${did.replaced ? " It took the place of the one that this tool had written there." : ""} A testbench in the same folder takes it so:`,
       `.include '${path.basename(to)}'`, ...all.map(line),
-      warm.length > 0 && `With another temperature the netlist gives ${warm.join(", ")} another value than this one.`,
+      warm && `With another temperature the netlist gives ${warm} another value than this one.`,
+      random && `In a Monte Carlo analysis the netlist gives ${random} a random value in each run. This one is the nominal value.`,
       did.included.length > 0 && `It includes: ${few(did.included, 40)}`, did.missing.length > 0 && `It uses what the netlist does not show here, so the simulator has to find it: ${few(did.missing, 40)}`,
       did.left.length > 0 && `Commands of the netlist that are not in it: ${few(did.left, 40)}`,
       ...all.map(above), nets.length > 0 && `Nets of all levels, which need a source in the testbench if the ${is === "cell" ? "cell uses" : "cells use"} them: ${few(nets, 40)}`,

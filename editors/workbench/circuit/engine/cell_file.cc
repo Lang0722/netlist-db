@@ -90,9 +90,12 @@ public:
         out.begin_array();
         for (const Place& at : places) {
             Parameters parameters(of_.session_, of_.circuit_, at);
+            const string cell = "the cell " + string(at.cell->def->name());
             const string needed = needs_.from_around(at, parameters.path());
-            if (!needed.empty()) return error_text("the cell " + string(at.cell->def->name()) + " uses " + needed + ": take that one");
-            write_instance(out, at, parameters);
+            if (!needed.empty()) return error_text(cell + " uses " + needed + ": take that one");
+            const std::vector<Parameters::Value> values = parameters.alone();
+            if (!parameters.keeps_branches(values)) return error_text(cell + " takes another branch of an .if where it stands alone, and no value on the line of an instance changes that: take the cell around it, or the netlist itself");
+            write_instance(out, at, values);
         }
         out.end_array();
 
@@ -120,18 +123,19 @@ private:
         for (const string& name : names) out.string(name);
         out.end_array();
     }
-    static void write_instance(JsonWriter& out, const Place& at, Parameters& parameters) {
+    static void write_instance(JsonWriter& out, const Place& at, const std::vector<Parameters::Value>& values) {
         out.begin_object();
         out.string("path", at.path);
         out.string("cell", at.cell->def->name());
         out.key("params");
         out.begin_array();
-        for (const Parameters::Value& one : parameters.alone()) {
+        for (const Parameters::Value& one : values) {
             out.begin_object();
             out.string("name", one.name);
             if (one.number.ok) out.real("value", one.number.value);
             else out.string("text", one.text);
             if (one.is_warm) out.boolean("warm", true);
+            if (one.is_random) out.boolean("random", true);
             out.end_object();
         }
         out.end_array();

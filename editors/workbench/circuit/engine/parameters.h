@@ -25,7 +25,8 @@ class Parameters {
         std::string_view name, text; // as they are written
         spice::EvalResult number;    // not `ok`: it is no formula (`model=fast`), or a name in it is not known
         bool is_plain = false;       // the text is this number
-        bool is_warm = false;        // at another temperature the number is another one (`alone` tells it)
+        bool is_warm = false;        // `alone` tells it: at another temperature the number is another one,
+        bool is_random = false;      // and in each run of a Monte Carlo analysis (`agauss`): this is the nominal one
     };
     // What the line of an instance in this level gives it. The instance reads each value in its own scope, as HSPICE does (deck
     // `ovr_scope_local`), but `m` belongs to the line
@@ -35,6 +36,9 @@ class Parameters {
     // What its line has to give it where it stands alone, below a top level with the same `.param` lines: what it has there now,
     // and what it, or an instance in it, reads from the levels around it
     std::vector<Value> alone();
+    // Does the cell take the same branches of its `.if` blocks there? A condition reads a name before the branch sets it, and a line
+    // has only one value for both (`parhier=local`)
+    bool keeps_branches(const std::vector<Value>& alone);
 
     // The top level, the levels around this one, and this one
     const spice::InstancePath& path();
@@ -43,6 +47,8 @@ class Parameters {
     const spice::ParamScope& here() { return *path().back().scope; }
     std::vector<Value> own_line();
     std::vector<std::string> read_from_above();
+    bool sets_itself(const std::string& name);
+    std::string_view text_behind(std::string_view text);
 
     const spice::query::Session& session_;
     const spice::Circuit& circuit_;

@@ -99,6 +99,14 @@ it("what is no number stays as it is written, and what belongs to a sweep or to 
   assert.deepEqual(await paramsOf("x1 a b ota"), [{ name: "wn", value: 2e-6 }]); // (only the sweep defines it: its first value)
 });
 
+it("with parhier=local a name that the cell sets itself is none for its line; what is random is told", async (t) => {
+  const text = `* a\n${LOCAL}.param fast=0\n.subckt res a b w=1u kind=str('n') k=1\n.if (fast==1)\n.param leff='w*2'\n.else\n.param leff='w*3'\n.endif\nr1 a b 'leff*1e6*k'\n.ends
+.subckt amp a b leff=9u kindname=str('p')\nx1 a b res w=2u kind=str(kindname) k='agauss(1,0.1,3)'\n.ends\nxa 1 0 amp\nv1 1 0 1\n.end\n`;
+  const ask = await asker(t, { "a.sp": text }), [{ params }] = (await write(ask, "xa.x1")).instances;
+  assert.deepEqual(params, [{ name: "w", value: 2e-6 }, { name: "kind", text: "str('p')" }, { name: "k", value: 1, random: true }]); // (nothing defines `kindname` in a testbench)
+  assert.equal(await same(t, ask, "xa.x1"), "res w=0.000002 kind=str('p') k=1");
+});
+
 it("a cell that cannot stand alone is refused, with the cell that can", async (t) => {
   const inv = ".subckt inv a y\nm1 y a 0 0 nch w='two(1u)' l=1u\nxr y 0 load\n.ends\n", model = ".model nch nmos level=1 vto=0.2\n", load = ".subckt load a b\nr1 a b 5k\n.ends\n", two = ".param two(x)='x*3'\n";
   const refused = async (top, around, level = "xb.x1") => (await write(await asker(t, { "a.sp": `* a\n${top}${inv}.subckt block a y\n${around}x1 a y inv\n.ends\nxb 1 2 block\nv1 1 0 1\n.end\n` }), level)).error;
@@ -107,6 +115,15 @@ it("a cell that cannot stand alone is refused, with the cell that can", async (t
   assert.equal(await refused(NCH + load.replace("5k", "1k"), two), "the cell inv uses the function two(), which is defined inside the cell block: take that one");
   assert.equal(await refused(NCH + load + two, ""), undefined);
   assert.equal(await refused("", model + load + two, "xb"), undefined);
+});
+
+it("a cell that decides in an .if with a name that it sets itself is refused where alone it would be another circuit", async (t) => {
+  const cell = ".subckt pick p q\n.if (w<1)\nr1 p q 1\n.param w=5\n.else\nr2 p q 2\n.endif\n.ends\n", why = /^the cell pick takes another branch of an \.if where it stands alone, .*: take the cell around it, or the netlist itself$/;
+  const top = (w) => `.param w=${w}\n${cell}.subckt amp p q w=0.5\nx1 p q pick\n.ends\nxa 1 0 amp\nv1 1 0 1\n`, alone = async (w, level) => written(t, LOCAL + top(w), {}, level);
+  assert.match((await alone(7, "xa.x1")).error, why);
+  assert.equal((await alone(7, "xa")).error, undefined);
+  assert.deepEqual(linesOf(await alone(0.7, "xa.x1")), ["pick"]); // (there the top level leads to the same branch)
+  assert.deepEqual(linesOf(await written(t, cell + "xa 1 0 pick w=0.5\nv1 1 0 1\n", {}, "xa")), ["pick w=0.5"]); // (without the option the line counts for both)
 });
 
 it("only what a cell really uses of the text around it is a reason to refuse it, and that is one also in a file for several cells", async (t) => {

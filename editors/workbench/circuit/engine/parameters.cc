@@ -82,7 +82,7 @@ Values Parameters::own() {
     return all;
 }
 
-// The names in small letters. More than those that are read are no fault
+// The names in small letters. There can be more of them than those that are read
 std::vector<string> Parameters::read_from_above() {
     InstancePath around = path();
     around.pop_back();
@@ -100,6 +100,35 @@ std::vector<string> Parameters::read_from_above() {
     return all;
 }
 
+// Has the cell a value of its own for this name, whatever the levels around it have? (A text that reads its own name, `.param w='w*2'`,
+// reads it there)
+bool Parameters::sets_itself(const string& name) {
+    EvalResult own;
+    Origin at;
+    if (here().parhier() == ParHier::Global || !here().own(name, own, at)) return false;
+    Trace trace;
+    (void)here().get(name, &trace);
+    const std::size_t height = path().size() - 1;
+    return std::none_of(trace.steps.begin(), trace.steps.end(), [&](const TraceStep& step) { return step.kind == TraceStep::Kind::Read && step.name == name && step.height < height; });
+}
+
+// `str(s)`, where `s` is a text of a level around it: that text. Else it stays
+string_view Parameters::text_behind(string_view text) {
+    for (std::size_t most = 0; most < 100; ++most) {
+        const string_view name = starts_with_ignore_case(text, "str(") && text.back() == ')' ? trim(text.substr(4, text.size() - 5)) : string_view();
+        if (name.empty() || name[0] == '\'' || name[0] == '"') return text;
+        const InstancePath& levels = path();
+        const bool is_outer_first = here().parhier() == ParHier::Global;
+        EvalResult value;
+        Origin at;
+        std::size_t k = 0;
+        while (k < levels.size() && !levels[is_outer_first ? k : levels.size() - 1 - k].scope->own(name, value, at)) ++k;
+        if (k == levels.size() || at.file == nullptr || written_at(at) == text) return text;
+        text = written_at(at);
+    }
+    return text;
+}
+
 Values Parameters::alone() {
     Values all;
     for (Value& one : own_line()) { // (of two values with one name the last one counts, and both have it here)
@@ -109,7 +138,7 @@ Values Parameters::alone() {
     const InstancePath& levels = path();
     const bool is_outer_first = here().parhier() == ParHier::Global;
     for (const string& name : read_from_above()) {
-        if (has(all, name)) continue;
+        if (has(all, name) || sets_itself(name)) continue;
         // The level with the definition that counts for one that reads the name in this instance
         const auto defines = [&](std::size_t k) { return levels[k].scope->defines(name); };
         std::size_t from = 1, to = levels.size() - 1; // (those around it)
@@ -131,9 +160,23 @@ Values Parameters::alone() {
     for (Value& one : all) {
         Trace trace;
         if (!is_multiplier(one.name)) (void)here().get(one.name, &trace);
-        one.is_warm = std::any_of(trace.steps.begin(), trace.steps.end(), [](const TraceStep& step) { return step.name == "temper"; });
+        for (const TraceStep& step : trace.steps) one.is_warm |= step.name == "temper", one.is_random |= step.kind == TraceStep::Kind::Nominal;
+        if (!one.number.ok) one.text = text_behind(one.text);
     }
     return all;
+}
+
+bool Parameters::keeps_branches(const Values& alone) {
+    const SubcktDef& def = *at_.cell->def;
+    if (def.body.blocks.empty()) return true;
+    ParamScope there = path().front().scope->child(nullptr, &def);
+    (void)there.use_shared(&def); // (path() has made an instance of it)
+    for (const Value& one : alone) {
+        if (!is_multiplier(one.name)) there.pass(one.name, one.number.ok ? ValueRef::of_number(one.number.value) : ValueRef::of_expr(one.text), {});
+    }
+    ActiveBranches active;
+    activate(there, def.body, active);
+    return active.branches == *path().back().branches;
 }
 
 } // namespace view

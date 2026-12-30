@@ -295,11 +295,12 @@ test("several cells for one testbench, with the values that each has in the circ
 .subckt dac out vss code=0 r=1k trim=0 load=0
 r1 out vss 'r*(1+code+trim+load)'
 .ends
-.subckt buf a y vdd vss
-m1 y a vss vss nch w=wn l=1u
+.param spread=agauss(0,5m,3)
+.subckt buf a y vdd vss dvt=0
+m1 y a vss vss nch w=wn l=1u delvto=dvt
 .ends
 .subckt chip a y vdd vss wn=2u
-x1 a y vdd vss buf
+x1 a y vdd vss buf dvt='10m+spread'
 x2 y vss dac code=1048575 r='temper*1.23456789' trim=1013 load=20000
 .ends
 xc in out vdd 0 chip wn=3u
@@ -308,11 +309,12 @@ v1 vdd 0 1
 .op
 .end
 ` }), folder = path.dirname(deck), { say } = await open(t, deck), both = await say("save_cell", { cells: ["xc.x1", "xc.x2"], file: path.join(folder, "both.sp") });
-  assert.equal(both.split("\n").slice(0, -1).join("\n"), `both.sp has the cells buf, dac and what they need, in 10 lines. A testbench in the same folder takes it so:
+  assert.equal(both.split("\n").slice(0, -1).join("\n"), `both.sp has the cells buf, dac and what they need, in 11 lines. A testbench in the same folder takes it so:
 .include 'both.sp'
-xdut1 a y vdd vss buf wn=3u
+xdut1 a y vdd vss buf dvt=10m wn=3u
 xdut2 out vss dac code=1048575 r=30.86419725 trim=1013 load=20k
 With another temperature the netlist gives r another value than this one.
+In a Monte Carlo analysis the netlist gives dvt a random value in each run. This one is the nominal value.
 Commands of the netlist that are not in it: .mosra
 The ports of xdut1, and what they are on in the circuit (xc.x1): a = in (in), y = out (inout), vdd = vdd, vss = 0 (supply)
 The ports of xdut2, and what they are on in the circuit (xc.x2): out = out, vss = 0`);
