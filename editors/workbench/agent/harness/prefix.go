@@ -88,23 +88,26 @@ func prefixOf(command string, find func(string) string, isWritable func(string) 
 // startOf is what is on offer for a command in this folder.
 func (a *agent) startOf(command, folder string) []string {
 	start := prefixOf(command, a.find, isWritable)
-	if len(start) > 1 && isRepository(folder) {
+	if len(start) > 1 && isOpenRepository(folder) {
 		return nil
 	}
 	return start
 }
 
-// isRepository tells whether git can take this folder, or one above it, for a
-// repository itself: without .git, as those on a server are. It runs what the
-// `config` of a repository names, and the agent may write such files without a
-// question, as none of them is hidden.
-func isRepository(folder string) bool {
-	has := func(at, name string) bool { _, err := os.Lstat(filepath.Join(at, name)); return err == nil }
+// isOpenRepository tells whether the files of the repository that git finds from
+// this folder can be where the agent may write without a question. git runs what
+// the `config` there names. In a folder .git they are hidden. But the folder, or
+// one above it, can be a repository itself, as those on a server are; and in a
+// worktree .git is a file, which names another folder.
+func isOpenRepository(folder string) bool {
 	for at := real(folder); ; at = filepath.Dir(at) {
-		if has(at, "HEAD") {
+		if _, err := os.Lstat(filepath.Join(at, "HEAD")); err == nil {
 			return true
 		}
-		if has(at, ".git") || at == filepath.Dir(at) {
+		if git, err := os.Lstat(filepath.Join(at, ".git")); err == nil {
+			return !git.IsDir()
+		}
+		if at == filepath.Dir(at) {
 			return false
 		}
 	}

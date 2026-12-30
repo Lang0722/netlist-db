@@ -502,6 +502,18 @@ func TestGitInARepositoryOfTheAgent(t *testing.T) {
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionDenied})
 	next[protocol.TaskComplete](p)
+
+	// A file or a link .git leads to one, which can be where the agent may write.
+	write(t, filepath.Join(p.set.Cwd, "worktree", ".git"), "gitdir: ../main.git/worktrees/worktree\n")
+	write(t, filepath.Join(p.set.Cwd, "linked", "a.txt"), "")
+	if err := os.Symlink("../main.git", filepath.Join(p.set.Cwd, "linked", ".git")); err != nil {
+		t.Fatal(err)
+	}
+	for folder, want := range map[string][]string{"tb": {"git", "status"}, "notes/more": nil, "worktree": nil, "linked": nil} {
+		if start := p.a.startOf("git status", filepath.Join(p.set.Cwd, folder)); !slices.Equal(start, want) {
+			t.Errorf("in %s they can allow all that begin with %q", folder, start)
+		}
+	}
 }
 
 // What the person sees of the input of a tool.
