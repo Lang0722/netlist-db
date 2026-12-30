@@ -23,7 +23,8 @@ cfb inn 0 1g
 .meas ac f_3db when vdb(out)='gain_db-3' fall=1
 .meas ac f_unity when vdb(out)=0 fall=1
 .meas ac phase find vp(out) when vdb(out)=0 fall=1
-.meas ac margin param='180+phase'
+* (the phase begins at 0 and falls. Above 0 it has gone on from -180 at 180: the margin is negative, and the closed loop oscillates)
+.meas ac margin param='phase > 0 ? phase-180 : phase+180'
 
 * the same loop is a buffer: from which input to which one does out follow inp, to 10 mV
 .dc tb_vcm 0 1.8 0.02

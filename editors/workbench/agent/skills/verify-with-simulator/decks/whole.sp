@@ -4,7 +4,7 @@
 * its first line is a comment (*), as in every netlist of Virtuoso. If it has .alter, or another simulator stops at
 * that .end, copy the netlist and write these lines into the copy, before the first .alter.
 .include 'netlist.sp'
-.option post=1 probe
+.option post=1 probe artist=0 psf=0
 .probe tran v(vcore) v(xldo.gate) v(xldo.vfb) i1(xldo.mpass)
 .meas tran vcore_end find v(vcore) at=39n
 .end

@@ -30,7 +30,7 @@ Start it in the folder of the testbench (`workdir`), as a plain command without 
 
 First whether it ran, then the numbers, then the waves.
 
-1. The end of the listing: `***** job concluded` or `***** job aborted`. In between, search for `**error**` and `**warning**`. Some warnings matter: an output that was not found, a net without a DC path to ground, a parameter that is not defined.
+1. The end of the listing: `***** job concluded` or `***** job aborted`. In between, search for `**error**`, `**warning**` and `Warning:'`. Some warnings matter: an output that was not found, a parameter that is not defined, and the nets that hang open. HSPICE lists these below `Warning:'1 connection nodes' occurs 2 times`, `Warning:'No DC path nodes'`, `Warning:'No Tran path '` and `Warning:'Floating bulk'`, one net to a line, with the cell that it is in.
 2. `read_measures` on `tb.mt0`, `tb.ms0`, `tb.ma0`.
 3. `list_traces`, then `extract` on the waves: HSPICE with `.option post=1` or `post=2`, and `.raw` files. FineSim and PrimeSim often write FSDB, which can be read only if WaveView is installed: then rely on `.measure`, or look in the documentation of the simulator for the option that writes `.tr0` files.
 
@@ -48,7 +48,7 @@ For the person, make a picture of the one curve that shows the most. If the wave
 | `attempts to redefine`, `duplicate element` | two elements with one name in the same level |
 | `syntax error at or before "…"` | the line that it names; often a `.measure` |
 | `no tran outputs specified` | a `.probe` is missing |
-| `has no DC path to ground` | a floating gate or net. In your testbench: a port without a source. In the cell: a finding |
+| `Warning:'No DC path nodes'`, `Warning:'1 connection nodes'`, `has no DC path to ground` | the nets in the list below it hang open: a floating gate, or a net with one connection. In your testbench: a port without a source. In the cell: a finding |
 | `internal timestep too small`, `no convergence` | first look for a floating net or a source with an edge of 0 s. Then help with `.ic` or `.nodeset`. Do not loosen the tolerances until it runs through |
 | a licence that cannot be checked out | wait or ask. Do not start it again and again |
 
