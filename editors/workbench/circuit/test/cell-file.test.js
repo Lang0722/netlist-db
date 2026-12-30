@@ -145,6 +145,11 @@ it("only what a cell really uses of the text around it is a reason to refuse it,
   // It calls the function, in a file with models that is only included
   const called = await written(t, `.include 'cells.inc'\n${around(size)}`, { "cells.inc": `.model rm r\n${res.replace("10", "'size(10)'")}` }, "xa.x1");
   assert.equal(called.error, "the cell res uses the function size(), which is defined inside the cell amp: take that one");
+  // Two instances of one cell are in it, and only the cell around the first one has a function of its own (`parhier=local`)
+  const leaf_ = ".subckt leaf p q\nr1 p q 'size(10)'\n.ends\n", mid = (name, own) => `.subckt ${name} p q\n${own}x1 p q leaf\n.ends\n`, both = (own) => `${leaf_}${mid("mid", size)}${mid("mid2", own)}.subckt low p q\nx1 p q mid2\n.ends\n.subckt cell p q\nx1 p q mid\nx2 p q low\n.ends\n${around(size, "cell")}`;
+  assert.equal((await written(t, LOCAL + both(""), {}, "xa.x1")).error, "the cell cell uses the function size(), which is defined inside the cell amp: take that one");
+  assert.equal((await written(t, LOCAL + both(size), {}, "xa.x1")).error, undefined);
+  assert.equal((await written(t, both(size), {}, "xa.x1")).error, "the cell cell uses the function size(), which is defined inside the cell amp: take that one"); // (without the option the outer one counts)
   // An instance in it is a cell that only the text around it defines: alone, and with that cell in the same file
   const inner = `.subckt sub p q\nr1 p q 5k\n.ends\n`, leaf = ".subckt leaf p q\nx1 p q sub\n.ends\n", why = "the cell leaf uses the cell sub, which is defined inside the cell amp: take that one";
   for (const of of ["xa.x1", ["xa", "xa.x1"]]) assert.equal((await written(t, inner.replace("5k", "1k") + leaf + around(size + inner, "leaf"), {}, of)).error, why);
