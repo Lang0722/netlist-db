@@ -263,21 +263,27 @@ test("another machine: a line of the user that is open is told when ours ends", 
 });
 
 // (one that goes over such a line and is ended from outside can take the line with it: that of CentOS 7 does)
-test("another machine: ssh ends by itself, and is ended when it hangs", async (t) => {
-  const key = newKey(), { port } = await bridgeOf(t, { key });
-  sshOf(t, { home: homeOf(t, key).home });
-  const endOf = async (hangs) => {
-    const far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), { child } = (await far.find(true), far.tunnel);
-    if (hangs) child.kill("SIGSTOP");
-    t.mock.timers.enable({ apis: ["setTimeout"] });
-    far.close();
-    t.mock.timers.tick(hangs ? 2000 : 1999);
-    t.mock.timers.reset();
-    if (hangs) child.kill("SIGCONT");
-    await until(() => child.exitCode !== null || child.signalCode, "the end of ssh");
-    return child.signalCode || child.exitCode;
-  };
-  assert.deepEqual([await endOf(false), await endOf(true)], [0, "SIGTERM"]);
+test("another machine: ssh ends by itself, and is ended when it hangs, also when this program is gone", async (t) => {
+  const key = newKey(), { port } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), { home } = homeOf(t);
+  const farOf = () => new Far(`${THERE}:${port}`, { home }), endOf = (child) => new Promise((done) => child.on("exit", (code, signal) => done(signal || code)));
+  const well = farOf(), { child } = (await well.find(true), well.tunnel), end = endOf(child);
+  well.close();
+  assert.equal(await end, 0);
+  ssh.change({ hangs: true });
+  const far = farOf(), looking = faultOf(far.find(true)), isThere = (pid) => { try { return Boolean(fs.readFileSync(`/proc/${pid}/cmdline`, "utf8")); } catch (_) { return false; } };
+  await until(() => far.tunnel, "that ssh is started");
+  const last = endOf(far.tunnel.child), begin = Date.now();
+  far.close();
+  assert.deepEqual([(await looking)[0], Date.now() - begin < 1000], ["far", true]); // (nobody waits for that)
+  const program = spawn(process.execPath, ["-e", `const { Far } = require(${JSON.stringify(require.resolve("../far"))}), far = new Far("${THERE}:${port}", { home: ${JSON.stringify(home)} });
+    far.find(true).catch(() => {});
+    setInterval(() => { if (!far.tunnel) return; process.stdout.write(String(far.tunnel.child.pid)); far.close(); process.exit(0); }, 10);`], { stdio: ["ignore", "pipe", "inherit"] });
+  let pid = "";
+  program.stdout.on("data", (part) => (pid += part));
+  await endOf(program);
+  assert.ok(isThere(pid));
+  await until(() => !isThere(pid), "the end of the one whose program is gone", 9000);
+  assert.equal(await last, "SIGTERM");
 });
 
 test("another machine: ssh gets there, but makes no tunnel", async (t) => {
