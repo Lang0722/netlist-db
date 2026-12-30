@@ -669,7 +669,7 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
 test("a testbench for the netlist that is open is only drawn while it is asked for", async (t) => {
   const { w, page, at } = await start(t), { circuit } = w, own = LDO.slice(LDO.search(/^\.subckt ldo /im)), version = own.slice(0, own.search(/^\.ends/im) + 5);
   fs.mkdirSync(at("verify"));
-  await circuit.ask("write", "XLDO", at("verify/ldo.sp"));
+  await circuit.ask("write", at("verify/ldo.sp"), "XLDO");
   page.tells("go", { path: "XLDO" });
   await page.gets("level", ({ level }) => level.path === "XLDO");
   const bench = (first) => `* a testbench\n${first}\nvin vin 0 1.8\nxdut vin vout vref pd 0 ldo\n.tran 1n 1u\n.end\n`;

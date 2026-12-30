@@ -238,7 +238,7 @@ tool_timeout_sec = 300
 | `circuit_checks` | What looks like a mistake, in the whole netlist or in one block with all that is below it. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_compare` | What is different from another version of the netlist. |
-| `circuit_save_cell` | Writes one cell to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the ports, and what they are on in the circuit. |
+| `circuit_save_cell` | Writes a cell, or several for one testbench, to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the line of each instance with its parameters, the ports, and what they are on in the circuit. |
 | `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
 

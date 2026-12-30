@@ -24,6 +24,7 @@
 #include "devices.h"
 #include "elab/circuit_names.h"
 #include "kinds.h"
+#include "parameters.h"
 #include "query/json.h"
 #include "query/session.h"
 #include "spice/eval.h"
@@ -71,7 +72,6 @@ struct Definition {
 struct Match;
 class Results;
 class Checker;
-class Parameters;
 
 class Navigator {
   public:
@@ -127,6 +127,7 @@ class Navigator {
     friend class Checker;
     friend class NetWalk;
     friend class CellFile;
+    friend class CellNeeds;
 
     const Cell& cell_at(CellId start, const Way& way) const {
         return circuit_.cells[way.empty() ? start : way.back()->cell];
@@ -181,7 +182,7 @@ class Navigator {
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
 
     void write_params(JsonWriter& out, const spice::ElementLine& line) const;
-    static void write_calculated(JsonWriter& out, const std::vector<std::pair<std::string_view, spice::EvalResult>>& all);
+    static void write_calculated(JsonWriter& out, const std::vector<Parameters::Value>& all);
     void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;

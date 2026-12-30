@@ -26,10 +26,10 @@ Blocks without a deck of their own, with what to run:
 
 ## What goes on each port
 
-`circuit_save_cell` tells the ports of the cell and what they are on in the circuit.
+`circuit_save_cell` tells the ports of the cell and what they are on in the circuit. Name an instance (`xtop.xota`), not only the cell: then the line for the testbench has the parameters that this one has in the circuit. Cells that go into one testbench go into one file, with one call: two such files would both have the models. What the answer calls missing, the simulator has to find: ask the person where it is.
 
 - **Supply**: the voltage of the circuit. If the netlist has no source for it, a parameter (`vio=1.8`), the name of the net or the kind of the devices (`nch_18`) tells it: say then where you took it from. A global supply such as `vdd!` needs a source, too: `vvdd vdd! 0 0.9`. `0`, `gnd` and `gnd!` are the ground already.
-- **Bias voltage**: its value at the operating point of the circuit. If nobody knows it, take the cell that makes it into the testbench. A guess moves every current of the block.
+- **Bias voltage**: its value at the operating point of the circuit. If nobody knows it, take the cell that makes it into the testbench, too. A guess moves every current of the block.
 - **Bias current**: a current source runs from its first net through itself to its second one. `ib vdd nb 10u` pushes 10 uA into `nb`, for a diode of NMOS; `ib pb 0 10u` pulls 10 uA out of `pb`, for a diode of PMOS.
 - **Enable, power-down, trim, select**: the level that switches the block on, as it is in the circuit. The name does not say it: `pd` is on at 0, `pdb` at the supply, and a wrong one gives a dead block.
 - **Input**: the level and the swing of the circuit, and edges as fast as there. A differential input gets a common mode at which its pair works.

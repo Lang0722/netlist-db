@@ -121,13 +121,15 @@ function placesOf(circuit, { ask, know, once }) {
   // The level that a name means: that of an instance or a cell, or the one that is open
   async function levelOf(name) {
     if (name === undefined || name === null) return circuit.state().level;
-    if (/^(|top|the top level)$/i.test(String(name).trim()) || isDeck(String(name).trim())) return know("children", "");
-    const own = await ask("children", name);
+    const asked = String(name).trim(), isTop = /^(top|the top level)$/i.test(asked), isLevel = (one) => !!one && (!one.what || !!(one.element || {}).cell);
+    if (!asked || isDeck(asked)) return know("children", "");
+    const own = await ask("children", asked);
     if (!own.error) return own;
-    const found = await find(name);
-    if (found.what && found.what.net !== undefined) throw new Error(`${name} is a net. circuit_net tells what is on it.`);
-    if (found.what && !(found.element || {}).cell) throw new Error(`${name} is a device: there is nothing in it.`);
-    return know("children", levelIn(found));
+    const found = await (isTop ? resolve : find)(asked);
+    if (isLevel(found)) return know("children", levelIn(found));
+    if (isTop) return know("children", ""); // (nothing else has this name: a cell can be called `top`, too)
+    if (found.what.net !== undefined) throw new Error(`${name} is a net. circuit_net tells what is on it.`);
+    throw new Error((found.element || {}).kind === "instance" ? `${name} is an instance of ${found.element.model}, and the netlist does not have this cell.` : `${name} is a device: there is nothing in it.`);
   }
 
   // ---- for the names in an answer (names.js)

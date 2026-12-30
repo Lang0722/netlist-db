@@ -251,7 +251,7 @@ test("a file that only defines cells", { skip }, async (t) => {
 
 test("a cell for a testbench: the file, the line of its instance, and what its ports are on in the circuit", { skip }, async (t) => {
   const folder = path.dirname(written(t, { "notes.txt": "mine" })), at = (name) => path.join(folder, name), { say, refuse, circuit } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
-  const amp = await say("save_cell", { path: "XLDO.XAMP", file: at("verify/error_amp/error_amp.sp") });
+  const amp = await say("save_cell", { cells: ["XLDO.XAMP"], file: at("verify/error_amp/error_amp.sp") });
   assert.match(amp, /error_amp\.sp has the cell error_amp, 1 cell that it uses and what they need, in 21 lines\. [^\n]*\n\.include 'error_amp\.sp'\nxdut inp inn out vbn pd vdd vss error_amp\nIts ports, and what they are on in the circuit \(XLDO\.XAMP\): inp = XLDO\.vfb \(in, 406\.2m V\), [^\n]*vdd = vin \(supply, 1\.8 V\), vss = 0 \(supply, 0 V\)\nNot in it, [^\n]* its temperature \(25 °C\)/);
   assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench \([0-9a-f]{16}\): the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
   assert.match(await say("save_cell", { path: "XOSC.XBUF", file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
@@ -262,16 +262,54 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   fs.appendFileSync(at("verify/error_amp/error_amp.sp"), "vmine a 0 1\n");
   assert.match(await refuse("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /error_amp\.sp is there already, and it is no file of this kind, or somebody has changed it: take another name/);
   assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /\nvmine a 0 1\n$/);
-  for (const [given, why] of [[{ path: "", file: at("top.sp") }, /^The top level is no cell/], [{ path: "nix", file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ path: "inv", file: at("notes.txt") }, /notes\.txt/], [{ path: "inv" }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
+  for (const [given, why] of [[{ path: "", file: at("top.sp") }, /^The top level is no cell/], [{ cells: ["inv", "nix"], file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ cells: ["inv"], file: at("notes.txt") }, /notes\.txt/], [{ cells: ["inv"] }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
   assert.deepEqual([fs.readFileSync(at("notes.txt"), "utf8"), fs.readdirSync(folder).sort()], ["mine", ["inv.sp", "notes.txt", "verify"]]);
 
   // values that a formula of the level above gives; supplies that are global; what is included; a line that gets long
   const pins = Array.from({ length: 40 }, (_, k) => `data${k}`).join(" ");
   const deck = written(t, { "top.sp": `* top\n.global vdd!\n.param wide=2\n.lib 'pdk.lib' tt\n.subckt drv a y ${pins} w1=1u\nmp y a vdd! vdd! pch w=w1 l=30n\nmx y b 0 0 lost\n.ends\nx1 in out ${pins} drv w1='wide*1.5u'\nv1 vdd! 0 0.9\n.tran 1n 1u\n.temp 85\n.end\n`, "pdk.lib": "* pdk\n.lib tt\n.model pch pmos level=1\n.endl tt\n" });
-  const long = await (await open(t, deck)).say("save_cell", { path: "x1", file: "drv.sp" }), [instance] = /^xdut [^]*?(?=\n[^+])/m.exec(long);
+  const long = await (await open(t, deck)).say("save_cell", { cells: ["x1"], file: "drv.sp" }), [instance] = /^xdut [^]*?(?=\n[^+])/m.exec(long);
   assert.equal(instance.replace(/\n\+/g, ""), `xdut a y ${pins} drv w1=3u`);
   assert.ok(instance.split("\n").length > 2 && instance.split("\n").every((line) => line.length <= 101), instance);
   for (const part of ["\nNets of all levels, which need a source in the testbench if the cell uses them: vdd!\n", `\nIt includes: ${path.join(path.dirname(deck), "pdk.lib")} tt\n`, "\nIt uses what the netlist does not show here, so the simulator has to find it: lost\n", "its temperature (85 °C)"]) assert.ok(long.includes(part), part);
+});
+
+test("several cells for one testbench, with the values that each has in the circuit", { skip }, async (t) => {
+  const deck = written(t, { "top.sp": `* top
+.option parhier=local
+.model nch nmos level=1
+.subckt dac out vss code=0 r=1k
+r1 out vss 'r*(1+code)'
+.ends
+.subckt buf a y vdd vss
+m1 y a vss vss nch w=wn l=1u
+.ends
+.subckt chip a y vdd vss wn=2u
+x1 a y vdd vss buf
+x2 y vss dac code=1048575 r='temper*1.23456789'
+.ends
+xc in out vdd 0 chip wn=3u
+v1 vdd 0 1
+.mosra reltotaltime=1e8
+.op
+.end
+` }), folder = path.dirname(deck), { say } = await open(t, deck), both = await say("save_cell", { cells: ["xc.x1", "xc.x2"], file: path.join(folder, "both.sp") });
+  assert.equal(both.split("\n").slice(0, -1).join("\n"), `both.sp has the cells buf, dac and what they need, in 10 lines. A testbench in the same folder takes it so:
+.include 'both.sp'
+xdut1 a y vdd vss buf wn=3u
+xdut2 out vss dac code=1048575 r=30.86419725
+With another temperature the netlist gives r another value than this one.
+Commands of the netlist that are not in it: .mosra
+The ports of xdut1, and what they are on in the circuit (xc.x1): a = in (in), y = out (inout), vdd = vdd, vss = 0 (supply)
+The ports of xdut2, and what they are on in the circuit (xc.x2): out = out, vss = 0`);
+});
+
+test("a cell that is called as the top level, and an instance of a cell that is missing", { skip }, async (t) => {
+  const { say, refuse } = await open(t, written(t, { "a.sp": "* a\n.subckt TOP a b\nr1 a b 1k\n.ends\nx1 1 0 TOP\nx2 1 0 gone w=1u\nv1 1 0 1\n.end\n" })), other = await open(t, written(t, { "b.sp": "* b\nr1 top 0 1k\nv1 top 0 1\n.end\n" }));
+  assert.match(await say("level", { path: "top" }), /^x1 is an instance of the cell TOP /);
+  assert.match(await say("level", { path: "the top level" }), /^The top level of /);
+  assert.match(await other.say("level", { path: "Top" }), /^The top level of /); // (nothing else has this name, and a net is no level)
+  assert.match(await refuse("level", { path: "x2" }), /^X2 is an instance of gone, and the netlist does not have this cell\./);
 });
 
 test("the results of simulations that lie beside the netlist", { skip }, async (t) => {

@@ -46,8 +46,17 @@ it("a formula on an X line comes with its number, also in a cell in a cell", asy
 
 it("where a parameter comes from is what the options say", async (t) => {
   const deck = (more) => `* scope\n${more}.param w=5u\n.subckt pair d g w=1u\nxm d g 0 0 nch_mac w='2*w' l=30n\n.ends\nx1 a b pair\nx2 a b pair w=3u\n${PDK}.end\n`;
-  const widths = async (more) => { const ask = await asker(t, { "tb.sp": deck(more) }); return Promise.all(["x1", "x2"].map(async (at) => near((await ask("children", at)).elements[0].calculated).w)); };
-  assert.deepEqual([await widths(".option parhier=local\n"), await widths(".option parhier=global\n"), await widths("")], [[2e-6, 6e-6], [1e-5, 1e-5], [1e-5, 1e-5]]); // (HSPICE without the option: global)
+  // The value on the line of the device of a PDK is the one that its transistor has
+  const widths = async (more) => {
+    const ask = await asker(t, { "tb.sp": deck(more) });
+    return Promise.all(["x1", "x2"].map(async (at) => {
+      const [line, device] = await Promise.all([at, `${at}.xm`].map((level) => ask("children", level))), { w } = near(line.elements[0].calculated);
+      assert.equal(near(device.elements[0].params).w, w);
+      return w;
+    }));
+  };
+  // (HSPICE without the option: global. Then the `w` at the top counts for each `w`, whatever a line says)
+  assert.deepEqual([await widths(".option parhier=local\n"), await widths(".option parhier=global\n"), await widths("")], [[2e-6, 6e-6], [5e-6, 5e-6], [5e-6, 5e-6]]);
 });
 
 it("a netlist of definitions alone has the numbers of its defaults", async (t) => {

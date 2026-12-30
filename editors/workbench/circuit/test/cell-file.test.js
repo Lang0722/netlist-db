@@ -16,39 +16,106 @@ const MODELS = ".model nch nmos level=1 vto=vtn\n.model pch pmos level=1 vto=-0.
 const BENCH = "xi0 ip in o 0 ota\nxi1 o b other\nv0 vdd! 0 vsup\n.tran 1n 1u\n.ic v(o)=0.5\n.probe v(o)\n.measure tran top max v(o)\n.alter\n.param wn=3u\n.end\n";
 const DECK = `** Generated for: hspiceD\n.GLOBAL vdd!\n.PARAM wn=2u vsup=1.2 $ design variables\n+ ibias=10u\n.TEMP 85\n${OPTIONS}.LIB "models.lib" tt\n\n${headed("mirror", MIRROR)}${headed("other", ".subckt other a b\nr1 a b 5k\n.ends other\n")}${headed("ota", OTA)}${BENCH}`;
 
-// Writes the cell of a level, and has its text behind the first line
-async function write(ask, level, name = "cell.sp") {
-  const file = ask.file(name), said = await ask("write", level, file), [first, , ...lines] = said.error ? [] : fs.readFileSync(file, "latin1").split("\n");
+// Writes the cells of one or several levels, and has the text behind the first line
+async function write(ask, levels, name = "cell.sp") {
+  const file = ask.file(name), said = await ask("write", file, ...[levels].flat()), [first, , ...lines] = said.error ? [] : fs.readFileSync(file, "latin1").split("\n");
   return { ...said, file, first, text: lines.join("\n") };
 }
-// The testbench of the cell of a level, with the parameters that it has there
+// The lines of its instances, with the parameters that they have in the netlist
+const linesOf = ({ instances }) => instances.map(({ cell, params }) => [cell, ...params.map(({ name, value, text }) => `${name}=${value ?? text}`)].join(" "));
+// The testbench of the cell of a level
 async function bench(ask, level) {
-  const { ports, passed = {}, calculated = {} } = await ask("children", level), { cell, file } = await write(ask, level);
-  return `* a testbench\n.include '${file}'\nxdut ${ports.map((_, k) => `n${k}`).join(" ")} ${cell} ${Object.entries(passed).map(([name, text]) => `${name}=${calculated[name] ?? text}`).join(" ")}\n.end\n`;
+  const { ports } = await ask("children", level), one = await write(ask, level);
+  return `* a testbench\n.include '${one.file}'\nxdut ${ports.map((_, k) => `n${k}`).join(" ")} ${linesOf(one)[0]}\n.end\n`;
 }
-const inside = ({ elements, mosfets }) => ({ mosfets, elements: elements.map(({ line, file, definition, inside, copies, ...one }) => ({ ...one, name: one.name.toLowerCase(), pins: one.pins.map(([pin, net]) => [pin, net.toLowerCase()]) })).sort((a, b) => (a.name < b.name ? -1 : 1)) });
+const small = ({ line, file, definition, inside, copies, ...one }) => ({ ...one, name: one.name.toLowerCase(), pins: one.pins.map(([pin, net]) => [pin, net.toLowerCase()]) });
+// All that is in a level and below it: its elements, and each device with its values
+async function inside(ask, level) {
+  const { elements, mosfets, error } = await ask("children", level), { cells } = await ask("devices", level, 100000);
+  assert.equal(error, undefined);
+  return { mosfets, elements: elements.map(small).sort((a, b) => (a.name < b.name ? -1 : 1)), cells: cells.map(({ cell, path: at, copies, devices }) => [cell, at.slice(level.length), copies, devices.map(small)]) };
+}
+// The cell of a level is the same one in a testbench of its own. The answer: the line of its instance
+async function same(t, ask, level) {
+  const text = await bench(ask, level), now = await asker(t, { "bench.sp": text });
+  assert.deepEqual(await inside(now, "xdut"), await inside(ask, level), `${level}, with ${text}`);
+  return text.match(/^xdut (?:n\d+ )*(.*)$/m)[1];
+}
 
 it("a cell of a netlist from Virtuoso: the cells that it uses, what counts for all levels, and nothing of the testbench around it", async (t) => {
   const ask = await asker(t, { "input.ckt": DECK, "models.lib": CORNERS }), one = await write(ask, "xi0"), lib = ask.file("models.lib");
   assert.equal(one.first.replace(/\([0-9a-f]{16}\)/, "(…)"), `* Written by the Circuit Workbench (…): the cell ota of ${ask.file("input.ckt")}, with all that it needs`);
   const above = (name) => `** Library name: demo\n** Cell name: ${name}\n** View name: schematic\n`;
   assert.equal(one.text, `.GLOBAL vdd!\n.PARAM wn=2u vsup=1.2 $ design variables\n+ ibias=10u\n.option PARHIER=LOCAL\n.option scale=0.9\n.option gmindc=1e-14 $ as the PDK wants it\n.lib '${lib}' tt\n${above("mirror")}${MIRROR}${above("ota")}${OTA}`);
-  assert.deepEqual([one.cell, one.cells, one.lines, one.included, one.missing], ["ota", 1, one.text.split("\n").length + 1, [`${lib} tt`], []]);
-  assert.deepEqual([(await write(ask, "xi1", "a/new/folder/other.sp")).cells, (await write(ask, "xi0.xb", "mirror.sp")).cell], [0, "mirror"]);
+  assert.deepEqual([one.instances, one.cells, one.lines, one.included, one.missing, one.left], [[{ path: "xi0", cell: "ota", params: [] }], 1, one.text.split("\n").length + 1, [`${lib} tt`], [], []]);
+  assert.deepEqual([(await write(ask, "xi1", "a/new/folder/other.sp")).cells, linesOf(await write(ask, "xi0.xb", "mirror.sp"))], [0, ["mirror w1=0.000004"]]);
 });
 
 it("the testbench has the same cell: of the example, and of the decks that the library is tested with", async (t) => {
-  let cells = 0;
+  let instances = 0;
   for (const deck of [LDO, ...["hierarchy.sp", "library.sp", "elab_nodes.sp", "async_sync_dff.cdl", "dspf_hier/pre.sp"].map((name) => path.join(DECKS, name))]) {
     const was = await asker(t, deck), here = await asker(t, { "a.sp": "* nothing\nr1 a 0 1\n.end\n" }), ask = Object.assign((...question) => was(...question), { file: here.file });
     for (const { cell, first } of await ask("cells")) {
       if (cell.includes(">")) continue; // (it is defined in another one)
-      const now = await asker(t, { "bench.sp": await bench(ask, first) });
-      assert.deepEqual(inside(await now("children", "xdut")), inside(await ask("children", first)), `${cell} of ${deck}`);
-      cells++;
+      const { elements } = await ask("children", first.split(".").slice(0, -1).join(".")), others = elements.filter((one) => one.cell === cell).map(({ name }) => [...first.split(".").slice(0, -1), name].join("."));
+      for (const at of new Set([first, ...others])) instances += (await same(t, ask, at)) !== undefined;
     }
   }
-  assert.ok(cells > 20, `only ${cells} cells`);
+  assert.ok(instances > 30, `only ${instances} instances`);
+});
+
+const NCH = ".model nch nmos level=1 vto=0.4\n", OWN = ".subckt ota a b\nm1 a b 0 0 nch w=wn l=1u\n.ends\n", LOCAL = ".option parhier=local\n";
+it("an instance alone has the values that it has in the netlist, also those that it reads from the levels around it", async (t) => {
+  const line = async (text, level) => same(t, await asker(t, { "a.sp": `* a\n${text}v1 1 0 1\n.end\n` }), level);
+  // A name that its cell reads and does not define, from the line of the instance around it, or from a line in the cell around it
+  assert.equal(await line(`${LOCAL}.param wn=1u\n${NCH}${OWN}.subckt amp a b wn=3u\nx1 a b ota\n.ends\nxa 1 2 amp\nxb 1 2 amp wn=4u\n`, "xa.x1"), "ota wn=0.000003");
+  assert.equal(await line(`${LOCAL}.param wn=1u\n${NCH}${OWN}.subckt amp a b wn=3u\nx1 a b ota\n.ends\nxa 1 2 amp\nxb 1 2 amp wn=4u\n`, "xb.x1"), "ota wn=0.000004");
+  assert.equal(await line(`${LOCAL}.param k=2u\n${NCH}${OWN}.subckt amp a b k=3u\n.param wn='k*2'\nx1 a b ota\n.ends\nxa 1 2 amp\n`, "xa.x1"), "ota wn=0.000006");
+  // (without the option the name at the top counts, and that one is in the file)
+  assert.equal(await line(`.param wn=1u\n${NCH}${OWN}.subckt amp a b wn=3u\nx1 a b ota\n.ends\nxa 1 2 amp\n`, "xa.x1"), "ota");
+  // A name that an instance in it reads
+  assert.equal(await line(`${LOCAL}${NCH}${OWN}.subckt two a b\nx1 a b ota\nx2 b a ota\n.ends\n.subckt amp a b wn=3u\nxt a b two\n.ends\nxa 1 2 amp\n`, "xa.xt"), "two wn=0.000003");
+  // Two levels define it: without the option the outer one counts, for the default of the cell and for the value on its line, too
+  const INV = ".subckt inv a y wn=2u\nm1 y a 0 0 nch w=wn l=1u\n.ends\n.subckt buf a y wn=1u\nx1 a b inv\nx2 b y inv wn='wn*4'\n.ends\nxa 1 2 buf wn=5u\n";
+  assert.deepEqual([await line(NCH + INV, "xa.x1"), await line(NCH + INV, "xa.x2")], ["inv wn=0.000005", "inv wn=0.000005"]);
+  assert.deepEqual([await line(LOCAL + NCH + INV, "xa.x1"), await line(LOCAL + NCH + INV, "xa.x2")], ["inv", "inv wn=0.00002"]);
+  // How many of them are in parallel is a formula of the level around, and so is a value with a function
+  assert.equal(await line(`${LOCAL}.param k=1 twice(x)='2*x'\n${NCH}.subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n.subckt buf a y k=3\nx1 a y inv m='k*2'\n.ends\nxa 1 2 buf\n`, "xa.x1"), "inv m=6");
+  assert.equal(await line(`${LOCAL}.param twice(x)='2*x'\n${NCH}${OWN}.subckt amp a b k=3\nx1 a b ota wn='twice(k)*1u'\n.ends\nxa 1 2 amp\n`, "xa.x1"), "ota wn=0.000006");
+  // What a function in the cell reads is not known: then it gets all that the levels around it define
+  assert.equal(await line(`${LOCAL}.param wn=1u\n${NCH}.subckt ota a b\n.param half(x)='wn/x'\nm1 a b 0 0 nch w='half(2)' l=1u\n.ends\n.subckt amp a b wn=3u other=5\nx1 a b ota\n.ends\nxa 1 2 amp\n`, "xa.x1"), "ota wn=0.000003 other=5");
+});
+
+it("what is no number stays as it is written, and what belongs to a sweep or to the temperature is told", async (t) => {
+  const text = (at) => `* a\n${LOCAL}${NCH}${OWN}.subckt res a b kind=str('rpoly') tc=0 rl=1k\nr1 a b rl tc1=tc\n.ends\n.subckt amp a b\n${at}\n.ends\nxa 1 2 amp\nv1 1 0 1\n.tran 1n 1u sweep data=all\n.data all wn\n+ 2u\n+ 3u\n.enddata\n.end\n`;
+  const paramsOf = async (line) => { const ask = await asker(t, { "a.sp": text(line) }); return (await write(ask, "xa.x1")).instances[0].params; };
+  assert.deepEqual(await paramsOf("x1 a b res kind=str('fast') rl='2*nobody'"), [{ name: "kind", text: "str('fast')" }, { name: "rl", text: "'2*nobody'" }]);
+  assert.deepEqual(await paramsOf("x1 a b res tc='temper*1m' rl=2k"), [{ name: "tc", value: 0.025, warm: true }, { name: "rl", value: 2000 }]);
+  assert.deepEqual(await paramsOf("x1 a b ota"), [{ name: "wn", value: 2e-6 }]); // (only the sweep defines it: its first value)
+});
+
+it("a cell that cannot stand alone is refused, with the cell that can", async (t) => {
+  const inv = ".subckt inv a y\nm1 y a 0 0 nch w='two(1u)' l=1u\nxr y 0 load\n.ends\n", model = ".model nch nmos level=1 vto=0.2\n", load = ".subckt load a b\nr1 a b 5k\n.ends\n", two = ".param two(x)='x*3'\n";
+  const refused = async (top, around, level = "xb.x1") => (await write(await asker(t, { "a.sp": `* a\n${top}${inv}.subckt block a y\n${around}x1 a y inv\n.ends\nxb 1 2 block\nv1 1 0 1\n.end\n` }), level)).error;
+  assert.equal(await refused("", model + load + two), "the cell inv uses the model nch, which is defined inside the cell block: take that one");
+  assert.equal(await refused(NCH, load + two), "the cell inv uses the cell load, which is defined inside the cell block: take that one");
+  assert.equal(await refused(NCH + load.replace("5k", "1k"), two), "the cell inv uses the function two(), which is defined inside the cell block: take that one");
+  assert.equal(await refused(NCH + load + two, ""), undefined);
+  assert.equal(await refused("", model + load + two, "xb"), undefined);
+});
+
+it("several cells go into one file: each once, with all that they need", async (t) => {
+  const ask = await asker(t, { "input.ckt": DECK, "models.lib": CORNERS }), both = await write(ask, ["xi1", "xi0", "xi0.xb"]);
+  assert.match(both.first, /: the cells mirror, ota, other of /);
+  assert.deepEqual([linesOf(both), both.instances.map((one) => one.path), both.cells], [["other", "ota", "mirror w1=0.000004"], ["xi1", "xi0", "xi0.xb"], 0]);
+  assert.deepEqual([...both.text.matchAll(/^\.subckt (\w+)/gm)].map(([, name]) => name), ["mirror", "other", "ota"]); // (in the order of the netlist)
+  assert.equal([...both.text.matchAll(/^\.lib /gm)].length, 1);
+  assert.match((await write(ask, ["xi1", "xi7"])).error, /no instance has this path/);
+});
+
+it("the mark at the start of a file of Windows does not get into the middle of another one", async (t) => {
+  const mark = "\ufeff", ask = await asker(t, { "a.sp": "* a\n.include 'cells.inc'\nx1 1 0 a\nv1 1 0 1\n.end\n", "cells.inc": `${mark}.subckt a b c\nr1 b c 1\n.ends\n` });
+  assert.equal((await write(ask, "x1")).text, ".subckt a b c\nr1 b c 1\n.ends\n");
 });
 
 it("an encrypted text and the letters of other languages stay as they are, byte by byte; so do the ends of the lines", async (t) => {
@@ -74,9 +141,61 @@ it("files: one with models is included, one with cells is copied, and each path 
     "cells.inc": ".subckt amp a b\n.include 'inner.inc'\nx1 a b buf\nx2 a b nch_mac w=1u\nx3 a b lost\n.ends\n.subckt buf a b\nm1 a b 0 0 nch w=1u l=1u\nm2 a b 0 0 gone w=1u l=1u\n.ends\n.subckt unused a b\nr1 a b 1\n.ends\n",
     "inner.inc": "r1 a b 1k\n", "all.inc": ".include 'nch.mod'\n.subckt nch_mac a b w=1u\nm1 a b 0 0 nch w=w l=1u\n.ends\n", "nch.mod": ".model nch nmos\n", "amp.va": "module amp;\nendmodule\n",
   }), one = await write(ask, "x1"), at = ask.file;
-  assert.equal(one.text, `.subckt amp a b\n.include '${at("inner.inc")}'\nx1 a b buf\nx2 a b nch_mac w=1u\nx3 a b lost\n.ends\n.subckt buf a b\nm1 a b 0 0 nch w=1u l=1u\nm2 a b 0 0 gone w=1u l=1u\n.ends\n`
-    + `.include '${at("all.inc")}'\n.include '${at("gone/away.inc")}'\n.lib '${at("gone/k.lib")}' ss\n.hdl "${at("amp.va")}"\n.option search='${at("more")}'\n`);
-  assert.deepEqual([one.included, one.missing], [[at("inner.inc"), at("all.inc")], [at("gone/away.inc"), at("gone/k.lib"), "gone", "lost"]]);
+  // (the simulator looks for what is not here where it did before: in the folder of the netlist, and in those of `.option search`)
+  assert.equal(one.text, `.option search='${path.dirname(at("top.sp"))}'\n.subckt amp a b\n.include '${at("inner.inc")}'\nx1 a b buf\nx2 a b nch_mac w=1u\nx3 a b lost\n.ends\n.subckt buf a b\nm1 a b 0 0 nch w=1u l=1u\nm2 a b 0 0 gone w=1u l=1u\n.ends\n`
+    + `.include '${at("all.inc")}'\n.include 'gone/away.inc'\n.lib 'gone/k.lib' ss\n.hdl "${at("amp.va")}"\n.option search='${at("more")}'\n`);
+  assert.deepEqual([one.included, one.missing], [[at("inner.inc"), at("all.inc")], ["gone", "gone/away.inc", "gone/k.lib", "lost"]]);
+});
+
+it("names of files in the lines get their full paths: what is written goes into another folder", async (t) => {
+  const top = (at) => `* names
+.hdl "${at("amp")}" $ hdl 'x.va'
+.hdl
++ '${at("va/b.va")}' b_alias
+.hdl \\
+ '${at("c.va")}'
+.model smod S tstonefile='${at("chan.s4p")}' z0=50
+.option sim_dspf='xamp ${at("amp.spf")}' sim_spef = '${at("gone.spef")}'
+.param wave=str('in.txt')
+.subckt amp a y
+* pwlfile='in.txt'
+v1 a y pwl file="${at("in.txt")}" r=0 $ file='in.txt'
+v2 a y pwl
++ PWLFile = ${at("in.txt")} td=1n
+v3 a y pwl pwlfile=wave
+v4 a y pwl pwlfile='${at("not here.txt")}'
+v5 a y pwl \\
+  pwlfile='${at("in.txt")}' \\\\
+  r=0
+xa a y ampva
+xb a y other
+xc a y third
+xd a y nobody
+.prot freelib
+pwlfile='in.txt'
+.unprot
+.ends
+`;
+  const plain = (name) => name, ask = await asker(t, { "top.sp": `${top(plain)}x1 1 0 amp\nv1 1 0 1\n.end\n`, "amp.va": "// amp\nmodule ampva(a, y);\nendmodule\n", "c.va": "module third(a, y);\nendmodule\n", "chan.s4p": "", "amp.spf": "", "in.txt": "" });
+  fs.mkdirSync(ask.file("va"));
+  fs.writeFileSync(ask.file("va/b.va"), "module\n  Other (a, y);\nendmodule");
+  const { text, missing } = await write(ask, "x1", "verify/amp/amp.sp"), at = (name) => ask.file(name === "amp" ? "amp.va" : name);
+  // (a file that is not there: its folder is known, and where the simulator runs it can be there. With a blank in the name it stays)
+  assert.equal(text, top((name) => (name === "not here.txt" ? name : at(name))).replace("* names\n", ""));
+  assert.deepEqual(missing, [at("gone.spef"), "nobody", "not here.txt"].sort());
+});
+
+it("where the simulator has to look for files: also in the folder of the netlist, if a name in another file counts from there", async (t) => {
+  const files = { "top.sp": "* top\n.lib 'all.lib' tt\n.subckt cell a b\nm1 a b 0 0 nch w=1u l=1u\n.ends\nx1 1 0 cell\nv1 1 0 1\n.end\n", "all.lib": "* all\n.lib tt\n.include 'nch.inc'\n.endl\n", "nch.inc": ".model nch nmos level=1\n" };
+  const cell = ".subckt cell a b\nm1 a b 0 0 nch w=1u l=1u\n.ends\n", beside = await asker(t, files), above = await asker(t, { "top.sp": files["top.sp"].replace("all.lib", "models/all.lib"), "nch.inc": files["nch.inc"] });
+  assert.equal((await write(beside, "x1", "verify/cell.sp")).text, `.lib '${beside.file("all.lib")}' tt\n${cell}`);
+  fs.mkdirSync(above.file("models"));
+  fs.writeFileSync(above.file("models/all.lib"), files["all.lib"]);
+  const again = await asker(t, above.file("top.sp")), one = await write(Object.assign((...question) => again(...question), { file: above.file }), "x1", "verify/cell.sp");
+  assert.equal(one.text, `.option search='${path.dirname(above.file("top.sp"))}'\n.lib '${above.file("models/all.lib")}' tt\n${cell}`);
+  // A name that only the shell knows stays as it is
+  const home = await asker(t, { "top.sp": `* top\n.include "$PDK/x.inc"\n.lib '~/m.lib' tt\n${cell}x1 1 0 cell\nv1 1 0 1\n.end\n` }), two = await write(home, "x1");
+  assert.deepEqual([two.text, two.missing], [`.include '$PDK/x.inc'\n.lib '~/m.lib' tt\n${cell}`, ["$PDK/x.inc", "nch", "~/m.lib"]]);
 });
 
 it("a file that a cell includes and that cannot be read here: the simulator can have it, so it gets the full path, and the answer names it", async (t) => {
@@ -85,14 +204,51 @@ it("a file that a cell includes and that cannot be read here: the simulator can 
   assert.deepEqual([one.included, one.missing], [[], [at("k.lib"), at("rc/ota.spf")]]);
 });
 
-it("the files that a person adds for what the netlist lacks: only that is taken from them, and it counts less", async (t) => {
-  const ask = await asker(t, {
-    "top.sp": "* top\n.param w0=1u\nx1 a b amp\nv1 a 0 1\n.end\n", "more.sp": "* more\n.param w0=5u l0=2u\n.model nch nmos\n.model pch pmos\n.subckt amp a b\nm1 a b 0 0 nch w=w0 l=l0\n.ends\n.subckt other a b\nr1 a b 1\n.ends\nr9 a b 1\n.end\n",
-    "secret.inc": "* secret\n.prot freelib\n{x'\n.unprot\n",
-  }), engine = new Engine(process.env.CIRCUIT_ENGINE, ask.file("top.sp"), () => {}, [ask.file("more.sp"), ask.file("secret.inc")]);
+// The netlist `top` with more files, for what it lacks
+async function withMore(t, files, ...more) {
+  const ask = await asker(t, files), engine = new Engine(process.env.CIRCUIT_ENGINE, ask.file("top.sp"), () => {}, more.map(ask.file));
   t.after(() => engine.dispose());
-  const one = await write(Object.assign((...question) => engine.ask(...question), { file: ask.file }), "x1");
-  assert.equal(one.text, `.param w0=5u l0=2u\n.model nch nmos\n.model pch pmos\n.subckt amp a b\nm1 a b 0 0 nch w=w0 l=l0\n.ends\n.include '${ask.file("secret.inc")}'\n.param w0=1u\n`);
+  return Object.assign((...question) => engine.ask(...question), { file: ask.file });
+}
+
+it("the files that a person adds for what the netlist lacks: only that is taken from them, and it counts less", async (t) => {
+  const more = "* more\n.param w0=5u l0=2u\n.model nch nmos\n.model pch pmos\n.subckt amp a b\nm1 a b 0 0 nch w=w0 l=l0\n.ends\n.subckt other a b\nr1 a b 1\n.ends\nr9 a b 1\n.end\n", secret = "* secret\n.prot freelib\n{x'\n.unprot\n";
+  const top = "* top\n.param w0=1u\nx1 a b amp\nv1 a 0 1\n.end\n", ask = await withMore(t, { "top.sp": top, "more.sp": more, "secret.inc": secret }, "more.sp", "secret.inc"), taken = ".param w0=5u l0=2u\n.model nch nmos\n.model pch pmos\n.subckt amp a b\nm1 a b 0 0 nch w=w0 l=l0\n.ends\n";
+  assert.equal((await write(ask, "x1")).text, `${taken}.param w0=1u\n`);
+  // Something is still missing: it can be in the text that nobody here can read
+  const lacks = await withMore(t, { "top.sp": top, "more.sp": more.replace(".model nch nmos\n", ""), "secret.inc": secret }, "more.sp", "secret.inc"), one = await write(lacks, "x1");
+  assert.equal(one.text, `${taken.replace(".model nch nmos\n", "")}.include '${lacks.file("secret.inc")}'\n.param w0=1u\n`);
+  assert.deepEqual([one.missing, one.included], [["nch"], [lacks.file("secret.inc")]]);
+});
+
+it("such a file can be a whole testbench: its other runs do not end the netlist, and a corner of its own does not come along", async (t) => {
+  const amp = ".subckt amp a b\nm1 b a 0 0 nch w=2u l=1u\n.ends\n", top = ".subckt two a y\nx1 a b amp\nx2 b y amp\n.ends\n", runs = "xt 5 0 amp\nv5 5 0 1\n.op\n.alter\n.temp 125\n.end\n";
+  const ask = await withMore(t, { "top.sp": `* top\n.model nch nmos\n${top}x1 1 2 two\nv1 1 0 1\n.op\n.end\n`, "amp.sp": `* its own testbench\n${amp}${runs}` }, "amp.sp");
+  assert.equal((await write(ask, "x1")).text, `${amp}.model nch nmos\n${top}`);
+  const lib = "* pdk\n.lib tt\n.model nch nmos vto=0.4\n.endl\n.lib ss\n.model nch nmos vto=0.5\n.endl\n.lib pmos\n.model pch pmos\n.endl\n";
+  const own = await withMore(t, { "top.sp": "* top\n.lib 'pdk.lib' ss\nx1 1 0 amp\nv1 1 0 1\n.end\n", "amp.sp": `* amp\n.lib 'pdk.lib' tt\n${amp}${runs}`, "pdk.lib": lib }, "amp.sp");
+  assert.equal((await write(own, "x1")).text, `${amp}.lib '${own.file("pdk.lib")}' ss\n`);
+  // (but the section that has a model which is used)
+  const both = amp.replace("nch", "pch"), needs = await withMore(t, { "top.sp": "* top\n.lib 'pdk.lib' ss\nx1 1 0 amp\nv1 1 0 1\n.end\n", "amp.sp": `* amp\n.lib 'pdk.lib' tt\n.lib 'pdk.lib' pmos\n${both}${runs}`, "pdk.lib": lib }, "amp.sp");
+  assert.equal((await write(needs, "x1")).text, `.lib '${needs.file("pdk.lib")}' pmos\n${both}.lib '${needs.file("pdk.lib")}' ss\n`);
+});
+
+it("an extracted netlist, or one that includes it, is included as it is: not all of its lines are read", async (t) => {
+  const spf = "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT INV A Y VSS\n*|GROUND_NET VSS\n*|NET Y 1f\n*|I (M1:D M1 D B 0)\nCg1 Y VSS 1f\nM1 Y A VSS VSS nch W=1u L=1u\n.ENDS\n", ask = await asker(t, { "inv.spf": spf, "top.sp": "* top\n.include 'inv.spf'\n.model nch nmos\nx1 1 2 0 INV\nv1 1 0 1\n.end\n" }), alone = await write(ask, "INV");
+  assert.deepEqual([alone.error, alone.text, alone.included, alone.missing], [undefined, `.include '${ask.file("inv.spf")}'\n`, [ask.file("inv.spf")], ["nch"]]);
+  const top = await asker(t, ask.file("top.sp")), one = await write(Object.assign((...question) => top(...question), { file: ask.file }), "x1", "two.sp");
+  assert.equal(one.text, `.include '${ask.file("inv.spf")}'\n.model nch nmos\n`);
+  // With devices of its own it is no file for a testbench
+  const chip = await asker(t, { "chip.spf": `${spf}X1 A Y 0 INV\nV1 A 0 1\n` });
+  assert.match((await write(chip, "X1")).error, /chip\.spf is a DSPF file with devices outside of its cells: include it in the testbench as it is/);
+});
+
+it("what a cell can need and the parser does not read goes along, and what does not is told", async (t) => {
+  const cell = ".subckt cell a b\nm1 a b 0 0 nch w=1 l=1\nm2 a b 0 0 late w=1 l=1\nm3 a b 0 0 nch_mac w=1 l=1\nm4 a b 0 0 bin w=9 l=1\n.ends\n", mac = ".subckt nch_mac d g s b w=1 l=1\nm1 d g s b nch w=w l=l\n.ends\n";
+  const kept = ".option macmod=1\n.model nch nmos level=1\n.model bin.1 nmos level=54 lmin=0.1 lmax=2 wmin=1 wmax=2\n.material copper metal conductivity=5.8e7\n.malias nch=nmos_1\n.variation\n.global_variation\nnmos nch vth0=0.07\n.end_global_variation\n.end_variation\n", faults = ".option scale=1u bogus==3\n.model late nmos level=1 vto='0.4\n";
+  const ask = await asker(t, { "a.sp": `* a\n${kept}${faults}${mac}${cell}.subckt unused a b\n.param bad='1\n.ends\nx1 1 0 cell\nv1 1 0 1\n.mosra reltotaltime=1e8\n.temp 85\n.op\n.wrong 5\n.alter\n.option later==2\n.end\n` }), one = await write(ask, "x1");
+  assert.equal(one.text, `${kept}${mac}${cell}${faults}`); // (the simulator says what is wrong with them)
+  assert.deepEqual([one.missing, one.left], [[], [".mosra", ".wrong"]]);
 });
 
 it("nets that only a comment of a CDL file makes global are global for the simulator, too", async (t) => {
@@ -133,8 +289,8 @@ it("a file that it has written is not replaced any more once somebody has change
   fs.symlinkSync(one.file, ask.file("link.sp"));
   const open = Object.assign((...question) => itself.ask(...question), { file: ask.file }), itself = new Engine(process.env.CIRCUIT_ENGINE, one.file, () => {}, []);
   t.after(() => itself.dispose());
-  assert.match((await open("write", "a", one.file)).error ?? "", /cell\.sp belongs to the netlist that is open: take another name/);
-  assert.match((await open("write", "a", ask.file("link.sp"))).error ?? "", /link\.sp belongs to the netlist that is open/);
+  assert.match((await open("write", one.file, "a")).error ?? "", /cell\.sp belongs to the netlist that is open: take another name/);
+  assert.match((await open("write", ask.file("link.sp"), "a")).error ?? "", /link\.sp belongs to the netlist that is open/);
   assert.equal(fs.readFileSync(one.file, "utf8"), was);
   assert.equal((await write(ask, "x1")).replaced, true);
 });

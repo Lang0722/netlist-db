@@ -3,7 +3,9 @@
 #pragma once
 
 #include <deque>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "hier/instance.h"
 #include "query/session.h"
@@ -19,18 +21,34 @@ class Parameters {
     Parameters(const spice::query::Session& session, const spice::Circuit& circuit, const Place& at)
         : session_(session), circuit_(circuit), at_(at) {}
 
-    // Not `ok`: it is no formula (`model=fast`), or a name in it is not known
-    spice::EvalResult value(const spice::ElementLine& line, const spice::Value& written);
-    spice::EvalResult own(std::string_view name); // a parameter of the instance itself
+    struct Value {
+        std::string_view name, text; // as they are written
+        spice::EvalResult number;    // not `ok`: it is no formula (`model=fast`), or a name in it is not known
+        bool is_plain = false;       // the text is this number
+        bool is_warm = false;        // at another temperature the number is another one (`alone` tells it)
+    };
+    // What the line of an instance in this level gives it. The instance reads each value in its own scope, as HSPICE does (deck
+    // `ovr_scope_local`), but `m` belongs to the line
+    std::vector<Value> given(const spice::Call& call);
+    // The same of this instance itself, and the defaults of its cell
+    std::vector<Value> own();
+    // What its line has to give it where it stands alone, below a top level with the same `.param` lines: what it has there now,
+    // and what it, or an instance in it, reads from the levels around it
+    std::vector<Value> alone();
+
+    // The top level, the levels around this one, and this one
+    const spice::InstancePath& path();
 
   private:
-    const spice::ParamScope& here();
+    const spice::ParamScope& here() { return *path().back().scope; }
+    std::vector<Value> own_line();
+    std::vector<std::string> read_from_above();
 
     const spice::query::Session& session_;
     const spice::Circuit& circuit_;
     const Place& at_;
     std::deque<spice::LevelScope> levels_; // each one reads those above it
-    const spice::ParamScope* here_ = nullptr; // null: nobody has asked yet
+    spice::InstancePath path_; // empty: nobody has asked yet
 };
 
 } // namespace view
