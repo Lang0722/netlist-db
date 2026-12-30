@@ -28,7 +28,7 @@ function answersOf({ circuit, files, proposed, tools, view }) {
   async function write({ path: file, unified_diff: difference }) {
     const { isOpen } = before.has(file) ? { isOpen: files.isEdited(file) } : await begin({ path: file });
     if (!isOpen) return { done: false };
-    const { note } = await files.edit(file, difference);
+    const { note } = await circuit.cursor.quietly(() => files.edit(file, difference));
     return { done: true, note: note || (await news(file)) };
   }
 

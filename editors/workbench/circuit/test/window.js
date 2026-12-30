@@ -52,7 +52,7 @@ class MarkdownString {
 }
 const kept = (...names) => class { constructor(...given) { names.forEach((name, k) => (this[name] = given[k])); } }; // a class that only keeps what it is given
 const CONSTANTS = {
-  ViewColumn: { Active: -1, Beside: -2, One: 1, Two: 2 }, ProgressLocation: { Window: 10, Notification: 15 }, TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 }, ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
+  ViewColumn: { Active: -1, Beside: -2, One: 1, Two: 2 }, TextEditorSelectionChangeKind: { Keyboard: 1, Mouse: 2, Command: 3 }, ProgressLocation: { Window: 10, Notification: 15 }, TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 }, ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
   TextEditorRevealType: { InCenter: 1 }, InlineCompletionTriggerKind: { Invoke: 0, Automatic: 1 }, CodeActionKind: { QuickFix: "quickfix" }, ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
 };
 const CLASSES = {
@@ -152,18 +152,32 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     return w.groups[at - 1];
   };
   const activate = (group) => { for (const one of w.groups) one.isActive = one === group; };
+  // `act` can make another text the active one, or none, and VS Code tells of it
+  function telling(act) {
+    const had = window.activeTextEditor, answer = act();
+    if (window.activeTextEditor !== had) on.editor.fire(window.activeTextEditor);
+    return answer;
+  }
   function show(group, tab, isQuiet) {
     if (!group.tabs.includes(tab)) { group.tabs.push(tab); on.tabs.fire({ opened: [tab], closed: [], changed: [] }); }
     group.activeTab = tab;
     if (!isQuiet) activate(group);
   }
-  const editorOf = (group) => {
-    const { uri } = (group.activeTab && group.activeTab.input) || {}, document = uri && w.documents.find((one) => String(one.uri) === String(uri));
+  function editorFor(uri, column) {
+    const document = uri && w.documents.find((one) => String(one.uri) === String(uri)), key = `${column} ${uri}`;
     if (!document) return undefined;
-    const key = `${group.viewColumn} ${uri}`;
-    if (!editors.has(key)) editors.set(key, new Editor(document, group.viewColumn));
+    if (!editors.has(key)) editors.set(key, new Editor(document, column));
     return editors.get(key);
-  };
+  }
+  // Those of a group, the one where the cursor is in front. Two texts that are compared have an editor each, and no column
+  const editorsOf = ({ activeTab, viewColumn }) => { const { uri, original, modified } = (activeTab && activeTab.input) || {}; return (uri ? [editorFor(uri, viewColumn)] : [editorFor(modified), editorFor(original)]).filter(Boolean); };
+  const editorOf = (group) => editorsOf(group)[0];
+  // A plugin moves the cursor
+  function moveTo(editor, selection) {
+    editor.selection = selection;
+    editor.revealRange(selection);
+    on.cursor.fire({ textEditor: editor, selections: [selection], kind: CONSTANTS.TextEditorSelectionChangeKind.Command });
+  }
   const language = (file) => (/\.(sp|spi|spice|hsp|cir|ckt|cdl|net|netlist|spf|dspf)$/i.test(file) ? "spice" : "plaintext");
   const workspace = {
     get workspaceFolders() { return folder && [{ uri: Uri.file(folder), name: path.basename(folder) }]; }, get isTrusted() { return w.isTrusted; }, textDocuments: w.documents,
@@ -179,7 +193,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     },
     async applyEdit({ edits }) {
       if (w.isLocked) return false;
-      for (const { uri, range, text } of [...edits].sort(({ range: { start: a } }, { range: { start: b } }) => b.line - a.line || b.character - a.character)) { const one = w.documents.find((document) => String(document.uri) === String(uri)), old = one.getText(); one.text = old.slice(0, one.offsetAt(range.start)) + text + old.slice(one.offsetAt(range.end)); one.isDirty = true; }
+      for (const { uri, range, text } of [...edits].sort(({ range: { start: a } }, { range: { start: b } }) => b.line - a.line || b.character - a.character)) { const one = w.documents.find((document) => String(document.uri) === String(uri)), old = one.getText(); change(one, old.slice(0, one.offsetAt(range.start)) + text + old.slice(one.offsetAt(range.end)), true); }
       return true;
     },
     fs: {
@@ -195,13 +209,30 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeTextDocument: on.changed.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
   };
 
+  // A program gives a document another text. What is different is replaced, from the first line to the last one: a cursor in there goes to
+  // the end of it, and one below goes along
+  function change(document, next, isDirty) {
+    if (next === document.getText()) return;
+    const [old, lines] = [document.getText(), next].map((text) => text.split("\n")), most = Math.min(old.length, lines.length);
+    let [above, below] = [0, 0]; // lines that stay
+    while (above < most && old[above] === lines[above]) above++;
+    while (below < most - above && old.at(-1 - below) === lines.at(-1 - below)) below++;
+    Object.assign(document, { text: next, isDirty });
+    on.changed.fire({ document, contentChanges: [{}] });
+    for (const editor of [...editors.values()].filter((one) => one.document === document)) {
+      const { line } = editor.selection.active, to = line < above ? line : line < old.length - below ? lines.length - below : line + lines.length - old.length;
+      if (to === line) continue;
+      editor.selection = new Selection(to, 0, to, 0);
+      on.cursor.fire({ textEditor: editor, selections: editor.selections, kind: undefined });
+    }
+  }
   // A file that somebody else writes: VS Code takes its new text into an open document after some time. (Only if a test wants that)
   w.follow = (delay) => {
     const times = new Map(), timer = setInterval(() => {
       for (const document of w.documents.filter(({ uri }) => uri.scheme === "file" && fs.existsSync(uri.fsPath))) {
         const { mtimeMs } = fs.statSync(document.uri.fsPath), was = times.get(document);
         times.set(document, mtimeMs);
-        if (was !== undefined && was !== mtimeMs) setTimeout(() => { if (document.isDirty) return; document.text = fs.readFileSync(document.uri.fsPath, "utf8"); on.changed.fire({ document, contentChanges: [{}] }); }, delay);
+        if (was !== undefined && was !== mtimeMs) setTimeout(() => !document.isDirty && fs.existsSync(document.uri.fsPath) && change(document, fs.readFileSync(document.uri.fsPath, "utf8"), false), delay);
       }
     }, 10);
     t.after(() => clearInterval(timer));
@@ -224,31 +255,32 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       get all() { return w.groups; }, get activeTabGroup() { return w.groups.find((group) => group.isActive) || groupAt(1); }, onDidChangeTabs: on.tabs.event,
       async close(what) {
         const closed = [what].flat();
-        for (const tab of closed) { tab.group.tabs = tab.group.tabs.filter((one) => one !== tab); if (tab.group.activeTab === tab) tab.group.activeTab = tab.group.tabs.at(-1); if (tab.page) tab.page.gone.fire(); }
-        if (w.groups.length > 1) w.groups = w.groups.filter(({ tabs }) => tabs.length).map((group, k) => Object.assign(group, { viewColumn: k + 1 })); // (a group without a tab closes)
-        if (w.groups.length && !w.groups.some((group) => group.isActive)) activate(w.groups[0]);
+        telling(() => {
+          for (const tab of closed) { tab.group.tabs = tab.group.tabs.filter((one) => one !== tab); if (tab.group.activeTab === tab) tab.group.activeTab = tab.group.tabs.at(-1); if (tab.page) tab.page.gone.fire(); }
+          if (w.groups.length > 1) w.groups = w.groups.filter(({ tabs }) => tabs.length).map((group, k) => Object.assign(group, { viewColumn: k + 1 })); // (a group without a tab closes)
+          if (w.groups.length && !w.groups.some((group) => group.isActive)) activate(w.groups[0]);
+        });
         on.tabs.fire({ opened: [], closed, changed: [] });
         return true;
       },
     },
-    get visibleTextEditors() { return w.groups.map(editorOf).filter(Boolean); }, get activeTextEditor() { const group = w.groups.find((one) => one.isActive); return group && editorOf(group); },
+    get visibleTextEditors() { return w.groups.flatMap(editorsOf); }, get activeTextEditor() { const group = w.groups.find((one) => one.isActive); return group && editorOf(group); },
     state: { focused: true }, activeColorTheme: { kind: CONSTANTS.ColorThemeKind.Dark },
     async showTextDocument(what, options = {}) {
-      const document = what instanceof Document ? what : await workspace.openTextDocument(what), group = groupAt(typeof options === "number" ? options : options.viewColumn), had = window.activeTextEditor;
-      show(group, group.tabs.find(({ input }) => input instanceof CLASSES.TabInputText && String(input.uri) === String(document.uri)) || { input: new CLASSES.TabInputText(document.uri), group, get isDirty() { return document.isDirty; } }, options.preserveFocus);
+      const document = what instanceof Document ? what : await workspace.openTextDocument(what), group = groupAt(typeof options === "number" ? options : options.viewColumn);
+      telling(() => show(group, group.tabs.find(({ input }) => input instanceof CLASSES.TabInputText && String(input.uri) === String(document.uri)) || { input: new CLASSES.TabInputText(document.uri), group, get isDirty() { return document.isDirty; } }, options.preserveFocus));
       const editor = editorOf(group);
-      if (options.selection) { editor.selection = new Selection(options.selection.start, options.selection.end); editor.revealRange(options.selection); }
-      if (window.activeTextEditor !== had) on.editor.fire(window.activeTextEditor);
+      if (options.selection) moveTo(editor, new Selection(options.selection.start, options.selection.end));
       return editor;
     },
     createWebviewPanel(type, title, { viewColumn, preserveFocus }) {
       const page = (w.pages[type] = new Page(w.isLost)), seen = new EventEmitter(), group = groupAt(viewColumn), tab = { input: { viewType: type }, group, page, isDirty: false };
       const panel = {
         title, webview: page.webview, onDidDispose: page.gone.event, onDidChangeViewState: seen.event, get viewColumn() { return tab.group.viewColumn; }, get visible() { return tab.group.activeTab === tab; }, get active() { return panel.visible && Boolean(tab.group.isActive); },
-        reveal(_, isQuiet) { show(tab.group, tab, isQuiet); page.reveals = (page.reveals || 0) + 1; seen.fire({}); }, dispose: () => void window.tabGroups.close(tab),
+        reveal(_, isQuiet) { telling(() => show(tab.group, tab, isQuiet)); page.reveals = (page.reveals || 0) + 1; seen.fire({}); }, dispose: () => void window.tabGroups.close(tab),
       };
       page.panel = panel;
-      show(group, tab, preserveFocus);
+      telling(() => show(group, tab, preserveFocus));
       return panel;
     },
     registerWebviewPanelSerializer(type, one) { w.providers[type] = one; return new Disposable(); },
@@ -267,12 +299,18 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   const BUILT_IN = {
     setContext: (name, value) => (w.contexts[name] = value),
     "vscode.setEditorLayout": ({ groups }) => void groupAt(groups.length), "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map(() => ({ size: 1 / w.groups.length })) }),
+    // (these two make the text the active editor, also with `preserveFocus`. The keyboard alone stays where it is)
     async "vscode.open"(uri, options = {}) {
-      if (!w.large.has(uri.fsPath)) return void (await window.showTextDocument(uri, options));
+      if (!w.large.has(uri.fsPath)) return void (await window.showTextDocument(uri, { ...options, preserveFocus: false }));
       const group = groupAt(options.viewColumn);
-      show(group, { input: new CLASSES.TabInputText(uri), group, isDirty: false, line: options.selection && options.selection.start.line + 1 }, options.preserveFocus);
+      telling(() => show(group, { input: new CLASSES.TabInputText(uri), group, isDirty: false, line: options.selection && options.selection.start.line + 1 }));
     },
-    async "vscode.diff"(original, modified, _, options) { const group = groupAt(options.viewColumn); await Promise.all([original, modified].map(workspace.openTextDocument)); show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }, options.preserveFocus); },
+    async "vscode.diff"(original, modified, _, options) {
+      const group = groupAt(options.viewColumn);
+      await Promise.all([original, modified].map(workspace.openTextDocument));
+      telling(() => show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }));
+      if (options.selection) moveTo(editorOf(group), new Selection(options.selection.start, options.selection.end));
+    },
     "workbench.view.extension.circuit": () => { for (const view of Object.values(w.views)) view.show(); },
     "workbench.action.revertAndCloseActiveEditor": () => { const group = w.groups.find((one) => one.isActive); return group && group.activeTab && window.tabGroups.close(group.activeTab); },
     "agent.page.focus": () => w.showView("agent.page"),
@@ -317,16 +355,25 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     return Object.assign(w, { [name]: w.exports[id], [`${name}Context`]: context })[name];
   };
   // The person selects lines in a text that is seen, each one `[first, last]`, counted from 1
-  w.select = (editor, ...all) => {
-    editor.selections = all.map(([first, last]) => new Selection(first - 1, 0, last - 1, editor.document.lineAt(last - 1).text.length));
-    on.cursor.fire({ textEditor: editor });
-  };
+  w.select = (editor, ...all) => click(editor, ...all.map(([first, last]) => new Selection(first - 1, 0, last - 1, editor.document.lineAt(last - 1).text.length)));
   // The person puts the cursor somewhere in a text that is seen: a line counted from 1, a text in it
   w.put = (editor, line, text = "") => {
     const character = Math.max(0, editor.document.lineAt(line - 1).text.indexOf(text)), at = new Position(line - 1, character);
-    editor.selection = new Selection(at, at);
-    on.cursor.fire({ textEditor: editor });
+    click(editor, new Selection(at, at));
   };
+  // The person writes a line in front of another one, counted from 1
+  w.write = (editor, line, text) => {
+    const { document } = editor, end = new Position(line - 1, text.length), at = document.offsetAt(new Position(line - 1, 0));
+    Object.assign(document, { text: `${document.getText().slice(0, at)}${text}\n${document.getText().slice(at)}`, isDirty: true });
+    on.changed.fire({ document, contentChanges: [{}] });
+    goTo(editor, "Keyboard", new Selection(end, end));
+  };
+  const click = (editor, ...selections) => goTo(editor, "Mouse", ...selections);
+  function goTo(editor, hand, ...selections) { // (so they are in the text then)
+    telling(() => activate(w.groups.find((group) => editorsOf(group).includes(editor))));
+    editor.selections = selections;
+    on.cursor.fire({ textEditor: editor, selections, kind: CONSTANTS.TextEditorSelectionChangeKind[hand] });
+  }
   w.set = (more) => { // (`undefined` takes a setting away)
     for (const [name, value] of Object.entries(more)) if (value === undefined) delete w.settings[name]; else w.settings[name] = value;
     on.settings.fire({ affectsConfiguration: (name) => Object.keys(more).some((key) => key === name || key.startsWith(`${name}.`)) });

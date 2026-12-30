@@ -48,7 +48,8 @@ function drawingOf({ now, view, lists, moved, renewed }) {
     if (!again && !one) now.place = now.level.path;
     arrive({ again, isFirst, what, isAlone, isFromText });
   }
-  // The level that is open now goes to the page
+  // The level that is open now goes to the page. `more`: as for `go`; and `inView` is what has to be seen of it: that is selected, too, but only
+  // if nothing else is
   function arrive({ again, isFirst, ...more }) {
     moved.fire();
     if (now.draft && (again || isFirst)) return; // (what is proposed stays in front)

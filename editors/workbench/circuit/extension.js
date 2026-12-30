@@ -4,7 +4,8 @@
 //
 //     netlist.js      opens a netlist, and reads it again. client.js: the engine, which reads it and answers all questions about it
 //     drawing.js      the level that is in front. view.js: the page that draws it; lists.js: the lists on the left (trees.js)
-//     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); lens.js: what is shown in it
+//     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); cursor.js: where the person is in it;
+//                     lens.js: what is shown in it
 //     simulation.js   the operating point
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
@@ -27,6 +28,7 @@ const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
+const { cursorOf } = require("./cursor");
 const { drawingOf, titleOf } = require("./drawing");
 const { editorsOf } = require("./editors");
 const { jumpOf } = require("./jump");
@@ -125,9 +127,9 @@ function activate(context) {
       lens.renew();
     },
   });
-  const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), editors = editorsOf({ context, now, view });
-  const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.follow(vscode.window.activeTextEditor) });
-  const places = placesOf({ context, now, view, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
+  const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), cursor = cursorOf({ context, now, view }), editors = editorsOf({ context, now, view, cursor });
+  const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.renewed() });
+  const places = placesOf({ context, now, view, cursor, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
   const proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
@@ -165,9 +167,13 @@ function activate(context) {
     leaveKeys: view.leaveKeys,
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     read: netlist.readNow,
-    // Where a line of a text is in the circuit: `{ at, what }`, the level and the element in it; undefined: nowhere
-    async placeOf(document, line) {
-      const found = now.level && (await places.placeOf(document, line));
+    // Where the person is in the texts. `cursor.text`: the editor where they have put the cursor; undefined: they are in the drawing or on
+    // another page. `cursor.last`: where they were before that. `cursor.quietly(act)`: `act` shows, closes or writes something in the texts, and
+    // that changes neither where the person is nor what is selected in the drawing. (`activeTextEditor` can be a text where only a program is)
+    cursor,
+    // Where the lines that are selected in an editor are in the circuit: `{ at, what }`, the level and the elements in it; undefined: nowhere
+    async placeOf(editor) {
+      const found = now.level && (await places.placeOfAll(editor.document, editors.linesOf(editor)));
       return found && !found.fault ? found : undefined;
     },
     // Opens a level and selects `{ part }`, `{ net }` or `{ parts: [names], nets: [names] }` in it. `isAlone`: nothing else of it is

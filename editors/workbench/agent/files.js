@@ -41,9 +41,11 @@ function filesOf(circuit) {
   const folderOf = () => folder || folderNow();
   const isPart = (file) => { const now = circuit.state(); return Boolean(now && now.files.includes(file)); };
 
-  // The text where the user is, or was before they went to another page
-  let lastText = vscode.window.activeTextEditor;
-  const textNow = () => vscode.window.activeTextEditor || vscode.window.visibleTextEditors.find((one) => one === lastText);
+  // Where the cursor is in an editor: `{ file, line, text, isDirty }`, with `from` and `to` if lines are selected
+  function placeIn({ document, selection: { active: { line }, start, end, isEmpty } }) {
+    const isTouched = end.line > start.line && !end.character; // (the last line is only touched at its beginning)
+    return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(isEmpty ? {} : { from: start.line + 1, to: end.line + (isTouched ? 0 : 1) }) };
+  }
 
   return {
     hasTab: (file) => Boolean(tabOf(file)), unsavedOf, textOf, isEdited, edit, isPart, // (it is a part of the netlist that is open)
@@ -52,13 +54,9 @@ function filesOf(circuit) {
     workIn: (one = folderNow()) => (folder = one),
     fullOf: (name) => path.resolve(folderOf(), name), // (an agent of the user's own can name a file from its folder)
     shortOf(file) { const name = path.relative(folderOf(), file); return name.startsWith("..") ? file : name; }, // (as the agent finds it)
-    cursor() {
-      const editor = textNow();
-      if (!editor || editor.document.uri.scheme !== "file") return undefined;
-      const { document, selection: { active: { line }, start, end, isEmpty } } = editor, isTouched = end.line > start.line && !end.character; // (the last line is only touched at its beginning)
-      return { file: document.uri.fsPath, line: line + 1, text: document.lineAt(line).text, isDirty: document.isDirty, ...(isEmpty ? {} : { from: start.line + 1, to: end.line + (isTouched ? 0 : 1) }) };
-    },
-    watcher: vscode.window.onDidChangeActiveTextEditor((editor) => editor && (lastText = editor)),
+    placeIn,
+    // The place where the person is in a file, or was before they went to another page
+    cursor() { const { last } = circuit.cursor; return last && last.document.uri.scheme === "file" ? placeIn(last) : undefined; },
   };
 }
 

@@ -26,13 +26,13 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     }
     const { changes: all } = next;
     if (isNothing(all)) return "the circuit is the same";
-    const old = now.draft, isAgain = old && old.id === by.id, { at, what } = await startOfDraft(next, (old && !old.isNew ? old : now).level || now.top), first = await next.ask("children", at);
+    const old = now.draft, isAgain = old && old.id === by.id, { at, inView } = await startOfDraft(next, (old && !old.isNew ? old : now).level || now.top), first = await next.ask("children", at);
     if (asked !== now.engine) return propose(by);
     if (old && old.engine) old.engine.dispose();
     now.draft = { ...next, by, id: by.id, changed: names, version: `${now.version} ${by.id} ${Date.now()}`, level: { ...first, file: first.file || next.deck }, isDone: isAgain && old.isDone };
     if (all) now.draft.changes = { ...all, version: now.draft.version };
     lists.show();
-    drawing.arrive({ what: isAgain ? undefined : what, isFromText: true });
+    drawing.arrive({ inView: isAgain ? undefined : inView, isFromText: true });
     return undefined;
   }
   async function proposeAgain() {
@@ -62,7 +62,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     const { definition } = await ask("children", on.path), here = definition !== undefined && all.cells.find((c) => c.definition === definition), cell = here || all.cells[0], other = all.new.find((c) => c.path);
     if (!cell) return { at: other ? other.path : on.path };
     const parts = cell.rows.filter((r) => /^(changed|new)$/.test(r.is));
-    return { at: here ? on.path : cell.path, what: parts.length > 0 && parts.length < 4 ? { part: parts[0].element } : undefined };
+    return { at: here ? on.path : cell.path, inView: parts.length > 0 && parts.length < 4 ? { part: parts[0].element } : undefined };
   }
 
   // It is over: the netlist is shown again. `isWanted`: it is written now, so it stays until the netlist has it

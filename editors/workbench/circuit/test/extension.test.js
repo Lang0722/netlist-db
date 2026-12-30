@@ -229,6 +229,64 @@ test("lines that are selected in the text: their devices are selected in the dra
   assert.deepEqual([first.level.path, first.what], ["XLDO", { parts: ["R1", "R2"], nets: [] }]);
 });
 
+test("what a program does in the text: the person is still where they were, and what is selected stays", async (t) => {
+  const { w, page, at, text, put } = await start(t, { files: { "ldo.sp": LDO, "old.sp": LDO }, first: ["ldo.sp", "XLDO.XAMP"] }), { cursor } = w.circuit, { Range, Uri } = w.vscode, moves = () => page.all("select").length + page.all("level").length, seen = moves();
+  // it shows what is selected in the drawing
+  const editor = await text();
+  page.tells("text", { what: { parts: ["MN0", "MN1", "MN2"], nets: [] } });
+  await until(() => editor.marks.length === 3, "the marks");
+  assert.deepEqual([page.panel.active, w.window.activeTextEditor, cursor.text, cursor.last], [true, undefined, undefined, undefined]);
+  // it shows a difference: VS Code makes that the active editor
+  const compare = (line) => cursor.quietly(() => w.run("vscode.diff", Uri.file(at("old.sp")), Uri.file(at("ldo.sp")), "Both", { viewColumn: 2, preserveFocus: true, selection: new Range(line, 0, line, 0) }));
+  await compare(lineOf("R1 vout"));
+  assert.deepEqual([page.panel.active, w.window.activeTextEditor.document.uri.fsPath, cursor.text], [false, at("ldo.sp"), undefined]);
+  page.tells("keys", { has: true });
+  await compare(lineOf("R2 vfb"));
+  assert.deepEqual([page.panel.active, w.window.activeTextEditor], [true, undefined]); // (the keys of the drawing work only then)
+  await cursor.quietly(() => w.window.tabGroups.close(w.groups[1].tabs.slice(1)));
+  // it writes
+  await pause(200);
+  const edit = new w.vscode.WorkspaceEdit();
+  edit.replace(editor.document.uri, new Range(0, 0, 0, 0), "* a line more\n");
+  await cursor.quietly(() => w.workspace.applyEdit(edit));
+  await pause(300);
+  assert.deepEqual([moves(), cursor.text], [seen, undefined]);
+  // and now the person goes there
+  put(editor, "MN1 mirror");
+  assert.deepEqual([cursor.text, (await page.gets("select")).what], [editor, { part: "MN1" }]);
+  // the program writes there again, and the cursor goes along with the text
+  const { line } = editor.selection.active;
+  await cursor.quietly(() => w.workspace.applyEdit(edit));
+  assert.deepEqual([editor.selection.active.line, cursor.text, cursor.last], [line + 1, undefined, editor]);
+  // it goes elsewhere in the text: that is not where the person is
+  await w.circuit.showText({ file: at("ldo.sp"), line: 3 });
+  assert.deepEqual([editor.selection.active.line, cursor.text, cursor.last], [2, undefined, undefined]);
+  await pause(300);
+  assert.equal(moves(), seen + 1);
+});
+
+test("the netlist is written anew: what is selected stays, and the person who writes gets the new element", async (t) => {
+  const { w, page, at, text, put } = await start(t, { first: ["ldo.sp", "XLDO.XAMP"] }), editor = await text(), seen = page.all("level").length, moves = () => [page.all("select").length, page.all("level").length - seen];
+  await pause(200); // (the page has moved the cursor)
+  w.follow(30);
+  await pause(50);
+  // Virtuoso writes it, for example: with other sizes everywhere, so VS Code puts the cursor behind the last of these lines
+  const writes = async (more) => { const { line } = editor.selection.active; fs.writeFileSync(at("ldo.sp"), `* once more\n${LDO.replaceAll("u l=", `.${more}u l=`)}`); await w.circuit.read(); await until(() => editor.selection.active.line !== line, "the new text"); await pause(300); };
+  await writes(5);
+  assert.deepEqual([moves(), page.last("level").what, editor.document.lineAt(editor.selection.active.line).text.split(" ")[0]], [[0, 1], undefined, "R1"]);
+  put(editor, "MN1 mirror"); // the same while the person is in the text
+  assert.deepEqual([(await page.gets("select")).what, w.circuit.cursor.text], [{ part: "MN1" }, editor]);
+  await writes(7);
+  assert.deepEqual([moves(), page.last("level").what, w.circuit.cursor.text], [[1, 2], undefined, undefined]);
+  // the person writes a device, and saves it
+  const line = lineOf("MN2 out", editor.document.getText());
+  w.write(editor, line, "MNEW out inn tail vss nch w=2u l=0.5u");
+  await page.gets("select");
+  await editor.document.save();
+  await page.gets("level", ({ level }) => level.elements.some(({ name }) => name === "MNEW"));
+  assert.deepEqual((await page.gets("select")).what, { part: "MNEW" });
+});
+
 test("the lists mark the level that is open, however quickly the person goes on", async (t) => {
   const { w, page } = await start(t), { "circuit.hierarchy": tree, "circuit.cells": list } = w.views;
   // (the way to a deeper level takes VS Code longer)
@@ -514,9 +572,10 @@ const WIDER = ["MPASS vout gate vin vin pch w=50u", "MPASS vout gate vin vin pch
 test("a change that is proposed is drawn in place of the netlist until it is decided", async (t) => {
   const { w, page, at } = await start(t), told = [], by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, WIDER) }), decide: (is) => told.push(is), showText: (file, line) => told.push([path.basename(file), line]), hideText: () => told.push("hidden") };
   assert.equal(await w.circuit.propose(by), undefined);
-  const { level, draft, what, changes, checks } = await page.gets("level", (m) => m.draft);
+  const { level, draft, what, inView, changes, checks } = await page.gets("level", (m) => m.draft);
   assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
-  assert.deepEqual([level.path, draft, what, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, { part: "MPASS" }, 6e-5]);
+  assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, 6e-5]);
+  assert.deepEqual([inView, what], [{ part: "MPASS" }, undefined]); // (it is shown, and the page keeps what the person has selected)
   assert.equal(w.circuit.state().level.path, ""); // (the netlist itself, for all others)
   page.tells("text", { what: { part: "MPASS" } });
   await until(() => told.length, "the text");
@@ -754,7 +813,7 @@ test("the netlist is read again while its engine looks for something: the new on
   // and back, into a level that has so many elements that the engine has to look for them
   v.select("M7", "M1", "net3");
   await during("around", () => w.run("circuit.fromVirtuoso"));
-  const shown = () => { const { level, what } = page.last("level"); return [level.path, what]; };
+  const shown = () => [page.last("level").level.path, page.says.findLast(({ type }) => /^(level|select)$/.test(type)).what];
   assert.deepEqual([shown(), version(), w.boxes], [["xi0", { parts: ["mm7", "mm1"], nets: ["net3"] }], [undefined, 4], []]);
   // where a cell is used
   await during("uses", () => w.run("circuit.whereUsed", "strongarm", editor.document.uri.fsPath, lineOf(".subckt strongarm", editor.document.getText())));
@@ -1154,8 +1213,8 @@ test("what another plugin can ask and do", async (t) => {
   const line = LDO.split("\n").findIndex((one) => one.startsWith("MNK s ckb")) + 1;
   await circuit.showLine({ file: at("ldo.sp"), line });
   assert.deepEqual([page.last("level").level.cell, page.last("level").what], ["latch", { part: "MNK" }]);
-  const document = await w.workspace.openTextDocument(at("ldo.sp"));
-  assert.deepEqual([(await circuit.placeOf(document, line - 1)).what, await circuit.placeOf(document, 0)], [{ part: "MNK" }, undefined]);
+  const editor = await w.show(at("ldo.sp"), { viewColumn: 2 }), placeOf = (...lines) => { w.select(editor, ...lines.map((one) => [one, one])); return circuit.placeOf(editor); };
+  assert.deepEqual([(await placeOf(line)).what, await placeOf(1), (await placeOf(lineOf("MN1 mirror"), lineOf("MN0 tail"))).what], [{ part: "MNK" }, undefined, { parts: ["MN1", "MN0"], nets: [] }]);
   circuit.glance("XLDO", { part: "R1" });
   assert.deepEqual(page.last("glance"), { type: "glance", at: "XLDO", what: { part: "R1" } });
   let runs = 0;
