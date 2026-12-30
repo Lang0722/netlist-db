@@ -330,6 +330,9 @@ func lab(version string) {
 // The bridge starts before the window, and lives longer.
 func TestBridge(t *testing.T) {
 	t.Parallel()
+	if path, err := newestWorkbench(); err == nil {
+		t.Skipf("a window is open on this machine (%s), and the bridge finds it", path)
+	}
 	root, err := os.MkdirTemp("", "r")
 	if err != nil {
 		t.Fatal(err)
