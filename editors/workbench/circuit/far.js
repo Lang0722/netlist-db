@@ -47,16 +47,17 @@ class Tunnel {
     this.folder = newFolder();
     this.at = { path: path.join(this.folder, "bridge") };
     // (with `ControlPath` in the settings of the user it goes over a line to that machine that is open already. Where a login needs a
-    // password, one login is enough then)
-    const options = ["BatchMode=yes", "ConnectTimeout=10", "ServerAliveInterval=15", "ControlMaster=no", "LogLevel=INFO"].flatMap((one) => ["-o", one]);
+    // password, one login is enough then. The last two: those settings can be against tunnels, or have some that are taken by a line of the user)
+    const options = ["BatchMode=yes", "ConnectTimeout=10", "ServerAliveInterval=15", "ControlMaster=no", "LogLevel=INFO", "ClearAllForwardings=no", "ExitOnForwardFailure=no"].flatMap((one) => ["-o", one]);
     // (each kind of shell understands this line. When we end, `cat` has nothing to read any more, and so ssh ends as well)
     const mark = crypto.randomBytes(8).toString("hex"), there = `exec /bin/sh -c 'echo ${mark}; cat ~/.virtuoso-bridge/bridge_token; echo ${mark}; exec cat >/dev/null'`;
     const where = ["-L", `${this.at.path}:${HERE}:${port}`, ...(user ? ["-l", user] : []), host];
     this.child = spawn("ssh", ["-T", "-x", "-a", ...options, ...where, there], { env });
     // (the line that the user has open keeps our end of it for as long as it is open, until it is told)
     this.forget = () => spawn("ssh", ["-O", "cancel", ...where], { env, stdio: "ignore", detached: true }).on("error", () => {}).unref();
-    // `is`: "coming", "there" or "over"; `said`: what ssh says of errors; `open`: so many questions are on their way
-    Object.assign(this, { is: "coming", key: "", said: "", open: 0, isLeft: false });
+    // `is`: "coming", "there" or "over"; `said`: what ssh says of errors, and `greeted`: until it was there, with how that machine greets
+    // everybody; `open`: so many questions are on their way
+    Object.assign(this, { is: "coming", key: "", said: "", greeted: "", open: 0, isLeft: false });
     let out = "";
     // Until it is there. Or why it is not, and `isUnreached`: ssh has not even come to that machine
     this.ready = new Promise((done, fail) => {
@@ -65,7 +66,7 @@ class Tunnel {
         const [, key, isAll] = (out += part).split(mark);
         if (isAll === undefined || this.is !== "coming") return;
         clearTimeout(timer);
-        Object.assign(this, { is: "there", key: keyIn(key), said: "" }); // (what it has said until now is how that machine greets everybody)
+        Object.assign(this, { is: "there", key: keyIn(key), greeted: this.said, said: "" });
         done();
       });
       this.child.stderr.on("data", (part) => { this.said = (this.said + part).slice(-4000); });
@@ -89,7 +90,7 @@ class Tunnel {
     if (!this.open) this.close();
   }
   close() {
-    if (this.is === "there") this.forget();
+    if (this.is !== "over") this.forget();
     this.is = "over";
     this.child.stdin.end();
     this.child.kill();
@@ -100,8 +101,8 @@ class Tunnel {
 // ------------------------------------------------------------------------------ the bridge
 
 // What came of asking somebody: no connection ("closed"), no answer ("silent"), no machine of this name ("name"), it does not know our key
-// ("key"), it is no bridge ("other"), the end of our tunnel is not there any more ("gone"), or it hangs up without a word ("mute"), as ssh
-// does when nobody is at the other end
+// ("key"), it is no bridge ("other"), our end of the tunnel is not there ("gone"), or it hangs up without a word ("mute"), as ssh does when
+// nobody is at the other end
 function whyOf({ kind, code = "", message }) {
   if (kind === "token") return message.startsWith("AuthError") ? "key" : "other";
   if (kind === "slow" || /UNREACH|TIMEDOUT/.test(code)) return "silent";
@@ -167,11 +168,18 @@ class Far {
       if (/^(silent|name)$/.test(direct.why)) this.rest = Date.now() + REST; // (it takes long to hear nothing, and that no name server is there)
       return direct.why === "key" || (isUnreached && direct.why !== "closed") ? { ...direct, isShort } : { why: "closed", said, isShort };
     }
-    if (direct.why !== "key") return this.askThrough(tunnel);
-    const again = await this.ask(this.direct); // (now with the key that is there: perhaps no more was missing)
-    if (!again.bridge) return this.askThrough(tunnel);
-    this.leave();
-    return again;
+    const again = direct.why === "key" && (await this.ask(this.direct)); // (now with the key that is there: perhaps no more was missing)
+    if (again && again.bridge) {
+      this.leave();
+      return again;
+    }
+    const answer = await this.askThrough(tunnel);
+    return answer.why === "gone" ? this.turnedAway((/^.*(unix_listener|could not request local forwarding).*$/im.exec(tunnel.greeted + tunnel.said) || ["it made no tunnel"])[0]) : answer; // (it is a new one)
+  }
+  // No tunnel can be had: only the direct way is left, until the user has changed something
+  turnedAway(said) {
+    this.trouble = { said, until: Infinity };
+    return { why: "closed", said };
   }
 
   // Asks who is there: { bridge }, or { why } it is not. `way`: { at, connect, door }, as Bridge takes them
@@ -192,14 +200,13 @@ class Far {
     if (answer.why !== "mute") return answer;
     await new Promise((done) => setTimeout(done, 100)); // (ssh says a moment later what was wrong)
     if (tunnel.is === "over") return answer;
-    const [said] = /^.*(prohibited|local forwarding).*$/m.exec(tunnel.said) || [];
+    const [said] = /^.*prohibited.*$/m.exec(tunnel.said) || [];
     if (!said) {
       this.rest = Date.now() + QUIET; // (over there each of these questions is an error in the log)
       return (this.last = answer);
     }
-    if (this.tunnel === tunnel) this.leave(); // (that machine takes none: only the direct way is left)
-    this.trouble = { said, until: Infinity };
-    return { why: "closed", said };
+    if (this.tunnel === tunnel) this.leave(); // (that machine takes none)
+    return this.turnedAway(said);
   }
 
   // The tunnel: { tunnel }, or what ssh `said`. It stays as long as this address is used, also while there is no bridge: so one login is

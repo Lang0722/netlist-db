@@ -5,7 +5,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const net = require("net");
 
-const { home, log, told, says, forbids, greets } = JSON.parse(fs.readFileSync(process.env.CWB_SSH, "utf8")), words = process.argv.slice(2), isTold = words[0] === "-O";
+const { home, log, told, says, forbids, greets, lacks } = JSON.parse(fs.readFileSync(process.env.CWB_SSH, "utf8")), words = process.argv.slice(2), isTold = words[0] === "-O";
 fs.appendFileSync(isTold ? told : log, `${JSON.stringify(words)}\n`);
 if (isTold) process.exit(0);
 if (process.env.LD_LIBRARY_PATH || process.env.LD_PRELOAD) {
@@ -25,4 +25,9 @@ const tunnel = net.createServer({ allowHalfOpen: true }, (near) => {
   near.on("error", () => far.destroy());
   near.pipe(far).pipe(near);
 });
-tunnel.listen(at, () => spawn("/bin/sh", ["-c", words.at(-1)], { env: { ...process.env, HOME: home }, stdio: "inherit" }).on("exit", (code) => process.exit(code)));
+const run = () => spawn("/bin/sh", ["-c", words.at(-1)], { env: { ...process.env, HOME: home }, stdio: "inherit" }).on("exit", (code) => process.exit(code));
+if (lacks === undefined) tunnel.listen(at, run);
+else {
+  if (lacks) console.error(lacks);
+  run();
+}

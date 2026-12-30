@@ -151,6 +151,14 @@ test("Virtuoso on another machine: what is wrong is said, with a way out of it",
   assert.equal(ssh.starts().length, starts);
 });
 
+test("Virtuoso on another machine: ssh gets there, but makes no tunnel", async (t) => {
+  const { run, ssh, place } = await start(t, { state: ALLOWED });
+  ssh.change({ lacks: "Could not request local forwarding." });
+  const [, [text, buttons]] = await run("connectFar", [ADDRESS, place], [/ takes no connection from this machine /, undefined]);
+  assert.match(text, /; now it says "Could not request local forwarding" \(to try it in a terminal: ssh 127\.0\.0\.2\)\.$/);
+  assert.deepEqual(buttons, ["Try Again", "Another Address..."]);
+});
+
 test("the bridge was started on another machine the last time: one click connects it", async (t) => {
   const { w, run, there, place } = await start(t, { isShared: true, host: THERE, state: ALLOWED, files: LAST }), WAS = new RegExp(`^Virtuoso is not connected\\. The bridge was last started on ${THERE}, `);
   const [[, buttons]] = await run("connect", [WAS, `Connect to ${place}`], [CONNECTED, undefined]);

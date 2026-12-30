@@ -242,12 +242,29 @@ test("another machine: a line of the user that is open is told when ours ends", 
   far.close();
   await until(() => ssh.told().length, "that it is told");
   assert.deepEqual(ssh.told(), [["-O", "cancel", "-L", `${end}:${HERE}:${port}`, "-l", "me", THERE]]);
-  // when it was never there, nobody has to know
-  ssh.change({ says: "me@ws7: Permission denied (publickey)." });
-  const none = new Far(`${THERE}:${port}`, { home: homeOf(t).home });
-  await faultOf(none.find(true));
-  none.close();
-  assert.equal(ssh.told().length, 1);
+  // it can have our end already while ours is still coming
+  const next = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), looking = faultOf(next.find(true));
+  await until(() => next.tunnel, "that ssh is started");
+  assert.equal(next.tunnel.is, "coming");
+  next.close();
+  await looking;
+  await until(() => ssh.told().length > 1, "that it is told");
+  await new Promise((done) => setTimeout(done, 200));
+  assert.equal(ssh.told().length, 2); // (and once)
+});
+
+test("another machine: ssh gets there, but makes no tunnel", async (t) => {
+  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), FAILED = "Could not request local forwarding.", ssh = sshOf(t, { home: homeOf(t, key).home, greets: "Authorized users only", lacks: FAILED }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), closed = (said) => ["far", "closed", said];
+  t.after(() => far.close());
+  assert.deepEqual([await faultOf(far.find(true)), await faultOf(far.find()), ssh.starts().length], [closed(FAILED), closed(FAILED), 1]); // (it needs the user)
+  ssh.change({ lacks: `unix_listener: cannot bind to path: No such file or directory\n${FAILED}` });
+  assert.deepEqual(await faultOf(far.find(true)), closed("unix_listener: cannot bind to path: No such file or directory"));
+  ssh.change({ lacks: "" });
+  assert.deepEqual(await faultOf(far.find(true)), closed("it made no tunnel"));
+  ssh.change({ lacks: undefined });
+  assert.deepEqual([(await far.find(true)).own, ssh.starts().length], [instance, 4]);
+  // what the settings of the user say of tunnels does not count for ours
+  assert.deepEqual(["ClearAllForwardings=no", "ExitOnForwardFailure=no"].filter((one) => !ssh.starts()[0].includes(one)), []);
 });
 
 test("another machine: how it greets everybody is no error", async (t) => {

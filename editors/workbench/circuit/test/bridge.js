@@ -50,8 +50,8 @@ async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port 
 }
 
 // The first `ssh` that a program finds from now on. `home`: the one of the user over there. `says`: it does not get there, and says why;
-// `forbids`: that machine takes no tunnels; `greets`: what it tells everybody who comes. The answer: the words of each login (`starts`), and
-// of what was `told` to a line that is open; and `change` of what was given
+// `forbids`: that machine takes no tunnels; `greets`: what it tells everybody who comes; `lacks`: it makes no end of a tunnel here, and says
+// this. The answer: the words of each login (`starts`), and of what was `told` to a line that is open; and `change` of what was given
 function sshOf(t, { home = os.tmpdir(), ...like } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-")), [log, told, how] = ["log", "told", "how"].map((name) => path.join(folder, name)), { PATH, CWB_SSH } = process.env;
   const change = (more) => fs.writeFileSync(how, JSON.stringify({ home, log, told, ...like, ...more })), linesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
