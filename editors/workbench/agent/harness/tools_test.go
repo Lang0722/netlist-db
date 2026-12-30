@@ -476,6 +476,34 @@ func TestBeginnings(t *testing.T) {
 	}
 }
 
+// git runs what the `config` of a repository names. Where the agent can have
+// made one, a yes from before does not count.
+func TestGitInARepositoryOfTheAgent(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, ".git", "HEAD"), "ref: refs/heads/main\n") })
+	p.lets(modeEdit)
+	run := func(folder string) part {
+		return uses("t", "exec_command", `{"cmd":"git status","workdir":"`+folder+`"}`)
+	}
+	p.model.then(replied{parts: []part{run(".")}}, replied{parts: []part{says("Done.")}})
+	p.says("What is new?")
+	q := next[protocol.ExecApprovalRequest](p)
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
+	next[protocol.TaskComplete](p)
+
+	made := uses("w", "write_file", `{"path":"notes/HEAD","text":"ref: refs/heads/main\n"}`)
+	p.model.then(replied{parts: []part{run("tb"), made}}, replied{parts: []part{run("notes/more")}}, replied{parts: []part{says("Done.")}})
+	write(t, filepath.Join(p.set.Cwd, "tb", "tb.sp"), "* tb\n")
+	write(t, filepath.Join(p.set.Cwd, "notes", "more", "a.txt"), "")
+	p.says("Again")
+	q = next[protocol.ExecApprovalRequest](p)
+	if q.Cwd != filepath.Join(p.set.Cwd, "notes/more") || q.ProposedPrefix != nil {
+		t.Errorf("asked: %+v", q)
+	}
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionDenied})
+	next[protocol.TaskComplete](p)
+}
+
 // What the person sees of the input of a tool.
 func TestInputInAQuestion(t *testing.T) {
 	t.Parallel()
@@ -593,6 +621,7 @@ func TestWords(t *testing.T) {
 		"svn st --config-dir x":   "",
 		"p4 opened {a,-b}":        "",
 		"p4 edit ldo.sp":          "p4 edit",
+		"module avail":            "", // (it runs what is in the files of the modules)
 		"virtuoso -replay x.il":   "",
 		"":                        "",
 		`echo 'it is $5; really'`: "echo",
@@ -606,6 +635,8 @@ func TestWords(t *testing.T) {
 		"/tools/hspice/bin/hspice -i tb.sp": "/tools/hspice/bin/hspice",
 		"/tools/bin/git status":             "/tools/bin/git status",
 		"/tools/bin/python3 plot.py":        "",
+		"/tools/bin/nice hspice tb.sp":      "",
+		"/tools/bin/sudo ls":                "",
 		"/mine/bin/hspice -i tb.sp":         "", // (its folder can be written)
 		"/tools/../mine/hspice tb.sp":       "",
 		"tools/hspice tb.sp":                "",

@@ -21,21 +21,22 @@ var harmless = strings.Fields(`ls cat tac head tail wc nl cut tr paste join colu
 	hspice hspicerf finesim primesim ngspice spectre`)
 
 // Programs that do what the words after their name say: who allows all of that
-// allows everything. Those of the system are not on offer anyway (see below);
-// here are the ones that people often have from elsewhere.
+// allows everything. Those of the system are not on offer anyway (see below),
+// but people also have them from elsewhere, from conda or a folder of tools.
 var doers = strings.Fields(`sh bash dash zsh ksh csh tcsh fish env xargs find fd rg time timeout parallel watch busybox script screen tmux
-	ssh scp sftp rsync rsh docker podman singularity apptainer strace gdb valgrind perf unbuffer xvfb-run xterm
+	sudo su doas runuser pkexec nohup nice ionice taskset numactl chrt prlimit stdbuf flock setsid setarch chroot unshare at batch crontab
+	ssh scp sftp rsync rsh docker podman singularity apptainer strace ltrace gdb valgrind perf unbuffer xvfb-run xterm
 	python ipython jupyter pypy perl ruby node npx npm yarn pnpm bun deno php lua luajit tclsh wish expect java groovy
 	awk gawk mawk nawk sed octave matlab julia R Rscript gnuplot sqlite3 m4 pip pipx uv conda mamba cargo go make gmake cmake ninja meson scons
 	virtuoso ocean skill wv waveview dc_shell icc_shell icc2_shell fc_shell lc_shell pt_shell innovus genus tempus vcs vsim xrun irun
 	bsub blaunch lsrun lsgrun qsub qrsh qlogin srun sbatch salloc nc gh
 	vi vim nvim view ex ed emacs less more man sort split csplit uniq shuf test printf tee dd tar unzip patch curl wget
-	rm rmdir mv cp ln install chmod chown kill truncate`)
+	rm rmdir mv cp ln install chmod chown kill pkill killall truncate`)
 
 // Programs whose first word says what they do, and the words that are on offer.
 var (
-	many   = strings.Fields(`git svn hg p4 sos module`)
-	manyDo = strings.Fields(`status st log show diff blame annotate describe rev-parse ls ls-files list info add edit opened changes filelog files have where avail whatis`)
+	many   = strings.Fields(`git svn hg p4 sos`)
+	manyDo = strings.Fields(`status st log show diff blame annotate describe rev-parse ls ls-files list info add edit opened changes filelog files have where`)
 	butNot = regexp.MustCompile(`^--(ou|config|diff.*-cmd)|[*?[{]`) // `git diff --output=ldo.sp` writes a file, `svn diff --diff-cmd x` runs a program
 	newer  = regexp.MustCompile(`^(-?[0-9]|\.)`)
 )
@@ -82,6 +83,31 @@ func prefixOf(command string, find func(string) string, isWritable func(string) 
 		return nil
 	}
 	return words[:1]
+}
+
+// startOf is what is on offer for a command in this folder.
+func (a *agent) startOf(command, folder string) []string {
+	start := prefixOf(command, a.find, isWritable)
+	if len(start) > 1 && isRepository(folder) {
+		return nil
+	}
+	return start
+}
+
+// isRepository tells whether git can take this folder, or one above it, for a
+// repository itself: without .git, as those on a server are. It runs what the
+// `config` of a repository names, and the agent may write such files without a
+// question, as none of them is hidden.
+func isRepository(folder string) bool {
+	has := func(at, name string) bool { _, err := os.Lstat(filepath.Join(at, name)); return err == nil }
+	for at := real(folder); ; at = filepath.Dir(at) {
+		if has(at, "HEAD") {
+			return true
+		}
+		if has(at, ".git") || at == filepath.Dir(at) {
+			return false
+		}
+	}
 }
 
 // find is where the shell finds a program. What is in the folder of the

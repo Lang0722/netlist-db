@@ -328,7 +328,7 @@ func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err e
 	if visible(command) != command {
 		return "There are characters in this command that the person would not see: it did not run. Write them as in $'\\e' or with printf.", nil
 	}
-	start := prefixOf(command, a.find, isWritable)
+	start := a.startOf(command, folder)
 	if a.isAllowed(command, folder, start) {
 		return "", nil
 	}
