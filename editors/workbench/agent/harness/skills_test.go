@@ -111,6 +111,60 @@ func TestSkills(t *testing.T) {
 	}
 }
 
+// In the middle of a conversation skills come and go. The model hears of that
+// with the next message, and once.
+func TestNewsOfSkills(t *testing.T) {
+	home, own, other := real(t.TempDir()), real(t.TempDir()), real(t.TempDir())
+	t.Setenv("HOME", home)
+	add := func(folder, name string) string {
+		path := filepath.Join(folder, name, "SKILL.md")
+		write(t, path, "---\nname: "+name+"\ndescription: about it\n---\n")
+		return path
+	}
+	mine, last := add(filepath.Join(home, ".agents", "skills"), "mine"), add(own, "last")
+	model := newStandIn(t)
+	set := testSettings(t, model)
+	set.Skills = own
+	p := openPage(t, model, set)
+	hears := func(want string) {
+		t.Helper()
+		model.then(replied{parts: []part{says("Fine.")}})
+		p.says("Go on")
+		next[protocol.TaskComplete](p)
+		all := model.questions()
+		news := all[len(all)-1].news()
+		if told := strings.Contains(news, "<skills>"); told != (want != "") || !strings.Contains(news, want) {
+			t.Errorf("it hears %s, not %q", news, want)
+		}
+	}
+	put := func(path string, isWanted bool) {
+		p.do(protocol.SetSkillEnabled{Path: path, Enabled: isWanted})
+		p.do(protocol.ListSkills{})
+		next[protocol.SkillsList](p)
+	}
+	hears("")
+	put(last, false) // (what is left is the beginning of the old list)
+	hears("- `mine` (" + mine + "): about it\\n</skills>")
+	hears("")
+	put(mine, false)
+	hears(`\n\n(none)\n</skills>`)
+	hears("")
+	put(last, true)
+	hears(`\n\n# Skills\n\n`)
+	p.do(protocol.ChangeDirectory{Cwd: other})
+	next[protocol.SessionConfigured](p)
+	hears("")
+	add(filepath.Join(other, ".agents", "skills"), "new")
+	hears("- `new` (")
+
+	// The summary has nothing of that.
+	model.then(replied{parts: []part{says("They look at skills.")}})
+	p.do(protocol.SlashCommand{Name: "compact"})
+	next[protocol.TaskComplete](p)
+	hears("- `new` (")
+	hears("")
+}
+
 // What the model is told of all skills goes with every question.
 func TestVeryManySkills(t *testing.T) {
 	t.Parallel()

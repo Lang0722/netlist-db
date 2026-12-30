@@ -21,8 +21,9 @@ const (
 	mostInstructions = 32_000 // of one AGENTS.md, for the model
 )
 
-// guides are those that count in this folder, and that the model does not know
-// from the folder where it was before. "": it was nowhere, or has forgotten it.
+// guides are the instructions that count in this folder, and that the model does
+// not know from the one where it was before. "": it was nowhere, or has
+// forgotten it.
 func (t *turn) guides(before, folder string) (blocks []json.RawMessage) {
 	a := t.a
 	var known []string
@@ -41,32 +42,7 @@ func (t *turn) guides(before, folder string) (blocks []json.RawMessage) {
 			blocks = append(blocks, textBlock("<instructions file=\""+path+"\">\n"+cutText(text, mostInstructions)+"\n</instructions>"))
 		}
 	}
-	a.mu.Lock()
-	told, isTold := a.talk.toldOfSkills()
-	a.mu.Unlock()
-	if now := a.aboutSkills(folder); isTold && !strings.Contains(told, now) { // (at first they come with the system prompt)
-		blocks = append(blocks, textBlock(newSkills+"\nThe skills are others now. These are there:\n\n"+now+"\n</skills>"))
-	}
 	return blocks
-}
-
-const newSkills = "<skills>"
-
-// toldOfSkills is the text by which the model knows the skills: the system
-// prompt, or a later one. false: it was told nothing yet.
-func (t *talk) toldOfSkills() (text string, isTold bool) {
-	if t.head == nil {
-		return "", false
-	}
-	text = t.head.System
-	for _, one := range t.items {
-		for _, b := range blocksOf(one) {
-			if strings.HasPrefix(b.Text, newSkills) {
-				text = b.Text
-			}
-		}
-	}
-	return text, true
 }
 
 // guideIn reads what somebody wrote for the agent, a SKILL.md or an AGENTS.md.

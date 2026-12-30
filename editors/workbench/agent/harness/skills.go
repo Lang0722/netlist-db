@@ -1,6 +1,8 @@
 package main
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -162,6 +164,46 @@ func (a *agent) aboutSkills(folder string) string {
 		}
 	}
 	return out
+}
+
+// newSkills tells the model which skills there are, if these are not the ones
+// that it was told of last: the person can switch one off or add one at any
+// time, and another folder can have others.
+func (t *turn) newSkills(folder string) []json.RawMessage {
+	a := t.a
+	a.mu.Lock()
+	told, isTold := a.talk.toldOfSkills()
+	a.mu.Unlock()
+	now := a.aboutSkills(folder)
+	if !isTold || told == now {
+		return nil
+	}
+	return []json.RawMessage{textBlock(otherSkills + cmp.Or(now, noSkills) + endOfSkills)}
+}
+
+const (
+	otherSkills = "<skills>\nThe skills are others now. These are there:\n\n"
+	noSkills    = "(none)"
+	endOfSkills = "\n</skills>"
+)
+
+// toldOfSkills is what the model was told of them last: in the system prompt,
+// where they are the end, or later. false: it was told nothing yet.
+func (t *talk) toldOfSkills() (text string, isTold bool) {
+	if t.head == nil {
+		return "", false
+	}
+	if at := strings.LastIndex(t.head.System, strings.TrimSpace(skillsPrompt)); at >= 0 {
+		text = t.head.System[at:]
+	}
+	for _, one := range t.items {
+		for _, b := range blocksOf(one) {
+			if more, isIt := strings.CutPrefix(b.Text, otherSkills); isIt {
+				text = strings.TrimPrefix(strings.TrimSuffix(more, endOfSkills), noSkills)
+			}
+		}
+	}
+	return text, true
 }
 
 // named are the texts of the skills that the person names in a message.

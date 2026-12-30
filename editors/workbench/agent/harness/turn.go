@@ -199,8 +199,8 @@ func (t *turn) hear() bool {
 	return isAny
 }
 
-// surroundings tells the model where the person is, if that is not what it
-// was told last, and what is written for it there.
+// surroundings tells the model where the person is, what is written for it
+// there and which skills there are, if that is not what it was told last.
 func (t *turn) surroundings() []json.RawMessage {
 	a := t.a
 	a.mu.Lock()
@@ -212,16 +212,17 @@ func (t *turn) surroundings() []json.RawMessage {
 			facts += "\n" + more
 		}
 	}
-	if facts == before {
-		return nil
-	}
-	a.keep(talkLine{Facts: &facts})
 	var blocks []json.RawMessage
 	was, _, _ := strings.Cut(strings.TrimPrefix(before, "Folder: "), "\n")
 	if was != folder {
 		blocks = t.guides(was, folder)
 	}
-	return append(blocks, textBlock("<workbench>\n"+facts+"\n</workbench>"))
+	blocks = append(blocks, t.newSkills(folder)...)
+	if facts != before {
+		a.keep(talkLine{Facts: &facts})
+		blocks = append(blocks, textBlock("<workbench>\n"+facts+"\n</workbench>"))
+	}
+	return blocks
 }
 
 func imageBlock(path string) (json.RawMessage, error) {

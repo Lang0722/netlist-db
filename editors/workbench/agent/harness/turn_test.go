@@ -146,6 +146,7 @@ func TestInstructions(t *testing.T) {
 	}
 	text = move("adc")
 	has(t, p.story(), "blocks/adc/AGENTS.md is left out: it is not a regular file")
+	has(t, text, `The skills are others now. These are there:\n\n(none)\n`)
 	if strings.Contains(text, "- `load` (") || strings.Contains(text, "The PLL") {
 		t.Errorf("in the third folder it is told %s", text)
 	}
