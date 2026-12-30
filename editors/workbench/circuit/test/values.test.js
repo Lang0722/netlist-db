@@ -119,6 +119,88 @@ v1 in 0 1
   assert.match((await ask("checks", "x7")).error, /no instance has this path/);
 });
 
+it("what is wrong with the values of a copy of a cell is told where it is: in that copy, and in each block that has it", async (t) => {
+  const said = async (deck) => {
+    const ask = await asker(t, { "tb.sp": `* values\n${deck}\n.end\n` });
+    return async (...level) => { const { errors, rows } = await ask("checks", ...level); assert.equal(rows.filter(({ level }) => level === "error").length, errors); return rows.filter(({ level }) => level === "error").map(({ path, element, title, line }) => `${path}.${element} ${line}: ${title}`); };
+  };
+  // A size that fits no model, in some copies
+  const sizes = await said(`.subckt amp a b w1=2u
+m3 a b 0 0 nch w=w1 l=1u
+.ends
+.model nch.1 nmos level=54 lmin=1u lmax=9u wmin=1u wmax=10u
+x1 a b amp
+x2 a b amp w1=100u
+x3 a b amp w1=200u`);
+  const bad = (path) => `${path}.m3 3: The size of m3 fits no model`;
+  assert.deepEqual([await sizes(), await sizes("x1"), await sizes("x2"), await sizes("x3")], [[bad("x2"), bad("x3")], [], [bad("x2")], [bad("x3")]]);
+
+  // A name that nothing defines, in two cells: each one has it (and the model is there, even if the size is not known)
+  const names = await said(`.subckt aa a b
+m1 a b 0 0 nch w=wx l=1u
+.ends
+.subckt bb a b
+m7 a b 0 0 nch w=wx l=1u
+m8 a b 0 0 nch w=2u l=1u
+.ends
+.subckt cc a b
+m1 a b 0 0 nch w=2u l=1u
+.ends
+.model nch nmos level=54 lmin=1u lmax=9u wmin=1u wmax=9u
+xa a b aa
+xb a b bb
+xc a b cc`);
+  const unknown = (path, element, line) => `${path}.${element} ${line}: A value of ${element} cannot be computed`;
+  assert.deepEqual([await names(), await names("xa"), await names("xb"), await names("xc")], [[unknown("xa", "m1", 3)], [unknown("xa", "m1", 3)], [unknown("xb", "m7", 6)], []]);
+
+  // The cell that stands for a transistor of a PDK: the size is on its X line, so the row leads there
+  const macro = await said(`.subckt nch_mac d g s b w=1u l=1u
+main d g s b nch w=w l=l
+.ends
+.model nch.1 nmos level=54 lmin=1u lmax=9u wmin=1u wmax=10u
+.subckt amp a b
+xm1 a b 0 0 nch_mac w=2u
+.ends
+.subckt big a b
+xm2 a b 0 0 nch_mac w=100u
+xm3 a b 0 0 nch_mac w=lost
+.ends
+x1 a b amp
+x2 a b big`);
+  const both = ["x2.xm2 10: The size of xm2 fits no model", "x2.xm3 11: A value of xm3 cannot be computed"];
+  assert.deepEqual([await macro(), await macro("x1"), await macro("x2")], [both, [], both]);
+});
+
+it("a cell and a model that several blocks miss: each of them says so, with its own lines", async (t) => {
+  const ask = await asker(t, { "tb.sp": `* missing
+.subckt aa a b
+x1 a b gone
+m1 a b 0 0 nmiss w=1u l=1u
+m2 a b 0 0 nch w=1u l=1u
+.ends
+.subckt bb a b
+x7 a b gone
+x8 b a gone
+${[1, 2, 3, 4, 5].map((k) => `m${k} a b 0 0 nmiss w=1u l=1u`).join("\n")}
+.ends
+.subckt cc a b
+d1 a b nch
+m2 a b 0 0 nch w=1u l=1u
+.ends
+.model nch nmos level=1
+xa a b aa
+xb a b bb
+xc a b cc
+.end
+` });
+  const said = async (...level) => (await ask("checks", ...level)).rows.filter(({ kind }) => /^no_/.test(kind)).map(({ path, element, title, more }) => `${path}.${element}: ${title}. ${more.replace(/ The netlist .*| Other .*/, "")}`);
+  assert.deepEqual(await said(), ["xa.x1: The cell gone is missing. x1, x7, x8 use it.", "xa.m1: The device model nmiss is missing. m1, m1, m2 and 3 more use it."]);
+  assert.deepEqual(await said("xa"), ["xa.x1: The cell gone is missing. x1 uses it.", "xa.m1: The device model nmiss is missing. m1 uses it."]);
+  assert.deepEqual(await said("xb"), ["xb.x7: The cell gone is missing. x7, x8 use it.", "xb.m1: The device model nmiss is missing. m1, m2, m3 and 2 more use it."]);
+  assert.deepEqual(await said("xc"), []); // (its diode has the model of a transistor: that is another mistake)
+  assert.match((await ask("checks", "xc")).rows.find(({ element }) => element === "d1").title, /nch/);
+});
+
 it("what a simulation shows in some copies of a cell is only told of a level that has one of them", async (t) => {
   const deck = `* a switch, four times
 .subckt sw d s b

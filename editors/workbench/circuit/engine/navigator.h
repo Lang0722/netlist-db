@@ -147,8 +147,9 @@ class Navigator {
     std::string net_name(const Cell& cell, NodeId node) const;
     std::vector<NodeId> port_nodes(const Cell& cell) const;
     std::string top_cells() const;
-    struct Below { CellId cell; std::string path; Count copies; };
-    std::vector<Below> below(const std::vector<Below>& starts) const;
+    // `call`: the line of this first instance, in the cell `above` of the same list; null for a start
+    struct Below { CellId cell; std::string path; Count copies; const Call* call = nullptr; std::size_t above = 0; };
+    std::vector<Below> below(const std::vector<Below>& starts, bool are_all = false) const; // `are_all`: with the cells that stand for a device
     bool starts_at(std::string_view path, std::vector<Below>& starts); // false: there is no such level
 
     // ---- devices

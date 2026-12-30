@@ -366,6 +366,14 @@ struct ElabProblem {
     // The same in the flat circuit: each line in each of its instances, each model card once. 0:
     // only subckts that the root does not reach have the problem, and HSPICE does not see it.
     Count count = 1;
+
+    // The cells that have it, each with its first line that does (null for a statement). None: the
+    // problem of a model card, or of the deck as a whole
+    struct InCell {
+        CellId cell = 0;
+        const ElementLine* line = nullptr;
+    };
+    std::vector<InCell> cells;
 };
 
 // `undefined_param`, `unresolved_model`, ...: the codes of the query `diagnostics`

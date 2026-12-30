@@ -18,26 +18,29 @@ using std::string;
 using std::string_view;
 
 // The cells in a level and below it, level by level, each one once: with the first instance, and how many there are in one
-// instance of the level. Those that stand for a device of the PDK are not among them.
-std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts) const {
+// instance of the level. Those that stand for a device of the PDK are only among them when all are wanted.
+std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts, bool are_all) const {
     std::vector<Below> all;
-    std::vector<size_t> places(circuit_.cells.size(), ~size_t{0});
-    auto add = [&](CellId cell, const string& above, string_view name) {
-        if (places[cell] != ~size_t{0}) return;
-        places[cell] = all.size();
-        all.push_back({cell, above + (above.empty() ? "" : ".") + string(name), 0});
-    };
-    for (const Below& start : starts) add(start.cell, "", start.path);
+    std::vector<bool> is_there(circuit_.cells.size());
+    const auto is_wanted = [&](const Call& call) { return are_all || devices_.kind_of(call).empty(); };
+    for (const Below& start : starts) {
+        if (!is_there[start.cell]) all.push_back({start.cell, start.path, 0});
+        is_there[start.cell] = true;
+    }
     for (size_t k = 0; k < all.size(); ++k) {
-        const string above = all[k].path;
-        for (const Call& call : circuit_.cells[all[k].cell].calls) if (devices_.kind_of(call).empty()) add(call.cell, above, call.name());
+        const string above = all[k].path.empty() ? "" : all[k].path + ".";
+        for (const Call& call : circuit_.cells[all[k].cell].calls) {
+            if (is_there[call.cell] || !is_wanted(call)) continue;
+            is_there[call.cell] = true;
+            all.push_back({call.cell, above + string(call.name()), 0, &call, k});
+        }
     }
     // A cell comes after those that it calls: so the callers first
     std::vector<Count> copies(circuit_.cells.size());
     for (const Below& start : starts) copies[start.cell] = 1;
     for (size_t k = circuit_.cells.size(); k-- > 0;) {
         if (copies[k] == 0) continue;
-        for (const Call& call : circuit_.cells[k].calls) if (devices_.kind_of(call).empty()) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
+        for (const Call& call : circuit_.cells[k].calls) if (is_wanted(call)) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
     }
     for (Below& one : all) one.copies = copies[one.cell];
     return all;

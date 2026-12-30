@@ -1,6 +1,7 @@
 // What looks like a mistake, in the words of a circuit designer: what the simulator refuses, and
 // what is connected in a way that it cannot work. A cell is checked once, not for each instance.
-// What an operating point shows is another thing in each instance: so that is looked at for each question.
+// What several cells have together is one row (a model that is missing), and what an operating point
+// shows is another thing in each instance: so these are looked at for each question.
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -74,23 +75,28 @@ class Checker {
   public:
     explicit Checker(Navigator& in) : in_(in), circuit_(in.circuit_) {
         for (size_t d = 0; d < in.definitions_.size(); ++d) places_.emplace(circuit_.cells[in.definitions_[d].cell].def, d);
-        text();
-        blocks_without_cell();
-        models();
+        read_messages();
+        read_models();
         name_from_above();
-        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) connections(d), matching(d);
+        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) pin_counts(d), connections(d), matching(d);
     }
 
-    // A level, and the definitions of the cells in it and below it, each with its first instance there and its copies
-    struct Block { string path; std::map<size_t, Navigator::Below> cells; };
-    string answer(const Block* block = nullptr) const { // null: all
-        Found in_simulation;
-        const string_view path = block != nullptr ? string_view(block->path) : string_view();
-        if (in_.results_ != nullptr) saturation(*in_.results_, path, in_simulation), conducting_bulks(*in_.results_, path, in_simulation);
+    // A level with all that is below it. The whole netlist: then `path` is empty
+    struct Block {
+        string path;
+        std::vector<Navigator::Below> cells;
+        std::map<size_t, Navigator::Below> definitions; // of these cells: the first instance there, and all copies
+    };
+    string answer(const Block& block) const {
+        Found here;
+        messages(block, here);
+        missing_cells(block, here);
+        missing_models(block, here);
+        if (in_.results_ != nullptr) saturation(*in_.results_, block.path, here), conducting_bulks(*in_.results_, block.path, here);
         std::array<size_t, 3> counts{}, written{};
         std::vector<const Check*> rows;
-        const auto is_wanted = [&](size_t definition) { return block == nullptr || block->cells.count(definition) != 0; };
-        for (const Found* found : {&found_, &std::as_const(in_simulation)}) {
+        const auto is_wanted = [&](size_t definition) { return block.path.empty() || block.definitions.count(definition) != 0; };
+        for (const Found* found : {&found_, &std::as_const(here)}) {
             for (const auto& [definition, some] : found->counts) for (size_t k = 0; k < 3 && is_wanted(definition); ++k) counts[k] += some[k];
             for (const Check& check : found->rows) if (is_wanted(check.definition)) rows.push_back(&check);
         }
@@ -137,7 +143,7 @@ class Checker {
     };
     void add(Check check) { found_.add(std::move(check)); }
 
-    void write(JsonWriter& out, const Check& check, const char* level, const Block* block) const {
+    void write(JsonWriter& out, const Check& check, const char* level, const Block& block) const {
         out.begin_object();
         out.string("level", level);
         static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "bulk_current", "saturation", "matching", "text", "one_end", "unused", "models"};
@@ -145,10 +151,9 @@ class Checker {
         out.string("title", check.title);
         out.string("more", check.more);
         if (check.definition != kNowhere) {
-            const Definition& one = in_.definitions_[check.definition];
-            const Navigator::Below at = block != nullptr ? block->cells.at(check.definition) : Navigator::Below{one.cell, one.path, one.copies};
+            const Navigator::Below& at = block.definitions.at(check.definition);
             out.number("definition", check.definition);
-            out.string("cell", in_.name_of(circuit_.cells[one.cell]));
+            out.string("cell", in_.name_of(circuit_.cells[at.cell]));
             out.string("path", check.path.empty() ? at.path : check.path);
             out.number("copies", at.copies);
         }
@@ -164,53 +169,61 @@ class Checker {
         return place == places_.end() || !in_.definitions_[place->second].is_used ? kNowhere : place->second;
     }
 
-    static bool has_line(const Cell& cell, const ElementLine* line) {
-        bool has = std::any_of(cell.calls.begin(), cell.calls.end(), [&](const Call& call) { return call.line == line; });
-        for_each_list(cell, [&](const auto& list) { has = has || std::any_of(list.begin(), list.end(), [&](const auto& one) { return one.line == line; }); });
-        return has;
-    }
-
-    // The element that a problem is about. With `.if`, the first instance of a cell can be without it
-    void set_element(Check& check, const ElabProblem& problem) const {
-        const string name(problem.line->name());
-        if (!has_line(circuit_.cells[in_.definitions_[check.definition].cell], problem.line)) {
-            Place at; // (`problem.path`: `X1.X2.M3`)
-            const size_t end = problem.path.size() - std::min(problem.path.size(), name.size() + 1);
-            if (!in_.find_place(string_view(problem.path).substr(0, end), at) || !has_line(*at.cell, problem.line)) return;
-            check.path = at.path;
-        }
-        check.element = name;
-    }
-
     // ---- what the loader and the elaboration say
-    void text() {
-        std::map<std::tuple<string, string, std::uint32_t>, const ElabProblem*> problems;
+    static bool is_of_value(const string& code) { return code == "undefined_param" || code == "undefined_function" || code == "value_error"; }
+
+    // Each message with its problem in the circuit, if it is about one
+    void read_messages() {
+        std::multimap<std::tuple<string, string, std::uint32_t>, const ElabProblem*> problems; // in their order: the messages have the same one
         for (const ElabProblem& p : circuit_.problems) {
-            if (p.file == nullptr || p.at.len == 0) continue;
+            if (p.file == nullptr) continue;
             const Loc loc = in_.session_.loc(p.file, p.at.line);
             problems.emplace(std::make_tuple(string(kind_name(p.kind)), loc.file, loc.line), &p);
-            if (p.kind == ElabProblem::Kind::NoBin) without_bin_.insert(p.line);
         }
-        std::unordered_set<string> encrypted; // files
         for (const Diag& d : in_.session_.diagnostics()) {
+            if (d.code == "file_unreadable") has_all_files_ = false;
             if (d.level == DiagLevel::Info || d.code == "unresolved_subckt" || d.code == "unresolved_model" || d.code == "port_count_mismatch") continue;
             // (`C1 a b $[cap_nmos] w=5u l=3u`: a netlist for LVS has the size in place of the value)
             if (in_.session_.root_kind() == RootKind::None && d.message.find("line has no value") != string::npos) continue;
+            const auto [begin, end] = problems.equal_range({d.code, d.loc.file, d.loc.line});
+            const auto one = std::find_if(begin, end, [&](const auto& p) { return d.message.find(p.second->message) != string::npos; });
+            messages_.emplace_back(&d, one != end ? one->second : nullptr);
+            if (one != end) problems.erase(one);
+        }
+    }
+
+    // The size and the values of a device of a PDK are on its X line, not in the cell that stands for it
+    void to_line_of_device(const Block& block, size_t& at, const ElementLine*& line) const {
+        for (size_t k = at; block.cells[k].call != nullptr; k = block.cells[k].above) {
+            if (!in_.devices_.kind_of(*block.cells[k].call).empty()) at = block.cells[k].above, line = block.cells[k].call->line;
+        }
+    }
+
+    // What several cells have is one message: its row leads to the first of them in the block
+    void messages(const Block& block, Found& found) const {
+        std::vector<size_t> numbers(circuit_.cells.size(), kNowhere); // in `block.cells`
+        for (size_t k = 0; k < block.cells.size(); ++k) numbers[block.cells[k].cell] = k;
+        std::unordered_set<string> encrypted; // files
+        for (const auto& [message, problem] : messages_) {
+            const Diag& d = *message;
             Check check;
             check.level = d.level == DiagLevel::Error ? Error : Note;
             check.more = plain(d.message);
             check.loc = d.loc;
-            const auto one = problems.find({d.code, d.loc.file, d.loc.line});
-            string element;
-            if (one != problems.end()) {
-                check.definition = place_of(one->second->def);
-                if (check.definition == kNowhere) continue; // (in a cell that nothing uses)
-                if (one->second->line != nullptr) {
-                    element = string(one->second->line->name());
-                    set_element(check, *one->second);
-                }
+            if (problem != nullptr && !problem->cells.empty()) {
+                size_t first = kNowhere;
+                const ElementLine* line = nullptr;
+                for (const ElabProblem::InCell& at : problem->cells) if (numbers[at.cell] < first) first = numbers[at.cell], line = at.line;
+                if (first == kNowhere) continue; // (it is somewhere else, or in a cell that nothing uses)
+                if (line != nullptr && (is_of_value(d.code) || d.code == "no_bin")) to_line_of_device(block, first, line);
+                check.definition = in_.definition_of_[block.cells[first].cell];
+                check.path = block.cells[first].path;
+                if (line != nullptr) check.element = string(line->name()), set_line(check, *line);
+            } else if (problem != nullptr || !block.path.empty()) { // (of a model card; what is about no cell is a row of the whole netlist only)
+                check.definition = problem != nullptr ? place_of(problem->def) : kNowhere;
+                if (block.definitions.count(check.definition) == 0) continue;
             }
-            const string at = " in line " + std::to_string(d.loc.line);
+            const string &element = check.element, at = " in line " + std::to_string(d.loc.line);
             if (d.code == "encrypted_block") { // (a PDK can have hundreds)
                 if (!encrypted.insert(d.loc.file).second) continue;
                 check.title = "The file " + d.loc.file.substr(d.loc.file.rfind('/') + 1) + " has encrypted text";
@@ -221,7 +234,6 @@ class Checker {
                 check.kind = NoFile;
                 check.title = path.empty() ? "A file cannot be read" : "The file " + path.substr(path.rfind('/') + 1) + " is missing";
                 check.more = "The netlist includes " + (path.empty() ? "it" : path) + ", but it cannot be read. What it defines is missing here.";
-                has_all_files_ = false;
             } else if (d.code == "no_bin") {
                 check.kind = Size;
                 check.title = "The size of " + element + " fits no model";
@@ -229,7 +241,7 @@ class Checker {
                 check.title = "A cell is defined twice";
             } else if (d.code == "duplicate_element") {
                 check.title = "Two elements have the name " + element;
-            } else if (d.code == "undefined_param" || d.code == "value_error" || d.code == "undefined_function") {
+            } else if (is_of_value(d.code)) {
                 check.title = element.empty() ? "A value cannot be computed" + at : "A value of " + element + " cannot be computed";
             } else if (d.code == "syntax_error") {
                 check.title = "The text" + at + " cannot be read";
@@ -237,98 +249,120 @@ class Checker {
                 check.title = title_of(check.more, element);
                 if (check.title.empty()) check.title = "A problem" + at;
             }
+            found.add(std::move(check));
+        }
+    }
+
+    // ---- X lines without a cell
+    // One stands for a device of a PDK that is not here, or for a module of Verilog-A; or it has other pins than its cell; or that is missing
+    enum class Lack { Device, Module, Pins, Cell };
+    Lack lack_of(const BlackBox& box) const {
+        if (in_.devices_.kind_of(box) != "instance") return Lack::Device;
+        if (box.model != kNoId && circuit_.models[box.model].card != nullptr) return Lack::Module;
+        return box.def != nullptr && box.def->def->ports.size() != box.nodes.size() ? Lack::Pins : Lack::Cell;
+    }
+    string cell_of(const BlackBox& box) const { return box.model == kNoId ? "" : string(circuit_.models[box.model].name); }
+    static Check check_of(size_t d, const ElementLine& line, Kind kind) {
+        Check check;
+        check.kind = kind;
+        check.definition = d;
+        check.element = string(line.name());
+        set_line(check, line);
+        return check;
+    }
+
+    // What the netlist does not have, and the elements that need it: the row leads to the first one
+    struct Missing {
+        Check check;
+        std::vector<string> users; // the first ones
+        size_t count = 0;
+        void add(string_view user) { if (count++ < 3) users.push_back(string(user)); }
+        string text() const { return list_of(users, users.size()) + (count > users.size() ? " and " + std::to_string(count - users.size()) + " more" : "") + (count == 1 ? " uses it." : " use it."); }
+    };
+
+    void pin_counts(size_t d) {
+        for (const BlackBox& box : circuit_.cells[in_.definitions_[d].cell].black_boxes) {
+            if (lack_of(box) != Lack::Pins) continue;
+            Check check = check_of(d, *box.line, PinCount);
+            check.title = check.element + " has " + counted(box.nodes.size(), "pin", "pins") + ", its cell has " + std::to_string(box.def->def->ports.size());
+            check.more = "The cell is " + cell_of(box) + ". A simulator refuses such a line, so the block is drawn without its cell.";
             add(std::move(check));
         }
     }
 
-    // X lines without a cell, by the name of the cell that is missing; and those with other pins than their cell
-    void blocks_without_cell() {
-        struct Missing { std::vector<string> names; Check check; };
-        std::map<string, Missing> cells;
-        const bool can_be_encrypted = in_.session_.netlist().has_encrypted;
-        for (size_t d = 0; d < in_.definitions_.size(); ++d) {
-            const Definition& one = in_.definitions_[d];
-            if (!one.is_used) continue;
-            for (const BlackBox& box : circuit_.cells[one.cell].black_boxes) {
-                const string cell = box.model == kNoId ? "" : string(circuit_.models[box.model].name);
-                if (in_.devices_.kind_of(box) != "instance") {
-                    without_model_.insert(cell);
-                    continue;
-                }
-                if (box.model != kNoId && circuit_.models[box.model].card != nullptr) continue; // (a Verilog-A module)
-                Check check;
-                check.definition = d;
-                check.element = string(box.name());
-                check.file = box.line->file;
-                check.line = box.line->name_span().line;
-                if (box.def != nullptr && box.def->def->ports.size() != box.nodes.size()) {
-                    check.kind = PinCount;
-                    check.title = check.element + " has " + counted(box.nodes.size(), "pin", "pins") + ", its cell has " + std::to_string(box.def->def->ports.size());
-                    check.more = "The cell is " + cell + ". A simulator refuses such a line, so the block is drawn without its cell.";
-                    add(std::move(check));
-                    continue;
-                }
+    void missing_cells(const Block& block, Found& found) const {
+        std::map<string, Missing> cells; // by name
+        for (const auto& [d, at] : block.definitions) {
+            for (const BlackBox& box : circuit_.cells[at.cell].black_boxes) {
+                if (lack_of(box) != Lack::Cell) continue;
+                const string cell = cell_of(box);
                 Missing& missing = cells[ascii_lower(cell)];
-                if (missing.names.empty()) {
-                    check.kind = NoCell;
-                    if (can_be_encrypted && box.def == nullptr) check.level = Warning;
-                    check.title = box.def != nullptr ? "The cell " + cell + " is inside itself" : "The cell " + cell + " is missing";
-                    missing.check = std::move(check);
+                if (missing.count == 0) {
+                    missing.check = check_of(d, *box.line, NoCell);
+                    if (has_encrypted_ && box.def == nullptr) missing.check.level = Warning;
+                    missing.check.title = "The cell " + cell + (box.def != nullptr ? " is inside itself" : " is missing");
                 }
-                missing.names.push_back(string(box.name()));
+                missing.add(box.name());
             }
         }
         for (auto& [name, missing] : cells) {
-            missing.check.more = list_of(missing.names, 3) + (missing.names.size() == 1 ? " uses it." : " use it.") + " The netlist does not define it" +
-                                 (missing.check.level == Warning ? ", or only in its encrypted text" : "") + ", so nothing is known of its inside.";
-            add(std::move(missing.check));
+            missing.check.more = missing.text() + " The netlist does not define it" + (missing.check.level == Warning ? ", or only in its encrypted text" : "") + ", so nothing is known of its inside.";
+            found.add(std::move(missing.check));
         }
     }
 
-    // Device models. A netlist for LVS has none, so then it is a remark; when others are there, it is a mistake
-    void models() {
-        struct Missing { std::vector<string> names; Check check; };
-        std::map<string, Missing> models;
-        bool has_cards = false;
-        for (size_t d = 0; d < in_.definitions_.size(); ++d) {
-            if (!in_.definitions_[d].is_used) continue;
-            for_each_list(circuit_.cells[in_.definitions_[d].cell], [&](const auto& list) {
-                for (const auto& device : list) {
-                    if (device.model == kNoId || device.line->kind() == RecordKind::SubcktCall || without_bin_.count(device.line) != 0) continue;
-                    if (circuit_.models[device.model].card != nullptr) {
-                        has_cards = true;
-                        continue;
-                    }
-                    const string name(circuit_.models[device.model].name);
-                    Missing& missing = models[ascii_lower(name)];
-                    if (missing.names.empty()) {
-                        missing.check.kind = NoModel;
-                        missing.check.title = "The device model " + name + " is missing";
-                        missing.check.definition = d;
-                        missing.check.element = string(device.name());
-                        missing.check.file = device.line->file;
-                        missing.check.line = device.line->name_span().line;
-                        without_model_.insert(name);
-                    }
-                    if (missing.names.size() < 100) missing.names.push_back(string(device.name()));
+    // ---- device models
+    template <class F>
+    static void for_each_user(const Cell& cell, F use) { // of a model
+        for_each_list(cell, [&](const auto& list) { for (const auto& device : list) if (device.model != kNoId && device.line->kind() != RecordKind::SubcktCall) use(device); });
+    }
+
+    void read_models() {
+        // (a device whose size is not known has no card either, and its model is there: so the problems say what is missing)
+        std::map<CellId, std::unordered_set<const ElementLine*>> lines; // the first one of each model that a cell misses
+        for (const ElabProblem& p : circuit_.problems) if (p.kind == ElabProblem::Kind::MissingModel) for (const ElabProblem::InCell& at : p.cells) lines[at.cell].insert(at.line);
+        for (const auto& [cell, some] : lines) {
+            for_each_user(circuit_.cells[cell], [&wanted = some, &missing = missing_[cell]](const auto& device) { if (wanted.count(device.line) != 0) missing.insert(device.model); });
+        }
+        for (const Definition& one : in_.definitions_) {
+            if (!one.is_used) continue;
+            const Cell& cell = circuit_.cells[one.cell];
+            for_each_user(cell, [&](const auto& device) { has_cards_ = has_cards_ || circuit_.models[device.model].card != nullptr; });
+            for (const BlackBox& box : cell.black_boxes) if (lack_of(box) == Lack::Device) without_model_.insert(cell_of(box));
+            if (const auto some = missing_.find(one.cell); some != missing_.end()) for (const ModelId id : some->second) without_model_.emplace(circuit_.models[id].name);
+        }
+    }
+
+    // A netlist for LVS has none, so then it is a remark on the netlist; when others are there, it is a mistake
+    void missing_models(const Block& block, Found& found) const {
+        if (!has_cards_ || has_encrypted_) {
+            if (without_model_.empty() || !block.path.empty()) return;
+            Check check;
+            check.level = Note;
+            check.kind = Models;
+            check.title = "The netlist does not hold the models of its devices";
+            check.more = list_of({without_model_.begin(), without_model_.end()}, 4) + (!has_all_files_ ? ". They may be in the file that is missing." : has_encrypted_ ? ". They may be in its encrypted text." : ". That is usual for a netlist for LVS. Only a simulation needs them.");
+            return found.add(std::move(check));
+        }
+        std::map<string, Missing> models; // by name
+        for (const auto& [definition, at] : block.definitions) {
+            const auto some = missing_.find(at.cell);
+            if (some == missing_.end()) continue;
+            for_each_user(circuit_.cells[at.cell], [&, d = definition](const auto& device) {
+                if (some->second.count(device.model) == 0) return;
+                const string name(circuit_.models[device.model].name);
+                Missing& missing = models[ascii_lower(name)];
+                if (missing.count == 0) {
+                    missing.check = check_of(d, *device.line, NoModel);
+                    missing.check.title = "The device model " + name + " is missing";
                 }
+                missing.add(device.name());
             });
         }
-        const bool can_be_encrypted = in_.session_.netlist().has_encrypted;
-        if (has_cards && !can_be_encrypted) {
-            for (auto& [name, missing] : models) {
-                missing.check.more = list_of(missing.names, 3) + (missing.names.size() == 1 ? " uses it." : " use it.") + " Other models are there.";
-                add(std::move(missing.check));
-            }
-            return;
+        for (auto& [name, missing] : models) {
+            missing.check.more = missing.text() + " Other models are there.";
+            found.add(std::move(missing.check));
         }
-        if (without_model_.empty()) return;
-        Check check;
-        check.level = Note;
-        check.kind = Models;
-        check.title = "The netlist does not hold the models of its devices";
-        check.more = list_of({without_model_.begin(), without_model_.end()}, 4) + (!has_all_files_ ? ". They may be in the file that is missing." : can_be_encrypted ? ". They may be in its encrypted text." : ". That is usual for a netlist for LVS. Only a simulation needs them.");
-        add(std::move(check));
     }
 
     // The nets that a line above their cell names (`V1 Xb.vreg 0 1`)
@@ -654,28 +688,34 @@ class Checker {
 
     Navigator& in_;
     const Circuit& circuit_;
+    const bool has_encrypted_ = in_.session_.netlist().has_encrypted; // (it can hold what is missing)
     std::unordered_map<const SubcktDef*, size_t> places_; // of the definitions
-    Found found_; // in the netlist itself
-    std::set<string> without_model_; // whose models are not there
-    std::set<const ElementLine*> without_bin_; // its size fits none
-    bool has_all_files_ = true;
+    Found found_; // what each cell has by itself
+    std::vector<std::pair<const Diag*, const ElabProblem*>> messages_;
+    std::map<CellId, std::set<ModelId>> missing_; // the models that a cell uses and that are not there
+    std::set<string> without_model_;              // their names, and those of the cells that stand for a device and are not there
+    bool has_cards_ = false, has_all_files_ = true;
     std::set<std::pair<size_t, NodeId>> from_above_; // by definition
 };
 
 string Navigator::checks(string_view path) {
-    if (checker_ == nullptr) { // (it takes seconds for a million devices, and the page, the lists and the agent all ask)
+    if (path.empty() && !checks_.empty()) return checks_; // (it takes seconds for a million devices, and the page, the lists and the agent all ask)
+    std::vector<Below> starts;
+    if (!starts_at(path, starts)) return error_text("no instance has this path");
+    if (checker_ == nullptr) {
         if (ends_.empty()) make_ends();
         checker_ = std::make_shared<const Checker>(*this);
     }
-    if (path.empty()) return !checks_.empty() ? checks_ : checks_ = checker_->answer();
-    std::vector<Below> starts;
-    if (!starts_at(path, starts)) return error_text("no instance has this path");
-    Checker::Block block{starts.front().path, {}};
-    for (const Below& one : below(starts)) {
-        const auto [place, is_new] = block.cells.try_emplace(definition_of_[one.cell], one);
+    Checker::Block block{path.empty() ? "" : starts.front().path, below(starts, true), {}};
+    if (path.empty()) {
+        for (size_t d = 0; d < definitions_.size(); ++d) if (const Definition& one = definitions_[d]; one.is_used) block.definitions.emplace(d, Below{one.cell, one.path, one.copies});
+        return checks_ = checker_->answer(block);
+    }
+    for (const Below& one : block.cells) {
+        const auto [place, is_new] = block.definitions.try_emplace(definition_of_[one.cell], one);
         if (!is_new) place->second.copies = add_counts(place->second.copies, one.copies);
     }
-    return checker_->answer(&block);
+    return checker_->answer(block);
 }
 
 } // namespace view
