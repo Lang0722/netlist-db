@@ -112,7 +112,7 @@ function wordsAt(y) {
     text += letters;
     for (let k = 0; k < letters.length; k++) at.push(x);
   }
-  return { text, words: namesIn(text).slice(0, 60).map(({ word, at: k, whole }) => ({ word, whole, from: at[k] + 1, to: at[k + word.length - 1] + 1 })) };
+  return { text, words: namesIn(text).slice(0, 60).map(({ word, at: k, whole, isPlace }) => ({ word, whole, isPlace, from: at[k] + 1, to: at[k + word.length - 1] + 1 })) };
 }
 term.registerLinkProvider({
   provideLinks(y, done) {
@@ -121,13 +121,13 @@ term.registerLinkProvider({
     answer = undefined;
     if (!words.length) return done(undefined);
     // `titles`: what each word leads to, or nothing
-    take = (titles) => done(words.map((one, k) => ({ ...one, title: titles[k] })).filter(({ title, whole }) => title && !titles[whole]).map(({ word, whole, from, to, title }) => ({
+    take = (titles) => done(words.map((one, k) => ({ ...one, title: titles[k] })).filter(({ title, whole }) => title && !titles[whole]).map(({ word, whole, isPlace, from, to, title }) => ({
       text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
-      activate: () => tell("open", { word, whole, text }),
+      activate: () => tell("open", { word, whole, isPlace, text }),
       hover() { $("screen").title = title; tell("glance", { word, text }); }, // (the drawing shows where it is)
       leave() { $("screen").title = ""; tell("glance"); },
     })));
-    tell("names", { id, text, words: words.map(({ word, whole }) => ({ word, whole })) });
+    tell("names", { id, text, words });
   },
 });
 const cells = document.querySelector(".xterm-screen");

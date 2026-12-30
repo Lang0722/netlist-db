@@ -292,15 +292,15 @@ test("several cells for one testbench, with the values that each has in the circ
   const deck = written(t, { "top.sp": `* top
 .option parhier=local
 .model nch nmos level=1
-.subckt dac out vss code=0 r=1k
-r1 out vss 'r*(1+code)'
+.subckt dac out vss code=0 r=1k trim=0 load=0
+r1 out vss 'r*(1+code+trim+load)'
 .ends
 .subckt buf a y vdd vss
 m1 y a vss vss nch w=wn l=1u
 .ends
 .subckt chip a y vdd vss wn=2u
 x1 a y vdd vss buf
-x2 y vss dac code=1048575 r='temper*1.23456789'
+x2 y vss dac code=1048575 r='temper*1.23456789' trim=1013 load=20000
 .ends
 xc in out vdd 0 chip wn=3u
 v1 vdd 0 1
@@ -311,7 +311,7 @@ v1 vdd 0 1
   assert.equal(both.split("\n").slice(0, -1).join("\n"), `both.sp has the cells buf, dac and what they need, in 10 lines. A testbench in the same folder takes it so:
 .include 'both.sp'
 xdut1 a y vdd vss buf wn=3u
-xdut2 out vss dac code=1048575 r=30.86419725
+xdut2 out vss dac code=1048575 r=30.86419725 trim=1013 load=20k
 With another temperature the netlist gives r another value than this one.
 Commands of the netlist that are not in it: .mosra
 The ports of xdut1, and what they are on in the circuit (xc.x1): a = in (in), y = out (inout), vdd = vdd, vss = 0 (supply)

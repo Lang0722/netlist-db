@@ -85,4 +85,9 @@ test("what can be a name in a line", () => {
   // a part knows what it is a part of, and a name can stand in any language
   assert.deepEqual(namesIn("nach Prüfung/tb.sp").map(({ word, whole }) => [word, whole]), [["nach", undefined], ["Prüfung/tb.sp", undefined], ["Prüfung", 1], ["tb.sp", 1]]);
   assert.deepEqual(namesIn("打开ldo.sp看看，网络vout。").map(({ word, at }) => [word, at]), [["ldo.sp", 2], ["vout", 13]]);
+  // what grep has found, `file:line:text`: the place, and the first word of the text
+  const partsOf = (text) => namesIn(text).map(({ word, at, whole, isPlace }) => [word, at, whole, isPlace].filter((one) => one !== undefined));
+  assert.deepEqual(partsOf("a/b.sp:67:R1/R2 vfb"), [["a/b.sp:67:R1/R2", 0], ["a/b.sp:67", 0, 0, true], ["R1", 10, 0], ["R2", 13, 0], ["vfb", 16]]);
+  assert.deepEqual(partsOf("b.sp:.subckt"), [["b.sp:.subckt", 0], ["b.sp", 0, 0, true], [".subckt", 5, 0]]);
+  assert.deepEqual([partsOf("b.sp:67:3"), partsOf("b.sp:6-9")], [[["b.sp:67:3", 0], ["b.sp", 0, 0]], [["b.sp:6-9", 0], ["b.sp", 0, 0]]]);
 });

@@ -23,9 +23,9 @@ function linksOf({ circuit, files, names, view }) {
     return undefined;
   }
   // Where words of the line `text` lead, `{ title, open }` for each, or nothing. `open` answers why it does not. A word can be a part of the
-  // one with the number `whole`. Then it is no file: `tb.sp` is another one than `verify/tb.sp`, which is still to come
+  // one with the number `whole` (media/names.js). Then it is no file, `tb.sp` is another one than `verify/tb.sp`, unless it `isPlace`
   async function leadsOf(words, text) {
-    const own = await Promise.all(words.map(({ word, whole }) => (whole === undefined ? fileOf(word) : undefined)));
+    const own = await Promise.all(words.map(({ word, whole, isPlace }) => (whole === undefined || isPlace ? fileOf(word) : undefined)));
     const others = new Set(words.filter(({ whole }, k) => !own[k] && !own[whole]).map(({ word }) => word)); // (to look for a name in a very large netlist takes a while)
     const found = await names.known([...others], text), placeOf = (one) => one && { title: one.title, open: () => circuit.show(one.at, one.what) };
     return words.map(({ word }, k) => own[k] || placeOf(found[word]));
@@ -33,8 +33,8 @@ function linksOf({ circuit, files, names, view }) {
   return {
     // What a click on each of these words does; nothing: it leads nowhere
     titles: async (words, text) => (await leadsOf(words, text)).map((to) => to && to.title),
-    async open({ word, whole, text }) {
-      const [to] = await leadsOf([{ word, whole }], text), why = to ? await view.keepKeys(to.open) : `Nothing in the netlist that is open is called ${word}`;
+    async open({ word, whole, isPlace, text }) {
+      const [to] = await leadsOf([{ word, whole, isPlace }], text), why = to ? await view.keepKeys(to.open) : `Nothing in the netlist that is open is called ${word}`;
       if (why) vscode.window.setStatusBarMessage(why, 6000);
     },
     // The pointer is on a word, and the drawing lights up what that names; or on none any more

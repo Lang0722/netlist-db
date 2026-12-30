@@ -324,8 +324,9 @@ function toolsOf(circuit, folder) {
     const did = await ask("write", to, ...all.map((one) => one.path));
     if (did.error) throw new Error(did.error);
     const { temperatures } = await know("simulation"), isOne = all.length === 1, own = did.instances, names = [...new Set(own.map(({ cell }) => cell))], [is, it, needs] = names.length === 1 ? ["cell", "it uses", "it needs"] : ["cells", "they use", "they need"];
-    // (as many digits as it takes: `code=1048575` is another code than 1.04858meg)
-    const exact = (x) => (Math.abs(Words.number(si(x)) - x) <= 1e-12 * Math.abs(x) ? si(x) : String(Number.isInteger(x) ? x : +x.toPrecision(12))), few = (list, most) => `${list.slice(0, most).join(", ")}${list.length > most ? " …" : ""}`;
+    // (as many digits as it takes: `code=1048575` is another code than 1.04858meg. And a simulator that multiplies gets less than 1013 out of 1.013k)
+    const isExact = (text, x) => Math.abs(Words.number(text) - x) <= 1e-12 * Math.abs(x) && !(Number.isInteger(x) && text.includes("."));
+    const exact = (x) => (isExact(si(x), x) ? si(x) : String(Number.isInteger(x) ? x : +x.toPrecision(12))), few = (list, most) => `${list.slice(0, most).join(", ")}${list.length > most ? " …" : ""}`;
     const line = ({ ports = [] }, k) => statement([`xdut${isOne ? "" : k + 1}`, ...ports.map(([port]) => port), own[k].cell, ...own[k].params.map(({ name, value, text }) => `${name}=${value === undefined ? text : exact(value)}`)]);
     const above = ({ path: at, top, ports = [], volts = {} }, k) => ports.length > 0 && `${isOne ? "Its ports" : `The ports of xdut${k + 1}`}${at !== top ? `, and what they are on in the circuit (${at})` : ""}: ${ports.map(([port, net, way]) => `${port}${net ? ` = ${net}` : ""}${brackets(way, volts[port] !== undefined && `${si(volts[port], 4)} V`)}`).join(", ")}`;
     const nets = (all[0].globals || []).filter((net) => !/^(0|gnd!?|ground)$/i.test(net)), warm = [...new Set(own.flatMap(({ params }) => params.filter((one) => one.warm).map((one) => one.name)))];

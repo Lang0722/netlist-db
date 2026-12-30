@@ -60,7 +60,7 @@ async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings 
   let lines = 0;
   async function linksIn(text) {
     const words = namesIn(text), id = ++lines;
-    page.tells("names", { id, text, words: words.map(({ word, whole }) => ({ word, whole })) });
+    page.tells("names", { id, text, words });
     const { titles } = await page.gets("names", (m) => m.id === id);
     return words.map(({ word, whole }, k) => titles[k] && !titles[whole] && `${word}: ${titles[k]}`).filter(Boolean);
   }
@@ -605,6 +605,8 @@ test("a link to a file means the one with this whole name, if the window can sho
     ["~/tb.sp (or ./tb.sp), verify/../tb.sp", `~/tb.sp: ${FILE}`, `./tb.sp: ${FILE}`, `verify/../tb.sp: ${FILE}`],
     [`${folder}/plot.png`, `${folder}/plot.png: Show this picture`], ["verify/Prüfung/amp.sp:1", `verify/Prüfung/amp.sp:1: ${LINE}`],
     ["I copy tb.sp to verify/ota/tb.sp", `tb.sp: ${FILE}`], // (the other one is still to come)
+    // what grep has found, with the number of the line and without
+    ["tb.sp:2:R1 vout vfb 120k", `tb.sp:2: ${LINE}`], ["verify/Prüfung/amp.sp:1:**error**", `verify/Prüfung/amp.sp:1: ${LINE}`], ["tb.sp:XLDO vout", `tb.sp: ${FILE}`, "XLDO: Show XLDO in the schematic of the top level"], ["ota/tb.sp:2:R1"],
     ["打开tb.sp看看，验证/tb.sp", `tb.sp: ${FILE}`],
     ["folder.png, folder.png:2, plot.png:2, tb.tr0, tb.tr0:3, gone.sp:3, 1.2003V, 12:30"],
   ]) assert.deepEqual(await linksIn(text), links);
