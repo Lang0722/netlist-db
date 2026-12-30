@@ -685,10 +685,22 @@ test("a testbench for the netlist that is open is only drawn while it is asked f
   assert.deepEqual(await written("verify/whole.sp", "* all of it\n.include '../ldo.sp'\n.end\n"), ["whole.sp", true, undefined, "ldo.sp", "XLDO"]);
   await circuit.openDraft(true); // (the turn of the agent has ended)
   assert.equal(circuit.state().deck, at("ldo.sp"));
+  // the cell is still to come, or it is in a cell of the testbench
+  assert.deepEqual(await written("verify/early.sp", bench(".include 'later.sp'")), ["early.sp", true, undefined, "ldo.sp", "XLDO"]);
+  assert.deepEqual(await written("verify/in_cell.sp", "* tb\n.include 'ldo.sp'\n.subckt loop in out\nr1 out fb 1k\nxi in out fb pd 0 ldo\n.ends\nvin vin 0 1.8\nx1 vin vout loop\n.tran 1n 1u\n.end\n"), ["in_cell.sp", true, undefined, "ldo.sp", "XLDO"]);
   // one with the cell in its own text is another version of the circuit: it is opened
   assert.deepEqual(await written("other.sp", bench(`.include 'verify/ldo.sp'\n${version}`)), ["other.sp", true, true, "ldo.sp", "XLDO"]);
   await circuit.openDraft(true);
   assert.equal(circuit.state().deck, at("other.sp"));
+});
+
+test("a new circuit with cells of its own, built from the library of the netlist that is open, is no testbench for that", async (t) => {
+  const LIBRARY = ".subckt inv a y vdd vss\nmp y a vdd vdd pch w=2u l=0.1u\nmn y a vss vss nch w=1u l=0.1u\n.ends\n.model nch nmos\n.model pch pmos\n";
+  const { w, at } = await start(t, { files: { "chip.sp": "* chip\n.include 'cells.inc'\nx1 a b vdd 0 inv\nv1 vdd 0 1\n.end\n", "cells.inc": LIBRARY } }), text = "* ring\n.include 'cells.inc'\n.subckt ring out vdd\nx1 out n1 vdd 0 inv\nx2 n1 n2 vdd 0 inv\nx3 n2 out vdd 0 inv\n.ends\nxr out vdd ring\nv1 vdd 0 1\n.end\n";
+  await w.circuit.propose({ id: "n1", texts: () => ({ [at("ring.sp")]: text }), decide() {}, showText() {}, hideText() {} });
+  fs.writeFileSync(at("ring.sp"), text);
+  await w.circuit.openDraft(true);
+  assert.equal(w.circuit.state().deck, at("ring.sp"));
 });
 
 // The lists and the page show what is proposed: so the text that is asked for there is the one that has it
@@ -849,6 +861,7 @@ test("the netlist is read again while its engine looks for something: the new on
     return ask.apply(this, question);
   };
   const during = (question, act) => { held = question; return act(); }, version = () => [held, w.circuit.state().version];
+  const shown = () => [page.last("level").level.path, page.says.findLast(({ type }) => /^(level|select)$/.test(type)).what];
   // from the drawing
   await during("around", () => page.tells("virtuoso", { at: "xi0", what: { parts: ["mm7", "mm8"] } }));
   await until(() => said().length && /^Virtuoso shows/.test(said().at(-1)), "the answer of Virtuoso");
@@ -856,13 +869,12 @@ test("the netlist is read again while its engine looks for something: the new on
   // from several lines of the text
   const editor = await text(), line = lineOf("mm3 outn", editor.document.getText());
   w.select(editor, [line, line + 1]);
-  await pause(300); // (the drawing follows)
+  await until(() => { const [, { parts = [] } = {}] = shown(); return parts.length === 2; }, "the same two in the drawing");
   await during("around", () => w.run("circuit.virtuoso", editor.document.uri));
   assert.deepEqual([shownIn(v)[1].length, version()], [2, [undefined, 3]]);
   // and back, into a level that has so many elements that the engine has to look for them
   v.select("M7", "M1", "net3");
   await during("around", () => w.run("circuit.fromVirtuoso"));
-  const shown = () => [page.last("level").level.path, page.says.findLast(({ type }) => /^(level|select)$/.test(type)).what];
   assert.deepEqual([shown(), version(), w.boxes], [["xi0", { parts: ["mm7", "mm1"], nets: ["net3"] }], [undefined, 4], []]);
   // where a cell is used
   await during("uses", () => w.run("circuit.whereUsed", "strongarm", editor.document.uri.fsPath, lineOf(".subckt strongarm", editor.document.getText())));
@@ -1218,6 +1230,16 @@ test("a change of the netlist goes into the schematic in Virtuoso, and is saved 
   page.tells("ahead", { do: "keep", ids: unsaved.map(({ id }) => id) });
   const { sheets: [sheet], count } = await until_((ahead) => !ahead.unsaved.length && !ahead.now, "that it is saved");
   assert.deepEqual([sheet.said, count, width()], [["good", "It is checked and saved", ""], 0, "8u"]);
+});
+
+test("the list for Virtuoso: Virtuoso hears nothing of it before the user has said yes", async (t) => {
+  const { bridge, text } = virtuoso(), { w, page, edit } = await start(t, { files: { netlist: text }, bridge }), looked = () => ((page.last("ahead") || {}).ahead || { sheets: [] }).sheets.some(({ isLooked }) => isLooked);
+  await edit("netlist", ["mm7 net1 clk gnd! gnd! nch l=30e-9 w=4e-6", "mm7 net1 clk gnd! gnd! nch l=30e-9 w=8e-6"]);
+  await w.circuit.read();
+  page.tells("ahead", { do: "look" });
+  await until(() => w.boxes.length, "the question");
+  await pause(100);
+  assert.deepEqual([w.boxes.map(({ text: asked }) => asked), bridge.lines, looked()], [["Show schematics in Virtuoso?"], [], false]);
 });
 
 test("Virtuoso has another library, or does not have the cell", async (t) => {

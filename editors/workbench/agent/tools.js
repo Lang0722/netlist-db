@@ -6,7 +6,6 @@ const fs = require("fs");
 const path = require("path");
 const { ABOUT, PROMPTS } = require("./about");
 const { questionsOf, placesOf, isWhole, join, lower, levelName } = require("./places");
-const { resultsBeside } = require("./results");
 
 const SIGNS = [[1e12, "t"], [1e9, "g"], [1e6, "meg"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "u"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"], [1e-18, "a"]];
 // A number as a netlist writes it, `2.5u`. (A formula stays as it is)
@@ -31,6 +30,11 @@ function fitting(lines, beside = 5000) {
   let size = beside;
   const end = lines.findIndex((line) => (size += line.length + 1) > MOST);
   return end < 0 ? lines : lines.slice(0, Math.max(1, end));
+}
+// Where a part of a list with `n` entries begins, as it was asked for
+function startOf(first, n) {
+  if (first > Math.max(1, n)) throw new Error(`the list has only ${count(n, "entry", "entries")}.`);
+  return Math.max(1, first);
 }
 // The devices of a netlist are looked at in portions, as there can be millions, and not for longer than this (ms)
 const PORTION = 50000, PATIENCE = 60000;
@@ -115,14 +119,16 @@ function toolsOf(circuit, folder) {
   }
 
   // What simulations of it have left beside it
-  async function results({ deck, files }) {
-    const { own, others } = await resultsBeside(deck, files), list = (all) => all.map(({ name, size }) => `${name} (${bytes(size)})`).join(", ");
-    return [["Results of a simulation, beside the netlist", own.filter(({ isOld }) => !isOld)], ["Results from before the last change of the netlist", own.filter(({ isOld }) => isOld)]].filter(([, all]) => all.length).map(([words, all]) => `${words}: ${list(all)}`)
-      .concat(others.length ? [`Results of other files in this folder: ${others.join(", ")}`] : []);
+  async function results() {
+    const { own, others, more } = await circuit.results(), list = (words, all) => all.length > 0 && `${words}: ${all.map(({ from, to, count: n, size }) => `${n > 1 ? `${from} to ${to}` : from}${brackets(n > 1 && `${n} files`, size !== undefined && `${n > 1 ? "up to " : ""}${bytes(size)}`)}`).join(", ")}`;
+    return [
+      list("Results of a simulation, beside the netlist", own.filter(({ isOld }) => !isOld)), list("Results from before the last change of the netlist", own.filter(({ isOld }) => isOld)),
+      others.length > 0 && `${list("Results of other files in this folder", others)}${more ? `, and ${more} more` : ""}`,
+    ].filter(Boolean);
   }
 
   async function overview() {
-    const now = circuit.state(), { deck, files, changes } = now, [top, cells, checks, made, simulation, left] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated(), results(now)]);
+    const now = circuit.state(), { deck, files, changes } = now, [top, cells, checks, made, simulation, left] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated(), results()]);
     const own = cells.filter((one) => !one.device), isLibrary = top.definitions, listed = [...own].sort((a, b) => b.mosfets - a.mosfets).slice(0, 60), elements = inOrder(top), few = elements.slice(0, 60);
     const parts = [
       [`Netlist: ${deck}`, files.length > 1 && `It includes ${count(files.length - 1, "file")}: ${files.filter((file) => file !== deck).slice(0, 30).map(fileName).join(", ")}${files.length > 31 ? " …" : ""}`,
@@ -137,7 +143,7 @@ function toolsOf(circuit, folder) {
 
   // Elements of a level with their lines, from the `first` one on, then `more`, and what belongs to them
   function listOf(one, { elements, matches, volts = {}, checks }, first, words, more = []) {
-    const all = inOrder({ elements, file: one.file }), from = Math.max(1, first), lines = fitting(all.slice(from - 1, from - 1 + PAGE.elements).map((e) => numbered(e, one))), some = all.slice(from - 1, from - 1 + lines.length), nets = Object.entries(volts);
+    const all = inOrder({ elements, file: one.file }), from = startOf(first, all.length), lines = fitting(all.slice(from - 1, from - 1 + PAGE.elements).map((e) => numbered(e, one))), some = all.slice(from - 1, from - 1 + lines.length), nets = Object.entries(volts);
     return [
       all.length > 0 && `${words}${some.length < all.length ? `, ${whole(from)} to ${whole(from - 1 + some.length)} of ${whole(all.length)}` : ""}, with their lines${some.some((e) => e.op) ? `, and behind | the operating point of ${path.basename(circuit.state().result.file)}` : ""}:`, ...lines, leftOut(some), ...more,
       toMatch(matches), nets.length > 0 && (nets.length <= 200 ? `Voltages: ${nets.map(([net, x]) => `${net}=${si(x, 4)}`).join(" ")}` : "(circuit_net tells the voltage of a net.)"),
@@ -254,6 +260,7 @@ function toolsOf(circuit, folder) {
       }
     }
     if (fault) throw new Error(`${fault}. The filter takes parts of names and conditions, as nch l<40n m>=2 net=vout`);
+    startOf(from, fit.here);
     page.length = fitting(page.map((r) => `${r.path} ${lineOf(r.element)}`), 8000).length;
     const inAll = ({ copies }) => (all.copies > all.here ? ` (${whole(copies)} in the circuit)` : ""), isPart = page.length < fit.here, common = [...sizes].sort(([, a], [, b]) => b.here - a.here).slice(0, 20), out = [];
     out.push(`${count(total, "device")}${inAll(all)} in ${levelName(one.path)} and all below${where ? `. ${whole(fit.here)}${inAll(fit)} fit ${where}` : ""}.${all.copies > all.here ? " Those of a cell that is used often are listed once." : ""}`);
@@ -273,7 +280,7 @@ function toolsOf(circuit, folder) {
   // What is wrong with the pins of a block is found in the level above it, where its line is
   const checksOfLine = ({ path: at }, { line = [] }) => (line.length ? [`On the line of ${at} itself, in the level above:`, ...line.slice(0, 20).map(checkLine)] : []);
   async function checks({ path: name, first = 1 } = {}) {
-    const one = name === undefined ? undefined : await levelOf(name), all = await know("checks", one ? one.path : ""), { rows } = all, from = Math.max(1, first), kinds = new Map();
+    const one = name === undefined ? undefined : await levelOf(name), all = await know("checks", one ? one.path : ""), { rows } = all, from = startOf(first, rows.length), kinds = new Map();
     const where = one ? ` in ${levelName(one.path)}${one.cell ? ` (cell ${one.cell})` : ""} and all below it` : "", some = fitting(rows.slice(from - 1, from - 1 + PAGE.checks).map(checkLine)), isPart = numberOf(all) > rows.length; // (of very many the engine tells the first ones)
     for (const { kind } of rows) kinds.set(kind, (kinds.get(kind) || 0) + 1);
     return [...(one ? checksOfLine(one, all) : []), numberOf(all) ? `${found(all)}${where}:` : `The checks find nothing${where}.`,

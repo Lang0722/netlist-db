@@ -82,4 +82,7 @@ test("words that are names, and those that are not", { skip }, async (t) => {
 
 test("what can be a name in a line", () => {
   assert.deepEqual(namesIn("The pair (XLDO.XAMP.MN1/MN2) at ldo.sp:67.").map(({ word, at }) => [word, at]).filter(([word]) => /\d|\./.test(word)), [["XLDO.XAMP.MN1/MN2", 10], ["XLDO.XAMP.MN1", 10], ["MN2", 24], ["ldo.sp:67", 32], ["ldo.sp", 32]]);
+  // a part knows what it is a part of, and a name can stand in any language
+  assert.deepEqual(namesIn("nach Prüfung/tb.sp").map(({ word, whole }) => [word, whole]), [["nach", undefined], ["Prüfung/tb.sp", undefined], ["Prüfung", 1], ["tb.sp", 1]]);
+  assert.deepEqual(namesIn("打开ldo.sp看看，网络vout。").map(({ word, at }) => [word, at]), [["ldo.sp", 2], ["vout", 13]]);
 });

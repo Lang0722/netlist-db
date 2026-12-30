@@ -133,12 +133,15 @@ test("the bridges among the processes of a user", async (t) => {
 // ------------------------------------------------------------------------ the one on another machine
 
 test("the address of a bridge on another machine", () => {
-  const wrong = "It is the name or the IP address of a machine, a colon, and the port, as in 10.1.2.3:65432";
+  const wrong = "It is the name or the IP address of a machine, a colon, and the port, as in 10.1.2.3:65432", setting = new RegExp(require("../package.json").contributes.configuration.properties["circuit.virtuosoAddress"].pattern);
   for (const [text, is] of [
     ["10.1.2.3:65432", { user: undefined, host: "10.1.2.3", port: 65432 }], [" me@ws7.lab-2.example.com:65101 ", { user: "me", host: "ws7.lab-2.example.com", port: 65101 }],
-    ["ws7", { wrong }], ["ws7:", { wrong }], [":65432", { wrong }], ["ws7 65432", { wrong }], ["http://ws7:80", { wrong }], ["ws7:0", { wrong: "A port is a number from 1 to 65535" }], ["ws7:65536", { wrong: "A port is a number from 1 to 65535" }],
+    ["ws7:65535", { user: undefined, host: "ws7", port: 65535 }], ["ws7:9", { user: undefined, host: "ws7", port: 9 }], ["ws7:10022", { user: undefined, host: "ws7", port: 10022 }], ["ws7", { wrong }], ["ws7:", { wrong }], [":65432", { wrong }], ["ws7 65432", { wrong }], ["http://ws7:80", { wrong }], ["ws7:0", { wrong: "A port is a number from 1 to 65535" }], ["ws7:65536", { wrong: "A port is a number from 1 to 65535" }],
     ["-oProxyCommand=x:22", { wrong }], ["-l@ws7:22", { wrong }], // (ssh would take that for something else)
-  ]) assert.deepEqual(addressIn(text), is, text);
+  ]) {
+    assert.deepEqual(addressIn(text), is, text);
+    assert.equal(setting.test(text), !is.wrong, text); // (the page of the settings says the same while it is typed)
+  }
   const { address } = Object.values(os.networkInterfaces()).flat().find(({ family }) => family === "IPv4");
   assert.deepEqual(["localhost", "localhost.localdomain", HERE, address, os.hostname(), `${os.hostname().toUpperCase()}.lab`, THERE, "ws7", `${os.hostname()}2`].map(isHere), [true, true, true, true, true, true, false, false, false]);
   assert.deepEqual([isSame("ws7", "WS7.lab"), isSame("ws7.lab", "ws7"), isSame("ws7.lab", "ws7.fab"), isSame("ws7", "ws70")], [true, true, false, false]);
@@ -177,6 +180,20 @@ test("another machine: the bridge takes no connections from others: ssh leads to
   far.close();
   await until(() => child.exitCode !== null || child.signalCode, "the end of ssh");
   assert.deepEqual([fs.existsSync(folder), (await faultOf(far.find(true))).slice(0, 2), ssh.starts().length], [false, ["far", "closed"], 2]);
+});
+
+test("another machine: ssh starts without the libraries that this program was started with", async (t) => {
+  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), names = { LD_LIBRARY_PATH: "/none/tools/lib/64bit", LD_PRELOAD: "/none/tools/lib/64bit/libcdsOA.so" };
+  sshOf(t, { home: homeOf(t, key).home });
+  t.after(() => { far.close(); for (const name of Object.keys(names)) delete process.env[name]; });
+  Object.assign(process.env, names); // (as in a window that Virtuoso has started)
+  assert.equal((await far.find(true)).own, instance);
+});
+
+test("another machine: its bridge has too many at its door: no login is needed for that", async (t) => {
+  const key = newKey(), { port } = await bridgeOf(t, { key, host: THERE, busy: 1000 }), ssh = sshOf(t), far = new Far(`${THERE}:${port}`, { home: homeOf(t, key).home });
+  t.after(() => far.close());
+  assert.deepEqual([(await faultOf(far.find(true)))[0], ssh.starts()], ["busy", []]);
 });
 
 test("another machine: the line to it breaks", async (t) => {

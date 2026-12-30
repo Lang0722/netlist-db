@@ -695,10 +695,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   show: its page, its tools, the changes and the completion work with that. Not tried yet: a real
   server, and how well a model explains and completes a netlist. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
-- The test benches of the skill `verify-with-simulator` were run with ngspice behind the command
-  line of HSPICE, and not yet with HSPICE itself. What HSPICE makes of such commands is known from
-  the listings of `tests/hspice`. FineSim and PrimeSim were not tried either: of these the skill
-  says little, and sends the agent to their own help (`-h`).
+- The test benches of the skill `verify-with-simulator` were not run with HSPICE itself yet, only
+  with ngspice, through a translator that is not part of this repository. (`verify.test.js` runs them
+  where there is an `hspice`.) What HSPICE makes of such commands is known from the listings of
+  `tests/hspice`. FineSim and PrimeSim were not tried either: of these the skill says little, and
+  sends the agent to their own help (`-h`).
 - Of a result with 2 GB, a trace is read in 1 to 6 seconds, with less than 1 GB of memory. The way
   through WaveView, which FSDB needs, was not tried.
 - A change that the agent asks about is drawn if its files belong to the netlist that is open. Of

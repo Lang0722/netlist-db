@@ -5,7 +5,6 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { toolsOf, newsOf, si } = require("../tools");
-const { resultsBeside } = require("../results");
 const { circuitOf, tool } = require("./circuit");
 
 const EXAMPLE = path.join(__dirname, "../../circuit/example/ldo.sp"), VIRTUOSO = path.join(__dirname, "virtuoso.sp"), skip = !tool && "CIRCUIT_ENGINE is not set";
@@ -31,8 +30,18 @@ test("numbers are written as in a netlist", () => {
   for (const [x, text] of [[4e-6, "4u"], [5e-7, "500n"], [0, "0"], [1.8, "1.8"], [-0.4025, "-402.5m"], [2.2e6, "2.2meg"], [16, "16"], [9.9999999e-7, "1u"], [3e-19, "0.3a"], ["wn*2", "wn*2"], [null, "?"]]) assert.equal(si(x), text === "0.3a" ? "3.000e-19" : text);
 });
 
+// The harness asks the person before a file is read or written, and only for these arguments (harness/workbench.go). In "Only look" it
+// takes the tools that write nothing
+test("each tool says which of its arguments are files, and whether it writes one", () => {
+  const { tools } = toolsOf({ state: () => undefined }, () => "/"), read = (...files) => ({ files, writes: [], readOnly: true });
+  assert.deepEqual(Object.fromEntries(tools.map(({ name, files, writes, readOnly }) => [name.replace("circuit_", ""), { files, writes, readOnly }])), {
+    overview: read(), level: read(), net: read(), find: read(), devices: read(), checks: read(), text: read(), compare: read("file"), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), open: read("file"),
+  });
+  for (const { name, schema, files, writes } of tools) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/\bfile\b/i.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
+});
+
 test("the netlist and a level of it", { skip }, async (t) => {
-  const { say, tools, circuit } = await open(t, EXAMPLE);
+  const { say, refuse, tools, circuit } = await open(t, EXAMPLE);
   const all = await say("overview");
   for (const part of ["50 transistors, 8 cells", "84 XLDO vin=vin vout=vcore vref=vref pd=pd vss=0 ldo", "83 VEN en 0 pwl(0 0 1n 0 1.1n 1.2)", "inv: 2 transistors, used 13 times, first at XOSC.XI2", "0 errors, 2 warnings", ".tran 10p 40n (ldo.sp:92)", "Options: scale=1, post", "Parameters: vsup=1.8, vref=0.6", "No operating point"]) assert.ok(all.includes(part), part);
   const level = await say("level", { path: "xldo.xamp" });
@@ -40,6 +49,8 @@ test("the netlist and a level of it", { skip }, async (t) => {
   assert.match(await say("level", { path: "inv" }), /13 copies in the circuit, 11 of them with these parameters[^]*wn=1u \(default\)/);
   assert.match(await say("level", { path: "XLDO", first: 6 }), /Elements, 6 to 6 of 6[^]*\nChecks in it and in all levels below: 1 \(circuit_checks with this path\)$/);
   assert.match(await say("level", { path: "" }), /\nChecks of the whole netlist: 2 \(circuit_checks\)$/);
+  for (const [name, given, most] of [["level", { path: "XLDO", first: 7 }, "6 entries"], ["devices", { path: "inv", first: 3 }, "2 entries"], ["devices", { where: "vsource", first: 9 }, /\d entries/], ["checks", { first: 3 }, "2 entries"]]) assert.match(await refuse(name, given), new RegExp(`^The list has only ${most.source || most}\\.$`));
+  assert.match(await say("checks", { path: "inv", first: 1 }), /^The checks find nothing in XOSC\.XI2 \(cell inv\) and all below it\.$/); // (1 is not behind the end of an empty list)
   assert.equal(await say("level", { path: "ldo.sp" }), await say("level", { path: "" })); // (so "Ask the Agent About This" names the whole netlist)
   assert.match(await say("text", { path: "nand2" }), /^ldo\.sp:17 to 22\n {4}17\t\.subckt nand2 [^]*\.ends nand2$/);
   assert.match(await say("text", { path: "XLDO.XAMP.MPD2" }), /67\tMPD2 mirror pd_n/);
@@ -313,11 +324,10 @@ test("a cell that is called as the top level, and an instance of a cell that is 
   assert.match(await refuse("level", { path: "x2" }), /^X2 is an instance of gone, and the netlist does not have this cell\./);
 });
 
+// (which ones they are: circuit/test/results.test.js)
 test("the results of simulations that lie beside the netlist", { skip }, async (t) => {
-  const deck = written(t, { "ldo.sp": "* ldo\n.include 'load.inc'\nr1 a 0 1k\nv1 a 0 1\n.end\n", "load.inc": "c1 a 0 1p\n", "ldo.tr0": "x".repeat(2500), "LDO.mt0": "x", "ldo.sp.ac0": "x", "ldo.lis": "x", "ota.raw": "x", "ota.sp": "* ota\n" });
-  const folder = path.dirname(deck), files = [deck, path.join(folder, "load.inc")], ago = (name, s) => fs.utimesSync(path.join(folder, name), new Date(), new Date(Date.now() - s * 1000));
-  for (const [name, s] of [["ldo.sp", 600], ["load.inc", 100], ["ldo.tr0", 50], ["LDO.mt0", 60], ["ldo.sp.ac0", 300]]) ago(name, s); // (a file that it includes was changed last)
-  assert.deepEqual(await resultsBeside(deck, files), { own: [{ name: "ldo.tr0", size: 2500, isOld: false }, { name: "LDO.mt0", size: 1, isOld: false }, { name: "ldo.sp.ac0", size: 1, isOld: true }], others: ["ota.raw"] });
-  assert.match(await (await open(t, deck)).say("overview"), /\nResults of a simulation, beside the netlist: ldo\.tr0 \(2\.50 kB\), LDO\.mt0 \(1 B\)\nResults from before the last change of the netlist: ldo\.sp\.ac0 \(1 B\)\nResults of other files in this folder: ota\.raw\n/);
-  assert.deepEqual(await resultsBeside("/nowhere/a.sp", ["/nowhere/a.sp"]), { own: [], others: [] });
+  const runs = (name, n) => Object.fromEntries(Array.from({ length: n }, (_, k) => [`${name}${k}`, "x".repeat(1000 + k)])), others = Object.fromEntries(Array.from({ length: 25 }, (_, k) => [`tb${k}.raw`, "x"]));
+  const deck = written(t, { "ldo.sp": "* ldo\nr1 a 0 1k\nv1 a 0 1\n.end\n", "LDO.mt0": "x", "ldo.sp.ac0": "x", "ota.tr0": "x", "ota.tr1": "x", ...runs("ldo.tr", 30), ...others });
+  for (const [name, s] of [["ldo.sp", 100], ["LDO.mt0", 60], ["ldo.sp.ac0", 300]]) fs.utimesSync(path.join(path.dirname(deck), name), new Date(), new Date(Date.now() - s * 1000));
+  assert.match(await (await open(t, deck)).say("overview"), /\nResults of a simulation, beside the netlist: ldo\.tr0 to ldo\.tr29 \(30 files, up to 1\.03 kB\), LDO\.mt0 \(1 B\)\nResults from before the last change of the netlist: ldo\.sp\.ac0 \(1 B\)\nResults of other files in this folder: ota\.tr0 to ota\.tr1 \(2 files\), tb0\.raw, tb1\.raw, tb10\.raw, .*, and 6 more\n/);
 });

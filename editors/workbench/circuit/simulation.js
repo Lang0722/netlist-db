@@ -5,10 +5,10 @@ const fs = require("fs");
 const path = require("path");
 const { ENDINGS, startOf, watcher } = require("./files");
 const Words = require("./media/words");
+const { outdated, stemsOf } = require("./results");
 
 const LARGE = 200 * 2 ** 20; // bytes: such a listing is read only when the user has chosen it
-const besides = (file) => [...new Set([file.replace(/\.[^./\\]*$/, ""), file])].map((name) => `${name}.lis`);
-const newest = async (all) => Math.max(0, ...(await Promise.all(all.map((file) => fs.promises.stat(file).then((s) => s.mtimeMs, () => 0)))));
+const besides = (file) => stemsOf(file).map((stem) => `${stem}.lis`);
 
 // `openFirst`: asks for a netlist when none is open. `openNetlist`: opens one
 function simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist }) {
@@ -29,7 +29,7 @@ function simulationOf({ context, now, kept, view, lists, drawing, proposals, ope
       if ((refused = answer.error || "")) continue;
       const k = point === undefined ? -1 : Words.points(answer.points).indexOf(point), other = k >= 0 && k !== answer.open && (await reader.ask("point", k));
       if (other && !other.error) answer = other;
-      const files = await reader.ask("files"), isOld = Array.isArray(files) && (await newest(files.slice(0, 200))) > about.mtimeMs + 3000;
+      const files = await reader.ask("files"), isOld = Array.isArray(files) && about.mtimeMs < (await outdated(files));
       return { ...answer, name: path.basename(one), id: ++points, isOld };
     }
     return undefined;

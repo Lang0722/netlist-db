@@ -56,12 +56,23 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     own.dispose();
     return { why: top.error || "there is nothing to draw in it" };
   }
-  // A testbench for the netlist that is open includes this one, or a file with a cell of it. (One that has the cell in its own text is
-  // another version of the circuit)
-  async function isBench(file, files, { elements }, ask) {
-    const has = (name) => now.rows.some(({ cell }) => cell.toLowerCase() === name.toLowerCase()), used = new Map(elements.filter((e) => e.cell && !e.device && has(e.cell)).map((e) => [e.cell.toLowerCase(), e.name]));
-    const levels = await Promise.all([...used.values()].map((name) => ask("children", name)));
-    return files.includes(now.deck) || levels.some((one) => one.file && one.file !== file);
+  // A testbench for the netlist that is open includes this one, or uses a cell of it: from another file, or from one that is still to
+  // come, and perhaps inside of a cell of its own. (With this cell in its own text it is another version of the circuit. And one whose own
+  // cells are built from a library that both include is a new circuit)
+  async function isBench(file, files, top, ask) {
+    const lower = (name) => String(name).toLowerCase(), known = new Set(now.rows.filter((one) => !one.device).map(({ cell }) => lower(cell))), looked = new Set();
+    async function uses({ path: at, elements = [] }, isTop) {
+      for (const [cell, e] of new Map(elements.filter((e) => e.kind === "instance" && !e.device).map((e) => [lower(e.cell || e.model), e]))) {
+        const isKnown = known.has(cell);
+        if (isKnown && !e.cell) return true;
+        if (!e.cell || (!isKnown && looked.has(cell))) continue;
+        looked.add(cell);
+        const one = await ask("children", at ? `${at}.${e.name}` : e.name);
+        if (isKnown ? one.file !== file && (isTop || !now.files.has(one.file)) : one.file === file && (await uses(one))) return true;
+      }
+      return false;
+    }
+    return files.includes(now.deck) || uses(top, true);
   }
   // Where one sees it: at the level that is open, if its cell is different, and else at the first one that is
   async function startOfDraft({ isNew, changes: all, ask, home: first }, on) {

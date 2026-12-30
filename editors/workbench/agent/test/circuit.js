@@ -2,6 +2,7 @@
 // it the tests that need one are left out.
 const { Engine } = require("../../circuit/client");
 const { toolsOf } = require("../../circuit/picture");
+const { resultsOf } = require("../../circuit/results");
 
 const tool = process.env.CIRCUIT_ENGINE;
 
@@ -27,6 +28,7 @@ async function circuitOf(deck, listing) {
   return {
     state: () => ({ deck, files, version, level, result, selected, changes }),
     ask: (...question) => engine.ask(...question),
+    results: () => resultsOf(deck, files),
     library: toolsOf, open,
     compare: async (file) => void (changes = { ...(await engine.ask("compare", file)), file, version }),
     async show(at, what, { isAlone } = {}) {

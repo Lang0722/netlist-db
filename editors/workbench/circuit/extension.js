@@ -6,13 +6,13 @@
 //     drawing.js      the level that is in front. view.js: the page that draws it; lists.js: the lists on the left (trees.js)
 //     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); cursor.js: where the person is in it;
 //                     lens.js: what is shown in it
-//     simulation.js   the operating point
+//     simulation.js   the operating point. results.js: what else simulations have left beside the netlist
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
 //     connect.js      the connection to Virtuoso (virtuoso.js). bridge.js, far.js: the ways to it, on this machine and on another one
 //     jump.js         the schematic there (origin.js). back.js: and back to the drawing (post.js)
 //     button.js       the netlist that the button in Virtuoso has written. starter.js: how Virtuoso starts this program for it
-//     ahead.js        what goes into the schematics there (sync.js, base.js, update.js)
+//     ahead.js        what goes into the schematics there (sync.js, base.js, update.js; form.js: values, wires.js: connections, names.js)
 //     saving.js       a picture, a table, or all schematics in a file (picture.js, document.js)
 //     commands.js     what the person asks for with a key or in a menu
 //     begin.js        what a window begins with. recent.js: the start page
@@ -44,6 +44,7 @@ const { toolsOf } = require("./picture");
 const { placesOf } = require("./places");
 const { proposalsOf } = require("./proposals");
 const { recentOf } = require("./recent");
+const { resultsOf } = require("./results");
 const { savingOf } = require("./saving");
 const { simulationOf } = require("./simulation");
 const { viewOf } = require("./view");
@@ -162,6 +163,7 @@ function activate(context) {
     },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
+    results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.

@@ -8,6 +8,10 @@ const net = require("net");
 const { home, log, told, says, forbids, greets } = JSON.parse(fs.readFileSync(process.env.CWB_SSH, "utf8")), words = process.argv.slice(2), isTold = words[0] === "-O";
 fs.appendFileSync(isTold ? told : log, `${JSON.stringify(words)}\n`);
 if (isTold) process.exit(0);
+if (process.env.LD_LIBRARY_PATH || process.env.LD_PRELOAD) {
+  console.error("ssh: relocation error: symbol EVP_KDF_ctrl version OPENSSL_1_1_1b not defined in file libcrypto.so.1.1"); // (as with those of Cadence)
+  process.exit(127);
+}
 if (greets) console.error(greets);
 if (says) {
   console.error(says);

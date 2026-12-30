@@ -1,5 +1,5 @@
 // VS Code without a screen, as much of it as the two plugins need: so their extension.js runs in a test as it is, with the real
-// programs behind it. What the plugins show is kept (tabs, boxes, pages), and the test answers for the person.
+// programs behind it. What the plugins show is kept (tabs, boxes, pages), and the test answers for the person. (That one for pictures runs, too)
 const assert = require("node:assert/strict");
 const Module = require("module");
 const fs = require("fs");
@@ -58,6 +58,7 @@ const CONSTANTS = {
 const CLASSES = {
   Disposable, EventEmitter, Position, Range, Selection, Uri, MarkdownString, ThemeColor: kept("id"), ThemeIcon: kept("id", "color"), TreeItem: kept("label", "collapsibleState"), TabInputText: kept("uri"), TabInputCustom: kept("uri", "viewType"), TabInputTextDiff: kept("original", "modified"),
   Hover: kept("contents"), CodeLens: kept("range", "command"), CodeAction: kept("title", "kind"), InlineCompletionItem: kept("insertText", "range"),
+  RelativePattern: kept("baseUri", "pattern"),
   CancellationTokenSource: class { constructor() { this.token = { isCancellationRequested: false, onCancellationRequested: () => new Disposable() }; } cancel() { this.token.isCancellationRequested = true; } },
   WorkspaceEdit: class { constructor() { this.edits = []; } replace(uri, range, text) { this.edits.push({ uri, range, text }); } },
 };
@@ -132,7 +133,7 @@ async function until(is, what, most = 10000) {
 // ------------------------------------------------------------------------ the window
 
 const plugins = path.join(__dirname, "../..");
-const inPlugins = (file) => /^(circuit|agent)\/(?!test\/)/.test(path.relative(plugins, file));
+const inPlugins = (file) => /^(circuit|agent|picture-viewer)\/(?!test\/)/.test(path.relative(plugins, file));
 let api; // what `require("vscode")` gives now
 const { _load: load } = Module;
 Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more));
@@ -203,6 +204,12 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     async findFiles(glob, _, most) {
       const like = new RegExp(`^(?:${glob.replace(/^\{|\}$/g, "").split(",").map((one) => one.replace(/\*\*\/|\*|\./g, (part) => ({ "**/": "(?:.+/)?", "*": "[^/]*", ".": "\\." })[part])).join("|")})$`);
       return fs.readdirSync(folder, { recursive: true }).filter((name) => like.test(name)).slice(0, most).map((name) => Uri.file(path.join(folder, name)));
+    },
+    // (of a pattern only its folder counts)
+    createFileSystemWatcher({ baseUri }) {
+      const [created, changed] = [new EventEmitter(), new EventEmitter()], watcher = fs.watch(baseUri.fsPath, (type, name) => { const uri = Uri.joinPath(baseUri, name); if (type === "change") changed.fire(uri); else if (fs.existsSync(uri.fsPath)) created.fire(uri); });
+      t.after(() => watcher.close());
+      return { onDidCreate: created.event, onDidChange: changed.event, dispose: () => watcher.close() };
     },
     asRelativePath: (file) => (folder && !path.relative(folder, file).startsWith("..") ? path.relative(folder, file) : file),
     registerTextDocumentContentProvider(scheme, one) { w.providers[scheme] = one; return new Disposable(); },
@@ -285,6 +292,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       return panel;
     },
     registerWebviewPanelSerializer(type, one) { w.providers[type] = one; return new Disposable(); },
+    registerCustomEditorProvider(type, one) { w.providers[type] = one; return new Disposable(); },
     registerWebviewViewProvider(id, one) { w.providers[id] = one; return new Disposable(); }, registerUriHandler(one) { w.providers.uri = one; return new Disposable(); },
     createTreeView(id, { treeDataProvider }) {
       const seen = new EventEmitter(), view = (w.views[id] = { rows: treeDataProvider, visible: false, shown: undefined, onDidChangeVisibility: seen.event, async reveal(row) { view.shown = row; }, dispose() {}, show(is = true) { if (view.visible === is) return; view.visible = is; seen.fire({ visible: is }); } });
@@ -303,9 +311,12 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map((_, k) => ({ size: w.sizes.length === w.groups.length ? w.sizes[k] : 1 / w.groups.length })) }),
     // (these two make the text the active editor, also with `preserveFocus`. The keyboard alone stays where it is)
     async "vscode.open"(uri, options = {}) {
-      if (uri.fsPath.endsWith(".png")) { // (a plugin of its own shows it)
-        const group = groupAt(options.viewColumn);
-        return void telling(() => show(group, group.tabs.find(({ input }) => String(input.uri) === String(uri)) || { input: new CLASSES.TabInputCustom(uri, "picture"), group, isDirty: false }));
+      if (!options.preserveFocus) w.keys = uri.fsPath;
+      if (uri.fsPath.endsWith(".png")) { // (a plugin of its own shows it: ../../picture-viewer)
+        const group = groupAt(options.viewColumn), known = group.tabs.find(({ input }) => String(input.uri) === String(uri)), viewer = w.providers["picture-viewer"], tab = known || { input: new CLASSES.TabInputCustom(uri, "picture"), group, isDirty: false, ...(viewer && { page: new Page() }) };
+        telling(() => show(group, tab));
+        if (viewer && !known) viewer.resolveCustomEditor(viewer.openCustomDocument(uri), { webview: tab.page.webview, onDidDispose: tab.page.gone.event });
+        return undefined;
       }
       if (!w.large.has(uri.fsPath)) return void (await window.showTextDocument(uri, { ...options, preserveFocus: false }));
       const group = groupAt(options.viewColumn);
@@ -347,10 +358,10 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   // ---- a plugin
 
   const memento = (values = {}) => ({ values, get: (name, other) => (name in values ? values[name] : other), async update(name, value) { if (value === undefined) delete values[name]; else values[name] = JSON.parse(JSON.stringify(value)); } });
-  // `name`: circuit or agent. `programs`: where the ones in bin/ are; `settle`: what to do with its modules before it starts
+  // `name`: circuit, agent or picture-viewer. `programs`: where the ones in bin/ are. `secrets`: what it has kept
   w.start = async (name, { programs = {}, secrets = {} } = {}) => {
     const at = path.join(plugins, name), packageJSON = JSON.parse(fs.readFileSync(path.join(at, "package.json"), "utf8")), subscriptions = [], id = `${packageJSON.publisher}.${packageJSON.name}`;
-    for (const [key, { default: value }] of Object.entries(packageJSON.contributes.configuration.properties)) w.defaults[key] = value;
+    for (const [key, { default: value }] of Object.entries((packageJSON.contributes.configuration || {}).properties || {})) w.defaults[key] = value;
     const context = {
       subscriptions, extension: { packageJSON }, extensionUri: Uri.file(at), globalStorageUri: Uri.file(path.join(own, name)), globalState: memento(state[name]), workspaceState: memento(), asAbsolutePath: (file) => programs[path.basename(file)] || path.join(at, file),
       secrets: { get: async (key) => secrets[key], store: async (key, value) => void (secrets[key] = value), delete: async (key) => void delete secrets[key] },

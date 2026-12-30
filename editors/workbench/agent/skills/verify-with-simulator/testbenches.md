@@ -2,7 +2,7 @@
 
 ## Take the deck that fits
 
-The folder `decks` beside this file has a complete, tested deck for each kind of block. Read the file of the one that fits, and change the names, the levels and the times: its first lines say what it claims, and why it is built so.
+The folder `decks` beside this file has a complete deck for each kind of block. Read the file of the one that fits, and change the names, the levels and the times: its first lines say what it claims, and why it is built so.
 
 | The block | Deck | What it finds |
 |---|---|---|

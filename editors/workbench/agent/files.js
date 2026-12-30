@@ -9,18 +9,19 @@ const { editsOf } = require("./change");
 const NETLIST = { language: "spice" }; // what the editor calls the text of a netlist
 const isPicture = (file) => /\.(png|jpe?g|gif|webp|bmp)$/i.test(file);
 const hasPicture = () => vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ input }) => input && input.uri && isPicture(input.uri.fsPath)));
-// Whether an editor can show it: waves and programs have a zero somewhere at their beginning
-function isText(file) {
+// What the window can show of a file: a "picture", a "text", or nothing. Waves and programs have a zero somewhere at their beginning
+async function kindOf(file) {
   let one;
   try {
-    if (!fs.statSync(file).isFile()) return false; // (to open a pipe would wait for its other end)
-    const start = Buffer.alloc(1024);
-    one = fs.openSync(file);
-    return !start.subarray(0, fs.readSync(one, start)).includes(0);
+    if (!(await fs.promises.stat(file)).isFile()) return undefined; // (a folder; and to open a pipe would wait for its other end)
+    if (isPicture(file)) return "picture";
+    one = await fs.promises.open(file);
+    const { buffer, bytesRead } = await one.read(Buffer.alloc(1024), 0, 1024, 0);
+    return buffer.subarray(0, bytesRead).includes(0) ? undefined : "text";
   } catch {
-    return false; // (the person may not read it)
+    return undefined; // (it is not there, or the person may not read it)
   } finally {
-    if (one !== undefined) fs.closeSync(one);
+    if (one) await one.close();
   }
 }
 const documentOf = (file) => vscode.workspace.textDocuments.find((one) => one.uri.scheme === "file" && one.uri.fsPath === file && !one.isClosed);
@@ -79,4 +80,4 @@ function filesOf(circuit) {
   };
 }
 
-module.exports = { NETLIST, filesOf, isPicture, isText };
+module.exports = { NETLIST, filesOf, kindOf };

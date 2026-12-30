@@ -56,6 +56,18 @@ test("the skill has a head as other agents read it, too, and every file that it 
   for (const name of [...decks.map((one) => `decks/${one}`), "testbenches.md", "simulators.md"]) assert.ok(texts.some((text) => text.includes(`\`${name}\``)), `nothing leads to ${name}`);
 });
 
+test("what the model is told to use is there: the tools, the skill and its decks", () => {
+  const { about, prompts, tools } = toolsOf({ state: () => undefined }, () => "/"), PROMPTS = path.join(__dirname, "../harness/prompts"), skills = fs.readdirSync(path.dirname(SKILL));
+  const told = { "about.js": [about, ...prompts.map(({ text }) => text)].join("\n"), ...Object.fromEntries(fs.readdirSync(PROMPTS).map((name) => [name, fs.readFileSync(path.join(PROMPTS, name), "utf8")])) };
+  for (const name of ["SKILL.md", "testbenches.md", "simulators.md"]) told[name] = read(name);
+  for (const [name, text] of Object.entries(told)) {
+    for (const [one] of text.matchAll(/\bcircuit_\w+/g)) assert.ok(tools.some((tool) => tool.name === one), `${name}: ${one}`);
+    for (const [one] of text.matchAll(/\bdecks\/\w+\.sp\b/g)) assert.ok(fs.existsSync(path.join(SKILL, one)), `${name}: ${one}`);
+    for (const [, one] of text.matchAll(/\bskill ([a-z]+(?:-[a-z]+)+)/g)) assert.ok(skills.includes(one), `${name}: ${one}`);
+  }
+  assert.ok(/\bskill verify-with-simulator\b/.test(told["about.js"]) && /\bcircuit_save_cell\b/.test(told["SKILL.md"])); // (or this looks for nothing)
+});
+
 test("each deck reads without a mistake, with the cell that circuit_save_cell writes", { skip: !tool }, async (t) => {
   const folder = folderOf(t);
   for (const name of Object.keys(DECKS)) {
