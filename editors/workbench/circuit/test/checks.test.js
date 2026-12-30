@@ -225,6 +225,43 @@ q9 1
   assert.deepEqual([title, more], ["A BJT needs 3 or 4 nodes, but this line has 0", "The statement was skipped"]);
 });
 
+it("the title of a message is its first sentence, whole, and says what it is about; the rest is the text", async (t) => {
+  const ask = await asker(t, { "tb.sp": `* messages of the loader
+.param c=1
+.if (c==1)
+.model rm r rsh=1
+.endif
+.model rm r rsh=2
+.model nch nmos level=1 vto='agauss(0.4,0.1,3)'
+.model half.1 nmos level=1
+.global vdd
+.include 'one.inc'
+m1 a a 0 0 nch w=1u l=1u
+m2 a a 0 0 half w=1u l=1u
+r1 a 0 rm l=1u w=1u
+v1 a 0 pwl 0 0 1n
+v2 b 0 pwl 0 0 2n 1 r=2n
+r2 b 0 1
+x1 a s
+.connect a a
+.subckt s p
+r1 p 0 1
+.connect p vdd
+.ends
+.end
+`, "one.inc": "* it includes itself\n.include 'one.inc'\n" }), { rows } = await ask("checks"), ring = ask.file("one.inc");
+  assert.deepEqual(rows.filter(({ kind }) => kind === "text").map(({ title, more }) => [title, more]), [
+    ["rm: another .model of this name is read at the same level, which HSPICE rejects", ""],
+    ["vto: agauss cannot be called directly in an element value or a model card", "It belongs in a .param (first at m1)"],
+    ["Circular definition", `${ring} -> ${ring}`], // (the names of the files stay as they are)
+    ["m2: model half.1 has a . in its name", "It must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them"],
+    ["The PWL has an odd number of values (3), so its last time point 1n has no value", "HSPICE uses a value for it, with a warning (missing terminal voltage). The values are kept as written"],
+    ["The repeat time R of the PWL (2e-9 s) is not before its last time point 2n", "So HSPICE drops the repeat, with a warning (delay greater than piece-wise). R is kept as written"],
+    [".connect of a node to itself at the top level", "It joins nothing, and answers ignore it, as HSPICE does"],
+    [".connect p vdd in subckt s names vdd, which no element line and no port of this level uses", 'HSPICE ignores the statement ("Node vdd defined in .connect is invalid, the .connect ignored"). Answers join nothing'],
+  ]);
+});
+
 it("a file that two cells include is a part of both, and each section of a library of the cells that take it", async (t) => {
   const ask = await asker(t, { "tb.sp": `* one file in two cells
 .subckt one a

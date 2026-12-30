@@ -5,7 +5,6 @@
 // that nothing uses, and one with more rows than are kept: only when somebody asks for their block.
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -14,6 +13,7 @@
 
 #include "lines_of_cells.h"
 #include "match.h"
+#include "message_text.h"
 #include "navigator.h"
 #include "query/element.h"
 #include "query/show.h"
@@ -31,50 +31,10 @@ using std::string_view;
 
 namespace {
 
-// `"a" is not there` without the backticks that a message has around names, and without what it
-// says of the instance paths of a netlist of definitions
-string plain(string text) {
-    if (const size_t at = text.find(" (no instance path reaches"); at != string::npos) {
-        const size_t end = text.find(')', at);
-        if (end != string::npos) text.erase(at, end + 1 - at);
-    }
-    if (const size_t at = text.find(". Line: `"); at != string::npos) text.erase(at);
-    text.erase(std::remove(text.begin(), text.end(), '`'), text.end());
-    return text;
-}
-
 string list_of(const std::vector<string>& names, size_t most) {
     string text;
     for (size_t k = 0; k < names.size() && k < most; ++k) text += (k ? ", " : "") + names[k];
     return names.size() > most ? text + " and " + std::to_string(names.size() - most) + " more" : text;
-}
-
-string with_capital(string text) {
-    if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
-    return text;
-}
-
-// The first thing that a message says, without the place that it starts with: ``M3 in subckt a: m=0 is a multiplier of zero or
-// less`` is `M3: m=0 is a multiplier of zero or less`. The rest stays in `message`. Empty: it is too long for a title
-string take_title(string& message, const string& element) {
-    if (message.empty()) return "";
-    size_t start = 0;
-    const size_t colon = message.find(": ");
-    const string place = colon == string::npos ? "" : " " + message.substr(0, colon);
-    if (place.find(" at the top level") != string::npos || place.find(" in subckt ") != string::npos || place.rfind(" \"", 0) == 0) start = colon + 2; // (or the path of a file)
-    auto clause = [&](size_t from) {
-        size_t end = message.size();
-        for (const char* mark : {". ", ": ", "; ", " ("}) end = std::min(end, message.find(mark, from));
-        return end;
-    };
-    size_t end = clause(start);
-    if (message[std::min(start, message.size() - 1)] == '.' && end < message.size() && message[end] == ':') end = clause(end + 1); // `.ic v(a): no line …`
-    const string text = message.substr(start, end - start);
-    if (text.size() < 4 || text.size() > 90) return "";
-    string rest = message.substr(std::min(message.size(), end + 2));
-    if (const size_t close = rest.find(')'); end < message.size() && message[end] == ' ' && close != string::npos) rest.erase(close, 1);
-    message = with_capital(std::move(rest));
-    return start != 0 && !element.empty() ? element + ": " + text : with_capital(text);
 }
 
 } // namespace
@@ -259,7 +219,7 @@ class Checker {
             const Diag& d = *message;
             Check check;
             check.level = d.level == DiagLevel::Error ? Error : Note;
-            check.more = plain(d.message);
+            check.more = plain_message(d.message);
             check.loc = d.loc;
             if (problem != nullptr && !problem->cells.empty()) {
                 size_t first = kNowhere;
@@ -290,6 +250,8 @@ class Checker {
                 check.kind = NoFile;
                 check.title = path.empty() ? "A file cannot be read" : "The file " + path.substr(path.rfind('/') + 1) + " is missing";
                 check.more = "The netlist includes " + (path.empty() ? "it" : path) + ", but it cannot be read. What it defines is missing here.";
+            } else if (const size_t start = d.message.find('['), end = d.message.find(']', start); d.code == "lib_section_missing" && end != string::npos) {
+                check.title = "The section " + d.message.substr(start + 1, end - start - 1) + " is missing";
             } else if (d.code == "no_bin") {
                 check.kind = Size;
                 check.title = "The size of " + element + " fits no model";
@@ -302,8 +264,9 @@ class Checker {
             } else if (d.code == "syntax_error") {
                 check.title = "The text" + at + " cannot be read";
             } else {
-                check.title = take_title(check.more, element);
-                if (check.title.empty()) check.title = "A problem" + at;
+                MessageText said = message_text(d.message, element);
+                check.title = said.title.empty() ? "A problem" + at : std::move(said.title);
+                check.more = std::move(said.text);
             }
             found.add(std::move(check));
         }
