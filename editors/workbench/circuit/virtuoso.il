@@ -7,7 +7,7 @@
 ; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 10
+unless(boundp('CwbVersion) && CwbVersion == 11
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -436,7 +436,6 @@ procedure(CwbHere()
 ;   CwbBars     (window toolbar) of the windows that have the button
 ;   CwbStart    how a program is started, as a line for the shell, or nil
 ;   CwbStarted  for which of the wishes it was started
-;   CwbFarAt    when a program on another machine was here last, or nil
 unless(boundp('CwbPosts)
     CwbPosts = CwbWish = CwbSent = CwbFilled = CwbHooked = CwbTold = nil
     CwbCount = 0)
@@ -444,7 +443,6 @@ unless(boundp('CwbBars)
     ; (version 6 did not have the button: it kept the menus alone, and one word)
     CwbFilled = foreach(mapcar menu CwbFilled list(menu 'CwbItem))
     CwbBars = CwbStart = CwbStarted = CwbTold = nil)
-unless(boundp('CwbFarAt) CwbFarAt = nil)
 
 ; For the user: in the main window of Virtuoso, and in a box that holds
 ; nothing up.
@@ -559,7 +557,6 @@ procedure(CwbOpened(args)
 ; The program that reads the file POST was here ("": see above).
 procedure(CwbCame(post)
     CwbPosts = cons(post setof(one CwbPosts one != post))
-    when(post == "" CwbFarAt = getCurrentTime())
 )
 
 ; The entry and the button, for that program.
@@ -612,7 +609,7 @@ procedure(CwbSpread(wish)
     CwbSent = setof(file CwbPosts
         file != "" && CwbTry('CwbWrite list(file CwbWish)))
     when(CwbSent hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50))
-    when(car(CwbPosts) == ""
+    when(CwbIsFar()
         printf("Circuit Workbench: click into its window now.\n")
         hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000))
     CwbSent || member("" CwbPosts)
@@ -643,18 +640,18 @@ procedure(CwbUnsend()
     CwbSent = nil
 )
 
-; Is the user at work with a program on another machine? It was here last, and
-; not long ago.
+; Is the program that was here last on another machine? How long ago that was
+; tells nothing, because the user can be at work in Virtuoso for hours: it is gone
+; when it does not come for what was asked for (CwbOver).
 procedure(CwbIsFar()
-    car(CwbPosts) == "" && CwbFarAt
-        && compareTime(getCurrentTime() CwbFarAt) < 3600
+    car(CwbPosts) == ""
 )
 
 ; What nobody has come for after five seconds is not wanted any more. For a
-; netlist a program is started here, unless the user is at work with one on
-; another machine, and has a minute to come up and read it. If that other one was
-; here last, only the files are taken away then, and it has the rest of the five
-; minutes. When it does not come it is not the first any more.
+; netlist a program is started here, and has a minute to come up and read it. If
+; one on another machine was here last, only the files are taken away then, and it
+; has the rest of the five minutes. When it does not come it is not the first any
+; more.
 procedure(CwbOver(count)
     let((netlist)
         netlist = cadr(assoc("netlist" CwbWish))
@@ -668,11 +665,11 @@ procedure(CwbOver(count)
                     CwbStarted = count
                     system(CwbStart)
                     hiRegTimer(sprintf(nil "CwbOver(%d)" count) 600))
-                (CwbSent && car(CwbPosts) == "" CwbUnsend())
+                (CwbSent && CwbIsFar() CwbUnsend())
                 (t
                     CwbUnsend()
                     CwbWish = nil
-                    when(car(CwbPosts) == ""
+                    when(CwbIsFar()
                         CwbPosts = append(cdr(CwbPosts) list("")))
                     CwbTell(if(netlist
                         strcat("No answer. Is the program open? The netlist is "
@@ -1420,5 +1417,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 10
+CwbVersion = 11
 ))

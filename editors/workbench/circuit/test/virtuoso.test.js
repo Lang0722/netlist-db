@@ -21,7 +21,7 @@ function start() {
 
 test("the names that it uses are its own", () => {
   assert.deepEqual([...skill.matchAll(/^procedure\((\w+)/gm)].map(([, name]) => name).filter((name) => !/^Cwb[A-Z]/.test(name)), []);
-  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbFarAt", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion"]); // (functions that the stand-in does not know, and variables that are not local)
+  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion"]); // (functions that the stand-in does not know, and variables that are not local)
 });
 
 test("a schematic that is open for reading is changed, looked at, changed again and saved", () => {
@@ -266,17 +266,15 @@ test("Virtuoso knows a program on its own machine, and one on another machine", 
   v.pass(6);
   assert.deepEqual([v.started.splice(0), isThere(), v.boxes.splice(0).length], [[START], true, 1]);
   fs.rmSync(post);
-  // it is here again, and then not for hours
+  // it is here again. Hours later it still has its five minutes: it does not come while the user is at work in Virtuoso alone
   v.ask("CwbTake()");
-  v.press(BUTTON);
-  v.pass(6);
-  assert.deepEqual([v.started, isThere()], [[], false]);
-  take();
-  v.pass(3601);
-  v.press(BUTTON);
-  v.pass(6);
-  assert.deepEqual([v.started.splice(0), isThere(), v.boxes], [[START], true, []]);
-  fs.rmSync(post);
+  for (const seconds of [0, 20000]) {
+    v.pass(seconds);
+    v.press(BUTTON);
+    v.pass(6);
+    assert.deepEqual([v.started, isThere(), v.boxes], [[], false, []]);
+    take();
+  }
   // the one on this machine was here last: all is as if it was alone
   enter(post, START);
   assert.equal(click(), undefined);
