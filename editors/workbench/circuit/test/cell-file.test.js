@@ -97,6 +97,7 @@ it("what is no number stays as it is written, and what belongs to a sweep or to 
   assert.deepEqual(await paramsOf("x1 a b res kind=str('fast') rl='2*nobody'"), [{ name: "kind", text: "str('fast')" }, { name: "rl", text: "'2*nobody'" }]);
   assert.deepEqual(await paramsOf("x1 a b res tc='temper*1m' rl=2k"), [{ name: "tc", value: 0.025, warm: true }, { name: "rl", value: 2000 }]);
   assert.deepEqual(await paramsOf("x1 a b ota"), [{ name: "wn", value: 2e-6 }]); // (only the sweep defines it: its first value)
+  assert.deepEqual(await paramsOf("x1 a b res kind=str(wn) rl=2k"), [{ name: "kind", text: "str(wn)" }, { name: "rl", value: 2000 }]); // (and that is no text)
 });
 
 it("with parhier=local a name that the cell sets itself is none for its line; what is random is told", async (t) => {
@@ -359,6 +360,11 @@ it("a .connect of two nets of all levels makes one net in each cell: it is told,
 
 it("files that include each other", async (t) => {
   assert.equal((await written(t, ".include 'a.inc'\n.subckt a p q\nr1 p q 1\n.ends\nx1 1 0 a\nv1 1 0 1\n", { "a.inc": "* a\n.param c=1\n.include 'b.inc'\n", "b.inc": "* b\n.param d=1\n.include 'a.inc'\n" })).text, ".param c=1\n.param d=1\n.subckt a p q\nr1 p q 1\n.ends\n");
+});
+
+it("a file of one line that is included twice is there twice: the last value of a parameter counts", async (t) => {
+  const text = "* top\n.include 'one.inc'\n.include 'models.inc'\n.include 'one.inc'\n.subckt inv a y\nm1 y a 0 0 nch w=wn l=1u\n.ends\nx1 1 2 inv\nv1 1 0 1\n.end\n";
+  assert.equal(await same(t, await asker(t, { "top.sp": text, "one.inc": "* a size\n.param wn=1u\n", "models.inc": `* another one\n.param wn=2u\n${NCH}` }), "x1"), "inv");
 });
 
 it("nets that only a comment of a CDL file makes global are global for the simulator, too", async (t) => {

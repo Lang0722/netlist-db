@@ -289,6 +289,7 @@ private:
     }
     void copy(const SourceFile& file, bool is_more) {
         if (!open_.insert(&file).second) return; // (it includes itself: nobody can read that)
+        last_file_ = nullptr; // (it can be the file that was copied last: then its first statement is there once more)
         const Scope& root = file.root;
         // What the parser cannot read keeps its place, which can be in a branch of an `.if`
         const std::vector<Pos> unread = is_more ? std::vector<Pos>() : unread_in(root);

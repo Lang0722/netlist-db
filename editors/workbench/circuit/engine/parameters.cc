@@ -126,8 +126,9 @@ string_view Parameters::text_behind(string_view text, std::size_t count) {
         Origin at;
         std::size_t k = 0;
         while (k < count && !path()[level(k)].scope->own(name, value, at)) ++k;
-        if (k == count || at.file == nullptr) return text;
-        text = written_at(at);
+        const string_view behind = k == count || at.file == nullptr ? string_view() : written_at(at);
+        if (behind.empty()) return text; // (a number of a `.data` block has no text)
+        text = behind;
         count = levels_for(at, level(k));
     }
     return text;
