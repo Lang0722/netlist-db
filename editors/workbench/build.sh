@@ -54,6 +54,28 @@ agent() (
 id=$(files editors/workbench/agent/harness editors/workbench/build.sh); agent=agent-$id
 step agent "$id" agent
 
+printf '\n== the parser of simulation results, with a Python of its own\n'
+results() {
+  local own=$1/python/lib/python3.13 parser=$repo/third_party/spice_result_parser
+  cp -r "$python" "$1/python"; cp -r "$parser/src/spice_result_parser" "$own/site-packages"; cp "$parser"/LICENSE* "$own/site-packages/spice_result_parser"
+  # what Python compiles comes with it, for a program folder that cannot be written; without dates, which copies change
+  "$1/python/bin/python3.13" -I -m compileall -q -j 0 -s "$1/python" --invalidation-mode unchecked-hash "$own"
+  cat > "$1/srp-mcp" << 'END'
+#!/bin/sh
+# The parser of simulation results as an MCP server on stdio. Its Python sees none of another one that the person has.
+# matplotlib keeps a list of fonts, in a folder of its own: the style that the person has set is for other plots.
+export OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg MPLCONFIGDIR="${XDG_CACHE_HOME:-$HOME/.cache}/circuit-agent/matplotlib"
+exec "$(dirname "$(readlink -f "$0")")/python/bin/python3.13" -I -X utf8 -m spice_result_parser.mcp_server
+END
+  chmod +x "$1/srp-mcp"
+  # what its tools are, from the server itself: so the agent knows them before it needs one, and it is clear that the server starts
+  "$1/python/bin/python3.13" -I -c 'import asyncio, json
+from spice_result_parser.mcp_server import server
+print(json.dumps([tool.model_dump(exclude_none=True, by_alias=True) for tool in asyncio.run(server.list_tools())], indent=1))' > "$1/tools.json"
+}
+id=$(files third_party/spice_result_parser editors/workbench/build.sh); results=results-$id
+step results "$id" results
+
 printf '\n== VS Code, cut down to the file editor and the plugin system\n'
 editor() {
   mkdir "$1/source"; cp -r "$vscode/." "$modules/editor/." "$1/source"; cp "$font"/* "$1/source/src/vs/workbench/browser/media"
@@ -64,7 +86,7 @@ editor() {
 id=$(files third_party/workbench/x11 editors/workbench/cut/cut.patch editors/workbench/make); editor=editor-$id
 step editor "$id" editor
 
-printf '\n== the three plugins\n'
+printf '\n== the four plugins\n'
 cmp --quiet "$repo/editors/vscode/package-lock.json" "$modules/hspice-netlist/package-lock.json" ||
   stop "editors/vscode/package-lock.json names other modules than third_party/workbench has. Run editors/workbench/vendor.sh."
 # the build id, by which the editor also knows its code cache: the commit, or a checksum if this is not exactly a commit
@@ -72,17 +94,17 @@ commit=$(cd "$repo"; git diff --quiet HEAD 2> /dev/null && git rev-parse HEAD) |
 package() {
   local app=$1/circuit-workbench plugins=$1/circuit-workbench/resources/app/extensions
   cp -al "$work/$editor/program" "$app" # as links: the files of the editor are there once
-  tar -C "$here" -cf - --exclude=circuit/engine --exclude=circuit/test circuit | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
+  tar -C "$here" -cf - --exclude=circuit/engine --exclude=circuit/test circuit picture-viewer | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
   mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$font"/* "$plugins/circuit-agent/media"
   mkdir "$plugins/hspice-netlist"; tar -C "$repo/editors/vscode" -cf - --exclude=./node_modules --exclude=./server . | tar -xf - -C "$plugins/hspice-netlist"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
-  mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"
+  mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"; cp -al "$work/$results" "$plugins/circuit-agent/bin/results"
   sed -i "s/@@COMMIT@@/$commit/; s/@@DATE@@/$(date -u +%FT%TZ)/" "$app/resources/app/product.json"
   printf '\n== check: nothing in the package may ask for more than glibc 2.17\n'
   "$node" "$here/make/glibc.js" "$app"
   tar -C "$1" --owner=0 --group=0 --mode=a+rX,go-w -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
 }
-id=$(echo "$engine $agent $editor $commit $(files editors/workbench/{circuit,agent} editors/vscode editors/workbench/build.sh)" | sum)
+id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/build.sh)" | sum)
 step program "$id" package
 ln -f "$work/program-$id/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
 printf '\nTo start it: %s\n' "$work/latest/program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"

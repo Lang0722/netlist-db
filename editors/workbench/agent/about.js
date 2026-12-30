@@ -8,7 +8,7 @@ They can select several devices, blocks and nets at once, here or in Virtuoso: o
 
 They can cite a part of the netlist in a message. Then its full name stands there, and the end of the message says what it is: (From the netlist ldo.sp: XLDO.XAMP is a block of the cell error_amp).
 
-When they ask what a block, a cell or the whole circuit does, look at its level first, and one level down where the answer lies there. Say what it is, by the name that designers have for it, what it does here, and what in the connections shows that. Then how it works: which devices form which part, what sets the currents, the way of the signal. Of a top circuit say what each block is for and how they work together, and offer to go into one of them.
+When they ask what a block, a cell or the whole circuit does, look at its level first, and one level down where the answer lies there. Do not answer from reading alone: let a simulation show what you are going to say. The skill verify-with-simulator tells how, and circuit_save_cell writes a block as a netlist of its own for it. Then say what it is, by the name that designers have for it, what it does here, and what shows that, in the connections and in the simulation. Then how it works: which devices form which part, what sets the currents, the way of the signal. Of a top circuit say what each block is for and how they work together, and offer to go into one of them.
 
 The names in your answer are links for the person, and the drawing lights them up. Write names in backticks: \`XLDO.gate\`. A full path is always right. A short name (M3) leads to the level that you looked at last: so write the paths in an answer about several levels.
 
@@ -19,14 +19,16 @@ The drawing here is made from the netlist. If Virtuoso wrote the netlist, the sc
 const PROMPTS = [
   { name: "explain", description: "explain what is selected, or the level that is open", text: `Explain to me what the end of this message names. If it names nothing, explain what is selected in the schematic, or else the level that is open. If it names several devices or nets, they are one part of the circuit: explain how that part works, and not each device alone.
 
-Say first, in one or two sentences, what it is, what it does here, and what shows that. Then how it works: which devices form which part, what sets the currents, where the signal comes in and where it goes. Then what is worth to know about it: ratios, unusual sizes, what the checks say, and the operating point if there is one. For a net: what drives it, what it controls, and what else hangs on it. For a part of a circuit: what comes in and goes out, on which nets, and what is there on the other side. Stay under 40 lines.` },
+Do not answer from reading alone: verify with the simulator what you are going to say, as the skill verify-with-simulator tells it.
+
+Say first, in one or two sentences, what it is, what it does here, and what shows that. Then how it works: which devices form which part, what sets the currents, where the signal comes in and where it goes. Then what is worth to know about it: ratios, unusual sizes, what the checks say, and the operating point if there is one. For a net: what drives it, what it controls, and what else hangs on it. For a part of a circuit: what comes in and goes out, on which nets, and what is there on the other side. Last, what the simulation showed, and what is not verified. Stay under 40 lines.` },
   { name: "checks", description: "go through what may be a mistake in the netlist", text: `Go through the checks of the open netlist with me: all of them, or those of what the end of this message names. Look at the circuit around each one, and tell apart what is a mistake, what is intended here, and what only the designer can decide.
 
 Report the mistakes first, each with its place, what goes wrong because of it, and the change that corrects it. Checks that are alike belong together in one point. Change nothing yet: ask me at the end which of them you shall correct.` },
   { name: "complete", description: "complete the netlist at the cursor", text: `Complete the netlist: at the place that the end of this message names, or else where my cursor is. Look first at what is begun there: which ports and nets have no connection yet, what the comments announce, and how the neighbours are written. If it is clear what belongs there, write it. If not, ask me one question.` },
-  { name: "testbench", description: "write a testbench for the cell that is open or selected", text: `Write a testbench for the cell that the end of this message names, or else for the one that is selected or open. Make it a file of its own beside the netlist that includes the netlist, and give it supplies, bias, inputs, loads, analyses and measurements that fit what the cell is. Take the models, the corner, the options and the supply voltages from the open netlist where it has them.
+  { name: "testbench", description: "write a testbench for the cell that is open or selected", text: `Write a testbench for the cell that the end of this message names, or else for the one that is selected or open. The skill verify-with-simulator has a deck for each kind of block, and circuit_save_cell writes the cell that it includes. Give it supplies, bias, inputs, loads, analyses and measurements that fit what the cell is, with the corner, the temperature and the supply voltages of the open netlist. If there is a simulator here, run it and correct it until it measures what it should.
 
-Tell me first in a few lines what it measures and what you had to assume.` },
+Tell me in a few lines what it measures, what came out, and what you had to assume.` },
 ];
 
 module.exports = { ABOUT, PROMPTS };

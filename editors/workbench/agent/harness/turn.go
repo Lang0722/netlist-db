@@ -178,6 +178,9 @@ func (t *turn) hear() bool {
 			a.mu.Unlock()
 		}
 		blocks := t.surroundings()
+		for _, text := range a.named(a.folder(), p.skills) {
+			blocks = append(blocks, textBlock(text))
+		}
 		around := len(blocks)
 		for _, path := range p.images {
 			block, err := imageBlock(path)
@@ -226,14 +229,22 @@ func (t *turn) surroundings() []json.RawMessage {
 	return append(blocks, textBlock("<workbench>\n"+facts+"\n</workbench>"))
 }
 
-// instructions are the files AGENTS.md of this folder and of those above it
-// up to the top of its repository, the topmost first.
+// instructions are the files AGENTS.md for this folder, the topmost first.
 func instructions(folder string) []string {
 	var all []string
-	for at := folder; ; at = filepath.Dir(at) {
+	for _, at := range slices.Backward(upward(folder)) {
 		all = append(all, filepath.Join(at, "AGENTS.md"))
+	}
+	return all
+}
+
+// upward is this folder and those above it, up to the top of its repository. A
+// folder that is in no repository is alone.
+func upward(folder string) []string {
+	var all []string
+	for at := folder; ; at = filepath.Dir(at) {
+		all = append(all, at)
 		if _, err := os.Stat(filepath.Join(at, ".git")); err == nil {
-			slices.Reverse(all)
 			return all
 		}
 		if at == filepath.Dir(at) {
@@ -290,6 +301,12 @@ func (t *turn) open() error {
 	system := systemPrompt
 	if a.bench != nil && a.bench.about != "" {
 		system += "\n\n" + strings.TrimSpace(a.bench.about)
+	}
+	if a.parser != nil {
+		system += "\n\n" + strings.TrimSpace(resultsPrompt)
+	}
+	if more := a.aboutSkills(a.folder()); more != "" {
+		system += "\n\n" + more
 	}
 	a.mu.Lock()
 	err := a.talk.begin(system, raws, messageOf(a.talk.events))

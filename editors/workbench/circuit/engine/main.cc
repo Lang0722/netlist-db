@@ -18,10 +18,11 @@
 //     devices<TAB>PATH<TAB>MOST<TAB>FROM   the devices in a level and below it, with their values, behind the first FROM
 //     content<TAB>PATH               how many devices of each model that are
 //     simulation
-//     checks
+//     checks<TAB>PATH                those in a level and below it; no path: all
 //     cells
 //     ports                          those of each cell
 //     files
+//     write<TAB>PATH<TAB>FILE        writes the cell of a level, with all that it needs, as a netlist of its own (cell_file.h)
 //     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
 //     point<TAB>NUMBER               opens another one of them
 //     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
@@ -40,6 +41,7 @@
 #include <string_view>
 #include <vector>
 
+#include "cell_file.h"
 #include "changes.h"
 #include "load.h"
 #include "navigator.h"
@@ -103,10 +105,11 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
            : question == "devices"  ? of.devices(field[1], number(2), number(3))
            : question == "content"  ? of.content(field[1])
            : question == "simulation" ? of.simulation()
-           : question == "checks"   ? of.checks()
+           : question == "checks"   ? of.checks(field[1])
            : question == "cells"    ? of.cells()
            : question == "ports"    ? of.ports()
            : question == "files"    ? of.files()
+           : question == "write"    ? view::write_cell(of, field[1], field[2])
            : question == "results"  ? of.results(field[1])
            : question == "point"    ? of.point(number(1))
                                     : view::error_text("no such question");

@@ -12,12 +12,14 @@ is only a working title.
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
 | `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
+| `picture-viewer/` | a small plugin that shows a picture in a tab, such as a plot that the agent has made. VS Code's own can also play sound and video, and is out |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
 
-In both plugins `extension.js` only puts the parts together. Its first comment lists them.
+In the plugins for the circuit and the agent, `extension.js` only puts the parts together. Its first
+comment lists them.
 
 The source of VS Code, Electron, the compiler and all else that the build needs is in
 [`third_party/workbench`](../../third_party/workbench/README.md).
@@ -335,7 +337,7 @@ Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there
 words what a block does, why a check stands there, or which transistors are not in
 saturation. The agent does not have to guess from the text: it can ask the program for the
 circuit, with its levels, nets and calculated sizes, for the checks, the operating point, and
-what is different in another version. It has [ten tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
+what is different in another version. It has [eleven tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
 for that, and each answer is short enough for a model, however large the netlist is.
 
 It also knows what you have selected, so "what is this for?" is a whole question. The line above
@@ -350,8 +352,28 @@ alone, to show what it writes about.
 | `/` and `?` | its commands, `/model`, `/approvals` and `/compact` for example, and all its keys |
 | `Ctrl+I` in the drawing or in the text | puts the name of what is selected there into the message. So does a right click → "Ask the Agent About This", also in the lists on the left |
 | the mouse on a name in an answer | lights it up in the drawing |
-| a click on it | goes there, and at `ldo.sp:67` to the line in the text. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
+| a click on it | goes there, at `ldo.sp:67` to the line in the text, and at the name of a file, such as a testbench or a plot, to that. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
 | `y`, `Esc` | make the change that is proposed, or refuse it. After `Esc`, say what it should do instead |
+
+**It proves what it says.** The netlist is the code, and the simulator is its compiler and its
+test. When you ask what a block does, the agent reads it, and then runs HSPICE, FineSim or
+PrimeSim on it before it explains anything: a circuit can look right in a netlist and still not
+work. It writes the block and a small testbench into the folder `verify`, with the claims that its
+explanation stands on as measurements. The answer has the simulated numbers in it, and ends with
+what was verified and what was not. You are asked for the testbench and for the command; with "don't
+ask again for commands that start with `hspice`" the second question is gone. Where no simulator
+can run, or when you let the agent only look, it explains the circuit from reading, and says so.
+
+It finds the simulator if you can start it in the shell from which you start this program, or
+through the scripts in the folder. If your place needs more (a module, a queue, a library of
+models), it asks once, and can keep the answer in the file `AGENTS.md` of the folder.
+
+**It reads the results of simulations**: the waves of HSPICE (`.tr0`, `.ac0`, `.sw0`), its
+measurements (`.mt0`, `.ma0`, `.ms0`), and the `.raw` files of other simulators, however large they
+are. It knows which ones lie beside the netlist, and says so when they are older than the netlist.
+"Plot the output and the gate for the first 20 ns" opens a picture below the schematic. This is
+[SPICEResultParser](https://github.com/Lang0722/SPICEResultParser), which comes with the program,
+with a Python of its own. Waves in the format FSDB it can read only through WaveView.
 
 You can write on while the agent works: it hears that at its next step. The buttons above the
 terminal begin a new conversation, or open an earlier one.
@@ -360,16 +382,19 @@ terminal begin a new conversation, or open an earlier one.
 glides to what the circuit would be: what is different has a yellow ground and what is new a
 green one, "Before" and "After" show it both ways, and what goes away is red in "Before". Below the
 drawing, the new text stands side by side with the old one. What you have selected stays selected.
-Answer in the terminal, or with "Apply" and "Don't apply" above the drawing. A new netlist, such as
-a test bench, is drawn in the same way before it is saved. Where the operating point is shown, its
-values stay those of the last simulation, and a line says so. What is changed is the netlist;
-"Update Virtuoso …" brings it into the schematic there, see [above](#use).
+Answer in the terminal, or with "Apply" and "Don't apply" above the drawing. Where the operating
+point is shown, its values stay those of the last simulation, and a line says so. What is changed is
+the netlist; "Update Virtuoso …" brings it into the schematic there, see [above](#use).
+
+A new netlist is drawn in the same way before it is saved, and opened when the agent is done. A
+testbench for what you have open is only drawn while you are asked for it: then your own netlist is
+back, and the name of the testbench in the answer leads to its text.
 
 | | |
 |---|---|
 | `Ctrl+F9`, or a right click | explain what is selected: a device, a net, a block, several of them as a part of the circuit, a cell, lines of the text |
 | Circuit → "Go Through the Checks" | what is a mistake, what is intended, and how to correct it |
-| Circuit → "Write a Test Bench" | a netlist of its own for the selected cell, with supplies, inputs, loads, analyses and measures |
+| Circuit → "Write a Test Bench" | a netlist of its own for the selected cell, with supplies, inputs, loads, analyses and measures, which runs before you get it if there is a simulator |
 | Circuit → "Write Here with the Agent" | say what is missing at the cursor in the text, and the agent writes it |
 | the light bulb at a mistake in the text | ask the agent about it |
 | `Alt+\` in the text | complete the netlist at the cursor. `Tab` takes what it proposes, `Esc` drops it |
@@ -412,13 +437,22 @@ whether your netlists, and what a foundry gave you, may go there. The conversati
 extensions view, where `@builtin` lists it.
 
 **More tools.** `agent.servers` names servers with tools of your own, over MCP: a program, or
-an address. The agent asks before it uses a tool that does not say that it only reads.
+an address. The agent asks before it uses a tool that does not say that it only reads. One with
+the name `spice` takes the place of the parser of results, and `{"spice": {"enabled": false}}`
+switches that off.
+
+**Skills.** A skill tells the agent how one kind of work is done: a folder with a file `SKILL.md`,
+in the [form](https://agentskills.io) that other agents read, too. The one that has it verify
+with the simulator is in `agent/skills`. Put your own into `.agents/skills` of the project, or into
+`~/.agents/skills` for all of them: how you lay out a testbench, what a review of a cell has to look
+at, which corners count. One with the name of ours, `verify-with-simulator`, takes its place.
+`/skills` lists them and switches each of them on or off, and `$` in a message names one.
 
 **Another agent.** `agent.command` puts an agent of your own in the place of this one: a program
 that speaks the protocol of cli-tui on its input and output. `circuit-agent mcp` gives it the
-tools for the circuit, over MCP. It does not get the address and the key that you gave to the
-agent here, and `Alt+\` does not ask it. How to connect a backend of cli-tui, step by step, and
-how to put it into the package:
+tools for the circuit, over MCP, and it is told where the parser of results and the skills are. It
+does not get the address and the key that you gave to the agent here, and `Alt+\` does not ask it.
+How to connect a backend of cli-tui, step by step, and how to put it into the package:
 [`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md). An agent that runs
 elsewhere can have these tools, too: "Let Another Agent Ask About the Circuit" shows what goes
 into its settings.
@@ -435,11 +469,12 @@ go mod tidy && go mod vendor                       # after each change of go.mod
 go test ./...
 cd .. ; out=$(realpath ../out/latest)
 CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
-  AGENTTUI=$out/agent/agenttui node --test test/*.test.js
+  AGENTTUI=$out/agent/agenttui SRP_MCP=$out/results/srp-mcp node --test test/*.test.js
 ```
 
 The tests need neither a screen nor a model: a stand-in for VS Code runs both plugins, and one
-for the server (`agent/test/model.js`) gives the answers of the test.
+for the server (`agent/test/model.js`) gives the answers of the test. Where `hspice` is in the
+`PATH`, `verify.test.js` also runs the test benches of the skill, and looks at what comes out.
 
 ## The schematic
 
@@ -625,6 +660,12 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   show: its page, its tools, the changes and the completion work with that. Not tried yet: a real
   server, and how well a model explains and completes a netlist. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
+- The test benches of the skill `verify-with-simulator` were run with ngspice behind the command
+  line of HSPICE, and not yet with HSPICE itself. What HSPICE makes of such commands is known from
+  the listings of `tests/hspice`. FineSim and PrimeSim were not tried either: of these the skill
+  says little, and sends the agent to their own help (`-h`).
+- Of a result with 2 GB, a trace is read in 1 to 6 seconds, with less than 1 GB of memory. The way
+  through WaveView, which FSDB needs, was not tried.
 - A change that the agent asks about is drawn if its files belong to the netlist that is open. Of
   a change inside of a `.lib` section, or of one that includes a file that is not there yet, you see
   only the lines.

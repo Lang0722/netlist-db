@@ -29,6 +29,7 @@ import (
 //	{"id":6,"ask":"write","path":…,"unified_diff":…}       {"done":…,"note":…}  there, if the file is still open
 //	{"id":7,"ask":"changed","path":…}                      {"note":…}    not there: the agent has written it
 //	{"id":8,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
+//	{"id":9,"ask":"show","path":…}                         {"shown":…}  a plot that was made for the person
 //
 // An answer is {"id":1,"answer":…} or {"id":1,"error":"…"}.
 type workbench struct {
@@ -67,7 +68,7 @@ func openWorkbench(path string) (*workbench, error) {
 			Name, Description string
 			Schema            json.RawMessage
 			ReadOnly          bool
-			Files             []string
+			Files, Writes     []string
 		}
 		Prompts []benchPrompt
 	}
@@ -77,10 +78,16 @@ func openWorkbench(path string) (*workbench, error) {
 	}
 	b.about, b.prompts = has.About, has.Prompts
 	for _, x := range has.Tools {
-		b.tools = append(b.tools, &tool{name: x.Name, about: x.Description, schema: x.Schema, files: x.Files, isLook: x.ReadOnly, run: func(t *turn, c call) (result, error) {
+		b.tools = append(b.tools, &tool{name: x.Name, about: x.Description, schema: x.Schema, files: x.Files, writes: x.Writes, isLook: x.ReadOnly, run: func(t *turn, c call) (result, error) {
 			input, files := withFull(c.input, x.Files, t.a.full)
 			for _, path := range files {
 				if refusal, err := t.mayRead(path); refusal != "" {
+					return wrong(refusal), err
+				}
+			}
+			input, files = withFull(input, x.Writes, t.a.full)
+			for _, path := range files {
+				if refusal, err := t.mayWrite(path); refusal != "" {
 					return wrong(refusal), err
 				}
 			}
@@ -230,6 +237,14 @@ func (b *workbench) has(ctx context.Context, path string) bool {
 	defer cancel()
 	var r struct{ Has bool }
 	return b.ask(ctx, map[string]any{"ask": "has", "path": path}, &r) == nil && r.Has
+}
+
+// show puts a picture before the person. It is false when that did not work.
+func (b *workbench) show(ctx context.Context, path string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var r struct{ Shown bool }
+	return b.ask(ctx, map[string]any{"ask": "show", "path": path}, &r) == nil && r.Shown
 }
 
 // write changes a file that is open in the editor. A new file has no

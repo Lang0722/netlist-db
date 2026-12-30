@@ -7,6 +7,22 @@ const path = require("path");
 const { editsOf } = require("./change");
 
 const NETLIST = { language: "spice" }; // what the editor calls the text of a netlist
+const isPicture = (file) => /\.(png|jpe?g|gif|webp|bmp)$/i.test(file);
+const hasPicture = () => vscode.window.tabGroups.all.some(({ tabs }) => tabs.some(({ input }) => input && input.uri && isPicture(input.uri.fsPath)));
+// Whether an editor can show it: waves and programs have a zero somewhere at their beginning
+function isText(file) {
+  let one;
+  try {
+    if (!fs.statSync(file).isFile()) return false; // (to open a pipe would wait for its other end)
+    const start = Buffer.alloc(1024);
+    one = fs.openSync(file);
+    return !start.subarray(0, fs.readSync(one, start)).includes(0);
+  } catch {
+    return false; // (the person may not read it)
+  } finally {
+    if (one !== undefined) fs.closeSync(one);
+  }
+}
 const documentOf = (file) => vscode.workspace.textDocuments.find((one) => one.uri.scheme === "file" && one.uri.fsPath === file && !one.isClosed);
 const tabOf = (file) => vscode.window.tabGroups.all.flatMap(({ tabs }) => tabs).find(({ input }) => input instanceof vscode.TabInputText && input.uri.scheme === "file" && input.uri.fsPath === file);
 // The text with the edits of the person that are not saved; undefined: there are none, so it is the one on the disk
@@ -55,9 +71,12 @@ function filesOf(circuit) {
     fullOf: (name) => path.resolve(folderOf(), name), // (an agent of the user's own can name a file from its folder)
     shortOf(file) { const name = path.relative(folderOf(), file); return name.startsWith("..") ? file : name; }, // (as the agent finds it)
     placeIn,
+    // A picture that the agent has made, such as a plot: below the drawing, as a text is, but with more room. (The person can take that
+    // away: the next one leaves it so.) A link leads to it, too
+    showPicture: (file) => circuit.cursor.quietly(async () => vscode.commands.executeCommand("vscode.open", vscode.Uri.file(file), { viewColumn: await circuit.columnOfText(hasPicture() ? 0 : 0.5), preserveFocus: true, preview: false })),
     // The place where the person is in a file, or was before they went to another page
     cursor() { const { last } = circuit.cursor; return last && last.document.uri.scheme === "file" ? placeIn(last) : undefined; },
   };
 }
 
-module.exports = { NETLIST, filesOf };
+module.exports = { NETLIST, filesOf, isPicture, isText };

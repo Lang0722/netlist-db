@@ -104,10 +104,16 @@ func (b *bridged) follow(ctx context.Context) {
 // here is the full path of a file in the folder where the agent runs this
 // program. What is not there, the window may find from its own folder.
 func here(path string) string {
+	full := fullPath(path)
+	if _, err := os.Stat(full); err == nil {
+		return full
+	}
+	return path
+}
+
+func fullPath(path string) string {
 	if full, err := filepath.Abs(path); err == nil {
-		if _, err := os.Stat(full); err == nil {
-			return full
-		}
+		return full
 	}
 	return path
 }
@@ -127,6 +133,7 @@ func (b *bridged) offer(bench *workbench) {
 					text = err.Error()
 				} else {
 					input, _ = withFull(input, x.files, here)
+					input, _ = withFull(input, x.writes, fullPath)
 					text, isError = now.call(ctx, x.name, input)
 				}
 				return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}, IsError: isError}, nil

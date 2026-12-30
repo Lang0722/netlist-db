@@ -92,27 +92,29 @@ var fileTools = []*tool{
 	},
 }
 
+// folder is where the conversation is.
+func (a *agent) folder() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.talk.choice.Cwd
+}
+
 // full is the path from the folder of the conversation.
 func (a *agent) full(path string) string {
-	a.mu.Lock()
-	folder := a.talk.choice.Cwd
-	a.mu.Unlock()
 	if path == "~" || strings.HasPrefix(path, "~/") {
 		if home, err := os.UserHomeDir(); err == nil {
 			path = filepath.Join(home, path[1:])
 		}
 	}
 	if !filepath.IsAbs(path) {
-		path = filepath.Join(folder, path)
+		path = filepath.Join(a.folder(), path)
 	}
 	return filepath.Clean(path)
 }
 
 // brief is the path as it is shown: from the folder of the conversation.
 func (a *agent) brief(path string) string {
-	a.mu.Lock()
-	folder := a.talk.choice.Cwd
-	a.mu.Unlock()
+	folder := a.folder()
 	if within(path, folder) && path != folder {
 		return path[len(strings.TrimSuffix(folder, "/"))+1:]
 	}

@@ -1,5 +1,6 @@
 // What looks like a mistake, in the words of a circuit designer: what the simulator refuses, and
 // what is connected in a way that it cannot work. A cell is checked once, not for each instance.
+// What an operating point shows is another thing in each instance: so that is looked at for each question.
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -73,28 +74,34 @@ class Checker {
   public:
     explicit Checker(Navigator& in) : in_(in), circuit_(in.circuit_) {
         for (size_t d = 0; d < in.definitions_.size(); ++d) places_.emplace(circuit_.cells[in.definitions_[d].cell].def, d);
-    }
-
-    string answer() {
         text();
         blocks_without_cell();
         models();
         name_from_above();
         for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) connections(d), matching(d);
-        if (in_.results_ != nullptr) saturation(*in_.results_), conducting_bulks(*in_.results_);
-        std::stable_sort(all_.begin(), all_.end(), [](const Check& a, const Check& b) { return std::tie(a.level, a.kind) < std::tie(b.level, b.kind); });
+    }
 
+    // A level, and the definitions of the cells in it and below it, each with its first instance there and its copies
+    struct Block { string path; std::map<size_t, Navigator::Below> cells; };
+    string answer(const Block* block = nullptr) const { // null: all
+        Found in_simulation;
+        const string_view path = block != nullptr ? string_view(block->path) : string_view();
+        if (in_.results_ != nullptr) saturation(*in_.results_, path, in_simulation), conducting_bulks(*in_.results_, path, in_simulation);
+        std::array<size_t, 3> counts{}, written{};
+        std::vector<const Check*> rows;
+        const auto is_wanted = [&](size_t definition) { return block == nullptr || block->cells.count(definition) != 0; };
+        for (const Found* found : {&found_, &std::as_const(in_simulation)}) {
+            for (const auto& [definition, some] : found->counts) for (size_t k = 0; k < 3 && is_wanted(definition); ++k) counts[k] += some[k];
+            for (const Check& check : found->rows) if (is_wanted(check.definition)) rows.push_back(&check);
+        }
+        std::stable_sort(rows.begin(), rows.end(), [](const Check* a, const Check* b) { return std::tie(a->level, a->kind) < std::tie(b->level, b->kind); });
         JsonWriter out;
         out.begin_object();
         static constexpr const char* kLevels[] = {"error", "warning", "note"};
-        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", counts_[k]);
+        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", counts[k]);
         out.key("rows");
         out.begin_array();
-        std::array<size_t, 3> written{};
-        for (const Check& check : all_) {
-            if (written[check.level]++ >= kMost) continue;
-            write(out, check, kLevels[check.level]);
-        }
+        for (const Check* check : rows) if (written[check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
         out.end_array();
         out.end_object();
         return out.take();
@@ -118,11 +125,19 @@ class Checker {
         Loc loc; // of a message of the loader
     };
 
-    void add(Check check) {
-        if (counts_[check.level]++ < 20 * kMost) all_.push_back(std::move(check));
-    }
+    struct Found {
+        std::vector<Check> rows; // the first ones of each level
+        std::map<size_t, std::array<size_t, 3>> counts; // of all, by the definition
+        std::array<size_t, 3> kept{};
 
-    void write(JsonWriter& out, const Check& check, const char* level) const {
+        void add(Check check) {
+            ++counts[check.definition][check.level];
+            if (kept[check.level]++ < 20 * kMost) rows.push_back(std::move(check));
+        }
+    };
+    void add(Check check) { found_.add(std::move(check)); }
+
+    void write(JsonWriter& out, const Check& check, const char* level, const Block* block) const {
         out.begin_object();
         out.string("level", level);
         static constexpr const char* kKinds[] = {"no_file", "no_cell", "pin_count", "no_model", "size", "no_driver", "open_gate", "open_bulk", "open_input", "wrong_bulk", "bulk_current", "saturation", "matching", "text", "one_end", "unused", "models"};
@@ -131,10 +146,11 @@ class Checker {
         out.string("more", check.more);
         if (check.definition != kNowhere) {
             const Definition& one = in_.definitions_[check.definition];
+            const Navigator::Below at = block != nullptr ? block->cells.at(check.definition) : Navigator::Below{one.cell, one.path, one.copies};
             out.number("definition", check.definition);
             out.string("cell", in_.name_of(circuit_.cells[one.cell]));
-            out.string("path", check.path.empty() ? one.path : check.path);
-            out.number("copies", one.copies);
+            out.string("path", check.path.empty() ? at.path : check.path);
+            out.number("copies", at.copies);
         }
         if (!check.element.empty()) out.string("element", check.element);
         if (!check.net.empty()) out.string("net", check.net);
@@ -483,7 +499,7 @@ class Checker {
 
     // ---- a transistor of a current mirror or of a differential pair that conducts, but is not in saturation, in the simulation
     // that is open
-    void saturation(Results& results) {
+    void saturation(Results& results, string_view path, Found& found) const {
         struct Part { const Branch* branch; size_t part; double ratio; };
         struct Group { const Match* match; std::vector<Part> parts; }; // one for each branch, then one for each tail
         struct Groups { std::vector<Match> matches; std::vector<Group> groups; };
@@ -501,10 +517,10 @@ class Checker {
             }
             return all;
         };
-        InSimulation found;
+        InSimulation all;
         for (Results::Number k = 0; k < results.size(); ++k) {
             const Cell* cell = results.cell_of(k);
-            if (cell == nullptr) continue;
+            if (cell == nullptr || !is_within(results, k, path)) continue;
             const size_t d = place_of(cell->def);
             if (d == kNowhere) continue;
             bool has_values = false;
@@ -520,7 +536,7 @@ class Checker {
                     if (!group.match->is_mirror && n < 2 && !(current(group.parts[1 - n]) > 0.01 * current(one))) continue;
                     if (ascii_lower(results.region(k, one.part)).rfind("linear", 0) != 0) continue;
                     const ElementLine& line = *one.branch->lines.front();
-                    Check* one_more = found.add(d, line, Saturation, 0);
+                    Check* one_more = all.add(d, line, Saturation, 0);
                     if (one_more == nullptr) continue;
                     Check& check = *one_more;
                     check.path = results.path_of(k);
@@ -531,20 +547,20 @@ class Checker {
                     if (!std::isnan(vds) && !std::isnan(vdsat)) check.more = "Vds is " + volts_text(vds) + ", Vdsat is " + volts_text(vdsat) + ".";
                 }
             }
-            found.instances[d] += has_values;
+            all.instances[d] += has_values;
         }
-        found.write(*this);
+        all.move_to(found);
     }
     static constexpr double kLeast = 1e-9; // A; less is a leakage
 
     // ---- a current between the bulk of a transistor and its source or drain: the diode there conducts
-    void conducting_bulks(Results& results) {
+    void conducting_bulks(Results& results, string_view path, Found& found) const {
         struct Part { size_t part; bool is_pmos; const ElementLine* line; };
         std::unordered_map<const Cell*, std::vector<Part>> cells;
-        InSimulation found;
+        InSimulation all;
         for (Results::Number k = 0; k < results.size(); ++k) {
             const Cell* cell = results.cell_of(k);
-            if (cell == nullptr || results.is_in_device(k)) continue;
+            if (cell == nullptr || results.is_in_device(k) || !is_within(results, k, path)) continue;
             const size_t d = place_of(cell->def);
             if (d == kNowhere) continue;
             const auto [place, is_new] = cells.try_emplace(cell);
@@ -565,27 +581,33 @@ class Checker {
                 const bool is_source = !(from_drain > from_source);
                 const double most = is_source ? from_source : from_drain;
                 if (!(most > 1e-6)) continue;
-                Check* check = found.add(d, *one.line, BulkCurrent, most);
+                Check* check = all.add(d, *one.line, BulkCurrent, most);
                 if (check == nullptr) continue;
                 const string end = is_source ? "source" : "drain", name(one.line->name());
                 check->path = results.path_of(k);
                 check->title = "The bulk of " + name + " conducts " + amperes_text(most);
                 check->more = one.is_pmos ? "Its " + end + " is " + volts_text(is_source ? vbs : vbd) + " above its bulk, so the diode between them is on." : "Its bulk is " + volts_text(is_source ? vbs : vbd) + " above its " + end + ", so the diode between them is on.";
             }
-            found.instances[d] += has_values;
+            all.instances[d] += has_values;
         }
-        found.write(*this);
+        all.move_to(found);
+    }
+
+    static bool is_within(const Results& results, Results::Number k, string_view level) {
+        if (level.empty()) return true;
+        const string path = results.path_of(k);
+        return path.compare(0, level.size(), level) == 0 && (path.size() == level.size() || path[level.size()] == '.');
     }
 
     // What the simulation shows of one element in all instances of its cell is one row: that of the instance with the largest `size`
     struct InSimulation {
-        struct Found { Check check; double size; size_t count; };
-        std::map<std::pair<size_t, const ElementLine*>, Found> all;
+        struct Row { Check check; double size; size_t count; };
+        std::map<std::pair<size_t, const ElementLine*>, Row> all;
         std::map<size_t, size_t> instances; // of each definition, those that have values
 
         // The row to fill in; null: it is there already
         Check* add(size_t d, const ElementLine& line, Kind kind, double size) {
-            Found& one = all.try_emplace({d, &line}, Found{{}, -1, 0}).first->second;
+            Row& one = all.try_emplace({d, &line}, Row{{}, -1, 0}).first->second;
             ++one.count;
             if (size <= one.size) return nullptr;
             one.size = size;
@@ -596,10 +618,10 @@ class Checker {
             one.check.element = string(line.name());
             return &one.check;
         }
-        void write(Checker& to) {
+        void move_to(Found& to) {
             for (auto& [key, one] : all) {
                 if (const size_t n = instances[key.first]; n > 1) one.check.more += (one.check.more.empty() ? "In " : " In ") + std::to_string(one.count) + " of " + std::to_string(n) + " instances.";
-                to.set_line(one.check, *key.second);
+                set_line(one.check, *key.second);
                 to.add(std::move(one.check));
             }
         }
@@ -633,18 +655,27 @@ class Checker {
     Navigator& in_;
     const Circuit& circuit_;
     std::unordered_map<const SubcktDef*, size_t> places_; // of the definitions
-    std::vector<Check> all_;
-    std::array<size_t, 3> counts_{};
+    Found found_; // in the netlist itself
     std::set<string> without_model_; // whose models are not there
     std::set<const ElementLine*> without_bin_; // its size fits none
     bool has_all_files_ = true;
     std::set<std::pair<size_t, NodeId>> from_above_; // by definition
 };
 
-string Navigator::checks() {
-    if (!checks_.empty()) return checks_; // (they take seconds for a million devices, and the page, the lists and the agent all ask)
-    if (ends_.empty()) make_ends();
-    return checks_ = Checker(*this).answer();
+string Navigator::checks(string_view path) {
+    if (checker_ == nullptr) { // (it takes seconds for a million devices, and the page, the lists and the agent all ask)
+        if (ends_.empty()) make_ends();
+        checker_ = std::make_shared<const Checker>(*this);
+    }
+    if (path.empty()) return !checks_.empty() ? checks_ : checks_ = checker_->answer();
+    std::vector<Below> starts;
+    if (!starts_at(path, starts)) return error_text("no instance has this path");
+    Checker::Block block{starts.front().path, {}};
+    for (const Below& one : below(starts)) {
+        const auto [place, is_new] = block.cells.try_emplace(definition_of_[one.cell], one);
+        if (!is_new) place->second.copies = add_counts(place->second.copies, one.copies);
+    }
+    return checker_->answer(&block);
 }
 
 } // namespace view

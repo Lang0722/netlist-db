@@ -192,6 +192,29 @@ test("the text goes along with the drawing, and the drawing with the cursor in t
   await page.gets("look", ({ look }) => look.isText === false);
 });
 
+test("the text is as high as the person has made it, and a picture has more room", async (t) => {
+  const { w, page, at, text } = await start(t, { files: { "ldo.sp": LDO, "plot.png": "" } }), heights = () => w.sizes.map((size) => Math.round(size * 100));
+  const hide = async () => { page.tells("noText"); await until(() => w.groups.length < 2 || w.groups[1].tabs.length < 2, "the text is closed"); };
+  await text();
+  assert.deepEqual(heights(), [68, 32]);
+  w.sizes = [0.75, 0.25]; // the person moves the edge between them
+  await hide();
+  await text();
+  assert.deepEqual(heights(), [75, 25]);
+  await w.circuit.columnOfText(); // (another text)
+  assert.deepEqual(heights(), [75, 25]);
+  await w.run("vscode.open", w.vscode.Uri.file(at("plot.png")), { viewColumn: await w.circuit.columnOfText(0.5) });
+  assert.deepEqual(heights(), [50, 50]);
+  w.sizes = [0.3, 0.7];
+  await w.circuit.columnOfText(0.5); // (it has enough)
+  assert.deepEqual(heights(), [30, 70]);
+  // that was for the picture: a text alone is as high as before
+  await hide();
+  await w.window.tabGroups.close(w.groups[1].tabs);
+  await text();
+  assert.deepEqual(heights(), [75, 25]);
+});
+
 test("several devices and nets: the text marks all of them, and goes to the one that was picked last", async (t) => {
   const { w, page } = await start(t, { first: ["ldo.sp", "XLDO.XAMP"] }), words = (net, ...starts) => starts.map((one) => [lineOf(one), net]);
   page.tells("look", { look: { isText: true } });
@@ -640,6 +663,31 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
   await w.circuit.propose({ ...by, id: "n2", texts: () => ({ [at("rc2.sp")]: text }) });
   page.tells("goBack");
   await page.gets("level", (m) => m.deck === "ldo.sp" && !m.draft && m.level.path === "" && page.says.indexOf(m) > page.says.findLastIndex((one) => one.draft && one.draft.id === "n2"));
+});
+
+test("a testbench for the netlist that is open is only drawn while it is asked for", async (t) => {
+  const { w, page, at } = await start(t), { circuit } = w, own = LDO.slice(LDO.search(/^\.subckt ldo /im)), version = own.slice(0, own.search(/^\.ends/im) + 5);
+  fs.mkdirSync(at("verify"));
+  await circuit.ask("write", "XLDO", at("verify/ldo.sp"));
+  page.tells("go", { path: "XLDO" });
+  await page.gets("level", ({ level }) => level.path === "XLDO");
+  const bench = (first) => `* a testbench\n${first}\nvin vin 0 1.8\nxdut vin vout vref pd 0 ldo\n.tran 1n 1u\n.end\n`;
+  const written = async (name, text) => { // what is drawn meanwhile, and what is open when it is there
+    await circuit.propose({ id: name, texts: () => ({ [at(name)]: text }), decide() {}, showText() {}, hideText() {} });
+    const { deck, draft } = page.last("level");
+    fs.writeFileSync(at(name), text);
+    await circuit.openDraft(false);
+    const now = page.last("level"), { deck: file, level } = circuit.state();
+    return [deck, draft.isNew, now.draft && now.draft.isNew, path.basename(file), level.path];
+  };
+  assert.deepEqual(await written("verify/tb_ldo.sp", bench(".include 'ldo.sp'")), ["tb_ldo.sp", true, undefined, "ldo.sp", "XLDO"]);
+  assert.deepEqual(await written("verify/whole.sp", "* all of it\n.include '../ldo.sp'\n.end\n"), ["whole.sp", true, undefined, "ldo.sp", "XLDO"]);
+  await circuit.openDraft(true); // (the turn of the agent has ended)
+  assert.equal(circuit.state().deck, at("ldo.sp"));
+  // one with the cell in its own text is another version of the circuit: it is opened
+  assert.deepEqual(await written("other.sp", bench(`.include 'verify/ldo.sp'\n${version}`)), ["other.sp", true, true, "ldo.sp", "XLDO"]);
+  await circuit.openDraft(true);
+  assert.equal(circuit.state().deck, at("other.sp"));
 });
 
 // The lists and the page show what is proposed: so the text that is asked for there is the one that has it

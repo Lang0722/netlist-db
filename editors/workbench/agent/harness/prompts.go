@@ -7,6 +7,12 @@ import _ "embed"
 //go:embed prompts/system.md
 var systemPrompt string
 
+//go:embed prompts/results.md
+var resultsPrompt string // (after systemPrompt, if the parser is there)
+
+//go:embed prompts/skills.md
+var skillsPrompt string // (then the list of the skills, if there are some)
+
 //go:embed prompts/init.md
 var initPrompt string
 

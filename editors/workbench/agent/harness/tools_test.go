@@ -464,8 +464,15 @@ func TestWords(t *testing.T) {
 		`echo 'it is $5; really'`: "echo",
 		`echo 'not closed`:        "",
 		`echo a\;b`:               "",
+
+		"/tools/hspice/bin/hspice -i tb.sp": "/tools/hspice/bin/hspice",
+		"/tools/bin/git status":             "/tools/bin/git status",
+		"/tools/bin/python3 plot.py":        "",
+		"/mine/bin/hspice -i tb.sp":         "", // (its folder can be written)
+		"/tools/../mine/hspice tb.sp":       "",
+		"tools/hspice tb.sp":                "",
 	} {
-		if got := strings.Join(prefixOf(command), " "); got != want {
+		if got := strings.Join(prefixOf(command, func(path string) bool { return strings.HasPrefix(path, "/mine") }), " "); got != want {
 			t.Errorf("%q offers %q, not %q", command, got, want)
 		}
 	}

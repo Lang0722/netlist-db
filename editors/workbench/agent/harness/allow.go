@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -71,10 +72,12 @@ type allowed struct {
 	prefixes [][]string      // beginnings of commands
 	running  map[int]bool    // commands to type into
 	tools    map[string]bool // of servers: "server/tool"
+	kinds    map[string]bool // of files that a tool writes: "/folder/*.png"
+	programs map[string]bool // that a tool starts
 }
 
 func nothingAllowed() allowed {
-	return allowed{files: map[string]bool{}, commands: map[string]bool{}, running: map[int]bool{}, tools: map[string]bool{}}
+	return allowed{files: map[string]bool{}, commands: map[string]bool{}, running: map[int]bool{}, tools: map[string]bool{}, kinds: map[string]bool{}, programs: map[string]bool{}}
 }
 
 // remember keeps an answer of the person for the rest of the conversation.
@@ -84,17 +87,18 @@ func (a *agent) remember(keep func(*allowed)) {
 	keep(&a.allow)
 }
 
-// What the person allowed for good: tools of servers. It is in a file beside
-// the conversations.
+// What the person has said for good, as a list of names: the tools of servers
+// that they allow, the skills that they do not want. It is in a file beside the
+// conversations.
 type always struct {
 	path string
 
 	mu    sync.Mutex
-	tools map[string]bool
+	names map[string]bool
 }
 
 func openAlways(path string) *always {
-	w := &always{path: path, tools: map[string]bool{}}
+	w := &always{path: path, names: map[string]bool{}}
 	w.read()
 	return w
 }
@@ -105,23 +109,29 @@ func (w *always) read() {
 	if err != nil || json.Unmarshal(raw, &list) != nil {
 		return
 	}
-	for _, key := range list {
-		w.tools[key] = true
+	clear(w.names)
+	for _, name := range list {
+		w.names[name] = true
 	}
 }
 
-func (w *always) has(key string) bool {
+func (w *always) has(name string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.tools[key]
+	return w.names[name]
 }
 
-func (w *always) add(key string) error {
+// put adds a name to the list, or takes it out.
+func (w *always) put(name string, isIn bool) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.read() // (another window can have added to it)
-	w.tools[key] = true
-	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.tools)), "", "  ")
+	w.read() // (another window can have changed it)
+	if isIn {
+		w.names[name] = true
+	} else {
+		delete(w.names, name)
+	}
+	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.names)), "", "  ")
 	if err == nil {
 		err = os.MkdirAll(filepath.Dir(w.path), 0o700)
 	}
@@ -150,6 +160,20 @@ func (t *turn) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitatio
 		return protocol.ResolveElicitation{}, false
 	}
 	return op.(protocol.ResolveElicitation), true
+}
+
+// permit asks the person for a yes or a no. isKept: the yes is for the rest of
+// the conversation. `nothing` tells the model what did not happen after a no.
+func (t *turn) permit(q protocol.ElicitationRequest, nothing string) (isKept bool, refusal string, err error) {
+	q.Kind, q.Persist = protocol.ElicitationToolCall, []string{protocol.PersistSession}
+	op, ok := t.elicit(q)
+	switch {
+	case !ok:
+		return false, "The person stopped you before they answered. " + nothing, errStopped
+	case op.Action != protocol.ElicitationAccept:
+		return false, "The person said no. " + nothing, nil
+	}
+	return op.Persist != "", "", nil
 }
 
 // mayRead asks before the model reads what isFree does not let it read. A yes
@@ -186,14 +210,14 @@ func (t *turn) mayRead(path string) (refusal string, err error) {
 }
 
 // isFree tells whether the model can read this without a question: it is in
-// the folder of the conversation or in one that the person allowed, or the
-// person has it open.
+// the folder of the conversation or in one that the person allowed, or it is
+// of a skill, or the person has it open.
 func (t *turn) isFree(path string) bool {
 	a := t.a
 	a.mu.Lock()
 	places := append([]string{a.talk.choice.Cwd}, a.allow.places...)
 	a.mu.Unlock()
-	return slices.ContainsFunc(places, func(place string) bool { return covers(place, path) }) ||
+	return slices.ContainsFunc(places, func(place string) bool { return covers(place, path) }) || a.isOfSkill(path) ||
 		(secret(real(path)) == "" && a.bench != nil && a.bench.has(t.ctx, path))
 }
 
@@ -216,17 +240,22 @@ func secret(path string) string {
 	return path[:len(path)-len(rest)] + name
 }
 
-// mayChange asks for a change of a file. isSeen: the person was asked now.
-// What they let the agent change without a question is their work, and not
-// what is hidden in the folder: programs run what they find there, such as
-// the hooks of git.
-func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
-	a := t.a
-	place := real(path)
+// isFreeToChange tells whether the agent changes this file without a question.
+// What the person lets it change so is their work, and not what is hidden in
+// the folder: programs run what they find there, such as the hooks of git.
+func (a *agent) isFreeToChange(place string) bool {
 	a.mu.Lock()
 	folder, isAllowed := a.talk.choice.Cwd, a.allow.files[place]
 	a.mu.Unlock()
-	if folder = real(folder); isAllowed || (a.mode() == modeEdit && within(place, folder) && !isHidden(place, folder)) {
+	folder = real(folder)
+	return isAllowed || (a.mode() == modeEdit && within(place, folder) && !isHidden(place, folder))
+}
+
+// mayChange asks for a change of a file. isSeen: the person was asked now.
+func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
+	a := t.a
+	place := real(path)
+	if a.isFreeToChange(place) {
 		return false, "", nil
 	}
 	id := a.nextID("edit")
@@ -246,6 +275,51 @@ func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileCh
 	return true, "", nil
 }
 
+// mayWrite asks before a tool writes a file whose content the person cannot see
+// first, such as a plot. A yes for the session is one for all files of this
+// kind in the folder.
+func (t *turn) mayWrite(path string) (refusal string, err error) {
+	a, place := t.a, real(path)
+	if a.mode() == modeRead {
+		return onlyLook, nil
+	}
+	kind := filepath.Join(filepath.Dir(place), "*"+filepath.Ext(place))
+	a.mu.Lock()
+	isAllowed := a.allow.kinds[kind]
+	a.mu.Unlock()
+	if isAllowed || a.isFreeToChange(place) {
+		return "", nil
+	}
+	question := "Write this file?\n" + place
+	if _, err := os.Stat(place); err == nil {
+		question += "\nIt takes the place of the one that is there."
+	}
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "files", Message: question + "\n“For this session” allows all of " + kind}, "Nothing was written.")
+	if isKept {
+		a.remember(func(allow *allowed) { allow.kinds[kind] = true })
+	}
+	return refusal, err
+}
+
+// mayStart asks before a tool starts another program that the person has.
+func (t *turn) mayStart(program, about string) (refusal string, err error) {
+	a := t.a
+	if a.mode() == modeRead {
+		return onlyLook, nil
+	}
+	a.mu.Lock()
+	isAllowed := a.allow.programs[program]
+	a.mu.Unlock()
+	if isAllowed {
+		return "", nil
+	}
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: "Start " + program + "? " + about}, "It was not started.")
+	if isKept {
+		a.remember(func(allow *allowed) { allow.programs[program] = true })
+	}
+	return refusal, err
+}
+
 // mayRun asks before a command runs. By the id, the page joins the question
 // and the command.
 func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err error) {
@@ -253,7 +327,7 @@ func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err e
 	if a.isAllowed(command, folder) {
 		return "", nil
 	}
-	start := prefixOf(command)
+	start := prefixOf(command, isWritable)
 	op, ok := a.ask(t.ctx, id, protocol.ExecApprovalRequest{CallID: id, Command: []string{"bash", "-c", command}, Cwd: folder, Reason: reason, ProposedPrefix: start})
 	if !ok {
 		return "The person stopped you before they answered. The command did not run.", errStopped
@@ -300,19 +374,12 @@ func (t *turn) mayType(session int, command, text string) (refusal string, err e
 	if isAllowed {
 		return "", nil
 	}
-	op, ok := t.elicit(protocol.ElicitationRequest{
-		ServerName: "commands", Message: "Type this into `" + cutText(command, 200) + "`?", Kind: protocol.ElicitationToolCall,
-		ToolParams: []protocol.ElicitationParam{{Name: "text", Value: textOf(text)}}, Persist: []string{protocol.PersistSession},
-	})
-	switch {
-	case !ok:
-		return "The person stopped you before they answered. Nothing was typed.", errStopped
-	case op.Action != protocol.ElicitationAccept:
-		return "The person said no. Nothing was typed.", nil
-	case op.Persist != "":
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: "Type this into `" + cutText(command, 200) + "`?",
+		ToolParams: []protocol.ElicitationParam{{Name: "text", Value: textOf(text)}}}, "Nothing was typed.")
+	if isKept {
 		a.remember(func(allow *allowed) { allow.running[session] = true })
 	}
-	return "", nil
+	return refusal, err
 }
 
 // mayCall asks before a tool of a server runs, but for one that only reads,
@@ -337,7 +404,7 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 	case answer.Persist == protocol.PersistSession:
 		a.remember(func(allow *allowed) { allow.tools[key] = true })
 	case answer.Persist == protocol.PersistAlways:
-		if err := a.always.add(key); err != nil {
+		if err := a.always.put(key, true); err != nil {
 			a.say(protocol.Warning{Message: "“Always” holds only until the end of this program: " + err.Error()})
 		}
 	}
@@ -361,13 +428,20 @@ func isOneOf(list []string, program string) bool {
 	return slices.Contains(list, program) || slices.Contains(list, strings.TrimRight(program, "0123456789.-"))
 }
 
-// prefixOf is the beginning of a command that is worth allowing for good.
-func prefixOf(command string) []string {
+// prefixOf is the beginning of a command that is worth allowing for good. One
+// that names its program with a path has none, unless it is a full path where
+// nothing is writable, as that of a simulator is: any other program can be
+// another one the next time.
+func prefixOf(command string, isWritable func(string) bool) []string {
 	words, isSimple := wordsOf(command)
-	if !isSimple || len(words) == 0 || isOneOf(doers, words[0]) || strings.ContainsAny(words[0], "/=*?[~") {
+	if !isSimple || len(words) == 0 || strings.ContainsAny(words[0], "=*?[~") {
 		return nil
 	}
-	if isOneOf(many, words[0]) {
+	program := filepath.Base(words[0])
+	if program != words[0] && (!filepath.IsAbs(words[0]) || slices.ContainsFunc(partsOf(words[0]), isWritable)) || isOneOf(doers, program) {
+		return nil
+	}
+	if isOneOf(many, program) {
 		if len(words) < 2 || strings.HasPrefix(words[1], "-") {
 			return nil
 		}
@@ -375,6 +449,17 @@ func prefixOf(command string) []string {
 	}
 	return words[:1]
 }
+
+// partsOf is a full path and the folders that it leads through.
+func partsOf(path string) []string {
+	all := []string{path}
+	for ; path != filepath.Dir(path); path = filepath.Dir(path) {
+		all = append(all, filepath.Dir(path))
+	}
+	return all
+}
+
+func isWritable(path string) bool { return syscall.Access(path, 2) == nil } // (2: W_OK)
 
 // wordsOf splits a command into its words. It is false for one that is more
 // than words: such a command can hold others.

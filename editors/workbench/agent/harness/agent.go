@@ -30,8 +30,12 @@ type agent struct {
 	set     settings
 	brain   *brain
 	bench   *workbench // nil: there is no workbench
+	parser  *parser    // of simulation results; nil: there is none
 	servers *servers
 	out     *writer
+
+	always   *always // the tools of servers that need no question any more
+	unwanted *always // the skills that are switched off
 
 	mu     sync.Mutex
 	talk   *talk
@@ -40,7 +44,6 @@ type agent struct {
 	asked  map[string]chan protocol.Op
 	number int
 	allow  allowed
-	always *always
 	runs   *runs
 	seen   map[string][32]byte // the text of each file as the model saw it: its hash
 
@@ -57,9 +60,10 @@ type agent struct {
 type prompt struct {
 	text   string
 	images []string
-	shown  string // the command that it was typed as
-	isSent bool   // the plugin sent that command: the page has it as a message
-	remark string // or this alone: something the model is to know, no message
+	skills []protocol.SkillRef // that it names
+	shown  string              // the command that it was typed as
+	isSent bool                // the plugin sent that command: the page has it as a message
+	remark string              // or this alone: something the model is to know, no message
 }
 
 // A writer sends events, one line each.
@@ -118,7 +122,8 @@ func (a *agent) serve(in io.Reader) error {
 
 func newAgent(set settings, out io.Writer) *agent {
 	a := &agent{set: set, brain: newBrain(set), out: &writer{out: out}, asked: map[string]chan protocol.Op{}, stops: map[string]func(){}}
-	a.always = openAlways(filepath.Join(filepath.Dir(set.Sessions), "allowed-tools.json"))
+	beside := func(name string) *always { return openAlways(filepath.Join(filepath.Dir(set.Sessions), name)) }
+	a.always, a.unwanted = beside("allowed-tools.json"), beside("skills-off.json")
 	a.fresh(newTalk(set.Sessions, choiceLine{Model: set.Model, Effort: set.Effort, Approval: set.Approval, Cwd: set.Cwd}))
 	a.servers = newServers(set.Servers, a)
 	return a
@@ -145,6 +150,10 @@ func (a *agent) start() {
 		}
 		a.bench = bench
 	}
+	var broken error
+	if a.parser, broken = openParser(a); broken != nil {
+		a.say(protocol.Warning{Message: "The tools for the results of simulations are not there: " + broken.Error()})
+	}
 	err := a.greet()
 	a.attach(false)
 	if err != nil {
@@ -168,6 +177,9 @@ func (a *agent) close() {
 	}
 	a.runs.close()
 	a.servers.close()
+	if a.parser != nil {
+		a.parser.stop(true)
+	}
 	if a.bench != nil {
 		a.bench.close()
 	}
@@ -317,7 +329,7 @@ func (a *agent) do(op protocol.Op) {
 	}
 	switch op := op.(type) {
 	case protocol.UserInput:
-		p := prompt{text: op.Text, images: op.Images}
+		p := prompt{text: op.Text, images: op.Images, skills: op.Skills}
 		if rest, isCommand := strings.CutPrefix(op.Text, "/"); isCommand { // (as the plugin sends them)
 			name, args, _ := strings.Cut(rest, " ")
 			if text := a.promptOf(name, args); text != "" {
@@ -360,11 +372,19 @@ func (a *agent) do(op protocol.Op) {
 	case protocol.Rewind:
 		a.back(op.UserMessageIndex)
 	case protocol.ListMcpServers:
-		a.say(a.servers.list())
+		list := a.servers.list()
+		if a.parser != nil {
+			list.Servers = append(list.Servers, a.parser.status())
+		}
+		a.say(list)
 	case protocol.ListTasks:
 		a.tasks(op.Limit)
 	case protocol.ListSkills:
-		a.say(protocol.SkillsList{})
+		a.say(a.listSkills())
+	case protocol.SetSkillEnabled:
+		if err := a.switchSkill(op.Path, op.Enabled); err != nil {
+			a.say(protocol.Error{Message: "This skill could not be switched: " + err.Error()})
+		}
 	case protocol.ListHooks:
 		a.say(protocol.HooksList{})
 	case protocol.ListWorkflows:

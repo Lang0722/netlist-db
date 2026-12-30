@@ -17,7 +17,8 @@ import (
 type tool struct {
 	name, about string
 	schema      json.RawMessage
-	files       []string // arguments that name a file
+	files       []string // arguments that name a file to read
+	writes      []string // and one to write
 	isLook      bool     // it changes nothing (see mayUse)
 	run         func(*turn, call) (result, error)
 }
@@ -82,6 +83,9 @@ func (a *agent) toolbox() []*tool {
 	all = append(all, fileTools...)
 	if a.set.hasCommands() {
 		all = append(all, commandTools...)
+	}
+	if a.parser != nil {
+		all = append(all, a.parser.toolbox()...)
 	}
 	return append(all, a.servers.tools()...)
 }

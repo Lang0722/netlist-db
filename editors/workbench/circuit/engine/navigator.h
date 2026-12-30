@@ -70,6 +70,7 @@ struct Definition {
 
 struct Match;
 class Results;
+class Checker;
 class Parameters;
 
 class Navigator {
@@ -116,7 +117,8 @@ class Navigator {
     // values of the one that is open. Without a name: none any more
     std::string results(const std::string& file);
     std::string point(std::size_t number); // opens another one of them
-    std::string checks();
+    // What looks like a mistake. `path`: only what is in this level and in those below it, with their instances there; empty: all
+    std::string checks(std::string_view path);
 
   private:
     friend class Changes;
@@ -124,6 +126,7 @@ class Navigator {
     friend class Results;
     friend class Checker;
     friend class NetWalk;
+    friend class CellFile;
 
     const Cell& cell_at(CellId start, const Way& way) const {
         return circuit_.cells[way.empty() ? start : way.back()->cell];
@@ -208,7 +211,8 @@ class Navigator {
     std::vector<std::string> comment_globals_; // the names after `*.GLOBAL`
     mutable std::unordered_map<std::string, std::string> usual_paths_; // (a disk of the network is slow)
     std::unique_ptr<Results> results_; // null: no listing is open
-    std::string checks_; // the answer about this listing and its point; empty: nobody has asked yet
+    std::shared_ptr<const Checker> checker_; // null: nobody has asked for the checks yet
+    std::string checks_; // all of them, with this listing and its point; empty: nobody has asked yet
 };
 
 std::string error_text(std::string_view what);
