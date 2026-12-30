@@ -100,11 +100,23 @@ it("what is no number stays as it is written, and what belongs to a sweep or to 
 });
 
 it("with parhier=local a name that the cell sets itself is none for its line; what is random is told", async (t) => {
-  const text = `* a\n${LOCAL}.param fast=0\n.subckt res a b w=1u kind=str('n') k=1\n.if (fast==1)\n.param leff='w*2'\n.else\n.param leff='w*3'\n.endif\nr1 a b 'leff*1e6*k'\n.ends
-.subckt amp a b leff=9u kindname=str('p')\nx1 a b res w=2u kind=str(kindname) k='agauss(1,0.1,3)'\n.ends\nxa 1 0 amp\nv1 1 0 1\n.end\n`;
+  const text = `* a\n${LOCAL}.param fast=0 start=opt1(2u,1u,3u)\n.subckt res a b w=1u kind=str('n') k=1\n.if (fast==1)\n.param leff='w*2'\n.else\n.param leff='w*3'\n.endif\nr1 a b 'leff*1e6*k'\n.ends
+.subckt amp a b leff=9u kindname=str('p')\nx1 a b res w=start kind=str(kindname) k='agauss(1,0.1,3)'\n.ends\nxa 1 0 amp\nv1 1 0 1\n.end\n`;
   const ask = await asker(t, { "a.sp": text }), [{ params }] = (await write(ask, "xa.x1")).instances;
-  assert.deepEqual(params, [{ name: "w", value: 2e-6 }, { name: "kind", text: "str('p')" }, { name: "k", value: 1, random: true }]); // (nothing defines `kindname` in a testbench)
+  assert.deepEqual(params, [{ name: "w", value: 2e-6 }, { name: "kind", text: "str('p')" }, { name: "k", value: 1, random: true }]); // (nothing defines `kindname` in a testbench; what an optimization starts with is not random)
   assert.equal(await same(t, ask, "xa.x1"), "res w=0.000002 kind=str('p') k=1");
+});
+
+it("a text that several levels hand down: each one reads its name in the level above it, or where the text is defined", async (t) => {
+  const cell = (name, own, body) => `.subckt ${name} a b ${own}\n${body}\n.ends\n`, fileOf = async (text, level) => (await written(t, `${text}xa 1 0 coil file=str('coil.s2p')\n`, {}, level)).instances[0].params;
+  // Under one name all the way down
+  const one = `${cell("line", "file=str('none')", ".model sm s tstonefile=str(file)\ns1 a b 0 0 mname=sm")}${cell("mid", "file=str('none')", "x1 a b line file=str(file)")}${cell("coil", "file=str('none')", "x1 a b mid file=str(file)")}`;
+  for (const option of [LOCAL, ""]) assert.deepEqual(await fileOf(option + one, "xa.x1.x1"), [{ name: "file", text: "str('coil.s2p')" }]);
+  // A level between has another text for the name that a text further up reads
+  const reader = `${cell("load", "of=str('none')", "r1 a b 1")}${cell("line", "", "x1 a b load of=text")}`;
+  assert.deepEqual(await fileOf(`${LOCAL}${reader}${cell("mid", "file=str('mid')", "x1 a b line")}${cell("coil", "file=str('none')", ".param text=str(file)\nx1 a b mid")}`, "xa.x1.x1"), [{ name: "text", text: "str('coil.s2p')" }]);
+  // (one that leads back to itself is wrong in the netlist, too)
+  assert.deepEqual(await fileOf(`${LOCAL}${reader}${cell("coil", "file=str('none')", ".param text=str(other) other=str(text)\nx1 a b line")}`, "xa.x1"), [{ name: "text", text: "str(other)" }]);
 });
 
 it("a cell that cannot stand alone is refused, with the cell that can", async (t) => {

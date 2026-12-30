@@ -48,7 +48,7 @@ class Parameters {
     std::vector<Value> own_line();
     std::vector<std::string> read_from_above();
     bool sets_itself(const std::string& name);
-    std::string_view text_behind(std::string_view text);
+    std::string_view text_behind(std::string_view text, std::size_t count);
 
     const spice::query::Session& session_;
     const spice::Circuit& circuit_;
