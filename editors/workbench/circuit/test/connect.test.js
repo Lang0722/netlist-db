@@ -306,7 +306,7 @@ test("what is asked for there while Virtuoso is at work: its answer comes too la
 
 // Then the line for .cdsinit names a file that is on both machines: this program reads it, although Virtuoso is on the other one
 test("both machines have the same home, but not all their disks", async (t) => {
-  const { w, v, page, run, own } = await start(t, { state: ALLOWED, settings: (place) => ({ [SETTING]: place }) }), post = path.join(w.own, "circuit/virtuoso/wanted"), disk = path.join(own.home, "disk"), unseen = `${disk}-of-the-other-machine`, { ask } = v;
+  const { w, v, page, run, own, there, light } = await start(t, { state: ALLOWED, settings: (place) => ({ [SETTING]: place }) }), post = path.join(w.own, "circuit/virtuoso/wanted"), disk = path.join(own.home, "disk"), unseen = `${disk}-of-the-other-machine`, { ask } = v;
   own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
   await w.circuit.open(path.join(own.home, "netlist"));
   v.home = disk;
@@ -330,11 +330,26 @@ test("both machines have the same home, but not all their disks", async (t) => {
   w.focus(false);
   w.boxes.splice(0);
   v.press("HSPICE Netlist");
-  await new Promise((done) => setTimeout(done, 700)); // (two looks at the file)
+  const LOOKED = 1600; // (milliseconds: until this window would have taken the file. It looks at it now and then, and leaves it to others for a moment)
+  await new Promise((done) => setTimeout(done, LOOKED));
   assert.deepEqual([fs.existsSync(post), path.basename(w.circuit.state().deck)], [true, "netlist"]);
   w.focus(true);
-  await until(() => page.all("say").some(({ text }) => /^The netlist that Virtuoso has written is .*tb_chain\.sp$/.test(text)), "the netlist");
+  const netlists = () => page.all("say").filter(({ text }) => /^The netlist that Virtuoso has written is .*tb_chain\.sp$/.test(text)).length;
+  await until(netlists, "the netlist");
   assert.deepEqual([path.basename(w.circuit.state().deck), fs.existsSync(post), w.boxes], ["tb_chain.sp", false, []]);
+  // the user comes here while hspiceD is still at work, and nobody gets an answer there
+  there.lane = "resyncing";
+  w.focus(false);
+  w.focus(true);
+  await until(() => light().is === "stuck", "that it is at work");
+  v.press("HSPICE Netlist");
+  await new Promise((done) => setTimeout(done, LOOKED));
+  assert.deepEqual([fs.existsSync(post), netlists(), w.boxes], [true, 1, []]);
+  there.lane = "idle";
+  w.focus(false);
+  w.focus(true);
+  await until(() => netlists() === 2, "the netlist");
+  assert.deepEqual([fs.existsSync(post), w.boxes], [false, []]);
 });
 
 test("the address of Virtuoso in the settings", async (t) => {

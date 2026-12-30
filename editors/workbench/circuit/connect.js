@@ -50,7 +50,7 @@ function once(act) {
   return (isNew) => (is && isNew ? is.then(go) : go());
 }
 
-// `seen`: these are there, and can be told something
+// `seen(all)`: these are there
 function connectOf({ context, view, recent, seen }) {
   const virtuoso = new Virtuoso(context.asAbsolutePath("virtuoso.il"), { post: path.join(context.globalStorageUri.fsPath, "virtuoso", "wanted"), start: startLine(vscode.env.appRoot) });
   const isAllowed = () => context.globalState.get("virtuoso", false);
@@ -76,7 +76,7 @@ function connectOf({ context, view, recent, seen }) {
     const all = virtuoso.inOrder([...(there.far ? [there.far] : []), ...there.near]), [one] = all, { given } = virtuoso;
     if (!one && there.far === undefined) return; // (it can come yet)
     const next = { is: !one ? "off" : one.isStuck ? "stuck" : "on", where: one ? placeOf(one) : given && given.host && `on ${given.host}` };
-    seen(all.filter(({ isStuck }) => !isStuck));
+    seen(all);
     if (JSON.stringify(next) === JSON.stringify(light)) return;
     light = next;
     view.tell({ type: "light", light });
