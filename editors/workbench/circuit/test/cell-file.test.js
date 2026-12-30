@@ -30,7 +30,7 @@ const inside = ({ elements, mosfets }) => ({ mosfets, elements: elements.map(({ 
 
 it("a cell of a netlist from Virtuoso: the cells that it uses, what counts for all levels, and nothing of the testbench around it", async (t) => {
   const ask = await asker(t, { "input.ckt": DECK, "models.lib": CORNERS }), one = await write(ask, "xi0"), lib = ask.file("models.lib");
-  assert.equal(one.first, `* Written by the Circuit Workbench: the cell ota of ${ask.file("input.ckt")}, with all that it needs`);
+  assert.equal(one.first.replace(/\([0-9a-f]{16}\)/, "(…)"), `* Written by the Circuit Workbench (…): the cell ota of ${ask.file("input.ckt")}, with all that it needs`);
   const above = (name) => `** Library name: demo\n** Cell name: ${name}\n** View name: schematic\n`;
   assert.equal(one.text, `.GLOBAL vdd!\n.PARAM wn=2u vsup=1.2 $ design variables\n+ ibias=10u\n.option PARHIER=LOCAL\n.option scale=0.9\n.option gmindc=1e-14 $ as the PDK wants it\n.lib '${lib}' tt\n${above("mirror")}${MIRROR}${above("ota")}${OTA}`);
   assert.deepEqual([one.cell, one.cells, one.lines, one.included, one.missing], ["ota", 1, one.text.split("\n").length + 1, [`${lib} tt`], []]);
@@ -109,14 +109,32 @@ it("each branch of an .if can have a cell of its own", async (t) => {
 it("it takes the place of no other file, and does not write what is no longer so", async (t) => {
   const deck = "* a\n.subckt a b c\n.subckt in b c\nr1 b c 1\n.ends\nx1 b c in\n.ends\nx1 1 0 a\nv1 1 0 1\n.end\n", ask = await asker(t, { "a.sp": deck, "mine.sp": "* mine\n" }), refused = async (...given) => (await write(ask, ...given)).error;
   assert.match(await refused("x1", "mine.sp"), /mine\.sp is there already/);
-  assert.match(await refused("x1", "a.sp"), /a\.sp is there already/);
+  assert.match(await refused("x1", "a.sp"), /a\.sp belongs to the netlist that is open/);
   assert.match(await refused("x1", "mine.sp/b.sp"), /cannot be written: Not a directory/);
   assert.match(await refused(""), /the top level is no cell/);
   assert.match(await refused("x1.x1"), /in is defined inside the cell a and needs it: take that one/);
   assert.match(await refused("x7"), /no instance has this path/);
-  assert.equal(await refused("x1"), undefined);
-  assert.equal(await refused("x1"), undefined); // (it takes the place of its own)
+  assert.equal((await write(ask, "x1")).replaced, false);
+  assert.equal((await write(ask, "x1")).replaced, true); // (it takes the place of its own)
   fs.writeFileSync(ask.file("a.sp"), deck.replace("x1 b c in", "x1 c b in"));
   assert.match(await refused("x1"), /a\.sp has another text now than the one that was read: ask again/);
   assert.deepEqual([fs.readFileSync(ask.file("mine.sp"), "utf8"), fs.existsSync(ask.file("b.sp"))], ["* mine\n", false]);
+});
+
+it("a file that it has written is not replaced any more once somebody has changed it, or has it open as the netlist", async (t) => {
+  const ask = await asker(t, { "a.sp": "* a\n.subckt a b c\nr1 b c 1\n.ends\nx1 1 0 a\nv1 1 0 1\n.end\n" }), one = await write(ask, "x1"), was = fs.readFileSync(one.file, "utf8");
+  const refused = async (from, text) => (fs.writeFileSync(one.file, text), (await write(from, "x1")).error);
+  for (const text of [was.replace("b c 1", "b c 2"), was + "x1 1 0 a\n.tran 1n 1u\n.end\n", was.replace("(", "(0"), "* Written by the Circuit Workbench: the cell a\n"]) {
+    assert.match(await refused(ask, text), /cell\.sp is there already, and it is no file of this kind, or somebody has changed it: take another name/);
+    assert.equal(fs.readFileSync(one.file, "utf8"), text);
+  }
+  // As it was written, but the netlist that is open: by its own name, or by a link
+  fs.writeFileSync(one.file, was);
+  fs.symlinkSync(one.file, ask.file("link.sp"));
+  const open = Object.assign((...question) => itself.ask(...question), { file: ask.file }), itself = new Engine(process.env.CIRCUIT_ENGINE, one.file, () => {}, []);
+  t.after(() => itself.dispose());
+  assert.match((await open("write", "a", one.file)).error ?? "", /cell\.sp belongs to the netlist that is open: take another name/);
+  assert.match((await open("write", "a", ask.file("link.sp"))).error ?? "", /link\.sp belongs to the netlist that is open/);
+  assert.equal(fs.readFileSync(one.file, "utf8"), was);
+  assert.equal((await write(ask, "x1")).replaced, true);
 });

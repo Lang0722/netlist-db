@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -15,6 +16,7 @@
 #include "spice/netlist.h"
 #include "spice/text.h"
 #include "text/chars.h"
+#include "text/digest.h"
 
 namespace view {
 
@@ -25,7 +27,25 @@ using std::string_view;
 
 namespace {
 
-constexpr string_view kHeader = "* Written by the Circuit Workbench: ";
+// ---- the file that is written
+
+// Its first line has a digest of all that comes behind it: whether somebody has changed the file since
+constexpr string_view kHeader = "* Written by the Circuit Workbench (";
+
+string digest_of(string_view text) {
+    Digest digest;
+    digest.add(text);
+    char hex[17];
+    std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(digest.value().first));
+    return hex;
+}
+// Written here, and as it was then
+bool is_ours(const string& file) {
+    string bytes, error;
+    const size_t from = kHeader.size(), to = from + 17; // (the digest and a bracket)
+    return is_regular_file(file, error) && read_file(file, bytes, error) && bytes.size() > to && bytes.compare(0, from, kHeader) == 0 &&
+           bytes.compare(from, to - from, digest_of(string_view(bytes).substr(to)) + ")") == 0;
+}
 
 // ---- lines of a file
 
@@ -135,12 +155,6 @@ constexpr const char* kForCells[] = {"hdl", "malias", "variation", "appendmodel"
 constexpr const char* kOutput[] = {"artist", "psf", "post", "postlvl", "posttop", "post_version", "probe", "csdf", "cds", "sda", "zuken", "ingold", "hier_delim",
                                    "measform", "measout", "measfile", "putmeas", "autostop", "finesim_output"};
 
-bool is_of_others(const string& file) {
-    std::ifstream was(file, std::ios::binary);
-    string start(kHeader.size(), '\0');
-    return was && !(was.read(start.data(), static_cast<std::streamsize>(start.size())) && start == kHeader);
-}
-
 } // namespace
 
 class CellFile {
@@ -153,9 +167,12 @@ public:
         const SubcktDef* cell = at.cell->def;
         if (cell == nullptr) return error_text("the top level is no cell: the netlist itself simulates it");
         if (cell->parent != nullptr) return error_text(string(cell->name()) + " is defined inside the cell " + string(cell->parent->name()) + " and needs it: take that one");
-        if (is_of_others(file)) return error_text(file + " is there already, and it is no file of this kind: take another name");
+        std::error_code failed; // (what fails here fails again when the file is written, and is told then)
+        const bool replaces = std::filesystem::exists(file, failed);
+        const string why = replaces ? in_the_way(file) : "";
+        if (!why.empty()) return error_text(why);
         find_cells(*cell);
-        out_ = string(kHeader) + "the cell " + string(cell->name()) + " of " + of_.usual_path(deck_.files[deck_.top_files.front()]->path) + ", with all that it needs\n\n";
+        out_ = ": the cell " + string(cell->name()) + " of " + of_.usual_path(deck_.files[deck_.top_files.front()]->path) + ", with all that it needs\n\n";
         if (!of_.comment_globals_.empty()) { // (`*.GLOBAL` of a CDL file: a simulator does not read it)
             out_ += ".global";
             for (const string& net : of_.comment_globals_) out_ += " " + net;
@@ -165,16 +182,16 @@ public:
         for (size_t k = 1; k < deck_.top_files.size(); ++k) add_file(*deck_.files[deck_.top_files[k]], true);
         copy(*deck_.files[deck_.top_files.front()], false);
         if (!changed_.empty()) return error_text(changed_ + " has another text now than the one that was read: ask again");
-        std::error_code failed; // (of this the file itself tells)
         std::filesystem::create_directories(std::filesystem::path(file).parent_path(), failed);
         std::ofstream to(file, std::ios::binary);
-        to << out_;
+        to << kHeader << digest_of(out_) << ")" << out_;
         to.close();
         if (!to) return error_text(file + " cannot be written: " + std::strerror(errno));
 
         JsonWriter out;
         out.begin_object();
         out.string("cell", cell->name());
+        out.boolean("replaced", replaces);
         out.number("lines", breaks_in(out_, 0, out_.size()));
         out.number("cells", copied_.size() - copied_.count(cell->def));
         write_names(out, "included", included_);
@@ -184,6 +201,14 @@ public:
     }
 
 private:
+    // Why the file that is there may not be replaced
+    string in_the_way(const string& file) const {
+        std::error_code failed;
+        const bool is_open = std::any_of(deck_.files.begin(), deck_.files.end(), [&](const auto& one) { return std::filesystem::equivalent(one->path, file, failed); });
+        if (is_open) return file + " belongs to the netlist that is open: take another name";
+        return is_ours(file) ? "" : file + " is there already, and it is no file of this kind, or somebody has changed it: take another name";
+    }
+
     static void write_names(JsonWriter& out, string_view key, const std::vector<string>& names) {
         out.key(key);
         out.begin_array();

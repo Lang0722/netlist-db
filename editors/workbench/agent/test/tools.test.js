@@ -253,10 +253,15 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   const folder = path.dirname(written(t, { "notes.txt": "mine" })), at = (name) => path.join(folder, name), { say, refuse, circuit } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
   const amp = await say("save_cell", { path: "XLDO.XAMP", file: at("verify/error_amp/error_amp.sp") });
   assert.match(amp, /error_amp\.sp has the cell error_amp, 1 cell that it uses and what they need, in 21 lines\. [^\n]*\n\.include 'error_amp\.sp'\nxdut inp inn out vbn pd vdd vss error_amp\nIts ports, and what they are on in the circuit \(XLDO\.XAMP\): inp = XLDO\.vfb \(in, 406\.2m V\), [^\n]*vdd = vin \(supply, 1\.8 V\), vss = 0 \(supply, 0 V\)\nNot in it, [^\n]* its temperature \(25 °C\)/);
-  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench: the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
+  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench \([0-9a-f]{16}\): the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
   assert.match(await say("save_cell", { path: "XOSC.XBUF", file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
   await circuit.show("XLDO.XAMP");
-  assert.match(await say("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /has the cell error_amp/); // (the level that is open; and it can be written again)
+  // the level that is open; and it can be written again, but not over what somebody has put into it since
+  assert.ok(!amp.includes("took the place"));
+  assert.match(await say("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /has the cell error_amp,[^\n]* in 21 lines\. It took the place of the one that this tool had written there\. A testbench/);
+  fs.appendFileSync(at("verify/error_amp/error_amp.sp"), "vmine a 0 1\n");
+  assert.match(await refuse("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /error_amp\.sp is there already, and it is no file of this kind, or somebody has changed it: take another name/);
+  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /\nvmine a 0 1\n$/);
   for (const [given, why] of [[{ path: "", file: at("top.sp") }, /^The top level is no cell/], [{ path: "nix", file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ path: "inv", file: at("notes.txt") }, /notes\.txt/], [{ path: "inv" }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
   assert.deepEqual([fs.readFileSync(at("notes.txt"), "utf8"), fs.readdirSync(folder).sort()], ["mine", ["inv.sp", "notes.txt", "verify"]]);
 
