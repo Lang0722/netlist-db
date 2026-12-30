@@ -147,10 +147,11 @@ class Checker {
     }
 
     void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows, const Block& block) const {
-        std::array<size_t, 3> written{};
+        const size_t own = in_.definition_of_[block.cells.front().cell];
+        std::array<std::array<size_t, 3>, 2> written{}; // of what is below the block, and of itself: the many there leave out none here
         out.key(key);
         out.begin_array();
-        for (const Check* check : rows) if (written[check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
+        for (const Check* check : rows) if (written[check->definition == own][check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
         out.end_array();
     }
     void write(JsonWriter& out, const Check& check, const char* level, const Block& block) const {

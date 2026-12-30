@@ -330,6 +330,24 @@ v1 1 0 1
   assert.deepEqual((await said("xb1400")), { counts: [0, 2, 0], rows: 2, line: ["xb1400 out1400: The pin y of xb1400 is not used"] });
 });
 
+it("the answer has the mistakes of the level itself, however many there are below it", async (t) => {
+  const open = (count) => Array.from({ length: count }, (_, k) => `r${k} a n${k} 1k`).join("\n");
+  const ask = await asker(t, { "tb.sp": `* a block with two cells that have more than an answer
+.subckt large a\n${open(20001)}\n.ends
+.subckt small a\n${open(1500)}\n.ends
+.subckt block a\nx1 a large\nx2 a small\nr1 a mine 1k\n.ends
+x0 1 large
+x1 1 small
+x2 1 block
+r2 1 mine 1k
+v1 1 0 1
+.end
+` });
+  const said = async (level) => { const { notes, rows } = await ask("checks", level), { definition } = await ask("children", level); return [notes, rows.length, rows.filter((one) => one.definition === definition).map(({ element }) => element)]; };
+  assert.deepEqual([await said("x2"), await said(""), await said("x2")], [[21502, 1001, ["r1"]], [21503, 1001, ["r2"]], [21502, 1001, ["r1"]]]);
+  assert.deepEqual((await said("x1")).slice(0, 2), [1500, 1000]);
+});
+
 it("large levels are looked at once: the second answer is the first one, also after those of others", async (t) => {
   const letters = [..."abcdef"], open = (cell) => Array.from({ length: 20001 }, (_, k) => `m${k} p ${cell}${k} 0 0 nch w=1u l=1u`).join("\n");
   const ask = await asker(t, { "tb.sp": `* more large cells than are kept
