@@ -64,7 +64,7 @@ class Virtuoso {
   // `post`: the file into which it writes what the user wants to see here (post.js). `start`: a line for the shell with which it can
   // start this program, or "". `where`: as for `known`
   constructor(file, { post, start = "", ...where } = {}) {
-    Object.assign(this, { file, post, start, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the place of the one that was used last; `homes`: of the one in which a schematic was read
+    Object.assign(this, { file, post, start, where, last: undefined, ports: [], searched: 0, homes: new Map() }); // `last`: the place of the one that was used last; `homes`: the bridge of the one in which a schematic was read
     this.functions = fs.readFileSync(file, "utf8");
     this.version = /^CwbVersion = (\d+)$/m.exec(this.functions)[1];
     this.given = undefined; // the one on another machine, at the address that the user has given (far.js)
@@ -105,7 +105,8 @@ class Virtuoso {
     for (const bridge of await this.some()) {
       const one = await this.call(bridge, line, seconds);
       if (one.state !== "absent") {
-        this.homes.set(nameIn({ view: "schematic", ...from }), (this.last = bridge.place));
+        this.homes.set(nameIn({ view: "schematic", ...from }), bridge);
+        this.last = bridge.place;
         return one;
       }
       if (!answer || (one.libs && !answer.libs)) answer = one;
@@ -119,9 +120,13 @@ class Virtuoso {
 
   // The schematic as it is. `parts`: [[a word of the netlist, its cell or model]], whose forms are asked for as well; `sim`: the netlister that wrote it
   read(from, parts, sim) { return this.first(from, `CwbRead(${nameIn(from)} ${inLines(parts)} ${listOf(parts, ([word]) => quoted(word))} t '${sim})`, 90); }
+  // No other one is of any use, so the user waits for that one. Another way can lead to it now, or another Virtuoso is in its place: that
+  // one says that nothing is changed in it
   async there(from, line, seconds) {
-    const home = this.homes.get(nameIn(from)), bridge = (await this.some()).find(({ place }) => place === home);
-    if (!bridge) throw new Fault("off", "");
+    const { given } = this, home = this.homes.get(nameIn(from)) || {}, isHome = ({ own, place }) => own === home.own || place === home.place, isGiven = given && given.place === home.place;
+    let bridge = (await this.near(true))[0].find(isHome);
+    if (!bridge && given) bridge = await given.find(isGiven).catch((e) => { if (isGiven) throw e; });
+    if (!bridge || !isHome(bridge)) throw new Fault("off", "");
     return this.call(bridge, line, seconds);
   }
   // Symbols for new devices, `wanted`: [[lib, name, view]]

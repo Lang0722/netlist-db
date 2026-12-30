@@ -89,6 +89,7 @@ class Far {
     this.direct = { host: this.isHere ? HERE : this.host, port: this.port, family: 4 }; // (the bridge knows no other addresses)
   }
 
+  get place() { return `${this.host}:${this.port}`; }
   // The bridge, which has answered; or a Fault, with `why` it is not reached. `isWanted`: the user waits for it
   async find(isWanted) {
     const { bridge, why, said = "" } = await this.look(isWanted);
@@ -122,7 +123,7 @@ class Far {
     const given = await this.keyOf(this.host).catch(() => ""), keys = new Set([this.key, this.tunnel && this.tunnel.key, given, ...keysFor(this.host, this.where)].filter(Boolean));
     let why;
     for (const key of keys.size ? keys : [crypto.randomBytes(32).toString("hex")]) { // (without a key we still learn whether it is a bridge)
-      const bridge = new Bridge({ at, key, place: `${this.host}:${this.port}`, port: this.port, far: this.host }), fault = await bridge.hello(this.patience).then(() => undefined, (e) => e);
+      const bridge = new Bridge({ at, key, place: this.place, port: this.port, far: this.host }), fault = await bridge.hello(this.patience).then(() => undefined, (e) => e);
       why = fault && whyOf(fault);
       if (!why) this.key = key;
       if (why !== "key") return why ? { why } : { bridge };

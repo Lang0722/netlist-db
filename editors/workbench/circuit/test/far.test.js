@@ -232,6 +232,44 @@ test("a Virtuoso here and one on another machine, at the same port", async (t) =
   assert.deepEqual([(await names(true))[0], ssh.starts().length], [[], 2]);
 });
 
+test("a schematic is changed in the Virtuoso in which it was read, whatever others there are", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), answer = (name) => (line) => (line.includes("CwbRead") && !line.includes(name) ? '(("state" "absent"))' : `(("state" "${name}"))`), sheet = { lib: "l", cell: "there", view: "schematic" };
+  const here = await bridgeOf(t, { key, ask: answer("here") }), there = await bridgeOf(t, { key, ask: answer("there") }), ssh = sshOf(t, { home }), far = new Far(`${THERE}:${there.port}`, { home });
+  const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }), back = async () => (await virtuoso.back(sheet)).state;
+  t.after(() => far.close());
+  write(".local/state/virtuoso_bridge/state.json", { mode: "local", port: here.port, daemon_endpoint_hostname: os.hostname() });
+  virtuoso.given = far;
+  await far.find(true);
+  assert.equal((await virtuoso.read(sheet, [], "hspiceD")).state, "there");
+  // it takes its time, or the line to it is dead: the user waits for this one, as the one here does not have the schematic
+  Object.assign(virtuoso, { patience: 50 });
+  there.wait = 200;
+  assert.equal(await back(), "there");
+  Object.assign(there, { wait: 0 });
+  Object.assign(far, { patience: 500 });
+  const { child } = far.tunnel;
+  child.kill("SIGSTOP");
+  t.after(() => child.kill("SIGCONT"));
+  assert.deepEqual([await back(), ssh.starts().length], ["there", 2]);
+  // it is not there any more. The one here has nothing to do with it
+  await there.close();
+  assert.deepEqual([(await faultOf(virtuoso.back(sheet))).slice(0, 2), here.lines.filter((line) => line.includes("CwbBack"))], [["far", "none"], []]);
+});
+
+test("a schematic is changed in the Virtuoso in which it was read, also when another way leads there now", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), there = await bridgeOf(t, { key, host: "0.0.0.0", ask: () => '(("state" "there"))' }), state = ".local/state/virtuoso_bridge/state.json", sheet = { lib: "l", cell: "there", view: "schematic" };
+  const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" });
+  write(state, { mode: "remote", port: there.port, remote_user: "me", daemon_host: "ws7" });
+  write(".virtuoso-bridge/remote_daemons/me@ws7.json", { token: key });
+  virtuoso.given = new Far(`${THERE}:${there.port}`, { home });
+  await virtuoso.read(sheet, [], "hspiceD");
+  virtuoso.searched = Infinity; // (whoever runs this test can have a bridge among their processes)
+  write(state, {});
+  assert.equal((await virtuoso.back(sheet)).state, "there");
+  virtuoso.given = undefined;
+  assert.deepEqual(await faultOf(virtuoso.back(sheet)), ["off", ""]);
+});
+
 test("one Virtuoso, to which two ways lead, is there once", async (t) => {
   const key = newKey(), { home, write } = homeOf(t, key), { port, instance } = await bridgeOf(t, { key, host: "0.0.0.0" }), virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }), all = async () => (await virtuoso.all()).map(({ own, far }) => [own, far]);
   write(".local/state/virtuoso_bridge/state.json", { mode: "remote", port, remote_user: "me", daemon_host: "ws7" }); // (the bridge keeps a tunnel of its own)

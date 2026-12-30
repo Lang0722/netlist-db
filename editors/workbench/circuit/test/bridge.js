@@ -19,14 +19,15 @@ function homeOf(t, key) {
 }
 
 // `ask(line)`: what Virtuoso answers; an error of it is one of SKILL. `host`: who can come: HERE, only the machine itself. `busy`: so
-// many times it says first that too many are at its door
+// many times it says first that too many are at its door. `wait` of what comes back: milliseconds until it answers
 async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port = 0, busy = 0 } = {}) {
-  const sign = signOf(key), instance = crypto.randomBytes(16).toString("hex"), own = { key, instance, hellos: 0, lines: [] };
+  const sign = signOf(key), instance = crypto.randomBytes(16).toString("hex"), own = { key, instance, hellos: 0, lines: [], wait: 0 };
   const server = net.createServer({ allowHalfOpen: true }, (socket) => {
     const parts = [];
     socket.on("data", (part) => parts.push(part));
     socket.on("error", () => {});
-    socket.on("end", () => {
+    socket.on("end", async () => {
+      if (own.wait) await new Promise((done) => setTimeout(done, own.wait));
       if (!parts.length) return void socket.destroy(); // (the line broke)
       const m = JSON.parse(Buffer.concat(parts)), plain = (text) => socket.end(`\x15${text}`), answer = (isRight, text) => { const mark = Buffer.from([isRight ? 2 : 21]), body = Buffer.from(text); socket.end(Buffer.concat([mark, Buffer.from(sign("vb1-response", m.nonce, mark, body)), body])); };
       if (busy-- > 0) return plain("BusyError: daemon connection limit reached");

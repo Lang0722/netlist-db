@@ -16,7 +16,7 @@ const { netlist, read, differences } = require("./netlister");
 
 const tool = process.env.CIRCUIT_ENGINE, STAMP = "Mar  3 10:12:45 2025";
 
-// The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with
+// The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with: its kind, or [kind, why]
 class Direct extends Virtuoso {
   constructor(v) {
     super(path.join(__dirname, "../virtuoso.il"));
@@ -24,9 +24,9 @@ class Direct extends Virtuoso {
   }
   async near() {
     const bridge = { at: {}, place: "here:1", own: "here:1", port: 1, far: this.far, daemon: {}, run: async (line) => {
-      const { fault } = this;
+      const [fault, why] = [this.fault].flat();
       this.fault = undefined;
-      if (fault === "off" || fault === "far") throw new Fault(fault, "");
+      if (fault === "off" || fault === "far") throw new Fault(fault, "", { why });
       this.lines.push(line);
       const text = this.v.ask(line);
       if (fault) throw new Fault(fault, "no answer"); // (Virtuoso has done it, and nobody has heard of it)

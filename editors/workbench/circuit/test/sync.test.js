@@ -307,7 +307,7 @@ it("no Virtuoso answers", async (t) => {
   for (const kind of ["off", "far"]) { // (on this machine, or on another one)
     const d = await desk(t);
     await d.change(WIDTH);
-    d.virtuoso.fault = kind;
+    d.virtuoso.fault = [kind, "none"];
     await d.sync.look();
     assert.deepEqual([d.view().fault[0], d.view().atWork, sheetOf(d, "strongarm").isLooked, d.view().count], [kind, undefined, false, 1]);
     await d.sync.look();
@@ -327,14 +327,32 @@ it("the answer to a change does not come: the next look finds what has become of
 });
 
 it("Virtuoso is closed, and the change was not saved", async (t) => {
-  for (const [kind, next] of [["off", (d) => d.sync.lookBack()], ["off", (d) => d.sync.keep()], ["far", (d) => d.sync.lookBack()]]) {
+  const lookBack = (d) => d.sync.lookBack(), keep = (d) => d.sync.keep();
+  for (const [fault, next] of [["off", lookBack], ["off", keep], [["far", "none"], lookBack], [["far", "key"], lookBack], [["far", "other"], lookBack]]) { // (somebody else can be at its port now)
     const d = await desk(t);
     await d.change(WIDTH);
     await d.sync.look();
     await d.sync.change();
-    d.virtuoso.fault = kind;
+    d.virtuoso.fault = fault;
     await next(d);
     assert.deepEqual([unsaved(d), d.view().count, sheetOf(d, "strongarm").isLooked], ["", 1, false]);
+  }
+});
+
+it("the way to another machine breaks for a moment: what is not saved there stays in the list", async (t) => {
+  for (const why of ["silent", "closed", "name"]) {
+    const d = await desk(t);
+    await d.change(WIDTH);
+    await d.sync.look();
+    await d.sync.change();
+    d.virtuoso.fault = ["far", why];
+    await d.sync.lookBack();
+    assert.deepEqual([unsaved(d), d.view().fault, d.view().count], ["strongarm", undefined, 0]);
+    d.virtuoso.fault = ["far", why];
+    await d.sync.keep();
+    assert.deepEqual([unsaved(d), d.view().fault[0], widthOf(d)], ["strongarm", "far", "4u"]);
+    await d.sync.keep();
+    assert.deepEqual([unsaved(d), d.view().fault, widthOf(d)], ["", undefined, "8u"]);
   }
 });
 

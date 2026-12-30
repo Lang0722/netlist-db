@@ -8,7 +8,8 @@ const { Plan, asked, connected } = require("./update");
 const { low, chainsOf, netsOf } = require("./names");
 
 const LARGE = 20000; // elements of a cell, or nets of it with another name (the engine tells no more of these)
-const isGone = ({ kind }) => /^(off|far|token)$/.test(kind); // (a fault: no Virtuoso answers)
+// A fault: the Virtuoso is not there any more. (Of one on another machine that is known only when its machine has said so)
+const isGone = ({ kind, why }) => /^(off|token)$/.test(kind) || (kind === "far" && /^(none|key|other)$/.test(why));
 const idOf = ({ lib, cell, view }) => [lib, cell, view].join("/"), some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 // Another name of the lines, or other values of the layout (ad, pd …): the kit works these out from the sizes
 const isLayout = (row) => row.is === "changed" && !row.of && !row.values && !row.pins;
