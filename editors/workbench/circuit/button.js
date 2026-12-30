@@ -18,11 +18,16 @@ function buttonOf({ kept, base, virtuoso }) {
   // Is this file the copy of a netlist of the same design?
   const isOf = (file, wish) => path.dirname(file) === wish.folder && new RegExp(`^${nameOf(wish)}(-\\d+)?\\.sp$`).test(path.basename(file));
 
-  // The folder for the copy, and how the netlist gets there: `bring(to)` writes it into a file. Two machines often have the same disk.
-  // If not, it comes through the bridge
+  // Is the netlist that a Virtuoso on another machine has written on a disk that both have?
+  async function isHere({ netlist, time, size }) {
+    const is = await stat(netlist).catch(() => undefined);
+    return Boolean(is && is.size === size && Math.floor(is.mtimeMs / 1000) === time);
+  }
+  // The folder for the copy, and how the netlist gets there: `bring(to)` writes it into a file. What is not on this machine comes
+  // through the bridge
   async function sourceOf(wish, bridge) {
-    const { netlist, folder, time, size, top: [lib] } = wish, is = bridge && (await stat(netlist).catch(() => undefined));
-    if (!bridge || (is && is.size === size && Math.floor(is.mtimeMs / 1000) === time)) return { folder, bring: (to) => copyFile(netlist, to) };
+    const { netlist, folder, top: [lib] } = wish;
+    if (!bridge || (await isHere(wish))) return { folder, bring: (to) => copyFile(netlist, to) };
     const own = path.join(os.homedir(), "simulation", "circuit-workbench", plain(lib));
     await mkdir(own, { recursive: true });
     return { folder: own, bring: (to) => fetch(wish, bridge, to) };
@@ -73,7 +78,7 @@ function buttonOf({ kept, base, virtuoso }) {
     return { file, changed: k ? copyIn(folder, wish, k - 1) : undefined };
   }
 
-  return { isOf, take };
+  return { isOf, isHere, take };
 }
 
 module.exports = { buttonOf };

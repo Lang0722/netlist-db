@@ -116,13 +116,24 @@ function backOf({ context, now, view, drawing, editors, origins, connection, but
 
   // --------------------------------------------------------------------- it is asked for there
 
+  // The same wish can come twice from a Virtuoso on another machine: when the answer to the first question was lost on its way, and by
+  // the file as well as over the bridge, when both machines have the same home
+  let last;
+  function isNew(wish) {
+    const one = JSON.stringify(wish), is = one !== last;
+    last = one;
+    return is;
+  }
+
   // (a window that has an older netlist of the same design shows the new one, whether it is in front or not)
   const post = new Post(virtuoso.post, async (wish, isInFront) => {
-    if (wish.netlist) return { turn: now.deck && button.isOf(now.deck, wish) ? 0 : isInFront ? 1 : 2, act: () => inFront(() => openNetlist(wish)) };
+    if (wish.netlist && there.some(({ far }) => far) && !(await button.isHere(wish))) return undefined; // (it comes over the bridge: `fetch`)
+    if (wish.netlist) return { turn: now.deck && button.isOf(now.deck, wish) ? 0 : isInFront ? 1 : 2, act: () => inFront(wish, () => openNetlist(wish)) };
     const level = await levelOf(wish);
-    return level && { turn: isInFront ? 0 : 1, act: () => inFront(() => show(level, wish)) };
+    return level && { turn: isInFront ? 0 : 1, act: () => inFront(wish, () => show(level, wish)) };
   });
-  async function inFront(act) {
+  async function inFront(wish, act) {
+    if (!isNew(wish)) return;
     comeForward().catch(() => {}); // (then the user goes there by hand)
     await act();
     if (view.isOpen) view.focus();
@@ -135,9 +146,9 @@ function backOf({ context, now, view, drawing, editors, origins, connection, but
     const before = there;
     there = all;
     for (const bridge of all) {
-      const { own, at, far } = bridge;
+      const { own, way, far } = bridge;
       if (!known.has(own)) await enterOne(bridge);
-      else if (before.some((one) => one.own === own && one.at.path === at.path)) continue;
+      else if (before.some((one) => one.own === own && one.way === way)) continue;
       if (far && known.has(own) && vscode.window.state.focused) fetch(); // (somebody can have started this program for it, or wanted it while no way led there)
     }
   }
@@ -152,7 +163,7 @@ function backOf({ context, now, view, drawing, editors, origins, connection, but
   async function fetch() {
     for (const bridge of there.filter(({ far }) => far)) {
       const wish = await virtuoso.wanted(bridge).catch(() => undefined);
-      if (!wish) continue;
+      if (!wish || !isNew(wish)) continue;
       if (wish.netlist) return openNetlist(wish, bridge);
       const level = await levelOf(wish);
       return level ? show(level, wish) : tellAbsent(wish);

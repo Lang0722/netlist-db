@@ -65,13 +65,13 @@ test("a schematic that somebody has open, or that nobody may write, is not touch
 
 const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist", NETLIST = "HSPICE Netlist in Circuit Workbench", entriesOf = (v, text = ENTRY) => [...v.menus.read, ...v.menus.edit].map(([, { items }]) => items.filter((one) => one.text === text).length);
 const buttonsOf = (v) => v.windows.map(({ bars }) => bars.flatMap(({ items }) => items.map(({ text }) => text)).join());
-// Virtuoso with a folder for what it writes. `wish()`: what is in the file
+// Virtuoso with a folder for what it writes. `wish()`: what is in the file, without the number and the time of the wish. (`post` has all)
 function startBack(t, options) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "back-")), post = path.join(folder, "wanted"), v = calls(new Cadence(nested(), options));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   v.home = folder;
   v.ask(skill);
-  return { v, folder, post, ask: (line) => Object.fromEntries(valueOf(v.ask(line))), enter: (file = post, start) => Object.fromEntries(valueOf(v.ask(start === undefined ? `CwbMenu("${file}")` : `CwbEnter("${file}" "${start}")`))), open: (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`), isThere: () => fs.existsSync(post), wish: () => Object.fromEntries(valueOf(fs.readFileSync(post, "utf8"))) };
+  return { v, folder, post, ask: (line) => Object.fromEntries(valueOf(v.ask(line))), enter: (file = post, start) => Object.fromEntries(valueOf(v.ask(start === undefined ? `CwbMenu("${file}")` : `CwbEnter("${file}" "${start}")`))), open: (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`), isThere: () => fs.existsSync(post), wish: () => { const { count, asked, ...what } = Object.fromEntries(valueOf(fs.readFileSync(post, "utf8"))); return what; } };
 }
 
 const TOLD = ['Circuit Workbench: a right click in a schematic has the entry "Show in Circuit Workbench".\n', 'Circuit Workbench: the toolbar of a schematic has the button "HSPICE Netlist".\n'];
@@ -100,7 +100,7 @@ test("a session with the version that had no button yet", (t) => {
   v.windows[0].bars = [];
   for (const name of ["CwbBars", "CwbStart", "CwbStarted"]) v.values.delete(name);
   v.told = [];
-  v.ask(skill.replace("CwbVersion == 8", "CwbVersion == 0"));
+  v.ask(skill.replace(/CwbVersion == \d+/, "CwbVersion == 0"));
   assert.deepEqual([enter(), new Set(entriesOf(v)), Math.max(...entriesOf(v, NETLIST)), buttonsOf(v), v.told], [{ state: "there", trouble: null, button: "there", buttonTrouble: null }, new Set([1]), 1, [BUTTON], TOLD]);
 });
 
@@ -205,10 +205,56 @@ test("a program on another machine comes to ask", (t) => {
   assert.equal(v.ask("CwbTake()"), "nil");
   v.rightClick("M9", ENTRY);
   assert.deepEqual([isThere(), v.boxes, v.told.at(-1)], [false, [], "Circuit Workbench: click into its window now.\n"]);
-  assert.deepEqual([ask("CwbTake()").insts, v.ask("CwbTake()")], [["m9"], "nil"]);
+  // it stays there until the program says that it has it: the answer can have come too late for it
+  const [one, again] = [ask("CwbTake()"), ask("CwbTake()")];
+  assert.deepEqual([one.insts, again], [["m9"], one]);
+  v.rightClick("M9", ENTRY); // (and then something else is wanted)
+  v.ask(`CwbTaken(${one.count})`);
+  const next = ask("CwbTake()");
+  assert.deepEqual([next.count, { ...next, count: one.count, asked: one.asked }], [one.count + 1, one]);
+  assert.deepEqual([v.ask(`CwbTaken(${next.count})`), v.ask("CwbTake()")], ["nil", "nil"]);
   v.rightClick("M9", ENTRY);
   v.pass(301);
-  assert.equal(v.ask("CwbTake()"), "nil"); // (nobody came for five minutes)
+  assert.deepEqual([v.ask("CwbTake()"), v.boxes], ["nil", []]); // (nobody came for five minutes)
+});
+
+// (the line in .cdsinit tells each Virtuoso of the program on its own machine)
+test("Virtuoso knows a program on its own machine, and one on another machine", (t) => {
+  const { v, ask, enter, open, post, isThere, wish } = startBack(t), START = "start it", HINT = "Circuit Workbench: click into its window now.\n", click = () => { v.told = []; v.rightClick("M9", ENTRY); return v.told.at(-1); };
+  enter(post, START);
+  open("strongarm");
+  enter("");
+  // the one on the other machine was here last: it has five minutes, and none is started here. The file goes after five seconds
+  assert.deepEqual([click(), isThere()], [HINT, true]);
+  v.pass(6);
+  assert.deepEqual([isThere(), v.boxes, ask("CwbTake()").insts], [false, [], ["m9"]]);
+  v.pass(200);
+  assert.deepEqual(ask("CwbTake()").insts, ["m9"]);
+  v.pass(100);
+  assert.deepEqual([v.ask("CwbTake()"), v.boxes], ["nil", []]);
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started, v.boxes, ask("CwbTake()").netlist.endsWith("/input.ckt")], [[], [], true]);
+  // who comes first has it, and the other one nothing
+  click();
+  const { count, asked, ...what } = ask("CwbTake()");
+  assert.deepEqual(what, wish());
+  v.ask(`CwbTaken(${count})`);
+  assert.equal(isThere(), false);
+  click();
+  fs.rmSync(post);
+  assert.equal(v.ask("CwbTake()"), "nil");
+  v.pass(301);
+  assert.deepEqual([v.boxes, v.timers], [[], []]);
+  // the one on this machine was here last: all is as if it was alone
+  enter(post, START);
+  assert.equal(click(), undefined);
+  v.pass(6);
+  assert.deepEqual([v.boxes.length, v.ask("CwbTake()")], [1, "nil"]);
+  enter(post, START); // (it asked in vain: `CwbTake` says that it was here)
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started, isThere()], [[START], true]);
 });
 
 test("a Virtuoso whose menus are not as they should be", (t) => {
@@ -403,7 +449,7 @@ test("a program on another machine gets the netlist in parts", (t) => {
   open("tb_comp");
   enter("");
   v.press(BUTTON);
-  const { netlist } = ask("CwbTake()"), text = `${fs.readFileSync(netlist, "utf8")}* a "quoted" \\ word\n${"r1 a b 1k\n".repeat(2500)}.end`, parts = [];
+  const { netlist } = ask("CwbTake()"), text = `${fs.readFileSync(netlist, "utf8")}* a "quoted" \\ word\n${"r1 a b 1k\n".repeat(5000)}${`r1 a b 1k $ ${"x".repeat(988)}\n`.repeat(2500)}.end`, parts = [];
   assert.equal(isThere(), false);
   fs.writeFileSync(netlist, text);
   for (let next = 0; next !== null; ) { const part = ask(`CwbPart("${netlist}" ${next})`); parts.push(part.text); next = part.next; }

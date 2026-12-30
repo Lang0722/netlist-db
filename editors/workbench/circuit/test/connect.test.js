@@ -184,6 +184,76 @@ test("what was clicked in a Virtuoso on another machine: also when the line brok
   assert.equal(taken(there), before);
 });
 
+test("what is asked for there while Virtuoso is at work: its answer comes too late, and nothing is lost or shown twice", async (t) => {
+  const { w, v, page, run, there, own } = await start(t, { state: ALLOWED, settings: (place) => ({ [SETTING]: place }) }), asked = (line) => there.lines.filter((one) => one.endsWith(`${line} 'define)`)).length, come = async () => {
+    const before = asked("CwbTake()");
+    w.focus(false);
+    w.focus(true);
+    await until(() => asked("CwbTake()") > before, "that it is asked");
+  };
+  own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
+  await w.circuit.open(path.join(own.home, "netlist"));
+  await run("connect", [CONNECTED, undefined]);
+  await until(() => asked("CwbTake()"), "that it is asked");
+  v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
+  v.descend("I1");
+  v.rightClick("I3", ENTRY);
+  there.late = /CwbTake/;
+  await come();
+  assert.equal(page.last("level").level.path, "");
+  // the next time it is there. That we have it, Virtuoso does not hear: so it gives it once more
+  there.late = undefined;
+  const { ask } = v;
+  v.ask = (line) => (/CwbTaken/.test(line) ? "nil" : ask.call(v, line));
+  await come();
+  await until(() => page.last("level").level.path === "xi1", "what was clicked there");
+  page.tells("go", { path: "" });
+  await until(() => page.last("level").level.path === "", "that the user goes on");
+  await come();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(page.last("level").level.path, "");
+  // the same is wanted again
+  v.ask = ask;
+  w.focus(false);
+  v.rightClick("I3", ENTRY);
+  w.focus(true);
+  await until(() => page.last("level").level.path === "xi1", "what was clicked there");
+  await until(() => ask.call(v, "CwbWish") === "nil", "that Virtuoso knows it");
+});
+
+// Then the line for .cdsinit names a file that is on both machines: this program reads it, although Virtuoso is on the other one
+test("both machines have the same home, but not all their disks", async (t) => {
+  const { w, v, page, run, own } = await start(t, { state: ALLOWED, settings: (place) => ({ [SETTING]: place }) }), post = path.join(w.own, "circuit/virtuoso/wanted"), disk = path.join(own.home, "disk"), unseen = `${disk}-of-the-other-machine`, { ask } = v;
+  own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
+  await w.circuit.open(path.join(own.home, "netlist"));
+  v.home = disk;
+  fs.mkdirSync(unseen);
+  v.ask = function (line) { fs.renameSync(unseen, disk); try { return ask.call(this, line); } finally { fs.renameSync(disk, unseen); } }; // (only Virtuoso sees that one)
+  v.ask(`${fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8")} CwbEnter("${post}" "")`);
+  await run("connect", [CONNECTED, undefined]);
+  await until(() => ask.call(v, "CwbPosts").startsWith('(""'), "that Virtuoso knows of us");
+  v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
+  // what is selected needs no more than the file: the user does not even have to click into this window. And it is shown once
+  w.focus(false);
+  v.descend("I1");
+  v.rightClick("I3", ENTRY);
+  await until(() => page.last("level").level.path === "xi1", "what was clicked there");
+  page.tells("go", { path: "" });
+  await until(() => page.last("level").level.path === "", "that the user goes on");
+  w.focus(true);
+  await new Promise((done) => setTimeout(done, 200));
+  assert.equal(page.last("level").level.path, "");
+  // the netlist is on the other machine: it comes over the bridge
+  w.focus(false);
+  w.boxes.splice(0);
+  v.press("HSPICE Netlist");
+  await new Promise((done) => setTimeout(done, 700)); // (two looks at the file)
+  assert.deepEqual([fs.existsSync(post), path.basename(w.circuit.state().deck)], [true, "netlist"]);
+  w.focus(true);
+  await until(() => page.all("say").some(({ text }) => /^The netlist that Virtuoso has written is .*tb_chain\.sp$/.test(text)), "the netlist");
+  assert.deepEqual([path.basename(w.circuit.state().deck), fs.existsSync(post), w.boxes], ["tb_chain.sp", false, []]);
+});
+
 test("the address of Virtuoso in the settings", async (t) => {
   const { w, run, light, there, place, ssh } = await start(t, { state: ALLOWED });
   await until(() => light() && light().is === "off", "the light");

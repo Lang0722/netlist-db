@@ -19,9 +19,10 @@ function homeOf(t, key) {
 }
 
 // `ask(line)`: what Virtuoso answers; an error of it is one of SKILL. `host`: who can come: HERE, only the machine itself. `busy`: so
-// many times it says first that too many are at its door. `wait` of what comes back: milliseconds until it answers
+// many times it says first that too many are at its door. In what comes back, `wait`: milliseconds until it answers; `late`: Virtuoso does
+// such a line, and its answer comes too late: the bridge has given it up
 async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port = 0, busy = 0 } = {}) {
-  const sign = signOf(key), instance = crypto.randomBytes(16).toString("hex"), own = { key, instance, hellos: 0, lines: [], wait: 0 };
+  const sign = signOf(key), instance = crypto.randomBytes(16).toString("hex"), own = { key, instance, hellos: 0, lines: [], wait: 0, late: undefined };
   const server = net.createServer({ allowHalfOpen: true }, (socket) => {
     const parts = [];
     socket.on("data", (part) => parts.push(part));
@@ -34,7 +35,10 @@ async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port 
       if (m.mac !== (m.op === "hello" ? sign("vb1-hello", "1", m.nonce) : sign("vb1-execute", "1", m.nonce, instance, m.timeout.toFixed(6), m.skill))) return plain("AuthError: bridge token mismatch - the daemon on this port belongs to a different user (or the token was rotated)");
       if (m.op === "hello") return ++own.hellos && answer(true, JSON.stringify({ daemon_instance: instance, instance_bound_requests: 1, lane: { state: "idle", since_ms: Date.now() }, server_time_ms: Date.now() }));
       own.lines.push(m.skill);
-      try { answer(true, ask(m.skill)); } catch (e) { answer(false, e.message); }
+      try {
+        const text = ask(m.skill), isLate = own.late && own.late.test(m.skill);
+        answer(!isLate, isLate ? "SKILL did not answer within the request timeout" : text);
+      } catch (e) { answer(false, e.message); }
     });
   });
   await new Promise((done, fail) => server.on("error", fail).listen(port, host, done));

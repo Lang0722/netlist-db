@@ -564,7 +564,9 @@ plugin and the page use that. In the menus of a right click, Virtuoso offers `Cw
 that is selected into a file in the folder that this program has for its own data. All windows
 look at that file (`post.js`), and the one that suits best takes it away and answers. So this
 needs neither a port nor a program that listens, and it works without the bridge, too. A Virtuoso
-on another machine keeps it, and is asked for it when the person comes back to a window here.
+on another machine keeps it, and is asked for it when the person comes back to a window here. It
+gives it away only when it hears that it has come here: while it works on something, its answer
+can come too late.
 
 The button calls `CwbNetlist()`. It writes the netlist as a script of OCEAN does, with
 `simulator('hspiceD)`, `design(…)` and `createNetlist(…)`, in a folder of its own, so that

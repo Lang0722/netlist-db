@@ -316,6 +316,7 @@ const functionsOf = (v) => {
     // (what is written is in the file when it is closed)
     outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch (_) { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
     system: [["text"], (line) => { v.started.push(line); return 0; }],
+    getCurrentTime: [[], () => { const [, month, day, year, time] = String(new Date()).split(" "); return `${month} ${day} ${time} ${year}`; }],
     load: [["text"], (name) => { v.ask(fs.readFileSync(name, "utf8")); return true; }],
     fprintf: [["port", "text", "any*"], (port, text, ...all) => { port.text += say("fprintf", text, all); return true; }],
     printf: [["text", "any*"], (text, ...all) => { v.told.push(say("printf", text, all)); return true; }],

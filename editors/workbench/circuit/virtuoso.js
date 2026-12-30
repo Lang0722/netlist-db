@@ -151,10 +151,14 @@ class Virtuoso {
     return answer;
   }
   // The entry in the menu of a right click there, which asks for the same, and the button that writes the netlist. A Virtuoso on another
-  // machine cannot write our file: it keeps what is asked for until somebody comes for it (`wanted`), and gives its netlist in parts:
+  // machine cannot write our file: it keeps what is asked for until somebody has come for it (`wanted`), and gives its netlist in parts:
   // { text, next: where the next one begins, time: when the file was written }
   enter(bridge) { return this.call(bridge, bridge.far ? entryLine("", "") : entryLine(this.post, this.start)); }
-  wanted(bridge) { return this.call(bridge, "CwbTake()"); }
+  async wanted(bridge) {
+    const wish = await this.call(bridge, "CwbTake()");
+    if (wish) this.call(bridge, `CwbTaken(${wish.count})`).catch(() => {}); // (when it does not hear of this, it gives it once more)
+    return wish;
+  }
   part(bridge, file, from) { return this.call(bridge, `CwbPart(${quoted(file)} ${from})`, 60); }
   // For somebody who has no bridge: to paste into the main window of Virtuoso
   line(from, parts, nets) { return `load(${quoted(this.file)}) ${entryLine(this.post, this.start)} ${jumpLine(from, parts, nets)}`; }

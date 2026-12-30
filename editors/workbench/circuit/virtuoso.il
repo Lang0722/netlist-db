@@ -7,7 +7,7 @@
 ; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 8
+unless(boundp('CwbVersion) && CwbVersion == 9
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -424,8 +424,9 @@ procedure(CwbHere()
 ; ---------------------------------------------------------------- the entry in a menu, the button
 
 ; These stay when a newer version of the definitions is loaded.
-;   CwbPosts    the programs that want to be told: the file that each of them
-;               reads, or "" for one on another machine, which comes to ask
+;   CwbPosts    the programs that want to be told, the one that was here last
+;               first: the file that each of them reads, or "" for one on another
+;               machine, which comes to ask
 ;   CwbWish     what the user has asked for last, and nobody has shown yet
 ;   CwbSent     the files that have it
 ;   CwbCount    how often something was asked for
@@ -553,11 +554,15 @@ procedure(CwbOpened(args)
     t
 )
 
-; The entry and the button, for the program that reads the file POST ("": see
-; above).
+; The program that reads the file POST was here ("": see above).
+procedure(CwbCame(post)
+    CwbPosts = cons(post setof(one CwbPosts one != post))
+)
+
+; The entry and the button, for that program.
 procedure(CwbMenu(post)
     let((state button trouble)
-        unless(member(post CwbPosts) CwbPosts = cons(post CwbPosts))
+        CwbCame(post)
         CwbTrouble = nil
         unless(CwbHooked
             CwbTry('deRegUserTriggers list("schematic" nil nil 'CwbOpened))
@@ -594,19 +599,20 @@ procedure(CwbWrite(file value)
 )
 
 ; What the user wants to see goes to all programs. nil: there is no way to one.
+; One on another machine comes to ask when its window is in front: it has five
+; minutes for that. A program can get the same wish in two ways, or twice: it
+; knows that by the number and the time.
 procedure(CwbSpread(wish)
     CwbCount = CwbCount + 1
-    CwbWish = wish
+    CwbWish = append(list(list("count" CwbCount) list("asked" getCurrentTime()))
+        wish)
     CwbSent = setof(file CwbPosts
         file != "" && CwbTry('CwbWrite list(file CwbWish)))
-    cond(
-        (CwbSent
-            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50)
-            t)
-        (member("" CwbPosts)            ; it asks when its window is in front
-            printf("Circuit Workbench: click into its window now.\n")
-            hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000)
-            t))
+    when(CwbSent hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 50))
+    when(car(CwbPosts) == ""
+        printf("Circuit Workbench: click into its window now.\n")
+        hiRegTimer(sprintf(nil "CwbOver(%d)" CwbCount) 3000))
+    CwbSent || member("" CwbPosts)
 )
 
 ; What the entry does: the programs are told what is selected.
@@ -623,38 +629,55 @@ procedure(CwbSend()
                     "file. " CwbWhy(""))))))
 )
 
-; After a while it is not wanted any more: after five seconds, or after five
-; minutes by a program that comes to ask. Who reads a file takes it away: one
-; that is still there was read by nobody. For a netlist a program is started
-; then, which has a minute to come up and read it.
+; Somebody has read a file: who does that takes it away.
+procedure(CwbIsRead()
+    setof(file CwbSent !isFile(file))
+)
+
+; Nobody needs the files any more.
+procedure(CwbUnsend()
+    foreach(file CwbSent when(isFile(file) errset(deleteFile(file))))
+    CwbSent = nil
+)
+
+; What nobody has come for after five seconds is not wanted any more. If the
+; program that was here last is on another machine, only the files are taken away
+; then, and it has the rest of the five minutes. If not, one is started for a
+; netlist, and has a minute to come up and read it.
 procedure(CwbOver(count)
     let((left netlist)
         when(count == CwbCount
-            left = setof(file CwbSent isFile(file))
-            left = left && length(left) == length(CwbSent)
+            left = CwbSent && !CwbIsRead()
             netlist = cadr(assoc("netlist" CwbWish))
-            if(left && netlist && CwbStart && CwbStarted != count then
-                CwbStarted = count
-                system(CwbStart)
-                hiRegTimer(sprintf(nil "CwbOver(%d)" count) 600)
-            else
-                foreach(file CwbSent
-                    when(isFile(file) errset(deleteFile(file))))
-                when(left CwbTell(if(netlist
-                    strcat("No answer. Is the program open? The netlist is "
-                        netlist)
-                    strcat("No answer. Open the netlist that has this "
-                        "schematic there, and try again. The button \"HSPICE "
-                        "Netlist\" in the toolbar writes one."))))
-                CwbWish = CwbSent = nil)))
+            cond(
+                (left && car(CwbPosts) == "" CwbUnsend())
+                (left && netlist && CwbStart && CwbStarted != count
+                    CwbStarted = count
+                    system(CwbStart)
+                    hiRegTimer(sprintf(nil "CwbOver(%d)" count) 600))
+                (t
+                    CwbUnsend()
+                    CwbWish = nil
+                    when(left CwbTell(if(netlist
+                        strcat("No answer. Is the program open? The netlist is "
+                            netlist)
+                        strcat("No answer. Open the netlist that has this "
+                            "schematic there, and try again. The button \"HSPICE "
+                            "Netlist\" in the toolbar writes one."))))))))
 )
 
-; For a program on another machine: what was asked for since it was here.
+; For a program on another machine: what the user has asked for. It stays here
+; until that program says that it has it, with the number of it (CwbTaken): while
+; Virtuoso is at work, nobody may wait for the answer any more.
 procedure(CwbTake()
-    let((wish)
-        wish = CwbWish
-        CwbWish = nil
-        wish)
+    CwbCame("")
+    unless(CwbIsRead() CwbWish)
+)
+procedure(CwbTaken(count)
+    when(count == CwbCount
+        CwbUnsend()
+        CwbWish = nil)
+    nil
 )
 
 ; ---------------------------------------------------------------- the netlist
@@ -845,15 +868,15 @@ procedure(CwbNetlist()
 )
 
 ; A part of a netlist, for a program on another machine: the lines from this
-; byte on, and where the next ones begin. The time tells whether it is still the
-; same netlist.
+; byte on, about a megabyte, and where the next ones begin. The time tells
+; whether it is still the same netlist.
 procedure(CwbPart(file from)
-    let((port line lines (count 0) next)
+    let((port line lines (size 0) next)
         port = infile(file)
         fileSeek(port from 0)
-        while(count < 1000 && gets(line port)
+        while(size < 1000000 && gets(line port)
             lines = cons(line lines)
-            count = count + 1)
+            size = size + strlen(line))
         next = fileTell(port)
         close(port)
         list(
@@ -1381,5 +1404,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 8
+CwbVersion = 9
 ))

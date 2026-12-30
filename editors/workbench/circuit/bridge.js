@@ -44,8 +44,9 @@ class Bridge {
     if (!isRight) throw new Fault(/^BusyError/.test(text) ? "busy" : "line", text);
     return (this.daemon = JSON.parse(text));
   }
-  // The name of this Virtuoso, whatever the way to it
+  // The name of this Virtuoso, whatever the way to it; and the name of that way
   get own() { return this.daemon.daemon_instance || this.place; }
+  get way() { return this.at.path || this.place; }
   // The value of a line of SKILL, as Virtuoso prints it. While it works for another program, the bridge refuses the line: then it is sent
   // again. Once it is taken it is not: when that takes too long, it goes on in Virtuoso
   async run(skill, seconds) {
