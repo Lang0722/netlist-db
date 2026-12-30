@@ -1,0 +1,200 @@
+// The connection to Virtuoso as the user gets it: the plugin in a window without a screen (window.js), with real connections to a stand-in
+// for the bridge (bridge.js), on this machine or on another one
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+const { THERE, newKey, homeOf, bridgeOf, sshOf } = require("./bridge");
+const { Cadence } = require("./cadence");
+const { nested, calls } = require("./library");
+const { netlist } = require("./netlister");
+const { windowOf, until } = require("./window");
+
+const ENTRY = "Show in Circuit Workbench", SETTING = "circuit.virtuosoAddress", ALLOWED = { circuit: { virtuoso: true } }; // (the user has said yes to it before)
+const OFF = /^Virtuoso is not connected\. /, ADDRESS = /^Virtuoso on Another Machine$/, KEY = /^The Key of the Bridge on /, ALLOW = /^Show schematics in Virtuoso\?$/, CONNECTED = /^Connected: Virtuoso /;
+
+// A user who has a Virtuoso with the bridge, over `there`. `isShared`: both machines have the same home, and so the key is here, too.
+// `host`: from where the bridge takes connections. `says`: ssh does not get there. `files`: in the home; they can be made of the bridge
+async function start(t, { isShared, host, says, settings = () => ({}), state, secrets = {}, files = () => ({}) } = {}) {
+  const v = calls(new Cadence(nested())), there = await bridgeOf(t, { host, ask: (line) => v.ask(line) }), over = homeOf(t, there.key), own = isShared ? over : homeOf(t), ssh = sshOf(t, { home: over.home, says }), place = `${THERE}:${there.port}`;
+  for (const [name, what] of Object.entries(files(there))) own.write(name, what);
+  const names = { HOME: own.home, VB_REMOTE_SCRATCH_ROOT: own.home }, before = Object.keys(names).map((name) => [name, process.env[name]]);
+  Object.assign(process.env, names);
+  t.after(() => { for (const [name, value] of before) if (value === undefined) delete process.env[name]; else process.env[name] = value; });
+  const w = windowOf(t, { settings: { "circuit.engine": process.env.CIRCUIT_ENGINE, ...settings(place) }, state });
+  Object.assign(require("../bridge"), { running: () => [] }); // (whoever runs this test can have a bridge among their processes)
+  await w.start("circuit", { secrets });
+  const page = w.pages["circuit.schematic"];
+  return {
+    w, v, page, there, over, own, ssh, place, secrets, light: () => (page.last("light") || {}).light,
+    // A command, and what the user answers. It is over when all of that is said. Then: [[the text of a box, its buttons]]
+    async run(name, ...answers) {
+      w.boxes.splice(0);
+      w.answers.push(...answers);
+      await w.run(`circuit.${name}`);
+      await until(() => !w.answers.length, `the box ${w.answers.map(([is]) => is)}`);
+      return w.boxes.map(({ text, rows }) => [text, rows]);
+    },
+  };
+}
+const on = ({ port }) => ({ is: "on", where: `on ${THERE}, port ${port}` });
+const LAST = ({ port }, on = THERE) => ({ ".local/state/virtuoso_bridge/state.json": { mode: "local", port, daemon_endpoint_hostname: on } }); // where the bridge was started the last time
+
+test("Virtuoso on another machine: the user gives its address, and ssh leads to it", async (t) => {
+  const { w, v, page, light, run, there, own, ssh, place, secrets } = await start(t);
+  const boxes = await run("connect", [OFF, "Another Machine..."], [ADDRESS, ` ${place} `], [ALLOW, "Connect"], [CONNECTED, undefined]);
+  assert.deepEqual(boxes.map(([, buttons]) => buttons), [["Another Machine...", "Copy a Line for Virtuoso"], [], ["Connect"], ["OK"]]);
+  assert.match(boxes[0][0], /If Virtuoso runs on another machine, give its address\./);
+  assert.equal(boxes[3][0], `Connected: Virtuoso on ${THERE}, port ${there.port}. The toolbar of a schematic has the button "HSPICE Netlist" there, and a right click the entry "Show in Circuit Workbench". After them click into this window: it fetches from the other machine what you have chosen.`);
+  assert.deepEqual([w.settings[SETTING], light(), ssh.starts().length, page.last("start").isConnected, secrets], [place, on(there), 1, true, {}]);
+  // it is one like those here: a right click there is shown here, and a device here is shown there
+  own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
+  await w.circuit.open(path.join(own.home, "netlist"));
+  await until(() => there.lines.some((line) => /CwbEnter\("" ""\)$/.test(line)), "that Virtuoso knows of us"); // (it cannot write into our files, or start this program)
+  w.focus(false);
+  v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
+  v.descend("I1");
+  v.rightClick("I3", ENTRY);
+  w.focus(true);
+  await until(() => page.last("level").level.path === "xi1", "what was clicked there");
+  page.tells("virtuoso", { at: "", what: { part: "xi1" } });
+  await until(() => page.all("say").some(({ text }) => /^Virtuoso shows tb_chain of comp_lib, I1 selected/.test(text)), "the answer of Virtuoso");
+  assert.equal(ssh.starts().length, 1);
+  // the program ends
+  const [folder] = ssh.starts().map((words) => path.dirname(words[words.indexOf("-L") + 1].split(":")[0]));
+  w.close();
+  assert.equal(fs.existsSync(folder), false);
+});
+
+test("Virtuoso on another machine: it is connected again when the program starts", async (t) => {
+  const { light, there, ssh, w } = await start(t, { settings: (place) => ({ [SETTING]: `me@${place}` }), state: ALLOWED });
+  await until(() => light() && light().is === "on", "the light");
+  assert.deepEqual([light(), ssh.starts().length, ssh.starts()[0].slice(-4, -1), w.boxes], [on(there), 1, ["-l", "me", THERE], []]);
+});
+
+test("Virtuoso on another machine: ssh does not get there, and the user opens the bridge for others", async (t) => {
+  const { w, run, there, place, secrets, light } = await start(t, { says: "me@ws7: Permission denied (publickey,password).", state: ALLOWED });
+  const [, [text, buttons]] = await run("connectFar", [ADDRESS, `me@${place}`], [/ takes no connection from this machine at port /, undefined]);
+  assert.deepEqual([text, buttons], [`${THERE} takes no connection from this machine at port ${there.port}. At first the bridge takes them from its own machine alone. Either let it take others, too: in the main window of Virtuoso (the CIW), in the menu RAMIC > "RAMIC Bridge...", switch off "Local connect only (127.0.0.1)" and press "Apply changes". Or let ssh get there without a password; now it says "me@ws7: Permission denied (publickey,password)" (to try it in a terminal: ssh me@${THERE}).`, ["Try Again", "Another Address..."]]);
+  await until(light, "the light");
+  assert.deepEqual([light(), w.settings[SETTING]], [{ is: "off", where: `on ${THERE}` }, `me@${place}`]);
+  await there.close();
+  await bridgeOf(t, { key: there.key, host: THERE, port: there.port });
+  // it wants its key now. What is no key is not taken, and that of somebody else does not fit
+  assert.deepEqual([(await run("connect", [KEY, "no idea"])).map(([title]) => title), w.boxes[0].wrong, w.boxes[0].detail], [[`The Key of the Bridge on ${THERE}`], "A key has 32 digits or more, from 0 to 9 and from a to f", "The bridge takes only its own user. Type in a terminal on the machine of Virtuoso: cat ~/.virtuoso-bridge/bridge_token, and paste here what it prints."]);
+  await run("connect", [KEY, newKey()], [KEY, `${there.key}\n`], [CONNECTED, undefined]);
+  assert.match(w.boxes[1].detail, /^The bridge does not take the key that you have given\. Is the port that of somebody else\?/);
+  assert.deepEqual([secrets, light().is], [{ [`key of the bridge on ${THERE}`]: there.key }, "on"]);
+  assert.ok(!JSON.stringify([w.settings, w.boxes, w.circuitContext.globalState.values]).includes(there.key)); // (it is nowhere else)
+});
+
+test("Virtuoso on another machine: what is wrong is said, with a way out of it", async (t) => {
+  const { w, page, run, there, place, ssh, own, v } = await start(t, { isShared: true, says: "ssh: connect to host 127.0.0.2 port 22: Connection refused", state: ALLOWED }), titleOf = ([text]) => text.split(". ")[0], CLOSED = / takes no connection from this machine /;
+  assert.deepEqual([(await run("connectFar", [ADDRESS, "ws7"])).length, w.boxes[0].wrong, w.settings[SETTING]], [1, "It is the name or the IP address of a machine, a colon, and the port, as in 10.1.2.3:65432", undefined]); // (the box does not take it)
+  const other = net.createServer((socket) => socket.end("220 ws7 FTP server ready\r\n"));
+  await new Promise((done) => other.listen(0, THERE, done));
+  t.after(() => other.close());
+  // something else is at that port. Then it is the right one, but the bridge takes nobody from here, until the user has changed that
+  const [, first, , second] = await run("connectFar", [ADDRESS, `${THERE}:${other.address().port}`], [/ is not the bridge\. /, "Another Address..."], [ADDRESS, place], [CLOSED, undefined]);
+  assert.deepEqual([first, second].map((one) => [titleOf(one), one[1]]), [[`What answers on ${THERE} at port ${other.address().port} is not the bridge`, ["Try Again", "Another Address..."]], [`${THERE} takes no connection from this machine at port ${there.port}`, ["Try Again", "Another Address..."]]]);
+  assert.equal(w.boxes[2].value, `${THERE}:${other.address().port}`); // (what was typed before is there again)
+  // a schematic is wanted there meanwhile. (A line to paste would name a file that is not on that machine)
+  own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
+  await w.circuit.open(path.join(own.home, "netlist"));
+  w.boxes.splice(0);
+  let again;
+  w.answers.push([CLOSED, () => new Promise((done) => { again = () => done("Try Again"); })]);
+  page.tells("virtuoso", { at: "", what: { part: "xi1" } });
+  await until(() => again, "the box");
+  assert.deepEqual(w.boxes[0].rows, ["Try Again", "Another Address..."]);
+  const starts = ssh.starts().length;
+  await there.close();
+  await bridgeOf(t, { key: there.key, host: THERE, port: there.port, ask: (line) => v.ask(line) });
+  w.answers.push([CONNECTED, undefined]);
+  again();
+  await until(() => !w.answers.length, "the connection");
+  assert.equal(ssh.starts().length, starts);
+});
+
+test("the bridge was started on another machine the last time: one click connects it", async (t) => {
+  const { w, run, there, place } = await start(t, { isShared: true, host: THERE, state: ALLOWED, files: LAST }), WAS = new RegExp(`^Virtuoso is not connected\\. The bridge was last started on ${THERE}, `);
+  const [[, buttons]] = await run("connect", [WAS, `Connect to ${place}`], [CONNECTED, undefined]);
+  assert.deepEqual([buttons, w.settings[SETTING], there.hellos > 0], [[`Connect to ${place}`, "Another Machine...", "Copy a Line for Virtuoso"], place, true]);
+  // back to a Virtuoso on this machine: the box is empty then
+  await run("connectFar", [ADDRESS, ""], [WAS, "Another Machine..."], [ADDRESS, undefined]);
+  assert.deepEqual([w.boxes.map(({ value }) => value), SETTING in w.settings], [[place, undefined, place], false]);
+  // on this machine somebody else has a bridge, at the same port
+  const { close } = await bridgeOf(t, { port: there.port });
+  await run("connect", [WAS, `Connect to ${place}`], [CONNECTED, undefined]);
+  assert.equal(w.settings[SETTING], place);
+  await close();
+});
+
+test("Virtuoso was started on another machine than the one at the address", async (t) => {
+  const { w, run, there, place } = await start(t, { isShared: true, host: THERE, says: "me@ws7: Permission denied (publickey).", state: ALLOWED, settings: () => ({ [SETTING]: `${THERE}:9` }), files: LAST });
+  const [[text, buttons]] = await run("connect", [/ takes no connection from this machine at port 9\. /, `Connect to ${place}`], [CONNECTED, undefined]);
+  assert.deepEqual([text.split("). ")[1], buttons, w.settings[SETTING]], [`The bridge was last started on ${THERE}, at port ${there.port}.`, [`Connect to ${place}`, "Try Again", "Another Address..."], place]);
+});
+
+test("the bridge on this machine is that of somebody else", async (t) => {
+  const { run } = await start(t, { state: ALLOWED, files: (there) => ({ ".virtuoso-bridge/bridge_token": newKey(), ...LAST(there, os.hostname()) }) });
+  const [[text, buttons]] = await run("connect", [/^The bridge on this machine does not know this program\. It is the one of another user, /, undefined]);
+  assert.deepEqual([/If Virtuoso runs on another machine, give its address\./.test(text), buttons], [true, ["Another Machine...", "Copy a Line for Virtuoso"]]);
+});
+
+test("the address leads to this machine: to a tunnel that the user has made, or to a Virtuoso here", async (t) => {
+  const settings = (place) => ({ [SETTING]: place.replace(THERE, "localhost") }), COMES = / After them click into this window: it fetches from the other machine what you have chosen\.$/;
+  const filesOf = ({ lines }) => lines.map((line) => (/CwbEnter\("(.*?)" ".*"\)$/.exec(line) || [])[1]).filter((file) => file !== undefined); // where Virtuoso writes what the user wants to see here
+  const one = await start(t, { state: ALLOWED, settings }), [[key], [text]] = await one.run("connect", [KEY, one.there.key], [CONNECTED, undefined]);
+  await until(() => filesOf(one.there).length, "that Virtuoso knows of us");
+  assert.deepEqual([key, text.split(". ")[0], COMES.test(text), filesOf(one.there), one.ssh.starts()], ["The Key of the Bridge on localhost", `Connected: Virtuoso on localhost, port ${one.there.port}`, true, [""], []]);
+  one.w.close();
+  const own = await start(t, { state: ALLOWED, settings, isShared: true, files: (there) => LAST(there, os.hostname()) }), [[is, buttons]] = await own.run("connect", [CONNECTED, undefined]);
+  await until(() => filesOf(own.there).length, "that Virtuoso knows of us");
+  assert.deepEqual([is.split(". ")[0], buttons, filesOf(own.there).map((file) => path.basename(file))], [`Connected: Virtuoso on this machine, port ${own.there.port}`, ["Copy This Line"], ["wanted"]]);
+});
+
+test("what was clicked in a Virtuoso on another machine: also when the line broke meanwhile, and from no other Virtuoso", async (t) => {
+  const { w, v, page, run, there, own, ssh } = await start(t, { state: ALLOWED, settings: (place) => ({ [SETTING]: place }) }), taken = ({ lines }) => lines.filter((line) => line.endsWith("CwbTake() 'define)")).length;
+  own.write("netlist", netlist(v, "comp_lib", "tb_chain"));
+  await w.circuit.open(path.join(own.home, "netlist"));
+  await run("connect", [CONNECTED, undefined]);
+  await until(() => taken(there), "that it is asked"); // (somebody can have started this program for what they want to see)
+  w.focus(false);
+  v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
+  v.descend("I1");
+  v.rightClick("I3", ENTRY);
+  const [words] = ssh.starts(), [end] = words[words.indexOf("-L") + 1].split(":");
+  execFileSync("pkill", ["-f", end]);
+  await until(() => !fs.existsSync(end), "the end of ssh");
+  w.focus(true);
+  await until(() => page.last("level").level.path === "xi1", "what was clicked there");
+  assert.equal(ssh.starts().length, 2);
+  // the user goes to another one. That of before is not asked any more
+  const next = await bridgeOf(t, { host: THERE, key: there.key, ask: (line) => v.ask(line) });
+  await run("connectFar", [ADDRESS, `${THERE}:${next.port}`], [CONNECTED, undefined]);
+  await until(() => taken(next), "that it is asked");
+  const [before, now] = [there, next].map(taken);
+  w.focus(false);
+  w.focus(true);
+  await until(() => taken(next) > now, "that it is asked again");
+  assert.equal(taken(there), before);
+});
+
+test("the address of Virtuoso in the settings", async (t) => {
+  const { w, run, light, there, place, ssh } = await start(t, { state: ALLOWED });
+  await until(() => light() && light().is === "off", "the light");
+  assert.deepEqual([light(), ssh.starts()], [{ is: "off", where: undefined }, []]);
+  w.set({ [SETTING]: place });
+  await run("connect", [CONNECTED, undefined]);
+  await until(() => light().is === "on", "the light");
+  assert.deepEqual([light(), ssh.starts().length], [on(there), 1]);
+  w.set({ [SETTING]: "somewhere" });
+  const [[text, buttons]] = await run("connect", [/^"somewhere" is not the address of a bridge\. /, undefined]);
+  assert.deepEqual([text, buttons], ['"somewhere" is not the address of a bridge. It is the name or the IP address of a machine, a colon, and the port, as in 10.1.2.3:65432', ["Another Address..."]]);
+  w.set({ [SETTING]: undefined });
+  await run("connect", [OFF, undefined]);
+});

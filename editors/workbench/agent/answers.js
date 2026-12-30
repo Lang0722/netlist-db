@@ -1,6 +1,6 @@
 // What the agent asks this window, and the answers (harness/workbench.go is the other end): the tools for the circuit, the files as
-// the editor has them, and to write one. So the person sees a change in the drawing and in the text, and the agent hears what it
-// has done to the checks.
+// the editor has them, to write one, and to show a plot. So the person sees a change in the drawing and in the text, and the agent
+// hears what it has done to the checks.
 const { newsOf } = require("./tools");
 
 function answersOf({ circuit, files, proposed, tools, view }) {
@@ -39,6 +39,7 @@ function answersOf({ circuit, files, proposed, tools, view }) {
     read: ({ path: file }) => ({ text: files.unsavedOf(file) }), // (without a text it is the one on the disk)
     has: ({ path: file }) => ({ has: files.isPart(file) || files.hasTab(file) }), // so the agent can read it without a question, wherever it is
     begin, write, changed: async ({ path: file }) => ({ note: await news(file) }),
+    show: async ({ path: file }) => { await view.keepKeys(() => files.showPicture(file)); return { shown: true }; }, // (a plot, for the person)
   };
   // The answer to `{ ask, … }`; it throws why there is none
   return (question) => {

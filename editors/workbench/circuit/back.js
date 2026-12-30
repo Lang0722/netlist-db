@@ -12,10 +12,10 @@ const { namesIn, errorIn } = require("./virtuoso");
 
 const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist"; // (as they are called there)
 
-// `jump`: the way there (jump.js). `button`: the files of the netlists from there (button.js). `read`, `readNow`: reads a netlist, or
+// `connection`: the one to Virtuoso (connect.js). `button`: the files of the netlists from there (button.js). `read`, `readNow`: reads a netlist, or
 // reads the open one again (netlist.js)
-function backOf({ context, now, view, drawing, editors, origins, jump, button, read, readNow }) {
-  const { virtuoso, report } = jump;
+function backOf({ context, now, view, drawing, editors, origins, connection, button, read, readNow }) {
+  const { virtuoso } = connection, { report } = view;
 
   // ------------------------------------------------------------------------ the schematic here
 
@@ -87,7 +87,7 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
 
   // The netlist that the button there has written: it is opened at the schematic that is in front there. `bridge`: see button.js
   async function openNetlist(wish, bridge) {
-    const { cell, top: [, design] } = wish, { file, changed } = (await button.take(wish, bridge).catch((e) => (e.kind ? jump.tellFault(e) : fail(`The netlist of ${design} was not opened: ${e.message}`)))) || {};
+    const { cell, top: [, design] } = wish, { file, changed } = (await button.take(wish, bridge).catch((e) => (e.kind ? connection.tellFault(e) : fail(`The netlist of ${design} was not opened: ${e.message}`)))) || {};
     if (!file) return;
     let to;
     const find = async () => {
@@ -129,23 +129,29 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
   }
 
   // The entry in the menus there, and the button: each Virtuoso that is seen gets them once
-  const known = new Map(); // the name of a Virtuoso => its bridge
+  const known = new Set(); // the names of those that have them
+  let there = []; // those that answered when somebody looked the last time
   async function enter(all) {
+    const before = there;
+    there = all;
     for (const bridge of all) {
-      const { daemon_instance: own = bridge.port } = bridge.daemon;
-      if (known.has(own)) continue;
-      known.set(own, bridge);
-      const is = await virtuoso.enter(bridge).catch((e) => ({ state: "failed", fault: e }));
-      if (is.fault && is.fault.kind !== "skill") known.delete(own); // (it is busy, or it was just closed: the next time)
-      else if (is.state === "failed") tellError(`Virtuoso did not take the entry "${ENTRY}" into its menu of a right click. The command "Show What Is Selected in Virtuoso" does the same. ${errorIn(is.trouble || (is.fault ? is.fault.message : "It has no such menu")).slice(0, 300)}`);
-      else if (is.button === "failed") tellError(`Virtuoso did not take the button "${BUTTON}" into the toolbar of a schematic. A right click beside all devices has it in its menu, as "${BUTTON} in Circuit Workbench". ${errorIn(is.buttonTrouble || "It has no such toolbar").slice(0, 300)}`);
-      if (bridge.far && known.has(own) && vscode.window.state.focused) fetch(); // (somebody can have started this program for it)
+      const { own, at, far } = bridge;
+      if (!known.has(own)) await enterOne(bridge);
+      else if (before.some((one) => one.own === own && one.at.path === at.path)) continue;
+      if (far && known.has(own) && vscode.window.state.focused) fetch(); // (somebody can have started this program for it, or wanted it while no way led there)
     }
+  }
+  async function enterOne(bridge) {
+    known.add(bridge.own);
+    const is = await virtuoso.enter(bridge).catch((e) => ({ state: "failed", fault: e }));
+    if (is.fault && is.fault.kind !== "skill") known.delete(bridge.own); // (it is busy, or it was just closed: the next time)
+    else if (is.state === "failed") tellError(`Virtuoso did not take the entry "${ENTRY}" into its menu of a right click. The command "Show What Is Selected in Virtuoso" does the same. ${errorIn(is.trouble || (is.fault ? is.fault.message : "It has no such menu")).slice(0, 300)}`);
+    else if (is.button === "failed") tellError(`Virtuoso did not take the button "${BUTTON}" into the toolbar of a schematic. A right click beside all devices has it in its menu, as "${BUTTON} in Circuit Workbench". ${errorIn(is.buttonTrouble || "It has no such toolbar").slice(0, 300)}`);
   }
   // A Virtuoso on another machine cannot write our file. It is asked when the user comes here
   async function fetch() {
-    for (const bridge of known.values()) {
-      const wish = bridge.far && (await virtuoso.wanted(bridge).catch(() => undefined));
+    for (const bridge of there.filter(({ far }) => far)) {
+      const wish = await virtuoso.wanted(bridge).catch(() => undefined);
       if (!wish) continue;
       if (wish.netlist) return openNetlist(wish, bridge);
       const level = await levelOf(wish);
@@ -164,9 +170,9 @@ function backOf({ context, now, view, drawing, editors, origins, jump, button, r
 
   // The schematic that is in front in Virtuoso, with what is selected in it
   async function fromVirtuoso() {
-    if (!now.level || !(await jump.allow())) return;
-    const is = await virtuoso.here().catch((e) => { jump.tellFault(e); return false; });
-    jump.showLight();
+    if (!now.level || !(await connection.allow())) return;
+    const is = await virtuoso.here().catch((e) => { connection.tellFault(e); return false; });
+    connection.showLight();
     if (is === false) return;
     if (!is) return report("No schematic is in front in Virtuoso. Click into its window, then try again.");
     const level = await levelOf(is);

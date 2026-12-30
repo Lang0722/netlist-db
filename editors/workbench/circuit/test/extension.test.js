@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { Fault } = require("../bridge");
 const { windowOf, until, Document } = require("./window");
 const { Direct } = require("./desk");
 const { Cadence } = require("./cadence");
@@ -22,7 +23,7 @@ async function start(t, { files = { "ldo.sp": LDO }, first = Object.keys(files).
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(at(name), text);
   const w = windowOf(t, { ...more, folder: isFolder ? folder : undefined, settings: { "circuit.engine": tool, ...settings } });
-  if (bridge) Object.assign(require("../virtuoso").Virtuoso.prototype, { some: () => bridge.some(), all: () => bridge.some() });
+  if (bridge) Object.assign(require("../virtuoso").Virtuoso.prototype, { near: () => bridge.near() });
   await before(w, at);
   await w.start("circuit");
   if (first.length) await w.circuit.open(at(first[0]), first[1]);
@@ -190,6 +191,29 @@ test("the text goes along with the drawing, and the drawing with the cursor in t
   // the person closes the text: then it stays closed
   await w.window.tabGroups.close(w.groups[1].tabs[0]);
   await page.gets("look", ({ look }) => look.isText === false);
+});
+
+test("the text is as high as the person has made it, and a picture has more room", async (t) => {
+  const { w, page, at, text } = await start(t, { files: { "ldo.sp": LDO, "plot.png": "" } }), heights = () => w.sizes.map((size) => Math.round(size * 100));
+  const hide = async () => { page.tells("noText"); await until(() => w.groups.length < 2 || w.groups[1].tabs.length < 2, "the text is closed"); };
+  await text();
+  assert.deepEqual(heights(), [68, 32]);
+  w.sizes = [0.75, 0.25]; // the person moves the edge between them
+  await hide();
+  await text();
+  assert.deepEqual(heights(), [75, 25]);
+  await w.circuit.columnOfText(); // (another text)
+  assert.deepEqual(heights(), [75, 25]);
+  await w.run("vscode.open", w.vscode.Uri.file(at("plot.png")), { viewColumn: await w.circuit.columnOfText(0.5) });
+  assert.deepEqual(heights(), [50, 50]);
+  w.sizes = [0.3, 0.7];
+  await w.circuit.columnOfText(0.5); // (it has enough)
+  assert.deepEqual(heights(), [30, 70]);
+  // that was for the picture: a text alone is as high as before
+  await hide();
+  await w.window.tabGroups.close(w.groups[1].tabs);
+  await text();
+  assert.deepEqual(heights(), [75, 25]);
 });
 
 test("several devices and nets: the text marks all of them, and goes to the one that was picked last", async (t) => {
@@ -642,6 +666,31 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
   await page.gets("level", (m) => m.deck === "ldo.sp" && !m.draft && m.level.path === "" && page.says.indexOf(m) > page.says.findLastIndex((one) => one.draft && one.draft.id === "n2"));
 });
 
+test("a testbench for the netlist that is open is only drawn while it is asked for", async (t) => {
+  const { w, page, at } = await start(t), { circuit } = w, own = LDO.slice(LDO.search(/^\.subckt ldo /im)), version = own.slice(0, own.search(/^\.ends/im) + 5);
+  fs.mkdirSync(at("verify"));
+  await circuit.ask("write", "XLDO", at("verify/ldo.sp"));
+  page.tells("go", { path: "XLDO" });
+  await page.gets("level", ({ level }) => level.path === "XLDO");
+  const bench = (first) => `* a testbench\n${first}\nvin vin 0 1.8\nxdut vin vout vref pd 0 ldo\n.tran 1n 1u\n.end\n`;
+  const written = async (name, text) => { // what is drawn meanwhile, and what is open when it is there
+    await circuit.propose({ id: name, texts: () => ({ [at(name)]: text }), decide() {}, showText() {}, hideText() {} });
+    const { deck, draft } = page.last("level");
+    fs.writeFileSync(at(name), text);
+    await circuit.openDraft(false);
+    const now = page.last("level"), { deck: file, level } = circuit.state();
+    return [deck, draft.isNew, now.draft && now.draft.isNew, path.basename(file), level.path];
+  };
+  assert.deepEqual(await written("verify/tb_ldo.sp", bench(".include 'ldo.sp'")), ["tb_ldo.sp", true, undefined, "ldo.sp", "XLDO"]);
+  assert.deepEqual(await written("verify/whole.sp", "* all of it\n.include '../ldo.sp'\n.end\n"), ["whole.sp", true, undefined, "ldo.sp", "XLDO"]);
+  await circuit.openDraft(true); // (the turn of the agent has ended)
+  assert.equal(circuit.state().deck, at("ldo.sp"));
+  // one with the cell in its own text is another version of the circuit: it is opened
+  assert.deepEqual(await written("other.sp", bench(`.include 'verify/ldo.sp'\n${version}`)), ["other.sp", true, true, "ldo.sp", "XLDO"]);
+  await circuit.openDraft(true);
+  assert.equal(circuit.state().deck, at("other.sp"));
+});
+
 // The lists and the page show what is proposed: so the text that is asked for there is the one that has it
 test("the text of a new netlist that is proposed, from the list and from the page", async (t) => {
   const { w, at } = await start(t, { first: [] }), told = [], by = (id) => ({ id, texts: () => ({ [at("rc.sp")]: text }), decide() {}, showText: (file, line) => told.push([path.basename(file), line]), hideText() {} });
@@ -934,6 +983,7 @@ test("a schematic from another library, or from a netlist that does not say from
   await until(() => silent.v.triggers.length, "that Virtuoso knows of us");
   silent.click(["I1", "I3"], "M1");
   await until(() => silent.shown()[0], "the drawing");
+  await until(() => silent.w.window.visibleTextEditors.length, "the text"); // (it comes last)
   assert.deepEqual([silent.shown(), silent.said()], [["xi1.xi3", { part: "mm1" }], []]);
 });
 
@@ -1105,7 +1155,7 @@ test("no window is there: Virtuoso starts the program, which opens the netlist t
 test("Virtuoso is connected before any netlist is open, with the bridge or with a line", async (t) => {
   const ENTRY = "Show in Circuit Workbench", { v, bridge } = virtuoso(nested(), "tb_chain"), { w, page, said } = await start(t, { files: {}, first: [], bridge }), hasBoth = () => [v.windows[0].bars.length, [...v.menus.read.values()].every(({ items }) => items.some((item) => item.text === ENTRY))];
   assert.equal((await page.gets("start")).isConnected, false);
-  Object.assign(bridge, { some: async () => { throw Object.assign(new Error(""), { kind: "off" }); } });
+  Object.assign(bridge, { near: async () => [[], new Fault("off", "")] });
   w.answers.push([/^Virtuoso is not connected.*Or without a bridge/, "Copy a Line for Virtuoso"]);
   page.tells("connect");
   await until(() => w.clipboard && said().length, "the line");
@@ -1114,7 +1164,7 @@ test("Virtuoso is connected before any netlist is open, with the bridge or with 
   v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
   assert.deepEqual(hasBoth(), [1, true]);
   // with the bridge the person is asked, once
-  delete bridge.some;
+  delete bridge.near;
   await w.run("circuit.connect");
   assert.deepEqual([w.boxes.at(-1).text, page.last("start").isConnected], ["Show schematics in Virtuoso?", false]);
   w.answers.push([/^Show schematics in Virtuoso/, "Connect"], [/^Connected: Virtuoso on this machine/, "Copy This Line"]);

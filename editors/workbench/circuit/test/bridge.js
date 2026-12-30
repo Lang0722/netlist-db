@@ -1,0 +1,62 @@
+// Stand-ins for the tests of the way to Virtuoso: the program of virtuoso-bridge-lite, which speaks its protocol, version 1; and an ssh
+// that leads to another machine. That one is THERE: the system takes this address for itself as well, and ../bridge.js for a stranger.
+const crypto = require("crypto");
+const fs = require("fs");
+const net = require("net");
+const os = require("os");
+const path = require("path");
+
+const HERE = "127.0.0.1", THERE = "127.0.0.2";
+const newKey = () => crypto.randomBytes(32).toString("hex");
+const signOf = (key) => (...parts) => { const mac = crypto.createHmac("sha256", key); for (const part of parts) mac.update(`${Buffer.byteLength(part)}:`).update(part); return mac.digest("hex"); };
+
+// The home of a user, with the key of the bridge in it
+function homeOf(t, key) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "home-")), write = (name, what) => { const file = path.join(home, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, typeof what === "string" ? what : JSON.stringify(what)); };
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  if (key) write(".virtuoso-bridge/bridge_token", `${key}\n`);
+  return { home, write };
+}
+
+// `ask(line)`: what Virtuoso answers; an error of it is one of SKILL. `host`: who can come: HERE, only the machine itself. `busy`: so
+// many times it says first that too many are at its door
+async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port = 0, busy = 0 } = {}) {
+  const sign = signOf(key), instance = crypto.randomBytes(16).toString("hex"), own = { key, instance, hellos: 0, lines: [] };
+  const server = net.createServer({ allowHalfOpen: true }, (socket) => {
+    const parts = [];
+    socket.on("data", (part) => parts.push(part));
+    socket.on("error", () => {});
+    socket.on("end", () => {
+      if (!parts.length) return void socket.destroy(); // (the line broke)
+      const m = JSON.parse(Buffer.concat(parts)), plain = (text) => socket.end(`\x15${text}`), answer = (isRight, text) => { const mark = Buffer.from([isRight ? 2 : 21]), body = Buffer.from(text); socket.end(Buffer.concat([mark, Buffer.from(sign("vb1-response", m.nonce, mark, body)), body])); };
+      if (busy-- > 0) return plain("BusyError: daemon connection limit reached");
+      if (m.mac !== (m.op === "hello" ? sign("vb1-hello", "1", m.nonce) : sign("vb1-execute", "1", m.nonce, instance, m.timeout.toFixed(6), m.skill))) return plain("AuthError: bridge token mismatch - the daemon on this port belongs to a different user (or the token was rotated)");
+      if (m.op === "hello") return ++own.hellos && answer(true, JSON.stringify({ daemon_instance: instance, instance_bound_requests: 1, lane: { state: "idle", since_ms: Date.now() }, server_time_ms: Date.now() }));
+      own.lines.push(m.skill);
+      try { answer(true, ask(m.skill)); } catch (e) { answer(false, e.message); }
+    });
+  });
+  await new Promise((done, fail) => server.on("error", fail).listen(port, host, done));
+  own.port = server.address().port;
+  own.close = () => new Promise((done) => server.close(done));
+  t.after(() => server.close());
+  return own;
+}
+
+// The first `ssh` that a program finds from now on. `home`: the one of the user over there. `says`: it does not get there, and says why;
+// `forbids`: that machine takes no tunnels. The answer: the words of each start, and `change` of what was given
+function sshOf(t, { home = os.tmpdir(), ...like } = {}) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-")), [log, how] = ["log", "how"].map((name) => path.join(folder, name)), { PATH, CWB_SSH } = process.env;
+  const change = (more) => fs.writeFileSync(how, JSON.stringify({ home, log, ...like, ...more }));
+  fs.writeFileSync(path.join(folder, "ssh"), `#!/bin/sh\nexec "${process.execPath}" "${path.join(__dirname, "ssh.js")}" "$@"\n`, { mode: 0o755 });
+  change();
+  Object.assign(process.env, { PATH: `${folder}:${PATH}`, CWB_SSH: how });
+  t.after(() => {
+    process.env.PATH = PATH;
+    if (CWB_SSH === undefined) delete process.env.CWB_SSH;
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  return { change, starts: () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []) };
+}
+
+module.exports = { HERE, THERE, newKey, homeOf, bridgeOf, sshOf };

@@ -9,14 +9,14 @@ const { Sync } = require("./sync");
 const Words = require("./media/words");
 
 // `base`: the netlists as Virtuoso wrote them (base.js); `origins`: which schematics they are from (origin.js)
-function aheadOf({ context, now, tool, view, jump, base, origins }) {
+function aheadOf({ context, now, tool, view, connection, jump, base, origins }) {
   const sync = new Sync({
-    virtuoso: jump.virtuoso, origins, base, tell: () => sendAhead(),
-    faultOf: (e) => (e.kind === "slow" ? ["Virtuoso has not answered yet", "It can still be at work, or a dialog is open in it: answer that first, then look again. What you have asked for can be done already."] : jump.faultOf(e)),
+    virtuoso: connection.virtuoso, origins, base, tell: () => sendAhead(),
+    faultOf: (e) => (e.kind === "slow" ? ["Virtuoso has not answered yet", "It can still be at work, or a dialog is open in it: answer that first, then look again. What you have asked for can be done already."] : connection.faultOf(e)),
   });
   function sendAhead() {
     const ahead = sync.view();
-    view.tell({ type: "ahead", ahead: ahead && { ...ahead, isAllowed: jump.isAllowed() } });
+    view.tell({ type: "ahead", ahead: ahead && { ...ahead, isAllowed: connection.isAllowed() } });
   }
   // The netlist was read. `stamp`: of its file before that. To compare it takes a little longer than to read it, and what the drawing
   // asks has to wait for that: so another engine does it in a large netlist
@@ -34,7 +34,7 @@ function aheadOf({ context, now, tool, view, jump, base, origins }) {
 
   const AHEAD = { // what the page asks for; `lookBack`: the window is in front again
     read: (netlist) => sync.read(netlist),
-    look: async () => (await jump.allow()) && sync.look(),
+    look: async () => (await connection.allow()) && sync.look(),
     change: async ({ skip }) => (await allowUpdate(skip)) && sync.change(skip, now.level && now.level.definition),
     keep: ({ ids }) => sync.keep(ids),
     async back({ ids }) {
@@ -53,10 +53,10 @@ function aheadOf({ context, now, tool, view, jump, base, origins }) {
     try {
       await AHEAD[step](more);
     } catch (e) {
-      if (e.kind) jump.tellFault(e);
+      if (e.kind) connection.tellFault(e);
       else tellError(`A fault of this program, at the schematics in Virtuoso: ${e.message}`);
     } finally {
-      if (step !== "read") jump.showLight();
+      if (step !== "read") connection.showLight();
     }
   }
 

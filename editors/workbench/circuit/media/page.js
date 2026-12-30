@@ -703,7 +703,7 @@ function showBar() {
   set("up", !isTop());
   for (const id of ["zoomIn", "zoomOut", "fit", "pictures"]) set(id, at.drawing);
   press("text", look.isText);
-  const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: "Virtuoso is not connected" }[is];
+  const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: `Virtuoso ${where ? `${where} ` : ""}is not connected` }[is];
   $("do-virtuoso").dataset.light = is || "";
   $("do-virtuoso").title = `Show the schematic in Virtuoso, with all that is selected here (V)${words ? `\n${words}` : ""}`;
   press("devices", look.isTable);

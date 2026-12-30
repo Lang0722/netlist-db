@@ -32,6 +32,10 @@ func TestMain(m *testing.M) {
 		lab(version)
 		return
 	}
+	if os.Getenv("AS_PARSER") != "" {
+		likeParser()
+		return
+	}
 	os.Setenv("OPENAI_API_KEY", "a key for tests")
 	os.Unsetenv("OPENAI_BASE_URL")
 	os.Setenv("TERM_PROGRAM", "test")
@@ -449,7 +453,8 @@ func (b *fakeBench) talk(link net.Conn) {
 			answer = map[string]any{
 				"about": "The tools circuit_… know the circuit.",
 				"tools": []any{map[string]any{"name": "circuit_net", "description": "A net.", "readOnly": true, "schema": json.RawMessage(`{"type":"object","properties":{"net":{"type":"string"}},"required":["net"],"additionalProperties":false}`)},
-					map[string]any{"name": "circuit_open", "description": "Opens a netlist.", "readOnly": true, "files": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)}},
+					map[string]any{"name": "circuit_open", "description": "Opens a netlist.", "readOnly": true, "files": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)},
+					map[string]any{"name": "circuit_save_cell", "description": "Writes a cell to a file.", "writes": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"},"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)}},
 				"prompts": []any{map[string]any{"name": "explain", "description": "Explains it", "text": "Explain what this does."}},
 			}
 		case "call":
@@ -474,6 +479,8 @@ func (b *fakeBench) talk(link net.Conn) {
 			}
 		case "changed":
 			answer = map[string]any{"note": "1 new warning"}
+		case "show":
+			answer = map[string]any{"shown": true}
 		}
 		b.mu.Unlock()
 		out, _ := json.Marshal(map[string]any{"id": q.ID, "answer": answer})

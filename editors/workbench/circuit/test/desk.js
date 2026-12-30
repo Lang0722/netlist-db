@@ -7,8 +7,9 @@ const { Engine } = require("../client");
 const { Base } = require("../base");
 const { stampOf } = require("../files");
 const { Origins } = require("../origin");
+const { Fault } = require("../bridge");
 const { Sync } = require("../sync");
-const { Fault, Virtuoso, valueOf } = require("../virtuoso");
+const { Virtuoso } = require("../virtuoso");
 const { Cadence } = require("./cadence");
 const { samples, calls } = require("./library");
 const { netlist, read, differences } = require("./netlister");
@@ -21,16 +22,17 @@ class Direct extends Virtuoso {
     super(path.join(__dirname, "../virtuoso.il"));
     Object.assign(this, { v, lines: [], fault: undefined, far: undefined }); // (`far`: the machine, if it is another one)
   }
-  async some() {
-    return [{ port: 1, far: this.far, daemon: {}, run: async (line) => {
+  async near() {
+    const bridge = { at: {}, place: "here:1", own: "here:1", port: 1, far: this.far, daemon: {}, run: async (line) => {
       const { fault } = this;
       this.fault = undefined;
-      if (fault === "off") throw new Fault("off", "");
+      if (fault === "off" || fault === "far") throw new Fault(fault, "");
       this.lines.push(line);
-      const value = valueOf(this.v.ask(line));
+      const text = this.v.ask(line);
       if (fault) throw new Fault(fault, "no answer"); // (Virtuoso has done it, and nobody has heard of it)
-      return value;
-    } }];
+      return text;
+    } };
+    return [[bridge], new Fault("off", "")];
   }
 }
 

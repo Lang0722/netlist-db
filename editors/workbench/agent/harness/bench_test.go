@@ -155,6 +155,31 @@ func TestFilesOfTheNetlist(t *testing.T) {
 	}
 }
 
+// The workbench writes the file of a cell itself. The person is asked first, as for a plot, and "Only look" is without it.
+func TestCellForATestbench(t *testing.T) {
+	t.Parallel()
+	bench := newFakeBench(t)
+	p := newPage(t, func(set *settings) { set.Workbench = bench.path })
+	at := func(file string) string {
+		return `asked for {"file":"` + p.set.Cwd + `/verify/` + file + `","path":"ota"}`
+	}
+	question, got := asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationDecline, "")
+	has(t, question, "Write this file?\n"+p.set.Cwd+"/verify/ota.sp", "allows all of "+p.set.Cwd+"/verify/*.sp")
+	has(t, got, "The person said no. Nothing was written.")
+	if _, got = asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationAccept, protocol.PersistSession); got != at("ota.sp") {
+		t.Errorf("the workbench is %q", got)
+	}
+	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/two.sp"}`)[0]; got != at("two.sp") {
+		t.Errorf("after a yes for this session it is %q", got)
+	}
+	p.lets(modeRead)
+	has(t, use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`)[0], onlyLook)
+	p.lets(modeEdit)
+	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"three.sp"}`)[0]; got != `asked for {"file":"`+p.set.Cwd+`/three.sp","path":"ota"}` {
+		t.Errorf("without questions it is %q", got)
+	}
+}
+
 func TestWorkbenchGoesAway(t *testing.T) {
 	t.Parallel()
 	bench := newFakeBench(t)
@@ -199,7 +224,7 @@ func TestServers(t *testing.T) {
 	has(t, up["none"], "there-is-no-such-program")
 	p.do(protocol.ListMcpServers{})
 	list := next[protocol.McpServerList](p).Servers
-	if len(list) != 4 || list[0].Status != protocol.McpServerConnected || len(list[0].Tools) != 2 || list[1].Status != protocol.McpServerFailed || list[2].Status != protocol.McpServerDisabled {
+	if len(list) != 4 || list[0].Status != protocol.McpServerConnected || len(list[0].Tools) != 3 || list[1].Status != protocol.McpServerFailed || list[2].Status != protocol.McpServerDisabled {
 		t.Errorf("the servers are %+v", list)
 	}
 	got := use(t, p, "mcp__bridge__circuit_net", `{"net":"vout"}`) // it only reads: no question
@@ -244,7 +269,7 @@ func TestAlways(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "circuit-agent", "allowed-tools.json")
 	one, other := openAlways(path), openAlways(path)
-	for _, err := range []error{one.add("lab/measure"), other.add("lab/sweep")} {
+	for _, err := range []error{one.put("lab/measure", true), other.put("lab/sweep", true)} {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -341,6 +366,7 @@ func TestBridge(t *testing.T) {
 		{"circuit_net", "net", "a", `{"net":"a"}`},
 		{"circuit_open", "file", "here.sp", `{"file":"` + cmd.Dir + `/here.sp"}`},
 		{"circuit_open", "file", "in the window.sp", `{"file":"in the window.sp"}`},
+		{"circuit_save_cell", "file", "new.sp", `{"file":"` + cmd.Dir + `/new.sp"}`},
 	} {
 		r, err := link.CallTool(ctx, &mcp.CallToolParams{Name: c.name, Arguments: map[string]any{c.argument: c.value}})
 		if err != nil {

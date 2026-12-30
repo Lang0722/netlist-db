@@ -39,6 +39,7 @@ the terminal -- agenttui -- relay --- the plugin ----- your backend
 | agenttui | Draws the conversation, unchanged, as in any other terminal. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. |
 | The plugin | Starts the backend for each conversation, and ends it. Shows a proposed change in the schematic and beside the text. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
 | `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP. |
+| `srp-mcp` | Reads the results of simulations, a server on MCP of its own: [SPICEResultParser](https://github.com/Lang0722/SPICEResultParser), with the Python that it needs. |
 
 ## Where things are
 
@@ -55,10 +56,13 @@ In this folder, `editors/workbench/agent`:
 | `answers.js` | What the backend can ask the window, and `write` (step 5). |
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
 | `tools.js`, `about.js` | The tools for the circuit. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
-| `names.js` | What a name in an answer means: the links on the page. |
+| `names.js`, `links.js` | What a name in an answer means, and where a click on it leads: into the drawing, to a file or a line of it, or to a picture. |
+| `results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
+| `skills/` | The skills that come with the program: how a kind of work is done (step 3). |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
 | `harness/workbench.go` | A client for the socket of the window, to copy from. Its first comment lists the questions. |
 | `harness/mcp.go` | `circuit-agent mcp`. |
+| `harness/parser.go`, `harness/skills.go` | How the built-in agent starts the parser of results, and what it does with skills. |
 | `test/agent.js`, `test/talk.test.js` | An agent of 40 lines that sends the messages below, and the tests with it. |
 
 ## Wiring steps
@@ -217,10 +221,12 @@ tool_timeout_sec = 300
 - **Give the model the server's instructions**
   (`InitializeResult().Instructions`). They say how paths and nets are
   written, and that the names in an answer are links.
-- **No question is needed.** No tool writes a file, and all have the
-  `readOnlyHint`. The built-in agent asks only where `circuit_compare` or
-  `circuit_open` names a file outside of the folder, as for every file
-  that it reads there.
+- **One tool writes a file**, `circuit_save_cell`: the only one without the
+  `readOnlyHint`. So ask the person before it, as before each change. It
+  puts its file nowhere but where the model says, and takes the place of
+  no file that it has not written itself. The built-in agent also asks where
+  `circuit_compare` or `circuit_open` names a file outside of the folder,
+  as for every file that it reads there.
 
 | Tool | Gives |
 |---|---|
@@ -229,15 +235,42 @@ tool_timeout_sec = 300
 | `circuit_net` | All that is on a net, through the whole hierarchy, with the sizes of the devices. "What drives this gate?" |
 | `circuit_find` | Devices, nets and cells by a part of their name, and where a cell is used. |
 | `circuit_devices` | The devices below a level that fit a filter, with their operating points, and how often there is each size. "Which are not in saturation?" |
-| `circuit_checks` | What looks like a mistake. |
+| `circuit_checks` | What looks like a mistake, in the whole netlist or in one block with all that is below it. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_compare` | What is different from another version of the netlist. |
+| `circuit_save_cell` | Writes one cell to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the ports, and what they are on in the circuit. |
 | `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
 
 An answer has at most 30,000 letters, however large the netlist is. Where
 there is more, it counts all, begins with what tells most, and says how to
 ask for the rest (`first`, or a filter).
+
+**The results of simulations** come from a second server. The variable
+`CIRCUIT_RESULTS` names its program, which takes no arguments:
+
+```toml
+[mcp_servers.spice]
+command = "/opt/circuit-workbench/resources/app/extensions/circuit-agent/bin/results/srp-mcp"
+tool_timeout_sec = 1800
+```
+
+`list_traces` tells what a file of waves has in it, `extract` gives traces of
+it as text, or as a file or a picture, and `read_measures` gives what
+`.measure` has found. With `output` "png", "csv" or "npz", `extract` writes
+a file, to `dest` or beside the result, and takes the place of one that is
+there. So ask the person before that (`ready` in `harness/parser.go` does).
+The socket of step 4 then shows a picture to the person:
+`{"ask":"show","path":…}`. What the model has to know of these tools is in
+`harness/prompts/results.md`.
+
+**The skills** lie in the folder that `CIRCUIT_SKILLS` names, one folder each,
+in the form of [agentskills.io](https://agentskills.io). Give this folder to
+your agent beside its own. `verify-with-simulator` has it prove in HSPICE,
+FineSim or PrimeSim what it says about a circuit, and the texts of the plugin
+("Explain", "Write a Test Bench") ask for it by this name. If your agent
+knows no skills, tell the model to read
+`$CIRCUIT_SKILLS/verify-with-simulator/SKILL.md` before it explains a circuit.
 
 ### 4. Tell the model where the person is
 
@@ -395,8 +428,10 @@ the messages.
   netlist, else the home of the user.
 - **Environment:** that of the editor, without `ELECTRON_*` and
   `VSCODE_*`. Added are `CIRCUIT_WORKBENCH` (the socket of this window),
-  `CIRCUIT_AGENT` (the program `circuit-agent`), and `HTTPS_PROXY` from the
-  setting `http.proxy` if it is not set.
+  `CIRCUIT_AGENT` (the program `circuit-agent`), `CIRCUIT_RESULTS` (the
+  program that reads the results of simulations), `CIRCUIT_SKILLS` (the
+  folder of the skills), and `HTTPS_PROXY` from the setting `http.proxy` if
+  it is not set.
 - **stdout** is for events only. The page shows a warning for the first
   lines that are something else.
 - **stderr** is not shown while the program runs. When it ends by itself,
@@ -464,7 +499,8 @@ its `go.mod`. The page of the package is built from the same commit.
 | `backend/unifiedexec` | `commands.go`: `exec_command`, `write_stdin`, background terminals. |
 | `backend/mcpconn` | `servers.go`: the servers in `agent.servers`. |
 | `backend/workflow`, `wfproto` | Not used. |
-| Helper agents, skills, hooks (in `backend/mock`) | Not there. `list_skills`, `list_hooks` and `list_workflows` get an empty list. |
+| Skills | `skills.go`, of its own: `backend/mock` only plays them. |
+| Helper agents, hooks (in `backend/mock`) | Not there. `list_hooks` and `list_workflows` get an empty list. |
 
 To take a newer cli-tui, or your own copy, see "To work on it" in
 [`../README.md`](../README.md#the-agent).
@@ -483,7 +519,7 @@ The tests of the plugin, with the programs of a first build:
 ```bash
 cd editors/workbench/agent; out=$(realpath ../out/latest)
 CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
-  AGENTTUI=$out/agent/agenttui node --test test/*.test.js
+  AGENTTUI=$out/agent/agenttui SRP_MCP=$out/results/srp-mcp node --test test/*.test.js
 ```
 
 By hand, with the program of step 1 and the example netlist ("Try the

@@ -5,6 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { toolsOf, newsOf, si } = require("../tools");
+const { resultsBeside } = require("../results");
 const { circuitOf, tool } = require("./circuit");
 
 const EXAMPLE = path.join(__dirname, "../../circuit/example/ldo.sp"), VIRTUOSO = path.join(__dirname, "virtuoso.sp"), skip = !tool && "CIRCUIT_ENGINE is not set";
@@ -37,7 +38,8 @@ test("the netlist and a level of it", { skip }, async (t) => {
   const level = await say("level", { path: "xldo.xamp" });
   for (const part of ["XLDO.XAMP is an instance of the cell error_amp (ldo.sp:59)", "inp = XLDO.vfb (in)", "\n60 MN0 d=tail g=vbn s=vss b=vss nch w=4u l=500n m=2\n", "Current mirror MP3 : MP4 = 1 : 1; Differential pair MN1, MN2 (the same size)", "warning: The gate of MPD2 is open."]) assert.ok(level.includes(part), part);
   assert.match(await say("level", { path: "inv" }), /13 copies in the circuit, 11 of them with these parameters[^]*wn=1u \(default\)/);
-  assert.match(await say("level", { path: "XLDO", first: 6 }), /Elements, 6 to 6 of 6/);
+  assert.match(await say("level", { path: "XLDO", first: 6 }), /Elements, 6 to 6 of 6[^]*\nChecks in it and in all levels below: 1 \(circuit_checks with this path\)$/);
+  assert.match(await say("level", { path: "" }), /\nChecks of the whole netlist: 2 \(circuit_checks\)$/);
   assert.equal(await say("level", { path: "ldo.sp" }), await say("level", { path: "" })); // (so "Ask the Agent About This" names the whole netlist)
   assert.match(await say("text", { path: "nand2" }), /^ldo\.sp:17 to 22\n {4}17\t\.subckt nand2 [^]*\.ends nand2$/);
   assert.match(await say("text", { path: "XLDO.XAMP.MPD2" }), /67\tMPD2 mirror pd_n/);
@@ -108,7 +110,7 @@ test("devices, and an operating point", { skip }, async (t) => {
   assert.match(await say("overview"), /Operating point: .*ldo\.lis, 25 °C, power 713\.2m W/);
   assert.match(await say("level", { path: "XLDO" }), /MPASS .* \| linear id=-396\.1m[^]*Voltages: .*gate=144\.3u/);
   assert.match(await say("net", { net: "XLDO.gate" }), /XLDO\.MPASS g: .* \| linear id=-396\.1m [^]*\nVoltage in the operating point: 144\.33u$/);
-  assert.match(await say("checks", { path: "error_amp" }), /^2 checks in the cell error_amp[^]*is not in saturation/);
+  assert.match(await say("checks", { path: "error_amp" }), /^0 errors, 2 warnings, 0 notes in XLDO\.XAMP \(cell error_amp\) and all below it:\n[^]*is not in saturation/);
 });
 
 test("a netlist as Virtuoso writes it", { skip }, async (t) => {
@@ -201,9 +203,23 @@ test("very many checks, and long lines", { skip }, async (t) => {
   const deck = written(t, { "open.sp": `* open\n.subckt load a\n${Array.from({ length: 1500 }, (_, k) => `r${k} a n${k} 1k`).join("\r\n")}\n.ends\n.subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\nm2 y open 0 0 nch w=1u l=1u\n.ends\nx1 b load\nx2 b c gate\nv1 b 0 pwl(${Array.from({ length: 3000 }, (_, k) => `${k}n ${k % 2}`).join(" ")})\n.end\n` }), { say } = await open(t, deck);
   const all = await say("checks");
   assert.match(all, /^\d+ errors?, \d+ warnings?, 1,50\d notes:\n\(Only the first [\d,]+ are known here\.\)\n\([^)]*1,000 one end[^)]*Here are 1 to 80 of [\d,]+\.\)\n/);
-  assert.match(await say("checks", { path: "x2" }), /^\d checks? in the cell gate:\n\(Only the first [\d,]+ are known here, of [^)]* in the whole netlist\.\)\n[^]*The gate of m2 is open/);
+  assert.match(await say("checks", { path: "x2" }), /^0 errors, \d warnings?, \d notes? in x2 \(cell gate\) and all below it:\n\w+: [^]*The gate of m2 is open/);
   assert.match(await say("text", { path: "v1" }), /v1 b 0 pwl\(0n 0 1n 1[^\n]{1900,2100} … \([\d,]+ letters\)\n/);
   assert.match(await say("text", { path: "x1" }), /^open\.sp:2 to 401 of 1503 \(go on with first: 401\)\n {5}2\t\.subckt load a\n {5}3\tr0 a n0 1k\n/); // (without the other half of the end of a line)
+});
+
+test("the pins of a block: the level above it finds what is wrong with them, and the block tells it, too", { skip }, async (t) => {
+  const cells = ".subckt sw d s b\nm1 d g s b pch w=2u l=1u\nr1 g 0 1k\n.ends\n.subckt pair p s b\nx1 p s s sw\nx2 p s b sw\n.ends\n", uses = "x3 out vdd vdd pair\nx4 out vdd 0 pair\nr1 out 0 10k\n";
+  const all = written(t, { "two.sp": `* two\n${cells}${uses}v1 vdd 0 1\n.end\n`, "cells.sp": `* cells\n${cells}.subckt both out vdd\n${uses}.ends\n` });
+  const { say } = await open(t, all), found = "On the line of x4 itself, in the level above:\nwarning: The PMOS bulks in x4 are on 0. They are on its pin b. [x4, two.sp:11]\n";
+  assert.equal(await say("checks", { path: "X4" }), `${found}The checks find nothing in x4 (cell pair) and all below it.`);
+  assert.ok(`${await say("level", { path: "x4" })}\n`.endsWith(`\n8 x2 d=p s=s b=b sw\n${found}`));
+  for (const path of ["x3", "x4.x2", "pair"]) assert.match(await say("checks", { path }), /^The checks find nothing in /, path);
+  assert.match(await say("checks", { path: "" }), /^0 errors, 1 warning, 1 note in the top level and all below it:\nwarning: The PMOS bulks in x4 /);
+
+  const library = await open(t, path.join(path.dirname(all), "cells.sp")); // (there the level above is a cell)
+  assert.match(await library.say("checks", { path: "both.x4" }), /^On the line of both\.x4 itself, in the level above:\nwarning: The PMOS bulks in x4 are on 0\. [^\n]*\nThe checks find nothing in both\.x4 /);
+  assert.match(await library.say("checks", { path: "both" }), /^0 errors, 1 warning, \d notes? in both \(cell both\) and all below it:\n/);
 });
 
 test("a block with very many pins: its line alone is longer than an answer", { skip }, async (t) => {
@@ -231,4 +247,33 @@ test("a file that only defines cells", { skip }, async (t) => {
   assert.match(await say("overview"), /only defines cells/);
   const { level } = circuit.state();
   assert.match(await say("level", { path: level.elements[0].name }), /is the cell itself|is the cell/);
+});
+
+test("a cell for a testbench: the file, the line of its instance, and what its ports are on in the circuit", { skip }, async (t) => {
+  const folder = path.dirname(written(t, { "notes.txt": "mine" })), at = (name) => path.join(folder, name), { say, refuse, circuit } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
+  const amp = await say("save_cell", { path: "XLDO.XAMP", file: at("verify/error_amp/error_amp.sp") });
+  assert.match(amp, /error_amp\.sp has the cell error_amp, 1 cell that it uses and what they need, in 21 lines\. [^\n]*\n\.include 'error_amp\.sp'\nxdut inp inn out vbn pd vdd vss error_amp\nIts ports, and what they are on in the circuit \(XLDO\.XAMP\): inp = XLDO\.vfb \(in, 406\.2m V\), [^\n]*vdd = vin \(supply, 1\.8 V\), vss = 0 \(supply, 0 V\)\nNot in it, [^\n]* its temperature \(25 °C\)/);
+  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench: the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
+  assert.match(await say("save_cell", { path: "XOSC.XBUF", file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
+  await circuit.show("XLDO.XAMP");
+  assert.match(await say("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /has the cell error_amp/); // (the level that is open; and it can be written again)
+  for (const [given, why] of [[{ path: "", file: at("top.sp") }, /^The top level is no cell/], [{ path: "nix", file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ path: "inv", file: at("notes.txt") }, /notes\.txt/], [{ path: "inv" }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
+  assert.deepEqual([fs.readFileSync(at("notes.txt"), "utf8"), fs.readdirSync(folder).sort()], ["mine", ["inv.sp", "notes.txt", "verify"]]);
+
+  // values that a formula of the level above gives; supplies that are global; what is included; a line that gets long
+  const pins = Array.from({ length: 40 }, (_, k) => `data${k}`).join(" ");
+  const deck = written(t, { "top.sp": `* top\n.global vdd!\n.param wide=2\n.lib 'pdk.lib' tt\n.subckt drv a y ${pins} w1=1u\nmp y a vdd! vdd! pch w=w1 l=30n\nmx y b 0 0 lost\n.ends\nx1 in out ${pins} drv w1='wide*1.5u'\nv1 vdd! 0 0.9\n.tran 1n 1u\n.temp 85\n.end\n`, "pdk.lib": "* pdk\n.lib tt\n.model pch pmos level=1\n.endl tt\n" });
+  const long = await (await open(t, deck)).say("save_cell", { path: "x1", file: "drv.sp" }), [instance] = /^xdut [^]*?(?=\n[^+])/m.exec(long);
+  assert.equal(instance.replace(/\n\+/g, ""), `xdut a y ${pins} drv w1=3u`);
+  assert.ok(instance.split("\n").length > 2 && instance.split("\n").every((line) => line.length <= 101), instance);
+  for (const part of ["\nNets of all levels, which need a source in the testbench if the cell uses them: vdd!\n", `\nIt includes: ${path.join(path.dirname(deck), "pdk.lib")} tt\n`, "\nIt uses what the netlist does not show here, so the simulator has to find it: lost\n", "its temperature (85 °C)"]) assert.ok(long.includes(part), part);
+});
+
+test("the results of simulations that lie beside the netlist", { skip }, async (t) => {
+  const deck = written(t, { "ldo.sp": "* ldo\n.include 'load.inc'\nr1 a 0 1k\nv1 a 0 1\n.end\n", "load.inc": "c1 a 0 1p\n", "ldo.tr0": "x".repeat(2500), "LDO.mt0": "x", "ldo.sp.ac0": "x", "ldo.lis": "x", "ota.raw": "x", "ota.sp": "* ota\n" });
+  const folder = path.dirname(deck), files = [deck, path.join(folder, "load.inc")], ago = (name, s) => fs.utimesSync(path.join(folder, name), new Date(), new Date(Date.now() - s * 1000));
+  for (const [name, s] of [["ldo.sp", 600], ["load.inc", 100], ["ldo.tr0", 50], ["LDO.mt0", 60], ["ldo.sp.ac0", 300]]) ago(name, s); // (a file that it includes was changed last)
+  assert.deepEqual(await resultsBeside(deck, files), { own: [{ name: "ldo.tr0", size: 2500, isOld: false }, { name: "LDO.mt0", size: 1, isOld: false }, { name: "ldo.sp.ac0", size: 1, isOld: true }], others: ["ota.raw"] });
+  assert.match(await (await open(t, deck)).say("overview"), /\nResults of a simulation, beside the netlist: ldo\.tr0 \(2\.50 kB\), LDO\.mt0 \(1 B\)\nResults from before the last change of the netlist: ldo\.sp\.ac0 \(1 B\)\nResults of other files in this folder: ota\.raw\n/);
+  assert.deepEqual(await resultsBeside("/nowhere/a.sp", ["/nowhere/a.sp"]), { own: [], others: [] });
 });

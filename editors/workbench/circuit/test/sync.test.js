@@ -304,13 +304,15 @@ it("a fault of this program is told, and the next look begins anew", async (t) =
   assert.deepEqual([d.view().fault, sheetOf(d, "strongarm").isLooked], [undefined, true]);
 });
 it("no Virtuoso answers", async (t) => {
-  const d = await desk(t);
-  await d.change(WIDTH);
-  d.virtuoso.fault = "off";
-  await d.sync.look();
-  assert.deepEqual([d.view().fault[0], d.view().atWork, sheetOf(d, "strongarm").isLooked, d.view().count], ["off", undefined, false, 1]);
-  await d.sync.look();
-  assert.deepEqual([d.view().fault, sheetOf(d, "strongarm").isLooked], [undefined, true]);
+  for (const kind of ["off", "far"]) { // (on this machine, or on another one)
+    const d = await desk(t);
+    await d.change(WIDTH);
+    d.virtuoso.fault = kind;
+    await d.sync.look();
+    assert.deepEqual([d.view().fault[0], d.view().atWork, sheetOf(d, "strongarm").isLooked, d.view().count], [kind, undefined, false, 1]);
+    await d.sync.look();
+    assert.deepEqual([d.view().fault, sheetOf(d, "strongarm").isLooked], [undefined, true]);
+  }
 });
 
 it("the answer to a change does not come: the next look finds what has become of it", async (t) => {
@@ -325,12 +327,12 @@ it("the answer to a change does not come: the next look finds what has become of
 });
 
 it("Virtuoso is closed, and the change was not saved", async (t) => {
-  for (const next of [(d) => d.sync.lookBack(), (d) => d.sync.keep()]) {
+  for (const [kind, next] of [["off", (d) => d.sync.lookBack()], ["off", (d) => d.sync.keep()], ["far", (d) => d.sync.lookBack()]]) {
     const d = await desk(t);
     await d.change(WIDTH);
     await d.sync.look();
     await d.sync.change();
-    d.virtuoso.fault = "off";
+    d.virtuoso.fault = kind;
     await next(d);
     assert.deepEqual([unsaved(d), d.view().count, sheetOf(d, "strongarm").isLooked], ["", 1, false]);
   }

@@ -51,10 +51,17 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   }
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => { const one = new Engine(tool, file, () => {}, [], all); await one.ask("cells"); return one; }), ask = (...question) => own.ask(...question);
-    const [checks, cells, top] = await Promise.all([ask("checks"), ask("cells"), ask("children", "")]);
-    if (!top.error && top.count) return { isNew: true, engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
+    const [checks, cells, top, files] = await Promise.all([ask("checks"), ask("cells"), ask("children", ""), ask("files")]);
+    if (!top.error && top.count) return { isNew: true, isBench: await isBench(file, files, top, ask), engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
     own.dispose();
     return { why: top.error || "there is nothing to draw in it" };
+  }
+  // A testbench for the netlist that is open includes this one, or a file with a cell of it. (One that has the cell in its own text is
+  // another version of the circuit)
+  async function isBench(file, files, { elements }, ask) {
+    const has = (name) => now.rows.some(({ cell }) => cell.toLowerCase() === name.toLowerCase()), used = new Map(elements.filter((e) => e.cell && !e.device && has(e.cell)).map((e) => [e.cell.toLowerCase(), e.name]));
+    const levels = await Promise.all([...used.values()].map((name) => ask("children", name)));
+    return files.includes(now.deck) || levels.some((one) => one.file && one.file !== file);
   }
   // Where one sees it: at the level that is open, if its cell is different, and else at the first one that is
   async function startOfDraft({ isNew, changes: all, ask, home: first }, on) {
@@ -92,10 +99,11 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     }
   }
   // A new netlist that was proposed is there now. It is opened when nobody is at work any more: until then the questions are
-  // about the one that is open
+  // about the one that is open. A testbench for that one is not opened: the person wants to go on with what it is about
   async function openDraft(isIdle) {
     const one = now.draft;
     if (!one || !one.isNew || !fs.existsSync(one.deck)) return;
+    if (one.isBench) return endProposal(one.id);
     clearTimeout(one.timer);
     if (!isIdle) return void view.tell({ type: "draft", draft: draftOf(Object.assign(one, { isDone: true, isSaved: true })) });
     const from = now.level && { file: now.deck, at: now.level.path };

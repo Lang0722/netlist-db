@@ -27,6 +27,8 @@ type settings struct {
 	Sessions  string                  `json:"sessions"`   // the folder of the saved conversations
 	Cwd       string                  `json:"cwd"`
 	Workbench string                  `json:"workbench"` // the socket with the workbench's tools
+	Results   string                  `json:"results"`   // the folder of the parser of simulation results
+	Skills    string                  `json:"skills"`    // the folder of the skills that come with this program
 }
 
 // An MCP server: the keys of Codex, and "headers", as many others write it.

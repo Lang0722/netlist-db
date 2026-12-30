@@ -25,11 +25,18 @@ function editorsOf({ context, now, view, cursor }) {
   let showing = 0; // texts that this program is opening or closing
   const isText = (tab) => tab.input instanceof vscode.TabInputText && now.files.has(tab.input.uri.fsPath);
 
+  // How much of the height the editors below the drawing have; undefined: there are none, or the user has put them elsewhere
+  async function heightBelow() {
+    const { orientation, groups } = await vscode.commands.executeCommand("vscode.getEditorLayout"), [above, below] = groups.map(({ size }) => size);
+    return orientation === 1 && groups.length === 2 && below > 0 ? below / (above + below) : undefined;
+  }
   // The column for a text. A drawing is wide, and so are the lines of a netlist: the text is below the drawing. If there are
   // two groups of editors already, they stay where the user has put them. Without a drawing the text has all the room.
-  async function columnOfText() {
+  // `least`: something that needs more of the height than a text has it, such as a picture
+  async function columnOfText(least = 0) {
     if (!view.isOpen) return vscode.ViewColumn.Active;
-    if (vscode.window.tabGroups.all.length < 2) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - (view.look.below || 0.32) }, { size: view.look.below || 0.32 }] });
+    const part = Math.max(least, view.look.below || 0.32), isAlone = vscode.window.tabGroups.all.length < 2;
+    if (isAlone || (least && (await heightBelow()) < least)) await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 1 - part }, { size: part }] });
     return vscode.ViewColumn.Two;
   }
   // `act` opens or closes texts. The person stays where they are
@@ -91,8 +98,8 @@ function editorsOf({ context, now, view, cursor }) {
     if (now.draft) now.draft.by.hideText();
     const below = vscode.window.tabGroups.all.filter((group) => group.viewColumn !== view.column), tabs = below.flatMap((group) => group.tabs).filter((tab) => isText(tab) && !tab.isDirty);
     if (!tabs.length) return;
-    const { orientation, groups } = await vscode.commands.executeCommand("vscode.getEditorLayout"), [above, text] = groups.map((g) => g.size);
-    if (orientation === 1 && groups.length === 2 && text > 0) view.keepLook({ below: Math.min(0.85, Math.max(0.1, text / (above + text))) }); // (the next time it is as high)
+    const hasPicture = below.some((group) => group.tabs.some(({ input }) => input instanceof vscode.TabInputCustom)), height = !hasPicture && (await heightBelow());
+    if (height) view.keepLook({ below: Math.min(0.85, Math.max(0.1, height)) }); // (the next time it is as high. A picture has its own height)
     await close(tabs);
   }
   const close = (tabs) => ours(() => vscode.window.tabGroups.close(tabs, true).then(undefined, () => {}));

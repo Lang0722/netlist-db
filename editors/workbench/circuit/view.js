@@ -47,6 +47,9 @@ function viewOf({ context, take, begin, end, title }) {
     tell({ type: "look", look });
   }
 
+  // Something that has happened is said where the user looks: below the drawing, or in the line at the bottom of the window
+  const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : void vscode.window.setStatusBarMessage(text, 10000));
+
   // `restored`: the panel of the last session, in its place. `column`: where, if it takes the place of another one (`renew`)
   function open(restored, column) {
     if (panel) return restored ? restored.dispose() : panel.reveal(undefined, true);
@@ -133,7 +136,7 @@ function viewOf({ context, take, begin, end, title }) {
     get column() { return panel && panel.viewColumn; }, get look() { return look; }, get elsewhere() { return elsewhere; },
     get wanted() { return wanted; }, set wanted(one) { wanted = one; },
     set title(text) { if (panel) panel.title = text; },
-    tell, keepLook, setLook, open, focus, giveBack, keepKeys, command, reveal: () => panel && panel.reveal(), leaveKeys: (since) => void (elsewhere = since),
+    tell, report, keepLook, setLook, open, focus, giveBack, keepKeys, command, reveal: () => panel && panel.reveal(), leaveKeys: (since) => void (elsewhere = since),
   };
 }
 

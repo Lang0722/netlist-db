@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { ABOUT, PROMPTS } = require("./about");
 const { questionsOf, placesOf, isWhole, join, lower, levelName } = require("./places");
+const { resultsBeside } = require("./results");
 
 const SIGNS = [[1e12, "t"], [1e9, "g"], [1e6, "meg"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "u"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"], [1e-18, "a"]];
 // A number as a netlist writes it, `2.5u`. (A formula stays as it is)
@@ -16,6 +17,7 @@ function si(x, digits = 6) {
 }
 const whole = (n) => n.toLocaleString("en-US");
 const count = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`;
+const bytes = (n) => (n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1e3).toPrecision(3)} kB` : n < 1e9 ? `${(n / 1e6).toPrecision(3)} MB` : `${(n / 1e9).toPrecision(3)} GB`);
 const MOST = 30000; // letters of an answer
 function cut(text) {
   const end = text.lastIndexOf("\n", MOST); // (a block with a thousand pins has one line, and it alone can be longer)
@@ -111,8 +113,15 @@ function toolsOf(circuit, folder) {
     ].filter(Boolean);
   }
 
+  // What simulations of it have left beside it
+  async function results({ deck, files }) {
+    const { own, others } = await resultsBeside(deck, files), list = (all) => all.map(({ name, size }) => `${name} (${bytes(size)})`).join(", ");
+    return [["Results of a simulation, beside the netlist", own.filter(({ isOld }) => !isOld)], ["Results from before the last change of the netlist", own.filter(({ isOld }) => isOld)]].filter(([, all]) => all.length).map(([words, all]) => `${words}: ${list(all)}`)
+      .concat(others.length ? [`Results of other files in this folder: ${others.join(", ")}`] : []);
+  }
+
   async function overview() {
-    const { deck, files, changes } = circuit.state(), [top, cells, checks, made, simulation] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated()]);
+    const now = circuit.state(), { deck, files, changes } = now, [top, cells, checks, made, simulation, left] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated(), results(now)]);
     const own = cells.filter((one) => !one.device), isLibrary = top.definitions, listed = [...own].sort((a, b) => b.mosfets - a.mosfets).slice(0, 60), elements = inOrder(top), few = elements.slice(0, 60);
     const parts = [
       [`Netlist: ${deck}`, files.length > 1 && `It includes ${count(files.length - 1, "file")}: ${files.filter((file) => file !== deck).slice(0, 30).map(fileName).join(", ")}${files.length > 31 ? " …" : ""}`,
@@ -120,7 +129,7 @@ function toolsOf(circuit, folder) {
       [isLibrary ? "The file only defines cells. Its top cells:" : isWhole(top) ? "Top level:" : `The top level has ${count(top.count, "element")}, too many to list${elements.length ? ". Its blocks:" : ", and no block"}`,
         ...few.map((e) => (isLibrary ? `${e.name} (${count(e.mosfets, "transistor")})` : `${e.line} ${lineOf(e)}`)), elements.length > few.length && `… and ${whole(elements.length - few.length)} more (circuit_level with path "")`, leftOut(few)],
       own.length > 0 && [`Cells, by size${own.length > listed.length ? `, the first ${listed.length}` : ""}:`, ...listed.map((one) => `${one.cell}: ${count(one.mosfets, "transistor")}, ${one.copies ? `used ${count(one.copies, "time")}, first at ${one.first}` : "nothing uses it"}`)],
-      [...simulation, `Checks: ${found(checks)}`, changes && `It is compared with ${changes.file || changes.name} (circuit_compare)`],
+      [...simulation, ...left, `Checks: ${found(checks)}`, changes && `It is compared with ${changes.file || changes.name} (circuit_compare)`],
     ];
     return cut(parts.filter(Boolean).map((lines) => lines.filter(Boolean).join("\n")).join("\n\n"));
   }
@@ -139,14 +148,15 @@ function toolsOf(circuit, folder) {
     if (isPart) return part(first);
     const one = await levelOf(name), { ports = [], calculated = {}, elements } = one;
     if (one.definitions) return cut(`This file only defines cells. Its top cells:\n${elements.map((e) => `${e.name} (${count(e.mosfets, "transistor")})`).join("\n")}`);
-    const [{ rows = [] }, cells, content] = await Promise.all([know("checks"), know("cells"), isWhole(one) ? undefined : know("content", one.path)]);
+    const [checked, cells, content] = await Promise.all([know("checks", one.path), know("cells"), isWhole(one) ? undefined : know("content", one.path)]), own = checked.rows.filter((c) => c.definition === one.definition);
     const all = (cells.find((c) => c.cell === one.cell && c.copies > one.copies) || one).copies, each = count(one.mosfets, "transistor"); // (`one.copies`: with the same parameters)
     const given = library().Words.parameters(one).map(([name, text, isDefault, number]) => `${name}=${valueOf(text, number ?? calculated[name])}${isDefault ? " (default)" : ""}`);
     return cut([
       one.path ? `${one.path} is ${one.path === one.top || /^\(/.test(one.path) ? "the cell itself" : "an instance"} of the cell ${one.cell} (${place(one.file, one.line)}): ${each}${all > 1 ? ` each, and ${whole(all)} copies in the circuit${all > one.copies ? `, ${whole(one.copies)} of them with these parameters` : ""}` : "; the circuit has it once"}.` : `The top level of ${circuit.state().deck}: ${count(one.mosfets, "transistor")} in all.`,
       ports.length > 0 && `Ports in their order: ${ports.map(([name, above, way]) => `${name}${above && lower(above) !== lower(name) ? ` = ${above}` : ""} (${way})`).join(", ")}`, given.length > 0 && `Parameters: ${given.join(", ")}`,
       content && `It has ${count(one.count, "element")}, too many to list (with all below: ${content.rows.slice(0, 20).map((r) => `${whole(r.count)} ${r.model || r.kind}`).join(", ")}). Ask circuit_devices with a filter, circuit_net or circuit_find for a part of them.`,
-      ...listOf(one, { ...one, checks: rows.filter((c) => c.definition === one.definition) }, first, content ? "Its blocks" : "Elements"),
+      ...listOf(one, { ...one, checks: own }, first, content ? "Its blocks" : "Elements"),
+      ...(await checksAbove(one)), numberOf(checked) > own.length && `Checks ${one.path ? "in it and in all levels below" : "of the whole netlist"}: ${whole(numberOf(checked))} (circuit_checks${one.path ? " with this path" : ""})`,
     ].filter(Boolean).join("\n"));
   }
 
@@ -154,7 +164,7 @@ function toolsOf(circuit, folder) {
   async function part(first) {
     const { level: one } = circuit.state(), some = await chosen();
     if (!some) throw new Error("the person has selected nothing in the schematic.");
-    const nets = new Set(some.nets.map(({ net }) => net)), { rows = [] } = await know("checks"), isOf = ({ definition, element, net }) => definition === one.definition && (element ? some.names.has(element) : nets.has(net));
+    const nets = new Set(some.nets.map(({ net }) => net)), { rows } = await know("checks", one.path), isOf = ({ definition, element, net }) => definition === one.definition && (element ? some.names.has(element) : nets.has(net));
     return cut([`In ${levelName(one.path)}${one.cell ? ` (cell ${one.cell}, ${place(one.file, one.line)})` : ""} the person has selected ${some.words}.`,
       ...listOf(one, { ...some, checks: rows.filter(isOf) }, first, "These elements", some.connections)].filter(Boolean).join("\n"));
   }
@@ -258,13 +268,19 @@ function toolsOf(circuit, folder) {
     return cut([...out, leftOut(page.map((r) => r.element))].filter(Boolean).join("\n"));
   }
 
-  const found = ({ errors, warnings, notes }) => `${count(errors, "error")}, ${count(warnings, "warning")}, ${count(notes, "note")}`;
+  const found = ({ errors, warnings, notes }) => `${count(errors, "error")}, ${count(warnings, "warning")}, ${count(notes, "note")}`, numberOf = ({ errors, warnings, notes }) => errors + warnings + notes;
+  // What is wrong with the pins of a block is found in the level above it, where its line is
+  async function checksAbove({ path: at, top }) {
+    const dot = at.lastIndexOf("."), above = at.slice(0, Math.max(dot, 0)), name = at.slice(dot + 1);
+    const rows = at && at !== top ? (await know("checks", above)).rows.filter((c) => c.path === above && lower(c.element || "") === lower(name)) : [];
+    return rows.length ? [`On the line of ${at} itself, in the level above:`, ...rows.slice(0, 20).map(checkLine)] : [];
+  }
   async function checks({ path: name, first = 1 } = {}) {
-    const all = await know("checks"), one = name === undefined ? undefined : await levelOf(name), rows = one ? all.rows.filter((c) => c.definition === one.definition) : all.rows, from = Math.max(1, first), kinds = new Map();
-    const where = one ? ` in ${one.cell ? `the cell ${one.cell}` : "the top level"}` : "", some = fitting(rows.slice(from - 1, from - 1 + PAGE.checks).map(checkLine)), isPart = all.errors + all.warnings + all.notes > all.rows.length; // (of very many the engine tells the first ones)
+    const one = name === undefined ? undefined : await levelOf(name), all = await know("checks", one ? one.path : ""), { rows } = all, from = Math.max(1, first), kinds = new Map();
+    const where = one ? ` in ${levelName(one.path)}${one.cell ? ` (cell ${one.cell})` : ""} and all below it` : "", some = fitting(rows.slice(from - 1, from - 1 + PAGE.checks).map(checkLine)), isPart = numberOf(all) > rows.length; // (of very many the engine tells the first ones)
     for (const { kind } of rows) kinds.set(kind, (kinds.get(kind) || 0) + 1);
-    return [one ? (rows.length ? `${count(rows.length, "check")}${where}:` : `The checks find nothing${where}.`) : all.rows.length ? `${found(all)}:` : "The checks find nothing.",
-      isPart && `(Only the first ${whole(all.rows.length)} are known here${one ? `, of ${found(all)} in the whole netlist` : ""}.)`,
+    return [...(one ? await checksAbove(one) : []), numberOf(all) ? `${found(all)}${where}:` : `The checks find nothing${where}.`,
+      isPart && `(Only the first ${whole(rows.length)} are known here.)`,
       some.length < rows.length && `(${[...kinds].sort(([, a], [, b]) => b - a).map(([kind, n]) => `${whole(n)} ${kind.replace(/_/g, " ")}`).join(", ")}. Here are ${whole(from)} to ${whole(from - 1 + some.length)} of ${whole(rows.length)}.)`, ...some].filter(Boolean).join("\n");
   }
 
@@ -294,6 +310,25 @@ function toolsOf(circuit, folder) {
     return overview();
   }
 
+  // Words as a statement of a netlist: when a line gets long, it goes on behind a +
+  const statement = (words) => words.reduce((text, word) => `${text}${text.length - text.lastIndexOf("\n") + word.length > 100 ? "\n+" : ""} ${word}`);
+  // Writes a cell to a file of its own, which a testbench includes
+  async function saveCell({ path: name, file }) {
+    if (!file) throw new Error("file is missing.");
+    const { Words } = library(), one = await levelOf(name), to = path.resolve(folder(), file), did = await ask("write", one.path, to);
+    if (did.error) throw new Error(did.error);
+    const { ports = [], globals = [], calculated = {}, volts = {} } = one, { temperatures } = await know("simulation"), nets = globals.filter((net) => !/^(0|gnd!?|ground)$/i.test(net));
+    const given = Words.parameters(one).filter(([, , isDefault]) => !isDefault).map(([key, text, , number = calculated[key] ?? Words.number(text)]) => `${key}=${number === undefined ? `'${text}'` : si(number)}`);
+    const above = ports.map(([port, net, way]) => `${port}${net ? ` = ${net}` : ""} (${way}${volts[port] === undefined ? "" : `, ${si(volts[port], 4)} V`})`);
+    return cut([
+      `${fileName(to)} has the cell ${did.cell}${did.cells ? `, ${count(did.cells, "cell")} that it uses and what they need` : " and what it needs"}, in ${count(did.lines, "line")}. A testbench in the same folder takes it so:`,
+      `.include '${path.basename(to)}'`, statement(["xdut", ...ports.map(([port]) => port), did.cell, ...given]),
+      ports.length > 0 && `Its ports${one.path !== one.top ? `, and what they are on in the circuit (${one.path})` : ""}: ${above.join(", ")}`, nets.length > 0 && `Nets of all levels, which need a source in the testbench if the cell uses them: ${nets.slice(0, 40).join(", ")}${nets.length > 40 ? " …" : ""}`,
+      did.included.length > 0 && `It includes: ${did.included.join(", ")}`, did.missing.length > 0 && `It uses what the netlist does not show here, so the simulator has to find it: ${did.missing.slice(0, 40).join(", ")}${did.missing.length > 40 ? " …" : ""}`,
+      `Not in it, as the testbench decides on them: sources, loads and analyses of the netlist, its temperature${temperatures.length ? ` (${temperatures.join(", ")} °C)` : ""}, initial conditions, and the options that say what is written (post, psf, probe).`,
+    ].filter(Boolean).join("\n"));
+  }
+
   // (`name`: that of one thing alone, as saved conversations have it)
   async function show({ name, names = [name], inside, alone: isAlone = false }) {
     const [first, ...others] = [names].flat();
@@ -309,18 +344,21 @@ function toolsOf(circuit, folder) {
   }
 
   const string = (description) => ({ type: "string", description }), number = (description) => ({ type: "integer", minimum: 1, description });
-  // `files`: those of its arguments that name a file. The agent asks the person first, if it is not one of theirs
-  const tool = (run, name, description, properties, required = [], files = []) => ({ name: `circuit_${name}`, description, schema: { type: "object", properties, required, additionalProperties: false }, readOnly: true, files, run });
+  // `files`, `writes`: those of its arguments that name a file to read or to write. The agent asks the person first, where that is needed
+  const tool = (run, name, description, properties, required = [], files = [], writes = []) => ({ name: `circuit_${name}`, description, schema: { type: "object", properties, required, additionalProperties: false }, readOnly: !writes.length, files, writes, run });
   const LEVEL = "Path of an instance (X1.X2) or name of a cell; \"\" is the top level. Without it: the level that the person has open";
   const tools = [
-    tool(overview, "overview", "The netlist that is open: its files, the top level, the cells with their sizes, what is simulated (analyses, measurements, corner, temperature, options, parameters), the operating point that is shown, and how many checks there are. Begin with it when you do not know the netlist yet.", {}),
+    tool(overview, "overview", "The netlist that is open: its files, the top level, the cells with their sizes, what is simulated (analyses, measurements, corner, temperature, options, parameters), the operating point that is shown, the files with results of simulations, and how many checks there are. Begin with it when you do not know the netlist yet.", {}),
     tool(level, "level", "One level of the circuit: the ports with the nets that they are connected to above, its parameters, every element with its nets and calculated values, mirrors and differential pairs, the operating point if there is one, and the checks of this cell. At most 200 elements at a time.", { path: string(LEVEL), selected: { type: "boolean", description: "Only what the person has selected in the level that they have open, with the nets that are only between these elements and those that lead to the rest" }, first: number("The first element to list, from 1") }),
     tool(net, "net", "Everything that is on a net, through all levels of the hierarchy: drains, sources, gates, resistors, capacitors and bulks with their devices, and the voltage in the operating point.", { net: string("Its full name (XLDO.gate), or its name in the open level or in that of `path`"), path: string("The level in which the net has this name") }, ["net"]),
     tool(search, "find", "Where something is: instances, devices, nets and cells by a part of the name or of the path. The whole name of a cell gives all places where it is used. * and ? stand for any letters; paths may look as other tools write them: X1.X2.M3, /I1/I2/M3, v(x1.out).", { text: string("The name, or a part of it") }, ["text"]),
     tool(devices, "devices", "The devices in a level and in all levels below it that fit a filter, with their sizes, nets and operating points, and of many how often there is each size. For questions such as: which transistors are shorter than 40n, which are not in saturation, what hangs on vout, which sizes are used.", { path: string("Path of an instance or name of a cell. Without it: the whole netlist"), where: string("Parts of names, and conditions that all must hold: nch l<40n m>=2 net=vout d=out region=linear id>10u margin<50m gm/id>15 w/l>100"), first: number("The first device to list, from 1") }),
-    tool(checks, "checks", "What looks like a mistake: missing cells and models, wrong numbers of pins, open gates and inputs, nets that nothing drives, bulks on the wrong supply, mirrors and pairs that do not match, and with an operating point those that are not in saturation. It is a first look at the netlist, no LVS or ERC, and some of it can be intended.", { path: string("Only those of this cell or instance"), first: number("The first one to list, from 1") }),
+    tool(checks, "checks", "What looks like a mistake: missing cells and models, wrong numbers of pins, open gates and inputs, nets that nothing drives, bulks on the wrong supply, mirrors and pairs that do not match, and with an operating point those that are not in saturation. It is a first look at the netlist, no LVS or ERC, and some of it can be intended.", { path: string("Only those in this cell or instance, and in all levels below it"), first: number("The first one to list, from 1") }),
     tool(text, "text", "The lines of a cell in the netlist as they are written, from .subckt to .ends, with their numbers, or the lines around a device: to see comments, formulas and values of the layout, and before you change something.", { path: string("Path of an instance or a device, or name of a cell; \"\" is the file from its beginning. Without it: the cell that is open"), first: number("The first line of the cell to show, from 1") }),
     tool(compare, "compare", "What is different in the circuit from another version of the netlist, cell by cell: sizes, models, connections, new and missing devices. The person sees it in the schematic too.", { file: string("The file of the older version. Without it: the one that it is compared with already") }, [], ["file"]),
+    tool(saveCell, "save_cell", "Writes one cell to a file of its own, with all that it needs: the cells that it uses, the parameters, options and global nets of the netlist, and the model files by their full paths. A testbench includes this file and simulates the block alone, also one of a netlist with a million lines, or with a top level and analyses of its own. The answer has the line of its instance, and what its ports are on in the circuit. The netlist stays as it is.", {
+      path: string("Path of an instance or name of a cell. Without it: the cell that the person has open"), file: string("The file to write, such as verify/ota/ota.sp. One that is there is only replaced if this tool has written it"),
+    }, ["file"], [], ["file"]),
     tool(show, "show", "Shows something to the person in the schematic, selected and lit: a device, a block, a net or a cell, or several devices, blocks and nets of one level, such as all that form a mirror or a bias circuit.", {
       names: { type: "array", items: { type: "string" }, minItems: 1, description: "Path of an instance or a device (X1.M3), full name of a net, or name of a cell. Several: all in the same level" },
       alone: { type: "boolean", description: "Draw nothing else of the level. Good for a part of a large one; the person can draw the rest again" }, inside: { type: "boolean", description: "Of one block: show what is in it, not the block itself" },

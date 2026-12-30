@@ -9,7 +9,8 @@
 //     simulation.js   the operating point
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
-//     jump.js         the schematic in Virtuoso (virtuoso.js, origin.js). back.js: and back to the drawing (post.js)
+//     connect.js      the connection to Virtuoso (virtuoso.js). bridge.js, far.js: the ways to it, on this machine and on another one
+//     jump.js         the schematic there (origin.js). back.js: and back to the drawing (post.js)
 //     button.js       the netlist that the button in Virtuoso has written. starter.js: how Virtuoso starts this program for it
 //     ahead.js        what goes into the schematics there (sync.js, base.js, update.js)
 //     saving.js       a picture, a table, or all schematics in a file (picture.js, document.js)
@@ -28,6 +29,7 @@ const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
+const { connectOf } = require("./connect");
 const { cursorOf } = require("./cursor");
 const { drawingOf, titleOf } = require("./drawing");
 const { editorsOf } = require("./editors");
@@ -104,7 +106,7 @@ function activate(context) {
     point: (m) => simulation.choose(m.number),
     virtuoso: (m) => jump.to(m),
     fromVirtuoso: () => back.from(),
-    connect: () => jump.connect(),
+    connect: () => connection.connect(),
     ahead: ({ do: step, ...more }) => ahead.step(step, more),
   };
 
@@ -116,7 +118,7 @@ function activate(context) {
   const view = viewOf({
     context, take, title: () => now.shown.level && titleOf(now.shown),
     begin() {
-      jump.begin();
+      connection.begin();
       recent.send();
       sendOffers();
       if (drawing.begin()) ahead.send();
@@ -134,11 +136,11 @@ function activate(context) {
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
-  const jump = jumpOf({ context, now, view, recent, origins, seen: (all) => back.enter(all) }), button = buttonOf({ kept, base, virtuoso: jump.virtuoso });
-  const back = backOf({ context, now, view, drawing, editors, origins, jump, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
-  const ahead = aheadOf({ context, now, tool, view, jump, base, origins });
+  const connection = connectOf({ context, view, recent, seen: (all) => back.enter(all) }), jump = jumpOf({ now, view, origins, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
+  const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
+  const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });
-  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, jump, back });
+  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
   // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there

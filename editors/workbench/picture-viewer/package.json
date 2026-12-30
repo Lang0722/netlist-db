@@ -1,0 +1,27 @@
+{
+  "name": "picture-viewer",
+  "displayName": "Picture Viewer",
+  "description": "Shows a picture, such as the plot of a simulation result, and follows the file when it is written again",
+  "version": "0.1.0",
+  "publisher": "netlist-db",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.89.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "picture-viewer",
+        "displayName": "Picture",
+        "priority": "builtin",
+        "selector": [{ "filenamePattern": "*.{png,jpg,jpeg,jpe,gif,webp,bmp,ico,avif}" }]
+      }
+    ]
+  }
+}

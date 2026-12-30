@@ -56,7 +56,7 @@ const CONSTANTS = {
   TextEditorRevealType: { InCenter: 1 }, InlineCompletionTriggerKind: { Invoke: 0, Automatic: 1 }, CodeActionKind: { QuickFix: "quickfix" }, ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
 };
 const CLASSES = {
-  Disposable, EventEmitter, Position, Range, Selection, Uri, MarkdownString, ThemeColor: kept("id"), ThemeIcon: kept("id", "color"), TreeItem: kept("label", "collapsibleState"), TabInputText: kept("uri"), TabInputTextDiff: kept("original", "modified"),
+  Disposable, EventEmitter, Position, Range, Selection, Uri, MarkdownString, ThemeColor: kept("id"), ThemeIcon: kept("id", "color"), TreeItem: kept("label", "collapsibleState"), TabInputText: kept("uri"), TabInputCustom: kept("uri", "viewType"), TabInputTextDiff: kept("original", "modified"),
   Hover: kept("contents"), CodeLens: kept("range", "command"), CodeAction: kept("title", "kind"), InlineCompletionItem: kept("insertText", "range"),
   CancellationTokenSource: class { constructor() { this.token = { isCancellationRequested: false, onCancellationRequested: () => new Disposable() }; } cancel() { this.token.isCancellationRequested = true; } },
   WorkspaceEdit: class { constructor() { this.edits = []; } replace(uri, range, text) { this.edits.push({ uri, range, text }); } },
@@ -141,7 +141,7 @@ Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more)
 // the last session. `appRoot`: where VS Code is
 function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/resources/app" } = {}) {
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
-  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], documents: [], until };
+  const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], sizes: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
   // ---- tabs and texts
@@ -243,11 +243,12 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   // A box, a list or a dialog. The first of `answers` that fits is what the person does; without one it is closed
   const ask = (kind) => async (text, ...more) => {
     const isMore = (one) => one && typeof one === "object" && !Array.isArray(one), options = isMore(more[0]) ? more.shift() : isMore(text) ? text : {}, title = typeof text === "string" ? text : options.title || "", rows = Array.isArray(text) ? text : more;
-    const box = { kind, text: title, detail: options.detail || options.prompt, rows }, k = w.answers.findIndex(([is]) => is.test(title));
+    const box = { kind, text: title, detail: options.detail || options.prompt, value: options.value, rows }, k = w.answers.findIndex(([is]) => is.test(title));
     w.boxes.push(box);
     if (k < 0) return undefined;
-    const [[, answer]] = w.answers.splice(k, 1);
-    return typeof answer === "function" ? answer(box) : answer;
+    const [[, how]] = w.answers.splice(k, 1), answer = typeof how === "function" ? how(box) : how;
+    box.wrong = answer !== undefined && options.validateInput ? options.validateInput(answer) : undefined;
+    return box.wrong ? undefined : answer; // (the box does not take it)
   };
   const progress = [{ report() {} }, { isCancellationRequested: false, onCancellationRequested: () => new Disposable() }];
   const window = {
@@ -298,9 +299,14 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
 
   const BUILT_IN = {
     setContext: (name, value) => (w.contexts[name] = value),
-    "vscode.setEditorLayout": ({ groups }) => void groupAt(groups.length), "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map(() => ({ size: 1 / w.groups.length })) }),
+    "vscode.setEditorLayout"({ groups }) { groupAt(groups.length); w.sizes = groups.map(({ size }) => size); },
+    "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map((_, k) => ({ size: w.sizes.length === w.groups.length ? w.sizes[k] : 1 / w.groups.length })) }),
     // (these two make the text the active editor, also with `preserveFocus`. The keyboard alone stays where it is)
     async "vscode.open"(uri, options = {}) {
+      if (uri.fsPath.endsWith(".png")) { // (a plugin of its own shows it)
+        const group = groupAt(options.viewColumn);
+        return void telling(() => show(group, group.tabs.find(({ input }) => String(input.uri) === String(uri)) || { input: new CLASSES.TabInputCustom(uri, "picture"), group, isDirty: false }));
+      }
       if (!w.large.has(uri.fsPath)) return void (await window.showTextDocument(uri, { ...options, preserveFocus: false }));
       const group = groupAt(options.viewColumn);
       telling(() => show(group, { input: new CLASSES.TabInputText(uri), group, isDirty: false, line: options.selection && options.selection.start.line + 1 }));

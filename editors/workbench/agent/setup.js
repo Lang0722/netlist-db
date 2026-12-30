@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { clean, ownName, parse, privateFolder } = require("./lines");
 
+const existing = (file) => (fs.existsSync(file) ? file : undefined);
 const configuration = () => vscode.workspace.getConfiguration("agent"), setting = (name) => configuration().get(name);
 const environment = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(ELECTRON_|VSCODE_)/.test(name)));
 // The user's own agent, in place of the one in harness/. (To ship another one with the program, give its command here if the
@@ -23,6 +24,8 @@ const firstOf = (message) => /^.*?[.!?](?=\s|$)/.exec(message)?.[0] || message; 
 
 function setupOf({ context, files, view }) {
   const programs = { agent: context.asAbsolutePath("bin/circuit-agent"), page: context.asAbsolutePath("bin/agenttui") };
+  // The parser of simulation results, a server on MCP of its own (harness/parser.go). Without it the rest works, too
+  const parser = existing(context.asAbsolutePath("bin/results/srp-mcp")), skills = context.asAbsolutePath("skills"); // (harness/skills.go)
   const folder = privateFolder(), base = path.join(folder, ownName()), socket = `${base}.tools.sock`, settings = `${base}.settings.json`;
   let pages = 0; // how many conversations had a socket of their own
   let isKeeping = false;
@@ -31,7 +34,7 @@ function setupOf({ context, files, view }) {
   function writeSettings() {
     const set = {
       model: setting("model").trim() || undefined, effort: setting("effort"), commands: setting("commands"),
-      approval: setting("approval"), trusted: vscode.workspace.isTrusted, mcpServers: setting("servers"), cwd: files.folder(), workbench: socket,
+      approval: setting("approval"), trusted: vscode.workspace.isTrusted, mcpServers: setting("servers"), cwd: files.folder(), workbench: socket, results: parser && path.dirname(parser), skills,
     };
     fs.writeFileSync(settings, JSON.stringify(set), { mode: 0o600 });
     return settings;
@@ -51,14 +54,14 @@ function setupOf({ context, files, view }) {
   }
   // The address and its key are read together. (While the key is looked up, the person can choose another server)
   async function agentEnvironment() {
-    if (isOwn()) return { ...withProxy(), CIRCUIT_WORKBENCH: socket, CIRCUIT_AGENT: programs.agent }; // (for its tools: `$CIRCUIT_AGENT mcp`)
+    if (isOwn()) return { ...withProxy(), CIRCUIT_WORKBENCH: socket, CIRCUIT_AGENT: programs.agent, CIRCUIT_SKILLS: skills, ...(parser && { CIRCUIT_RESULTS: parser }) }; // (for its tools: `$CIRCUIT_AGENT mcp`, `$CIRCUIT_RESULTS`)
     const at = address();
     return forServer(at, await keyFor(serverOf(at)));
   }
   const isConnected = () => isOwn() || Boolean(address());
 
   return {
-    programs, socket, agentEnvironment, address, isConnected, isOwn, keyFor,
+    programs, parser, socket, agentEnvironment, address, isConnected, isOwn, keyFor,
     pageSocket: () => `${base}.${++pages}.tui.sock`,
     pageEnvironment: () => ({ ...environment(), TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "vscode", TERM_PROGRAM_VERSION: vscode.version }),
     command: () => ownCommand() || [programs.agent, "serve", writeSettings()],
