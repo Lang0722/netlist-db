@@ -61,6 +61,13 @@ it("an encrypted text and the letters of other languages stay as they are, byte 
   assert.equal((await write(own, "x1")).text, text.split("\r\n").slice(1, 9).map((line) => `${line}\r\n`).join(""));
 });
 
+it("a CR alone ends a line, too: one that got lost in a comment, or all of them in a file of an old Mac", async (t) => {
+  const cell = ".subckt a in out\nr1 in out r0\n+ m=2\n.ends\n", deck = `* a\n* lost: \r in a comment\n.param r0=1k\n${cell}x1 1 0 a\nv1 1 0 1\n.end\n`;
+  const ask = await asker(t, { "lost.sp": deck }), mac = await asker(t, { "mac.sp": deck.replace("\r", "").replaceAll("\n", "\r") });
+  assert.equal((await write(ask, "x1")).text, `.param r0=1k\n${cell}`);
+  assert.equal((await write(mac, "x1")).text.replace(/\r\n?/g, "\n"), `.param r0=1k\n${cell}`);
+});
+
 it("files: one with models is included, one with cells is copied, and each path is a full one", async (t) => {
   const ask = await asker(t, {
     "top.sp": "* top\n.include 'cells.inc'\n.include 'all.inc'\n.include 'gone/away.inc'\n.lib 'gone/k.lib' ss\n.hdl \"amp.va\"\n.option search='more' $ a folder\nx1 a b amp\nv1 a 0 1\n.end\n",
@@ -70,6 +77,12 @@ it("files: one with models is included, one with cells is copied, and each path 
   assert.equal(one.text, `.subckt amp a b\n.include '${at("inner.inc")}'\nx1 a b buf\nx2 a b nch_mac w=1u\nx3 a b lost\n.ends\n.subckt buf a b\nm1 a b 0 0 nch w=1u l=1u\nm2 a b 0 0 gone w=1u l=1u\n.ends\n`
     + `.include '${at("all.inc")}'\n.include '${at("gone/away.inc")}'\n.lib '${at("gone/k.lib")}' ss\n.hdl "${at("amp.va")}"\n.option search='${at("more")}'\n`);
   assert.deepEqual([one.included, one.missing], [[at("inner.inc"), at("all.inc")], [at("gone/away.inc"), at("gone/k.lib"), "gone", "lost"]]);
+});
+
+it("a file that a cell includes and that cannot be read here: the simulator can have it, so it gets the full path, and the answer names it", async (t) => {
+  const ask = await asker(t, { "top.sp": "* top\n.subckt ota a b\n.include 'rc/ota.spf'\nr1 a b 1\n.subckt in a b\n.lib \"k.lib\" ss\n.ends\nx1 a b in\n.ends\nx1 a b ota\nv1 a 0 1\n.end\n" }), one = await write(ask, "x1", "verify/ota.sp"), at = ask.file;
+  assert.equal(one.text, `.subckt ota a b\n.include '${at("rc/ota.spf")}'\nr1 a b 1\n.subckt in a b\n.lib '${at("k.lib")}' ss\n.ends\nx1 a b in\n.ends\n`);
+  assert.deepEqual([one.included, one.missing], [[], [at("k.lib"), at("rc/ota.spf")]]);
 });
 
 it("the files that a person adds for what the netlist lacks: only that is taken from them, and it counts less", async (t) => {

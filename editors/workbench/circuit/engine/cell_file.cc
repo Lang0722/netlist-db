@@ -79,11 +79,12 @@ public:
         const size_t first = lines.first - 1, end = first + breaks_in(known, 0, known.size()) + 1;
         if (end >= starts_.size()) return false;
         string raw = bytes_.substr(starts_[first], starts_[end] - starts_[first]);
-        if (raw.empty() || raw.back() != '\n') raw += '\n';
+        if (raw.empty() || (raw.back() != '\n' && raw.back() != '\r')) raw += '\n';
         string text = decode_text(raw).text;
         text.pop_back();
         if (text != known) return false;
         to += raw;
+        if (to.back() == '\r') to += '\n';
         return true;
     }
 
@@ -92,7 +93,9 @@ private:
         string error;
         starts_.push_back(0);
         if (!read_file(file_.path, bytes_, error)) return;
-        for (size_t at = bytes_.find('\n'); at != string::npos; at = bytes_.find('\n', at + 1)) starts_.push_back(at + 1);
+        for (size_t at = 0; at < bytes_.size(); ++at) { // (decode_text ends a line at a CR without a LF, too)
+            if (bytes_[at] == '\n' || (bytes_[at] == '\r' && (at + 1 == bytes_.size() || bytes_[at + 1] != '\n'))) starts_.push_back(at + 1);
+        }
         starts_.push_back(bytes_.size());
     }
 
@@ -262,10 +265,17 @@ private:
         if (!file.section.empty() || (!has.has_top && (has.has_secrets || (has.has_models && !is_more)))) out_ += line_for(file) + "\n";
         else copy(file, is_more);
     }
+    // The lines that include a file from another folder: by its full path
     string line_for(const SourceFile& file) {
         const string& path = of_.usual_path(file.path), name = file.section.empty() ? path : path + " " + file.section;
         if (std::find(included_.begin(), included_.end(), name) == included_.end()) included_.push_back(name);
         return line_for(path, file.section);
+    }
+    // (one that cannot be read here, the simulator can perhaps, on its machine)
+    string line_for(const SourceFile& file, const IncludeResult& read) {
+        if (read.ok()) return line_for(*deck_.files[read.file]);
+        unread_.push_back(join_path(folder_of(file.path), read.path));
+        return line_for(unread_.back(), read.section);
     }
     static string line_for(const string& path, const string& section) {
         const string quote = path.find('\'') == string::npos ? "'" : "\"";
@@ -338,34 +348,27 @@ private:
 
     void copy_include(const SourceFile& file, const Include& line, bool is_more) {
         const IncludeResult& read = deck_.includes[line.request];
-        if (read.ok()) return add_file(*deck_.files[read.file], is_more);
-        if (is_more) return;
-        // It cannot be read here. (The simulator can perhaps, on its machine)
-        const string path = join_path(folder_of(file.path), read.path);
-        unread_.push_back(path);
-        out_ += line_for(path, read.section) + "\n";
+        if (read.ok()) add_file(*deck_.files[read.file], is_more);
+        else if (!is_more) out_ += line_for(file, read) + "\n";
     }
 
-    // A cell can include files itself: from another folder, a simulator finds them by their full paths only
+    // A cell can include files itself
     void copy_cell(const SourceFile& file, const Subckt& cell) {
         copied_.insert(&cell);
         const Lines all = with_comments(file, lines_between(file, cell.text.start, cell.text.line, cell.text.end() - 1)); // (the line break belongs to it)
-        std::vector<std::pair<Lines, const SourceFile*>> includes;
+        std::vector<std::pair<Lines, const Include*>> includes;
         find_includes(file, cell.body, includes);
         std::sort(includes.begin(), includes.end(), [](const auto& a, const auto& b) { return a.first.start < b.first.start; });
         Lines rest = all;
-        for (const auto& [lines, to] : includes) {
+        for (const auto& [lines, line] : includes) {
             if (lines.start > rest.start) copy_lines(file, {rest.start, lines.start - 1, rest.first});
-            out_ += line_for(*to) + "\n";
+            out_ += line_for(file, deck_.includes[line->request]) + "\n";
             rest = {lines.end + 1, all.end, lines.first + breaks_in(file.text, lines.start, lines.end) + 1};
         }
         if (rest.start < rest.end) copy_lines(file, rest);
     }
-    void find_includes(const SourceFile& file, const Scope& scope, std::vector<std::pair<Lines, const SourceFile*>>& all) {
-        for (const Include& line : scope.includes) {
-            const IncludeResult& read = deck_.includes[line.request];
-            if (read.ok()) all.emplace_back(statement_at(file, line.pos.start, line.pos.line), deck_.files[read.file].get());
-        }
+    static void find_includes(const SourceFile& file, const Scope& scope, std::vector<std::pair<Lines, const Include*>>& all) {
+        for (const Include& line : scope.includes) all.emplace_back(statement_at(file, line.pos.start, line.pos.line), &line);
         for (const Subckt& cell : scope.subckts) find_includes(file, cell.body, all);
     }
 
