@@ -755,13 +755,12 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	if !isNew {
 		what = protocol.FileChange{Kind: protocol.ChangeUpdate, UnifiedDiff: difference(before, after, edits)}
 	}
-	changes := map[string]protocol.FileChange{path: {Kind: what.Kind, Content: visible(what.Content), UnifiedDiff: visible(what.UnifiedDiff)}}
-	isSeen, refusal, err := t.mayChange(path, reason, changes)
+	isSeen, refusal, err := t.mayChange(path, reason, what)
 	if refusal != "" {
 		return wrong(refusal), err
 	}
 	id := a.nextID("patch")
-	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: changes})
+	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: map[string]protocol.FileChange{path: shownOf(what)}})
 	note, err := a.write(t.ctx, path, before, after, what)
 	if err != nil {
 		a.tell(protocol.PatchApplyEnd{CallID: id, Stderr: err.Error()})

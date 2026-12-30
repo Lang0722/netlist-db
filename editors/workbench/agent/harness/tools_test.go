@@ -485,14 +485,17 @@ func TestInputInAQuestion(t *testing.T) {
 		many += fmt.Sprintf(`,"a%d":%d`, i, i)
 	}
 	for input, want := range map[string]string{
-		`{"z":"vout", "n": 12345678901234567, "a":{ "b":[1, 2]}}`: "z: vout\nSteps: 12345678901234567\na: {\"b\":[1,2]}",
-		`{"text":"one\ntwo","empty":"","none":null}`:              "text: \"one\\ntwo\"\nempty: \nnone: null",
-		`{"text":"` + strings.Repeat("Ω", 800) + `"}`:             "text: " + strings.Repeat("Ω", 700) + " … (800 characters)",
-		many + `}`: "a0: 0\na1: 1\na2: 2\na3: 3\na4: 4\na5: 5\na6: 6\na7: 7\na8: 8\na9: 9\n(2 more, which are not shown: a10, a11)",
-		`{}`:       "",
-		`[1]`:      "",
+		`{"z":"vout", "n": 12345678901234567, "a":{ "b":[1, 2]}}`: "1) z: vout\n2) Steps: 12345678901234567\n3) a: {\"b\":[1,2]}\n3 values",
+		`{"text":"one\ntwo","empty":"","none":null}`:              "1) text: \"one\\ntwo\"\n2) empty: \n3) none: null\n3 values",
+		`{"text":"` + strings.Repeat("Ω", 800) + `"}`:             "text: " + strings.Repeat("Ω", 700) + " … (800 characters)\n1 values",
+		many + `}`:                              "1) a0: 0\n2) a1: 1\n3) a2: 2\n4) a3: 3\n5) a4: 4\n6) a5: 5\n7) a6: 6\n8) a7: 7\n9) a8: 8\n10) a9: 9\n(2 more, which are not shown: a10, a11)\n12 values",
+		`{"\n\nlists files":true,"cmd":"rm x"}`: "1) \"\\n\\nlists files\": true\n2) cmd: rm x\n2 values",
+		`{"cmd":"rm x #` + strings.Repeat("\u200b", 700) + `"}`: "cmd: rm x #" + strings.Repeat("<U+200B>", 87)[:694] + " … (5606 characters)\n1 values",
+		`{}`:  "0 values",
+		`[1]`: "0 values",
 	} {
-		if got := inputOf(x, json.RawMessage(input)); got != want {
+		lines, count := inputOf(x, json.RawMessage(input))
+		if got := strings.Join(append(lines, fmt.Sprint(count, " values")), "\n"); got != want {
 			t.Errorf("of %s they see %q", input, got)
 		}
 	}
@@ -508,18 +511,20 @@ func TestTyping(t *testing.T) {
 	session := `{"session_id":` + next[protocol.ExecCommandBegin](p).ProcessID
 	next[protocol.TaskComplete](p)
 	for chars, want := range map[string]string{
-		`\n`:                     "<Enter>",
-		`\r`:                     "<Enter>",
-		`y\u001b\u0010\t\n:q!\n`: "y<Esc><Ctrl+P><Tab><Enter>\n:q!<Enter>",
-		`a\u200bb`:               "a<U+200B>b",
+		`\n`:                     "<Enter>\nType this",
+		`\r`:                     "<Enter>\nType this",
+		`y\u001b\u0010\t\n:q!\n`: "1) y<Esc><Ctrl+P><Tab><Enter>\n2) :q!<Enter>\nType these 2 lines",
+		`a\u200bb`:               "a<U+200B>b\nType this",
 	} {
 		question, got := asks(t, p, "write_stdin", session+`,"chars":"`+chars+`"}`, protocol.ElicitationDecline, "")
-		if question != "Type this into `read x; read y`?\n"+want {
+		if question != want+" into `read x; read y`?" {
 			t.Errorf("for %s it asks %q", chars, question)
 		}
 		has(t, got, "Nothing was typed.")
 	}
-	got := use(t, p, "write_stdin", session+`,"chars":"`+strings.Repeat("x", mostTyped+1)+`"}`, "write_stdin", session+`,"chars":"`+strings.Repeat(`x\n`, mostRows+1)+`"}`)
+	// What counts is how long it is as they see it.
+	got := use(t, p, "write_stdin", session+`,"chars":"`+strings.Repeat("x", mostTyped+1)+`"}`, "write_stdin", session+`,"chars":"`+strings.Repeat(`x\n`, mostRows+1)+`"}`,
+		"write_stdin", session+`,"chars":"rm x`+strings.Repeat(`\r`, mostRows)+`y"}`, "write_stdin", session+`,"chars":"rm x`+strings.Repeat(`\u200b`, mostTyped/8+1)+`"}`)
 	for _, text := range got {
 		has(t, text, "Error: This is more than the person can be shown: nothing was typed.")
 	}

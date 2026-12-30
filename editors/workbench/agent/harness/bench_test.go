@@ -243,7 +243,7 @@ func TestServers(t *testing.T) {
 		p.model.then(replied{parts: []part{uses("t", "mcp__bridge__circuit_net", `{"net":"vin"}`)}}, replied{parts: []part{says("Done.")}})
 		p.says("Use it")
 		q := next[protocol.ElicitationRequest](p)
-		if q.Kind != protocol.ElicitationToolCall || !strings.HasSuffix(q.Message, " of the MCP server bridge?\nnet: vin") {
+		if q.Kind != protocol.ElicitationToolCall || q.Message != "net: vin\nAllow \"circuit_net\" of the MCP server bridge?" {
 			t.Errorf("the person is asked %+v", q)
 		}
 		p.do(protocol.ResolveElicitation{ServerName: q.ServerName, RequestID: q.RequestID, Action: action, Persist: persist})

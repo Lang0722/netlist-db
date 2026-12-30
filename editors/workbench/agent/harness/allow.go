@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -248,14 +249,14 @@ func (a *agent) isFreeToChange(place string) bool {
 }
 
 // mayChange asks for a change of a file. isSeen: the person was asked now.
-func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
+func (t *turn) mayChange(path, reason string, what protocol.FileChange) (isSeen bool, refusal string, err error) {
 	a := t.a
 	place := real(path)
 	if a.isFreeToChange(place) {
 		return false, "", nil
 	}
 	id := a.nextID("edit")
-	op, ok := a.ask(t.ctx, id, protocol.ApplyPatchApprovalRequest{CallID: id, Changes: changes, Reason: reason})
+	op, ok := a.ask(t.ctx, id, proposalOf(id, path, reason, what))
 	if !ok {
 		return false, "The person stopped you before they answered. Nothing was changed.", errStopped
 	}
@@ -373,10 +374,16 @@ func (t *turn) mayType(session int, command, text string) (refusal string, err e
 	if isAllowed {
 		return "", nil
 	}
-	if len(text) > mostTyped || strings.Count(text, "\n") > mostRows {
+	lines := keysOf(text)
+	if len(lines) > mostRows || utf8.RuneCountInString(strings.Join(lines, "")) > mostTyped {
 		return fmt.Sprintf("This is more than the person can be shown: nothing was typed. Type at most %d characters in %d lines at once, or write a file and run that.", mostTyped, mostRows), nil
 	}
-	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: "Type this into `" + strings.ReplaceAll(cutText(command, 200), "\n", " ") + "`?\n" + keysOf(text)}, "Nothing was typed.")
+	what := "this"
+	if len(lines) > 1 {
+		what = fmt.Sprintf("these %d lines", len(lines))
+	}
+	question := "Type " + what + " into `" + strings.ReplaceAll(cutText(command, 200), "\n", " ") + "`?"
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: strings.Join(append(counted(lines), question), "\n")}, "Nothing was typed.")
 	if isKept {
 		a.remember(func(allow *allowed) { allow.running[session] = true })
 	}
@@ -393,8 +400,13 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 	if isAllowed || a.always.names()[key] || onlyReads(x) {
 		return "", nil
 	}
+	lines, count := inputOf(x, input)
+	question := fmt.Sprintf("Allow %q of the MCP server %s", x.Name, server)
+	if count > 1 {
+		question += fmt.Sprintf(" with these %d values", count)
+	}
 	answer, ok := t.elicit(protocol.ElicitationRequest{
-		ServerName: server, Message: fmt.Sprintf("Allow %q of the MCP server %s?\n%s", x.Name, server, inputOf(x, input)), Kind: protocol.ElicitationToolCall,
+		ServerName: server, Message: strings.Join(append(lines, question+"?"), "\n"), Kind: protocol.ElicitationToolCall,
 		Persist: []string{protocol.PersistSession, protocol.PersistAlways},
 	})
 	switch {

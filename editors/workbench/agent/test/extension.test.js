@@ -491,6 +491,22 @@ test("a change: the drawing and the text have it before the file, and the agent 
   assert.match(wire(model.asked[3]), /The checks find nothing new/);
 });
 
+test("a change beside a character that nobody sees: the terminal has its number, the drawing and the text have it as it is", { skip }, async (t) => {
+  const [old, now] = [LDO, CHANGED].map((text) => text.replace("R1 vout", "* the di\u00advider\nR1 vout")), model = await serve(t, [READ], [HALF], ["Done."]);
+  const { w, drawing, at, shows, says, type, isBusy } = await start(t, { files: { "ldo.sp": old }, settings: { "agent.baseUrl": model.url } });
+  await shows("Circuit Agent");
+  says("Make R1 half as large");
+  await shows("the di<U+00AD>vider");
+  const { level } = await drawing.gets("level", (m) => m.draft);
+  assert.equal(level.elements.find(({ name }) => name === "R1").params.r, 60000);
+  await until(() => besideText(w) === 1, "the change beside the text");
+  assert.equal(w.window.activeTextEditor.document.getText(), now);
+  type("y");
+  await shows("Done.");
+  await isBusy(false);
+  assert.equal(fs.readFileSync(at("ldo.sp"), "utf8"), now);
+});
+
 test("a change is proposed while several are selected: they stay selected, and they are still what is meant", { skip }, async (t) => {
   const model = await serve(t, [READ], [HALF], ["What about them?"], ["Done."], ["They set the output."]), { w, drawing, at, shows, says, type, isBusy, pick } = await start(t, { settings: { "agent.baseUrl": model.url } });
   await shows("Circuit Agent");
