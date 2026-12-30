@@ -326,6 +326,11 @@ it("a statement that the parser cannot read, or not all of it, keeps its place a
   // What is wrong stands behind what is copied
   const files = { "m.inc": NCH, "m.lib": `* m\n.lib tt\n${NCH}.endl tt\n`, "runs.inc": "* runs\n.alter\n.param c=2\n" };
   assert.equal(await textOf(".option artist=2 psf=2 scale=1u ; from Virtuoso\n.include m.inc ; the models\n.lib m.lib tt ; the corner\n", files), `.option scale=1u\n.include 'D/m.inc'\n.lib 'D/m.lib' tt\n${inv}`);
+  // What is only wrong with a comment, or with the rest of a line, is no statement for the cell: neither in a cell, nor in a section
+  assert.equal(await textOf(`.subckt other a y\n.param wn=9u ; of another cell\nr1 a y wn\n.ends\n${NCH}`), NCH + inv);
+  const own = ".subckt load a\n.include r.inc ; the resistor\n.ends\n", sections = ".lib tt\n.param vt=0.4\n.endl tt typical corner\n.lib ff ; the fast one\n.param vt=0.3 ; faster\n.endl ff\n.lib 'top.sp' tt\n";
+  assert.equal((await written(t, `${own}x2 1 load\nv1 1 0 1\n`, { "r.inc": "r1 a 0 1k\n" }, "x2")).text, ".subckt load a\n.include 'D/r.inc'\n.ends\n");
+  assert.equal(await textOf(sections + NCH), `.lib 'D/top.sp' tt\n${NCH}${inv}`);
   // (behind an `.alter` it is one of another run)
   assert.equal(await textOf(`${use}${NCH}.include 'runs.inc'\n.param c=3 )\n* `, files), inv + NCH);
 });

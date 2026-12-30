@@ -54,23 +54,22 @@ bool has_search(const Deck& deck) {
     });
     return has;
 }
-// Where the statement of a record is, if it is one that a cell can need; line 0: it is none
-Pos place_of(const Scope& scope, const Record& record) {
-    const auto at = [](const auto& place) { return Pos{place.start, place.line}; };
+// The byte where a record is in its statement, if that is one that a cell can need; else 0
+size_t place_of(const Scope& scope, const Record& record) {
     const size_t k = record.index;
     switch (record.kind) {
-        case RecordKind::Param: return at(scope.params[k].key);
-        case RecordKind::ParamFunction: return at(scope.param_functions[k].name);
-        case RecordKind::Global: return at(scope.globals[k]);
-        case RecordKind::Connect: return at(scope.connects[k].node1);
-        case RecordKind::Option: return at(scope.options[k].name);
-        case RecordKind::Model: return at(scope.models[k].name);
-        case RecordKind::Command: return at(scope.commands[k].name);
-        case RecordKind::Include: return at(scope.includes[k].pos);
-        case RecordKind::CondLine: return at(scope.cond_lines[k].pos);
-        case RecordKind::Alter: return at(scope.alters[k].pos);
-        case RecordKind::Subckt: return at(scope.subckts[k].text);
-        default: return {};
+        case RecordKind::Param: return scope.params[k].key.start;
+        case RecordKind::ParamFunction: return scope.param_functions[k].name.start;
+        case RecordKind::Global: return scope.globals[k].start;
+        case RecordKind::Connect: return scope.connects[k].node1.start;
+        case RecordKind::Option: return scope.options[k].name.start;
+        case RecordKind::Model: return scope.models[k].name.start;
+        case RecordKind::Command: return scope.commands[k].name.start;
+        case RecordKind::Include: return scope.includes[k].pos.start;
+        case RecordKind::CondLine: return scope.cond_lines[k].pos.start;
+        case RecordKind::Alter: return scope.alters[k].pos.start;
+        case RecordKind::Subckt: return scope.subckts[k].text.start;
+        default: return 0;
     }
 }
 
@@ -262,8 +261,9 @@ private:
         const string_view text = trim(string_view(file.text).substr(lines.start, lines.end - lines.start));
         return name_behind(text.substr(std::min(text.find_first_of(" \t'\""), text.size())));
     }
-    // Of a file that stays as it is
+    // Of a file that stays as it is. (Many lines can take the sections of a library, and each of these the same other files)
     void look_at_names(const SourceFile& file) {
+        if (!looked_at_.insert(&file).second) return;
         const string folder = folder_of(file.path);
         names_.look_at(file.text, folder);
         for_each_scope(file.root, [&](const Scope& scope) {
@@ -290,17 +290,12 @@ private:
     void copy(const SourceFile& file, bool is_more) {
         if (!open_.insert(&file).second) return; // (it includes itself: nobody can read that)
         const Scope& root = file.root;
-        // What the parser cannot read keeps its place, which can be in a branch of an `.if`. (A statement that has a record as well
-        // is copied for that, or it is not)
-        const std::vector<Pos> faults = is_more ? std::vector<Pos>() : faults_of(root);
-        auto next = faults.begin();
+        // What the parser cannot read keeps its place, which can be in a branch of an `.if`
+        const std::vector<Pos> unread = is_more ? std::vector<Pos>() : unread_in(root);
+        auto next = unread.begin();
         for (const Record& record : root.order) {
             if (is_over_ || !fault_.empty()) break;
-            if (const Pos at = next == faults.end() ? Pos() : place_of(root, record); at.is_set()) {
-                const Lines lines = statement_at(file, at.start, at.line);
-                for (; next != faults.end() && next->start < lines.start; ++next) copy_unread(file, *next);
-                while (next != faults.end() && next->start <= lines.end) ++next;
-            }
+            for (; next != unread.end() && next->start < place_of(root, record); ++next) copy_unread(file, *next);
             const size_t k = record.index;
             const auto statement = [&](const auto& item, const auto& place) { if (!is_more || taken().count(&item) != 0) copy_statement(file, place.start, place.line); };
             switch (record.kind) {
@@ -319,7 +314,7 @@ private:
                 default: break;
             }
         }
-        for (; next != faults.end() && !is_over_ && fault_.empty(); ++next) copy_unread(file, *next);
+        for (; next != unread.end() && !is_over_ && fault_.empty(); ++next) copy_unread(file, *next);
         open_.erase(&file);
     }
     // The items of the further files that the netlist lacks
@@ -352,12 +347,12 @@ private:
     void copy_statement(const SourceFile& file, size_t at, std::uint32_t line) {
         if (is_new(file, at, line)) copy_lines(file, last_);
     }
-    // Where there are errors, in the order of the text
-    static std::vector<Pos> faults_of(const Scope& scope) {
-        std::vector<Pos> faults;
-        for (const Diagnostic& one : scope.diagnostics) if (!one.is_warning() && one.pos.is_set()) faults.push_back(one.pos);
-        std::sort(faults.begin(), faults.end(), [](const Pos& a, const Pos& b) { return a.start < b.start; });
-        return faults;
+    // The statements that the tree does not have, in the order of the text. (Other errors are about one that it has, or about none: a
+    // comment, the end of a section)
+    static std::vector<Pos> unread_in(const Scope& scope) {
+        std::vector<Pos> places;
+        for (const Diagnostic& one : scope.diagnostics) if (one.kept == Diagnostic::Kept::Nothing) places.push_back(one.pos);
+        return places;
     }
     // A statement that the parser cannot read: the simulator can perhaps. (A command that nobody knows is none)
     void copy_unread(const SourceFile& file, const Pos& at) {
@@ -459,6 +454,7 @@ private:
     std::unordered_set<const SourceFile*> open_; // those that are being copied, one inside the other
     std::unordered_set<string> globals_; // the names of `.global` lines, in small letters
     std::vector<string> included_;
+    std::unordered_set<const SourceFile*> looked_at_; // these, and all that they include
     std::set<string> left_; // the commands that are not copied, but for those that a testbench always has itself
     const SourceFile* last_file_ = nullptr; // the statement that was looked at last
     Lines last_;
