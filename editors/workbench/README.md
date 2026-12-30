@@ -562,9 +562,11 @@ the one at an address, directly or through a tunnel of `ssh`. The end of that tu
 socket in a folder that only this user can open. `connect.js` is what the person sees of all this:
 the dot on the button, the boxes that say what is wrong, and what they are asked for. The lines of
 SKILL that go there are in `virtuoso.js`. It keeps for each schematic the Virtuoso in which it was
-read, and a change goes to that one and no other, also when another way leads to it meanwhile. What
-does not get there is a `Fault` (`bridge.js`). It tells whether the question was sent (`isLost`):
-then nobody knows what has become of it, and only what does no harm is asked again.
+read, and a change goes to that one and no other, also when another way leads to it meanwhile. Until
+the change is saved, only that one is asked how the schematic is: another Virtuoso that has it open
+shows it without the change. What does not get there is a `Fault` (`bridge.js`). It tells whether
+the question was sent (`isLost`): then nobody knows what has become of it, and only what does no
+harm is asked again.
 
 `jump.js` shows a schematic there, and `back.js` shows here what is selected there. What is
 selected is always written in the same way, one thing or many (`media/picked.js`), and all of the

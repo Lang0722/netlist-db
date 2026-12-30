@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { desk, tool } = require("./desk");
-const { samples, sized } = require("./library");
+const { samples, sized, calls } = require("./library");
 const { Cadence } = require("./cadence");
 const { netlist } = require("./netlister");
 
@@ -336,6 +336,41 @@ it("the line to Virtuoso breaks while it makes a change: the schematic is looked
   assert.equal(d.virtuoso.lines.filter((line) => line.includes('CwbChange("')).length, 1); // (it is not made twice)
   await d.sync.keep();
   assert.deepEqual([unsaved(d), widthOf(d)], ["", "8u"]);
+});
+
+// A designer can have two of them open that know the library. Each one has its own copy of a schematic that is open in it
+it("a change stays with the Virtuoso in which it was made, whatever another one says of the schematic", async (t) => {
+  const d = await desk(t), other = calls(new Cadence(samples())), IS = "strongarm mm7 value w: 4e-6 -> 8e-6", strongarm = { lib: "comp_lib", cell: "strongarm", view: "schematic" };
+  other.files = d.v.files; // (the disk is the same)
+  d.virtuoso.more.push(other);
+  // the first one waits at a dialog for a moment, so the other one shows the schematic, and is the one that was used last
+  const showInOther = async () => { d.virtuoso.fault = "busy"; await d.virtuoso.jump(strongarm, [], []); assert.deepEqual([d.virtuoso.last, other.current.cv.cell], ["here:2", "strongarm"]); };
+  await d.change(WIDTH);
+  await d.sync.look();
+  await d.sync.change();
+  await showInOther();
+  await d.sync.lookBack();
+  assert.deepEqual([d.list(), unsaved(d)], [[`${IS} is`], "strongarm"]);
+  await d.sync.look();
+  assert.deepEqual([d.list(), unsaved(d)], [[`${IS} is`], "strongarm"]);
+  // it is saved there. The other one still has the copy from before
+  await showInOther();
+  d.v.save(d.v.held("comp_lib", "strongarm", "schematic"));
+  await d.sync.look();
+  assert.deepEqual([d.list(), unsaved(d), widthOf(d)], [[`${IS} done`], "", "8u"]);
+  // the next change is made where the schematic was looked at the last time, and that is where the designer has worked last
+  assert.equal(d.virtuoso.last, "here:1");
+});
+it("the schematic is changed meanwhile: it is looked at where that was said", async (t) => {
+  const d = await desk(t), other = calls(new Cadence(samples()));
+  other.files = d.v.files;
+  await d.change(WIDTH);
+  await d.sync.look();
+  byHand.width(d, "4u", "6u");
+  d.virtuoso.more.push(other);
+  d.virtuoso.last = "here:2";
+  await d.sync.change();
+  assert.deepEqual([sheetOf(d, "strongarm").said[1], other.memory.length], ["Nothing is changed yet: it was changed in Virtuoso meanwhile", 0]);
 });
 
 it("Virtuoso is closed, and the change was not saved", async (t) => {

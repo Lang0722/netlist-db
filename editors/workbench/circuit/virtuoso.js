@@ -130,15 +130,13 @@ class Virtuoso {
     if (trouble) throw trouble;
     return { others, unreached: far instanceof Fault ? far : undefined };
   }
-  // The one that has a schematic
-  async first(from, line, seconds) {
+  // The first one that has a schematic, and what it says. Without a `bridge` none has it
+  async first(line, seconds) {
     const { is, bridge, others, unreached } = await this.search(line, ({ state }) => state !== "absent", seconds);
-    if (!is) return { ...(others.find(({ libs }) => libs) || others[0]), unreached };
-    this.homes.set(nameIn({ view: "schematic", ...from }), bridge);
-    return is;
+    return { is: is || { ...(others.find(({ libs }) => libs) || others[0]), unreached }, bridge };
   }
-  // Shows a schematic
-  jump(from, parts, nets) { return this.first(from, jumpLine(from, parts, nets)); }
+  // Shows a schematic. (That can be in another one than its home: so it says nothing of a change)
+  async jump(from, parts, nets) { return (await this.first(jumpLine(from, parts, nets))).is; }
 
   // ---- the same one as before, `home`
 
@@ -171,12 +169,21 @@ class Virtuoso {
 
   // ---- a schematic is changed: always in the Virtuoso in which it was read
 
-  // The schematic as it is. `parts`: [[a word of the netlist, its cell or model]], whose forms are asked for as well; `sim`: the netlister that wrote it
-  read(from, parts, sim) { return this.first(from, `CwbRead(${nameIn(from)} ${inLines(parts)} ${listOf(parts, ([word]) => quoted(word))} t '${sim})`, 90); }
+  // The schematic as it is. `parts`: [[a word of the netlist, its cell or model]], whose forms are asked for as well; `sim`: the netlister that
+  // wrote it. `isHome`: as the one has it in which it was read before. A change is there alone until it is saved, and longer where it is open
+  async read(from, parts, sim, isHome) {
+    const line = `CwbRead(${nameIn(from)} ${inLines(parts)} ${listOf(parts, ([word]) => quoted(word))} t '${sim})`;
+    if (isHome) return this.there(from, line, 90, true);
+    const { is, bridge } = await this.first(line, 90);
+    if (bridge) this.homes.set(nameIn(from), bridge);
+    return is;
+  }
   async there(from, line, seconds, isSafe) {
     const home = this.homes.get(nameIn(from));
     if (!home) throw new Fault("off", "");
-    return this.to(home, line, seconds, isSafe);
+    const is = await this.to(home, line, seconds, isSafe);
+    this.last = home.place;
+    return is;
   }
   // Symbols for new devices, `wanted`: [[lib, name, view]]
   symbols(from, wanted, sim) { return this.there(from, `CwbSymbols(${inLines(wanted)} '${sim})`, 90, true); }

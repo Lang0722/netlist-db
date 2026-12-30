@@ -17,24 +17,24 @@ const { netlist, read, differences } = require("./netlister");
 const tool = process.env.CIRCUIT_ENGINE, STAMP = "Mar  3 10:12:45 2025";
 
 // The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with: its kind, or [kind, why]. With "off" and
-// "far" nobody is there then, and no other way leads there
+// "far" nobody is there then, and no other way leads there. `more`: other stand-ins, which the designer has open as well
 class Direct extends Virtuoso {
   constructor(v) {
     super(path.join(__dirname, "../virtuoso.il"));
-    Object.assign(this, { v, lines: [], fault: undefined, gone: undefined, far: undefined }); // (`far`: the machine, if it is another one)
+    Object.assign(this, { v, more: [], lines: [], fault: undefined, gone: undefined, far: undefined }); // (`far`: the machine, if it is another one)
   }
   async near() {
-    const run = async (line) => {
+    const runIn = (v) => async (line) => {
       const [fault, why] = [this.fault].flat();
       this.fault = undefined;
       if (fault === "off" || fault === "far") throw (this.gone = new Fault(fault, "", { why }));
       this.lines.push(line);
-      const text = this.v.ask(line);
+      const text = v.ask(line);
       if (fault) throw new Fault(fault, "no answer", { isLost: true }); // (Virtuoso has done it, and nobody has heard of it)
       return text;
     };
     this.gone = undefined;
-    return [[Object.assign(new Bridge({ at: {}, key: "", place: "here:1", port: 1, far: this.far }), { daemon: {}, heard: Infinity, run })], new Fault("off", "")];
+    return [[this.v, ...this.more].map((v, k) => Object.assign(new Bridge({ at: {}, key: "", place: `here:${k + 1}`, port: k + 1, far: this.far }), { daemon: {}, heard: Infinity, run: runIn(v) })), new Fault("off", "")];
   }
   async again(home) {
     if (this.gone) throw this.gone;

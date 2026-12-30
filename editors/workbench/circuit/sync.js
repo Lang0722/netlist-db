@@ -155,13 +155,17 @@ class Sync {
       }
     });
   }
-  async lookAt(sheet) {
+  // `isHome`: there is a change from here in it, or there was one a moment ago. Another Virtuoso would show it without that
+  async lookAt(sheet, isHome = this.unsaved.has(sheet.id)) {
     const { from, cell, level, id } = sheet;
     Object.assign(sheet, { plan: undefined, why: undefined, no: undefined, check: undefined, isAbsent: false });
     this.at(sheet);
     sheet.sim = sheet.sim || (await simOf(sheet.file));
-    const look = await this.virtuoso.read(from, asked(cell, level), sheet.sim);
-    if (look.state !== "read") return void Object.assign(sheet, { isAbsent: true, why: look.state === "absent" ? whyAbsent(from, look) : ["Virtuoso did not open it", "Its main window says why."] });
+    const look = await this.virtuoso.read(from, asked(cell, level), sheet.sim, isHome);
+    if (look.state !== "read") {
+      this.unsaved.delete(id);
+      return void Object.assign(sheet, { isAbsent: true, why: look.state === "absent" ? whyAbsent(from, look) : ["Virtuoso did not open it", "Its main window says why."] });
+    }
     Object.assign(sheet, { look, symbols: {}, no: whyNot(look) });
     sheet.plan = await this.plan(sheet);
     if (look.edited && look.ours) this.hold(sheet); else this.unsaved.delete(id);
@@ -217,7 +221,7 @@ class Sync {
           return { state: "lost" }; // (another line leads there now)
         });
         if (is.state === "changed") this.hold(sheet);
-        await this.lookAt(sheet);
+        await this.lookAt(sheet, true);
         sheet.said = saidOf(is, sheet.no, is.state === "changed" && sheet.plan ? sheet.plan.rows.filter((one) => wanted.has(one.row) && has(one, "do", "other")).map(({ part, row }) => part || row.element) : []);
       }
     });
@@ -260,12 +264,11 @@ class Sync {
   // It is not open there with our change any more. Was that saved, or thrown away? The schematic tells it. Of a netlist that was
   // read again since then the differences were counted from a schematic with that change: so it is compared once more
   async over({ id, deck, sheets }) {
-    this.unsaved.delete(id);
-    for (const sheet of sheets) await this.lookAt(sheet);
+    for (const sheet of sheets) await this.lookAt(sheet, true);
     if (deck !== this.netlist.deck || sheets.every((one) => this.sheets.includes(one))) return;
     await this.read(this.netlist);
     const own = this.sheets.find((one) => one.id === id && !one.why);
-    if (own) await this.lookAt(own);
+    if (own) await this.lookAt(own, true);
   }
   // Those that the designer has saved in Virtuoso itself, or closed without that. (After they have saved it they can be at work in it:
   // what is not saved then is theirs)

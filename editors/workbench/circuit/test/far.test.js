@@ -58,6 +58,12 @@ test("the bridge: too many are at its door", async (t) => {
   assert.deepEqual([(await faultOf(bridge.run("a()", 0)))[0], lines], ["busy", []]);
 });
 
+test("the bridge: a line that it has given up, and one that it does not take after that", async (t) => {
+  const LATE = "SKILL did not answer within the request timeout", REFUSED = `BusyError: IPC lane is poisoned: ${LATE}; waiting for Virtuoso to answer a resync probe`, says = [LATE, REFUSED];
+  const { key, port, lines } = await bridgeOf(t, { ask() { throw new Error(says.shift()); } }), bridge = new Bridge({ at: { host: HERE, port }, key }), run = (line) => bridge.run(line, 20).catch(({ kind, isLost }) => [kind, isLost]);
+  assert.deepEqual([await run("a()"), await run("b()"), lines], [["slow", true], ["busy", undefined], ["a()", "b()"]]);
+});
+
 test("the bridge: another user, no bridge, nobody, and nobody who answers", async (t) => {
   const { port } = await bridgeOf(t), hello = (at, patience) => faultOf(new Bridge({ at: { host: HERE, port: at }, key: newKey(), patience }).hello());
   assert.match((await hello(port)).join(": "), /^token: AuthError: bridge token mismatch/);

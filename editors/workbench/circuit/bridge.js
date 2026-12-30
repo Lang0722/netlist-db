@@ -84,8 +84,9 @@ class Bridge {
         await this.hello();
         return this.run(skill, seconds, true);
       }
-      if (/^TimeoutError|did not answer within/.test(text)) throw new Fault("slow", text, { seconds, isLost: true });
-      if (!/^BusyError: (IPC lane is busy|daemon connection limit)/.test(text) || Date.now() + pause > end) throw new Fault(/^BusyError/.test(text) ? "busy" : "skill", text);
+      const isRefused = /^BusyError/.test(text); // (nothing was sent then. It can go on with why the line before this one has no answer yet)
+      if (!isRefused && /^TimeoutError|did not answer within/.test(text)) throw new Fault("slow", text, { seconds, isLost: true });
+      if (!/^BusyError: (IPC lane is busy|daemon connection limit)/.test(text) || Date.now() + pause > end) throw new Fault(isRefused ? "busy" : "skill", text);
       await new Promise((done) => setTimeout(done, pause));
     }
   }
