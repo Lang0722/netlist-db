@@ -58,8 +58,9 @@ printf '\n== the parser of simulation results, with a Python of its own\n'
 results() {
   local own=$1/python/lib/python3.13 parser=$repo/third_party/spice_result_parser
   cp -r "$python" "$1/python"; cp -r "$parser/src/spice_result_parser" "$own/site-packages"; cp "$parser"/LICENSE* "$own/site-packages/spice_result_parser"
-  # what Python compiles comes with it, for a program folder that cannot be written; without dates, which copies change
-  "$1/python/bin/python3.13" -I -m compileall -q -j 0 -s "$1/python" --invalidation-mode unchecked-hash "$own"
+  # what Python compiles comes with it, for a program folder that cannot be written; without dates, which copies change.
+  # (-B: this Python itself writes none of what it loads for that. Those would have dates, and the path of this folder)
+  "$1/python/bin/python3.13" -I -B -m compileall -q -j 0 -s "$1/python" --invalidation-mode unchecked-hash "$own"
   cat > "$1/srp-mcp" << 'END'
 #!/bin/sh
 # The parser of simulation results as an MCP server on stdio. Its Python sees none of another one that the person has.
