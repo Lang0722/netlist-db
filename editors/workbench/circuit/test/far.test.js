@@ -2,11 +2,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("child_process");
+const dns = require("dns");
 const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
-const { Bridge, known, lastPlace, running, keysFor, isHere, isSame } = require("../bridge");
+const { Bridge, Fault, known, lastPlace, running, keysFor, isHere, isSame } = require("../bridge");
 const { Far, addressIn } = require("../far");
 const { Virtuoso } = require("../virtuoso");
 const { HERE, THERE, newKey, homeOf, bridgeOf, sshOf } = require("./bridge");
@@ -18,6 +19,27 @@ async function serverOf(t, answer, host = HERE) {
   await new Promise((done) => server.listen(0, host, done));
   t.after(() => server.close());
   return server.address().port;
+}
+// Another way to a port here, as a tunnel is one. `close` ends it. `cuts(all)`: how much it lets through of an answer
+async function wayOf(t, port, cuts = (all) => all) {
+  const server = net.createServer({ allowHalfOpen: true }, (near) => {
+    const far = net.connect({ host: HERE, port, allowHalfOpen: true }), parts = [];
+    for (const one of [near, far]) one.on("error", () => { near.destroy(); far.destroy(); });
+    near.pipe(far);
+    far.on("data", (part) => parts.push(part));
+    far.on("end", () => near.end(cuts(Buffer.concat(parts))));
+  });
+  await new Promise((done) => server.listen(0, HERE, done));
+  t.after(() => server.close());
+  const { port: own } = server.address();
+  return { port: own, place: `${HERE}:${own}`, close: () => new Promise((done) => server.close(done)) };
+}
+// The names of the machines that this one knows, `{ name: address }`: nobody is asked for others
+function namesOf(t, names) {
+  const { lookup } = dns, { lookup: ask } = dns.promises, find = (name) => { const address = net.isIP(name) ? name : names[name]; if (!address) throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${name}`), { code: "ENOTFOUND" }); return address; };
+  dns.lookup = (name, options, done) => { try { done(null, find(name), 4); } catch (e) { done(e); } };
+  dns.promises.lookup = async (name) => [{ address: find(name), family: 4 }];
+  t.after(() => { dns.lookup = lookup; dns.promises.lookup = ask; });
 }
 const faultOf = (promise) => promise.then(() => "none", ({ kind, why, message }) => [kind, ...(why ? [why] : []), message]);
 
@@ -37,7 +59,7 @@ test("the bridge: too many are at its door", async (t) => {
 });
 
 test("the bridge: another user, no bridge, nobody, and nobody who answers", async (t) => {
-  const { port } = await bridgeOf(t), hello = (at, time) => faultOf(new Bridge({ at: { host: HERE, port: at }, key: newKey() }).hello(time));
+  const { port } = await bridgeOf(t), hello = (at, patience) => faultOf(new Bridge({ at: { host: HERE, port: at }, key: newKey(), patience }).hello());
   assert.match((await hello(port)).join(": "), /^token: AuthError: bridge token mismatch/);
   assert.deepEqual(await hello(await serverOf(t, (socket) => socket.end("SSH-2.0-OpenSSH_7.4\r\n"))), ["token", "SH-2.0-OpenSSH_7.4\r\n"]);
   assert.deepEqual(await hello(await serverOf(t, (socket) => socket.end())), ["line", "it closed the line"]);
@@ -45,6 +67,28 @@ test("the bridge: another user, no bridge, nobody, and nobody who answers", asyn
   const gone = await bridgeOf(t);
   await gone.close();
   assert.equal((await hello(gone.port))[0], "off");
+  // nothing comes back from that machine, not even that it takes no connection: a firewall is in between
+  const { kind, code, isLost } = await new Bridge({ at: {}, connect: () => new net.Socket(), door: 50, key: newKey() }).hello().catch((e) => e);
+  assert.deepEqual([kind, code, isLost], ["line", "ETIMEDOUT", false]);
+  assert.throws(() => Fault.of(new TypeError("a fault of this program")), TypeError); // (nobody takes that for one of the connection)
+});
+
+test("the bridge: the line breaks in the middle of an answer", async (t) => {
+  const long = "x".repeat(1000), { key, port, lines } = await bridgeOf(t, { ask: () => long });
+  for (const length of [0, 1, 30, 65, 400]) { // bytes that come through
+    const way = await wayOf(t, port, (all) => (all.includes(long) ? all.subarray(0, length) : all)), bridge = new Bridge({ at: { host: HERE, port: way.port }, key });
+    await bridge.hello();
+    assert.deepEqual(await bridge.run("a()", 5).catch(({ kind, isLost }) => [kind, isLost]), ["line", true], `${length}`); // (it was run there. It is no wrong key)
+  }
+  assert.equal(lines.length, 5);
+});
+
+test("the bridge: Virtuoso was started anew at the same port", async (t) => {
+  const { key, port, close, lines } = await bridgeOf(t), bridge = new Bridge({ at: { host: HERE, port }, key });
+  await bridge.hello();
+  await close();
+  const next = await bridgeOf(t, { key, port });
+  assert.deepEqual([await bridge.run("a()", 5), bridge.own, lines, next.lines], ["t", next.instance, [], ["a()"]]);
 });
 
 // ------------------------------------------------------------------------ those on this machine
@@ -67,6 +111,16 @@ test("the bridges that the files of a user tell of", (t) => {
   assert.deepEqual([keysFor("WS9", { home }), keysFor("ws7", { home })], [["0123456789abcdef0123456789abcdef", there], ["0123456789abcdef0123456789abcdef"]]);
   write(".virtuoso-bridge/bridge_token", "nothing\n");
   assert.deepEqual([keysFor("ws7", { home }), at([5000])], [[], [[HERE, 65101, "127.0.0.1:65101", "there", undefined, "ws9", undefined]]]);
+});
+
+test("the bridge was started on several machines: the last one counts", (t) => {
+  const { home, write } = homeOf(t, newKey()), where = { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }, state = (name, port, on, at) => write(`.local/state/virtuoso_bridge/state_${name}.json`, { mode: "local", port, daemon_endpoint_hostname: on, started_at: at }), last = () => { const { on, port } = lastPlace(where); return [on, port]; };
+  state("a", 1001, "ws3.lab", 1767225600);
+  state("b", 1002, "ws7.lab", 1780272000);
+  state("c", 1003, os.hostname(), 1790272000);
+  assert.deepEqual(last(), ["ws7.lab", 1002]);
+  state("a", 1001, "ws3.lab", 1780272001);
+  assert.deepEqual(last(), ["ws3.lab", 1001]);
 });
 
 test("the bridges among the processes of a user", async (t) => {
@@ -104,10 +158,13 @@ test("another machine: the bridge takes no connections from others: ssh leads to
   const [words] = ssh.starts(), { path: end } = bridge.at;
   assert.deepEqual([words.slice(words.indexOf("-L"), -1), words.includes("BatchMode=yes"), fs.statSync(path.dirname(end)).mode & 0o777], [["-L", `${end}:${HERE}:${port}`, "-l", "me", THERE], true, 0o700]);
   assert.ok(!words.some((word) => /^ControlPath/.test(word))); // (that of the user counts: a line which is open already needs no login)
-  // Virtuoso ends, and is started again: the way to it stays
+  // Virtuoso ends, and is started again: the way to it stays. (Over there each question to nobody is an error in the log of ssh. So it is
+  // asked now and then, and when the user is back)
   await there.close();
   assert.deepEqual([await faultOf(far.find()), await faultOf(far.find(true))], [["far", "none", ""], ["far", "none", ""]]);
   const next = await bridgeOf(t, { key, port });
+  assert.deepEqual([await faultOf(far.find()), next.hellos], [["far", "none", ""], 0]);
+  far.wake();
   assert.deepEqual([(await far.find()).daemon.daemon_instance, ssh.starts().length], [next.instance, 1]);
   // it has another key now: the new one is brought when the user wants it
   await next.close();
@@ -123,12 +180,78 @@ test("another machine: the bridge takes no connections from others: ssh leads to
 });
 
 test("another machine: the line to it breaks", async (t) => {
-  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home });
+  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), found = async () => [(await far.find()).daemon.daemon_instance, ssh.starts().length];
   t.after(() => far.close());
   const { child } = (await far.find(true), far.tunnel);
   child.kill();
   await until(() => far.tunnel.is === "over", "the end of ssh");
-  assert.deepEqual([(await far.find()).daemon.daemon_instance, ssh.starts().length], [instance, 2]); // (nobody has to do anything for that)
+  assert.deepEqual(await found(), [instance, 2]); // (nobody has to do anything for that)
+  // somebody cleans up the folder in which its end is
+  fs.rmSync(far.tunnel.folder, { recursive: true });
+  assert.deepEqual(await found(), [instance, 3]);
+});
+
+test("another machine: the line to it is dead, and several ask", async (t) => {
+  const key = newKey(), there = await bridgeOf(t, { key }), { port, instance } = there, ssh = sshOf(t, { home: homeOf(t, key).home }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), pause = (time) => new Promise((done) => setTimeout(done, time)), stopped = () => { const { child } = far.tunnel; child.kill("SIGSTOP"); t.after(() => child.kill("SIGCONT")); return child; };
+  t.after(() => far.close());
+  far.patience = 300;
+  const bridge = await far.find(true);
+  // what is on its way there comes to its end: it can be a change that Virtuoso makes just now
+  there.wait = 500;
+  const change = bridge.run("change()", 20);
+  await pause(100);
+  there.wait = 0;
+  const before = stopped(), [one, other] = await Promise.all([far.find(true), pause(100).then(() => far.find(true))]);
+  assert.deepEqual([one.own, other.own, one.way === bridge.way, ssh.starts().length], [instance, instance, false, 2]);
+  before.kill("SIGCONT");
+  assert.equal(await change, "t");
+  await until(() => before.exitCode !== null || before.signalCode, "the end of the ssh of before");
+  // nobody waits for the first one, and so it leaves the login out. The user who asks meanwhile does not get that answer
+  stopped();
+  const [unasked, asked] = await Promise.all([faultOf(far.find()), pause(100).then(() => far.find(true))]);
+  assert.deepEqual([unasked.slice(0, 2), asked.own, ssh.starts().length], [["far", "silent"], instance, 3]);
+});
+
+// The user can have a line of ssh open that all go over. That one goes on when we end, and would keep our end of it
+test("another machine: a line of the user that is open is told when ours ends", async (t) => {
+  const key = newKey(), { port } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), far = new Far(`me@${THERE}:${port}`, { home: homeOf(t).home });
+  const { path: end } = (await far.find(true)).at;
+  far.close();
+  await until(() => ssh.told().length, "that it is told");
+  assert.deepEqual(ssh.told(), [["-O", "cancel", "-L", `${end}:${HERE}:${port}`, "-l", "me", THERE]]);
+  // when it was never there, nobody has to know
+  ssh.change({ says: "me@ws7: Permission denied (publickey)." });
+  const none = new Far(`${THERE}:${port}`, { home: homeOf(t).home });
+  await faultOf(none.find(true));
+  none.close();
+  assert.equal(ssh.told().length, 1);
+});
+
+test("another machine: how it greets everybody is no error", async (t) => {
+  const key = newKey(), there = await bridgeOf(t, { key }), { port } = there, ssh = sshOf(t, { home: homeOf(t, key).home, greets: "Unauthorized access is prohibited!\nno local forwarding for guests" }), far = new Far(`${THERE}:${port}`, { home: homeOf(t).home });
+  t.after(() => far.close());
+  await there.close();
+  assert.deepEqual(await faultOf(far.find(true)), ["far", "none", ""]);
+  const { instance } = await bridgeOf(t, { key, port });
+  far.wake();
+  assert.deepEqual([(await far.find()).own, ssh.starts().length], [instance, 1]);
+});
+
+test("another machine that has our name", async (t) => {
+  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), name = `${os.hostname()}.other-site.example`, names = {}, at = async (address) => {
+    names[name] = address;
+    const far = new Far(`${name}:${port}`, { home: homeOf(t, key).home });
+    t.after(() => far.close());
+    return [(await far.find(true)).own, far.isHere, far.direct.at.host, ssh.starts().length];
+  };
+  namesOf(t, names);
+  assert.deepEqual(await at("127.0.1.1"), [instance, true, HERE, 0]);
+  assert.deepEqual(await at(undefined), [instance, true, HERE, 0]); // (nobody knows its address: then the name counts)
+  names[name] = THERE; // (that is where the direct way leads then: nobody listens there)
+  const far = new Far(`${name}:${port}`, { home: homeOf(t, key).home });
+  t.after(() => far.close());
+  dns.promises.lookup = async () => [{ address: "10.9.8.7", family: 4 }];
+  assert.deepEqual([(await far.find(true)).own, far.isHere, far.direct.at.host, ssh.starts().length], [instance, false, name, 1]);
 });
 
 test("another machine: the key is all that is missing", async (t) => {
@@ -138,11 +261,11 @@ test("another machine: the key is all that is missing", async (t) => {
   assert.deepEqual([bridge.daemon.daemon_instance, bridge.at.host, far.tunnel, ssh.starts().length, (await far.find()).at.host], [instance, THERE, undefined, 1, THERE]);
   // or the user gives it
   ssh.change({ says: "me@ws7: Permission denied (publickey,password)." });
-  const given = new Map(), other = new Far(place, { home, keyOf: async (machine) => given.get(machine) });
+  const given = new Map(), other = new Far(place, { home, keysOf: async (at) => given.get(at.host) || [] });
   assert.deepEqual(await faultOf(other.find(true)), ["far", "key", ""]);
-  given.set(THERE, key);
+  given.set(THERE, [newKey(), key]);
   assert.equal((await other.find()).daemon.daemon_instance, instance);
-  assert.deepEqual((await faultOf(new Far(place, { home, keyOf: () => Promise.reject(new Error("no keyring")) }).find())), ["far", "key", ""]);
+  assert.deepEqual((await faultOf(new Far(place, { home, keysOf: () => Promise.reject(new Error("no keyring")) }).find())), ["far", "key", ""]);
 });
 
 test("another machine: ssh does not get there", async (t) => {
@@ -187,8 +310,29 @@ test("another machine: its bridge took connections from others, and is not there
   assert.equal((await far.find(true)).daemon.daemon_instance, instance);
 });
 
+test("another machine: its bridge takes connections from others, and the network is away for a moment", async (t) => {
+  const key = newKey(), { port, close } = await bridgeOf(t, { key, host: THERE }), ssh = sshOf(t), { home } = homeOf(t, key), far = new Far(`${THERE}:${port}`, { home });
+  await far.find();
+  await close();
+  for (const says of ["ssh: Could not resolve hostname ws7: Temporary failure in name resolution", "ssh: connect to host ws7 port 22: No route to host"]) {
+    ssh.change({ says });
+    assert.deepEqual(await faultOf(far.find(true)), ["far", "closed", says]); // (that is no sign that Virtuoso has ended)
+  }
+  // it is there again: nobody has to do anything for that, or to wait until ssh is tried once more
+  assert.deepEqual([(await faultOf(far.find())).slice(0, 2), ssh.starts().length], [["far", "closed"], 2]);
+  const { instance } = await bridgeOf(t, { key, port, host: THERE });
+  assert.deepEqual([(await far.find()).own, ssh.starts().length], [instance, 2]);
+  // no ssh runs there, but the machine is there: so the bridge is not
+  ssh.change({ says: `ssh: connect to host ${THERE} port 22: Connection refused` });
+  const other = await bridgeOf(t, { key, host: THERE }), one = new Far(`${THERE}:${other.port}`, { home });
+  await one.find();
+  await other.close();
+  assert.deepEqual(await faultOf(one.find(true)), ["far", "none", ""]);
+});
+
 test("another machine: the address is not right", async (t) => {
   const { home } = homeOf(t), ssh = sshOf(t, { says: "ssh: Could not resolve hostname no-machine.invalid: Name or service not known" }), at = (place) => faultOf(new Far(place, { home }).find(true));
+  namesOf(t, {});
   assert.deepEqual(await at("no-machine.invalid:65432"), ["far", "name", ""]);
   ssh.change({ says: "me@10.1.2.3: Permission denied (publickey)." }); // (ssh can know a machine by a name of its own)
   assert.deepEqual(await at("no-machine.invalid:65432"), ["far", "closed", "me@10.1.2.3: Permission denied (publickey)."]);
@@ -212,7 +356,7 @@ test("another machine: it does not answer", async (t) => {
   assert.deepEqual([await faultOf(far.find()), asked()], [silent, [1, 1]]);
   assert.deepEqual([await faultOf(far.find()), asked()], [silent, [1, 1]]); // (it is not asked again at once, but some time later)
   assert.ok(far.rest > Date.now() + 50000 && far.rest < Date.now() + 61000);
-  far.rest = 0;
+  far.rest = far.trouble.until = 0;
   assert.deepEqual([await faultOf(far.find()), asked()], [silent, [2, 2]]);
 });
 
@@ -271,12 +415,14 @@ test("a schematic is changed in the Virtuoso in which it was read, whatever othe
   virtuoso.given = far;
   await far.find(true);
   assert.equal((await virtuoso.read(sheet, [], "hspiceD")).state, "there");
-  // it takes its time, or the line to it is dead: the user waits for this one, as the one here does not have the schematic
+  // it takes its time, or the line to it is dead, which nobody sees: the user waits for this one, as the one here does not have the schematic
+  const [bridge] = virtuoso.homes.values();
   Object.assign(virtuoso, { patience: 50 });
   there.wait = 200;
   assert.equal(await back(), "there");
   Object.assign(there, { wait: 0 });
-  Object.assign(far, { patience: 500 });
+  for (const one of [far, bridge]) one.patience = 500;
+  bridge.heard = 0;
   const { child } = far.tunnel;
   child.kill("SIGSTOP");
   t.after(() => child.kill("SIGCONT"));
@@ -287,17 +433,75 @@ test("a schematic is changed in the Virtuoso in which it was read, whatever othe
 });
 
 test("a schematic is changed in the Virtuoso in which it was read, also when another way leads there now", async (t) => {
-  const key = newKey(), { home, write } = homeOf(t, key), there = await bridgeOf(t, { key, host: "0.0.0.0", ask: () => '(("state" "there"))' }), state = ".local/state/virtuoso_bridge/state.json", sheet = { lib: "l", cell: "there", view: "schematic" };
+  const key = newKey(), { home, write } = homeOf(t, key), there = await bridgeOf(t, { key, host: "0.0.0.0", ask: () => '(("state" "there"))' }), way = await wayOf(t, there.port), sheet = { lib: "l", cell: "there", view: "schematic" };
   const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" });
-  write(state, { mode: "remote", port: there.port, remote_user: "me", daemon_host: "ws7" });
-  write(".virtuoso-bridge/remote_daemons/me@ws7.json", { token: key });
-  virtuoso.given = new Far(`${THERE}:${there.port}`, { home });
-  await virtuoso.read(sheet, [], "hspiceD");
   virtuoso.searched = Infinity; // (whoever runs this test can have a bridge among their processes)
-  write(state, {});
-  assert.equal((await virtuoso.back(sheet)).state, "there");
+  write(".local/state/virtuoso_bridge/state.json", { mode: "remote", port: way.port, remote_user: "me", daemon_host: "ws7" }); // (a tunnel of the bridge itself)
+  write(".virtuoso-bridge/remote_daemons/me@ws7.json", { token: key });
+  await virtuoso.read(sheet, [], "hspiceD");
+  const [bridge] = virtuoso.homes.values();
+  // that one ends. The address leads there, too
+  virtuoso.given = new Far(`${THERE}:${there.port}`, { home });
+  await way.close();
+  assert.deepEqual([bridge.far, (await virtuoso.back(sheet)).state, bridge.far, bridge.port], ["ws7", "there", THERE, there.port]);
+  // and now none does. As long as the bridge should keep a way, that is no sign that Virtuoso has ended
+  await there.close();
+  assert.deepEqual((await faultOf(virtuoso.back(sheet))).slice(0, 2), ["far", "none"]);
+  Object.assign(bridge, { place: way.place, port: way.port, far: "ws7" });
+  assert.deepEqual((await faultOf(virtuoso.back(sheet))).slice(0, 2), ["far", "tunnel"]);
+  write(".local/state/virtuoso_bridge/state.json", {});
   virtuoso.given = undefined;
   assert.deepEqual(await faultOf(virtuoso.back(sheet)), ["off", ""]);
+});
+
+test("a schematic is looked for in each Virtuoso, and nobody says too early that none has it", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), asked = ({ lines }) => lines.filter((line) => line.includes("CwbJump")).length, answer = (cell) => (line) => (line.includes(cell) ? '(("state" "shown"))' : '(("state" "absent") ("libs" ("l")))');
+  const here = await bridgeOf(t, { key, ask: answer('"here"') }), there = await bridgeOf(t, { key, host: THERE, ask: answer('"there"') }), virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }), jump = async (cell) => { const { state, unreached } = await virtuoso.jump({ lib: "l", cell }); return [state, unreached && unreached.why]; };
+  write(".local/state/virtuoso_bridge/state.json", { mode: "local", port: here.port, daemon_endpoint_hostname: os.hostname() });
+  virtuoso.given = new Far(`${THERE}:${there.port}`, { home });
+  t.after(() => virtuoso.given.close());
+  // the one here is there at once, and has it not. The other one takes its time
+  virtuoso.patience = 50;
+  there.wait = 300;
+  assert.deepEqual([await jump("there"), asked(here), asked(there)], [["shown", undefined], 1, 1]);
+  there.wait = 0;
+  assert.deepEqual([await jump("nowhere"), asked(here), asked(there)], [["absent", undefined], 2, 2]);
+  // a dialog is open in one of them, which was used last: the others come first, and it is asked only when none of them has it
+  there.lane = "modal";
+  assert.deepEqual([await jump("here"), asked(here), asked(there)], [["shown", undefined], 3, 2]);
+  assert.deepEqual([await jump("there"), asked(here), asked(there)], [["shown", undefined], 4, 3]);
+  // it does not answer any more
+  await there.close();
+  sshOf(t, { says: "ssh: connect to host 127.0.0.2 port 22: Connection timed out" });
+  assert.deepEqual([await jump("there"), await jump("here")], [["absent", "closed"], ["shown", undefined]]);
+});
+
+test("the way breaks while a netlist comes, or before it is known what became of a change", async (t) => {
+  const key = newKey(), { home } = homeOf(t, key), sheet = { lib: "l", cell: "c", view: "schematic" }, breaks = [], there = await bridgeOf(t, { key, ask(line) { if (breaks.length && line.includes(breaks[0])) { breaks.shift(); far.tunnel.child.kill("SIGKILL"); } return line.includes("CwbPart") ? `(("text" "${line.match(/ (\d+)\)/)[1]}"))` : '(("state" "changed"))'; } });
+  const ssh = sshOf(t, { home }), far = new Far(`${THERE}:${there.port}`, { home: homeOf(t).home }), virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home: homeOf(t).home, user: "me" }), count = (name) => there.lines.filter((line) => line.includes(name)).length;
+  t.after(() => far.close());
+  Object.assign(virtuoso, { given: far, searched: Infinity }); // (whoever runs this test can have a bridge among their processes)
+  await virtuoso.read(sheet, [], "hspiceD");
+  // a part of a netlist is asked for once more
+  const bridge = await far.find(true), at = [];
+  breaks.push("CwbPart");
+  for (const from of [0, 5000, 9000]) at.push((await virtuoso.part(bridge, "netlist", from)).text);
+  assert.deepEqual([at, count("CwbPart"), ssh.starts().length], [["0", "5000", "9000"], 4, 2]);
+  // a change is not
+  breaks.push("CwbChange");
+  const { kind, isLost } = await virtuoso.change(sheet, [], []).catch((e) => e);
+  assert.deepEqual([kind, isLost, count("CwbChange")], ["line", true, 1]);
+  assert.deepEqual([(await virtuoso.keep(sheet)).state, ssh.starts().length], ["changed", 3]); // (another line leads there)
+});
+
+test("several schematics that are not saved: Virtuoso is asked once", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), sheets = ["a", "b", "c"].map((cell) => ({ lib: "l", cell, view: "schematic" })), { port, lines, ...there } = await bridgeOf(t, { key, ask: (line) => (line.includes("CwbStates") ? '(("states" ((t t t 1) (t t nil 2) (nil nil nil 3))))' : '(("state" "read"))') });
+  const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" });
+  write(".local/state/virtuoso_bridge/state.json", { mode: "local", port, daemon_endpoint_hostname: os.hostname() });
+  for (const sheet of sheets) await virtuoso.read(sheet, [], "hspiceD");
+  lines.splice(0);
+  assert.deepEqual(await virtuoso.states(sheets), [{ isOpen: true, isEdited: true, isOurs: true, saved: 1 }, { isOpen: true, isEdited: true, isOurs: null, saved: 2 }, { isOpen: null, isEdited: null, isOurs: null, saved: 3 }]);
+  assert.deepEqual([lines.length, there.instance.length], [1, 32]);
 });
 
 test("one Virtuoso, to which two ways lead, is there once", async (t) => {
@@ -310,6 +514,17 @@ test("one Virtuoso, to which two ways lead, is there once", async (t) => {
   write(".local/state/virtuoso_bridge/state.json", { mode: "local", port, daemon_endpoint_hostname: os.hostname() });
   virtuoso.given = new Far(`localhost:${port}`, { home });
   assert.deepEqual(await all(), [[instance, undefined]]);
+});
+
+test("the user waits once for a machine that says nothing, and not at each step", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), { port, instance } = await bridgeOf(t, { key }), virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }), began = Date.now();
+  write(".local/state/virtuoso_bridge/state.json", { mode: "local", port, daemon_endpoint_hostname: os.hostname() });
+  virtuoso.given = new Far(`${THERE}:${await serverOf(t, () => {}, THERE)}`, { home });
+  Object.assign(virtuoso, { patience: 500 });
+  virtuoso.given.patience = 2000;
+  const ssh = sshOf(t, { says: "ssh: connect to host 127.0.0.2 port 22: Connection timed out" });
+  for (let k = 0; k < 4; k++) assert.deepEqual((await virtuoso.all(true)).map(({ own }) => own), [instance]);
+  assert.ok(Date.now() - began < 1500 && !ssh.starts().length, `${Date.now() - began} ms`); // (500, and three times 100)
 });
 
 test("nobody waits long for the one on another machine while there is one here", async (t) => {

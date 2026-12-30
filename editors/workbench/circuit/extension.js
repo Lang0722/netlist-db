@@ -136,7 +136,7 @@ function activate(context) {
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
-  const connection = connectOf({ context, view, recent, seen: (all) => back.enter(all) }), jump = jumpOf({ now, view, origins, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
+  const connection = connectOf({ context, view, recent, seen: (all) => back.enter(all) }), jump = jumpOf({ now, view, base, origins, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
   const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
   const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });

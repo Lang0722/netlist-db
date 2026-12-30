@@ -7,8 +7,9 @@ const { fail, warn, tellError } = require("./boxes");
 const { short } = require("./files");
 const Picked = require("./media/picked");
 const Words = require("./media/words");
+const { namesIn } = require("./names");
 const { Post } = require("./post");
-const { namesIn, errorIn } = require("./virtuoso");
+const { errorIn } = require("./virtuoso");
 
 const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist"; // (as they are called there)
 

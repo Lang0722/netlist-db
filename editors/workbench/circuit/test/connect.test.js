@@ -7,6 +7,7 @@ const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
+const { Fault } = require("../bridge");
 const { THERE, newKey, homeOf, bridgeOf, sshOf } = require("./bridge");
 const { Cadence } = require("./cadence");
 const { nested, calls } = require("./library");
@@ -78,7 +79,7 @@ test("Virtuoso on another machine: it is connected again when the program starts
 test("Virtuoso on another machine: ssh does not get there, and the user opens the bridge for others", async (t) => {
   const { w, run, there, place, secrets, light } = await start(t, { says: "me@ws7: Permission denied (publickey,password).", state: ALLOWED });
   const [, [text, buttons]] = await run("connectFar", [ADDRESS, `me@${place}`], [/ takes no connection from this machine at port /, undefined]);
-  assert.deepEqual([text, buttons], [`${THERE} takes no connection from this machine at port ${there.port}. At first the bridge takes them from its own machine alone. Either let it take others, too: in the main window of Virtuoso (the CIW), in the menu RAMIC > "RAMIC Bridge...", switch off "Local connect only (127.0.0.1)" and press "Apply changes". Or let ssh get there without a password; now it says "me@ws7: Permission denied (publickey,password)" (to try it in a terminal: ssh me@${THERE}).`, ["Try Again", "Another Address..."]]);
+  assert.deepEqual([text, buttons], [`${THERE} takes no connection from this machine at port ${there.port}. At first the bridge takes them from its own machine alone. Either let it take others, too: in the main window of Virtuoso (the CIW), in the menu RAMIC > "RAMIC Bridge...", switch off "Local connect only (127.0.0.1)" and press "Apply changes" (look at its port again then: it can be another one). Or let ssh get there without a password; now it says "me@ws7: Permission denied (publickey,password)" (to try it in a terminal: ssh me@${THERE}).`, ["Try Again", "Another Address..."]]);
   await until(light, "the light");
   assert.deepEqual([light(), w.settings[SETTING]], [{ is: "off", where: `on ${THERE}` }, `me@${place}`]);
   await there.close();
@@ -87,7 +88,7 @@ test("Virtuoso on another machine: ssh does not get there, and the user opens th
   assert.deepEqual([(await run("connect", [KEY, "no idea"])).map(([title]) => title), w.boxes[0].wrong, w.boxes[0].detail], [[`The Key of the Bridge on ${THERE}`], "A key has 32 digits or more, from 0 to 9 and from a to f", "The bridge takes only its own user. Type in a terminal on the machine of Virtuoso: cat ~/.virtuoso-bridge/bridge_token, and paste here what it prints."]);
   await run("connect", [KEY, newKey()], [KEY, `${there.key}\n`], [CONNECTED, undefined]);
   assert.match(w.boxes[1].detail, /^The bridge does not take the key that you have given\. Is the port that of somebody else\?/);
-  assert.deepEqual([secrets, light().is], [{ [`key of the bridge on ${THERE}`]: there.key }, "on"]);
+  assert.deepEqual([secrets, light().is], [{ [`key of the bridge on ${place}`]: there.key, [`key of the bridge on ${THERE}`]: there.key }, "on"]); // (the next port can be another one)
   assert.ok(!JSON.stringify([w.settings, w.boxes, w.circuitContext.globalState.values]).includes(there.key)); // (it is nowhere else)
 });
 
@@ -133,10 +134,42 @@ test("the bridge was started on another machine the last time: one click connect
   await close();
 });
 
+// The machine at the address says nothing: that takes a while each time
+async function silent(t) {
+  const server = net.createServer(() => {});
+  await new Promise((done) => server.listen(0, THERE, done));
+  t.after(() => server.close());
+  return `${THERE}:${server.address().port}`;
+}
+test("a Virtuoso here, and a machine at the address that says nothing: nobody waits for it", async (t) => {
+  const address = await silent(t), key = newKey(), here = await bridgeOf(t, { key }), began = Date.now();
+  const { light, there } = await start(t, { state: ALLOWED, settings: () => ({ [SETTING]: address }), says: "ssh: connect to host 127.0.0.2 port 22: Connection timed out", files: () => ({ ".virtuoso-bridge/bridge_token": key, ...LAST(here, os.hostname()) }) });
+  await until(light, "the light");
+  assert.deepEqual([light(), there.hellos, Date.now() - began < 2000], [{ is: "on", where: `on this machine, port ${here.port}` }, 0, true]);
+  await until(() => here.lines.some((line) => /CwbEnter\(".*wanted" /.test(line)), "that it has the entry");
+});
+
+test("while the machine at the address says nothing, the light tells nothing, and the user can give another address", async (t) => {
+  const address = await silent(t), { w, light, there, place, run } = await start(t, { isShared: true, host: THERE, state: ALLOWED, settings: () => ({ [SETTING]: address }) }), first = w.run("circuit.connect");
+  await new Promise((done) => setTimeout(done, 300));
+  assert.equal(light(), undefined);
+  await run("connectFar", [ADDRESS, place], [CONNECTED, undefined]);
+  assert.deepEqual([light(), w.settings[SETTING]], [on(there), place]);
+  await first;
+  assert.equal(w.boxes.length, 2); // (nothing is said of the one before)
+});
+
 test("Virtuoso was started on another machine than the one at the address", async (t) => {
   const { w, run, there, place } = await start(t, { isShared: true, host: THERE, says: "me@ws7: Permission denied (publickey).", state: ALLOWED, settings: () => ({ [SETTING]: `${THERE}:9` }), files: LAST });
   const [[text, buttons]] = await run("connect", [/ takes no connection from this machine at port 9\. /, `Connect to ${place}`], [CONNECTED, undefined]);
-  assert.deepEqual([text.split("). ")[1], buttons, w.settings[SETTING]], [`The bridge was last started on ${THERE}, at port ${there.port}.`, [`Connect to ${place}`, "Try Again", "Another Address..."], place]);
+  assert.deepEqual([text.split("). ").pop(), buttons, w.settings[SETTING]], [`The bridge was last started on ${THERE}, at port ${there.port}.`, [`Connect to ${place}`, "Try Again", "Another Address..."], place]);
+});
+
+test("what is wrong is said: how long it took, and that a name can need the network", async (t) => {
+  const { w } = await start(t), subscriptions = [], { faultOf } = require("../connect").connectOf({ context: { ...w.circuitContext, subscriptions }, view: {}, recent: {}, seen() {} }), said = (kind, more) => faultOf(new Fault(kind, "", more)).join(". ");
+  for (const one of subscriptions) one.dispose();
+  for (const seconds of [20, 90]) assert.equal(said("slow", { seconds }).split(". ")[0], `Virtuoso did not answer within ${seconds} seconds`);
+  assert.equal(said("far", { why: "name", on: "ws7", port: 65432 }), "This machine knows no other one with the name ws7. Give its IP address, or its full name. Or has this machine no network now (VPN)?");
 });
 
 test("the bridge on this machine is that of somebody else", async (t) => {

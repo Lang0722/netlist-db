@@ -10,7 +10,6 @@ const { short } = require("./files");
 const { startLine } = require("./starter");
 const { Virtuoso } = require("./virtuoso");
 
-const ASKED = 20; // seconds
 const START = "In a terminal, on the machine of Virtuoso or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
 const HOW = `Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. ${START} This program runs on ${os.hostname()}. If Virtuoso runs on another machine, give its address.`;
 const MENU = 'in the main window of Virtuoso (the CIW), in the menu RAMIC > "RAMIC Bridge..."';
@@ -25,22 +24,31 @@ const FAULTS = {
     return [title, was ? `${detail} The bridge was last started on ${was.on}, at port ${was.port}.` : detail];
   },
   busy: () => ["Virtuoso is busy", "It is still at work, or a dialog is open in it: answer that first."],
-  slow: () => [`Virtuoso did not answer within ${ASKED} seconds`, "It can still show the schematic later. If a dialog is open in it, answer that."],
+  slow: ({ seconds }) => [`Virtuoso did not answer within ${seconds} seconds`, "It can still be at work, or a dialog is open in it: answer that first. What you have asked for can be done already, or a little later."],
+  line: () => ["The line to Virtuoso broke", "What you have asked for can be done there already. Look there, then try it again."],
+  words: ({ message }) => ["This program and Virtuoso do not understand each other", message],
+  skill: ({ message }) => ["Virtuoso reports an error", message.slice(0, 300)],
 };
 const FAR = {
   address: ({ on, message }) => [`"${on}" is not the address of a bridge`, message],
-  name: ({ on }) => [`This machine knows no other one with the name ${on}`, "Give its IP address, or its full name."],
+  name: ({ on }) => [`This machine knows no other one with the name ${on}`, "Give its IP address, or its full name. Or has this machine no network now (VPN)?"],
   silent: ({ on, port }) => [`${on} does not answer`, `Not at port ${port}, and not to ssh. Is it the right address? Is that machine on, and can this one reach it (VPN, firewall)?`],
-  closed: ({ on, port, user, message }) => [`${on} takes no connection from this machine at port ${port}`, `At first the bridge takes them from its own machine alone. Either let it take others, too: ${MENU}, switch off "Local connect only (127.0.0.1)" and press "Apply changes". Or let ssh get there without a password; now it says "${message.replace(/\.$/, "")}" (to try it in a terminal: ssh ${user ? `${user}@` : ""}${on}).`],
+  closed: ({ on, port, user, message }) => [`${on} takes no connection from this machine at port ${port}`, `At first the bridge takes them from its own machine alone. Either let it take others, too: ${MENU}, switch off "Local connect only (127.0.0.1)" and press "Apply changes" (look at its port again then: it can be another one). Or let ssh get there without a password; now it says "${message.replace(/\.$/, "")}" (to try it in a terminal: ssh ${user ? `${user}@` : ""}${on}).`],
+  tunnel: ({ on }) => [`The way to ${on} is closed`, "The bridge keeps a tunnel to that machine, and it is not there now. In a terminal, type: virtuoso-bridge start."],
   none: ({ on, port }) => [`No bridge runs on ${on} at port ${port}`, `If it runs, its port stands ${MENU}. Otherwise start it. ${START}`],
   key: ({ on, port }) => [`The bridge on ${on} at port ${port} does not know this program`, "Each user has a key, and the bridge takes only the one of its own user. So it can be the bridge of somebody else, at another port than yours. If it is yours, give the key."],
   other: ({ on, port }) => [`What answers on ${on} at port ${port} is not the bridge`, `Or it is one before version 1.1. The port of the bridge stands ${MENU}.`],
 };
-const wordsOf = (e, was) => (FAULTS[e.kind] ? FAULTS[e.kind](e, was) : ["Virtuoso reports an error", e.message.slice(0, 300)]);
+const wordsOf = (e, was) => FAULTS[e.kind](e, was);
 
-// (while it waits at a dialog, or works for long, it takes nothing)
-const isStuck = ({ daemon: { lane, server_time_ms: time } }) => Boolean(lane) && (!/^(idle|busy)$/.test(lane.state) || (lane.state === "busy" && time - lane.since_ms > 2500));
 const placeOf = ({ far, folder, port }) => [far ? `on ${far}` : "on this machine", folder && `started in ${short(folder)}`, `port ${port}`].filter(Boolean).join(", ");
+
+// Whoever comes while it is under way gets the same answer. With `isNew` they get the one of the next time
+function once(act) {
+  let is;
+  const go = () => is || (is = act().finally(() => (is = undefined)));
+  return (isNew) => (is && isNew ? is.then(go) : go());
+}
 
 // `seen`: these are there, and can be told something
 function connectOf({ context, view, recent, seen }) {
@@ -50,16 +58,25 @@ function connectOf({ context, view, recent, seen }) {
   // ------------------------------------------------------------------------ what everybody sees
 
   // The light on the button. Nobody asks for Virtuoso before the user has allowed it. While another window is in front it is asked
-  // now and then: a new one gets the entry for the way back (back.js) also when nobody comes here first
-  let light, asked = 0, asking;
-  function showLight() {
-    if (asking || !isAllowed() || (Date.now() - asked < 15000 && !(view.isSeen && vscode.window.state.focused))) return asking;
+  // now and then: a new one gets the entry for the way back (back.js) also when nobody comes here first. Those here and the one at the
+  // address are asked each for itself: a machine that says nothing keeps nobody waiting who is here
+  let light, asked = 0;
+  const there = { near: [], far: undefined }; // who answered the last time; `far`: null when there is nobody
+  const near = once(async () => { [there.near] = await virtuoso.near().catch(() => [[]]); }), far = once(async () => {
+    const { given } = virtuoso, one = given ? await given.find().catch(() => null) : null;
+    if (given === virtuoso.given) there.far = one;
+  });
+  function showLight(isNew) {
+    if (!isAllowed() || (!isNew && Date.now() - asked < 15000 && !(view.isSeen && vscode.window.state.focused))) return undefined;
     asked = Date.now();
-    return (asking = look().finally(() => (asking = undefined)));
+    const here = near(isNew).then(tellLight);
+    return Promise.all([here, far(isNew).then(() => here).then(tellLight)]); // (the address can lead to one here. Then it is that one: it can write into our files)
   }
-  async function look() {
-    const all = await virtuoso.all().catch(() => []), [one] = all, { given } = virtuoso, next = { is: !one ? "off" : isStuck(one) ? "stuck" : "on", where: one ? placeOf(one) : given && given.host && `on ${given.host}` };
-    seen(all.filter((bridge) => !isStuck(bridge)));
+  function tellLight() {
+    const all = virtuoso.inOrder([...(there.far ? [there.far] : []), ...there.near]), [one] = all, { given } = virtuoso;
+    if (!one && there.far === undefined) return; // (it can come yet)
+    const next = { is: !one ? "off" : one.isStuck ? "stuck" : "on", where: one ? placeOf(one) : given && given.host && `on ${given.host}` };
+    seen(all.filter(({ isStuck }) => !isStuck));
     if (JSON.stringify(next) === JSON.stringify(light)) return;
     light = next;
     view.tell({ type: "light", light });
@@ -77,7 +94,7 @@ function connectOf({ context, view, recent, seen }) {
   function tellFault(e, other) {
     if (!e.kind) throw e;
     const was = lastOne(e), text = wordsOf(e, was).join(". "), isFar = e.kind === "far", ways = new Map();
-    if (!/^(off|token|far)$/.test(e.kind)) return void (/^(skill|line)$/.test(e.kind) ? tellError : warn)(text);
+    if (!/^(off|token|far)$/.test(e.kind)) return void (/^(skill|words)$/.test(e.kind) ? tellError : warn)(text);
     if (was) ways.set(`Connect to ${was.on}:${was.port}`, () => use(`${was.on}:${was.port}`).then(connect));
     if (isFar && e.why !== "address") ways.set(...(e.why === "key" ? ["Give the Key...", () => giveKey(e)] : ["Try Again", connect]));
     ways.set(isFar ? "Another Address..." : "Another Machine...", connectFar);
@@ -111,12 +128,11 @@ function connectOf({ context, view, recent, seen }) {
     try {
       one = await (given ? vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Connecting to Virtuoso on ${given.host || given.text}` }, find) : find());
     } catch (e) {
+      if (given !== virtuoso.given) return; // (the user has given another address meanwhile)
       return e.why === "key" ? giveKey(e) : tellFault(e, { text: 'Or without a bridge: a line that you paste there gives Virtuoso the button "HSPICE Netlist", which opens the netlist of a schematic here.', line: () => virtuoso.always(), words: "Copied. Paste it into the main window of Virtuoso (the CIW). In the file .cdsinit it gives each Virtuoso the button from its start." });
     }
     if (!(await allow(one))) return;
-    await asking;
-    asked = 0;
-    await showLight();
+    await showLight(true);
     const what = `Connected: Virtuoso ${placeOf(one)}. The toolbar of a schematic has the button "HSPICE Netlist" there, and a right click the entry "Show in Circuit Workbench".`;
     if (one.far) return void inform(`${what} After them click into this window: it fetches from the other machine what you have chosen.`);
     if (!(await inform(`${what} With a line in your .cdsinit, each Virtuoso has both from its start.`, "Copy This Line"))) return;
@@ -125,14 +141,18 @@ function connectOf({ context, view, recent, seen }) {
   }
 
   // The address of the bridge on another machine is a setting. "": it is on this one
-  const settings = () => vscode.workspace.getConfiguration("circuit"), keys = new Map(), secretOf = (machine) => `key of the bridge on ${machine}`; // `keys`: those that the user has given since the start
-  const keyOf = async (machine) => keys.get(machine) || context.secrets.get(secretOf(machine));
+  const settings = () => vscode.workspace.getConfiguration("circuit"), keys = new Map(); // `keys`: those that the user has given since the start
+  // A key is that of the user on a machine, whatever the port, which is another one each time that the system chooses it. But one name can
+  // lead to several machines: the tunnels of the user all begin at localhost
+  const secretsOf = ({ host, port }) => [`${host}:${port}`, host].map((place) => `key of the bridge on ${place}`);
+  const keysOf = async (at) => (await Promise.all(secretsOf(at).map((name) => keys.get(name) || context.secrets.get(name)))).filter(Boolean);
   let address = "";
   function follow(text = String(settings().get("virtuosoAddress") || "")) {
     if (text.trim() === address) return;
     address = text.trim();
     if (virtuoso.given) virtuoso.given.close();
-    virtuoso.given = address ? new Far(address, { keyOf }) : undefined;
+    virtuoso.given = address ? new Far(address, { keysOf }) : undefined;
+    there.far = undefined;
   }
   async function use(text) {
     follow(text);
@@ -149,24 +169,31 @@ function connectOf({ context, view, recent, seen }) {
     await connect();
   }
   // It goes to no other machine, and not even to that one: both sides only show each other that they have it (bridge.js)
-  async function giveKey({ on }) {
+  async function giveKey({ on, port }) {
+    const at = { host: on, port };
     const text = await vscode.window.showInputBox({
       title: `The Key of the Bridge on ${on}`, password: true, ignoreFocusOut: true,
-      prompt: `${(await keyOf(on).catch(() => "")) ? "The bridge does not take the key that you have given. Is the port that of somebody else? If not, type" : "The bridge takes only its own user. Type"} in a terminal on the machine of Virtuoso: cat ~/.virtuoso-bridge/bridge_token, and paste here what it prints.`,
+      prompt: `${(await keysOf(at).catch(() => [])).length ? "The bridge does not take the key that you have given. Is the port that of somebody else? If not, type" : "The bridge takes only its own user. Type"} in a terminal on the machine of Virtuoso: cat ~/.virtuoso-bridge/bridge_token, and paste here what it prints.`,
       validateInput: (one) => (!one.trim() || keyIn(one) ? undefined : "A key has 32 digits or more, from 0 to 9 and from a to f"),
     });
     const key = keyIn(text || "");
     if (!key) return;
-    keys.set(on, key);
-    await context.secrets.store(secretOf(on), key).then(undefined, () => {}); // (without that it is asked for again after the next start)
+    for (const name of secretsOf(at)) {
+      keys.set(name, key);
+      await context.secrets.store(name, key).then(undefined, () => {}); // (without that it is asked for again after the next start)
+    }
     await connect();
   }
 
   follow();
-  const lighting = setInterval(showLight, 3000);
+  const lighting = setInterval(() => showLight(), 3000);
   context.subscriptions.push(
     { dispose() { clearInterval(lighting); if (virtuoso.given) virtuoso.given.close(); } },
-    vscode.window.onDidChangeWindowState(showLight), vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("circuit.virtuosoAddress") && follow()),
+    vscode.window.onDidChangeWindowState(({ focused }) => {
+      if (focused && virtuoso.given) virtuoso.given.wake();
+      showLight();
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("circuit.virtuosoAddress") && follow()),
   );
 
   return {

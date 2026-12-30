@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { plain, loose, spread, bare, nameFor, chainsOf, howFar, netsOf } = require("../names");
+const { plain, loose, spread, bare, nameFor, namesIn, chainsOf, howFar, netsOf } = require("../names");
 
 test("names of devices and nets", () => {
   assert.deepEqual([plain("I1<0>"), loose("net$1"), loose("a_b")], ["i1_0", "net_1", "a_b"]);
@@ -8,6 +8,17 @@ test("names of devices and nets", () => {
   assert.deepEqual([bare("<*4>vss"), bare("a,b"), bare(null)], ["vss", "a,b", null]);
   // a new device is called like the others: MM7 in the netlist is M7, C0 is C0
   assert.deepEqual([nameFor("mm20", [["mm7", "M7"]]), nameFor("m20", [["m7", "M7"]]), nameFor("c5", [["mm7", "M7"], ["c0", "C0"]]), nameFor("mtail", [["mm1", "mm1"]])], ["M20", "M20", "C5", "mtail"]);
+});
+
+test("the element of the netlist that an instance became", () => {
+  const of = (name, ...names) => (namesIn({ elements: names.map((one) => ({ name: one })) }).elementOf(name) || {}).name;
+  assert.deepEqual([of("m9", "mm8", "mm9"), of("m9", "mm9", "M9"), of("m9", "xm9"), of("i1_0", "XI1_0"), of("m9", "m90")], ["mm9", "M9", "xm9", "XI1_0", undefined]);
+  assert.deepEqual([of("i1_1", "xi1<0>", "xi1<1>"), of("i1_1", "xi1<1>", "xi1_1"), of("m1_2", "XM1[2]")], ["xi1<1>", "xi1_1", "XM1[2]"]); // (the CDL export writes I1<1> as it is)
+});
+
+test("the net of the netlist that a net became", () => {
+  const level = { ports: [["A", "a"], ["VDD", "vdd!"]], elements: [{ name: "mm0", pins: [["d", "out<3>"], ["g", "a"], ["s", "0"], ["b", "VBN"]] }, { name: "r1" }] }, { netOf: of } = namesIn(level);
+  assert.deepEqual([of("a"), of("vbn"), of("out_3"), of("vdd!"), of("gnd!"), of("b"), namesIn({ elements: [] }).netOf("a")], ["a", "VBN", "out<3>", "vdd!", "0", undefined, undefined]);
 });
 
 // Rows of the engine, in short: +m1 is new, -m1 is gone, m1>m2 is m2 now, and m1 has another change

@@ -196,7 +196,7 @@ It takes the way that works:
 
 | | |
 |---|---|
-| Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". What goes over the network then is signed, but not encrypted |
+| Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". Look at the port again then: it can be another one. What goes over the network then is signed, but not encrypted |
 | Over ssh | nothing has to be changed in Virtuoso, but `ssh ws7` has to work without a question: with a key, or over a connection that you have open already (`ControlMaster`) |
 
 The bridge takes only its own user. It knows you by a key, the file
@@ -205,6 +205,10 @@ home, and brings it if ssh works. If not, it asks for it once, and keeps it in t
 this computer. When it does not get there, it says why and what helps. If the files of the bridge
 name another machine than your address, as after a new start in a compute farm, one click goes to
 that one. A tunnel that you have made yourself works as well: `localhost:PORT`.
+
+When the line to that machine breaks, the program opens another one. A change of a schematic that
+was on its way then is not made twice: the list "Update Virtuoso" looks at the schematic again,
+and shows what has become of it.
 
 A Virtuoso on another machine cannot call this program. So click into the window here after you
 have chosen the entry or the button there.
@@ -555,7 +559,10 @@ machine: by the files that the bridge keeps, and among the processes of the user
 the one at an address, directly or through a tunnel of `ssh`. The end of that tunnel here is a
 socket in a folder that only this user can open. `connect.js` is what the person sees of all this:
 the dot on the button, the boxes that say what is wrong, and what they are asked for. The lines of
-SKILL that go there are in `virtuoso.js`.
+SKILL that go there are in `virtuoso.js`. It keeps for each schematic the Virtuoso in which it was
+read, and a change goes to that one and no other, also when another way leads to it meanwhile. What
+does not get there is a `Fault` (`bridge.js`). It tells whether the question was sent (`isLost`):
+then nobody knows what has become of it, and only what does no harm is asked again.
 
 `jump.js` shows a schematic there, and `back.js` shows here what is selected there. What is
 selected is always written in the same way, one thing or many (`media/picked.js`), and all of the

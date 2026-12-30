@@ -321,9 +321,21 @@ it("the answer to a change does not come: the next look finds what has become of
   await d.sync.look();
   d.virtuoso.fault = "slow";
   await d.sync.change();
-  assert.deepEqual([d.view().fault[0], unsaved(d), sheetOf(d, "strongarm").isLooked], ["slow", "", false]);
+  assert.deepEqual([d.view().fault[0], unsaved(d), sheetOf(d, "strongarm").isLooked], ["slow", "strongarm", false]); // (it can be done, and is not saved then: so it is in the list until somebody has looked)
   await d.sync.look();
   assert.deepEqual([d.view().fault, unsaved(d), d.list()], [undefined, "strongarm", ["strongarm mm7 value w: 4e-6 -> 8e-6 is"]]);
+});
+
+it("the line to Virtuoso breaks while it makes a change: the schematic is looked at, and tells what became of it", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH);
+  await d.sync.look();
+  d.virtuoso.fault = "line";
+  await d.sync.change();
+  assert.deepEqual([d.view().fault, unsaved(d), d.list(), sheetOf(d, "strongarm").said], [undefined, "strongarm", ["strongarm mm7 value w: 4e-6 -> 8e-6 is"], ["warning", "The line to Virtuoso broke while it was changed", "The list shows it as it is now."]]);
+  assert.equal(d.virtuoso.lines.filter((line) => line.includes('CwbChange("')).length, 1); // (it is not made twice)
+  await d.sync.keep();
+  assert.deepEqual([unsaved(d), widthOf(d)], ["", "8u"]);
 });
 
 it("Virtuoso is closed, and the change was not saved", async (t) => {

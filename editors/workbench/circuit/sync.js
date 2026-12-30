@@ -34,6 +34,7 @@ const marked = (n, one, more) => `${n === 1 ? "It is" : "They are"} marked in th
 // the netlist has them, although that was asked for
 function saidOf({ state, errors, warnings, trouble: kept }, no, left) {
   const trouble = kept ? errorIn(kept).slice(0, 300) : "";
+  if (state === "lost") return ["warning", "The line to Virtuoso broke while it was changed", "The list shows it as it is now."];
   if (state === "moved") return ["warning", "Nothing is changed yet: it was changed in Virtuoso meanwhile", "The list shows it as it is now. Look at it, then choose the button again."];
   if (state === "locked") return no ? undefined : ["error", "Virtuoso does not let it be changed", "Its main window says why."];
   if (state === "failed") return ["error", "Virtuoso could not make the change, so the schematic is as it was", trouble || "Its main window says why."];
@@ -210,7 +211,11 @@ class Sync {
         if (!plan.steps.length) continue;
         this.at(sheet);
         sheet.plan = undefined; // (when the answer does not come, nobody knows how it is)
-        const is = await this.virtuoso.change(sheet.from, plan.steps, [...plan.shown]);
+        const is = await this.virtuoso.change(sheet.from, plan.steps, [...plan.shown]).catch((e) => {
+          if (e.isLost) this.hold(sheet); // (it can be done there)
+          if (e.kind !== "line") throw e;
+          return { state: "lost" }; // (another line leads there now)
+        });
         if (is.state === "changed") this.hold(sheet);
         await this.lookAt(sheet);
         sheet.said = saidOf(is, sheet.no, is.state === "changed" && sheet.plan ? sheet.plan.rows.filter((one) => wanted.has(one.row) && has(one, "do", "other")).map(({ part, row }) => part || row.element) : []);
@@ -265,9 +270,8 @@ class Sync {
   // Those that the designer has saved in Virtuoso itself, or closed without that. (After they have saved it they can be at work in it:
   // what is not saved then is theirs)
   async closed() {
-    const all = [];
-    for (const one of [...this.unsaved.values()]) { const { isOpen, isEdited, isOurs } = await this.virtuoso.state(one.from); if (!isOpen || !isEdited || !isOurs) all.push(one); }
-    return all;
+    const all = [...this.unsaved.values()], states = await this.virtuoso.states(all.map(({ from }) => from));
+    return all.filter((_, k) => { const { isOpen, isEdited, isOurs } = states[k]; return !isOpen || !isEdited || !isOurs; });
   }
   // The designer comes back from Virtuoso
   async lookBack() {

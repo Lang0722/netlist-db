@@ -1125,6 +1125,21 @@ test("the button in a Virtuoso on another machine: the netlist comes from there 
   assert.deepEqual([w.boxes[0].text, fs.readdirSync(path.dirname(deck()))], ["The netlist of tb_chain was not opened: it was written anew in the meantime. Press the button in Virtuoso again", ["tb_chain.sp"]]);
 });
 
+test("the button in a Virtuoso on another machine, in another time zone", async (t) => {
+  const home = process.env.HOME, { w, v, page, folder, said, press, comes, deck } = await startButton(t, { prepare: (one, bridge) => { one.zone = -8; bridge.far = "ws7"; } }), { fileTimeModified: [types, time] } = v.functions, ahead = () => (page.last("ahead") || {}).ahead;
+  process.env.HOME = path.join(folder, "here");
+  t.after(() => (process.env.HOME = home));
+  v.file("comp_lib", "tb_chain", "schematic").time = Date.now() / 1000 - 3600; // (it was saved an hour ago)
+  v.functions.fileTimeModified = [types, (name) => time(name) + 60]; // (its disk is not one of ours)
+  const get = async (count) => { w.focus(false); press(); w.focus(true); await comes(() => said().length === count); await until(() => ahead() && ahead().isSure !== undefined, "what is known of it"); return [path.basename(deck()), ahead().isSure, ahead().count]; };
+  assert.deepEqual(await get(1), ["tb_chain.sp", true, 0]);
+  page.tells("virtuoso", { at: "", what: { part: "xi1" } });
+  await until(() => said().length > 1, "the answer");
+  assert.equal(said().at(-1), "Virtuoso shows tb_chain of comp_lib, I1 selected"); // (and not: it was saved after this netlist was written)
+  assert.deepEqual(await get(3), ["tb_chain.sp", true, 0]);
+  assert.deepEqual([fs.readdirSync(path.dirname(deck())), w.boxes], [["tb_chain.sp"], []]);
+});
+
 test("no window is there: Virtuoso starts the program, which opens the netlist that waits for it", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "program-")), command = path.join(root, "bin/circuit-workbench"), appRoot = path.join(root, "resources/app");
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

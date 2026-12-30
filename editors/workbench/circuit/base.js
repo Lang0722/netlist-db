@@ -106,9 +106,23 @@ class Base {
   // The right text from now on: that of another file, or the one that the netlist has now
   take(file, text, isSure) {
     return this.inTurn(async () => {
-      const [now, { made = "", seen = Date.now() } = {}] = [await latin(file), await this.look(file)];
-      await this.store(file, { made, seen, isSure }, text ?? now);
+      const [now, { made = "", seen = Date.now(), time } = {}] = [await latin(file), await this.look(file)];
+      await this.store(file, { made, seen, isSure, time }, text ?? now);
     });
+  }
+  // This program has just written it, all of it at once, as Virtuoso gave it: so nobody has to look whether it is as it was. `time`: when
+  // Virtuoso wrote it, in seconds, as the clock of its machine says
+  written(file, time) {
+    return this.inTurn(async () => {
+      const [{ size }, made] = [await stat(file), madeIn(await startOf(file))];
+      if (made && size <= LARGE) await this.store(file, { made, seen: Date.now(), isSure: true, time }, await latin(file));
+    });
+  }
+  // When Virtuoso wrote it, in seconds; undefined: it does not say so. The text says it as the machine where Virtuoso runs does, which can
+  // be in another time zone, and a copy has a newer date than its text: so it is the older one of both, unless it was told to `written`
+  async writtenAt(file) {
+    const { told } = this.known.get(file) || {}, said = Date.parse(madeIn(await startOf(file).catch(() => ""))), { mtimeMs } = await stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
+    return (told && told.time) || (Number.isNaN(said) ? undefined : Math.min(said, mtimeMs) / 1000);
   }
   // The statements of these elements in the file, while it is the one with this stamp. (They can be different again in the next one)
   pick(file, wanted, stamp) {
@@ -144,7 +158,7 @@ class Base {
       for (let last, k = 0; isNew && k < 60 && last !== now; k++) { [last] = [now, await new Promise((done) => setTimeout(done, this.rest))]; now = await latin(file); }
       kept = await this.store(file, { made, seen: Date.now(), isSure: Math.abs(mtimeMs - Date.parse(made)) < 120000 + size / 100 }, now);
     }
-    return { made, seen: kept.seen, isSure: kept.isSure, isSame: kept.text === now };
+    return { made, seen: kept.seen, isSure: kept.isSure, time: kept.time, isSame: kept.text === now };
   }
   async load(file) {
     const all = (await readFile(this.place(file)).then(unpack)).toString("latin1"), end = all.indexOf("\n");

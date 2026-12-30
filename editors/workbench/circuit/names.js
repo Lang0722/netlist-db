@@ -49,6 +49,32 @@ function nameFor(word, others) {
   return !like || like[1] !== low(like[1]) ? name.toUpperCase() : name;
 }
 
+// ----------------------------------------------------------------------- what is what in a level of the netlist
+
+// Finds one of `all()` by a name. Each of the `ways` is `[what the name looks like in it, what the name of such a thing looks like]`, and
+// the first one that leads to something counts
+function finderOf(all, nameOf, ways) {
+  const tables = new Map();
+  return (name) => {
+    for (const way of ways) {
+      const [how, own] = way;
+      if (!tables.has(way)) tables.set(way, new Map([...all()].reverse().map((one) => [own(nameOf(one)), one]))); // (of two with one name it is the first)
+      const found = tables.get(way).get(how(name));
+      if (found !== undefined) return found;
+    }
+  };
+}
+// What a netlister has made of the names in a schematic, in its level `{ elements, ports }`
+function namesIn({ elements, ports = [] }) {
+  const nets = () => new Set([...ports, ...elements.flatMap((e) => e.pins || [])].map(([, net]) => net)), ground = (name) => (/^(gnd|ground)!?$/i.test(name) ? "0" : undefined), behind = (how) => (name) => cut(how(name));
+  return {
+    // The element for a device: M0 became m0 or mm0, or xm0 when it is a cell of the PDK
+    elementOf: finderOf(() => elements, (e) => e.name, [[low, low], [low, behind(low)], [loose, loose], [loose, behind(loose)]]),
+    // A net, as it is written there; undefined: it is not in the level
+    netOf: finderOf(nets, (net) => net, [[low, low], [loose, loose], [ground, low]]),
+  };
+}
+
 // ----------------------------------------------------------------------- a name that goes from one device to another
 
 // M9 is gone, and what was M8 is M9 now. The rows of the engine that hang together in this way are a chain: each device gets the
@@ -93,4 +119,4 @@ function netsOf({ nets = [], ports: { renamed = [] } = {} }, { elements }) {
   return { before, after, fresh: new Set(fresh.map(low)) };
 }
 
-module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor, chainsOf, howFar, netsOf };
+module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor, namesIn, chainsOf, howFar, netsOf };
