@@ -346,6 +346,16 @@ v1 1 0 1
   const said = async (level) => { const { notes, rows } = await ask("checks", level), { definition } = await ask("children", level); return [notes, rows.length, rows.filter((one) => one.definition === definition).map(({ element }) => element)]; };
   assert.deepEqual([await said("x2"), await said(""), await said("x2")], [[21502, 1001, ["r1"]], [21503, 1001, ["r2"]], [21502, 1001, ["r1"]]]);
   assert.deepEqual((await said("x1")).slice(0, 2), [1500, 1000]);
+  // So it is with lines that cannot be read. One outside of all cells is one of the top level
+  const unread = await asker(t, { "tb.sp": `* a cell with more of them than are kept
+.subckt large a\n${Array.from({ length: 20001 }, (_, k) => `q${k} what`).join("\n")}\nr1 a 0 1k\n.ends
+.subckt block a\nx1 a large\nqb what\n.ends
+x1 1 block
+qt what
+v1 1 0 1
+.end
+` }), own = async (level, line) => { const { errors, rows } = await unread("checks", level); return [errors, rows.length, rows.filter((one) => one.line === line).length]; };
+  assert.deepEqual([await own("x1", 20008), await own("", 20011)], [[20002, 1001, 1], [20003, 1001, 1]]);
 });
 
 it("a netlist without a device or a cell has an answer, too", async (t) => {

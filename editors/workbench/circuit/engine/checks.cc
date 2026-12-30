@@ -60,7 +60,7 @@ class Checker {
     // there is no such line
     string answer(const Block& block, const Block* above, string_view line) const {
         if (large_.size() == kLarge) large_.clear();
-        Found here;
+        Found here(level_of(block));
         messages(block, here);
         missing_cells(block, here);
         missing_models(block, here);
@@ -69,13 +69,13 @@ class Checker {
         JsonWriter out;
         out.begin_object();
         for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", rows.counts[k]);
-        write(out, "rows", rows.list, block);
+        write(out, "rows", rows.list, block, here);
         if (above != nullptr) {
-            Found there;
+            Found there(level_of(*above));
             messages(*above, there);
             std::vector<const Check*> own = rows_of(*above, there).list;
             own.erase(std::remove_if(own.begin(), own.end(), [&](const Check* check) { return !equals_ignore_case(check->element, line); }), own.end());
-            write(out, "line", own, *above);
+            write(out, "line", own, *above, there);
         }
         out.end_object();
         return out.take();
@@ -102,15 +102,21 @@ class Checker {
         Loc loc; // of a message of the loader
     };
 
+    // `own`: the definition of the level that somebody asks about. What is below it is counted apart, and so leaves out nothing of what it
+    // has itself, however many there are
     struct Found {
-        std::vector<Check> rows; // the first ones of each level
+        explicit Found(size_t level = kNowhere) : own(level) {}
+        size_t own;
+        std::vector<Check> rows; // the first errors, warnings and notes
         std::map<size_t, std::array<size_t, 3>> counts; // of all, by the definition
-        std::array<size_t, 3> kept{};
+        std::array<std::array<size_t, 3>, 2> kept{};
         std::set<size_t> is_cut; // the definitions with rows that were not kept
 
+        // (a line outside of all cells is one of the top level)
+        bool is_own(const Check& check) const { return check.definition == kNowhere ? check.unused == kNowhere : check.definition == own; }
         void add(Check check) {
             ++counts[check.definition][check.level];
-            if (kept[check.level]++ < 20 * kMost) rows.push_back(std::move(check));
+            if (kept[is_own(check)][check.level]++ < 20 * kMost) rows.push_back(std::move(check));
             else is_cut.insert(check.definition);
         }
     };
@@ -146,12 +152,14 @@ class Checker {
         return rows;
     }
 
-    void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows, const Block& block) const {
-        const size_t own = block.cells.empty() ? kNowhere : in_.definition_of_[block.cells.front().cell]; // (a netlist without a device or a cell has none)
-        std::array<std::array<size_t, 3>, 2> written{}; // of what is below the block, and of itself: the many there leave out none here
+    // (a netlist without a device or a cell has none)
+    size_t level_of(const Block& block) const { return block.cells.empty() ? kNowhere : in_.definition_of_[block.cells.front().cell]; }
+
+    void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows, const Block& block, const Found& found) const {
+        std::array<std::array<size_t, 3>, 2> written{};
         out.key(key);
         out.begin_array();
-        for (const Check* check : rows) if (written[check->definition == own][check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
+        for (const Check* check : rows) if (written[found.is_own(*check)][check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
         out.end_array();
     }
     void write(JsonWriter& out, const Check& check, const char* level, const Block& block) const {
