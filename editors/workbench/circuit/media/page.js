@@ -162,11 +162,12 @@ function lightSelection() {
   canvas.select(Picked.partsOf(selection).map(partOf), new Set(mates.map(partOf)));
 }
 const ofCheck = (what) => { const check = marks[what.check]; return check && (check.element ? { part: check.element } : { net: check.net }); };
-// The same, and shows where it is; `isClose`: large enough to read it
-function pick(what, isClose) {
+// The same, and shows where it is; `isClose`: large enough to read it. `inView`: that is shown, whatever is selected
+function pick(what, isClose, inView) {
   if (what && what.check !== undefined && !(what = ofCheck(what))) return;
   select(what);
-  if (Picked.partsOf(at.selection).length || isClose) canvas.reveal(drawnOf(at.selection), isClose);
+  if (inView) canvas.reveal(drawnOf(inView), true);
+  else if (Picked.partsOf(at.selection).length || isClose) canvas.reveal(drawnOf(at.selection), isClose);
   update();
   hint();
 }
@@ -342,9 +343,10 @@ function namesIn(change, isBefore) {
   return (name) => names.get(name) ?? name;
 }
 
-// `what`: what to select in it. `isAlone`: nothing else is drawn. `isFromText`: the cursor in the text has asked for it, so the text
-// stays as it is. `changes` and `checks`, if they come with it, are those of what is drawn from now on
-async function showLevel({ level, deck, file, version, extra, result, state, from, what, isAlone, isFromText, draft, changes, checks }) {
+// `what`: what to select in it. `inView`: what has to be seen; it is selected only if nothing else is. `isAlone`: nothing else is drawn.
+// `isFromText`: the cursor in the text has asked for it, so the text stays as it is. `changes` and `checks`, if they come with it, are
+// those of what is drawn from now on
+async function showLevel({ level, deck, file, version, extra, result, state, from, what, inView, isAlone, isFromText, draft, changes, checks }) {
   api.setState(state); // for the next session
   const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && isSame(left.path, level.path);
   const want = coming && isSame(coming.path, level.path) ? coming : undefined, way = left && !isOther ? wayTo(level, draft, changes) : {};
@@ -362,11 +364,11 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   let next;
   if (isAgain) { // it was read again: all stays. What somebody proposes has to be seen, also when only a part is drawn
     const change = draft && changes && changes.cells.find((c) => c.definition === level.definition), more = change ? change.rows.filter((r) => r.is !== "gone").map((r) => r.element) : [], picked = chosen();
-    next = { what: what || Picked.again(picked, way.nameIn), isClose: draft && what !== undefined, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), way.nameIn, more) };
+    next = { what: what || Picked.again(picked, way.nameIn) || inView, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), way.nameIn, more) };
   } else {
     const inside = level.path ? level.path + "." : "", isUp = left && !isOther && lower(left.path).startsWith(lower(inside)), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => isSame(one.path, level.path));
     if (!isBack) trail.list.splice(++trail.k, Infinity, { path: level.path });
-    next = isBack ? { what: what || before.selection, was: before.was } : { what: what || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
+    next = isBack ? { what: what || before.selection || inView, was: before.was } : { what: what || inView || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
     if ((isBack || isUp) && before) next.only = before.only; // (only a part of it was drawn before one went into a block)
     if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
@@ -387,7 +389,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   if (at.level !== level) return;
   at.only = own || room === only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
   if (!(await draw(next.was, way))) return;
-  pick(here(next.what), next.isClose); // (only the drawing knows the buses)
+  pick(here(next.what), next.isClose, here(inView)); // (only the drawing knows the buses)
   showFollowed();
   showMarks();
   if (what) sayNot(what);

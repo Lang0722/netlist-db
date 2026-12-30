@@ -59,13 +59,12 @@ async function activate(context) {
   });
 
   context.subscriptions.push(
-    { dispose() { conversation.dispose(); suggest.dispose(); setup.dispose(); } }, files.watcher, texts.provider,
+    { dispose() { conversation.dispose(); suggest.dispose(); setup.dispose(); } }, texts.provider,
     ...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`agent.${name}`, act)),
     vscode.window.registerWebviewViewProvider("agent.page", view.provider, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.languages.registerInlineCompletionItemProvider(NETLIST, suggest),
     vscode.languages.registerCodeActionsProvider(NETLIST, commands.corrections, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
-    circuit.offer({ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => commands.all.ask() }), circuit.offer({ title: "Explain It with the Agent", key: "Ctrl+F9", run: () => commands.all.explain() }),
-    circuit.onDidMove(view.place),
+    ...commands.offers.map(circuit.offer), circuit.onDidMove(view.place),
     vscode.workspace.onDidGrantWorkspaceTrust(conversation.renewWhenDone),
     vscode.workspace.onDidChangeConfiguration((e) => {
       const isOf = (name) => e.affectsConfiguration(name);

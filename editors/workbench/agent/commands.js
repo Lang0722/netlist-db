@@ -6,6 +6,7 @@ const { fail, inform, warn } = require("./boxes");
 const { connect } = require("./connect");
 const { NETLIST } = require("./files");
 
+const DRAWING = {}; // in place of what a menu gives a command: it is about what is selected in the drawing
 const join = (above, name) => (above ? `${above}.${name}` : name);
 const openNetlist = () => vscode.commands.executeCommand("circuit.openNetlist");
 const settings = () => vscode.commands.executeCommand("workbench.action.openSettings", "@ext:netlist-db.circuit-agent");
@@ -20,25 +21,29 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   const promptOf = (name, rest) => `${tools.prompts.find((one) => one.name === name).text}${rest ? `\n\n${rest}` : ""}`;
   const run = (name, rest = "") => say(`/${name}${rest ? ` ${rest}` : ""}`, promptOf(name, rest));
 
-  // What a command is about: a row of the lists, a place in a text (its uri), or what is selected in the drawing. As a name that
-  // the agent knows; "": nothing is meant
+  // Several things of a level, as the person says it. (The agent is told all of them: `context` in tools.js)
+  const several = (at, names) => `${circuit.library().Words.names(names, 12)} in ${at || "the top level"}`;
+  // What a command is about: a row of the lists, a place in a text (its uri), or what is selected in the drawing. Without `given` it is
+  // where the person is. As a name that the agent knows; "": nothing is meant
   async function subject(given) {
     if (given && (given.path !== undefined || given.first !== undefined) && !given.scheme) return given.path ?? (given.copies === 0 ? given.first : given.cell);
-    const editor = vscode.window.activeTextEditor, isInText = given ? given.scheme : editor && NETLIST.language === editor.document.languageId;
-    if (isInText && editor) {
-      const { file, line, from, to } = files.cursor(), short = files.shortOf(file);
-      if (from !== undefined && to > from) return `${short}:${from} to ${to}`;
-      const found = files.isPart(file) && (await circuit.placeOf(editor.document, line - 1));
-      if (!found) return `${short}:${line}`;
-      if (found.what) return join(found.at, found.what.part);
-      const { cell } = await circuit.ask("children", found.at);
-      return cell || found.at;
-    }
+    const { text } = circuit.cursor, editor = given ? given.scheme && vscode.window.activeTextEditor : text && text.document.languageId === NETLIST.language && text;
+    if (editor) return subjectIn(editor);
     const now = circuit.state();
     if (!now) return "";
-    const { level: { path: at }, selected: { parts, nets } } = now, names = [...parts, ...nets.map(({ net }) => net)];
-    if (names.length > 1) return `${circuit.library().Words.names(names, 12)} in ${at || "the top level"}`; // (the agent is told all of them: `context` in tools.js)
+    const { level: { path: at }, selected: { parts, nets } } = now;
+    if (parts.length + nets.length > 1) return several(at, [...parts, ...nets.map(({ net }) => net)]);
     return parts.length ? join(at, parts[0]) : nets.length ? nets[0].full : at;
+  }
+  async function subjectIn(editor) {
+    const { file, line, from, to } = files.placeIn(editor), short = files.shortOf(file);
+    if (to > from && editor.selections.length < 2) return `${short}:${from} to ${to}`;
+    const found = files.isPart(file) && (await circuit.placeOf(editor));
+    if (!found) return `${short}:${line}`;
+    const { at, what } = found;
+    if (what) return what.parts ? several(at, what.parts) : join(at, what.part);
+    const { cell } = await circuit.ask("children", at);
+    return cell || at;
   }
   async function explain(given) {
     const name = await subject(given);
@@ -106,12 +111,14 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   const onPage = (act) => async () => { await view.focus(); await act(); }, earlier = () => conversation.begin("");
   const ACTS = { // the buttons on the page
     place: showPlace, openNetlist, example: () => vscode.commands.executeCommand("circuit.example"),
-    explain: () => explain(), checks, testbench: () => testbench(), stop: conversation.stop,
+    explain: () => explain(DRAWING), checks, testbench: () => testbench(DRAWING), stop: conversation.stop,
     connect: connectModel, settings, again: conversation.anew, earlier,
   };
   return {
     run, corrections,
     act: ({ act }) => act in ACTS && ACTS[act](),
+    // for the right click in the drawing
+    offers: [{ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => ask(DRAWING) }, { title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain(DRAWING) }],
     // `agent.` is in front of these names in package.json
     all: {
       open: view.focus, explain, ask, checks, testbench, writeHere, correct, connect: connectModel, removeKey, settings, share, stop: conversation.stop,

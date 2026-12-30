@@ -4,7 +4,7 @@ const Picked = require("./media/picked");
 const { cellAt, elementAt } = require("./text");
 const { join } = require("./trees");
 
-function placesOf({ context, now, view, drawing, editors }) {
+function placesOf({ context, now, view, cursor, drawing, editors }) {
   const engineOf = (document) => (now.draft && document.uri.scheme !== "file" ? now.draft : now.engine); // (the text that is proposed is no file)
   // Where line `k` of a text is in the circuit: `{ at, what }`, the level and the element in it, or `{ fault }`; undefined
   // when no cell and no element is there. `isInto`: of a block, the level inside it, with the names of `block` and `cell`
@@ -35,12 +35,12 @@ function placesOf({ context, now, view, drawing, editors }) {
     return { at: to.at, what: Picked.of([to.what.part, ...elements.filter((e) => document.isDirty || (found.has(e.line) && e.file === file)).map((e) => e.name)]) };
   }
 
-  // The drawing follows the cursor in the text: the element on its line is selected, and a line of another cell opens that. The elements
-  // on all lines that the person has selected are selected there, too
+  // The drawing follows the cursor of the person in the text: the element on its line is selected, and a line of another cell opens that. The
+  // elements on all lines that they have selected are selected there, too
   let resting; // the cursor is at rest for a moment
   function follow(editor) {
     clearTimeout(resting);
-    if (editors.isProbing || !now.level || !editor || !now.files.has(editor.document.uri.fsPath)) return;
+    if (!now.level || !now.files.has(editor.document.uri.fsPath)) return;
     editors.unmark(editor); // (it is what was shown last)
     const { document } = editor, file = document.uri.fsPath, lines = editors.linesOf(editor), { level: on } = now.shown, isOf = (document.uri.scheme === "file") === (now.draft === undefined); // the lines are those of what is shown
     const element = lines.length < 2 && isOf && !document.isDirty && on.elements.find((e) => e.line === lines[0] + 1 && (e.file || on.file) === file);
@@ -53,8 +53,19 @@ function placesOf({ context, now, view, drawing, editors }) {
     }, 200);
   }
 
-  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => follow(textEditor)));
-  return { placeOf, placeOfAll, follow };
+  // The netlist was read again. When the person has written in its text, what they have written is selected: it can be a new element
+  let written; // the editor where somebody has written since the last time
+  function renewed() {
+    const editor = written;
+    written = undefined;
+    if (editor && editor === cursor.text) follow(editor);
+  }
+
+  context.subscriptions.push(cursor.onDidMove(follow), vscode.workspace.onDidChangeTextDocument(({ document }) => {
+    const editor = vscode.window.activeTextEditor;
+    if (document.isDirty && editor && editor.document === document) written = editor;
+  }));
+  return { placeOf, placeOfAll, renewed };
 }
 
 module.exports = { placesOf };

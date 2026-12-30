@@ -208,6 +208,38 @@ test("commands name what is meant: a place in the drawing, a row, a line, some l
   await shows("I got: XLDO is what?");
 });
 
+test("several are selected in the drawing while its text is open: all of them are meant", { skip }, async (t) => {
+  const ALL = "MN0, MN1 and MN2 in XLDO.XAMP", { w, page, drawing, shows, says, pick } = await start(t), explained = (name = ALL) => shows(`› /explain ${name}  `, "I got: "), clicks = (number) => drawing.tells("offer", { number });
+  await shows("Test Agent");
+  await pick("XLDO.XAMP", ["MN0", "MN1", "MN2"]);
+  drawing.tells("look", { look: { isText: true } });
+  drawing.tells("text", { what: { parts: ["MN0", "MN1", "MN2"], nets: [] } });
+  const editor = await until(() => w.window.visibleTextEditors.find(({ marks }) => marks.length === 3), "the marked text");
+  // a right click in the drawing, the button on the page, and a key, the menu or the palette
+  clicks(1);
+  await explained();
+  page.tells("act", { act: "explain" });
+  await explained();
+  await w.run("agent.explain");
+  await explained();
+  clicks(0);
+  await pause(100); // (the name is written then)
+  says("do what?");
+  await shows(`I got: ${ALL} do what?`);
+  // the person puts the cursor in the text: then a command is about that, and the drawing and the page still show what is selected there
+  w.put(editor, lineOf("MN1 mirror"), "MN1");
+  await w.run("agent.explain");
+  await explained("XLDO.XAMP.MN1");
+  clicks(1);
+  await explained();
+  page.tells("act", { act: "explain" });
+  await explained();
+  // with several cursors
+  w.select(editor, ...["MP4", "MN1 mirror"].map((one) => [lineOf(one), lineOf(one)]));
+  await w.run("agent.explain", editor.document.uri);
+  await explained("MP4 and MN1 in XLDO.XAMP");
+});
+
 test("a name is not written while a question waits: the letters would be the answer", { skip }, async (t) => {
   const { w, shows, says, type } = await start(t, { files: { "ldo.sp": LDO, "a.sp": "old text\n" } });
   await shows("Test Agent");
@@ -385,6 +417,33 @@ test("a change: the drawing and the text have it before the file, and the agent 
   assert.deepEqual([text(), besideText(w), w.circuit.state().version, drawing.last("level").draft], [CHANGED, 0, 2, undefined]);
   assert.match(wire(model.asked[1]), /error_amp/); // what the tool for the circuit said
   assert.match(wire(model.asked[3]), /The checks find nothing new/);
+});
+
+test("a change is proposed while several are selected: they stay selected, and they are still what is meant", { skip }, async (t) => {
+  const model = await serve(t, [READ], [HALF], ["What about them?"], ["Done."], ["They set the output."]), { w, drawing, at, shows, says, type, isBusy, pick } = await start(t, { settings: { "agent.baseUrl": model.url } });
+  await shows("Circuit Agent");
+  await pick("XLDO", ["R1", "R2"]);
+  drawing.tells("look", { look: { isText: true } });
+  drawing.tells("text", { what: { parts: ["R2", "R1"], nets: [] } });
+  const selected = () => drawing.says.filter(({ type: one, what }) => /^(level|select)$/.test(one) && what).length, editor = await until(() => w.window.visibleTextEditors.find(({ marks }) => marks.length === 2), "the marked text");
+  assert.equal(selected(), 0); // (what the drawing is told to select)
+  says("Make R1 half as large");
+  await shows("a lower output");
+  const { inView } = await drawing.gets("level", (m) => m.draft);
+  await until(() => besideText(w) === 1, "the change beside the text");
+  assert.deepEqual([inView, w.window.activeTextEditor.document.uri.scheme], [{ part: "R1" }, "agent-change"]);
+  // the change is in front now: a command is still about the drawing, until the person puts the cursor there
+  await w.run("agent.explain"); // (it waits for the end of the turn)
+  await pause(300);
+  w.put(w.window.activeTextEditor, lineOf("R2 vfb", CHANGED));
+  await w.run("agent.explain", w.window.activeTextEditor.document.uri);
+  type("y");
+  await shows("What about them?", "› /explain R1 and R2 in XLDO  ", "Done.", "› /explain XLDO.R2  ", "They set the output.");
+  await isBusy(false);
+  await pause(300);
+  assert.deepEqual([fs.readFileSync(at("ldo.sp"), "utf8") === CHANGED, besideText(w), w.window.activeTextEditor === editor], [true, 0, true]);
+  assert.doesNotMatch(wire(model.asked[0]), /Cursor: /); // (only this program was in the text then)
+  assert.match(wire(model.asked[3]), /Selected: 2 elements of this level:\\n\d+ R1 [^]*\\n\d+ R2 /);
 });
 
 test("the answer to a change can be given in the drawing, too", { skip }, async (t) => {

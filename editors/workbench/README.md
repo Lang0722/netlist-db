@@ -359,11 +359,11 @@ terminal begin a new conversation, or open an earlier one.
 **You see a change before it is made.** When the agent wants to change the netlist, the drawing
 glides to what the circuit would be: what is different has a yellow ground and what is new a
 green one, "Before" and "After" show it both ways, and what goes away is red in "Before". Below the
-drawing, the new text stands side by side with the old one. Answer in the terminal, or with
-"Apply" and "Don't apply" above the drawing. A new netlist, such as a test bench, is drawn in the
-same way before it is saved. Where the operating point is shown, its values stay those of the last
-simulation, and a line says so. What is changed is the netlist; "Update Virtuoso …" brings it into
-the schematic there, see [above](#use).
+drawing, the new text stands side by side with the old one. What you have selected stays selected.
+Answer in the terminal, or with "Apply" and "Don't apply" above the drawing. A new netlist, such as
+a test bench, is drawn in the same way before it is saved. Where the operating point is shown, its
+values stay those of the last simulation, and a line says so. What is changed is the netlist;
+"Update Virtuoso …" brings it into the schematic there, see [above](#use).
 
 | | |
 |---|---|

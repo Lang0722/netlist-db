@@ -102,6 +102,16 @@ function viewOf({ context, take, begin, end, title }) {
     else wantsKeys = had ? Date.now() : 0;
   }
 
+  // `act` shows something beside the page. VS Code can make that the active editor: the keys of a person who is in the page would go there
+  async function keepKeys(act) {
+    const had = hasKeys;
+    try {
+      return await act();
+    } finally {
+      if (had && hasKeys && panel && !panel.active) panel.reveal();
+    }
+  }
+
   // When the box of `Ctrl+P` closes, VS Code gives the keyboard back to the page and then opens the text. On a busy computer
   // the page takes it last: the text is in front, and what is typed goes to a page that nobody sees. The text gets it
   function passKeys() {
@@ -123,7 +133,7 @@ function viewOf({ context, take, begin, end, title }) {
     get column() { return panel && panel.viewColumn; }, get look() { return look; }, get elsewhere() { return elsewhere; },
     get wanted() { return wanted; }, set wanted(one) { wanted = one; },
     set title(text) { if (panel) panel.title = text; },
-    tell, keepLook, setLook, open, focus, giveBack, command, reveal: () => panel && panel.reveal(), leaveKeys: (since) => void (elsewhere = since),
+    tell, keepLook, setLook, open, focus, giveBack, keepKeys, command, reveal: () => panel && panel.reveal(), leaveKeys: (since) => void (elsewhere = since),
   };
 }
 

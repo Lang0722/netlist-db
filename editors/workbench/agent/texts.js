@@ -29,22 +29,21 @@ function textsOf({ circuit, files: { fullOf, textOf } }) {
       if (!isNew && !editorOf(file)) await circuit.showText({ file, line: place + 1 }); // (so the text is there when the change is made)
       const at = { viewColumn: isNew ? await circuit.columnOfText() : (editorOf(file) || {}).viewColumn, preserveFocus: true, preview: true, selection: new vscode.Range(line, 0, line, 0) };
       if (!shown.has(id)) return; // it was answered meanwhile
-      if (isNew) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), at);
-      else await vscode.commands.executeCommand("vscode.diff", old, uri, `${path.basename(file)}: what the agent wants to change`, at);
+      await circuit.cursor.quietly(async () => (isNew ? vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), at) : vscode.commands.executeCommand("vscode.diff", old, uri, `${path.basename(file)}: what the agent wants to change`, at)));
       if (!shown.has(id)) return void hide(id);
     }
   }
   function hide(id) {
     shown.delete(id);
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter((tab) => { const uri = uriOf(tab); return uri && uri.scheme === SCHEME && uri.query === id; });
-    if (tabs.length) vscode.window.tabGroups.close(tabs, true).then(undefined, () => {});
+    if (tabs.length) circuit.cursor.quietly(() => vscode.window.tabGroups.close(tabs, true)).catch(() => {});
   }
   // A file that the agent has written anew takes the place of its text before
   async function replace(file) {
     const isIt = (tab) => { const uri = uriOf(tab); return uri && uri.scheme === SCHEME && uri.path === file; }, group = vscode.window.tabGroups.all.find((one) => one.tabs.some(isIt));
     if (!group) return;
     const tabs = group.tabs.filter(isIt);
-    await vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: group.viewColumn, preserveFocus: true, preview: true });
+    await circuit.cursor.quietly(() => vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: group.viewColumn, preserveFocus: true, preview: true }));
     for (const tab of tabs) hide(uriOf(tab).query);
   }
 
