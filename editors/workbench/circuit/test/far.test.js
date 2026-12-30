@@ -534,6 +534,18 @@ test("the way breaks while a netlist comes, or before it is known what became of
   assert.deepEqual([(await virtuoso.keep(sheet)).state, ssh.starts().length], ["changed", 3]); // (another line leads there)
 });
 
+test("a netlist comes in large parts where a line of ssh brings them, whoever has opened it, and in small ones without that", async (t) => {
+  const key = newKey(), { home, write } = homeOf(t, key), ask = () => "nil", closed = await bridgeOf(t, { key, ask }), open = await bridgeOf(t, { key, ask, host: THERE });
+  const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" }), size = async (bridge, { lines }) => { await virtuoso.part(bridge, "netlist", 0); return +lines.at(-1).match(/\("netlist" 0 (\d+)\)/)[1]; };
+  const by = async (text, there) => { const far = new Far(text, { home }); t.after(() => far.close()); return size(await far.find(true), there); };
+  sshOf(t, { home });
+  write(".local/state/virtuoso_bridge/state.json", { mode: "remote", port: closed.port, remote_user: "me", daemon_host: "ws7" });
+  write(".virtuoso-bridge/remote_daemons/me@ws7.json", { token: key });
+  // a tunnel of ours, one of the bridge itself, and one of the user
+  assert.deepEqual([await by(`${THERE}:${closed.port}`, closed), await size((await virtuoso.all(true))[0], closed), await by(`localhost:${closed.port}`, closed)], [1000000, 1000000, 1000000]);
+  assert.equal(await by(`${THERE}:${open.port}`, open), 200000);
+});
+
 test("several schematics that are not saved: Virtuoso is asked once", async (t) => {
   const key = newKey(), { home, write } = homeOf(t, key), sheets = ["a", "b", "c"].map((cell) => ({ lib: "l", cell, view: "schematic" })), { port, lines, ...there } = await bridgeOf(t, { key, ask: (line) => (line.includes("CwbStates") ? '(("states" ((t t t 1) (t t nil 2) (nil nil nil 3))))' : '(("state" "read"))') });
   const virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home, user: "me" });

@@ -61,6 +61,8 @@ class Bridge {
   // The name of this Virtuoso, whatever the way to it; and the name of that way
   get own() { return this.daemon.daemon_instance || this.place; }
   get way() { return this.at.path || this.place; }
+  // Does that way end on this machine? If its Virtuoso is on another one, a line of ssh leads there: ours, one of the bridge or of the user
+  get isNear() { return Boolean(this.at.path) || this.at.host === HERE; }
   // Another way leads to it now, that of `other`
   turnTo(other) { Object.assign(this, { folder: undefined, far: undefined, door: undefined }, other); }
   // While it waits at a dialog, or works for long, it takes nothing
