@@ -21,6 +21,11 @@ async function write(ask, levels, name = "cell.sp") {
   const file = ask.file(name), said = await ask("write", file, ...[levels].flat()), [first, , ...lines] = said.error ? [] : fs.readFileSync(file, "latin1").split("\n");
   return { ...said, file, first, text: lines.join("\n") };
 }
+// Writes the cell of a level of the netlist `top`, which can have more files. `D` stands for the folder of all of them
+async function written(t, top, files = {}, level = "x1") {
+  const ask = await asker(t, { "top.sp": `* top\n${top}.end\n`, ...files }), one = await write(ask, level, "verify/cell.sp"), short = (text) => text.replaceAll(path.dirname(ask.file("top.sp")), "D");
+  return { ...one, text: short(one.text), missing: one.missing?.map(short), included: one.included?.map(short) };
+}
 // The lines of its instances, with the parameters that they have in the netlist
 const linesOf = ({ instances }) => instances.map(({ cell, params }) => [cell, ...params.map(({ name, value, text }) => `${name}=${value ?? text}`)].join(" "));
 // The testbench of the cell of a level
@@ -129,10 +134,10 @@ it("an encrypted text and the letters of other languages stay as they are, byte 
 });
 
 it("a CR alone ends a line, too: one that got lost in a comment, or all of them in a file of an old Mac", async (t) => {
-  const cell = ".subckt a in out\nr1 in out r0\n+ m=2\n.ends\n", deck = `* a\n* lost: \r in a comment\n.param r0=1k\n${cell}x1 1 0 a\nv1 1 0 1\n.end\n`;
+  const cell = (at) => `.subckt a in out\nr1 in out r0\n+ m=2\nv1 in out pwl pwlfile='${at("w.txt")}'\n.ends\n`, deck = `* a\n* lost: \r in a comment\n.param r0=1k\n${cell((name) => name)}x1 1 0 a\nv1 1 0 1\n.end\n`;
   const ask = await asker(t, { "lost.sp": deck }), mac = await asker(t, { "mac.sp": deck.replace("\r", "").replaceAll("\n", "\r") });
-  assert.equal((await write(ask, "x1")).text, `.param r0=1k\n${cell}`);
-  assert.equal((await write(mac, "x1")).text.replace(/\r\n?/g, "\n"), `.param r0=1k\n${cell}`);
+  assert.equal((await write(ask, "x1")).text, `.param r0=1k\n${cell(ask.file)}`);
+  assert.equal((await write(mac, "x1")).text.replace(/\r\n?/g, "\n"), `.param r0=1k\n${cell(mac.file)}`);
 });
 
 it("files: one with models is included, one with cells is copied, and each path is a full one", async (t) => {
@@ -196,6 +201,34 @@ it("where the simulator has to look for files: also in the folder of the netlist
   // A name that only the shell knows stays as it is
   const home = await asker(t, { "top.sp": `* top\n.include "$PDK/x.inc"\n.lib '~/m.lib' tt\n${cell}x1 1 0 cell\nv1 1 0 1\n.end\n` }), two = await write(home, "x1");
   assert.deepEqual([two.text, two.missing], [`.include '$PDK/x.inc'\n.lib '~/m.lib' tt\n${cell}`, ["$PDK/x.inc", "nch", "~/m.lib"]]);
+});
+
+const RVA = ".subckt a p q\nx1 p q rva\n.model s1 s tstonefile='chan.s2p'\n.ends\nx1 1 0 a\nv1 1 0 1\n", rva = "module rva(a, b);\nendmodule\n";
+it("names of other files in a file that stays as it is: they count from the folder of the netlist, or are told", async (t) => {
+  // (`models` is a folder of the netlist: the file in it is there before the netlist is opened)
+  const under = async (files) => {
+    const ask = await asker(t, { "top.sp": `* top\n.lib 'models/all.lib' tt\n${RVA}.end\n`, ...files });
+    fs.mkdirSync(ask.file("models"));
+    fs.writeFileSync(ask.file("models/all.lib"), "* all\n.lib tt\n.hdl 'rva.va'\n.model s2 s tstonefile='chan.s2p'\n.endl tt\n");
+    const again = await asker(t, ask.file("top.sp")), { text, missing } = await write(Object.assign((...question) => again(...question), { file: ask.file }), "x1", "verify/cell.sp");
+    return [text.split("\n")[0].replace(path.dirname(ask.file("top.sp")), "D"), missing];
+  };
+  assert.deepEqual(await under({ "rva.va": rva, "chan.s2p": "" }), [".option search='D'", []]);
+  assert.deepEqual(await under({ "chan.s2p": "" }), [".option search='D'", ["rva"]]);
+});
+
+it("a file of modules that is not here: where the simulator looks for more files, its name stays, as that of other files", async (t) => {
+  const { text, missing } = await written(t, `.option search='/pdk/va'\n.hdl 'rva.va'\n.include 'models.inc'\n${RVA}`);
+  assert.equal(text, `.option search='D'\n.option search='/pdk/va'\n.hdl 'rva.va'\n.include 'models.inc'\n${RVA.split("x1 1 0 a")[0]}`);
+  assert.deepEqual(missing, ["chan.s2p", "models.inc", "rva", "rva.va"]);
+});
+
+it("a formula is no name of a file, and names stand in new lines of options, in the next line, and in str(), too", async (t) => {
+  const cap = ".subckt cap a b profile=1\nc1 a b '1f*profile'\n.ends\n.subckt a y w0=1\nxc y 0 cap profile='w0*1e6'\n.ends\n", own = await written(t, `${cap}x1 1 a\nv1 1 0 1\n`);
+  assert.deepEqual([own.text, own.missing], [cap, []]);
+  const inv = (at) => `.subckt inv a y\nv1 a 0 pwl pwlfile=\n+ '${at}in.txt'\nx1 a y nport file=str('${at}chan.s2p')\n.ends\n.subckt nport a y file=str('x')\ns1 a y 0 0 mname=sm\n.model sm s tstonefile=str(file)\n.ends\n`;
+  const names = await written(t, `.option post=2 sim_dspf='inv inv.spf' scale=1\n${inv("")}x1 1 2 inv\nv2 1 0 1\n`, { "inv.spf": "*|DSPF 1.5\n", "in.txt": "0 0\n", "chan.s2p": "" });
+  assert.deepEqual([names.text, names.missing], [`.option sim_dspf='inv D/inv.spf'\n.option scale=1\n${inv("D/")}`, []]);
 });
 
 it("a file that a cell includes and that cannot be read here: the simulator can have it, so it gets the full path, and the answer names it", async (t) => {

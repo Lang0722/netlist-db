@@ -45,13 +45,21 @@ template <class F> void for_each_scope(const Scope& scope, const F& f) {
 template <class F> bool any_of(const std::vector<F>& list, const std::unordered_set<const void*>& items) {
     return std::any_of(list.begin(), list.end(), [&](const F& one) { return items.count(&one) != 0; });
 }
+// Does the netlist name more folders where a simulator looks for files (`.option search`)?
+bool has_search(const Deck& deck) {
+    bool has = false;
+    for (const auto& file : deck.files) for_each_scope(file->root, [&](const Scope& scope) {
+        for (const Option& one : scope.options) has = has || equals_ignore_case(text_of(file->text, one.name), "search");
+    });
+    return has;
+}
 
 } // namespace
 
 class CellFile {
 public:
     explicit CellFile(Navigator& of)
-        : of_(of), deck_(of.session_.deck()), main_(*deck_.files[deck_.top_files.front()]), needs_(of), names_(folder_of(main_.path), [&of](const string& path) { return of.usual_path(path); }) {}
+        : of_(of), deck_(of.session_.deck()), main_(*deck_.files[deck_.top_files.front()]), needs_(of), names_(folder_of(main_.path), has_search(deck_), [&of](const string& path) { return of.usual_path(path); }) {}
 
     string write(const std::vector<string>& paths, const string& file) {
         std::deque<Place> places;
@@ -91,14 +99,13 @@ public:
         string about = names.size() > 1 ? "the cells" : "the cell";
         for (const string& name : names) about += (name == *names.begin() ? " " : ", ") + name;
         about += " of " + of_.usual_path(main_.path) + ", with all that " + (names.size() > 1 ? "they need" : "it needs");
-        if (counts_from_home_) out_ = ".option search='" + folder_of(main_.path) + "'\n" + out_;
+        if (names_.count_from_home()) out_ = ".option search='" + folder_of(main_.path) + "'\n" + out_;
         if (const string why = write_own_file(file, about, out_); !why.empty()) return error_text(file + " cannot be written: " + why);
         out.boolean("replaced", replaces);
         out.number("lines", breaks_in(out_, 0, out_.size()) + 2);
         out.number("cells", std::count_if(copied_.begin(), copied_.end(), [&](const Subckt* one) { return asked.count(one) == 0; }));
         std::set<string> missing = needs_.missing(names_.modules());
         missing.insert(names_.missing().begin(), names_.missing().end());
-        missing.insert(unread_.begin(), unread_.end());
         write_names(out, "included", included_);
         write_names(out, "missing", missing);
         write_names(out, "left", left_);
@@ -219,13 +226,9 @@ private:
         }
         return line_for(of_.usual_path(file.path), file.section);
     }
-    // One that cannot be read here, the simulator can perhaps: on its machine, or in the folders of `.option search`
     string line_for(const SourceFile& file, const Include& line) {
         const IncludeResult& read = deck_.includes[line.request];
-        if (read.ok()) return line_for(*deck_.files[read.file]);
-        const string written(written_name(file, line));
-        counts_from_home_ = counts_from_home_ || has_search_;
-        return line_for(*unread_.insert(has_search_ || is_full_path(written) ? written : read.path).first, read.section);
+        return read.ok() ? line_for(*deck_.files[read.file]) : line_for(names_.not_here(written_name(file, line), read.path), read.section);
     }
     // The name of the file, as the line has it
     static string_view written_name(const SourceFile& file, const Include& line) {
@@ -233,17 +236,12 @@ private:
         const string_view text = trim(string_view(file.text).substr(lines.start, lines.end - lines.start));
         return name_behind(text.substr(std::min(text.find_first_of(" \t'\""), text.size())));
     }
-    // Of a file that stays as it is: its modules in Verilog-A, and whether it includes one whose name counts from the folder of the
-    // netlist, where the simulator runs, and not from its own
+    // Of a file that stays as it is
     void look_at_names(const SourceFile& file) {
         const string folder = folder_of(file.path);
+        names_.look_at(file.text, folder);
         for_each_scope(file.root, [&](const Scope& scope) {
-            for (const Command& one : scope.commands) if (equals_ignore_case(text_of(file.text, one.name), "hdl")) names_.read_modules(folder, string(name_behind(text_of(file.text, one.raw))));
-            for (const Include& line : scope.includes) {
-                if (counts_from_home_ || !deck_.includes[line.request].ok()) continue;
-                const string name(written_name(file, line));
-                counts_from_home_ = !is_full_path(name) && !is_there(join_path(folder, name)) && is_there(join_path(folder_of(main_.path), name));
-            }
+            for (const Include& line : scope.includes) if (deck_.includes[line.request].ok()) names_.look_at_name(written_name(file, line), folder);
         });
     }
 
@@ -255,9 +253,6 @@ private:
             for (const string& net : of_.comment_globals_) out_ += " " + net;
             out_ += "\n";
         }
-        for (const auto& file : deck_.files) for_each_scope(file->root, [&](const Scope& scope) {
-            for (const Option& one : scope.options) has_search_ = has_search_ || equals_ignore_case(text_of(file->text, one.name), "search");
-        });
         // The files that have what the netlist lacks come first: of two values of a parameter the last one counts
         for (size_t k = 1; k < deck_.top_files.size(); ++k) {
             add_file(*deck_.files[deck_.top_files[k]], true);
@@ -345,14 +340,21 @@ private:
         const auto is_output = [&](const Option& one) { return is_in(text_of(file.text, one.name), kOutput); };
         const auto is_search = [&](const Option& one) { return equals_ignore_case(text_of(file.text, one.name), "search") && one.value.is_expr(); };
         if (std::none_of(all.begin() + first, all.begin() + end, [&](const Option& one) { return is_output(one) || is_search(one); })) return copy_lines(file, lines);
+        string text;
         for (size_t k = first; k < end; ++k) {
             if (is_output(all[k])) continue;
             const Value& value = all[k].value;
-            out_ += ".option " + string(text_of(file.text, all[k].name));
-            if (is_search(all[k])) out_ += "='" + join_path(folder_of(main_.path), string(text_of(file.text, value.text()))) + "'";
-            else if (value.is_set()) out_ += "=" + string(text_of(file.text, value.written()));
-            out_ += "\n";
+            text += ".option " + string(text_of(file.text, all[k].name));
+            if (is_search(all[k])) {
+                const string path(text_of(file.text, value.text()));
+                text += "='" + (is_full_path(path) ? path : join_path(folder_of(main_.path), path)) + "'";
+            } else if (value.is_set()) {
+                text += "=" + string(text_of(file.text, value.written()));
+            }
+            text += "\n";
         }
+        out_ += text;
+        names_.complete(out_, out_.size() - text.size(), text, folder_of(file.path));
     }
     void copy_command(const SourceFile& file, const Command& command) {
         const string name = command_of(text_of(file.text, command.name));
@@ -406,7 +408,6 @@ private:
     std::unordered_set<const Subckt*> copied_;
     std::unordered_map<const SourceFile*, OnDisk> on_disk_;
     std::vector<string> included_;
-    std::set<string> unread_; // the files of `.include` and `.lib` lines that cannot be read here
     std::set<string> left_; // the commands that are not copied, but for those that a testbench always has itself
     const SourceFile* last_file_ = nullptr; // the statement that was looked at last
     Lines last_;
@@ -414,8 +415,7 @@ private:
     const SourceFile* secret_file_ = nullptr; // the encrypted text that was copied last
     Lines secret_;
     string out_, fault_; // the text, and why there is none
-    bool is_over_ = false, has_search_ = false;
-    bool counts_from_home_ = false; // the simulator has to look for files in the folder of the netlist, too
+    bool is_over_ = false;
 };
 
 string write_cell(Navigator& of, const std::vector<string>& paths, const string& file) { return CellFile(of).write(paths, file); }
