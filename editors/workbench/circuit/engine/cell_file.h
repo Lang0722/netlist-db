@@ -20,7 +20,7 @@ namespace view {
 //      "replaced": there was a file before, "lines": how many it has now, "cells": how many others are in it,
 //      "included": [the files that it includes; `models.lib tt`],
 //      "missing": [the cells, models and files that are used and cannot be seen here],
-//      "left": [`.mosra`: commands that are not in it, beside those that each testbench has itself]}
+//      "left": [`.mosra`, `.connect vss vddx`: commands that are not in it, beside those that each testbench has itself]}
 //
 // The folder is made if it is not there. A file that is there is only replaced if it is one of these, nobody has changed it since,
 // and it is none of the netlist that is open.

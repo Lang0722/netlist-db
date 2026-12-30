@@ -11,6 +11,7 @@
 #include "deck/paths.h"
 #include "file_lines.h"
 #include "named_files.h"
+#include "netlist/level_walk.h"
 #include "own_file.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
@@ -52,6 +53,25 @@ bool has_search(const Deck& deck) {
         for (const Option& one : scope.options) has = has || equals_ignore_case(text_of(file->text, one.name), "search");
     });
     return has;
+}
+// Where the statement of a record is, if it is one that a cell can need; line 0: it is none
+Pos place_of(const Scope& scope, const Record& record) {
+    const auto at = [](const auto& place) { return Pos{place.start, place.line}; };
+    const size_t k = record.index;
+    switch (record.kind) {
+        case RecordKind::Param: return at(scope.params[k].key);
+        case RecordKind::ParamFunction: return at(scope.param_functions[k].name);
+        case RecordKind::Global: return at(scope.globals[k]);
+        case RecordKind::Connect: return at(scope.connects[k].node1);
+        case RecordKind::Option: return at(scope.options[k].name);
+        case RecordKind::Model: return at(scope.models[k].name);
+        case RecordKind::Command: return at(scope.commands[k].name);
+        case RecordKind::Include: return at(scope.includes[k].pos);
+        case RecordKind::CondLine: return at(scope.cond_lines[k].pos);
+        case RecordKind::Alter: return at(scope.alters[k].pos);
+        case RecordKind::Subckt: return at(scope.subckts[k].text);
+        default: return {};
+    }
 }
 
 } // namespace
@@ -146,8 +166,10 @@ private:
 
     struct Contents { bool has_top = false, has_models = false, has_secrets = false; };
 
-    // Is a statement one for the testbench, or for another circuit?
-    static bool is_for_top(const SourceFile& file, const Scope& scope, const Record& record) {
+    // Is a statement one for the testbench, or for another circuit? (An extractor writes `.title` or `.temp` above its cells: a file of
+    // such a one is only included as it is, so these count in the netlist as well)
+    bool is_for_top(const SourceFile& file, const Scope& scope, const Record& record) const {
+        if (is_extracted(file)) return record.kind <= RecordKind::Multiport || record.kind == RecordKind::Alter || (record.kind == RecordKind::Analysis && scope.analyses[record.index].kind != Analysis::Kind::Temp);
         switch (record.kind) {
             case RecordKind::Param: case RecordKind::ParamFunction: case RecordKind::Global: case RecordKind::Option: case RecordKind::Model:
             case RecordKind::EncryptedBlock: case RecordKind::IgnoredEnd: case RecordKind::Include: case RecordKind::CondLine: case RecordKind::Subckt: return false;
@@ -184,7 +206,7 @@ private:
     void add_file(const SourceFile& file, bool is_more) {
         const Contents has = contents_of(file);
         const bool is_whole = !file.section.empty() || (!has.has_top && (has.has_secrets || (has.has_models && !is_more)));
-        if (is_more && is_whole && !is_wanted(file, has)) return;
+        if (is_more && (is_whole || is_extracted(file)) && !is_wanted(file, has)) return;
         if (is_whole) out_ += line_for(file) + "\n";
         else if (is_extracted(file)) fault_ = of_.usual_path(file.path) + " is a DSPF file with devices outside of its cells: include it in the testbench as it is";
         else copy(file, is_more);
@@ -266,10 +288,19 @@ private:
         else copy(main_, false);
     }
     void copy(const SourceFile& file, bool is_more) {
+        if (!open_.insert(&file).second) return; // (it includes itself: nobody can read that)
         const Scope& root = file.root;
-        size_t end = file.text.size();
+        // What the parser cannot read keeps its place, which can be in a branch of an `.if`. (A statement that has a record as well
+        // is copied for that, or it is not)
+        const std::vector<Pos> faults = is_more ? std::vector<Pos>() : faults_of(root);
+        auto next = faults.begin();
         for (const Record& record : root.order) {
             if (is_over_ || !fault_.empty()) break;
+            if (const Pos at = next == faults.end() ? Pos() : place_of(root, record); at.is_set()) {
+                const Lines lines = statement_at(file, at.start, at.line);
+                for (; next != faults.end() && next->start < lines.start; ++next) copy_unread(file, *next);
+                while (next != faults.end() && next->start <= lines.end) ++next;
+            }
             const size_t k = record.index;
             const auto statement = [&](const auto& item, const auto& place) { if (!is_more || taken().count(&item) != 0) copy_statement(file, place.start, place.line); };
             switch (record.kind) {
@@ -281,13 +312,15 @@ private:
                 case RecordKind::CondLine: statement(root.cond_lines[k], root.cond_lines[k].pos); break;
                 case RecordKind::Option: if (!is_more) copy_options(file, k); break;
                 case RecordKind::Command: if (!is_more) copy_command(file, root.commands[k]); break;
+                case RecordKind::Connect: if (!is_more) tell_joined(file, root.connects[k]); break;
                 case RecordKind::EncryptedBlock: if (!is_more) copy_secret(file, root.encrypted_blocks[k]); break;
                 case RecordKind::Include: copy_include(file, root.includes[k], is_more); break;
-                case RecordKind::Alter: is_over_ = true, end = root.alters[k].pos.start; break; // (what follows is for other runs)
+                case RecordKind::Alter: is_over_ = true; break; // (what follows is for other runs)
                 default: break;
             }
         }
-        if (!is_more) copy_faults(file, end);
+        for (; next != faults.end() && !is_over_ && fault_.empty(); ++next) copy_unread(file, *next);
+        open_.erase(&file);
     }
     // The items of the further files that the netlist lacks
     const std::unordered_set<const void*>& taken() {
@@ -317,23 +350,25 @@ private:
         return true;
     }
     void copy_statement(const SourceFile& file, size_t at, std::uint32_t line) {
-        if (!is_new(file, at, line)) return;
-        copy_lines(file, last_);
-        if (!file.root.diagnostics.empty()) copied_lines_.emplace(&file, last_.start);
+        if (is_new(file, at, line)) copy_lines(file, last_);
     }
-    // The statements before the byte `end` that the parser cannot read: the simulator can perhaps. (A command that nobody knows is none)
-    void copy_faults(const SourceFile& file, size_t end) {
-        for (const Diagnostic& one : file.root.diagnostics) {
-            if (one.is_warning() || !one.pos.is_set() || one.pos.start >= end) continue;
-            if (!is_new(file, one.pos.start, one.pos.line) || copied_lines_.count({&file, last_.start}) != 0) continue;
-            const string_view text = trim(string_view(file.text).substr(last_.start, last_.end - last_.start));
-            if (text.empty() || text[0] != '.') continue;
-            const size_t blank = std::min(text.find_first_of(" \t\r\n(="), text.size());
-            const string name = command_of(text.substr(1, blank - 1));
-            if (!is_in(name, kRead) && !is_in(name, kForCells)) continue;
-            if (name == "model") needs_.add_card(name_behind(text.substr(blank)));
-            copy_lines(file, last_);
-        }
+    // Where there are errors, in the order of the text
+    static std::vector<Pos> faults_of(const Scope& scope) {
+        std::vector<Pos> faults;
+        for (const Diagnostic& one : scope.diagnostics) if (!one.is_warning() && one.pos.is_set()) faults.push_back(one.pos);
+        std::sort(faults.begin(), faults.end(), [](const Pos& a, const Pos& b) { return a.start < b.start; });
+        return faults;
+    }
+    // A statement that the parser cannot read: the simulator can perhaps. (A command that nobody knows is none)
+    void copy_unread(const SourceFile& file, const Pos& at) {
+        if (!is_new(file, at.start, at.line)) return;
+        const string_view text = trim(string_view(file.text).substr(last_.start, last_.end - last_.start));
+        if (text.empty() || text[0] != '.') return;
+        const size_t blank = std::min(text.find_first_of(" \t\r\n(="), text.size());
+        const string name = command_of(text.substr(1, blank - 1));
+        if (!is_in(name, kRead) && !is_in(name, kForCells)) return;
+        if (name == "model") needs_.add_card(name_behind(text.substr(blank)));
+        copy_lines(file, last_);
     }
     void copy_options(const SourceFile& file, size_t first) {
         const std::vector<Option>& all = file.root.options;
@@ -364,6 +399,16 @@ private:
         const string name = command_of(text_of(file.text, command.name));
         if (is_in(name, kForCells)) copy_lines(file, lines_between(file, command.name.start, command.name.line, command.raw.end()));
         else if (name != "temp" && name != "title") left_.insert("." + name);
+    }
+    // A `.connect` at the top level is a part of the circuit there. But of two nets of all levels it makes one net in each cell. (It is not
+    // copied: HSPICE does it only where the top level has elements on both, and a testbench may have none, decks `connect_unused_node`
+    // and `nr_top_two_globals`)
+    void tell_joined(const SourceFile& file, const Connect& line) {
+        if (globals_.empty()) for_each_branch(of_.session_.netlist().top, [&](const Level& level) { for (const Item<Span>& net : level.globals) globals_.insert(ascii_lower(net.text(*net))); });
+        const string_view first = text_of(file.text, line.node1), second = text_of(file.text, line.node2);
+        const auto is_shared = [&](string_view net) { return is_ground_name(net) || globals_.count(ascii_lower(net)) != 0; };
+        const auto is_gone = [&](string_view net) { return !is_ground_name(net) && of_.names_.shared_node(net) == kNoId; };
+        if (is_shared(first) && is_shared(second) && (is_gone(first) || is_gone(second))) left_.insert(".connect " + string(first) + " " + string(second));
     }
     void copy_include(const SourceFile& file, const Include& line, bool is_more) {
         const IncludeResult& read = deck_.includes[line.request];
@@ -411,11 +456,12 @@ private:
     std::unordered_set<const void*> taken_;
     std::unordered_set<const Subckt*> copied_;
     std::unordered_map<const SourceFile*, OnDisk> on_disk_;
+    std::unordered_set<const SourceFile*> open_; // those that are being copied, one inside the other
+    std::unordered_set<string> globals_; // the names of `.global` lines, in small letters
     std::vector<string> included_;
     std::set<string> left_; // the commands that are not copied, but for those that a testbench always has itself
     const SourceFile* last_file_ = nullptr; // the statement that was looked at last
     Lines last_;
-    std::set<std::pair<const SourceFile*, size_t>> copied_lines_; // of files with faults: the statements that are copied
     const SourceFile* secret_file_ = nullptr; // the encrypted text that was copied last
     Lines secret_;
     string out_, fault_; // the text, and why there is none

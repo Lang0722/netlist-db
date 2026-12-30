@@ -301,6 +301,10 @@ it("an extracted netlist, or one that includes it, is included as it is: not all
   assert.deepEqual([alone.error, alone.text, alone.included, alone.missing], [undefined, `.include '${ask.file("inv.spf")}'\n`, [ask.file("inv.spf")], ["nch"]]);
   const top = await asker(t, ask.file("top.sp")), one = await write(Object.assign((...question) => top(...question), { file: ask.file }), "x1", "two.sp");
   assert.equal(one.text, `.include '${ask.file("inv.spf")}'\n.model nch nmos\n`);
+  // What an extractor writes above its cells is no reason against it, neither for this cell nor for another one
+  const titled = `*|DSPF 1.5\n.TITLE chip\n${spf.slice(spf.indexOf("*|DIV"))}`, buf = `${NCH}.subckt buf a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n`, use = (more) => `${more}${buf}x1 1 2 buf\nx2 1 3 0 INV\nv1 1 0 1\n`;
+  for (const of of ["x1", "x2"]) assert.equal((await written(t, use(".include 'inv.spf'\n"), { "inv.spf": titled }, of)).text, `.include 'D/inv.spf'\n${NCH}${of === "x1" ? buf.slice(NCH.length) : ""}`);
+  assert.equal((await write(await withMore(t, { "top.sp": `* top\n${use("")}.end\n`, "inv.spf": titled }, "inv.spf"), "x1")).text, buf);
   // With devices of its own it is no file for a testbench
   const chip = await asker(t, { "chip.spf": `${spf}X1 A Y 0 INV\nV1 A 0 1\n` });
   assert.match((await write(chip, "X1")).error, /chip\.spf is a DSPF file with devices outside of its cells: include it in the testbench as it is/);
@@ -310,8 +314,29 @@ it("what a cell can need and the parser does not read goes along, and what does 
   const cell = ".subckt cell a b\nm1 a b 0 0 nch w=1 l=1\nm2 a b 0 0 late w=1 l=1\nm3 a b 0 0 nch_mac w=1 l=1\nm4 a b 0 0 bin w=9 l=1\n.ends\n", mac = ".subckt nch_mac d g s b w=1 l=1\nm1 d g s b nch w=w l=l\n.ends\n";
   const kept = ".option macmod=1\n.model nch nmos level=1\n.model bin.1 nmos level=54 lmin=0.1 lmax=2 wmin=1 wmax=2\n.material copper metal conductivity=5.8e7\n.malias nch=nmos_1\n.variation\n.global_variation\nnmos nch vth0=0.07\n.end_global_variation\n.end_variation\n", faults = ".option scale=1u bogus==3\n.model late nmos level=1 vto='0.4\n";
   const ask = await asker(t, { "a.sp": `* a\n${kept}${faults}${mac}${cell}.subckt unused a b\n.param bad='1\n.ends\nx1 1 0 cell\nv1 1 0 1\n.mosra reltotaltime=1e8\n.temp 85\n.op\n.wrong 5\n.alter\n.option later==2\n.end\n` }), one = await write(ask, "x1");
-  assert.equal(one.text, `${kept}${mac}${cell}${faults}`); // (the simulator says what is wrong with them)
+  assert.equal(one.text, `${kept}${faults}${mac}${cell}`); // (the simulator says what is wrong with them)
   assert.deepEqual([one.missing, one.left], [[], [".mosra", ".wrong"]]);
+});
+
+it("a statement that the parser cannot read, or not all of it, keeps its place and is there once", async (t) => {
+  const inv = ".subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n", use = `${inv}x1 1 2 inv\nv1 1 0 1\n`, textOf = async (top, files) => (await written(t, top + use, files)).text;
+  // In a branch of an `.if` it counts, or it does not
+  const branches = ".param c=1\n.if (c==2)\n.param vt=0.4 )\n.else\n.param vt=0.5\n.endif\n.model nch nmos level=1 vto=vt\n";
+  assert.equal(await textOf(branches), branches + inv);
+  // What is wrong stands behind what is copied
+  const files = { "m.inc": NCH, "m.lib": `* m\n.lib tt\n${NCH}.endl tt\n`, "runs.inc": "* runs\n.alter\n.param c=2\n" };
+  assert.equal(await textOf(".option artist=2 psf=2 scale=1u ; from Virtuoso\n.include m.inc ; the models\n.lib m.lib tt ; the corner\n", files), `.option scale=1u\n.include 'D/m.inc'\n.lib 'D/m.lib' tt\n${inv}`);
+  // (behind an `.alter` it is one of another run)
+  assert.equal(await textOf(`${use}${NCH}.include 'runs.inc'\n.param c=3 )\n* `, files), inv + NCH);
+});
+
+it("a .connect of two nets of all levels makes one net in each cell: it is told, and one that only the top level has is not", async (t) => {
+  const cell = ".subckt a p\nr1 p vddx 1\n.ends\n", { left, text } = await written(t, `.global vdd! vddx\n.connect vdd! vddx\n.connect o1 o2\n.mosra reltotaltime=1\n${cell}x1 1 a\nr1 o1 1 1\nr2 o2 1 1\nr3 vdd! vddx 1\nv1 vdd! 0 1\n`);
+  assert.deepEqual([left, text], [[".connect vdd! vddx", ".mosra"], `.global vdd! vddx\n${cell}`]);
+});
+
+it("files that include each other", async (t) => {
+  assert.equal((await written(t, ".include 'a.inc'\n.subckt a p q\nr1 p q 1\n.ends\nx1 1 0 a\nv1 1 0 1\n", { "a.inc": "* a\n.param c=1\n.include 'b.inc'\n", "b.inc": "* b\n.param d=1\n.include 'a.inc'\n" })).text, ".param c=1\n.param d=1\n.subckt a p q\nr1 p q 1\n.ends\n");
 });
 
 it("nets that only a comment of a CDL file makes global are global for the simulator, too", async (t) => {
