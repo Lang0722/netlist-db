@@ -163,7 +163,7 @@ func (a *agent) aboutSkills(folder string) string {
 			out += ": " + cutText(s.about, 1500)
 		}
 	}
-	return out
+	return strings.ToValidUTF8(out, "\uFFFD") // (the model gets no other bytes, and newSkills compares what it was told)
 }
 
 // newSkills tells the model which skills there are, if these are not the ones

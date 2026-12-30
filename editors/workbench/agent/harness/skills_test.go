@@ -156,6 +156,10 @@ func TestNewsOfSkills(t *testing.T) {
 	hears("")
 	add(filepath.Join(other, ".agents", "skills"), "new")
 	hears("- `new` (")
+	// (one in the encoding of an old editor)
+	write(t, filepath.Join(other, ".agents", "skills", "old", "SKILL.md"), "---\nname: old\ndescription: \xd1\xe9\xd6\xa4 of an LDO\n---\n")
+	hears(" of an LDO\\n")
+	hears("")
 
 	// The summary has nothing of that.
 	model.then(replied{parts: []part{says("They look at skills.")}})
