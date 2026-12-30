@@ -147,7 +147,7 @@ class Checker {
     }
 
     void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows, const Block& block) const {
-        const size_t own = in_.definition_of_[block.cells.front().cell];
+        const size_t own = block.cells.empty() ? kNowhere : in_.definition_of_[block.cells.front().cell]; // (a netlist without a device or a cell has none)
         std::array<std::array<size_t, 3>, 2> written{}; // of what is below the block, and of itself: the many there leave out none here
         out.key(key);
         out.begin_array();

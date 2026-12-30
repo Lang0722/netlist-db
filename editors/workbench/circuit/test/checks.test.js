@@ -348,6 +348,12 @@ v1 1 0 1
   assert.deepEqual((await said("x1")).slice(0, 2), [1500, 1000]);
 });
 
+it("a netlist without a device or a cell has an answer, too", async (t) => {
+  const said = async (text) => { const { errors, warnings, notes, rows } = await (await asker(t, { "tb.sp": text }))("checks"); return [errors, warnings, notes, ...rows.map(({ kind }) => kind)]; };
+  for (const text of ["", "* models alone\n.model nch nmos level=1\n.end\n"]) assert.deepEqual(await said(text), [0, 0, 0]);
+  assert.deepEqual(await said("* no netlist\nhello world\n"), [1, 0, 0, "text"]);
+});
+
 it("large levels are looked at once: the second answer is the first one, also after those of others", async (t) => {
   const letters = [..."abcdef"], open = (cell) => Array.from({ length: 20001 }, (_, k) => `m${k} p ${cell}${k} 0 0 nch w=1u l=1u`).join("\n");
   const ask = await asker(t, { "tb.sp": `* more large cells than are kept
