@@ -1146,9 +1146,9 @@ test("the button in a Virtuoso on another machine, in another time zone", async 
   const get = async (count) => { w.focus(false); press(); w.focus(true); await comes(() => said().length === count); await until(() => ahead() && ahead().isSure !== undefined, "what is known of it"); return [path.basename(deck()), ahead().isSure, ahead().count]; };
   assert.deepEqual(await get(1), ["tb_chain.sp", true, 0]);
   page.tells("virtuoso", { at: "", what: { part: "xi1" } });
-  await until(() => said().length > 1, "the answer");
+  await until(() => /^Virtuoso shows/.test(said().at(-1)), "the answer of Virtuoso");
   assert.equal(said().at(-1), "Virtuoso shows tb_chain of comp_lib, I1 selected"); // (and not: it was saved after this netlist was written)
-  assert.deepEqual(await get(3), ["tb_chain.sp", true, 0]);
+  assert.deepEqual(await get(4), ["tb_chain.sp", true, 0]);
   assert.deepEqual([fs.readdirSync(path.dirname(deck())), w.boxes], [["tb_chain.sp"], []]);
 });
 
