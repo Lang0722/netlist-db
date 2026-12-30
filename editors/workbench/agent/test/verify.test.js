@@ -32,7 +32,7 @@ async function prepare(name, folder) {
   const deck = path.join(folder, `${name}.sp`), text = read(`decks/${name}.sp`), file = path.join(folder, text.match(/^\.include '(.*)'$/m)[1]), { of, from = EXAMPLE } = DECKS[name];
   fs.writeFileSync(deck, text);
   if (of) {
-    const circuit = await circuitOf(from), { text: said, isError } = await toolsOf(circuit, () => folder).call("circuit_save_cell", { path: of, file });
+    const circuit = await circuitOf(from), { text: said, isError } = await toolsOf(circuit, () => folder).call("circuit_save_cell", { cells: [of], file });
     circuit.dispose();
     assert.ok(!isError, said);
   } else {

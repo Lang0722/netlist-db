@@ -454,7 +454,7 @@ func (b *fakeBench) talk(link net.Conn) {
 				"about": "The tools circuit_… know the circuit.",
 				"tools": []any{map[string]any{"name": "circuit_net", "description": "A net.", "readOnly": true, "schema": json.RawMessage(`{"type":"object","properties":{"net":{"type":"string"}},"required":["net"],"additionalProperties":false}`)},
 					map[string]any{"name": "circuit_open", "description": "Opens a netlist.", "readOnly": true, "files": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)},
-					map[string]any{"name": "circuit_save_cell", "description": "Writes a cell to a file.", "writes": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"},"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)}},
+					map[string]any{"name": "circuit_save_cell", "description": "Writes a cell to a file.", "writes": []string{"file"}, "schema": json.RawMessage(`{"type":"object","properties":{"cells":{"type":"array","items":{"type":"string"}},"file":{"type":"string"}},"required":["file"],"additionalProperties":false}`)}},
 				"prompts": []any{map[string]any{"name": "explain", "description": "Explains it", "text": "Explain what this does."}},
 			}
 		case "call":

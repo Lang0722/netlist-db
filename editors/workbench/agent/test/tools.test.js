@@ -21,8 +21,10 @@ async function open(t, deck, listing) {
   const circuit = await circuitOf(deck, listing);
   t.after(() => circuit.dispose());
   const tools = toolsOf(circuit, () => path.dirname(deck));
-  const say = async (name, given) => { const { text, isError } = await tools.call(`circuit_${name}`, given); assert.ok(!isError, text); return text; };
-  const refuse = async (name, given) => { const { text, isError } = await tools.call(`circuit_${name}`, given); assert.ok(isError, text); return text; };
+  // (the harness refuses a call with an argument that the tool does not have)
+  const call = (name, given = {}) => { const { schema } = tools.tools.find((one) => one.name === `circuit_${name}`) || {}; if (schema) assert.deepEqual(Object.keys(given).filter((key) => !schema.properties[key]), []); return tools.call(`circuit_${name}`, given); };
+  const say = async (name, given) => { const { text, isError } = await call(name, given); assert.ok(!isError, text); return text; };
+  const refuse = async (name, given) => { const { text, isError } = await call(name, given); assert.ok(isError, text); return text; };
   return { circuit, tools, say, refuse };
 }
 
@@ -75,7 +77,7 @@ test("nets, names and uses", { skip }, async (t) => {
   await say("show", { names: ["XLDO.XAMP.MN0"] });
   await say("show", { names: ["XLDO.XAMP"], inside: true });
   await say("show", { names: ["tail"] }); // in the level that is open now
-  await say("show", { name: "XDIV.XM.MNK" }); // (as a conversation of an older version has it)
+  await say("show", { names: ["XDIV.XM.MNK"] });
   assert.deepEqual(circuit.shown, [["XLDO.XAMP", { part: "MN0" }], ["XLDO.XAMP", undefined], ["XLDO.XAMP", { net: "tail" }], ["XDIV.XM", { part: "MNK" }]]);
 });
 
@@ -266,7 +268,7 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   const amp = await say("save_cell", { cells: ["XLDO.XAMP"], file: at("verify/error_amp/error_amp.sp") });
   assert.match(amp, /error_amp\.sp has the cell error_amp, 1 cell that it uses and what they need, in 21 lines\. [^\n]*\n\.include 'error_amp\.sp'\nxdut inp inn out vbn pd vdd vss error_amp\nIts ports, and what they are on in the circuit \(XLDO\.XAMP\): inp = XLDO\.vfb \(in, 406\.2m V\), [^\n]*vdd = vin \(supply, 1\.8 V\), vss = 0 \(supply, 0 V\)\nNot in it, [^\n]* its temperature \(25 °C\)/);
   assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench \([0-9a-f]{16}\): the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
-  assert.match(await say("save_cell", { path: "XOSC.XBUF", file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
+  assert.match(await say("save_cell", { cells: ["XOSC.XBUF"], file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
   await circuit.show("XLDO.XAMP");
   // the level that is open; and it can be written again, but not over what somebody has put into it since
   assert.ok(!amp.includes("took the place"));
@@ -274,7 +276,7 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   fs.appendFileSync(at("verify/error_amp/error_amp.sp"), "vmine a 0 1\n");
   assert.match(await refuse("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /error_amp\.sp is there already, and it is no file of this kind, or somebody has changed it: take another name/);
   assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /\nvmine a 0 1\n$/);
-  for (const [given, why] of [[{ path: "", file: at("top.sp") }, /^The top level is no cell/], [{ cells: ["inv", "nix"], file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ cells: ["inv"], file: at("notes.txt") }, /notes\.txt/], [{ cells: ["inv"] }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
+  for (const [given, why] of [[{ cells: [""], file: at("top.sp") }, /^The top level is no cell/], [{ cells: ["inv", "nix"], file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ cells: ["inv"], file: at("notes.txt") }, /notes\.txt/], [{ cells: ["inv"] }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
   assert.deepEqual([fs.readFileSync(at("notes.txt"), "utf8"), fs.readdirSync(folder).sort()], ["mine", ["inv.sp", "notes.txt", "verify"]]);
 
   // values that a formula of the level above gives; supplies that are global; what is included; a line that gets long

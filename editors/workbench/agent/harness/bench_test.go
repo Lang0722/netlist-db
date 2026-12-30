@@ -161,23 +161,23 @@ func TestCellForATestbench(t *testing.T) {
 	bench := newFakeBench(t)
 	p := newPage(t, func(set *settings) { set.Workbench = bench.path })
 	at := func(file string) string {
-		return `asked for {"file":"` + p.set.Cwd + `/verify/` + file + `","path":"ota"}`
+		return `asked for {"cells":["ota"],"file":"` + p.set.Cwd + `/verify/` + file + `"}`
 	}
-	question, got := asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationDecline, "")
+	question, got := asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`, protocol.ElicitationDecline, "")
 	has(t, question, "Write this file?\n"+p.set.Cwd+"/verify/ota.sp", "allows all of "+p.set.Cwd+"/verify/*.sp")
 	has(t, got, "The person said no. Nothing was written.")
-	if _, got = asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationAccept, protocol.PersistSession); got != at("ota.sp") {
+	if _, got = asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`, protocol.ElicitationAccept, protocol.PersistSession); got != at("ota.sp") {
 		t.Errorf("the workbench is %q", got)
 	}
-	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/two.sp"}`)[0]; got != at("two.sp") {
+	if got := use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/two.sp"}`)[0]; got != at("two.sp") {
 		t.Errorf("after a yes for this session it is %q", got)
 	}
-	question, _ = asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/netlist"}`, protocol.ElicitationDecline, "") // (not for all files there)
+	question, _ = asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/netlist"}`, protocol.ElicitationDecline, "") // (not for all files there)
 	has(t, question, "allows all files without an ending in "+p.set.Cwd+"/verify")
 	p.lets(modeRead)
-	has(t, use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`)[0], onlyLook)
+	has(t, use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`)[0], onlyLook)
 	p.lets(modeEdit)
-	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"three.sp"}`)[0]; got != `asked for {"file":"`+p.set.Cwd+`/three.sp","path":"ota"}` {
+	if got := use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"three.sp"}`)[0]; got != `asked for {"cells":["ota"],"file":"`+p.set.Cwd+`/three.sp"}` {
 		t.Errorf("without questions it is %q", got)
 	}
 }

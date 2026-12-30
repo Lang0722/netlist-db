@@ -316,12 +316,11 @@ function toolsOf(circuit, folder) {
 
   // Words as a statement of a netlist: when a line gets long, it goes on behind a +
   const statement = (words) => words.reduce((text, word) => `${text}${text.length - text.lastIndexOf("\n") + word.length > 100 ? "\n+" : ""} ${word}`);
-  // Writes a cell to a file of its own, which a testbench includes
-  // (`path`: that of one cell alone, as saved conversations have it)
-  async function saveCell({ path: name, cells = [name], file }) {
+  // Writes a cell to a file of its own, which a testbench includes. Without `cells`: the one that is open
+  async function saveCell({ cells = [undefined], file }) {
     if (!file) throw new Error("file is missing.");
     const { Words } = library(), to = path.resolve(folder(), file), all = [];
-    for (const one of [cells].flat()) all.push(await levelOf(one));
+    for (const one of cells) all.push(await levelOf(one));
     const did = await ask("write", to, ...all.map((one) => one.path));
     if (did.error) throw new Error(did.error);
     const { temperatures } = await know("simulation"), isOne = all.length === 1, own = did.instances, names = [...new Set(own.map(({ cell }) => cell))], [is, it, needs] = names.length === 1 ? ["cell", "it uses", "it needs"] : ["cells", "they use", "they need"];
@@ -341,10 +340,8 @@ function toolsOf(circuit, folder) {
     ].filter(Boolean).join("\n"));
   }
 
-  // (`name`: that of one thing alone, as saved conversations have it)
-  async function show({ name, names = [name], inside, alone: isAlone = false }) {
-    const [first, ...others] = [names].flat();
-    if (typeof first !== "string") throw new Error("names is missing.");
+  async function show({ names: [first, ...others] = [], inside, alone: isAlone = false }) {
+    if (first === undefined) throw new Error("names is missing.");
     const found = await find(first), into = levelIn(found), all = [found];
     for (const other of others) all.push(await find(other, found.at));
     const away = all.find(({ at }) => at !== found.at), cell = all.find(({ what }) => !what), pick = (key) => all.flatMap(({ what }) => (what[key] === undefined ? [] : [what[key]]));
