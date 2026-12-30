@@ -262,11 +262,12 @@ a file, to `dest` or beside the result, and takes the place of one that is
 there. So ask the person before that (`ready` in `harness/parser.go` does).
 It writes into that file itself: ended in the middle, it leaves a table that
 is cut and looks whole. Give it another name in `dest`, and rename the file
-when the answer is there (`draft` in `harness/disk.go`). Start it in a folder
-of its own, too: what WaveView writes for it stays there after such an end.
-The socket of step 4 then shows a picture to the person:
-`{"ask":"show","path":…}`. What the model has to know of these tools is in
-`harness/prompts/results.md`.
+when the answer is there (`draft` in `harness/disk.go`). Look first that
+`dest` is not the file with the results: under another name the parser does
+not see that. Start it in a folder of its own, too: what WaveView writes for
+it stays there after such an end. The socket of step 4 then shows a picture
+to the person: `{"ask":"show","path":…}`. What the model has to know of
+these tools is in `harness/prompts/results.md`.
 
 **The skills** lie in the folder that `CIRCUIT_SKILLS` names, one folder each,
 in the form of [agentskills.io](https://agentskills.io). Give this folder to

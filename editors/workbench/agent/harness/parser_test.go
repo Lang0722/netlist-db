@@ -314,6 +314,17 @@ func TestParserAsks(t *testing.T) {
 	// Whoever lets the agent change their files is not asked for a plot there.
 	p.lets(modeEdit)
 	use(t, p, extract, `{"path":"new.tr0","output":"png"}`)
+	// No table takes the place of the results that it is made from.
+	write(t, filepath.Join(cwd, "waves.csv"), "the results")
+	if err := os.Symlink("waves.csv", filepath.Join(cwd, "last.csv")); err != nil {
+		t.Fatal(err)
+	}
+	for _, input := range []string{`{"path":"waves.csv","output":"csv","dest":"./waves.csv"}`, `{"path":"waves.csv","output":"csv","dest":"last.csv"}`, `{"path":"last.csv","output":"csv","dest":"waves.csv"}`} {
+		has(t, use(t, p, extract, input)[0], "`dest` is the file with the results")
+	}
+	if got := read(t, filepath.Join(cwd, "waves.csv")); got != "the results" {
+		t.Errorf("the results are %q now", got)
+	}
 	question, _ = asks(t, p, extract, `{"path":"new.tr0","output":"png","dest":".git/a.png"}`, protocol.ElicitationDecline, "")
 	has(t, question, ".git/a.png")
 

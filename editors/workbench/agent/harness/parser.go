@@ -151,6 +151,9 @@ func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.R
 		if filepath.Ext(dest) != "."+kind || filepath.Ext(real(dest)) != "."+kind { // (nor can it take the place of a netlist)
 			return nil, file, fmt.Sprintf("`dest` has to end with .%s, and so has the file that it leads to if it is a link.", kind), nil
 		}
+		if real(dest) == real(path) { // (the parser would refuse that itself, but it gets the name of the draft)
+			return nil, file, "`dest` is the file with the results. Give the new one another name.", nil
+		}
 		if refusal, err = t.mayWrite(dest); refusal != "" {
 			return nil, file, refusal, err
 		}
