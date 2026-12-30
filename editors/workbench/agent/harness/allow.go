@@ -450,11 +450,23 @@ func prefixOf(command string, isWritable func(string) bool) []string {
 	return words[:1]
 }
 
-// partsOf is a full path and the folders that it leads through.
+// partsOf is a full path and the folders that it leads through, with those
+// that its links lead through: who can write into one of them can put another
+// file there.
 func partsOf(path string) []string {
-	all := []string{path}
-	for ; path != filepath.Dir(path); path = filepath.Dir(path) {
-		all = append(all, filepath.Dir(path))
+	at, all := "/", []string{"/"}
+	for left := strings.Split(path, "/"); len(left) > 0 && len(all) < 1000; { // (a link can lead to itself)
+		next := filepath.Join(at, left[0])
+		left, all = left[1:], append(all, next)
+		to, err := os.Readlink(next)
+		if err != nil {
+			at = next
+			continue
+		}
+		if filepath.IsAbs(to) {
+			at = "/"
+		}
+		left = append(strings.Split(to, "/"), left...)
 	}
 	return all
 }

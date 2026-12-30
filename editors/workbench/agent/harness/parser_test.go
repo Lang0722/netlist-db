@@ -187,6 +187,21 @@ func TestParserAsks(t *testing.T) {
 	}
 }
 
+// The parser takes the engine that the environment names, when the model names
+// none: that is no way around the question.
+func TestParserAsksForTheirEngine(t *testing.T) {
+	t.Setenv("SRP_ENGINE", " waveview ")
+	p := newPage(t, withParser(t))
+	question, got := asks(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0"}`, protocol.ElicitationDecline, "")
+	has(t, question, "Start WaveView?")
+	has(t, got, "It was not started.")
+	use(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0","engine":"python"}`) // (no question)
+	p.lets(modeRead)
+	if all := use(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0"}`); !strings.Contains(all[0], "only look") {
+		t.Errorf("when it may only look the tool says %q", all)
+	}
+}
+
 // A server of the person with this name takes its place, and one that is
 // switched off leaves none.
 func TestParserOfTheirOwn(t *testing.T) {

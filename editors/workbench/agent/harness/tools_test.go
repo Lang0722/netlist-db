@@ -476,6 +476,22 @@ func TestWords(t *testing.T) {
 			t.Errorf("%q offers %q, not %q", command, got, want)
 		}
 	}
+
+	// Behind a link, and on the way to there, is another place that can be written.
+	folder := t.TempDir()
+	write(t, filepath.Join(folder, "tools/2024/hspice"), "")
+	write(t, filepath.Join(folder, "mine/spectre"), "")
+	for link, to := range map[string]string{"tools/hspice": "2024/hspice", "tools/spectre": "../mine/spectre", "tools/around": filepath.Join(folder, "mine/link"), "mine/link": "../tools/hspice", "tools/loop": "loop"} {
+		if err := os.Symlink(to, filepath.Join(folder, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, want := range map[string]bool{"hspice": true, "spectre": false, "around": false, "loop": true} {
+		got := prefixOf(filepath.Join(folder, "tools", name)+" tb.sp", func(path string) bool { return strings.HasPrefix(path, filepath.Join(folder, "mine")) })
+		if (len(got) > 0) != want {
+			t.Errorf("%s offers %q", name, got)
+		}
+	}
 }
 
 func TestShell(t *testing.T) {

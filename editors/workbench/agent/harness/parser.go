@@ -129,7 +129,11 @@ func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.R
 	if refusal, err = t.mayRead(path); refusal != "" {
 		return nil, "", refusal, err
 	}
-	if text("engine") == "waveview" {
+	engine := text("engine")
+	if engine == "" { // then the parser takes the one that their environment names
+		engine = strings.TrimSpace(os.Getenv("SRP_ENGINE"))
+	}
+	if engine == "waveview" {
 		if refusal, err = t.mayStart("WaveView", "It reads the results in place of our own parser, and takes a licence while it runs."); refusal != "" {
 			return nil, "", refusal, err
 		}
