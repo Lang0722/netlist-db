@@ -441,6 +441,17 @@ func TestTooLong(t *testing.T) {
 	}
 }
 
+// Half of a character is no text: servers, and the parser of results, end at it
+// or never answer. So it does not get into the conversation.
+func TestHalfOfACharacter(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil)
+	got := use(t, p, "search", `{"pattern":"a\ud83d", "names":"\uDE00\ud83d\ude00","ignore_case":true}`, "read_file", `{"path":"ldo \\udead.sp","first":12345678901234567}`)
+	has(t, got[0], "Nothing fits.")
+	q := p.model.questions()[1]
+	has(t, string(q.raw), `{\"ignore_case\":true,\"names\":\"�😀\",\"pattern\":\"a�\"}`, `ldo \\\\udead.sp`, `12345678901234567`)
+}
+
 // The model writes nothing, or a call that its server does not understand.
 func TestOddAnswers(t *testing.T) {
 	t.Parallel()

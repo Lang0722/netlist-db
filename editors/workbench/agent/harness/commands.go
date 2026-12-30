@@ -173,7 +173,7 @@ func writeStdin(t *turn, c call) (result, error) {
 	r := a.commands()
 	list := r.list()
 	i := slices.IndexFunc(list, func(x unifiedexec.Info) bool { return x.ProcessID == in.ID }) // (of one that is not there, WriteStdin says so)
-	if i >= 0 && strings.ContainsFunc(in.Chars, func(c rune) bool { return c > ' ' }) {
+	if i >= 0 && strings.Trim(in.Chars, "\x03") != "" {
 		if refusal, err := t.mayType(in.ID, list[i].Cmd, in.Chars); refusal != "" {
 			return wrong(refusal), err
 		}

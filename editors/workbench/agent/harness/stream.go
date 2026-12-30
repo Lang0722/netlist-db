@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 )
 
@@ -337,6 +338,12 @@ func (in *incoming) answer() (*answer, error) {
 			c.input = json.RawMessage("{}")
 		} else if !json.Valid(c.input) { // the model is told, but the server would stumble over it in the conversation
 			c.input, c.broken = json.RawMessage("{}"), s
+		} else if half.MatchString(s) { // so do others, and the parser of results would never answer
+			var all any
+			in := json.NewDecoder(strings.NewReader(s))
+			in.UseNumber()
+			_ = in.Decode(&all)
+			c.input, _ = jsonOf(all) // (Go writes � for it)
 		}
 		a.calls = append(a.calls, c)
 		keep(struct {
@@ -348,6 +355,10 @@ func (in *incoming) answer() (*answer, error) {
 	}
 	return a, nil
 }
+
+// Half of a character: some are written as two, "\ud83d\ude00". With only one of
+// them it is still JSON, but not a text.
+var half = regexp.MustCompile(`(?i)\\ud[89a-f][0-9a-f]{2}`)
 
 type thinkingBlock struct {
 	Type     string `json:"type"`

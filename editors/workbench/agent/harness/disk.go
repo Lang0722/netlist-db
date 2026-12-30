@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -111,6 +112,64 @@ func swap(target, text string, old fs.FileInfo) (isOver bool, err error) {
 	}
 	err = os.Rename(next.Name(), target)
 	return err == nil, err
+}
+
+// A draft is the file that another program writes. Until it is whole, it has a
+// name of its own, beside the one that it is for: that program can be ended in
+// the middle of its work, and half a table looks like a whole one.
+type draft struct{ target, mark string } // with "" for the mark, the program writes the file itself
+
+func (d draft) name() string {
+	end := filepath.Ext(d.target)
+	return strings.TrimSuffix(d.target, end) + d.mark + end
+}
+
+// draftOf is one for this file. Where a new file cannot take the place of the
+// one that is there, the program writes into that itself.
+func draftOf(path string) draft {
+	if _, err := os.Readlink(path); err == nil {
+		path = real(path)
+	}
+	canBe := syscall.Access(filepath.Dir(path), 2) == nil // (2: to write)
+	if info, err := os.Stat(path); err == nil {
+		s, _ := info.Sys().(*syscall.Stat_t)
+		canBe = canBe && info.Mode().IsRegular() && !isLocked(path) && s != nil && s.Nlink == 1 && int(s.Uid) == os.Getuid()
+	}
+	if !canBe {
+		return draft{target: path}
+	}
+	return draft{path, fmt.Sprintf(".unfinished-%04x", rand.IntN(1<<16))} // (one that was stopped can still be there)
+}
+
+// done gives the file its name.
+func (d draft) done() error {
+	if d.mark == "" {
+		return nil
+	}
+	if old, err := os.Stat(d.target); err == nil {
+		_ = errors.Join(os.Chmod(d.name(), old.Mode().Perm()), keepOwner(d.name(), old))
+	}
+	err := os.Rename(d.name(), d.target)
+	if err != nil {
+		d.drop()
+		err = fmt.Errorf("%s was not written: %w", d.target, errors.Unwrap(err))
+	}
+	return err
+}
+
+// drop puts away what came of it so far.
+func (d draft) drop() {
+	if d.mark != "" {
+		_ = os.Remove(d.name())
+	}
+}
+
+// told is what the program says, with the name that the file has in the end.
+func (d draft) told(text string) string {
+	if d.mark == "" {
+		return text
+	}
+	return strings.ReplaceAll(text, d.mark, "")
 }
 
 // overwrite puts a text into the file that is there. If it does not fit, the

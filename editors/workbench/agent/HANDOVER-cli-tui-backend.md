@@ -260,6 +260,10 @@ it as text, or as a file or a picture, and `read_measures` gives what
 `.measure` has found. With `output` "png", "csv" or "npz", `extract` writes
 a file, to `dest` or beside the result, and takes the place of one that is
 there. So ask the person before that (`ready` in `harness/parser.go` does).
+It writes into that file itself: ended in the middle, it leaves a table that
+is cut and looks whole. Give it another name in `dest`, and rename the file
+when the answer is there (`draft` in `harness/disk.go`). Start it in a folder
+of its own, too: what WaveView writes for it stays there after such an end.
 The socket of step 4 then shows a picture to the person:
 `{"ask":"show","path":…}`. What the model has to know of these tools is in
 `harness/prompts/results.md`.

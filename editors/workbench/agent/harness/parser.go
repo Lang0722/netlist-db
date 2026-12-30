@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -26,7 +25,6 @@ import (
 
 const (
 	resultServer = "spice"          // its name, for the model and on the page
-	mostStart    = time.Minute      // for Python to start, from a slow disk
 	mostParse    = 30 * time.Minute // for one call: a result can have many GB
 )
 
@@ -34,6 +32,7 @@ type parser struct {
 	a     *agent
 	set   mcpconn.ServerConfig
 	tools []*mcp.Tool
+	start time.Duration // for Python to start at most, from a slow disk
 
 	mu       sync.Mutex
 	client   *mcp.ClientSession // nil: it does not run
@@ -54,7 +53,7 @@ func openParser(a *agent) (*parser, error) {
 	if err != nil {
 		return nil, plain(err)
 	}
-	p := &parser{a: a, set: mcpconn.ServerConfig{Command: filepath.Join(folder, "srp-mcp")}}
+	p := &parser{a: a, set: mcpconn.ServerConfig{Command: filepath.Join(folder, "srp-mcp")}, start: time.Minute}
 	if err := json.Unmarshal(raw, &p.tools); err != nil {
 		return nil, fmt.Errorf("tools.json: %w", err)
 	}
@@ -91,21 +90,21 @@ func (p *parser) status() protocol.McpServerStatus {
 }
 
 func (p *parser) call(t *turn, x *mcp.Tool, c call) (result, error) {
-	input, plot, refusal, err := p.ready(t, x, c.input)
+	input, file, refusal, err := p.ready(t, x, c.input)
 	if refusal != "" {
 		return wrong(refusal), err
 	}
 	return t.show(resultServer, x.Name, c.input, func() (result, string) {
-		out, err := p.run(t, x.Name, input)
+		out, err := p.run(t, x.Name, input, file)
 		if err != nil {
 			return wrong(err.Error()), err.Error()
 		}
 		for _, one := range out.Content { // (its JSON comes with a line for each number)
 			if one, ok := one.(*mcp.TextContent); ok {
-				one.Text = dense(one.Text)
+				one.Text = file.told(dense(one.Text))
 			}
 		}
-		if plot != "" && !out.IsError && p.a.bench != nil && p.a.bench.show(t.ctx, plot) {
+		if filepath.Ext(file.target) == ".png" && !out.IsError && p.a.bench != nil && p.a.bench.show(t.ctx, file.target) {
 			out.Content = append(out.Content, &mcp.TextContent{Text: "(The person sees the plot now, beside the schematic.)"})
 		}
 		return resultOf(out)
@@ -114,9 +113,8 @@ func (p *parser) call(t *turn, x *mcp.Tool, c call) (result, error) {
 
 // ready asks the person where that is needed, and completes the input: the
 // server gets full paths, and always the name of the file that it is to write,
-// so that this is the one that the person has said yes to. `plot` is that
-// file, if it is a picture.
-func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.RawMessage, plot, refusal string, err error) {
+// so that this is the one that the person has said yes to.
+func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.RawMessage, file draft, refusal string, err error) {
 	input, files := withFull(input, []string{"path", "dest"}, p.a.full)
 	given := map[string]json.RawMessage{}
 	_ = json.Unmarshal(input, &given)
@@ -124,10 +122,10 @@ func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.R
 
 	path, dest := text("path"), text("dest")
 	if len(files) == 0 || path == "" {
-		return nil, "", "`path` has to name the file with the results.", nil
+		return nil, file, "`path` has to name the file with the results.", nil
 	}
 	if refusal, err = t.mayRead(path); refusal != "" {
-		return nil, "", refusal, err
+		return nil, file, refusal, err
 	}
 	engine := text("engine")
 	if engine == "" { // then the parser takes the one that their environment names
@@ -135,7 +133,7 @@ func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.R
 	}
 	if engine == "waveview" {
 		if refusal, err = t.mayStart("WaveView", "It reads the results in place of our own parser, and takes a licence while it runs."); refusal != "" {
-			return nil, "", refusal, err
+			return nil, file, refusal, err
 		}
 	}
 	kind := text("output")
@@ -143,45 +141,50 @@ func (p *parser) ready(t *turn, x *mcp.Tool, input json.RawMessage) (full json.R
 	case onlyReads(x):
 	case x.Name != "extract": // of a newer parser
 		if refusal, err = t.mayCall(resultServer, x, input); refusal != "" {
-			return nil, "", refusal, err
+			return nil, file, refusal, err
 		}
-	case slices.Contains([]string{"csv", "npz", "png"}, kind):
+	case kind != "" && kind != "text" && kind != "summary": // csv, npz and png, or what a newer parser writes
 		if dest == "" { // as the parser itself calls it
 			end := filepath.Ext(path)
 			dest = strings.TrimSuffix(path, end) + "_" + strings.TrimPrefix(end, ".") + "_traces." + kind
 		}
-		if filepath.Ext(dest) != "."+kind { // (nor can it take the place of a netlist)
-			return nil, "", fmt.Sprintf("`dest` has to end with .%s.", kind), nil
+		if filepath.Ext(dest) != "."+kind || filepath.Ext(real(dest)) != "."+kind { // (nor can it take the place of a netlist)
+			return nil, file, fmt.Sprintf("`dest` has to end with .%s, and so has the file that it leads to if it is a link.", kind), nil
 		}
 		if refusal, err = t.mayWrite(dest); refusal != "" {
-			return nil, "", refusal, err
+			return nil, file, refusal, err
 		}
-		given["dest"] = textOf(dest)
-		if kind == "png" {
-			plot = dest
-		}
+		file = draftOf(dest)
+		given["dest"], _ = jsonOf(file.name())
 		input, _ = jsonOf(given)
 	}
-	return input, plot, "", nil
+	return input, file, "", nil
 }
 
 // run asks the server, and starts it if it does not run. While it reads a file
 // it hears nothing: so what does not come to its end is ended with the server.
-func (p *parser) run(t *turn, name string, input json.RawMessage) (*mcp.CallToolResult, error) {
+func (p *parser) run(t *turn, name string, input json.RawMessage, file draft) (*mcp.CallToolResult, error) {
 	ctx, cancel := context.WithTimeout(t.ctx, mostParse)
 	defer cancel()
 	client, way, err := p.open(ctx)
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			err = fmt.Errorf("it did not start within %s", mostStart)
-		}
+	switch {
+	case t.ctx.Err() != nil:
+		return nil, errors.New("The person stopped you before this ran.")
+	case errors.Is(err, context.DeadlineExceeded):
+		err = fmt.Errorf("it did not start within %s", p.start)
+		fallthrough
+	case err != nil:
 		return nil, fmt.Errorf("The parser of simulation results cannot run: %w", err)
 	}
 	out, err := client.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: input})
-	if err == nil {
+	if err == nil && out.IsError {
+		file.drop()
 		return out, nil
 	}
-	p.stop(false)
+	if err == nil {
+		return out, file.done()
+	}
+	p.stop(file.drop)
 	switch {
 	case t.ctx.Err() != nil:
 		return nil, errors.New("The person stopped you while this ran.")
@@ -198,18 +201,26 @@ func (p *parser) open(ctx context.Context) (*mcp.ClientSession, *mcpconn.Transpo
 	if client != nil {
 		return client, way, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, mostStart)
+	ctx, cancel := context.WithTimeout(ctx, p.start)
 	defer cancel()
-	way, err := p.set.Transport(nil)
-	if err != nil {
-		return nil, nil, err
+	// It has a folder of its own, for what WaveView writes for it: who is ended does not put that away.
+	set, own := p.set, ""
+	if folder, err := os.MkdirTemp("", "circuit-agent-results-"); err == nil {
+		own = folder
+		set.Cwd, set.Env = own, map[string]string{"TMPDIR": own}
 	}
-	client, err = mcp.NewClient(&mcp.Implementation{Name: "circuit-agent", Version: version}, nil).Connect(ctx, way, nil)
+	way, err := set.Transport(nil)
+	if err == nil {
+		client, err = mcp.NewClient(&mcp.Implementation{Name: "circuit-agent", Version: version}, nil).Connect(ctx, way, nil)
+		err = way.Explain(err)
+	}
 	if err != nil {
-		return nil, nil, way.Explain(err)
+		_ = os.RemoveAll(own)
+		return nil, nil, err
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.ending.Go(func() { p.watch(client, own) })
 	if p.isClosed {
 		client.Close()
 		return nil, nil, errors.New("this program ends")
@@ -218,18 +229,39 @@ func (p *parser) open(ctx context.Context) (*mcp.ClientSession, *mcpconn.Transpo
 	return client, way, nil
 }
 
-// stop ends the server, which can take some seconds; the next call starts
-// another one. isLast: there is none, and this waits until all have ended.
-func (p *parser) stop(isLast bool) {
+// watch waits for the end of a server, which can also come on its own.
+func (p *parser) watch(client *mcp.ClientSession, own string) {
+	_ = client.Wait()
 	p.mu.Lock()
-	if client := p.client; client != nil {
-		p.ending.Go(func() { client.Close() })
+	if p.client == client {
+		p.client = nil
 	}
-	p.client, p.isClosed = nil, p.isClosed || isLast
 	p.mu.Unlock()
-	if isLast {
-		p.ending.Wait()
-	}
+	_ = os.RemoveAll(own)
+}
+
+// stop ends the server, which can take some seconds, and does then what has to
+// wait for that. The next call starts another one.
+func (p *parser) stop(then func()) {
+	p.mu.Lock()
+	client := p.client
+	p.client = nil
+	p.mu.Unlock()
+	p.ending.Go(func() {
+		if client != nil {
+			client.Close()
+		}
+		then()
+	})
+}
+
+// close ends it for good, and waits for that.
+func (p *parser) close() {
+	p.mu.Lock()
+	p.isClosed = true
+	p.mu.Unlock()
+	p.stop(func() {})
+	p.ending.Wait()
 }
 
 // dense writes JSON without the spaces and lines that it was laid out with.

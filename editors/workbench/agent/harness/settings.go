@@ -1,11 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"agenttui/backend/mcpconn"
 )
@@ -20,15 +23,17 @@ type settings struct {
 	Model  string `json:"model"`  // empty: the first one that the server names
 	Effort string `json:"effort"` // how long it thinks, see `efforts`
 
-	Approval  string                  `json:"approval"`   // "read", "ask" or "edit": what the agent may do on its own
-	Trusted   *bool                   `json:"trusted"`    // does the person trust the folder; if not, "edit" is as "ask" there
-	Commands  *bool                   `json:"commands"`   // may it run commands at all (after a question)
-	Servers   map[string]serverConfig `json:"mcpServers"` // more tools
-	Sessions  string                  `json:"sessions"`   // the folder of the saved conversations
+	Approval  string                  `json:"approval"` // "read", "ask" or "edit": what the agent may do on its own
+	Trusted   *bool                   `json:"trusted"`  // does the person trust the folder; if not, "edit" is as "ask" there
+	Commands  *bool                   `json:"commands"` // may it run commands at all (after a question)
+	Servers   map[string]serverConfig `json:"-"`        // more tools: "mcpServers", each read on its own
+	Sessions  string                  `json:"sessions"` // the folder of the saved conversations
 	Cwd       string                  `json:"cwd"`
 	Workbench string                  `json:"workbench"` // the socket with the workbench's tools
 	Results   string                  `json:"results"`   // the folder of the parser of simulation results
 	Skills    string                  `json:"skills"`    // the folder of the skills that come with this program
+
+	wrong []string // what is written wrongly and left out, for the person
 }
 
 // An MCP server: the keys of Codex, and "headers", as many others write it.
@@ -47,6 +52,7 @@ func readSettings(path string) (settings, error) {
 		if err := json.Unmarshal(text, &set); err != nil {
 			return set, fmt.Errorf("%s: %w", path, err)
 		}
+		set.readServers(text)
 	}
 	if set.Effort == "" {
 		set.Effort = asServer
@@ -72,15 +78,39 @@ func readSettings(path string) (settings, error) {
 		}
 		set.Sessions = filepath.Join(data, "circuit-agent", "sessions")
 	}
-	for name, server := range set.Servers {
+	return set, nil
+}
+
+// readServers reads the servers of the person. One that is written wrongly is
+// left out: the agent works without it.
+func (set *settings) readServers(text []byte) {
+	const name = "agent.servers" // (what the person knows it by)
+	var in struct {
+		Servers json.RawMessage `json:"mcpServers"`
+	}
+	_ = json.Unmarshal(text, &in)
+	var all map[string]json.RawMessage
+	if len(in.Servers) > 0 && json.Unmarshal(in.Servers, &all) != nil {
+		set.wrong = append(set.wrong, "The setting "+name+" is left out: it has to be an object with a name for each MCP server.")
+	}
+	set.Servers = map[string]serverConfig{}
+	for _, one := range slices.Sorted(maps.Keys(all)) {
+		var server serverConfig
+		if err := json.Unmarshal(all[one], &server); err != nil {
+			var e *json.UnmarshalTypeError
+			if errors.As(err, &e) {
+				err = fmt.Errorf("%s cannot be a JSON %s", cmp.Or(e.Field, "it"), e.Value)
+			}
+			set.wrong = append(set.wrong, fmt.Sprintf("The MCP server `%s` in the setting %s is left out: %v.", one, name, err))
+			continue
+		}
 		if len(server.Headers) > 0 {
 			headers := maps.Clone(server.Headers)
 			maps.Copy(headers, server.HTTPHeaders)
 			server.HTTPHeaders = headers
-			set.Servers[name] = server
 		}
+		set.Servers[one] = server
 	}
-	return set, nil
 }
 
 func (set settings) isTrusted() bool { return set.Trusted == nil || *set.Trusted }

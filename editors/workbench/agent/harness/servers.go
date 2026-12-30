@@ -1,13 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"iter"
 	"maps"
 	"regexp"
@@ -41,6 +41,7 @@ type server struct {
 	status string
 	auth   string
 	client *mcp.ClientSession // nil: it is not there
+	way    *mcpconn.Transport // to it
 	tools  []*mcp.Tool
 	things []*mcp.Resource
 	kinds  []*mcp.ResourceTemplate
@@ -92,30 +93,11 @@ func (s *servers) ready(ctx context.Context) error {
 }
 
 func (s *servers) connect(one *server) {
-	ctx, cancel := context.WithTimeout(context.Background(), one.set.StartupTimeout())
-	defer cancel()
-	way, client, err := s.dial(ctx, one)
 	said := protocol.McpStartupUpdate{Server: one.name, Status: protocol.McpStartupReady}
-	s.mu.Lock()
-	switch {
-	case s.isClosed:
-		if client != nil {
-			defer client.Close()
-		}
-	case err != nil:
-		one.status, said.Status = protocol.McpServerFailed, protocol.McpStartupFailed
-		said.Error = fmt.Sprintf("The MCP server `%s` did not start: %v", one.name, err)
-		if errors.Is(err, context.DeadlineExceeded) {
-			said.Error = fmt.Sprintf("The MCP server `%s` did not start within %s. `startup_timeout_sec` gives it more time.", one.name, one.set.StartupTimeout())
-		}
-		if mcpconn.IsAuthError(err) {
-			one.status, one.auth = protocol.McpServerAuthRequired, protocol.McpAuthNotLoggedIn
-			said.Error = fmt.Sprintf("The MCP server `%s` wants a sign-in: %v. Give it its token with `bearer_token_env_var` or `headers`.", one.name, err)
-		}
-	default:
-		one.client, one.status = client, protocol.McpServerConnected
-		go s.watch(one, client, way)
+	if _, _, err := s.open(context.Background(), one); err != nil {
+		said.Status, said.Error = protocol.McpStartupFailed, err.Error()
 	}
+	s.mu.Lock()
 	isQuiet := s.isClosed
 	s.starting--
 	if s.starting == 0 {
@@ -125,6 +107,40 @@ func (s *servers) connect(one *server) {
 	if !isQuiet {
 		s.a.say(said)
 	}
+}
+
+// open is the connection to a server. Where there is none, it is started: also
+// one that has ended, which can be the fault of a single call.
+func (s *servers) open(ctx context.Context, one *server) (*mcp.ClientSession, *mcpconn.Transport, error) {
+	s.mu.Lock()
+	client, way := one.client, one.way
+	s.mu.Unlock()
+	if client != nil {
+		return client, way, nil
+	}
+	most := one.set.StartupTimeout()
+	ctx, cancel := context.WithTimeout(ctx, most)
+	defer cancel()
+	way, client, err := s.dial(ctx, one)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case mcpconn.IsAuthError(err):
+		one.status, one.auth = protocol.McpServerAuthRequired, protocol.McpAuthNotLoggedIn
+		return nil, nil, fmt.Errorf("The MCP server `%s` wants a sign-in: %w. Give it its token with `bearer_token_env_var` or `headers`.", one.name, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		one.status = protocol.McpServerFailed
+		return nil, nil, fmt.Errorf("The MCP server `%s` did not start within %s. `startup_timeout_sec` gives it more time.", one.name, most)
+	case err != nil:
+		one.status = protocol.McpServerFailed
+		return nil, nil, fmt.Errorf("The MCP server `%s` did not start: %w", one.name, err)
+	case s.isClosed:
+		go client.Close()
+		return nil, nil, errors.New("this program ends")
+	}
+	one.client, one.way, one.status = client, way, protocol.McpServerConnected
+	go func() { s.drop(one, client, way.Ended(client.Wait())) }()
+	return client, way, nil
 }
 
 func (s *servers) dial(ctx context.Context, one *server) (*mcpconn.Transport, *mcp.ClientSession, error) {
@@ -188,17 +204,18 @@ func (s *servers) look(one *server) {
 	}
 }
 
-// watch says so when a server ends on its own.
-func (s *servers) watch(one *server, client *mcp.ClientSession, way *mcpconn.Transport) {
-	err := client.Wait()
+// drop gives a connection up: the next call makes another one. Where the
+// server ended on its own, the person hears why.
+func (s *servers) drop(one *server, client *mcp.ClientSession, why error) {
 	s.mu.Lock()
 	isNews := !s.isClosed && one.client == client
 	if isNews {
-		one.client, one.status = nil, protocol.McpServerFailed
+		one.client, one.status = nil, protocol.McpServerNotStarted
+		go client.Close()
 	}
 	s.mu.Unlock()
-	if isNews {
-		s.a.say(protocol.Warning{Message: fmt.Sprintf("The MCP server `%s` ended: %v", one.name, way.Ended(err))})
+	if isNews && why != nil {
+		s.a.say(protocol.Warning{Message: fmt.Sprintf("The MCP server `%s` ended: %v", one.name, why)})
 	}
 }
 
@@ -262,16 +279,13 @@ func toolName(server, tool string) string {
 	return name
 }
 
-// tools are those of all servers that are there, by name.
+// tools are those of all servers that are there or were there, by name.
 func (s *servers) tools() []*tool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []*tool
 	names := map[string]bool{}
 	for _, one := range s.all {
-		if one.client == nil {
-			continue
-		}
 		for _, x := range one.tools {
 			name := toolName(one.name, x.Name)
 			schema, err := json.Marshal(x.InputSchema)
@@ -295,16 +309,17 @@ func onlyReads(x *mcp.Tool) bool { return x.Annotations != nil && x.Annotations.
 
 // call runs a tool of a server, if the person lets it.
 func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error) {
-	s.mu.Lock()
-	client := one.client
-	s.mu.Unlock()
-	if client == nil {
-		return failed("The server %s is not there any more.", one.name), nil
-	}
 	if refusal, err := t.mayCall(one.name, x, c.input); refusal != "" {
 		return wrong(refusal), err
 	}
 	return t.show(one.name, x.Name, c.input, func() (result, string) {
+		client, way, err := s.open(t.ctx, one)
+		if t.ctx.Err() != nil {
+			err = errors.New("The person stopped you before this ran.")
+		}
+		if err != nil {
+			return wrong(err.Error()), err.Error()
+		}
 		now := &serverCall{t: t, most: one.set.ToolTimeout()}
 		ctx, end := context.WithCancelCause(context.WithValue(t.ctx, callKey{}, now))
 		now.end = time.AfterFunc(now.most, func() { end(context.DeadlineExceeded) })
@@ -324,6 +339,12 @@ func (s *servers) call(t *turn, one *server, x *mcp.Tool, c call) (result, error
 			err = errors.New("The person stopped you while this ran.")
 		case errors.Is(context.Cause(ctx), context.DeadlineExceeded):
 			err = fmt.Errorf("no answer within %s (`tool_timeout_sec` gives it more time)", now.most)
+		case errors.Is(err, io.EOF): // it ended: the next call must not go to it any more
+			err = way.Explain(err)
+			s.drop(one, client, err)
+		case err != nil && strings.Contains(err.Error(), "maximum line length"): // that is the end of the connection
+			s.drop(one, client, nil)
+			err = fmt.Errorf("the answer is larger than %s, which is too much: ask for less", sizeOf(mcp.DefaultMaxLineLength))
 		}
 		if err != nil {
 			return wrong(err.Error()), err.Error()
@@ -404,39 +425,6 @@ func resultOf(out *mcp.CallToolResult) (result, string) {
 		say("(nothing)")
 	}
 	return r, strings.Join(shown, "\n")
-}
-
-// paramsOf shows the input of a call, in its order.
-func paramsOf(x *mcp.Tool, input json.RawMessage) []protocol.ElicitationParam {
-	var schema struct {
-		Properties map[string]struct{ Title string }
-	}
-	if raw, err := json.Marshal(x.InputSchema); err == nil {
-		_ = json.Unmarshal(raw, &schema)
-	}
-	in := json.NewDecoder(bytes.NewReader(input))
-	if start, err := in.Token(); err != nil || start != json.Delim('{') {
-		return nil
-	}
-	var out []protocol.ElicitationParam
-	for in.More() {
-		name, err := in.Token()
-		if err != nil {
-			return out
-		}
-		key, _ := name.(string)
-		var value json.RawMessage
-		if in.Decode(&value) != nil {
-			return out
-		}
-		out = append(out, protocol.ElicitationParam{Name: key, DisplayName: schema.Properties[key].Title, Value: value})
-	}
-	return out
-}
-
-func textOf(text string) json.RawMessage {
-	raw, _ := json.Marshal(text)
-	return raw
 }
 
 // formOf lets a server ask the person something while one of its tools runs.

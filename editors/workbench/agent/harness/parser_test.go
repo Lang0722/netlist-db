@@ -18,23 +18,37 @@ import (
 )
 
 // likeParser stands in for the parser of simulation results, with two of its
-// tools. Each answer names the process, so that a test sees a new one. While
-// it reads `slow.tr0` it hears nothing, as the real one.
+// tools and one of a newer version. Each answer names the process, so that a
+// test sees a new one. While it reads `slow.tr0` it hears nothing, as the real
+// one, and a file that it writes is not whole until it has the answer.
 func likeParser() {
 	s := mcp.NewServer(&mcp.Implementation{Name: "spice-result-parser", Version: "1"}, nil)
 	for _, x := range parserTools() {
 		s.AddTool(x, func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			var in struct{ Path, Output, Dest string }
 			_ = json.Unmarshal(q.Params.Arguments, &in)
+			put := func(text string) {
+				if in.Dest != "" {
+					_ = os.MkdirAll(filepath.Dir(in.Dest), 0o755)
+					_ = os.WriteFile(in.Dest, []byte(text), 0o644)
+				}
+			}
+			put("half")
 			switch filepath.Base(in.Path) {
 			case "slow.tr0":
 				time.Sleep(time.Minute)
 			case "ends.tr0":
 				fmt.Fprintln(os.Stderr, "MemoryError")
 				os.Exit(3)
+			case "odd.tr0":
+				return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: "no such trace"}}}, nil
+			case "last.tr0":
+				time.AfterFunc(50*time.Millisecond, func() { os.Exit(0) })
 			}
-			text := fmt.Sprintf("{\n  \"pid\": %d,\n  \"path\": %q,\n  \"dest\": %q\n}", os.Getpid(), in.Path, in.Dest)
-			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil
+			put("whole")
+			folder, _ := os.Getwd()
+			text, _ := json.MarshalIndent(parsed{os.Getpid(), in.Path, in.Dest, folder, os.TempDir(), os.Getenv("OPENAI_API_KEY")}, "", "  ")
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(text)}}}, nil
 		})
 	}
 	_ = s.Run(context.Background(), &mcp.StdioTransport{})
@@ -47,6 +61,7 @@ func parserTools() []*mcp.Tool {
 	return []*mcp.Tool{
 		{Name: "list_traces", Description: "What a result holds", InputSchema: schema(""), Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}},
 		{Name: "extract", Description: "Read traces", InputSchema: schema(`,"output":{"type":"string"},"dest":{"type":"string"}`)},
+		{Name: "convert", Description: "Of a newer version", InputSchema: schema("")},
 	}
 }
 
@@ -65,6 +80,9 @@ func withParser(t *testing.T) func(*settings) {
 type parsed struct {
 	Pid        int
 	Path, Dest string
+	Folder     string // where it works
+	Temporary  string
+	Key        string // of the model: nothing to give to others
 }
 
 func parsedOf(t *testing.T, text string) (out parsed) {
@@ -93,7 +111,7 @@ func TestParser(t *testing.T) {
 	status := func() string {
 		p.do(protocol.ListMcpServers{})
 		for _, one := range next[protocol.McpServerList](p).Servers {
-			if one.Name == "spice" && len(one.Tools) == 2 {
+			if one.Name == "spice" && len(one.Tools) == 3 {
 				return one.Status
 			}
 		}
@@ -107,6 +125,9 @@ func TestParser(t *testing.T) {
 	if one.Path != filepath.Join(cwd, "ldo.tr0") || other.Dest != "" || one.Pid != other.Pid {
 		t.Errorf("the tools were asked for %+v and %+v", one, other)
 	}
+	if one.Folder == cwd || one.Temporary != one.Folder || one.Key != "" {
+		t.Errorf("it has no place of its own, or the key: %+v", one)
+	}
 	if got := status(); got != protocol.McpServerConnected {
 		t.Errorf("after the first call it is %q", got)
 	}
@@ -116,9 +137,19 @@ func TestParser(t *testing.T) {
 	// What ends is started again.
 	got = use(t, p, "mcp__spice__list_traces", `{"path":"ends.tr0"}`, "mcp__spice__list_traces", `{"path":"ldo.tr0"}`)
 	has(t, got[0], "The parser ended", "MemoryError")
-	if again := parsedOf(t, got[1]); again.Pid == one.Pid {
+	again := parsedOf(t, got[1])
+	if again.Pid == one.Pid {
 		t.Error("it is still the same one")
 	}
+
+	// Also when nobody asks it anything.
+	use(t, p, "mcp__spice__list_traces", `{"path":"last.tr0"}`)
+	for end := time.Now().Add(5 * time.Second); status() != protocol.McpServerNotStarted; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("nobody sees that it ended")
+		}
+	}
+	idle := parsedOf(t, use(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0"}`)[0])
 
 	// So is one that the person did not want to wait for.
 	p.model.then(replied{parts: []part{uses("t", "mcp__spice__list_traces", `{"path":"slow.tr0"}`)}})
@@ -134,11 +165,93 @@ func TestParser(t *testing.T) {
 	}
 	p.in.Close()
 	p.end <- <-p.end // (what cleans up waits for it, too)
-	for _, pid := range []int{one.Pid, last.Pid} {
-		if err := syscall.Kill(pid, 0); err != syscall.ESRCH {
-			t.Errorf("the parser %d is still there: %v", pid, err)
+	for _, x := range []parsed{one, again, idle, last} {
+		if err := syscall.Kill(x.Pid, 0); err != syscall.ESRCH {
+			t.Errorf("the parser %d is still there: %v", x.Pid, err)
+		}
+		if _, err := os.Stat(x.Folder); err == nil {
+			t.Errorf("its folder %s is still there", x.Folder)
 		}
 	}
+}
+
+// A file that it writes takes the place of the one before when it is whole, and
+// not before. Else half a table looks like all of it.
+func TestParserIsStoppedWhileItWrites(t *testing.T) {
+	t.Parallel()
+	const extract = "mcp__spice__extract"
+	p := newPage(t, withParser(t))
+	p.lets(modeEdit)
+	table := filepath.Join(p.set.Cwd, "ldo.csv")
+	write(t, table, "yesterday")
+	if err := os.Chmod(table, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	expect := func(files string) { // `*` stands for the mark of a file that is not whole
+		t.Helper()
+		var there []string
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			there, _ = filepath.Glob(filepath.Join(p.set.Cwd, "*"))
+			if fits, _ := filepath.Match(files, strings.ReplaceAll(strings.Join(there, " "), p.set.Cwd+"/", "")); fits {
+				return
+			}
+		}
+		t.Fatalf("there are %s, not %s", there, files)
+	}
+	for path, want := range map[string]string{"odd.tr0": "Error: no such trace", "ends.tr0": "The parser ended"} {
+		has(t, use(t, p, extract, `{"path":"`+path+`","output":"csv","dest":"ldo.csv"}`)[0], want)
+		expect("ldo.csv")
+	}
+	p.model.then(replied{parts: []part{uses("t", extract, `{"path":"slow.tr0","output":"csv","dest":"ldo.csv"}`)}})
+	p.says("Use it")
+	expect("ldo.csv ldo.unfinished-????.csv")
+	p.do(protocol.Interrupt{})
+	next[protocol.TurnAborted](p)
+	expect("ldo.csv")
+	if text := read(t, table); text != "yesterday" {
+		t.Errorf("the table is %q", text)
+	}
+	got := use(t, p, extract, `{"path":"ldo.tr0","output":"csv","dest":"ldo.csv"}`)
+	if info, err := os.Stat(table); err != nil || parsedOf(t, got[0]).Dest != table || read(t, table) != "whole" || info.Mode().Perm() != 0o640 {
+		t.Errorf("the table is %q, and the tool says %s", read(t, table), got)
+	}
+}
+
+// Some files are written in place: a new one would take away a link, or what
+// another program holds.
+func TestDrafts(t *testing.T) {
+	t.Parallel()
+	folder := real(t.TempDir())
+	at := func(name string) string { return filepath.Join(folder, name) }
+	for _, name := range []string{"old.csv", "locked.csv", "twice.csv"} {
+		write(t, at(name), "yesterday")
+	}
+	for _, err := range []error{os.Chmod(at("locked.csv"), 0o444), os.Link(at("twice.csv"), at("other.csv")), os.Symlink("old.csv", at("link.csv")), os.Mkdir(at("folder.csv"), 0o755)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, want := range map[string]string{"new.csv": "new.csv", "old.csv": "old.csv", "link.csv": "old.csv", "locked.csv": "", "twice.csv": "", "folder.csv": "", "no.ending/new": "no.ending/new"} {
+		d := draftOf(at(name))
+		if (d.mark == "") != (want == "" || name == "no.ending/new") || want != "" && d.target != at(want) || d.told(d.name()) != d.target {
+			t.Errorf("for %s it is %+v", name, d)
+		}
+	}
+}
+
+func TestParserDoesNotStart(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	broken := newPage(t, func(set *settings) { set.Results = folder })
+	has(t, broken.story(), "The tools for the results of simulations are not there", "tools.json")
+
+	place := withParser(t)
+	p := newPage(t, func(set *settings) {
+		place(set)
+		write(t, filepath.Join(set.Results, "srp-mcp"), "#!/bin/sh\nexec sleep 60\n")
+	})
+	p.a.parser.start = 200 * time.Millisecond
+	has(t, use(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0"}`)[0], "cannot run: it did not start within 200ms")
 }
 
 // Before it writes a file, or starts a program, the person is asked.
@@ -151,7 +264,18 @@ func TestParserAsks(t *testing.T) {
 	const extract = "mcp__spice__extract"
 	plot := filepath.Join(cwd, "ldo_tr0_traces.png")
 
-	question, got := asks(t, p, extract, `{"path":"ldo.tr0","output":"png"}`, protocol.ElicitationDecline, "")
+	elsewhere := filepath.Join(t.TempDir(), "sram.tr0")
+	write(t, elsewhere, "")
+	question, got := asks(t, p, "mcp__spice__list_traces", `{"path":"`+elsewhere+`"}`, protocol.ElicitationDecline, "")
+	has(t, question, "Read this file?", elsewhere)
+	has(t, got, "you may not read it")
+	question, got = asks(t, p, "mcp__spice__convert", `{"path":"ldo.tr0"}`, protocol.ElicitationDecline, "")
+	has(t, question, `Allow "convert"`, "path: "+filepath.Join(cwd, "ldo.tr0"))
+	has(t, got, "The tool did not run.")
+	question, _ = asks(t, p, extract, `{"path":"ldo.tr0","output":"html"}`, protocol.ElicitationDecline, "") // (also of a newer one)
+	has(t, question, "Write this file?", "ldo_tr0_traces.html")
+
+	question, got = asks(t, p, extract, `{"path":"ldo.tr0","output":"png"}`, protocol.ElicitationDecline, "")
 	has(t, question, plot)
 	has(t, got, "The person said no. Nothing was written.")
 	write(t, plot, "the one of yesterday")
@@ -166,10 +290,23 @@ func TestParserAsks(t *testing.T) {
 	if dest := parsedOf(t, got).Dest; dest != filepath.Join(cwd, "tables/ldo.csv") {
 		t.Errorf("it writes %q", dest)
 	}
-	all := use(t, p, extract, `{"path":"ldo.ac0","output":"csv","dest":"tables/other.csv"}`, extract, `{"path":"ldo.ac0","output":"csv","dest":"ldo.sp"}`)
-	if parsedOf(t, all[0]).Dest == "" || !strings.Contains(all[1], "`dest` has to end with .csv.") {
+	write(t, filepath.Join(cwd, "ldo.sp"), "* ldo\n")
+	if err := os.Symlink("../ldo.sp", filepath.Join(cwd, "tables/link.csv")); err != nil {
+		t.Fatal(err)
+	}
+	all := use(t, p, extract, `{"path":"ldo.ac0","output":"csv","dest":"tables/other.csv"}`, extract, `{"path":"ldo.ac0","output":"csv","dest":"ldo.sp"}`, extract, `{"path":"ldo.ac0","output":"csv","dest":"tables/link.csv"}`)
+	if parsedOf(t, all[0]).Dest == "" || !strings.Contains(all[1], "`dest` has to end with .csv") || !strings.Contains(all[2], "`dest` has to end with .csv") {
 		t.Errorf("the tools say %q", all)
 	}
+	bench.mu.Lock()
+	bench.log = nil
+	bench.mu.Unlock()
+	_, got = asks(t, p, extract, `{"path":"odd.tr0","output":"png"}`, protocol.ElicitationAccept, "")
+	bench.mu.Lock()
+	if strings.Contains(strings.Join(bench.log, "\n"), "show ") || strings.Contains(got, "sees the plot") {
+		t.Errorf("the page shows a plot that failed: %s, %q", bench.log, got)
+	}
+	bench.mu.Unlock()
 	question, _ = asks(t, p, "mcp__spice__list_traces", `{"path":"ldo.tr0","engine":"waveview"}`, protocol.ElicitationAccept, protocol.PersistSession)
 	has(t, question, "Start WaveView?", "licence")
 	use(t, p, extract, `{"path":"ldo.tr0","engine":"waveview"}`) // (no further question)
