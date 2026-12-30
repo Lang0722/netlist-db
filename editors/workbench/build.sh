@@ -22,11 +22,11 @@ mkdir -p "${1:-$here/out}"/{cache,latest}; work=$(cd "${1:-$here/out}" && pwd); 
 [ "$(uname -sm)" = "Linux x86_64" ] || stop "This builds only on Linux x86_64."
 for tool in tar gzip xz; do command -v $tool > /dev/null || stop "$tool is not installed."; done
 # git knows which files belong to the program: any other can be private, or be left there by an editor. Without git, as in an
-# archive of the source, it is all of them
+# archive of the source, it is all of them. (That of CentOS 7 writes "Not a git repository")
 isClone=""
 if command -v git > /dev/null; then
   if said=$(cd "$here"; git ls-files build.sh 2>&1); then [[ $said != *build.sh ]] || isClone=yes
-  elif [[ $said != *"not a git repository"* ]]; then stop "git has to tell which files belong to the program, and it does not read this clone. $said"; fi
+  elif [[ ${said,,} != *"not a git repository"* ]]; then stop "git has to tell which files belong to the program, and it does not read this clone. $said"; fi
 fi
 [ -n "$isClone" ] || echo "git does not know this folder: all files in the folders of the plugins go into the package."
 # one build at a time in this folder: the next one waits, and finds the work done. (1: another one has the lock. Some
