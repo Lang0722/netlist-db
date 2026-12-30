@@ -1,5 +1,6 @@
 // An agent for the tests: it says what it was told, and asks before it "changes a file". The protocol is that of agenttui.
 const fs = require("fs");
+const path = require("path");
 const { eachLine, parse } = require("../lines");
 const say = (type, more = {}, of = {}) => process.stdout.write(`${JSON.stringify({ id: "1", session_id: type === "session_configured" ? undefined : "s1", ...of, msg: { type, ...more } })}\n`);
 process.stdout.write('{"id":"0","msg":null}\n5\nno JSON\n'); // (what is no message does no harm)
@@ -30,6 +31,11 @@ eachLine(process.stdin, (line) => {
       say("task_complete", {}, { thread_id: "t2" });
       say("task_complete", {}, { session_id: "s0" });
       return say("exec_approval_request", { call_id: "s0-1", command: ["true"] }, { session_id: "s0" });
+    }
+    if (op.text === "programs") { // what it finds for its work
+      const { CIRCUIT_AGENT = "", CIRCUIT_RESULTS = "", CIRCUIT_SKILLS = "" } = process.env;
+      say("agent_message", { message: `tools ${fs.existsSync(CIRCUIT_AGENT)}, results ${fs.existsSync(CIRCUIT_RESULTS)}, skills ${fs.existsSync(path.join(CIRCUIT_SKILLS, "verify-with-simulator/SKILL.md"))}` });
+      return say("task_complete");
     }
     say("agent_message", { message: `I got: ${op.text}` });
     say("task_complete");

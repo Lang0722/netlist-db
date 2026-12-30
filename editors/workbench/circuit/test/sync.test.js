@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { desk, tool } = require("./desk");
-const { samples, sized } = require("./library");
+const { samples, sized, calls } = require("./library");
 const { Cadence } = require("./cadence");
 const { netlist } = require("./netlister");
 
@@ -307,7 +307,7 @@ it("no Virtuoso answers", async (t) => {
   for (const kind of ["off", "far"]) { // (on this machine, or on another one)
     const d = await desk(t);
     await d.change(WIDTH);
-    d.virtuoso.fault = kind;
+    d.virtuoso.fault = [kind, "none"];
     await d.sync.look();
     assert.deepEqual([d.view().fault[0], d.view().atWork, sheetOf(d, "strongarm").isLooked, d.view().count], [kind, undefined, false, 1]);
     await d.sync.look();
@@ -321,20 +321,85 @@ it("the answer to a change does not come: the next look finds what has become of
   await d.sync.look();
   d.virtuoso.fault = "slow";
   await d.sync.change();
-  assert.deepEqual([d.view().fault[0], unsaved(d), sheetOf(d, "strongarm").isLooked], ["slow", "", false]);
+  assert.deepEqual([d.view().fault[0], unsaved(d), sheetOf(d, "strongarm").isLooked], ["slow", "strongarm", false]); // (it can be done, and is not saved then: so it is in the list until somebody has looked)
   await d.sync.look();
   assert.deepEqual([d.view().fault, unsaved(d), d.list()], [undefined, "strongarm", ["strongarm mm7 value w: 4e-6 -> 8e-6 is"]]);
 });
 
+it("the line to Virtuoso breaks while it makes a change: the schematic is looked at, and tells what became of it", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH);
+  await d.sync.look();
+  d.virtuoso.fault = "line";
+  await d.sync.change();
+  assert.deepEqual([d.view().fault, unsaved(d), d.list(), sheetOf(d, "strongarm").said], [undefined, "strongarm", ["strongarm mm7 value w: 4e-6 -> 8e-6 is"], ["warning", "The line to Virtuoso broke while it was changed", "The list shows it as it is now."]]);
+  assert.equal(d.virtuoso.lines.filter((line) => line.includes('CwbChange("')).length, 1); // (it is not made twice)
+  await d.sync.keep();
+  assert.deepEqual([unsaved(d), widthOf(d)], ["", "8u"]);
+});
+
+// A designer can have two of them open that know the library. Each one has its own copy of a schematic that is open in it
+it("a change stays with the Virtuoso in which it was made, whatever another one says of the schematic", async (t) => {
+  const d = await desk(t), other = calls(new Cadence(samples())), IS = "strongarm mm7 value w: 4e-6 -> 8e-6", strongarm = { lib: "comp_lib", cell: "strongarm", view: "schematic" };
+  other.files = d.v.files; // (the disk is the same)
+  d.virtuoso.more.push(other);
+  // the first one waits at a dialog for a moment, so the other one shows the schematic, and is the one that was used last
+  const showInOther = async () => { d.virtuoso.fault = "busy"; await d.virtuoso.jump(strongarm, [], []); assert.deepEqual([d.virtuoso.last, other.current.cv.cell], ["here:2", "strongarm"]); };
+  await d.change(WIDTH);
+  await d.sync.look();
+  await d.sync.change();
+  await showInOther();
+  await d.sync.lookBack();
+  assert.deepEqual([d.list(), unsaved(d)], [[`${IS} is`], "strongarm"]);
+  await d.sync.look();
+  assert.deepEqual([d.list(), unsaved(d)], [[`${IS} is`], "strongarm"]);
+  // it is saved there. The other one still has the copy from before
+  await showInOther();
+  d.v.save(d.v.held("comp_lib", "strongarm", "schematic"));
+  await d.sync.look();
+  assert.deepEqual([d.list(), unsaved(d), widthOf(d)], [[`${IS} done`], "", "8u"]);
+  // the next change is made where the schematic was looked at the last time, and that is where the designer has worked last
+  assert.equal(d.virtuoso.last, "here:1");
+});
+it("the schematic is changed meanwhile: it is looked at where that was said", async (t) => {
+  const d = await desk(t), other = calls(new Cadence(samples()));
+  other.files = d.v.files;
+  await d.change(WIDTH);
+  await d.sync.look();
+  byHand.width(d, "4u", "6u");
+  d.virtuoso.more.push(other);
+  d.virtuoso.last = "here:2";
+  await d.sync.change();
+  assert.deepEqual([sheetOf(d, "strongarm").said[1], other.memory.length], ["Nothing is changed yet: it was changed in Virtuoso meanwhile", 0]);
+});
+
 it("Virtuoso is closed, and the change was not saved", async (t) => {
-  for (const [kind, next] of [["off", (d) => d.sync.lookBack()], ["off", (d) => d.sync.keep()], ["far", (d) => d.sync.lookBack()]]) {
+  const lookBack = (d) => d.sync.lookBack(), keep = (d) => d.sync.keep();
+  for (const [fault, next] of [["off", lookBack], ["off", keep], [["far", "none"], lookBack], [["far", "key"], lookBack], [["far", "other"], lookBack]]) { // (somebody else can be at its port now)
     const d = await desk(t);
     await d.change(WIDTH);
     await d.sync.look();
     await d.sync.change();
-    d.virtuoso.fault = kind;
+    d.virtuoso.fault = fault;
     await next(d);
     assert.deepEqual([unsaved(d), d.view().count, sheetOf(d, "strongarm").isLooked], ["", 1, false]);
+  }
+});
+
+it("the way to another machine breaks for a moment: what is not saved there stays in the list", async (t) => {
+  for (const why of ["silent", "closed", "name"]) {
+    const d = await desk(t);
+    await d.change(WIDTH);
+    await d.sync.look();
+    await d.sync.change();
+    d.virtuoso.fault = ["far", why];
+    await d.sync.lookBack();
+    assert.deepEqual([unsaved(d), d.view().fault, d.view().count], ["strongarm", undefined, 0]);
+    d.virtuoso.fault = ["far", why];
+    await d.sync.keep();
+    assert.deepEqual([unsaved(d), d.view().fault[0], widthOf(d)], ["strongarm", "far", "4u"]);
+    await d.sync.keep();
+    assert.deepEqual([unsaved(d), d.view().fault, widthOf(d)], ["", undefined, "8u"]);
   }
 });
 

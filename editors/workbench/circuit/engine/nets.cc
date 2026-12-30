@@ -98,8 +98,25 @@ void Navigator::make_ends() {
         }
         for (size_t id = 0; id < shared; ++id) if (is_any(near[id])) plus(mine.globals[id], near[id]);
         mine.ports.assign(near.begin() + static_cast<std::ptrdiff_t>(shared), near.end());
+        if (is_extracted(cell)) mine.is_unread.assign(cell.ports, true);
+        for (const Call& call : cell.calls) {
+            const std::vector<bool>& inner = ends_[call.cell].is_unread;
+            for (size_t k = 0; k < inner.size(); ++k) {
+                if (!inner[k] || call.nodes[k] < shared || call.nodes[k] - shared >= cell.ports) continue;
+                mine.is_unread.resize(cell.ports);
+                mine.is_unread[call.nodes[k] - shared] = true;
+            }
+        }
         ends_.push_back(std::move(mine));
     }
+}
+
+bool Navigator::is_extracted(const Cell& cell) const {
+    const auto& files = session_.line_maps();
+    if (files.empty()) return false;
+    bool is = cell.def != nullptr && files.count(cell.def->file) != 0;
+    if (!is) devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>&, string_view) { is = is || files.count(line.file) != 0; });
+    return is;
 }
 
 bool Navigator::find_net(const Place& at, string_view name, Net& net) {

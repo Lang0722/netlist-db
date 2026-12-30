@@ -43,6 +43,8 @@ The first build takes some minutes, the next one does only what has changed: aft
 change in `circuit/` or `agent/` it takes seconds. What earlier builds made stays in
 `out/`; delete that folder when it gets too large. When the repository is on a network
 drive, let the build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
+Of the plugins, the package has the files that git knows, so a new one counts after
+`git add`. Any other file could be private: the build names it, and leaves it out.
 
 ## Install
 
@@ -196,7 +198,7 @@ It takes the way that works:
 
 | | |
 |---|---|
-| Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". What goes over the network then is signed, but not encrypted |
+| Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". Look at the port again then: it can be another one. What goes over the network then is signed, but not encrypted |
 | Over ssh | nothing has to be changed in Virtuoso, but `ssh ws7` has to work without a question: with a key, or over a connection that you have open already (`ControlMaster`) |
 
 The bridge takes only its own user. It knows you by a key, the file
@@ -205,6 +207,10 @@ home, and brings it if ssh works. If not, it asks for it once, and keeps it in t
 this computer. When it does not get there, it says why and what helps. If the files of the bridge
 name another machine than your address, as after a new start in a compute farm, one click goes to
 that one. A tunnel that you have made yourself works as well: `localhost:PORT`.
+
+When the line to that machine breaks, the program opens another one. A change of a schematic that
+was on its way then is not made twice: the list "Update Virtuoso" looks at the schematic again,
+and shows what has become of it.
 
 A Virtuoso on another machine cannot call this program. So click into the window here after you
 have chosen the entry or the button there.
@@ -555,7 +561,12 @@ machine: by the files that the bridge keeps, and among the processes of the user
 the one at an address, directly or through a tunnel of `ssh`. The end of that tunnel here is a
 socket in a folder that only this user can open. `connect.js` is what the person sees of all this:
 the dot on the button, the boxes that say what is wrong, and what they are asked for. The lines of
-SKILL that go there are in `virtuoso.js`.
+SKILL that go there are in `virtuoso.js`. It keeps for each schematic the Virtuoso in which it was
+read, and a change goes to that one and no other, also when another way leads to it meanwhile. Until
+the change is saved, only that one is asked how the schematic is: another Virtuoso that has it open
+shows it without the change. What does not get there is a `Fault` (`bridge.js`). It tells whether
+the question was sent (`isLost`): then nobody knows what has become of it, and only what does no
+harm is asked again.
 
 `jump.js` shows a schematic there, and `back.js` shows here what is selected there. What is
 selected is always written in the same way, one thing or many (`media/picked.js`), and all of the
@@ -564,7 +575,9 @@ plugin and the page use that. In the menus of a right click, Virtuoso offers `Cw
 that is selected into a file in the folder that this program has for its own data. All windows
 look at that file (`post.js`), and the one that suits best takes it away and answers. So this
 needs neither a port nor a program that listens, and it works without the bridge, too. A Virtuoso
-on another machine keeps it, and is asked for it when the person comes back to a window here.
+on another machine keeps it, and is asked for it when the person comes back to a window here. It
+gives it away only when it hears that it has come here: while it works on something, its answer
+can come too late.
 
 The button calls `CwbNetlist()`. It writes the netlist as a script of OCEAN does, with
 `simulator('hspiceD)`, `design(…)` and `createNetlist(…)`, in a folder of its own, so that
@@ -572,8 +585,14 @@ nothing of ADE changes. Then it writes the same file as `CwbSend()`, with the pl
 netlist in it. hspiceD calls each netlist `input.ckt` and writes over the one before: so
 `button.js` opens a copy with the name of the cell, and sees to it that no change of the person
 is lost. When nobody has taken the file after 5 seconds, Virtuoso runs the line that starts this
-program, in the way in which it ran last (`starter.js`), and waits a minute more. From a Virtuoso
-on another machine the netlist comes in parts through the bridge, unless both have the same disk.
+program, in the way in which it ran last (`starter.js`), and waits a minute more. If one on
+another machine was here last, it has five minutes instead, and nothing is started. When it does
+not come, the next netlist starts one here again. Whoever has asked for something is told when
+nobody came for it.
+
+From a Virtuoso on another machine the netlist comes in parts through the bridge, unless both
+have the same disk. The bridge gives an answer up that has not left it after 5 seconds. ssh takes
+a megabyte at once, however slow the line is; on the direct way a part has 200 kB.
 
 ## How a change gets into Virtuoso
 
@@ -686,10 +705,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   show: its page, its tools, the changes and the completion work with that. Not tried yet: a real
   server, and how well a model explains and completes a netlist. `agent.command` was tried with
   the demo of cli-tui and with small test programs.
-- The test benches of the skill `verify-with-simulator` were run with ngspice behind the command
-  line of HSPICE, and not yet with HSPICE itself. What HSPICE makes of such commands is known from
-  the listings of `tests/hspice`. FineSim and PrimeSim were not tried either: of these the skill
-  says little, and sends the agent to their own help (`-h`).
+- The test benches of the skill `verify-with-simulator` were not run with HSPICE itself yet, only
+  with ngspice, through a translator that is not part of this repository. (`verify.test.js` runs them
+  where there is an `hspice`.) What HSPICE makes of such commands is known from the listings of
+  `tests/hspice`. FineSim and PrimeSim were not tried either: of these the skill says little, and
+  sends the agent to their own help (`-h`).
 - Of a result with 2 GB, a trace is read in 1 to 6 seconds, with less than 1 GB of memory. The way
   through WaveView, which FSDB needs, was not tried.
 - A change that the agent asks about is drawn if its files belong to the netlist that is open. Of

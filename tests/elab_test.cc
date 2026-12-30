@@ -835,6 +835,9 @@ TEST(Elaborate, AProblemOfManyInstances) {
     EXPECT_EQ(of_cell.at.line, 3u);
     EXPECT_EQ(of_cell.lines, 1u);
     EXPECT_EQ(of_cell.count, 1501u);
+    ASSERT_EQ(of_cell.cells.size(), 1u); // (that with r=1 is another cell)
+    EXPECT_EQ(of_cell.cells[0].cell, 0u);
+    EXPECT_EQ(of_cell.cells[0].line, of_cell.line);
     EXPECT_EQ(c.problems[1].path, "R9");
     EXPECT_EQ(c.problems[1].def, nullptr);
     EXPECT_EQ(c.problems[1].count, 1u);
@@ -864,6 +867,11 @@ TEST(Elaborate, AProblemOfManyLines) {
                          "undefined_param X1.M2 L: undefined parameter `lx` 1 2",
                      }));
     EXPECT_EQ(c.errors, 3u);
+    std::vector<std::string> of_wn; // the first line of each cell
+    for (const ElabProblem::InCell& at : c.problems[0].cells) {
+        of_wn.push_back(std::to_string(at.cell) + " " + std::string(at.line->name()));
+    }
+    EXPECT_EQ(of_wn, (std::vector<std::string>{"0 M1", "1 R1"}));
 
     // In another definition, in another letter case, in several cells of a definition
     b = build(".model dn d\n"

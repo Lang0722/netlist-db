@@ -57,7 +57,7 @@ In this folder, `editors/workbench/agent`:
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
 | `tools.js`, `about.js` | The tools for the circuit. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
 | `names.js`, `links.js` | What a name in an answer means, and where a click on it leads: into the drawing, to a file or a line of it, or to a picture. |
-| `results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
+| `../circuit/results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
 | `skills/` | The skills that come with the program: how a kind of work is done (step 3). |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
 | `harness/workbench.go` | A client for the socket of the window, to copy from. Its first comment lists the questions. |
@@ -238,7 +238,7 @@ tool_timeout_sec = 300
 | `circuit_checks` | What looks like a mistake, in the whole netlist or in one block with all that is below it. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_compare` | What is different from another version of the netlist. |
-| `circuit_save_cell` | Writes one cell to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the ports, and what they are on in the circuit. |
+| `circuit_save_cell` | Writes a cell, or several for one testbench, to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the line of each instance with its parameters, the ports, and what they are on in the circuit. |
 | `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
 
@@ -260,9 +260,14 @@ it as text, or as a file or a picture, and `read_measures` gives what
 `.measure` has found. With `output` "png", "csv" or "npz", `extract` writes
 a file, to `dest` or beside the result, and takes the place of one that is
 there. So ask the person before that (`ready` in `harness/parser.go` does).
-The socket of step 4 then shows a picture to the person:
-`{"ask":"show","path":…}`. What the model has to know of these tools is in
-`harness/prompts/results.md`.
+It writes into that file itself: ended in the middle, it leaves a table that
+is cut and looks whole. Give it another name in `dest`, and rename the file
+when the answer is there (`draft` in `harness/disk.go`). Look first that
+`dest` is not the file with the results: under another name the parser does
+not see that. Start it in a folder of its own, too: what WaveView writes for
+it stays there after such an end. The socket of step 4 then shows a picture
+to the person: `{"ask":"show","path":…}`. What the model has to know of
+these tools is in `harness/prompts/results.md`.
 
 **The skills** lie in the folder that `CIRCUIT_SKILLS` names, one folder each,
 in the form of [agentskills.io](https://agentskills.io). Give this folder to

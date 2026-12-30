@@ -5,7 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { Fault } = require("../bridge");
-const { valueOf, written, namesIn } = require("../virtuoso");
+const { valueOf, written } = require("../virtuoso");
 const { Cadence } = require("./cadence");
 const { samples, nested, calls } = require("./library");
 const { SkillError } = require("./skill");
@@ -65,13 +65,13 @@ test("a schematic that somebody has open, or that nobody may write, is not touch
 
 const ENTRY = "Show in Circuit Workbench", BUTTON = "HSPICE Netlist", NETLIST = "HSPICE Netlist in Circuit Workbench", entriesOf = (v, text = ENTRY) => [...v.menus.read, ...v.menus.edit].map(([, { items }]) => items.filter((one) => one.text === text).length);
 const buttonsOf = (v) => v.windows.map(({ bars }) => bars.flatMap(({ items }) => items.map(({ text }) => text)).join());
-// Virtuoso with a folder for what it writes. `wish()`: what is in the file
+// Virtuoso with a folder for what it writes. `wish()`: what is in the file, without the number and the time of the wish. (`post` has all)
 function startBack(t, options) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "back-")), post = path.join(folder, "wanted"), v = calls(new Cadence(nested(), options));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   v.home = folder;
   v.ask(skill);
-  return { v, folder, post, ask: (line) => Object.fromEntries(valueOf(v.ask(line))), enter: (file = post, start) => Object.fromEntries(valueOf(v.ask(start === undefined ? `CwbMenu("${file}")` : `CwbEnter("${file}" "${start}")`))), open: (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`), isThere: () => fs.existsSync(post), wish: () => Object.fromEntries(valueOf(fs.readFileSync(post, "utf8"))) };
+  return { v, folder, post, ask: (line) => Object.fromEntries(valueOf(v.ask(line))), enter: (file = post, start) => Object.fromEntries(valueOf(v.ask(start === undefined ? `CwbMenu("${file}")` : `CwbEnter("${file}" "${start}")`))), open: (cell) => v.ask(`CwbJump("comp_lib" "${cell}" "schematic" nil nil)`), isThere: () => fs.existsSync(post), wish: () => { const { count, asked, ...what } = Object.fromEntries(valueOf(fs.readFileSync(post, "utf8"))); return what; } };
 }
 
 const TOLD = ['Circuit Workbench: a right click in a schematic has the entry "Show in Circuit Workbench".\n', 'Circuit Workbench: the toolbar of a schematic has the button "HSPICE Netlist".\n'];
@@ -100,7 +100,7 @@ test("a session with the version that had no button yet", (t) => {
   v.windows[0].bars = [];
   for (const name of ["CwbBars", "CwbStart", "CwbStarted"]) v.values.delete(name);
   v.told = [];
-  v.ask(skill.replace("CwbVersion == 8", "CwbVersion == 0"));
+  v.ask(skill.replace(/CwbVersion == \d+/, "CwbVersion == 0"));
   assert.deepEqual([enter(), new Set(entriesOf(v)), Math.max(...entriesOf(v, NETLIST)), buttonsOf(v), v.told], [{ state: "there", trouble: null, button: "there", buttonTrouble: null }, new Set([1]), 1, [BUTTON], TOLD]);
 });
 
@@ -171,6 +171,7 @@ test("a jump to devices and to a net that goes everywhere: all are selected, and
   assert.ok(net[1][0] < alone[1][0] && net[1][2] > alone[1][2], "the net alone is seen as a whole");
 });
 
+const NONE = 'No answer. Open the netlist that has this schematic there, and try again. The button "HSPICE Netlist" in the toolbar writes one.';
 test("somebody takes the file away, or nobody does", (t) => {
   const { v, post, enter, open, isThere } = startBack(t);
   enter();
@@ -185,7 +186,7 @@ test("somebody takes the file away, or nobody does", (t) => {
   v.pass(3); // (that the first one was not taken does not matter any more)
   assert.deepEqual([v.boxes, isThere()], [[], true]);
   v.pass(3);
-  assert.deepEqual([v.boxes, isThere()], [['No answer. Open the netlist that has this schematic there, and try again. The button "HSPICE Netlist" in the toolbar writes one.'], false]);
+  assert.deepEqual([v.boxes, isThere()], [[NONE], false]);
   // one of two programs is not there any more
   enter(path.join(path.dirname(post), "other"));
   v.rightClick("M9", ENTRY);
@@ -205,10 +206,84 @@ test("a program on another machine comes to ask", (t) => {
   assert.equal(v.ask("CwbTake()"), "nil");
   v.rightClick("M9", ENTRY);
   assert.deepEqual([isThere(), v.boxes, v.told.at(-1)], [false, [], "Circuit Workbench: click into its window now.\n"]);
-  assert.deepEqual([ask("CwbTake()").insts, v.ask("CwbTake()")], [["m9"], "nil"]);
-  v.rightClick("M9", ENTRY);
+  // it stays there until the program says that it has it: the answer can have come too late for it
+  const [one, again] = [ask("CwbTake()"), ask("CwbTake()")];
+  assert.deepEqual([one.insts, again], [["m9"], one]);
+  v.rightClick("M9", ENTRY); // (and then something else is wanted)
+  v.ask(`CwbTaken(${one.count})`);
+  const next = ask("CwbTake()");
+  assert.deepEqual([next.count, { ...next, count: one.count, asked: one.asked }], [one.count + 1, one]);
+  assert.deepEqual([v.ask(`CwbTaken(${next.count})`), v.ask("CwbTake()")], ["nil", "nil"]);
   v.pass(301);
-  assert.equal(v.ask("CwbTake()"), "nil"); // (nobody came for five minutes)
+  assert.deepEqual(v.boxes, []);
+  // nobody comes for five minutes
+  v.rightClick("M9", ENTRY);
+  v.pass(299);
+  assert.deepEqual([v.boxes, v.asked.at(-1).startsWith("CwbOver")], [[], false]);
+  v.pass(2);
+  assert.deepEqual([v.boxes, v.ask("CwbTake()")], [[NONE], "nil"]);
+  // it can come the next time
+  v.rightClick("M8", ENTRY);
+  v.pass(200);
+  assert.deepEqual([ask("CwbTake()").insts, v.boxes.length], [["m8"], 1]);
+});
+
+// (the line in .cdsinit tells each Virtuoso of the program on its own machine)
+test("Virtuoso knows a program on its own machine, and one on another machine", (t) => {
+  const { v, ask, enter, open, post, isThere, wish } = startBack(t), START = "start it", HINT = "Circuit Workbench: click into its window now.\n", click = () => { v.told = []; v.rightClick("M9", ENTRY); return v.told.at(-1); }, take = () => v.ask(`CwbTaken(${ask("CwbTake()").count})`);
+  enter(post, START);
+  open("strongarm");
+  enter("");
+  // the one on the other machine was here last: it has five minutes, and none is started here. The file goes after five seconds
+  assert.deepEqual([click(), isThere()], [HINT, true]);
+  v.pass(6);
+  assert.deepEqual([isThere(), v.boxes, ask("CwbTake()").insts], [false, [], ["m9"]]);
+  v.pass(200);
+  assert.deepEqual(ask("CwbTake()").insts, ["m9"]);
+  take();
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started, v.boxes, ask("CwbTake()").netlist.endsWith("/input.ckt")], [[], [], true]);
+  take();
+  v.pass(301);
+  assert.deepEqual([v.boxes, v.timers], [[], []]);
+  // who comes first has it, and the other one nothing
+  click();
+  const { count, asked, ...what } = ask("CwbTake()");
+  assert.deepEqual(what, wish());
+  v.ask(`CwbTaken(${count})`);
+  assert.equal(isThere(), false);
+  click();
+  fs.rmSync(post);
+  assert.equal(v.ask("CwbTake()"), "nil");
+  v.pass(301);
+  assert.deepEqual([v.boxes, v.timers], [[], []]);
+  // it does not come in the five minutes: so nobody is there. The next time one is started here at once
+  v.press(BUTTON);
+  v.pass(301);
+  assert.deepEqual([v.started, v.boxes], [[], [`No answer. Is the program open? The netlist is ${v.told.at(-1).match(/\S+input\.ckt/)}`]]);
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started.splice(0), isThere(), v.boxes.splice(0).length], [[START], true, 1]);
+  fs.rmSync(post);
+  // it is here again. Hours later it still has its five minutes: it does not come while the user is at work in Virtuoso alone
+  v.ask("CwbTake()");
+  for (const seconds of [0, 20000]) {
+    v.pass(seconds);
+    v.press(BUTTON);
+    v.pass(6);
+    assert.deepEqual([v.started, isThere(), v.boxes], [[], false, []]);
+    take();
+  }
+  // the one on this machine was here last: all is as if it was alone
+  enter(post, START);
+  assert.equal(click(), undefined);
+  v.pass(6);
+  assert.deepEqual([v.boxes.length, v.ask("CwbTake()")], [1, "nil"]);
+  enter(post, START); // (it asked in vain: `CwbTake` says that it was here)
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started, isThere()], [[START], true]);
 });
 
 test("a Virtuoso whose menus are not as they should be", (t) => {
@@ -403,12 +478,13 @@ test("a program on another machine gets the netlist in parts", (t) => {
   open("tb_comp");
   enter("");
   v.press(BUTTON);
-  const { netlist } = ask("CwbTake()"), text = `${fs.readFileSync(netlist, "utf8")}* a "quoted" \\ word\n${"r1 a b 1k\n".repeat(2500)}.end`, parts = [];
+  const { netlist } = ask("CwbTake()"), text = `${fs.readFileSync(netlist, "utf8")}* a "quoted" \\ word\n${"r1 a b 1k\n".repeat(5000)}${`r1 a b 1k $ ${"x".repeat(988)}\n`.repeat(2500)}.end`, parts = [];
   assert.equal(isThere(), false);
   fs.writeFileSync(netlist, text);
-  for (let next = 0; next !== null; ) { const part = ask(`CwbPart("${netlist}" ${next})`); parts.push(part.text); next = part.next; }
+  for (let next = 0; next !== null; ) { const part = ask(`CwbPart("${netlist}" ${next} 1000000)`); parts.push(part.text); next = part.next; }
   assert.deepEqual([parts.join("") === text, parts.length, parts.at(-1)], [true, 4, ""]);
-  assert.equal(ask(`CwbPart("${netlist}" 0)`).time, Math.floor(fs.statSync(netlist).mtimeMs / 1000));
+  const { text: few, next, time } = ask(`CwbPart("${netlist}" 0 1000)`);
+  assert.deepEqual([few.length >= 1000 && few.length < 1100 && text.startsWith(few), next, time], [true, few.length, Math.floor(fs.statSync(netlist).mtimeMs / 1000)]);
 });
 
 // ------------------------------------------------------------------- a change
@@ -475,21 +551,10 @@ test("the answer for a large schematic is read in a moment", () => {
   const { state, parts } = Object.fromEntries(valueOf(text)), time = performance.now() - start;
   assert.deepEqual([state, parts.length, parts[14999]], ["read", 15000, ["M14999", "nch", [14999.5, -160], null, true, { word: "R0" }, [["w", "4u"], ["l", "30n"]]]]);
   assert.ok(time < 3000, `${time} ms`); // (it takes about 0.1 s, and took more than a minute when each word was taken out of the array)
-  for (const part of ["", "(", '("a" (1 2)', text.slice(0, -1)]) assert.throws(() => valueOf(part), /half an answer/);
+  for (const part of ["", "(", '("a" (1 2)', text.slice(0, -1)]) assert.throws(() => valueOf(part), /its answer has no end/);
 });
 
 test("values as they stand in a line of SKILL", () => {
   for (const [value, text] of [['a "b" \\c', '"a \\"b\\" \\\\c"'], ["two\nlines", '"two\\nlines"'], [[1, [], [-2.5, null, true]], "(1 nil (-2.5 nil t))"], [{ float: 3 }, "3.0"], [{ float: 1e-7 }, "1e-7"]]) assert.equal(written(value), text);
   for (const value of ["bell\x07", NaN, Infinity]) assert.throws(() => written(value), Fault);
-});
-
-test("the element of the netlist that an instance became", () => {
-  const of = (name, ...names) => (namesIn({ elements: names.map((one) => ({ name: one })) }).elementOf(name) || {}).name;
-  assert.deepEqual([of("m9", "mm8", "mm9"), of("m9", "mm9", "M9"), of("m9", "xm9"), of("i1_0", "XI1_0"), of("m9", "m90")], ["mm9", "M9", "xm9", "XI1_0", undefined]);
-  assert.deepEqual([of("i1_1", "xi1<0>", "xi1<1>"), of("i1_1", "xi1<1>", "xi1_1"), of("m1_2", "XM1[2]")], ["xi1<1>", "xi1_1", "XM1[2]"]); // (the CDL export writes I1<1> as it is)
-});
-
-test("the net of the netlist that a net became", () => {
-  const level = { ports: [["A", "a"], ["VDD", "vdd!"]], elements: [{ name: "mm0", pins: [["d", "out<3>"], ["g", "a"], ["s", "0"], ["b", "VBN"]] }, { name: "r1" }] }, { netOf: of } = namesIn(level);
-  assert.deepEqual([of("a"), of("vbn"), of("out_3"), of("vdd!"), of("gnd!"), of("b"), namesIn({ elements: [] }).netOf("a")], ["a", "VBN", "out<3>", "vdd!", "0", undefined, undefined]);
 });

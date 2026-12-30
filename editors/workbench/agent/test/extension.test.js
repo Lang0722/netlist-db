@@ -11,6 +11,7 @@ const path = require("path");
 const { windowOf, until } = require("../../circuit/test/window");
 const { serve, MODELS } = require("./model");
 const { eachLine, parse, send, privateFolder, ownName } = require("../lines");
+const { namesIn } = require("../media/names");
 
 const programs = { "circuit-engine": process.env.CIRCUIT_ENGINE, "circuit-agent": process.env.CIRCUIT_AGENT, agenttui: process.env.AGENTTUI };
 const skip = Object.values(programs).some((one) => !one) && "CIRCUIT_ENGINE, CIRCUIT_AGENT and AGENTTUI are not set", noParser = skip || (!process.env.SRP_MCP && "SRP_MCP is not set");
@@ -55,9 +56,17 @@ async function start(t, { files = { "ldo.sp": LDO }, first = "ldo.sp", settings 
   }
   const type = (text) => w.pages["agent.page"].tells("input", { text }), says = (text) => type(`${text}\r`);
   const isBusy = (is = true) => until(() => w.contexts["agent.isBusy"] === is, is ? "a turn" : "the end of the turn");
+  // The links in a line of the terminal, `word: title`, as the page makes them (media/page.js)
+  let lines = 0;
+  async function linksIn(text) {
+    const words = namesIn(text), id = ++lines;
+    page.tells("names", { id, text, words });
+    const { titles } = await page.gets("names", (m) => m.id === id);
+    return words.map(({ word, whole }, k) => titles[k] && !titles[whole] && `${word}: ${titles[k]}`).filter(Boolean);
+  }
   // The person selects something in the drawing: devices, and nets
   const pick = async (level, parts, nets = []) => { await w.circuit.show(level); drawing.tells("picked", { at: level, parts, nets: nets.map((net) => ({ net, full: `${level}.${net}` })) }); };
-  return { w, page, drawing, at, folder, secrets, show, text, shows, type, says, isBusy, pick };
+  return { w, page, drawing, at, folder, secrets, show, text, shows, type, says, isBusy, pick, linksIn };
 }
 
 // ------------------------------------------------------------------------ the conversation
@@ -76,6 +85,13 @@ test("a message and its answer, and above it what the person has in front", { sk
   // a page that begins anew gets all of it again
   page.begin();
   await page.gets("out", (m) => m.text.includes("Test Agent") && m.text.includes("I got: hello"));
+});
+
+test("an agent of the person's own finds our tools, the parser of results and the skills", { skip }, async (t) => {
+  const { shows, says } = await start(t, { parser: process.execPath }); // (any program that is there)
+  await shows("Test Agent");
+  says("programs");
+  await shows("tools true, results true, skills true");
 });
 
 test("messages wait for the end of a turn, and it can be stopped", { skip }, async (t) => {
@@ -303,13 +319,11 @@ test("a diagnostic goes to the agent, and other agents get what they need", { sk
 // ------------------------------------------------------------------------ names in the text of the agent
 
 test("names in an answer lead into the drawing and into the text", { skip }, async (t) => {
-  const { w, page, drawing, at, shows, says, pick } = await start(t);
+  const { w, page, drawing, at, shows, says, pick, linksIn } = await start(t);
   await shows("Test Agent");
   says("look at XLDO.XAMP");
   await shows("I got: look at XLDO.XAMP");
-  page.tells("names", { id: 7, words: ["XLDO.XAMP", "error_amp", "nothing_here", "ldo.sp:12", "word"], text: "XLDO.XAMP, error_amp, nothing_here, ldo.sp:12, word" });
-  const { id, known } = await page.gets("names");
-  assert.deepEqual([id, Object.keys(known), known["ldo.sp:12"]], [7, ["XLDO.XAMP", "error_amp", "ldo.sp:12"], "Show this line"]);
+  assert.deepEqual(await linksIn("XLDO.XAMP, error_amp, nothing_here, ldo.sp:12, word"), ["XLDO.XAMP: Show XAMP in the schematic of XLDO", "error_amp: Show the schematic of XLDO.XAMP (cell error_amp)", "ldo.sp:12: Show this line"]);
   // the pointer on a name only shows where it is
   page.tells("glance", { word: "XLDO.XAMP", text: "I got: look at XLDO.XAMP" });
   assert.deepEqual(await drawing.gets("glance"), { type: "glance", at: "XLDO", what: { part: "XAMP" } });
@@ -391,12 +405,15 @@ const RESULT = `Title: * ldo\nPlotname: Transient Analysis\nFlags: real\nNo. Var
 
 test("the result of a simulation: the agent finds it, reads it, and shows a plot of it", { skip: noParser }, async (t) => {
   const model = await serve(t, [{ name: "circuit_overview", input: {} }], [{ name: "mcp__spice__extract", input: { path: "ldo.raw", names: "v(vout)" } }], [{ name: "mcp__spice__extract", input: { path: "ldo.raw", output: "png" } }], ["It settles: `ldo_raw_traces.png`"]);
-  const { w, page, at, shows, says, type, isBusy } = await start(t, { files: { "ldo.sp": LDO, "ldo.raw": RESULT, "amp.tr0": "" }, settings: { "agent.baseUrl": model.url }, parser: process.env.SRP_MCP }), plot = at("ldo_raw_traces.png");
+  const { w, page, at, shows, says, type, isBusy, linksIn } = await start(t, { files: { "ldo.sp": LDO, "ldo.raw": RESULT, "amp.tr0": "" }, settings: { "agent.baseUrl": model.url }, parser: process.env.SRP_MCP }), plot = at("ldo_raw_traces.png");
   const tabs = () => w.window.tabGroups.all.flatMap(({ tabs: all }, k) => all.map(({ input }) => [k, input.uri && input.uri.fsPath]));
   await shows("Circuit Agent");
+  page.tells("keys", { has: true });
+  Object.assign(w, { keys: "agent.page" }); // (where the keyboard is)
   says("How does the output settle?");
   await shows("Write this file?");
   assert.ok(!fs.existsSync(plot));
+  const given = page.shows; // (so often it got the keyboard back until now)
   type("\r");
   await shows("It settles");
   await isBusy(false);
@@ -405,16 +422,16 @@ test("the result of a simulation: the agent finds it, reads it, and shows a plot
   assert.match(wire(model.asked[2]), /v_vout/);
   assert.match(wire(model.asked[3]), /The person sees the plot now/);
   assert.deepEqual([fs.readFileSync(plot).subarray(1, 4).toString(), tabs().filter(([, file]) => file === plot), w.sizes], ["PNG", [[1, plot]], [0.5, 0.5]]);
+  assert.deepEqual([w.keys, page.shows > given], ["agent.page", true]); // (the person can go on typing)
   // its name in the answer leads to it again
-  page.tells("names", { id: 7, words: ["ldo_raw_traces.png", "other.png"], text: "It settles: ldo_raw_traces.png" });
-  assert.deepEqual((await page.gets("names")).known, { "ldo_raw_traces.png": "Show this picture" });
+  assert.deepEqual(await linksIn("It settles: ldo_raw_traces.png, and not other.png"), ["ldo_raw_traces.png: Show this picture"]);
   const count = w.done.filter((name) => name === "vscode.open").length;
   page.tells("open", { word: "ldo_raw_traces.png", text: "It settles: ldo_raw_traces.png" });
   await until(() => w.done.filter((name) => name === "vscode.open").length > count, "the plot again");
   // another agent gets it as a server of its own
   w.answers.push([/and read the results of simulations/, "Copy It"]);
   await w.run("agent.share");
-  assert.deepEqual(JSON.parse(w.clipboard).mcpServers["spice-results"], { command: process.env.SRP_MCP });
+  assert.deepEqual(JSON.parse(w.clipboard).mcpServers.spice, { command: process.env.SRP_MCP });
 });
 
 test("the skills: the model hears of the one that proves an answer, reads it without a question, and the page lists it", { skip }, async (t) => {
@@ -472,6 +489,22 @@ test("a change: the drawing and the text have it before the file, and the agent 
   assert.deepEqual([text(), besideText(w), w.circuit.state().version, drawing.last("level").draft], [CHANGED, 0, 2, undefined]);
   assert.match(wire(model.asked[1]), /error_amp/); // what the tool for the circuit said
   assert.match(wire(model.asked[3]), /The checks find nothing new/);
+});
+
+test("a change beside a character that nobody sees: the terminal has its number, the drawing and the text have it as it is", { skip }, async (t) => {
+  const [old, now] = [LDO, CHANGED].map((text) => text.replace("R1 vout", "* the di\u00advider\nR1 vout")), model = await serve(t, [READ], [HALF], ["Done."]);
+  const { w, drawing, at, shows, says, type, isBusy } = await start(t, { files: { "ldo.sp": old }, settings: { "agent.baseUrl": model.url } });
+  await shows("Circuit Agent");
+  says("Make R1 half as large");
+  await shows("the di<U+00AD>vider");
+  const { level } = await drawing.gets("level", (m) => m.draft);
+  assert.equal(level.elements.find(({ name }) => name === "R1").params.r, 60000);
+  await until(() => besideText(w) === 1, "the change beside the text");
+  assert.equal(w.window.activeTextEditor.document.getText(), now);
+  type("y");
+  await shows("Done.");
+  await isBusy(false);
+  assert.equal(fs.readFileSync(at("ldo.sp"), "utf8"), now);
 });
 
 test("a change is proposed while several are selected: they stay selected, and they are still what is meant", { skip }, async (t) => {
@@ -532,7 +565,7 @@ test("where the terminal has another question in front, the answer has to be giv
 
 test("a change that the person does not want, and a new netlist", { skip }, async (t) => {
   const model = await serve(t, [READ], [HALF], ["Then not."], [{ name: "write_file", input: { path: "tb.sp", text: "* test\n.include 'ldo.sp'\nR9 vcore 0 1k\n" } }], ["Written: tb.sp"]);
-  const { w, page, drawing, at, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } });
+  const { w, page, drawing, at, shows, says, type, isBusy, linksIn } = await start(t, { settings: { "agent.baseUrl": model.url } });
   await shows("Circuit Agent");
   says("Make R1 half as large");
   await drawing.gets("level", (m) => m.draft);
@@ -551,12 +584,40 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   assert.deepEqual([fs.existsSync(at("tb.sp")), w.circuit.state().deck, drawing.last("level").draft, drawing.last("level").deck], [true, at("ldo.sp"), undefined, "ldo.sp"]);
   await w.window.tabGroups.close(w.groups[1].tabs);
   fs.writeFileSync(at("tb.tr0"), Buffer.from([4, 0, 0, 0])); // (waves are no text)
-  page.tells("names", { id: 7, words: ["tb.sp", "tb.tr0", "none.sp"], text: "Written: tb.sp" });
-  assert.deepEqual((await page.gets("names")).known, { "tb.sp": "Show this file" });
+  assert.deepEqual(await linksIn("Written: tb.sp, tb.tr0, none.sp"), ["tb.sp: Show this file"]);
   const seen = drawing.all("level").length;
   page.tells("open", { word: "tb.sp", text: "Written: tb.sp" });
   await until(() => w.window.visibleTextEditors.some(({ document }) => document.uri.fsPath === at("tb.sp")), "its text");
   assert.deepEqual([drawing.all("level").length, w.status], [seen, []]);
+});
+
+test("a link to a file means the one with this whole name, if the window can show it", { skip }, async (t) => {
+  const { w, page, at, folder, shows, linksIn } = await start(t, { files: { "ldo.sp": LDO, "tb.sp": "* one\n* two\n* three\n", "plot.png": "", "notes.txt": "meet at noon\n", "tb.tr0": "\0\0" } }), { HOME } = process.env;
+  t.after(() => (process.env.HOME = HOME));
+  process.env.HOME = folder;
+  fs.mkdirSync(at("verify/Prüfung"), { recursive: true });
+  fs.mkdirSync(at("folder.png"));
+  fs.writeFileSync(at("verify/Prüfung/amp.sp"), "* amp\n");
+  await shows("Test Agent");
+  const FILE = "Show this file", LINE = "Show this line";
+  for (const [text, ...links] of [
+    ["see tb.sp:2, tb.sp:2:1 and tb.sp:2-3.", `tb.sp:2: ${LINE}`, `tb.sp:2:1: ${LINE}`, `tb.sp:2-3: ${LINE}`],
+    ["~/tb.sp (or ./tb.sp), verify/../tb.sp", `~/tb.sp: ${FILE}`, `./tb.sp: ${FILE}`, `verify/../tb.sp: ${FILE}`],
+    [`${folder}/plot.png`, `${folder}/plot.png: Show this picture`], ["verify/Prüfung/amp.sp:1", `verify/Prüfung/amp.sp:1: ${LINE}`],
+    ["I copy tb.sp to verify/ota/tb.sp", `tb.sp: ${FILE}`], // (the other one is still to come)
+    // what grep has found, with the number of the line and without
+    ["tb.sp:2:R1 vout vfb 120k", `tb.sp:2: ${LINE}`], ["verify/Prüfung/amp.sp:1:**error**", `verify/Prüfung/amp.sp:1: ${LINE}`], ["tb.sp:XLDO vout", `tb.sp: ${FILE}`, "XLDO: Show XLDO in the schematic of the top level"], ["ota/tb.sp:2:R1"],
+    ["打开tb.sp看看，验证/tb.sp", `tb.sp: ${FILE}`],
+    ["folder.png, folder.png:2, plot.png:2, tb.tr0, tb.tr0:3, gone.sp:3, 1.2003V, 12:30"],
+  ]) assert.deepEqual(await linksIn(text), links);
+  // a text that is no netlist does not become one by that: it would offer to show itself as a schematic
+  const languages = { "notes.txt": "plaintext", "tb.sp": "spice" };
+  for (const word of Object.keys(languages)) {
+    page.tells("open", { word, text: word });
+    const editor = await until(() => w.window.visibleTextEditors.find(({ document }) => document.uri.fsPath === at(word)), word);
+    await pause(50);
+    assert.equal(editor.document.languageId, languages[word], word);
+  }
 });
 
 test("a change is over with its conversation, and one that is not in the netlist is only in the text", { skip }, async (t) => {

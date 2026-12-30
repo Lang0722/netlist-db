@@ -4,7 +4,6 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const { warn, tellError } = require("./boxes");
-const { startOf } = require("./files");
 const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { errorIn } = require("./virtuoso");
@@ -13,8 +12,8 @@ const missingIn = ({ lib, cell, view = "schematic" }, name, { what, views }) => 
   : what === "library" ? `This Virtuoso does not know the library ${lib}, and no other one has a cell ${cell}. Was it started in another folder?`
     : what === "cell" ? `The library ${lib} has no cell ${cell}.` : `The cell ${cell} in ${lib} has no view ${view}.${views ? ` It has: ${views.join(", ")}.` : ""}`);
 
-// `origins`: which schematic a cell of the netlist is from (origin.js)
-function jumpOf({ now, view, origins, connection }) {
+// `base`: the netlists as Virtuoso wrote them (base.js); `origins`: which schematic a cell of the netlist is from (origin.js)
+function jumpOf({ now, view, base, origins, connection }) {
   const { virtuoso } = connection, { report } = view;
 
   // Shows the schematic of the level `at` (without it: of the open one), with `what` selected, devices and nets (media/picked.js). Virtuoso
@@ -64,7 +63,7 @@ function jumpOf({ now, view, origins, connection }) {
       if (answer.state === "shown") return tellShown(from, answer, other, await writtenAt(file));
       if (answer.state === "failed") return report(`Virtuoso did not open ${from.cell}. Its main window says why.`);
       report("");
-      warn(missingIn(from, name, answer));
+      warn(`${missingIn(from, name, answer)}${answer.unreached ? ` ${connection.faultOf(answer.unreached)[0]}, so that one was not asked.` : ""}`);
     } catch (e) {
       report("");
       connection.tellFault(e, { line: () => virtuoso.line(from, chosen, nets), words: "Copied. Paste it into the main window of Virtuoso (the CIW): it shows the schematic without a bridge." });
@@ -78,10 +77,11 @@ function jumpOf({ now, view, origins, connection }) {
     const picked = await vscode.window.showQuickPick(libs.map((label) => ({ label, description: `has a cell ${cell}` })), { title, placeHolder: "Show the one of another library?" });
     return picked && picked.label;
   }
-  // When the netlist was written, in seconds: it says so itself, and a copy of it has a newer date
+  // When what the netlist says of a cell was written, in seconds. `file`: the one that has the cell. When that does not say it, the
+  // netlist to which it belongs can
   async function writtenAt(file) {
-    const said = Date.parse((/^\*\*? Generated on: *(.*\d)\s*$/m.exec(await startOf(now.deck).catch(() => "")) || [])[1]), { mtimeMs } = await fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity })); // (it is written anew just now)
-    return Math.min(mtimeMs, Number.isNaN(said) ? Infinity : said) / 1000;
+    const [own, whole, { mtimeMs }] = await Promise.all([base.writtenAt(file), base.writtenAt(now.deck), fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity }))]);
+    return own ?? Math.min(mtimeMs / 1000, whole ?? Infinity);
   }
   function tellShown({ lib, cell }, { found, several, missing, kept, trouble, edited, saved }, other, written) {
     const names = [...new Set((found || []).map(([, name]) => name))];

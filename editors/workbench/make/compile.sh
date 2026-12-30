@@ -10,8 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../../.." && pwd)
 cores=$(nproc); cores=$((cores < 16 ? cores : 16)) # (a compiler takes up to 450 MB)
 what=$1; export zig=$2 ZIG_LOCAL_CACHE_DIR=$ZIG_GLOBAL_CACHE_DIR
 target="-target x86_64-linux-gnu.2.17"
-# waits for the jobs, and fails if one of them did
-all() { local job bad=0; for job in $(jobs -p); do wait "$job" || bad=1; done; return $bad; }
+. "$here/jobs.sh"
 
 if [ "$what" = engine ]; then
   export out=$3; version=$(sed -n 's/^project(.* VERSION \([0-9.]*\).*/\1/p' "$repo/CMakeLists.txt")
@@ -38,24 +37,25 @@ native() {
 # the C++ interface of Node: the module's own copy, or else the common one
 api() { local own=$modules/$1/node_modules/node-addon-api; [ -d "$own" ] && echo "-I$own" || echo "-I$modules/node-addon-api"; }
 
-native @parcel/watcher watcher src/{binding,Watcher,Backend,DirTree,Glob,watchman/BSER,watchman/WatchmanBackend,shared/BruteForceBackend,linux/InotifyBackend,unix/legacy}.cc \
-  -DNAPI_DISABLE_CPP_EXCEPTIONS -DWATCHMAN -DINOTIFY -DBRUTE_FORCE "$(api @parcel/watcher)" &
-native @vscode/spdlog spdlog src/{main,logger}.cc -DNAPI_CPP_EXCEPTIONS -Ideps/spdlog/include "$(api @vscode/spdlog)" &
-native @vscode/policy-watcher vscode-policy-watcher src/main.cc src/linux/PolicyWatcher.cc -DLINUX "$(api @vscode/policy-watcher)" &
-native native-is-elevated iselevated src/iselevated.cc -fno-exceptions &
-native native-watchdog watchdog src/watchdog.cc -fno-exceptions &
-{ # the keyboard: linked with empty stand-ins for the two libraries of X11, which are only on the machine that runs the editor
+also native @parcel/watcher watcher src/{binding,Watcher,Backend,DirTree,Glob,watchman/BSER,watchman/WatchmanBackend,shared/BruteForceBackend,linux/InotifyBackend,unix/legacy}.cc \
+  -DNAPI_DISABLE_CPP_EXCEPTIONS -DWATCHMAN -DINOTIFY -DBRUTE_FORCE "$(api @parcel/watcher)"
+also native @vscode/spdlog spdlog src/{main,logger}.cc -DNAPI_CPP_EXCEPTIONS -Ideps/spdlog/include "$(api @vscode/spdlog)"
+also native @vscode/policy-watcher vscode-policy-watcher src/main.cc src/linux/PolicyWatcher.cc -DLINUX "$(api @vscode/policy-watcher)"
+also native native-is-elevated iselevated src/iselevated.cc -fno-exceptions
+also native native-watchdog watchdog src/watchdog.cc -fno-exceptions
+keyboard() { # linked with empty stand-ins for the two libraries of X11, which are only on the machine that runs the editor
   printf 'void %s(void) {}\n' XCloseDisplay XFlush XFreeModifiermap XGetModifierMapping XLookupString XNextEvent XOpenDisplay XPending \
     XkbGetState XkbKeycodeToKeysym XkbLibraryVersion XkbQueryExtension XkbSelectEvents > "$work/X11.c"
   echo 'void XkbRF_GetNamesProp(void) {}' > "$work/xkbfile.c"
   "$zig" cc $target -shared -s -Wl,-soname,libX11.so.6 "$work/X11.c" -o "$work/libX11.so"
   "$zig" cc $target -shared -s -Wl,-soname,libxkbfile.so.1 "$work/xkbfile.c" -o "$work/libxkbfile.so"
   native native-keymap keymapping src/{string_conversion,keymapping,keyboard_x}.cc deps/chromium/x/keysym_to_unicode.cc -fno-exceptions -I"$repo/third_party/workbench/x11" -L"$work" -lX11 -lxkbfile
-} &
-{ # the database of the settings
+}
+database() { # of the settings
   sqlite=$modules/@vscode/sqlite3/deps/sqlite
   flags="-DSQLITE_THREADSAFE=1 -DHAVE_USLEEP=1 -DSQLITE_ENABLE_FTS3 -DSQLITE_ENABLE_FTS4 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_DBSTAT_VTAB=1 -DSQLITE_ENABLE_MATH_FUNCTIONS -DNDEBUG"
   "$zig" cc $target -c -fPIC -O3 -std=c99 -D_REENTRANT=1 -D_FILE_OFFSET_BITS=64 $flags "$sqlite/sqlite3.c" -o "$work/sqlite3.o"
   native @vscode/sqlite3 vscode-sqlite3 src/{backup,database,node_sqlite3,statement}.cc "$work/sqlite3.o" $flags -DNAPI_DISABLE_CPP_EXCEPTIONS=1 -DNODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS -I"$sqlite" "$(api @vscode/sqlite3)"
-} &
+}
+also keyboard; also database
 all

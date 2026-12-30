@@ -3,7 +3,6 @@
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("fs");
 const path = require("path");
 const Words = require("../media/words");
 const { toolsOf } = require("../picture");
@@ -46,8 +45,17 @@ it("a formula on an X line comes with its number, also in a cell in a cell", asy
 
 it("where a parameter comes from is what the options say", async (t) => {
   const deck = (more) => `* scope\n${more}.param w=5u\n.subckt pair d g w=1u\nxm d g 0 0 nch_mac w='2*w' l=30n\n.ends\nx1 a b pair\nx2 a b pair w=3u\n${PDK}.end\n`;
-  const widths = async (more) => { const ask = await asker(t, { "tb.sp": deck(more) }); return Promise.all(["x1", "x2"].map(async (at) => near((await ask("children", at)).elements[0].calculated).w)); };
-  assert.deepEqual([await widths(".option parhier=local\n"), await widths(".option parhier=global\n"), await widths("")], [[2e-6, 6e-6], [1e-5, 1e-5], [1e-5, 1e-5]]); // (HSPICE without the option: global)
+  // The value on the line of the device of a PDK is the one that its transistor has
+  const widths = async (more) => {
+    const ask = await asker(t, { "tb.sp": deck(more) });
+    return Promise.all(["x1", "x2"].map(async (at) => {
+      const [line, device] = await Promise.all([at, `${at}.xm`].map((level) => ask("children", level))), { w } = near(line.elements[0].calculated);
+      assert.equal(near(device.elements[0].params).w, w);
+      return w;
+    }));
+  };
+  // (HSPICE without the option: global. Then the `w` at the top counts for each `w`, whatever a line says)
+  assert.deepEqual([await widths(".option parhier=local\n"), await widths(".option parhier=global\n"), await widths("")], [[2e-6, 6e-6], [5e-6, 5e-6], [5e-6, 5e-6]]);
 });
 
 it("a netlist of definitions alone has the numbers of its defaults", async (t) => {
@@ -73,108 +81,6 @@ it("two versions of a netlist: values that follow from the layout are no change 
   const deck = (layout, w) => `* pdk\nx1 d g s b nch_mac l=30n w=${w} ${layout}\nx2 d g s b nch_mac l=30n w=1u ${layout}\n${PDK}.end\n`;
   const ask = await asker(t, { "new.sp": deck("sa=2u sa1=3u spa2=0.3u sodx1=1u enx=2u sca=1.5", "2u"), "old.sp": deck("sa=1u sa1=2u spa2=0.2u sodx1=2u enx=1u sca=2.5", "1u") }), { cells: [{ rows }] } = await ask("compare", ask.file("old.sp"));
   assert.deepEqual(rows.map(({ element, is, values = [] }) => [element, is, values]), [["x1", "changed", [["w", "1u", "2u"]]], ["x2", "changed", []]], JSON.stringify(rows));
-});
-
-// The answer to `checks` is kept, because it takes seconds for a very large netlist. But it is another one with a simulation
-it("the checks are those of the operating point that is open", async (t) => {
-  const example = (name) => fs.readFileSync(path.join(__dirname, "../example", name), "utf8"), listing = example("ldo.lis"), at = listing.indexOf(" ****** operating point information");
-  // two points: in the first one no bulk conducts
-  const quiet = listing.slice(at).replace("temp=  25.000", "temp= 125.000").replace(/^ +(ibs|ibd) .*\n/gm, "").replace(/^.*job concluded[^]*/m, "");
-  const ask = await asker(t, { "tb.sp": example("ldo.sp"), "two.lis": listing.slice(0, at) + quiet + listing.slice(at) });
-  const said = async () => (await ask("checks")).rows.filter(({ kind }) => kind === "bulk_current").map(({ title }) => title), conducts = ["The bulk of MPB conducts 396 mA"];
-  assert.deepEqual(await said(), []);
-  const { points, open } = await ask("results", ask.file("two.lis"));
-  assert.deepEqual([points.map(({ temperature }) => temperature), open, await said()], [[125, 25], 0, []]);
-  await ask("point", 1);
-  assert.deepEqual([await said(), await said()], [conducts, conducts]);
-  await ask("point", 0);
-  assert.deepEqual(await said(), []);
-  await ask("point", 1);
-  await ask("results", "");
-  assert.deepEqual(await said(), []);
-});
-
-it("the checks of a level are those in it and below it, with the instances that are there", async (t) => {
-  const ask = await asker(t, { "tb.sp": `* open gates
-.subckt inv a y
-m1 y a 0 0 nch w=1u l=1u
-m2 y lost 0 0 nch w=1u l=1u
-.ends
-.subckt pair a y
-x1 a n inv
-x2 n y inv
-.ends
-.subckt load a
-r1 a 0 1k
-.ends
-x0 in t inv
-x9 t out pair
-x8 out load
-v1 in 0 1
-.model nch nmos level=1
-.end
-` });
-  const open = async (...level) => { const { rows, warnings } = await ask("checks", ...level); return [warnings, ...rows.filter(({ kind }) => kind === "open_gate").map(({ path, element, copies }) => `${path}.${element} ${copies}`)]; };
-  assert.deepEqual([await open(), await open("x9"), await open("x9.x2"), await open("x8")], [[1, "x0.m2 3"], [1, "x9.x1.m2 2"], [1, "x9.x2.m2 1"], [0]]);
-  assert.match((await ask("checks", "x7")).error, /no instance has this path/);
-});
-
-it("what a simulation shows in some copies of a cell is only told of a level that has one of them", async (t) => {
-  const deck = `* a switch, four times
-.subckt sw d s b
-m1 d 0 s b pch w=2u l=1u
-.ends
-.subckt pair p s b
-x1 p s s sw
-x2 p s b sw
-.ends
-x3 out vdd vdd pair
-x4 out vdd low pair
-v1 vdd 0 0.75
-v2 low 0 0
-r1 out 0 10k
-.model pch pmos level=1
-.op
-.end
-`, listing = ` ****** circuit name directory ******
- circuit number to circuit name directory
-   number circuitname                     definition         multiplier
-        0 main circuit
-        1 x3.                              pair               1.00
-        2 x4.                              pair               1.00
-        3 x3.x1.                           sw                 1.00
-        4 x3.x2.                           sw                 1.00
-        5 x4.x1.                           sw                 1.00
-        6 x4.x2.                           sw                 1.00
-
- ****** operating point information tnom=  25.000 temp=  25.000 ******
- ****** operating point status is all       simulation time is     0.
-    node    =voltage      node    =voltage      node    =voltage
-
- +0:out     = 472.3941m  0:vdd     = 750.0000m  0:low     =   0.
-
- **** mosfets
-
- subckt   x3.x1       x3.x2       x4.x1       x4.x2
- element  3:m1        4:m1        5:m1        6:m1
- model    0:pch       0:pch       0:pch       0:pch
- region   Linear      Linear      Linear      Linear
-  id      -12.0514u   -12.0514u   -12.0514u   -11.0851u
-  ibs       0.          0.          0.         -47.6000m
-  ibd       0.          0.          0.          -1.0000u
-  vgs    -750.0000m  -750.0000m  -750.0000m  -750.0000m
-  vds    -277.6059m  -277.6059m  -277.6059m  -277.6059m
-  vbs       0.          0.          0.        -750.0000m
-
-          ***** job concluded
-`;
-  const ask = await asker(t, { "tb.sp": deck, "tb.lis": listing }), { points, error } = await ask("results", ask.file("tb.lis"));
-  assert.equal(points && points.length, 1, error);
-  const said = async (...level) => { const { warnings, rows } = await ask("checks", ...level); return [warnings, ...rows.map((c) => `${c.path}.${c.element}: ${c.title}. ${c.more}`)]; }, why = "Its source is 750 mV above its bulk, so the diode between them is on.";
-  assert.deepEqual(await said("x4"), [1, `x4.x2.m1: The bulk of m1 conducts 47.6 mA. ${why} In 1 of 2 instances.`]);
-  assert.deepEqual(await said("x4.x2"), [1, `x4.x2.m1: The bulk of m1 conducts 47.6 mA. ${why}`]);
-  assert.deepEqual([await said("x3"), await said("x4.x1")], [[0], [0]]);
-  assert.equal((await said()).filter((one) => /In 1 of 4 instances\.$/.test(one)).length, 1);
 });
 
 // ------------------------------------------------------------------------ in words

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 
 	"agenttui/protocol"
@@ -27,6 +28,14 @@ func TestSkills(t *testing.T) {
 	layout := add(filepath.Join(home, "dotfiles", "layout"), "layout", "is a link")
 	write(t, filepath.Join(mine, "broken", "SKILL.md"), "# No head\n")
 	write(t, filepath.Join(mine, "README"), "no skill\n")
+	add(filepath.Join(mine, "verify-old"), "verify", "the one of last year")
+	write(t, filepath.Join(mine, "large", "SKILL.md"), "---\nname: large\ndescription: x\n---\n"+strings.Repeat("x", mostGuide))
+	if err := os.MkdirAll(filepath.Join(mine, "pipe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(filepath.Join(mine, "pipe", "SKILL.md"), 0o600); err != nil { // (who reads it waits for ever)
+		t.Fatal(err)
+	}
 	write(t, filepath.Join(home, ".agents", "key"), "secret\n")
 	for from, to := range map[string]string{filepath.Join(mine, "layout"): filepath.Dir(layout), filepath.Join(mine, "verify", "key"): filepath.Join(home, ".agents", "key")} {
 		if err := os.Symlink(to, from); err != nil {
@@ -42,7 +51,7 @@ func TestSkills(t *testing.T) {
 	set := testSettings(t, model)
 	set.Cwd, set.Skills = filepath.Join(repo, "blocks", "ldo"), own
 	p := openPage(t, model, set)
-	list := func() (names []string, broken []protocol.SkillError) {
+	list := func(p *page) (names []string, broken []protocol.SkillError) {
 		p.do(protocol.ListSkills{})
 		got := next[protocol.SkillsList](p)
 		for _, s := range got.Skills {
@@ -51,24 +60,30 @@ func TestSkills(t *testing.T) {
 		return names, got.Errors
 	}
 	want := []string{"repo team true " + team + ": of this repository", "user layout true " + layout + ": is a link", "user verify true " + verify + ": as I do it", "system other true " + other + ": comes with the program"}
-	got, broken := list()
+	got, broken := list(p)
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("the skills are\n%s", strings.Join(got, "\n"))
 	}
-	if len(broken) != 1 || broken[0].Path != filepath.Join(mine, "broken", "SKILL.md") || !strings.HasPrefix(broken[0].Message, "it does not begin with a name") {
-		t.Errorf("broken: %+v", broken)
+	for i, one := range [][2]string{{"broken", "it does not begin with a name"}, {"large", "it is larger than 1.0 MB"}, {"pipe", "it is not a regular file"}, {"verify-old", "the skill beside it in verify has the same name"}} {
+		if len(broken) != 4 || broken[i].Path != filepath.Join(mine, one[0], "SKILL.md") || !strings.HasPrefix(broken[i].Message, one[1]) {
+			t.Fatalf("broken: %+v", broken)
+		}
 	}
 
-	// One that is switched off stays so, in other windows, too.
+	// One that is switched off stays so, in other windows, too: in new ones and
+	// in one that is open.
+	window := openPage(t, model, set)
 	p.do(protocol.SetSkillEnabled{Path: other, Enabled: false})
 	p.do(protocol.SetSkillEnabled{Path: team, Enabled: false})
 	p.do(protocol.SetSkillEnabled{Path: team, Enabled: true})
-	list()
-	p = openPage(t, model, set)
+	list(p)
 	want[3] = strings.Replace(want[3], "true", "false", 1)
-	if got, _ := list(); !reflect.DeepEqual(got, want) {
-		t.Errorf("the skills are\n%s", strings.Join(got, "\n"))
+	for _, p := range []*page{openPage(t, model, set), window} {
+		if got, _ := list(p); !reflect.DeepEqual(got, want) {
+			t.Errorf("the skills are\n%s", strings.Join(got, "\n"))
+		}
 	}
+	p = window
 	p.do(protocol.SetSkillEnabled{Path: "/none/SKILL.md"})
 	has(t, next[protocol.Error](p).Message, "it is not there any more")
 
@@ -96,9 +111,91 @@ func TestSkills(t *testing.T) {
 	}
 }
 
+// In the middle of a conversation skills come and go. The model hears of that
+// with the next message, and once.
+func TestNewsOfSkills(t *testing.T) {
+	home, own, other := real(t.TempDir()), real(t.TempDir()), real(t.TempDir())
+	t.Setenv("HOME", home)
+	add := func(folder, name string) string {
+		path := filepath.Join(folder, name, "SKILL.md")
+		write(t, path, "---\nname: "+name+"\ndescription: about it\n---\n")
+		return path
+	}
+	mine, last := add(filepath.Join(home, ".agents", "skills"), "mine"), add(own, "last")
+	model := newStandIn(t)
+	set := testSettings(t, model)
+	set.Skills = own
+	p := openPage(t, model, set)
+	hears := func(want string) {
+		t.Helper()
+		model.then(replied{parts: []part{says("Fine.")}})
+		p.says("Go on")
+		next[protocol.TaskComplete](p)
+		all := model.questions()
+		news := all[len(all)-1].news()
+		if told := strings.Contains(news, "<skills>"); told != (want != "") || !strings.Contains(news, want) {
+			t.Errorf("it hears %s, not %q", news, want)
+		}
+	}
+	put := func(path string, isWanted bool) {
+		p.do(protocol.SetSkillEnabled{Path: path, Enabled: isWanted})
+		p.do(protocol.ListSkills{})
+		next[protocol.SkillsList](p)
+	}
+	hears("")
+	put(last, false) // (what is left is the beginning of the old list)
+	hears("- `mine` (" + mine + "): about it\\n</skills>")
+	hears("")
+	put(mine, false)
+	hears(`\n\n(none)\n</skills>`)
+	hears("")
+	put(last, true)
+	hears(`\n\n# Skills\n\n`)
+	p.do(protocol.ChangeDirectory{Cwd: other})
+	next[protocol.SessionConfigured](p)
+	hears("")
+	add(filepath.Join(other, ".agents", "skills"), "new")
+	hears("- `new` (")
+	// (one in the encoding of an old editor)
+	write(t, filepath.Join(other, ".agents", "skills", "old", "SKILL.md"), "---\nname: old\ndescription: \xd1\xe9\xd6\xa4 of an LDO\n---\n")
+	hears(" of an LDO\\n")
+	hears("")
+
+	// The summary has nothing of that.
+	model.then(replied{parts: []part{says("They look at skills.")}})
+	p.do(protocol.SlashCommand{Name: "compact"})
+	next[protocol.TaskComplete](p)
+	hears("- `new` (")
+	hears("")
+}
+
+// What the model is told of all skills goes with every question.
+func TestVeryManySkills(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil)
+	add := func(count int) string {
+		for i := range count {
+			name := fmt.Sprintf("skill-%03d", i)
+			write(t, filepath.Join(p.set.Cwd, ".agents", "skills", name, "SKILL.md"), "---\nname: "+name+"\ndescription: "+strings.Repeat("x", 1000)+"\n---\n")
+		}
+		return p.a.aboutSkills(p.set.Cwd)
+	}
+	few, many := add(10), add(300)
+	if strings.Count(few, "\n- `skill-") != 10 || strings.Count(few, ": xxx") != 10 {
+		t.Errorf("of ten skills it is told %s", cutText(few, 2000))
+	}
+	if len(many) > 2*mostSkills || strings.Count(many, ": xxx") < 10 || !strings.Contains(many, "/SKILL.md)\n- ") || !strings.Contains(many, " more. The person can name one.)") {
+		t.Errorf("of very many it is told %d characters: %s", len(many), cutText(many, 2000))
+	}
+}
+
 func TestHeadOfASkill(t *testing.T) {
 	t.Parallel()
 	for text, want := range map[string]map[string]string{
+		"--- \nname: 'a'  # mine\ndescription: |2-\n   One: # 1\n   two.\n---\t\n":                             {"name": "a", "description": "One: # 1 two."},
+		"---\nname : a # mine\ndescription: Use it # when\n  you like#it\n---\n":                               {"name": "a", "description": "Use it you like#it"},
+		"---\ndescription: \"Two: # lines\n  of it.\" # really\nname: a\n---\n":                                {"name": "a", "description": "Two: # lines of it."},
+		"---\ndescription: 'Two: # lines\n\n  of ''it''.' # really\nname: a\n---\n":                            {"name": "a", "description": "Two: # lines of 'it'."},
 		"---\nname: a\ndescription: Use it when: x\n---\n\n---\nname: b\n":                                     {"name": "a", "description": "Use it when: x"},
 		"\uFEFF---\r\nname: \"a \\\"b\\\"\"\r\ndescription: 'it''s \"so\"'\r\n---\r\n":                         {"name": `a "b"`, "description": `it's "so"`},
 		"---\n# a remark\nname: a\ndescription: >-\n  Two lines\n  of it.\nmetadata:\n  version: 1\n---\nText": {"name": "a", "description": "Two lines of it.", "metadata": "version: 1"},

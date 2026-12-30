@@ -4,19 +4,20 @@ const CLEAR = "\x1b[3J"; // what comes after it is all that is there
 
 function screenOf(view) {
   let text = "", size;
+  let end = ""; // the last letters of `text`: a CLEAR can come in two pieces. (To look into `text` itself would copy all of it for each piece)
   return {
     get size() { return size; }, // [columns, lines]; undefined: there was no page yet
     set size(now) { size = now; },
     out(more) {
-      text += more;
-      const clear = text.lastIndexOf(CLEAR);
-      if (clear > 0) text = text.slice(clear);
-      if (text.length > KEPT) text = text.slice(text.indexOf("\n", text.length - KEPT) + 1);
+      const last = end + more, clear = last.lastIndexOf(CLEAR);
+      text = clear < 0 ? text + more : last.slice(clear);
+      end = last.slice(1 - CLEAR.length);
+      if (text.length > 1.25 * KEPT) text = text.slice(text.indexOf("\n", text.length - KEPT) + 1); // (now and then, for the same reason)
       view.tell("out", { text: more });
     },
     again: () => view.tell("out", { text }),
     clear() {
-      text = "";
+      text = end = "";
       view.tell("clear");
     },
   };

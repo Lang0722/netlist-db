@@ -160,6 +160,9 @@ func (a *agent) start() {
 		a.say(protocol.Warning{Message: inWords(err)})
 	}
 	a.advertise()
+	for _, one := range a.set.wrong {
+		a.say(protocol.Warning{Message: one})
+	}
 	a.servers.start()
 }
 
@@ -178,7 +181,7 @@ func (a *agent) close() {
 	a.runs.close()
 	a.servers.close()
 	if a.parser != nil {
-		a.parser.stop(true)
+		a.parser.close()
 	}
 	if a.bench != nil {
 		a.bench.close()

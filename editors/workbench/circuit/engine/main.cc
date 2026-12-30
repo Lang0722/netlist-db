@@ -22,7 +22,7 @@
 //     cells
 //     ports                          those of each cell
 //     files
-//     write<TAB>PATH<TAB>FILE        writes the cell of a level, with all that it needs, as a netlist of its own (cell_file.h)
+//     write<TAB>FILE<TAB>PATH...     writes the cells of these levels, with all that they need, as a netlist of its own (cell_file.h)
 //     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
 //     point<TAB>NUMBER               opens another one of them
 //     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
@@ -71,6 +71,13 @@ view::Texts texts_of(const std::vector<std::string>& field) {
     return texts;
 }
 
+// Those behind the first field of a question. An empty one is the top level, but fields that nobody wrote are empty, too
+std::vector<std::string> paths_of(const std::vector<std::string>& field) {
+    std::vector<std::string> paths(field.begin() + 2, field.end());
+    while (paths.size() > 1 && paths.back().empty()) paths.pop_back();
+    return paths;
+}
+
 // A loaded netlist
 struct Version {
     std::unique_ptr<spice::query::Session> session;
@@ -109,7 +116,7 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
            : question == "cells"    ? of.cells()
            : question == "ports"    ? of.ports()
            : question == "files"    ? of.files()
-           : question == "write"    ? view::write_cell(of, field[1], field[2])
+           : question == "write"    ? view::write_cell(of, paths_of(field), field[1])
            : question == "results"  ? of.results(field[1])
            : question == "point"    ? of.point(number(1))
                                     : view::error_text("no such question");

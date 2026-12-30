@@ -2,7 +2,7 @@
 const vscode = require("vscode");
 const fs = require("fs");
 const { inform } = require("./boxes");
-const { isCalledNetlist } = require("./files");
+const { isCalledNetlist, isNetlist } = require("./files");
 const Picked = require("./media/picked");
 const { cellAt, rangeOf, netsAt } = require("./text");
 
@@ -60,7 +60,7 @@ function editorsOf({ context, now, view, cursor }) {
       // (that makes the text the active editor, so the keys of the drawing work no more: only where there is no other way)
       if (!found) return void (await vscode.commands.executeCommand("vscode.open", uri, at));
       const editor = await vscode.window.showTextDocument(found, at).then((one) => one, () => undefined); // (undefined: something else is in its place already)
-      const document = await asNetlist(found), within = (n) => Math.min(n, document.lineCount) - 1, names = new Set(nets.map((net) => net.toLowerCase())); // (it can have edits that are not saved)
+      const document = now.files.has(file) || (await isNetlist(file)) ? await asNetlist(found) : found, within = (n) => Math.min(n, document.lineCount) - 1, names = new Set(nets.map((net) => net.toLowerCase())); // (it can have edits that are not saved)
       if (editor && own === turn) markIn(editor, [lines.map((n) => rangeOf(document, within(n))), users.flatMap(([n, most]) => netsAt(document, within(n), names, most))]);
       return document;
     });

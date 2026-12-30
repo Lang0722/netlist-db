@@ -11,8 +11,7 @@ const Words = require("./media/words");
 // `base`: the netlists as Virtuoso wrote them (base.js); `origins`: which schematics they are from (origin.js)
 function aheadOf({ context, now, tool, view, connection, jump, base, origins }) {
   const sync = new Sync({
-    virtuoso: connection.virtuoso, origins, base, tell: () => sendAhead(),
-    faultOf: (e) => (e.kind === "slow" ? ["Virtuoso has not answered yet", "It can still be at work, or a dialog is open in it: answer that first, then look again. What you have asked for can be done already."] : connection.faultOf(e)),
+    virtuoso: connection.virtuoso, origins, base, tell: () => sendAhead(), faultOf: connection.faultOf,
   });
   function sendAhead() {
     const ahead = sync.view();

@@ -101,9 +101,9 @@ Digest contents(const Cell& cell, const ProblemList::OfLevel& problems) {
         digest.add(given.node);
         digest.add(bits_of(given.value));
     }
-    for (const auto& [problem, place] : problems) {
-        digest.add(problem);
-        digest.add(place);
+    for (const ProblemList::OfLine& one : problems) {
+        digest.add(one.problem);
+        digest.add(one.place);
     }
     return digest;
 }

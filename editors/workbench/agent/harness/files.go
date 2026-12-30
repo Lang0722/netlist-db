@@ -193,7 +193,23 @@ func (a *agent) open(ctx context.Context, path string) (io.ReadCloser, error) {
 		return nil, errors.New(path + " is not a regular file")
 	}
 	file, err := os.Open(path)
-	return file, plain(err)
+	if err != nil {
+		return nil, plain(err)
+	}
+	return untilStopped{file, ctx}, nil
+}
+
+// A file that is read no further when the person stops the turn: some take minutes.
+type untilStopped struct {
+	io.ReadCloser
+	ctx context.Context
+}
+
+func (f untilStopped) Read(to []byte) (int, error) {
+	if err := f.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return f.ReadCloser.Read(to)
 }
 
 func (a *agent) saw(path string, hash [32]byte) {
@@ -204,10 +220,22 @@ func (a *agent) saw(path string, hash [32]byte) {
 
 var errNoText = errors.New("this is not a text file")
 
+// textIn reads a text, after a look whether it is one.
+func textIn(from io.Reader) (*bufio.Reader, error) {
+	in := bufio.NewReaderSize(from, 1<<16)
+	if start, _ := in.Peek(8000); bytes.IndexByte(start, 0) >= 0 {
+		return nil, errNoText
+	}
+	return in, nil
+}
+
 // numbered is a part of a text with its line numbers. It reads to the end, to
 // say how long the text is.
 func numbered(from io.Reader, first, count int) (string, error) {
-	in := bufio.NewReaderSize(from, 1<<16)
+	in, err := textIn(from)
+	if err != nil {
+		return "", err
+	}
 	var out strings.Builder
 	line, last, isFull := 0, 0, false
 	for {
@@ -217,9 +245,6 @@ func numbered(from io.Reader, first, count int) (string, error) {
 		}
 		if len(raw) > 0 {
 			line++
-			if line == 1 && bytes.IndexByte(raw, 0) >= 0 {
-				return "", errNoText
-			}
 			if line >= first && line < first+count && !isFull {
 				text := strings.TrimRight(string(raw), "\r\n")
 				if len(text) > mostLength {
@@ -481,9 +506,9 @@ func search(t *turn, c call) (result, error) {
 				return err
 			}
 			defer from.Close()
-			in := bufio.NewReaderSize(from, 1<<16)
-			if start, _ := in.Peek(8000); bytes.IndexByte(start, 0) >= 0 {
-				return errNoText
+			in, err := textIn(from)
+			if err != nil {
+				return err
 			}
 			for line := 1; ; line++ {
 				raw, err := longLine(in)
@@ -503,9 +528,6 @@ func search(t *turn, c call) (result, error) {
 				}
 				if err != nil {
 					return plain(err)
-				}
-				if line%4096 == 0 && t.ctx.Err() != nil {
-					return t.ctx.Err()
 				}
 			}
 		}
@@ -733,13 +755,12 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	if !isNew {
 		what = protocol.FileChange{Kind: protocol.ChangeUpdate, UnifiedDiff: difference(before, after, edits)}
 	}
-	changes := map[string]protocol.FileChange{path: what}
-	isSeen, refusal, err := t.mayChange(path, reason, changes)
+	isSeen, refusal, err := t.mayChange(path, reason, what)
 	if refusal != "" {
 		return wrong(refusal), err
 	}
 	id := a.nextID("patch")
-	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: changes})
+	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: map[string]protocol.FileChange{path: shownOf(what)}})
 	note, err := a.write(t.ctx, path, before, after, what)
 	if err != nil {
 		a.tell(protocol.PatchApplyEnd{CallID: id, Stderr: err.Error()})

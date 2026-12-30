@@ -80,8 +80,9 @@ std::uint32_t ProblemList::number(ElabProblem problem) {
 }
 
 void ProblemList::add(ElabProblem problem, OfLevel& level) {
-    const std::uintptr_t place = place_of(problem);
-    level.emplace_back(number(std::move(problem)), place);
+    OfLine one{0, place_of(problem), problem.line};
+    one.problem = number(std::move(problem));
+    level.push_back(one);
 }
 
 void ProblemList::add_once(ElabProblem problem, bool is_reached) {
@@ -90,13 +91,19 @@ void ProblemList::add_once(ElabProblem problem, bool is_reached) {
 }
 
 void ProblemList::add_cell(CellId id, const SubcktDef* def, OfLevel level) {
-    std::sort(level.begin(), level.end());
-    level.erase(std::unique(level.begin(), level.end()), level.end());
+    std::unordered_map<std::uint32_t, const ElementLine*> firsts;
+    for (const OfLine& one : level) firsts.emplace(one.problem, one.line);
+    const auto key = [](const OfLine& one) { return std::make_pair(one.problem, one.place); };
+    std::sort(level.begin(), level.end(),
+              [&](const OfLine& a, const OfLine& b) { return key(a) < key(b); });
+    level.erase(std::unique(level.begin(), level.end(),
+                            [&](const OfLine& a, const OfLine& b) { return key(a) == key(b); }),
+                level.end());
     for (std::size_t k = 0; k < level.size();) {
-        const std::uint32_t problem = level[k].first;
+        const std::uint32_t problem = level[k].problem;
         const std::size_t first = k;
-        while (k < level.size() && level[k].first == problem) ++k;
-        cells_.push_back(OfCell{problem, id, def, k - first});
+        while (k < level.size() && level[k].problem == problem) ++k;
+        cells_.push_back(OfCell{problem, id, def, k - first, firsts[problem]});
     }
 }
 
@@ -106,6 +113,7 @@ std::vector<ElabProblem> ProblemList::take(const std::vector<Count>& copies) {
     };
     for (const OfCell& at : cells_) {
         add_count(at.problem, multiply_counts(copies[at.cell], at.lines));
+        problems_[at.problem].cells.push_back({at.cell, at.first});
     }
     // By the problem and the place: whether the root reaches it
     std::map<std::pair<std::uint32_t, std::uintptr_t>, bool> once;

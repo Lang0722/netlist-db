@@ -24,9 +24,13 @@ class ProblemList {
   public:
     explicit ProblemList(const Netlist& netlist);
 
-    // The problems of the lines of a level, in the order met: the number of the problem, and the
-    // place of the line
-    using OfLevel = std::vector<std::pair<std::uint32_t, std::uintptr_t>>;
+    // The problems of the lines of a level, in the order met
+    struct OfLine {
+        std::uint32_t problem = 0; // its number
+        std::uintptr_t place = 0;  // of the line, or of the statement
+        const ElementLine* line = nullptr;
+    };
+    using OfLevel = std::vector<OfLine>;
 
     // A problem of a line or a statement of the level that has the problems `level`
     void add(ElabProblem problem, OfLevel& level);
@@ -44,6 +48,7 @@ class ProblemList {
         CellId cell = 0;
         const SubcktDef* def = nullptr;
         std::size_t lines = 0;
+        const ElementLine* first = nullptr;
     };
 
     struct Once {

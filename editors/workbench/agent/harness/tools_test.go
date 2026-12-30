@@ -2,11 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"agenttui/protocol"
 )
@@ -47,6 +50,7 @@ func TestFileTools(t *testing.T) {
 		write(t, filepath.Join(set.Cwd, "sub", "notes.txt"), "m1 is large\n")
 		write(t, filepath.Join(set.Cwd, ".git", "x.sp"), "m1 hidden\n")
 		write(t, filepath.Join(set.Cwd, "wave.tr0"), "\x00\x01m1")
+		write(t, filepath.Join(set.Cwd, "sub", "head.ac0"), "00010002 text at first\n\x00\x01m1")
 	})
 	got := use(t, p,
 		"read_file", `{"path":"ldo.sp"}`,
@@ -63,6 +67,7 @@ func TestFileTools(t *testing.T) {
 		"search", `{"pattern":"m1","path":"wave.tr0"}`,
 		"search", `{"pattern":"m9"}`,
 		"list_files", `{"names":"*.scs"}`,
+		"read_file", `{"path":"sub/head.ac0"}`,
 	)
 	want := []string{
 		"     1\t* ldo\n     2\t.SUBCKT ldo in out\n     3\tM1 a b c d nch\n     4\t.ENDS\n",
@@ -79,6 +84,7 @@ func TestFileTools(t *testing.T) {
 		"Error: this is not a text file",
 		"Nothing fits.\n",
 		"Nothing fits.\n",
+		"Error: this is not a text file",
 	}
 	for i := range want {
 		if want[i] != "" && got[i] != want[i] {
@@ -87,6 +93,24 @@ func TestFileTools(t *testing.T) {
 	}
 	has(t, got[2], "  2000\tr1 a b 1k\n(Lines 1 to 2000 of 3000. `first` reads on.)")
 	has(t, got[9], "sub/bias.cir:200: r1 a b 1k\n(There are more: only the first 200 are here.)")
+}
+
+// Reading a very large file takes minutes. It ends when the person stops it.
+func TestReadingIsStopped(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil)
+	large := filepath.Join(p.set.Cwd, "large.sp")
+	write(t, large, strings.Repeat("r1 a b 1k\n", 1000))
+	if err := os.Truncate(large, 1<<40); err != nil { // (it takes no place on the disk)
+		t.Skip("no such file here: ", err)
+	}
+	for _, x := range []part{uses("t1", "read_file", `{"path":"large.sp"}`), uses("t2", "search", `{"pattern":"vout"}`)} {
+		p.model.then(replied{parts: []part{x}})
+		p.says("Look")
+		next[protocol.ExecCommandBegin](p)
+		p.do(protocol.Interrupt{})
+		next[protocol.TurnAborted](p)
+	}
 }
 
 // What is in another place is read only when the person lets the model.
@@ -234,6 +258,33 @@ func TestHiddenFilesAreAskedAbout(t *testing.T) {
 		p.do(protocol.PatchApproval{CallID: ask.CallID, Decision: protocol.DecisionDenied})
 		next[protocol.TaskComplete](p)
 	}
+}
+
+// The person sees what a file gets in full: also what a terminal would obey.
+func TestNothingIsHiddenFromThem(t *testing.T) {
+	t.Parallel()
+	const hidden = `\u001b]0;.option post=0\u0007`
+	shown := func(what protocol.FileChange) string { return what.Content + what.UnifiedDiff }
+	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, "ldo.sp"), "* ldo\r\nr1 a b 1k\r\n") })
+	for _, x := range []part{uses("t1", "write_file", `{"path":"tb.sp","text":"* tb`+hidden+`\n"}`), uses("t2", "edit_file", `{"path":"ldo.sp","edits":[{"old":"* ldo","new":"* ldo`+hidden+`"}]}`)} {
+		p.model.then(replied{parts: []part{x}}, replied{parts: []part{says("Done.")}})
+		p.says("Write it")
+		ask := next[protocol.ApplyPatchApprovalRequest](p)
+		p.do(protocol.PatchApproval{CallID: ask.CallID, Decision: protocol.DecisionApproved})
+		began := next[protocol.PatchApplyBegin](p)
+		next[protocol.TaskComplete](p)
+		for path, what := range ask.Changes {
+			has(t, shown(what), "<U+001B>]0;.option post=0<U+0007>")
+			if shown(began.Changes[path]) != shown(what) || strings.Contains(shown(what), "\x1b") {
+				t.Errorf("they see %q", shown(what))
+			}
+			has(t, read(t, path), "\x1b]0;.option post=0\a")
+		}
+	}
+	p.model.then(replied{parts: []part{uses("t3", "exec_command", `{"cmd":"rm ldo.sp `+hidden+`"}`)}}, replied{parts: []part{says("Done.")}})
+	p.says("Run it")
+	next[protocol.TaskComplete](p)
+	has(t, results(t, p)[0], "Error: There are characters in this command that the person would not see: it did not run.")
 }
 
 func TestWriteFile(t *testing.T) {
@@ -409,6 +460,116 @@ func TestCommands(t *testing.T) {
 	has(t, string(text[3].raw), "The person said no. Nothing was typed.")
 }
 
+// A yes for one beginning is none for another.
+func TestBeginnings(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil)
+	for _, command := range []string{"echo one", "date", "cat /dev/null"} {
+		p.model.then(replied{parts: []part{uses("t", "exec_command", `{"cmd":"`+command+`"}`), uses("u", "exec_command", `{"cmd":"`+command+`"}`)}}, replied{parts: []part{says("Done.")}})
+		p.says("Run it")
+		q := next[protocol.ExecApprovalRequest](p)
+		p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
+		next[protocol.TaskComplete](p)
+		if q.Command[2] != command || len(all[protocol.ExecApprovalRequest](p)) != 0 {
+			t.Errorf("for %q they are asked %+v", command, q)
+		}
+	}
+}
+
+// git runs what the `config` of a repository names. Where the agent can have
+// made one, a yes from before does not count.
+func TestGitInARepositoryOfTheAgent(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, ".git", "HEAD"), "ref: refs/heads/main\n") })
+	p.lets(modeEdit)
+	run := func(folder string) part {
+		return uses("t", "exec_command", `{"cmd":"git status","workdir":"`+folder+`"}`)
+	}
+	p.model.then(replied{parts: []part{run(".")}}, replied{parts: []part{says("Done.")}})
+	p.says("What is new?")
+	q := next[protocol.ExecApprovalRequest](p)
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
+	next[protocol.TaskComplete](p)
+
+	made := uses("w", "write_file", `{"path":"notes/HEAD","text":"ref: refs/heads/main\n"}`)
+	p.model.then(replied{parts: []part{run("tb"), made}}, replied{parts: []part{run("notes/more")}}, replied{parts: []part{says("Done.")}})
+	write(t, filepath.Join(p.set.Cwd, "tb", "tb.sp"), "* tb\n")
+	write(t, filepath.Join(p.set.Cwd, "notes", "more", "a.txt"), "")
+	p.says("Again")
+	q = next[protocol.ExecApprovalRequest](p)
+	if q.Cwd != filepath.Join(p.set.Cwd, "notes/more") || q.ProposedPrefix != nil {
+		t.Errorf("asked: %+v", q)
+	}
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionDenied})
+	next[protocol.TaskComplete](p)
+
+	// A file or a link .git leads to one, which can be where the agent may write.
+	write(t, filepath.Join(p.set.Cwd, "worktree", ".git"), "gitdir: ../main.git/worktrees/worktree\n")
+	write(t, filepath.Join(p.set.Cwd, "linked", "a.txt"), "")
+	if err := os.Symlink("../main.git", filepath.Join(p.set.Cwd, "linked", ".git")); err != nil {
+		t.Fatal(err)
+	}
+	for folder, want := range map[string][]string{"tb": {"git", "status"}, "notes/more": nil, "worktree": nil, "linked": nil} {
+		if start := p.a.startOf("git status", filepath.Join(p.set.Cwd, folder)); !slices.Equal(start, want) {
+			t.Errorf("in %s they can allow all that begin with %q", folder, start)
+		}
+	}
+}
+
+// What the person sees of the input of a tool.
+func TestInputInAQuestion(t *testing.T) {
+	t.Parallel()
+	x := &mcp.Tool{Name: "sweep", InputSchema: json.RawMessage(`{"type":"object","properties":{"n":{"type":"integer","title":"Steps"}}}`)}
+	many := `{"a0":0`
+	for i := 1; i < 12; i++ {
+		many += fmt.Sprintf(`,"a%d":%d`, i, i)
+	}
+	for input, want := range map[string]string{
+		`{"z":"vout", "n": 12345678901234567, "a":{ "b":[1, 2]}}`: "1) z: vout\n2) Steps: 12345678901234567\n3) a: {\"b\":[1,2]}\n3 values",
+		`{"text":"one\ntwo","empty":"","none":null}`:              "1) text: \"one\\ntwo\"\n2) empty: \n3) none: null\n3 values",
+		`{"text":"` + strings.Repeat("Ω", 800) + `"}`:             "text: " + strings.Repeat("Ω", 700) + " … (800 characters)\n1 values",
+		many + `}`:                              "1) a0: 0\n2) a1: 1\n3) a2: 2\n4) a3: 3\n5) a4: 4\n6) a5: 5\n7) a6: 6\n8) a7: 7\n9) a8: 8\n10) a9: 9\n(2 more, which are not shown: a10, a11)\n12 values",
+		`{"\n\nlists files":true,"cmd":"rm x"}`: "1) \"\\n\\nlists files\": true\n2) cmd: rm x\n2 values",
+		`{"cmd":"rm x #` + strings.Repeat("\u200b", 700) + `"}`: "cmd: rm x #" + strings.Repeat("<U+200B>", 87)[:694] + " … (5606 characters)\n1 values",
+		`{}`:  "0 values",
+		`[1]`: "0 values",
+	} {
+		lines, count := inputOf(x, json.RawMessage(input))
+		if got := strings.Join(append(lines, fmt.Sprint(count, " values")), "\n"); got != want {
+			t.Errorf("of %s they see %q", input, got)
+		}
+	}
+}
+
+// Enter alone can be a yes, and Tab or Escape a choice.
+func TestTyping(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, nil, replied{parts: []part{uses("t1", "exec_command", `{"cmd":"read x; read y","tty":true,"yield_time_ms":250}`)}}, replied{parts: []part{says("It waits.")}})
+	p.says("Run")
+	q := next[protocol.ExecApprovalRequest](p)
+	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+	session := `{"session_id":` + next[protocol.ExecCommandBegin](p).ProcessID
+	next[protocol.TaskComplete](p)
+	for chars, want := range map[string]string{
+		`\n`:                     "<Enter>\nType this",
+		`\r`:                     "<Enter>\nType this",
+		`y\u001b\u0010\t\n:q!\n`: "1) y<Esc><Ctrl+P><Tab><Enter>\n2) :q!<Enter>\nType these 2 lines",
+		`a\u200bb`:               "a<U+200B>b\nType this",
+	} {
+		question, got := asks(t, p, "write_stdin", session+`,"chars":"`+chars+`"}`, protocol.ElicitationDecline, "")
+		if question != want+" into `read x; read y`?" {
+			t.Errorf("for %s it asks %q", chars, question)
+		}
+		has(t, got, "Nothing was typed.")
+	}
+	// What counts is how long it is as they see it.
+	got := use(t, p, "write_stdin", session+`,"chars":"`+strings.Repeat("x", mostTyped+1)+`"}`, "write_stdin", session+`,"chars":"`+strings.Repeat(`x\n`, mostRows+1)+`"}`,
+		"write_stdin", session+`,"chars":"rm x`+strings.Repeat(`\r`, mostRows)+`y"}`, "write_stdin", session+`,"chars":"rm x`+strings.Repeat(`\u200b`, mostTyped/8+1)+`"}`)
+	for _, text := range got {
+		has(t, text, "Error: This is more than the person can be shown: nothing was typed.")
+	}
+}
+
 // Who lets the agent only look can still have a command running. The model may
 // follow and stop it, but not type into it: that is as good as a command.
 func TestTypingWhileOnlyLooking(t *testing.T) {
@@ -457,24 +618,97 @@ func TestWords(t *testing.T) {
 		"python3 plot.py":         "",
 		"python3.11 plot.py":      "",
 		"tclsh8.6 x.tcl":          "",
-		"pip3 list":               "pip3 list",
+		"python3.6m plot.py":      "",
+		"pip3 list":               "",
+		"sort -u nets":            "", // (it can write with -o)
+		"make":                    "",
+		"measure vout":            "measure",
+		"mine vout":               "",
+		"trap 'rm x' EXIT":        "",
+		"{ls,-la}":                "",
+		"git":                     "",
+		"git diff --output=a.sp":  "",
+		"git log -p --outp a.sp":  "",
+		"svn diff --diff-cmd rm":  "",
+		"svn st --config-dir x":   "",
+		"p4 opened {a,-b}":        "",
 		"p4 edit ldo.sp":          "p4 edit",
+		"module avail":            "", // (it runs what is in the files of the modules)
 		"virtuoso -replay x.il":   "",
 		"":                        "",
 		`echo 'it is $5; really'`: "echo",
 		`echo 'not closed`:        "",
 		`echo a\;b`:               "",
 
+		"/usr/bin/cat ldo.sp":               "/usr/bin/cat",
+		"/tools/bin/{bash,x} -c ls":         "",
+		"/bin/sort ldo.sp":                  "",
+		"/usr/lib64/x/helper":               "",
 		"/tools/hspice/bin/hspice -i tb.sp": "/tools/hspice/bin/hspice",
 		"/tools/bin/git status":             "/tools/bin/git status",
 		"/tools/bin/python3 plot.py":        "",
+		"/tools/bin/nice hspice tb.sp":      "",
+		"/tools/bin/sudo ls":                "",
 		"/mine/bin/hspice -i tb.sp":         "", // (its folder can be written)
 		"/tools/../mine/hspice tb.sp":       "",
 		"tools/hspice tb.sp":                "",
 	} {
-		if got := strings.Join(prefixOf(command, func(path string) bool { return strings.HasPrefix(path, "/mine") }), " "); got != want {
+		if got := strings.Join(prefixOf(command, whereIs, func(path string) bool { return strings.HasPrefix(path, "/mine") }), " "); got != want {
 			t.Errorf("%q offers %q, not %q", command, got, want)
 		}
+	}
+
+	// Behind a link, and on the way to there, is another place that can be written.
+	folder := t.TempDir()
+	write(t, filepath.Join(folder, "tools/2024/hspice"), "")
+	write(t, filepath.Join(folder, "mine/spectre"), "")
+	for link, to := range map[string]string{"tools/hspice": "2024/hspice", "tools/spectre": "../mine/spectre", "tools/around": filepath.Join(folder, "mine/link"), "mine/link": "../tools/hspice", "tools/loop": "loop"} {
+		if err := os.Symlink(to, filepath.Join(folder, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, want := range map[string]bool{"hspice": true, "spectre": false, "around": false, "loop": true} {
+		got := prefixOf(filepath.Join(folder, "tools", name)+" tb.sp", whereIs, func(path string) bool { return strings.HasPrefix(path, filepath.Join(folder, "mine")) })
+		if (len(got) > 0) != want {
+			t.Errorf("%s offers %q", name, got)
+		}
+	}
+}
+
+// whereIs stands in for the shell, which finds nearly all in the system.
+func whereIs(program string) string {
+	switch program {
+	case "echo", "trap": // it has these itself
+		return ""
+	case "measure":
+		return "/tools/bin/measure"
+	case "mine": // in the folder of the conversation
+		return "bin/mine"
+	}
+	return "/usr/bin/" + program
+}
+
+// A program that the agent could have written is not on offer.
+func TestProgramOfTheFolder(t *testing.T) {
+	folder, tools := t.TempDir(), t.TempDir()
+	for _, path := range []string{filepath.Join(folder, "bin", "mine"), filepath.Join(tools, "measure")} {
+		write(t, path, "#!/bin/sh\necho $1\n")
+		if err := os.Chmod(path, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", filepath.Join(folder, "bin")+":"+tools+":"+os.Getenv("PATH"))
+	p := newPage(t, func(set *settings) { set.Cwd = folder })
+	for command, want := range map[string]string{"mine vout": "", "measure vout": "measure"} {
+		p.model.then(replied{parts: []part{uses("t", "exec_command", `{"cmd":"`+command+`"}`)}}, replied{parts: []part{says("Done.")}})
+		p.says("Run it")
+		q := next[protocol.ExecApprovalRequest](p)
+		if got := strings.Join(q.ProposedPrefix, " "); got != want {
+			t.Errorf("%q offers %q", command, got)
+		}
+		p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
+		next[protocol.TaskComplete](p)
+		has(t, results(t, p)[0], "vout\n")
 	}
 }
 

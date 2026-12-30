@@ -24,6 +24,7 @@
 #include "devices.h"
 #include "elab/circuit_names.h"
 #include "kinds.h"
+#include "parameters.h"
 #include "query/json.h"
 #include "query/session.h"
 #include "spice/eval.h"
@@ -71,7 +72,6 @@ struct Definition {
 struct Match;
 class Results;
 class Checker;
-class Parameters;
 
 class Navigator {
   public:
@@ -127,6 +127,7 @@ class Navigator {
     friend class Checker;
     friend class NetWalk;
     friend class CellFile;
+    friend class CellNeeds;
 
     const Cell& cell_at(CellId start, const Way& way) const {
         return circuit_.cells[way.empty() ? start : way.back()->cell];
@@ -147,8 +148,9 @@ class Navigator {
     std::string net_name(const Cell& cell, NodeId node) const;
     std::vector<NodeId> port_nodes(const Cell& cell) const;
     std::string top_cells() const;
-    struct Below { CellId cell; std::string path; Count copies; };
-    std::vector<Below> below(const std::vector<Below>& starts) const;
+    // `call`: the line of this first instance, in the cell `above` of the same list; null for a start
+    struct Below { CellId cell; std::string path; Count copies; const Call* call = nullptr; std::size_t above = 0; };
+    std::vector<Below> below(const std::vector<Below>& starts, bool are_all = false) const; // `are_all`: with the cells that stand for a device
     bool starts_at(std::string_view path, std::vector<Below>& starts); // false: there is no such level
 
     // ---- devices
@@ -170,9 +172,11 @@ class Navigator {
     // ---- what is on the nets
     struct CellEnds {
         std::vector<Ends> ports;                    // on each port, in an instance of the cell
+        std::vector<bool> is_unread;                // the ports that go on in an extracted cell; empty: none
         std::unordered_map<std::size_t, Ends> globals; // on the nets of all levels
     };
     void make_ends(); // at the first question about a net
+    bool is_extracted(const Cell& cell) const; // its text is a DSPF: the parasitic resistors and capacitors are not in memory
     void read_global_comments();
     // Of an own node of a cell that the comment `*.GLOBAL` of a CDL file names; else kNoGlobal
     static constexpr std::size_t kNoGlobal = ~std::size_t{0};
@@ -180,7 +184,7 @@ class Navigator {
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
 
     void write_params(JsonWriter& out, const spice::ElementLine& line) const;
-    static void write_calculated(JsonWriter& out, const std::vector<std::pair<std::string_view, spice::EvalResult>>& all);
+    static void write_calculated(JsonWriter& out, const std::vector<Parameters::Value>& all);
     void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const spice::SourceFile* file, std::uint32_t line) const;

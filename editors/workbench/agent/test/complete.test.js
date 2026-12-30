@@ -65,6 +65,6 @@ test("the program that answers", async () => {
   assert.deepEqual(await one.ask({ before: "die" }, none), { error: "stopno luck" });
   assert.deepEqual(await one.ask({ before: "a" }, none), { text: "a1" }); // it is started again
   one.dispose();
-  const lost = new Completer(() => ["/nowhere", [], { stdio: ["pipe", "pipe", "pipe"] }]);
+  const lost = new Completer(() => ["/nowhere/agent", [], { stdio: ["pipe", "pipe", "pipe"] }]);
   assert.match((await lost.ask({ before: "a" }, none)).error, /ENOENT/);
 });

@@ -28,17 +28,17 @@ Together with your next tool call, say in one or two sentences what it seems to 
 
 ## 3. Take the shortest way to a run
 
-1. If there are results that are newer than the netlist, `circuit_overview` names them. If they show whether the claim holds, read them with `list_traces`, `read_measures` and `extract`.
+1. If there are results that are newer than the netlist, `circuit_overview` names them. Those of testbenches from earlier conversations are in `verify/`: look there, too. If they show whether the claim holds, read them with `list_traces`, `read_measures` and `extract`.
 2. The netlist is a complete deck, with sources, models and an analysis, and does not run for long: run it as it is, from a small deck of yours that says what to save.
 3. Otherwise simulate the block alone. `circuit_save_cell` writes the cell, with all that it uses, into a file of its own, and tells you its ports and what they are on in the circuit. Your testbench includes that file.
 
-Do not write a deck from nothing. In the folder of this skill, `testbenches.md` names a tested one for each kind of block (`decks/regulator.sp`, `decks/whole.sp` …), and has the measurements and the traps: read it, read the deck that fits, and make yours from that. Read `simulators.md` before the first run: how to find the simulator, how to start it, what its errors mean.
+Do not write a deck from nothing. In the folder of this skill, `testbenches.md` names a complete one for each kind of block (`decks/regulator.sp`, `decks/whole.sp` …), and has the measurements and the traps: read it, read the deck that fits, and make yours from that. Read `simulators.md` before the first run: how to find the simulator, how to start it, what its errors mean.
 
 Put your files into `verify/<cell>/` in the folder of the conversation. Never change the netlist of the person for a test: change the copy. The person is asked for each file and each command, so write one deck that measures all claims, and start it with one command. That you have to correct it and run it again is normal.
 
 ## 4. Run it, and read it as you read a compiler
 
-First the errors, then the numbers. Search the listing (`.lis`) for `error`, `failed` and `aborted`; it can be very long, so do not read it from its beginning. An error is a mistake of your testbench until you have seen that it is not. If the netlist itself does not read, that is a finding: say it, with the line.
+First the errors, then the numbers. Search the listing (`.lis`) for `error`, `failed` and `aborted`, and for `Warning:'`, below which HSPICE lists the nets that hang open; it can be very long, so do not read it from its beginning. An error is a mistake of your testbench until you have seen that it is not. If the netlist itself does not read, that is a finding: say it, with the line.
 
 ## 5. Ask whether the test is right
 

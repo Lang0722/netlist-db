@@ -5,12 +5,13 @@
 //     answers.js        what the agent asks this window: about the circuit (tools.js), and to write a file (files.js)
 //     about.js          what the model is told of the circuit, and the commands with a slash
 //     places.js         which element, net or level a name means that it gives
-//     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js), until the person has said yes or no
+//     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js, change.js), until the person has said yes or no
 //     commands.js       what the person asks the agent for
 //     links.js          where the names in an answer lead (names.js)
 //     suggest.js        completion in the text (complete.js)
 //     setup.js          the settings, the programs, and the way to the model
 //     connect.js        asks the person for that way
+//     boxes.js, lines.js: the messages, and how the parts and programs speak to each other
 //
 // The circuit plugin answers all questions about the netlist, and knows nothing of this one.
 const vscode = require("vscode");
@@ -55,7 +56,7 @@ async function activate(context) {
       conversation.type(text);
     },
     again: conversation.anew, act: commands.act, open: links.open, glance: links.glance,
-    names: async ({ id, words, text }) => view.tell("names", { id, known: await links.known(words, text) }),
+    names: async ({ id, words, text }) => view.tell("names", { id, titles: await links.titles(words, text) }),
   });
 
   context.subscriptions.push(

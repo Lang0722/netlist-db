@@ -319,6 +319,7 @@ const BASE = {
   strcat: [["name", "name*"], (...all) => all.map((one) => one.name || one).join("")], lowerCase: [["name"], (one) => (one.name || one).toLowerCase()], upperCase: [["name"], (one) => (one.name || one).toUpperCase()],
   substring: [["name", "whole", "whole?"], (text, at, length) => (text.name || text).substr(at - 1, length) || null], // (nil when nothing is left)
   index: [["name", "name"], (text, part) => { const k = (text.name || text).indexOf(part.name || part); return k < 0 ? null : (text.name || text).slice(k); }],
+  strlen: [["text"], (text) => text.length],
   buildString: [["list", "name?"], (all, by = " ") => items(all).map((one) => one.name || one).join(by)],
   parseString: [["name", "name?"], (text, by = " \n\t") => list((text.name || text).split(new RegExp(`[${(by.name || by).replace(/[\]\\^-]/g, "\\$&")}]+`)).filter(Boolean))],
   rexCompile: [["name"], function (text) { this.pattern = new RegExp(text.name || text, "g"); return true; }], // (the way of SKILL differs from that of JavaScript, but not for what is used here)

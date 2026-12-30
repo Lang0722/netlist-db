@@ -295,11 +295,12 @@ function Panel(tell) {
   }
   function checkRow(c) {
     const place = c.cell ? [`in ${c.cell}`, c.copies > 1 && ` ×${Words.short(c.copies)}`] : c.path === "" ? "at the top level" : c.file ? `${c.file.split("/").pop()}, line ${c.line}` : "";
-    return h("button.check", { onclick: () => pickCheck(c), "aria-current": c === current ? "true" : undefined, title: c.path !== undefined ? `Show it in ${c.path || "the top level"}` : undefined }, h("b", {}, c.title), h("span", {}, tied(c.more)), h("small", {}, place));
+    return h("button.check", { onclick: () => pickCheck(c), "aria-current": c === current ? "true" : undefined, title: isDrawn(c) ? `Show it in ${c.path || "the top level"}` : c.file ? "Show its line in the netlist" : undefined }, h("b", {}, c.title), h("span", {}, tied(c.more)), h("small", {}, place));
   }
+  const isDrawn = (c) => c.path !== undefined && Boolean(c.element || c.net); // (else it is about the text: a line that was skipped, a file that is missing)
   function pickCheck(c) {
     current = c;
-    if (c.path !== undefined) tell.go(c.path, c.element ? { part: c.element } : { net: c.net }, c);
+    if (isDrawn(c)) tell.go(c.path, c.element ? { part: c.element } : { net: c.net }, c);
     else if (c.file) tell.text(c.line, c.file);
     render();
   }

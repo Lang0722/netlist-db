@@ -103,7 +103,16 @@ func TestNotesBetweenCalls(t *testing.T) {
 
 func TestInstructions(t *testing.T) {
 	t.Parallel()
+	skill := func(name string) string {
+		return "---\nname: " + name + "\ndescription: x\n---\n"
+	}
 	p := newPage(t, func(set *settings) {
+		write(t, filepath.Join(set.Cwd, "blocks", "pll", "AGENTS.md"), "The PLL.")
+		write(t, filepath.Join(set.Cwd, "blocks", "pll", ".agents", "skills", "lock", "SKILL.md"), skill("lock"))
+		write(t, filepath.Join(set.Cwd, "blocks", "ldo", ".agents", "skills", "load", "SKILL.md"), skill("load"))
+		if err := os.MkdirAll(filepath.Join(set.Cwd, "blocks", "adc", "AGENTS.md"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 		write(t, filepath.Join(set.Cwd, "AGENTS.md"), "The top of the repository.")
 		write(t, filepath.Join(set.Cwd, "blocks", "ldo", "AGENTS.md"), "The LDO.")
 		if err := os.Mkdir(filepath.Join(set.Cwd, ".git"), 0o755); err != nil {
@@ -118,6 +127,36 @@ func TestInstructions(t *testing.T) {
 	if strings.Index(text, "The top") > strings.Index(text, "The LDO") {
 		t.Error("the instructions of the nearest folder come last")
 	}
+	has(t, string(p.model.questions()[0].System), "- `load` (")
+
+	// In another folder there are others. What holds in both is not said again.
+	move := func(name string) string {
+		p.do(protocol.ChangeDirectory{Cwd: filepath.Join(filepath.Dir(p.set.Cwd), name)})
+		next[protocol.SessionConfigured](p)
+		p.model.then(replied{parts: []part{says("Hello.")}})
+		p.says("Hi again")
+		next[protocol.TaskComplete](p)
+		all := p.model.questions()
+		return all[len(all)-1].news()
+	}
+	text = move("pll")
+	has(t, text, "The PLL.", "- `lock` (", "Folder: ")
+	if strings.Contains(text, "The top") || strings.Contains(text, "The LDO") || strings.Contains(text, "- `load` (") {
+		t.Errorf("in the other folder it is told %s", text)
+	}
+	text = move("adc")
+	has(t, p.story(), "blocks/adc/AGENTS.md is left out: it is not a regular file")
+	has(t, text, `The skills are others now. These are there:\n\n(none)\n`)
+	if strings.Contains(text, "- `load` (") || strings.Contains(text, "The PLL") {
+		t.Errorf("in the third folder it is told %s", text)
+	}
+
+	// After a summary it is told all of it again.
+	p.model.then(replied{parts: []part{says("They look at blocks.")}})
+	p.do(protocol.SlashCommand{Name: "compact"})
+	next[protocol.TaskComplete](p)
+	text = move("pll")
+	has(t, text, "The top of the repository.", "The PLL.", "- `lock` (")
 }
 
 func TestEdit(t *testing.T) {

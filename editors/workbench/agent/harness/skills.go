@@ -1,10 +1,14 @@
 package main
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,6 +32,8 @@ type skill struct {
 // A shelf is a folder with skills.
 type shelf struct{ path, scope string }
 
+const mostSkills = 16_000 // what the model is told of all of them
+
 // shelves are those for a conversation in this folder. A skill of the project,
 // or of the person, takes the place of a later one with the same name.
 func (a *agent) shelves(folder string) []shelf {
@@ -47,20 +53,24 @@ func (a *agent) skills(folder string) (all []skill, broken []protocol.SkillError
 		entries, _ := os.ReadDir(from.path)
 		for _, entry := range entries {
 			s := skill{path: filepath.Join(from.path, entry.Name(), "SKILL.md"), scope: from.scope}
-			text, err := os.ReadFile(s.path)
+			text, err := guideIn(s.path)
 			if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 				continue
 			}
 			if err == nil {
-				head := headOf(string(text))
+				head := headOf(text)
 				s.name, s.about = head["name"], head["description"]
 				if s.name == "" || s.about == "" {
 					err = errors.New("it does not begin with a name and a description, between two lines ---")
 				}
 			}
+			other := slices.IndexFunc(all, func(other skill) bool { return other.name == s.name })
+			if err == nil && other >= 0 && filepath.Dir(filepath.Dir(all[other].path)) == from.path {
+				err = fmt.Errorf("the skill beside it in %s has the same name, %s", filepath.Base(filepath.Dir(all[other].path)), s.name)
+			}
 			if err != nil {
 				broken = append(broken, protocol.SkillError{Path: s.path, Message: cause(err)})
-			} else if !slices.ContainsFunc(all, func(other skill) bool { return other.name == s.name }) {
+			} else if other < 0 {
 				all = append(all, s)
 			}
 		}
@@ -77,55 +87,123 @@ func cause(err error) string {
 	return err.Error()
 }
 
-// headOf reads the lines `key: text` at the top of a SKILL.md. A text can be in
-// quotes, or go on in the next lines, which begin with a space then.
+// headOf reads the lines `key: text` at the top of a SKILL.md, which are YAML. A
+// text can go on in the next lines, which begin with a space then.
 func headOf(text string) map[string]string {
 	head := map[string]string{}
-	text = strings.ReplaceAll(strings.TrimPrefix(text, "\uFEFF"), "\r\n", "\n")
-	inside, isHead := strings.CutPrefix(text, "---\n")
-	inside, _, isClosed := strings.Cut(inside, "\n---")
-	if !isHead || !isClosed {
+	in := strings.Split(strings.ReplaceAll(strings.TrimPrefix(text, "\uFEFF"), "\r\n", "\n"), "\n")
+	isEdge := func(line string) bool { return strings.TrimRight(line, " \t") == "---" }
+	end := slices.IndexFunc(in[1:], isEdge)
+	if !isEdge(in[0]) || end < 0 {
 		return head
 	}
-	last := ""
-	for line := range strings.Lines(inside) {
-		if line[0] == ' ' || line[0] == '\t' {
-			head[last] = strings.TrimSpace(head[last] + " " + strings.TrimSpace(line))
+	key, lines := "", []string(nil)
+	for _, line := range in[1 : end+2] { // (the last one ends the text before it)
+		if line == "" || line[0] == ' ' || line[0] == '\t' {
+			lines = append(lines, line)
 			continue
 		}
-		key, value, isOne := strings.Cut(line, ":")
-		if !isOne {
-			continue
-		}
-		if value = strings.TrimSpace(value); strings.Trim(value, "|>+-") == "" { // (the text begins in the next line)
-			value = ""
-		}
-		last, head[key] = key, value
-	}
-	for key, value := range head {
-		if inner, err := strconv.Unquote(value); err == nil && value[0] == '"' {
-			head[key] = inner
-		} else if len(value) > 1 && value[0] == '\'' && value[len(value)-1] == '\'' {
-			head[key] = strings.ReplaceAll(value[1:len(value)-1], "''", "'")
+		if next, value, isOne := strings.Cut(line, ":"); isOne || isEdge(line) { // (else it is a remark)
+			head[key] = scalar(lines)
+			key, lines = strings.TrimSpace(next), []string{value}
 		}
 	}
+	delete(head, "")
 	return head
 }
 
+// scalar is the text that these lines are in YAML: in quotes, or after a sign
+// that it follows as it is, or plain, where " #" begins a remark.
+func scalar(lines []string) string {
+	flat := func() string { return strings.Join(strings.Fields(strings.Join(lines, " ")), " ") }
+	text := flat()
+	switch {
+	case text == "":
+	case text[0] == '"':
+		inner, err := strconv.QuotedPrefix(text)
+		if err != nil { // it has something that only YAML knows
+			return strings.Trim(text, `"`)
+		}
+		text, _ = strconv.Unquote(inner)
+	case text[0] == '\'':
+		inner, _, _ := strings.Cut(strings.ReplaceAll(text[1:], "''", "\x00"), "'")
+		text = strings.ReplaceAll(inner, "\x00", "'")
+	case asItIs.MatchString(lines[0]):
+		lines = lines[1:]
+		text = flat()
+	default:
+		for i, line := range lines {
+			lines[i], _, _ = strings.Cut(" "+strings.TrimSpace(line), " #")
+		}
+		text = flat()
+	}
+	return text
+}
+
+var asItIs = regexp.MustCompile(`^\s*[|>][-+0-9]*\s*(#.*)?$`)
+
 // aboutSkills is what the model is told of those that the person has not
-// switched off. "": there are none.
+// switched off. "": there are none. It goes with every question: of very many,
+// the last ones have only their names.
 func (a *agent) aboutSkills(folder string) string {
 	all, _ := a.skills(folder)
-	var lines []string
-	for _, s := range all {
-		if !a.unwanted.has(s.name) {
-			lines = append(lines, "- `"+s.name+"` ("+s.path+"): "+cutText(s.about, 1500))
-		}
-	}
-	if len(lines) == 0 {
+	unwanted := a.unwanted.names()
+	all = slices.DeleteFunc(all, func(s skill) bool { return unwanted[s.name] })
+	if len(all) == 0 {
 		return ""
 	}
-	return strings.TrimSpace(skillsPrompt) + "\n\n" + strings.Join(lines, "\n")
+	out := strings.TrimSpace(skillsPrompt) + "\n"
+	for i, s := range all {
+		if len(out) > mostSkills+mostSkills/4 {
+			out += fmt.Sprintf("\n(There are %d more. The person can name one.)", len(all)-i)
+			break
+		}
+		out += "\n- `" + s.name + "` (" + s.path + ")"
+		if len(out) < mostSkills {
+			out += ": " + cutText(s.about, 1500)
+		}
+	}
+	return strings.ToValidUTF8(out, "\uFFFD") // (the model gets no other bytes, and newSkills compares what it was told)
+}
+
+// newSkills tells the model which skills there are, if these are not the ones
+// that it was told of last: the person can switch one off or add one at any
+// time, and another folder can have others.
+func (t *turn) newSkills(folder string) []json.RawMessage {
+	a := t.a
+	a.mu.Lock()
+	told, isTold := a.talk.toldOfSkills()
+	a.mu.Unlock()
+	now := a.aboutSkills(folder)
+	if !isTold || told == now {
+		return nil
+	}
+	return []json.RawMessage{textBlock(otherSkills + cmp.Or(now, noSkills) + endOfSkills)}
+}
+
+const (
+	otherSkills = "<skills>\nThe skills are others now. These are there:\n\n"
+	noSkills    = "(none)"
+	endOfSkills = "\n</skills>"
+)
+
+// toldOfSkills is what the model was told of them last: in the system prompt,
+// where they are the end, or later. false: it was told nothing yet.
+func (t *talk) toldOfSkills() (text string, isTold bool) {
+	if t.head == nil {
+		return "", false
+	}
+	if at := strings.LastIndex(t.head.System, strings.TrimSpace(skillsPrompt)); at >= 0 {
+		text = t.head.System[at:]
+	}
+	for _, one := range t.items {
+		for _, b := range blocksOf(one) {
+			if more, isIt := strings.CutPrefix(b.Text, otherSkills); isIt {
+				text = strings.TrimPrefix(strings.TrimSuffix(more, endOfSkills), noSkills)
+			}
+		}
+	}
+	return text, true
 }
 
 // named are the texts of the skills that the person names in a message.
@@ -138,8 +216,8 @@ func (a *agent) named(folder string, refs []protocol.SkillRef) (texts []string) 
 		if !slices.ContainsFunc(refs, func(ref protocol.SkillRef) bool { return ref.Path == s.path }) {
 			continue
 		}
-		if text, err := os.ReadFile(s.path); err == nil {
-			texts = append(texts, "<skill name=\""+s.name+"\" file=\""+s.path+"\">\n"+cutText(string(text), mostText)+"\n</skill>")
+		if text, err := guideIn(s.path); err == nil {
+			texts = append(texts, "<skill name=\""+s.name+"\" file=\""+s.path+"\">\n"+cutText(text, mostText)+"\n</skill>")
 		}
 	}
 	return texts
@@ -163,9 +241,10 @@ func (a *agent) isOfSkill(path string) bool {
 
 func (a *agent) listSkills() protocol.SkillsList {
 	all, broken := a.skills(a.folder())
+	unwanted := a.unwanted.names()
 	list := protocol.SkillsList{Skills: []protocol.Skill{}, Errors: broken}
 	for _, s := range all {
-		list.Skills = append(list.Skills, protocol.Skill{Name: s.name, Description: s.about, Path: s.path, Scope: s.scope, Enabled: !a.unwanted.has(s.name)})
+		list.Skills = append(list.Skills, protocol.Skill{Name: s.name, Description: s.about, Path: s.path, Scope: s.scope, Enabled: !unwanted[s.name]})
 	}
 	return list
 }

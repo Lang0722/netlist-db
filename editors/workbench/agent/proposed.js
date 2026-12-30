@@ -13,8 +13,9 @@ function proposedOf({ circuit, files: { fullOf }, texts }) {
   }
 
   return {
-    // The question of the agent. `decide(isWanted)`: the person has answered it in the drawing
-    async asked({ call_id: id, changes }, decide) {
+    // The question of the agent. `exact`: the changes as they are, if the terminal shows them in another way (with names for characters
+    // that nobody sees). `decide(isWanted)`: the person has answered it in the drawing
+    async asked({ call_id: id, changes: shown, exact: changes = shown }, decide) {
       const showText = () => texts.show(id, changes).catch(() => {}), isOpen = () => answers.has(id) && answers.get(id) === undefined;
       answers.set(id, undefined);
       const drawn = circuit.propose({ id, texts: () => newTexts(changes), decide, showText, hideText: () => texts.hide(id) }).catch(() => {}).then(() => isOpen() || circuit.endProposal(id, answers.get(id))); // (it was answered meanwhile)

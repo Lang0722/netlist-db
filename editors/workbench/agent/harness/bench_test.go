@@ -161,21 +161,23 @@ func TestCellForATestbench(t *testing.T) {
 	bench := newFakeBench(t)
 	p := newPage(t, func(set *settings) { set.Workbench = bench.path })
 	at := func(file string) string {
-		return `asked for {"file":"` + p.set.Cwd + `/verify/` + file + `","path":"ota"}`
+		return `asked for {"cells":["ota"],"file":"` + p.set.Cwd + `/verify/` + file + `"}`
 	}
-	question, got := asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationDecline, "")
+	question, got := asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`, protocol.ElicitationDecline, "")
 	has(t, question, "Write this file?\n"+p.set.Cwd+"/verify/ota.sp", "allows all of "+p.set.Cwd+"/verify/*.sp")
 	has(t, got, "The person said no. Nothing was written.")
-	if _, got = asks(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`, protocol.ElicitationAccept, protocol.PersistSession); got != at("ota.sp") {
+	if _, got = asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`, protocol.ElicitationAccept, protocol.PersistSession); got != at("ota.sp") {
 		t.Errorf("the workbench is %q", got)
 	}
-	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/two.sp"}`)[0]; got != at("two.sp") {
+	if got := use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/two.sp"}`)[0]; got != at("two.sp") {
 		t.Errorf("after a yes for this session it is %q", got)
 	}
+	question, _ = asks(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/netlist"}`, protocol.ElicitationDecline, "") // (not for all files there)
+	has(t, question, "allows all files without an ending in "+p.set.Cwd+"/verify")
 	p.lets(modeRead)
-	has(t, use(t, p, "circuit_save_cell", `{"path":"ota","file":"verify/ota.sp"}`)[0], onlyLook)
+	has(t, use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"verify/ota.sp"}`)[0], onlyLook)
 	p.lets(modeEdit)
-	if got := use(t, p, "circuit_save_cell", `{"path":"ota","file":"three.sp"}`)[0]; got != `asked for {"file":"`+p.set.Cwd+`/three.sp","path":"ota"}` {
+	if got := use(t, p, "circuit_save_cell", `{"cells":["ota"],"file":"three.sp"}`)[0]; got != `asked for {"cells":["ota"],"file":"`+p.set.Cwd+`/three.sp"}` {
 		t.Errorf("without questions it is %q", got)
 	}
 }
@@ -241,7 +243,7 @@ func TestServers(t *testing.T) {
 		p.model.then(replied{parts: []part{uses("t", "mcp__bridge__circuit_net", `{"net":"vin"}`)}}, replied{parts: []part{says("Done.")}})
 		p.says("Use it")
 		q := next[protocol.ElicitationRequest](p)
-		if q.Kind != protocol.ElicitationToolCall || len(q.ToolParams) != 1 || string(q.ToolParams[0].Value) != `"vin"` {
+		if q.Kind != protocol.ElicitationToolCall || q.Message != "net: vin\nAllow \"circuit_net\" of the MCP server bridge?" {
 			t.Errorf("the person is asked %+v", q)
 		}
 		p.do(protocol.ResolveElicitation{ServerName: q.ServerName, RequestID: q.RequestID, Action: action, Persist: persist})
@@ -274,7 +276,7 @@ func TestAlways(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if now := openAlways(path); !now.has("lab/measure") || !now.has("lab/sweep") || now.has("lab/heat") {
+	if now := openAlways(path).names(); !now["lab/measure"] || !now["lab/sweep"] || now["lab/heat"] {
 		t.Errorf("the file has %s", read(t, path))
 	}
 }
@@ -306,6 +308,54 @@ func TestTimeOfAServer(t *testing.T) {
 	}
 }
 
+// The model keeps the tools of a server that ended: the next call starts it
+// again. It ends also by an answer that is too large.
+func TestServerThatEnded(t *testing.T) {
+	t.Parallel()
+	p := newPage(t, func(set *settings) {
+		set.Servers = map[string]serverConfig{"lab": {ServerConfig: mcpconn.ServerConfig{Command: os.Args[0], Env: map[string]string{"AS_LAB": "2025-06-18"}}}}
+	})
+	got := use(t, p, "mcp__lab__name", `{}`, "mcp__lab__switch_off", `{}`, "mcp__lab__name", `{}`, "mcp__lab__dump", `{}`, "mcp__lab__name", `{}`)
+	has(t, got[1], "Error: server exited with exit status 3")
+	has(t, got[3], "Error: the answer is larger than 16.8 MB, which is too much: ask for less")
+	for i, text := range []string{got[0], got[2], got[4]} {
+		if pid, err := strconv.Atoi(text); err != nil || pid == 0 || slices.Contains([]string{got[0], got[2], got[4]}[:i], text) {
+			t.Errorf("the servers are %q", got)
+		}
+	}
+	if tools := p.model.questions(); len(tools[1].Tools) != len(tools[0].Tools) {
+		t.Error("the model lost its tools")
+	}
+	if said := all[protocol.Warning](p); len(said) != 1 || said[0].Message != "The MCP server `lab` ended: server exited with exit status 3" { // (we ended the other one)
+		t.Errorf("the person hears %+v", said)
+	}
+}
+
+// One that is written wrongly in the settings is left out, and the person is told.
+func TestServerThatIsWrittenWrongly(t *testing.T) {
+	t.Setenv("LAB_TOKEN", "x")
+	folder := t.TempDir()
+	path := filepath.Join(folder, "set.json")
+	for text, want := range map[string]string{
+		`{"lab":"/tools/lab","good":{"command":"x","headers":{"a":"b"}}}`: "The MCP server `lab` in the setting agent.servers is left out: it cannot be a JSON string.",
+		`{"lab":{"command":["/tools/lab"]},"good":{"command":"x"}}`:       "The MCP server `lab` in the setting agent.servers is left out: command cannot be a JSON array.",
+		`["/tools/lab"]`:           "The setting agent.servers is left out: it has to be an object with a name for each MCP server.",
+		`{"good":{"command":"x"}}`: "",
+		`null`:                     "",
+	} {
+		write(t, path, `{"cwd":"`+folder+`","mcpServers":`+text+`}`)
+		set, err := readSettings(path)
+		if err != nil || strings.Join(set.wrong, "\n") != want || set.Cwd != folder {
+			t.Errorf("%s gives %q, %v", text, set.wrong, err)
+		}
+		if _, isIn := set.Servers["lab"]; isIn || (strings.Contains(text, "good") && set.Servers["good"].Command != "x") || (strings.Contains(text, "headers") && set.Servers["good"].HTTPHeaders["a"] != "b") {
+			t.Errorf("%s gives the servers %+v", text, set.Servers)
+		}
+	}
+	p := newPage(t, func(set *settings) { set.wrong = []string{"The MCP server `lab` is left out."} })
+	has(t, next[protocol.Warning](p).Message, "`lab` is left out")
+}
+
 // lab is a server with a tool that asks the person, and one that never ends.
 func lab(version string) {
 	schema := json.RawMessage(`{"type":"object"}`)
@@ -324,12 +374,25 @@ func lab(version string) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	})
+	add("dump", func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strings.Repeat("0123456789abcdef", 1<<20)}}}, nil
+	})
+	add("switch_off", func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		os.Exit(3)
+		return nil, nil
+	})
+	add("name", func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: strconv.Itoa(os.Getpid())}}}, nil
+	})
 	_ = s.Run(context.Background(), &mcp.StdioTransport{})
 }
 
 // The bridge starts before the window, and lives longer.
 func TestBridge(t *testing.T) {
 	t.Parallel()
+	if path, err := newestWorkbench(); err == nil {
+		t.Skipf("a window is open on this machine (%s), and the bridge finds it", path)
+	}
 	root, err := os.MkdirTemp("", "r")
 	if err != nil {
 		t.Fatal(err)

@@ -165,7 +165,7 @@
           "type": "string",
           "scope": "machine",
           "default": "",
-          "pattern": "^\\s*$|^\\s*([\\w.][\\w.-]*@)?\\w[\\w.-]*:\\d{1,5}\\s*$",
+          "pattern": "^\\s*$|^\\s*([\\w.][\\w.-]*@)?\\w[\\w.-]*:0*([1-9]\\d{0,3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d\\d|655[0-2]\\d|6553[0-5])\\s*$",
           "patternErrorMessage": "The IP address or the name of a machine, a colon, and the port, as in 10.1.2.3:65432",
           "markdownDescription": "Where the bridge in Virtuoso (virtuoso-bridge-lite) is, if Virtuoso runs on another machine: `10.1.2.3:65432`, or `me@ws7:65432` for a user with another name there. The command *Connect to Virtuoso on Another Machine...* asks for it, and says what is wrong if the bridge is not reached. Empty: Virtuoso runs on this machine"
         },

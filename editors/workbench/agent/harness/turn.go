@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -9,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -201,8 +199,8 @@ func (t *turn) hear() bool {
 	return isAny
 }
 
-// surroundings tells the model where the person is, if that is not what it
-// was told last; and at first what the folder's own instructions are.
+// surroundings tells the model where the person is, what is written for it
+// there and which skills there are, if that is not what it was told last.
 func (t *turn) surroundings() []json.RawMessage {
 	a := t.a
 	a.mu.Lock()
@@ -214,43 +212,17 @@ func (t *turn) surroundings() []json.RawMessage {
 			facts += "\n" + more
 		}
 	}
-	if facts == before {
-		return nil
-	}
-	a.keep(talkLine{Facts: &facts})
 	var blocks []json.RawMessage
-	if before == "" {
-		for _, path := range instructions(folder) {
-			if text, err := os.ReadFile(path); err == nil && len(bytes.TrimSpace(text)) > 0 {
-				blocks = append(blocks, textBlock("<instructions file=\""+path+"\">\n"+cutText(string(text), 32_000)+"\n</instructions>"))
-			}
-		}
+	was, _, _ := strings.Cut(strings.TrimPrefix(before, "Folder: "), "\n")
+	if was != folder {
+		blocks = t.guides(was, folder)
 	}
-	return append(blocks, textBlock("<workbench>\n"+facts+"\n</workbench>"))
-}
-
-// instructions are the files AGENTS.md for this folder, the topmost first.
-func instructions(folder string) []string {
-	var all []string
-	for _, at := range slices.Backward(upward(folder)) {
-		all = append(all, filepath.Join(at, "AGENTS.md"))
+	blocks = append(blocks, t.newSkills(folder)...)
+	if facts != before {
+		a.keep(talkLine{Facts: &facts})
+		blocks = append(blocks, textBlock("<workbench>\n"+facts+"\n</workbench>"))
 	}
-	return all
-}
-
-// upward is this folder and those above it, up to the top of its repository. A
-// folder that is in no repository is alone.
-func upward(folder string) []string {
-	var all []string
-	for at := folder; ; at = filepath.Dir(at) {
-		all = append(all, at)
-		if _, err := os.Stat(filepath.Join(at, ".git")); err == nil {
-			return all
-		}
-		if at == filepath.Dir(at) {
-			return all[:1]
-		}
-	}
+	return blocks
 }
 
 func imageBlock(path string) (json.RawMessage, error) {

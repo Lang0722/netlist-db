@@ -112,7 +112,7 @@ function wordsAt(y) {
     text += letters;
     for (let k = 0; k < letters.length; k++) at.push(x);
   }
-  return { text, words: namesIn(text).slice(0, 60).map(({ word, at: k, whole }) => ({ word, from: at[k] + 1, to: at[k + word.length - 1] + 1, whole })) };
+  return { text, words: namesIn(text).slice(0, 60).map(({ word, at: k, whole, isPlace }) => ({ word, whole, isPlace, from: at[k] + 1, to: at[k + word.length - 1] + 1 })) };
 }
 term.registerLinkProvider({
   provideLinks(y, done) {
@@ -120,13 +120,14 @@ term.registerLinkProvider({
     looked = { y, text };
     answer = undefined;
     if (!words.length) return done(undefined);
-    take = (known) => done(words.filter(({ word, whole }) => known[word] && !known[whole]).map(({ word, from, to }) => ({
+    // `titles`: what each word leads to, or nothing
+    take = (titles) => done(words.map((one, k) => ({ ...one, title: titles[k] })).filter(({ title, whole }) => title && !titles[whole]).map(({ word, whole, isPlace, from, to, title }) => ({
       text: word, range: { start: { x: from, y }, end: { x: to, y } }, decorations: { underline: true, pointerCursor: true },
-      activate: () => tell("open", { word, text }),
-      hover() { $("screen").title = known[word]; tell("glance", { word, text }); }, // (the drawing shows where it is)
+      activate: () => tell("open", { word, whole, isPlace, text }),
+      hover() { $("screen").title = title; tell("glance", { word, text }); }, // (the drawing shows where it is)
       leave() { $("screen").title = ""; tell("glance"); },
     })));
-    tell("names", { id, text, words: [...new Set(words.map(({ word }) => word))] });
+    tell("names", { id, text, words });
   },
 });
 const cells = document.querySelector(".xterm-screen");
@@ -181,9 +182,9 @@ const TAKE = {
     $("notice").hidden = !text;
   },
   paste: ({ text }) => (text ? term.paste(text) : tell("input", { text: "\x16" })), // no text: the program looks for a picture
-  names({ id, known }) {
+  names({ id, titles }) {
     if (id !== asked) return; // (the pointer is in another line by now)
-    answer = known;
+    answer = titles;
     giveNames();
   },
   focus: () => term.focus(),

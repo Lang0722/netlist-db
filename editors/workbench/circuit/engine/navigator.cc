@@ -422,12 +422,13 @@ void Navigator::write_params(JsonWriter& out, const ElementLine& line) const {
     out.end_object();
 }
 
-// What those are that are formulas, `"calculated": {"w": 8e-7}`, if there are some
-void Navigator::write_calculated(JsonWriter& out, const std::vector<std::pair<string_view, EvalResult>>& all) {
-    if (std::none_of(all.begin(), all.end(), [](const auto& one) { return one.second.ok; })) return;
+// What those are that are formulas, `"calculated": {"w": 8e-7}`, if there are some. (With `parhier=global` a number can be another one, too)
+void Navigator::write_calculated(JsonWriter& out, const std::vector<Parameters::Value>& all) {
+    const auto is_calculated = [](const Parameters::Value& one) { return one.number.ok && !one.is_plain; };
+    if (std::none_of(all.begin(), all.end(), is_calculated)) return;
     out.key("calculated");
     out.begin_object();
-    for (const auto& [name, one] : all) if (one.ok) out.real(name, one.value);
+    for (const Parameters::Value& one : all) if (is_calculated(one)) out.real(one.name, one.number.value);
     out.end_object();
 }
 
@@ -539,22 +540,13 @@ string Navigator::children(string_view path) {
     const bool is_whole = count <= kMostElements;
     out.number("count", count);
     out.number("blocks", blocks_[id]);
-    const std::vector<KeyValue> none, &passed = at.way.empty() ? none : at.way.back()->line->subckt_call().params;
-    if (!passed.empty()) {
+    if (!at.way.empty() && !at.way.back()->line->subckt_call().params.empty()) {
         out.key("passed"); // to this instance
         write_params(out, *at.way.back()->line);
     }
     write_defaults(out, cell);
     Parameters parameters(session_, circuit_, at);
-    std::vector<std::pair<string_view, EvalResult>> own; // (with `parhier=global` a number is another one, too)
-    const auto add = [&](string_view name, const Value& written) {
-        const EvalResult one = is_multiplier(name) ? EvalResult() : parameters.own(name);
-        if (one.ok && !(written.is_number() && written.as_number() == one.value)) own.emplace_back(name, one);
-    };
-    for (const KeyValue& p : passed) add(at.way.back()->line->text(p.key), p.value);
-    const auto is_passed = [&](string_view name) { return std::any_of(passed.begin(), passed.end(), [&](const KeyValue& p) { return equals_ignore_case(at.way.back()->line->text(p.key), name); }); };
-    if (cell.def != nullptr) for (const KeyValue& p : cell.def->def->params) if (const string_view name = text_of(cell.def->file->text, p.key); !is_passed(name)) add(name, p.value);
-    write_calculated(out, own);
+    write_calculated(out, parameters.own());
     out.key("globals"); // the nets of all levels
     out.begin_array();
     for (string_view name : circuit_.shared_nodes) out.string(name);
@@ -682,12 +674,10 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& pa
         out.number("mosfets", below_[call.cell]);
         out.number("inside", blocks_[call.cell]);
         out.number("parts", callee.calls.size() + device_count(callee));
-        if (const std::vector<KeyValue>& given = call.line->subckt_call().params; !given.empty()) {
+        if (!call.line->subckt_call().params.empty()) {
             out.key("given");
             write_params(out, *call.line);
-            std::vector<std::pair<string_view, EvalResult>> formulas;
-            for (const KeyValue& p : given) if (p.value.is_expr()) formulas.emplace_back(call.line->text(p.key), parameters.value(*call.line, p.value));
-            write_calculated(out, formulas);
+            write_calculated(out, parameters.given(call));
         }
         if (at == Results::kNone) {}
         else if (kind.empty()) results_->write_block(out, at, call);

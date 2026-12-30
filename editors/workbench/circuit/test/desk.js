@@ -7,7 +7,7 @@ const { Engine } = require("../client");
 const { Base } = require("../base");
 const { stampOf } = require("../files");
 const { Origins } = require("../origin");
-const { Fault } = require("../bridge");
+const { Bridge, Fault } = require("../bridge");
 const { Sync } = require("../sync");
 const { Virtuoso } = require("../virtuoso");
 const { Cadence } = require("./cadence");
@@ -16,23 +16,29 @@ const { netlist, read, differences } = require("./netlister");
 
 const tool = process.env.CIRCUIT_ENGINE, STAMP = "Mar  3 10:12:45 2025";
 
-// The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with
+// The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with: its kind, or [kind, why]. With "off" and
+// "far" nobody is there then, and no other way leads there. `more`: other stand-ins, which the designer has open as well
 class Direct extends Virtuoso {
   constructor(v) {
     super(path.join(__dirname, "../virtuoso.il"));
-    Object.assign(this, { v, lines: [], fault: undefined, far: undefined }); // (`far`: the machine, if it is another one)
+    Object.assign(this, { v, more: [], lines: [], fault: undefined, gone: undefined, far: undefined }); // (`far`: the machine, if it is another one)
   }
   async near() {
-    const bridge = { at: {}, place: "here:1", own: "here:1", port: 1, far: this.far, daemon: {}, run: async (line) => {
-      const { fault } = this;
+    const runIn = (v) => async (line) => {
+      const [fault, why] = [this.fault].flat();
       this.fault = undefined;
-      if (fault === "off" || fault === "far") throw new Fault(fault, "");
+      if (fault === "off" || fault === "far") throw (this.gone = new Fault(fault, "", { why }));
       this.lines.push(line);
-      const text = this.v.ask(line);
-      if (fault) throw new Fault(fault, "no answer"); // (Virtuoso has done it, and nobody has heard of it)
+      const text = v.ask(line);
+      if (fault) throw new Fault(fault, "no answer", { isLost: true }); // (Virtuoso has done it, and nobody has heard of it)
       return text;
-    } };
-    return [[bridge], new Fault("off", "")];
+    };
+    this.gone = undefined;
+    return [[this.v, ...this.more].map((v, k) => Object.assign(new Bridge({ at: {}, key: "", place: `here:${k + 1}`, port: k + 1, far: this.far }), { daemon: {}, heard: Infinity, run: runIn(v) })), new Fault("off", "")];
+  }
+  async again(home) {
+    if (this.gone) throw this.gone;
+    return super.again(home);
   }
 }
 

@@ -7,10 +7,16 @@ const net = require("net");
 const os = require("os");
 const path = require("path");
 
-// `kind`: "off" nobody is there, "far" the one at the address that the user has given is not reached (far.js), "token" it does not know this
-// user, "busy", "slow", "skill" an error in Virtuoso, "line"
+// `kind`: "off" nobody is there, "far" the one on another machine is not reached (far.js), "token" it does not know this user, "busy", "slow",
+// "skill" an error in Virtuoso, "line" the way there broke, "words" what cannot be said to it, or what it says is not understood.
+// `isLost`: the question was sent, and nobody knows what has become of it
 class Fault extends Error {
   constructor(kind, text, more) { super(text); Object.assign(this, more, { kind }); }
+  // For what is caught: all else is a fault of this program, which nobody may take for one of the connection
+  static of(e) {
+    if (!(e instanceof Fault)) throw e;
+    return e;
+  }
 }
 
 // ------------------------------------------------------------- one bridge: its protocol, version 1
@@ -18,44 +24,75 @@ class Fault extends Error {
 class Bridge {
   // `at`: where it listens, as net.connect takes it. `place`: the name of that, `ws7:65432`, which stays the same when the way to it is another
   // one. `key`: the secret that it shares with the programs of its user. `port`; `folder`: where its Virtuoso was started; `far`: the machine
-  // of that, if it is another one
-  constructor({ at, key, ...more }) { Object.assign(this, more, { at, sign: (...parts) => { const mac = crypto.createHmac("sha256", key); for (const part of parts) mac.update(`${Buffer.byteLength(part)}:`).update(part); return mac.digest("hex"); } }); }
+  // of that, if it is another one. `connect` gives a socket to it, if somebody has to know of each. In milliseconds, `door`: so long it can
+  // take until that is open, and `patience`: until it answers a greeting
+  constructor({ at, key, connect = () => net.connect({ ...at, allowHalfOpen: true }), patience = 1500, ...more }) { Object.assign(this, more, { at, connect, patience, heard: 0, sign: (...parts) => { const mac = crypto.createHmac("sha256", key); for (const part of parts) mac.update(`${Buffer.byteLength(part)}:`).update(part); return mac.digest("hex"); } }); }
 
+  // `time`: for so many milliseconds it can be silent. A large answer on a slow line takes longer: as long as it comes, it is waited for
   exchange(request, nonce, time) {
     return new Promise((done, fail) => {
-      const parts = [], socket = net.connect({ ...this.at, allowHalfOpen: true }), end = () => { clearTimeout(timer); socket.destroy(); }, stop = (kind, text, more) => { end(); fail(new Fault(kind, text, more)); };
-      const timer = setTimeout(() => stop("slow", "no answer"), time);
-      socket.on("connect", () => socket.end(JSON.stringify(request)));
-      socket.on("data", (part) => parts.push(part));
+      let isLost = false;
+      const parts = [], socket = this.connect(), end = () => { clearTimeout(timer); clearTimeout(door); socket.destroy(); }, stop = (kind, text, more) => { end(); fail(new Fault(kind, text, { isLost, ...more })); };
+      const timer = setTimeout(() => stop("slow", "no answer", { seconds: Math.round(time / 1000) }), time), door = setTimeout(() => stop("line", "no connection", { code: "ETIMEDOUT" }), this.door || time); // (the system itself would wait for minutes)
+      socket.on("connect", () => {
+        clearTimeout(door);
+        isLost = true;
+        socket.end(JSON.stringify(request));
+      });
+      socket.on("data", (part) => {
+        parts.push(part);
+        timer.refresh();
+      });
       socket.on("error", (e) => stop(e.code === "ECONNREFUSED" ? "off" : "line", e.message, { code: e.code }));
       socket.on("end", () => {
         const all = Buffer.concat(parts), mark = all.subarray(0, 1), body = all.subarray(65), said = all.toString("utf8", 1, 300);
         if (!all.length) return stop("line", "it closed the line");
         const isSigned = all.toString("latin1", 1, 65) === this.sign("vb1-response", nonce, mark, body);
-        if (!isSigned && !/^BusyError/.test(said)) return stop("token", said); // (with too many at its door it says so before it looks at the key)
+        if (!isSigned && this.daemon && /^[\x02\x15][0-9a-f]*$/.test(all.toString("latin1", 0, 65))) return stop("line", "half an answer"); // (it knew our key a moment ago)
+        if (!isSigned && !/^BusyError/.test(said)) return stop("token", said, { isLost: false }); // (with too many at its door it says so before it looks at the key)
         end();
+        this.heard = Date.now();
         done({ isRight: isSigned && mark[0] === 2, text: isSigned ? body.toString("utf8") : said });
       });
     });
   }
   // Who is there, and what it does now. No SKILL runs for that, so it also answers while Virtuoso waits at a dialog
-  async hello(time = 1500) {
-    const nonce = crypto.randomBytes(16).toString("hex"), { isRight, text } = await this.exchange({ proto: 1, op: "hello", nonce, mac: this.sign("vb1-hello", "1", nonce) }, nonce, time);
+  async hello() {
+    const nonce = crypto.randomBytes(16).toString("hex"), { isRight, text } = await this.exchange({ proto: 1, op: "hello", nonce, mac: this.sign("vb1-hello", "1", nonce) }, nonce, this.patience);
     if (!isRight) throw new Fault(/^BusyError/.test(text) ? "busy" : "line", text);
     return (this.daemon = JSON.parse(text));
   }
-  // The name of this Virtuoso, whatever the way to it
+  // The name of this Virtuoso, whatever the way to it; and the name of that way
   get own() { return this.daemon.daemon_instance || this.place; }
+  get way() { return this.at.path || this.place; }
+  // Does that way end on this machine? If its Virtuoso is on another one, a line of ssh leads there: ours, one of the bridge or of the user
+  get isNear() { return Boolean(this.at.path) || this.at.host === HERE; }
+  // Another way leads to it now, that of `other`
+  turnTo(other) { Object.assign(this, { folder: undefined, far: undefined, door: undefined }, other); }
+  // While it waits at a dialog, or works for long, it takes nothing
+  get isStuck() {
+    const { lane, server_time_ms: time } = this.daemon;
+    return Boolean(lane) && (!/^(idle|busy)$/.test(lane.state) || (lane.state === "busy" && time - lane.since_ms > 2500));
+  }
   // The value of a line of SKILL, as Virtuoso prints it. While it works for another program, the bridge refuses the line: then it is sent
-  // again. Once it is taken it is not: when that takes too long, it goes on in Virtuoso
-  async run(skill, seconds) {
+  // again. Once it is taken it is not: when that takes too long, it goes on in Virtuoso. `isAgain`: the bridge was started anew a moment ago
+  async run(skill, seconds, isAgain) {
     const { instance_bound_requests: isBound, daemon_instance: daemon, lane } = this.daemon || (await this.hello()), end = Date.now() + seconds * 1000;
     const limit = lane ? seconds : 86400, timeout = limit.toFixed(6); // (version 1.0 interrupts Virtuoso at the end of its time, whatever runs there. So it gets a day)
     for (let pause = 100; ; pause = Math.min(pause * 2, 1000)) {
       const nonce = crypto.randomBytes(16).toString("hex"), own = isBound === 1 ? { op: "execute", daemon_instance: daemon, mac: this.sign("vb1-execute", "1", nonce, daemon, timeout, skill) } : { mac: this.sign("vb1-request", "1", nonce, timeout, skill) };
-      const { isRight, text } = await this.exchange({ proto: 1, nonce, skill, timeout: limit, ...own }, nonce, seconds * 1000 + 2000);
+      const { isRight, text } = await this.exchange({ proto: 1, nonce, skill, timeout: limit, ...own }, nonce, seconds * 1000 + 2000).catch((e) => {
+        if (isAgain || !/^AuthError: daemon_instance mismatch/.test(e.message)) throw e.kind === "slow" ? Object.assign(e, { seconds }) : e;
+        return {};
+      });
       if (isRight) return text;
-      if (!/^BusyError: (IPC lane is busy|daemon connection limit)/.test(text) || Date.now() + pause > end) throw new Fault(/^BusyError/.test(text) ? "busy" : /^TimeoutError|did not answer within/.test(text) ? "slow" : "skill", text);
+      if (text === undefined) { // (it has not run the line: that was for the one before it)
+        await this.hello();
+        return this.run(skill, seconds, true);
+      }
+      const isRefused = /^BusyError/.test(text); // (nothing was sent then. It can go on with why the line before this one has no answer yet)
+      if (!isRefused && /^TimeoutError|did not answer within/.test(text)) throw new Fault("slow", text, { seconds, isLost: true });
+      if (!/^BusyError: (IPC lane is busy|daemon connection limit)/.test(text) || Date.now() + pause > end) throw new Fault(isRefused ? "busy" : "skill", text);
       await new Promise((done) => setTimeout(done, pause));
     }
   }
@@ -78,12 +115,12 @@ const isSame = (one, other) => isWithin(one, other) || isWithin(other, one); // 
 const isHere = (machine) => isSame(machine, "localhost") || isSame(machine, os.hostname()) || Object.values(os.networkInterfaces()).flat().some(({ address }) => address === machine);
 
 // What a Bridge takes, for each one that the files of the bridge tell of, and for those with these `ports`. `on`: the machine where it was
-// started the last time, if no tunnel leads to it
+// started the last time, if no tunnel leads to it, and `began`: when that was
 function known({ env = process.env, home = os.homedir(), user = userName(), ports = [] } = {}) {
   const found = new Map(), name = (text) => text.replace(/[^\w.@-]/g, "_");
-  const add = ({ port, mode, work_dir: folder, daemon_host: host, remote_host: other, daemon_endpoint_hostname: on }, text) => {
+  const add = ({ port, mode, work_dir: folder, daemon_host: host, remote_host: other, daemon_endpoint_hostname: on, started_at: began = 0 }, text) => {
     const key = keyIn(text);
-    if (Number.isInteger(port) && key) found.set(port, { ...found.get(port), at: { host: HERE, port }, place: `${HERE}:${port}`, port, key, ...(folder && { folder }), ...(mode === "remote" ? { far: host || other } : { on }) });
+    if (Number.isInteger(port) && key) found.set(port, { ...found.get(port), at: { host: HERE, port }, place: `${HERE}:${port}`, port, key, ...(folder && { folder }), ...(mode === "remote" ? { far: host || other } : { on, began }) });
   };
   const keyHere = () => read(path.join(home, OWN, "bridge_token")), keyThere = ({ remote_user: who = "", daemon_host: host, remote_host: other }) => json(path.join(home, OWN, "remote_daemons", `${name(`${who}@${host || other}`).slice(0, 128)}.json`)).token;
   const states = env.VB_STATE_DIR || (env.VB_HOME ? path.join(env.VB_HOME, "state") : path.join(env.XDG_STATE_HOME || path.join(home, ".local/state"), "virtuoso_bridge"));
@@ -101,7 +138,7 @@ function known({ env = process.env, home = os.homedir(), user = userName(), port
   return [...found.values()];
 }
 // Where the bridge was started the last time, as its files say, if that is another machine: { on, port }
-const lastPlace = (where) => known(where).find(({ on }) => on && !isHere(on));
+const lastPlace = (where) => known(where).filter(({ on }) => on && !isHere(on)).sort((a, b) => b.began - a.began)[0];
 // The ports of the bridges among the processes of this user, wherever their files are: the command ends with address and port.
 // Port 0 is one that the system has chosen: a file of that Virtuoso has it, in the folder beside that of the program
 function running() {

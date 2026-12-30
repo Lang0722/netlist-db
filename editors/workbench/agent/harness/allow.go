@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
+	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -89,54 +89,51 @@ func (a *agent) remember(keep func(*allowed)) {
 
 // What the person has said for good, as a list of names: the tools of servers
 // that they allow, the skills that they do not want. It is in a file beside the
-// conversations.
+// conversations, which is read each time: another window can have changed it.
 type always struct {
 	path string
 
-	mu    sync.Mutex
-	names map[string]bool
+	mu   sync.Mutex
+	here map[string]bool // what could not be written, in or out: it holds until this program ends
 }
 
-func openAlways(path string) *always {
-	w := &always{path: path, names: map[string]bool{}}
-	w.read()
-	return w
-}
+func openAlways(path string) *always { return &always{path: path, here: map[string]bool{}} }
 
-func (w *always) read() {
-	raw, err := os.ReadFile(w.path)
-	var list []string
-	if err != nil || json.Unmarshal(raw, &list) != nil {
-		return
-	}
-	clear(w.names)
-	for _, name := range list {
-		w.names[name] = true
-	}
-}
-
-func (w *always) has(name string) bool {
+func (w *always) names() map[string]bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.names[name]
+	return w.now()
+}
+
+func (w *always) now() map[string]bool {
+	var list []string
+	if raw, err := os.ReadFile(w.path); err == nil {
+		_ = json.Unmarshal(raw, &list)
+	}
+	names := maps.Clone(w.here)
+	for _, name := range list {
+		if _, isSaid := names[name]; !isSaid {
+			names[name] = true
+		}
+	}
+	maps.DeleteFunc(names, func(_ string, isIn bool) bool { return !isIn })
+	return names
 }
 
 // put adds a name to the list, or takes it out.
 func (w *always) put(name string, isIn bool) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.read() // (another window can have changed it)
-	if isIn {
-		w.names[name] = true
-	} else {
-		delete(w.names, name)
-	}
-	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.names)), "", "  ")
+	w.here[name] = isIn
+	raw, err := json.MarshalIndent(slices.Sorted(maps.Keys(w.now())), "", "  ")
 	if err == nil {
 		err = os.MkdirAll(filepath.Dir(w.path), 0o700)
 	}
 	if err == nil {
-		err = os.WriteFile(w.path, append(raw, '\n'), 0o600)
+		err = replace(w.path, string(raw)+"\n") // (at once: another window never reads half of it)
+	}
+	if err == nil {
+		clear(w.here)
 	}
 	return err
 }
@@ -154,7 +151,7 @@ func (t *turn) mayUse(x *tool) (refusal string) {
 // elicit puts a question of a tool to the person. It is false when the turn
 // was stopped first.
 func (t *turn) elicit(q protocol.ElicitationRequest) (protocol.ResolveElicitation, bool) {
-	q.RequestID = t.a.nextID("asked")
+	q.RequestID, q.Message = t.a.nextID("asked"), visible(q.Message)
 	op, ok := t.a.ask(t.ctx, q.ServerName+"\x00"+q.RequestID, q)
 	if !ok {
 		return protocol.ResolveElicitation{}, false
@@ -252,14 +249,14 @@ func (a *agent) isFreeToChange(place string) bool {
 }
 
 // mayChange asks for a change of a file. isSeen: the person was asked now.
-func (t *turn) mayChange(path, reason string, changes map[string]protocol.FileChange) (isSeen bool, refusal string, err error) {
+func (t *turn) mayChange(path, reason string, what protocol.FileChange) (isSeen bool, refusal string, err error) {
 	a := t.a
 	place := real(path)
 	if a.isFreeToChange(place) {
 		return false, "", nil
 	}
 	id := a.nextID("edit")
-	op, ok := a.ask(t.ctx, id, protocol.ApplyPatchApprovalRequest{CallID: id, Changes: changes, Reason: reason})
+	op, ok := a.ask(t.ctx, id, proposalOf(id, path, reason, what))
 	if !ok {
 		return false, "The person stopped you before they answered. Nothing was changed.", errStopped
 	}
@@ -284,6 +281,10 @@ func (t *turn) mayWrite(path string) (refusal string, err error) {
 		return onlyLook, nil
 	}
 	kind := filepath.Join(filepath.Dir(place), "*"+filepath.Ext(place))
+	all := "all of " + kind
+	if filepath.Ext(place) == "" {
+		all = "all files without an ending in " + filepath.Dir(place)
+	}
 	a.mu.Lock()
 	isAllowed := a.allow.kinds[kind]
 	a.mu.Unlock()
@@ -294,7 +295,7 @@ func (t *turn) mayWrite(path string) (refusal string, err error) {
 	if _, err := os.Stat(place); err == nil {
 		question += "\nIt takes the place of the one that is there."
 	}
-	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "files", Message: question + "\n“For this session” allows all of " + kind}, "Nothing was written.")
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "files", Message: question + "\n“For this session” allows " + all}, "Nothing was written.")
 	if isKept {
 		a.remember(func(allow *allowed) { allow.kinds[kind] = true })
 	}
@@ -324,10 +325,13 @@ func (t *turn) mayStart(program, about string) (refusal string, err error) {
 // and the command.
 func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err error) {
 	a := t.a
-	if a.isAllowed(command, folder) {
+	if visible(command) != command {
+		return "There are characters in this command that the person would not see: it did not run. Write them as in $'\\e' or with printf.", nil
+	}
+	start := a.startOf(command, folder)
+	if a.isAllowed(command, folder, start) {
 		return "", nil
 	}
-	start := prefixOf(command, isWritable)
 	op, ok := a.ask(t.ctx, id, protocol.ExecApprovalRequest{CallID: id, Command: []string{"bash", "-c", command}, Cwd: folder, Reason: reason, ProposedPrefix: start})
 	if !ok {
 		return "The person stopped you before they answered. The command did not run.", errStopped
@@ -348,21 +352,17 @@ func (t *turn) mayRun(id, command, folder, reason string) (refusal string, err e
 	return "", nil
 }
 
-// isAllowed tells whether the person allowed this command already.
-func (a *agent) isAllowed(command, folder string) bool {
+// isAllowed tells whether the person allowed this command already, or all with
+// this beginning.
+func (a *agent) isAllowed(command, folder string, start []string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.allow.commands[folder+"\x00"+command] {
-		return true
-	}
-	words, isSimple := wordsOf(command)
-	return isSimple && slices.ContainsFunc(a.allow.prefixes, func(p []string) bool {
-		return len(words) >= len(p) && slices.Equal(words[:len(p)], p)
-	})
+	return a.allow.commands[folder+"\x00"+command] ||
+		slices.ContainsFunc(a.allow.prefixes, func(p []string) bool { return slices.Equal(p, start) })
 }
 
 // mayType asks before the model types into a command that runs: what it types
-// can be a command itself.
+// can be a command itself, and Enter alone can be a yes.
 func (t *turn) mayType(session int, command, text string) (refusal string, err error) {
 	a := t.a
 	if a.mode() == modeRead {
@@ -374,8 +374,16 @@ func (t *turn) mayType(session int, command, text string) (refusal string, err e
 	if isAllowed {
 		return "", nil
 	}
-	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: "Type this into `" + cutText(command, 200) + "`?",
-		ToolParams: []protocol.ElicitationParam{{Name: "text", Value: textOf(text)}}}, "Nothing was typed.")
+	lines := keysOf(text)
+	if len(lines) > mostRows || utf8.RuneCountInString(strings.Join(lines, "")) > mostTyped {
+		return fmt.Sprintf("This is more than the person can be shown: nothing was typed. Type at most %d characters in %d lines at once, or write a file and run that.", mostTyped, mostRows), nil
+	}
+	what := "this"
+	if len(lines) > 1 {
+		what = fmt.Sprintf("these %d lines", len(lines))
+	}
+	question := "Type " + what + " into `" + strings.ReplaceAll(cutText(command, 200), "\n", " ") + "`?"
+	isKept, refusal, err := t.permit(protocol.ElicitationRequest{ServerName: "commands", Message: strings.Join(append(counted(lines), question), "\n")}, "Nothing was typed.")
 	if isKept {
 		a.remember(func(allow *allowed) { allow.running[session] = true })
 	}
@@ -389,12 +397,17 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 	a.mu.Lock()
 	isAllowed := a.allow.tools[key]
 	a.mu.Unlock()
-	if isAllowed || a.always.has(key) || onlyReads(x) {
+	if isAllowed || a.always.names()[key] || onlyReads(x) {
 		return "", nil
 	}
+	lines, count := inputOf(x, input)
+	question := fmt.Sprintf("Allow %q of the MCP server %s", x.Name, server)
+	if count > 1 {
+		question += fmt.Sprintf(" with these %d values", count)
+	}
 	answer, ok := t.elicit(protocol.ElicitationRequest{
-		ServerName: server, Message: fmt.Sprintf("Allow %q of the MCP server %s?", x.Name, server), Kind: protocol.ElicitationToolCall,
-		ToolParams: paramsOf(x, input), Persist: []string{protocol.PersistSession, protocol.PersistAlways},
+		ServerName: server, Message: strings.Join(append(lines, question+"?"), "\n"), Kind: protocol.ElicitationToolCall,
+		Persist: []string{protocol.PersistSession, protocol.PersistAlways},
 	})
 	switch {
 	case !ok:
@@ -409,91 +422,4 @@ func (t *turn) mayCall(server string, x *mcp.Tool, input json.RawMessage) (refus
 		}
 	}
 	return "", nil
-}
-
-// Programs that do what their arguments say. Who allows all of their uses
-// allows everything, so this is not offered.
-var doers = strings.Fields(`sh bash dash zsh ksh csh tcsh fish env sudo su doas exec eval source . command builtin ! coproc
-	xargs find nohup time timeout nice ionice taskset numactl chrt stdbuf flock script screen tmux setsid setarch chroot
-	unshare strace ltrace gdb busybox watch parallel at batch crontab ssh scp rsync docker podman singularity
-	python perl ruby node npx php lua tclsh wish expect awk gawk mawk sed octave matlab julia R Rscript virtuoso ocean skill
-	vi vim nvim view ex ed emacs bsub qsub srun sbatch salloc nc rm rmdir mv cp ln install dd tar unzip patch
-	chmod chown kill pkill killall tee truncate curl wget`)
-
-// Programs whose first argument says what they do.
-var many = strings.Fields(`git gh svn hg p4 sos go cargo npm yarn pnpm pip conda module make systemctl yum dnf apt apt-get`)
-
-// isOneOf tells whether a program is in the list, also as python3.11.
-func isOneOf(list []string, program string) bool {
-	return slices.Contains(list, program) || slices.Contains(list, strings.TrimRight(program, "0123456789.-"))
-}
-
-// prefixOf is the beginning of a command that is worth allowing for good. One
-// that names its program with a path has none, unless it is a full path where
-// nothing is writable, as that of a simulator is: any other program can be
-// another one the next time.
-func prefixOf(command string, isWritable func(string) bool) []string {
-	words, isSimple := wordsOf(command)
-	if !isSimple || len(words) == 0 || strings.ContainsAny(words[0], "=*?[~") {
-		return nil
-	}
-	program := filepath.Base(words[0])
-	if program != words[0] && (!filepath.IsAbs(words[0]) || slices.ContainsFunc(partsOf(words[0]), isWritable)) || isOneOf(doers, program) {
-		return nil
-	}
-	if isOneOf(many, program) {
-		if len(words) < 2 || strings.HasPrefix(words[1], "-") {
-			return nil
-		}
-		return words[:2]
-	}
-	return words[:1]
-}
-
-// partsOf is a full path and the folders that it leads through.
-func partsOf(path string) []string {
-	all := []string{path}
-	for ; path != filepath.Dir(path); path = filepath.Dir(path) {
-		all = append(all, filepath.Dir(path))
-	}
-	return all
-}
-
-func isWritable(path string) bool { return syscall.Access(path, 2) == nil } // (2: W_OK)
-
-// wordsOf splits a command into its words. It is false for one that is more
-// than words: such a command can hold others.
-func wordsOf(command string) ([]string, bool) {
-	var all []string
-	var word strings.Builder
-	quote, isWord := rune(0), false
-	for _, c := range command {
-		switch {
-		case quote == '\'' && c != '\'':
-			word.WriteRune(c)
-		case strings.ContainsRune("`$\\\n\r", c):
-			return nil, false
-		case c == quote:
-			quote = 0
-		case quote != 0:
-			word.WriteRune(c)
-		case c == '\'' || c == '"':
-			quote, isWord = c, true
-		case strings.ContainsRune(";&|<>()", c):
-			return nil, false
-		case c == ' ' || c == '\t':
-			if isWord {
-				all = append(all, word.String())
-			}
-			word.Reset()
-			isWord = false
-		default:
-			word.WriteRune(c)
-			isWord = true
-		}
-	}
-	if isWord {
-		all = append(all, word.String())
-	}
-	return all, quote == 0
 }
