@@ -1,7 +1,8 @@
 // What looks like a mistake, in the words of a circuit designer: what the simulator refuses, and
 // what is connected in a way that it cannot work. A cell is checked once, not for each instance.
 // What several cells have together is one row (a model that is missing), and what an operating point
-// shows is another thing in each instance: so these are looked at for each question.
+// shows is another thing in each instance: so these are looked at for each question. So are the cells
+// that nothing uses, and one with more rows than are kept: only when somebody asks for their block.
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -11,6 +12,7 @@
 #include <set>
 #include <unordered_set>
 
+#include "lines_of_cells.h"
 #include "match.h"
 #include "navigator.h"
 #include "query/element.h"
@@ -47,14 +49,19 @@ string list_of(const std::vector<string>& names, size_t most) {
     return names.size() > most ? text + " and " + std::to_string(names.size() - most) + " more" : text;
 }
 
-// What a message says, without the place that it starts with: ``M3 in subckt a: m=0 is a multiplier of zero or less`` is
-// `M3: m=0 is a multiplier of zero or less`. Empty: it is too long
-string title_of(const string& message, const string& element) {
+string with_capital(string text) {
+    if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    return text;
+}
+
+// The first thing that a message says, without the place that it starts with: ``M3 in subckt a: m=0 is a multiplier of zero or
+// less`` is `M3: m=0 is a multiplier of zero or less`. The rest stays in `message`. Empty: it is too long for a title
+string take_title(string& message, const string& element) {
     if (message.empty()) return "";
     size_t start = 0;
     const size_t colon = message.find(": ");
     const string place = colon == string::npos ? "" : " " + message.substr(0, colon);
-    if (place.find(" at the top level") != string::npos || place.find(" in subckt ") != string::npos) start = colon + 2;
+    if (place.find(" at the top level") != string::npos || place.find(" in subckt ") != string::npos || place.rfind(" \"", 0) == 0) start = colon + 2; // (or the path of a file)
     auto clause = [&](size_t from) {
         size_t end = message.size();
         for (const char* mark : {". ", ": ", "; ", " ("}) end = std::min(end, message.find(mark, from));
@@ -62,11 +69,12 @@ string title_of(const string& message, const string& element) {
     };
     size_t end = clause(start);
     if (message[std::min(start, message.size() - 1)] == '.' && end < message.size() && message[end] == ':') end = clause(end + 1); // `.ic v(a): no line …`
-    string text = message.substr(start, end - start);
+    const string text = message.substr(start, end - start);
     if (text.size() < 4 || text.size() > 90) return "";
-    if (start != 0 && !element.empty()) return element + ": " + text;
-    text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
-    return text;
+    string rest = message.substr(std::min(message.size(), end + 2));
+    if (const size_t close = rest.find(')'); end < message.size() && message[end] == ' ' && close != string::npos) rest.erase(close, 1);
+    message = with_capital(std::move(rest));
+    return start != 0 && !element.empty() ? element + ": " + text : with_capital(text);
 }
 
 } // namespace
@@ -78,37 +86,36 @@ class Checker {
         read_messages();
         read_models();
         name_from_above();
-        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) pin_counts(d), connections(d), matching(d);
+        for (size_t d = 0; d < in_.definitions_.size(); ++d) if (in_.definitions_[d].is_used) look_at(d, found_);
     }
 
-    // A level with all that is below it. The whole netlist: then `path` is empty
+    // A level with all that is below it, or the whole netlist: that is all in use, and what is in no cell
     struct Block {
+        bool is_all = false;
         string path;
         std::vector<Navigator::Below> cells;
         std::map<size_t, Navigator::Below> definitions; // of these cells: the first instance there, and all copies
     };
-    string answer(const Block& block) const {
+    // `line`: what is wrong with the line of the block itself. The level `above` has it, so this block is that cell alone; null:
+    // there is no such line
+    string answer(const Block& block, const Block* above, string_view line) const {
         Found here;
         messages(block, here);
         missing_cells(block, here);
         missing_models(block, here);
         if (in_.results_ != nullptr) saturation(*in_.results_, block.path, here), conducting_bulks(*in_.results_, block.path, here);
-        std::array<size_t, 3> counts{}, written{};
-        std::vector<const Check*> rows;
-        const auto is_wanted = [&](size_t definition) { return block.path.empty() || block.definitions.count(definition) != 0; };
-        for (const Found* found : {&found_, &std::as_const(here)}) {
-            for (const auto& [definition, some] : found->counts) for (size_t k = 0; k < 3 && is_wanted(definition); ++k) counts[k] += some[k];
-            for (const Check& check : found->rows) if (is_wanted(check.definition)) rows.push_back(&check);
-        }
-        std::stable_sort(rows.begin(), rows.end(), [](const Check* a, const Check* b) { return std::tie(a->level, a->kind) < std::tie(b->level, b->kind); });
+        const Rows rows = rows_of(block, here);
         JsonWriter out;
         out.begin_object();
-        static constexpr const char* kLevels[] = {"error", "warning", "note"};
-        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", counts[k]);
-        out.key("rows");
-        out.begin_array();
-        for (const Check* check : rows) if (written[check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
-        out.end_array();
+        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", rows.counts[k]);
+        write(out, "rows", rows.list, block);
+        if (above != nullptr) {
+            Found there;
+            messages(*above, there);
+            std::vector<const Check*> own = rows_of(*above, there).list;
+            own.erase(std::remove_if(own.begin(), own.end(), [&](const Check* check) { return !equals_ignore_case(check->element, line); }), own.end());
+            write(out, "line", own, *above);
+        }
         out.end_object();
         return out.take();
     }
@@ -116,6 +123,7 @@ class Checker {
   private:
     static constexpr size_t kMost = 1000; // rows of a level
     static constexpr size_t kNowhere = ~size_t{0};
+    static constexpr const char* kLevels[] = {"error", "warning", "note"};
     enum Level : size_t { Error, Warning, Note };
     enum Kind { NoFile, NoCell, PinCount, NoModel, Size, NoDriver, OpenGate, OpenBulk, OpenInput, WrongBulk, BulkCurrent, Saturation, Matching, Text, OneEnd, Unused, Models };
 
@@ -124,6 +132,7 @@ class Checker {
         Kind kind = Text;
         string title, more;
         size_t definition = kNowhere; // of the level that has it
+        size_t unused = kNowhere;     // else of a cell that has it and that nothing uses: no level shows it
         string path;                  // that level, when it is not the first instance of the cell
         string element, net;
         const SourceFile* file = nullptr;
@@ -135,14 +144,41 @@ class Checker {
         std::vector<Check> rows; // the first ones of each level
         std::map<size_t, std::array<size_t, 3>> counts; // of all, by the definition
         std::array<size_t, 3> kept{};
+        std::set<size_t> is_cut; // the definitions with rows that were not kept
 
         void add(Check check) {
             ++counts[check.definition][check.level];
             if (kept[check.level]++ < 20 * kMost) rows.push_back(std::move(check));
+            else is_cut.insert(check.definition);
         }
     };
-    void add(Check check) { found_.add(std::move(check)); }
 
+    // What a cell has by itself
+    void look_at(size_t d, Found& found) const { pin_counts(d, found), connections(d, found), matching(d, found); }
+
+    // The rows of a block, the worst ones first, and how many there are: those that are known already, and those in `here`
+    struct Rows { std::vector<const Check*> list; std::array<size_t, 3> counts{}; };
+    Rows rows_of(const Block& block, Found& here) const {
+        const auto is_known = [&](size_t d) { return block.is_all || (in_.definitions_[d].is_used && found_.is_cut.count(d) == 0); };
+        for (const auto& [d, at] : block.definitions) if (!is_known(d)) look_at(d, here);
+        Rows rows;
+        const auto add = [&rows](const Found& found, const auto& is_wanted) {
+            for (const auto& [d, some] : found.counts) for (size_t k = 0; k < 3 && is_wanted(d); ++k) rows.counts[k] += some[k];
+            for (const Check& check : found.rows) if (is_wanted(check.definition)) rows.list.push_back(&check);
+        };
+        add(found_, [&](size_t d) { return block.is_all || (block.definitions.count(d) != 0 && is_known(d)); });
+        add(here, [](size_t) { return true; });
+        std::stable_sort(rows.list.begin(), rows.list.end(), [](const Check* a, const Check* b) { return std::tie(a->level, a->kind) < std::tie(b->level, b->kind); });
+        return rows;
+    }
+
+    void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows, const Block& block) const {
+        std::array<size_t, 3> written{};
+        out.key(key);
+        out.begin_array();
+        for (const Check* check : rows) if (written[check->level]++ < kMost) write(out, *check, kLevels[check->level], block);
+        out.end_array();
+    }
     void write(JsonWriter& out, const Check& check, const char* level, const Block& block) const {
         out.begin_object();
         out.string("level", level);
@@ -156,6 +192,8 @@ class Checker {
             out.string("cell", in_.name_of(circuit_.cells[at.cell]));
             out.string("path", check.path.empty() ? at.path : check.path);
             out.number("copies", at.copies);
+        } else if (check.unused != kNowhere) {
+            out.string("cell", in_.name_of(circuit_.cells[in_.definitions_[check.unused].cell]));
         }
         if (!check.element.empty()) out.string("element", check.element);
         if (!check.net.empty()) out.string("net", check.net);
@@ -166,13 +204,14 @@ class Checker {
 
     size_t place_of(const SubcktDef* def) const {
         const auto place = places_.find(def);
-        return place == places_.end() || !in_.definitions_[place->second].is_used ? kNowhere : place->second;
+        return place == places_.end() ? kNowhere : place->second;
     }
 
     // ---- what the loader and the elaboration say
     static bool is_of_value(const string& code) { return code == "undefined_param" || code == "undefined_function" || code == "value_error"; }
 
-    // Each message with its problem in the circuit, if it is about one
+    // Each message with its problem in the circuit, if it is about one; else with the cells that have its line
+    struct Message { const Diag* diag; const ElabProblem* problem; std::vector<size_t> definitions; };
     void read_messages() {
         std::multimap<std::tuple<string, string, std::uint32_t>, const ElabProblem*> problems; // in their order: the messages have the same one
         for (const ElabProblem& p : circuit_.problems) {
@@ -187,8 +226,20 @@ class Checker {
             if (in_.session_.root_kind() == RootKind::None && d.message.find("line has no value") != string::npos) continue;
             const auto [begin, end] = problems.equal_range({d.code, d.loc.file, d.loc.line});
             const auto one = std::find_if(begin, end, [&](const auto& p) { return d.message.find(p.second->message) != string::npos; });
-            messages_.emplace_back(&d, one != end ? one->second : nullptr);
+            messages_.push_back({&d, one != end ? one->second : nullptr, {}});
             if (one != end) problems.erase(one);
+        }
+        if (std::all_of(messages_.begin(), messages_.end(), [](const Message& one) { return one.problem != nullptr; })) return;
+        LinesOfCells lines(in_.session_);
+        std::unordered_multimap<const Subckt*, size_t> written; // (a file that two cells include can define a cell: then that is two)
+        for (const auto& [def, d] : places_) if (def != nullptr) written.emplace(def->def, d);
+        for (Message& one : messages_) {
+            if (one.problem != nullptr) continue;
+            for (const Subckt* cell : lines.around(one.diag->loc)) {
+                const auto [begin, end] = written.equal_range(cell);
+                for (auto place = begin; place != end; ++place) one.definitions.push_back(place->second);
+            }
+            std::sort(one.definitions.begin(), one.definitions.end());
         }
     }
 
@@ -204,7 +255,7 @@ class Checker {
         std::vector<size_t> numbers(circuit_.cells.size(), kNowhere); // in `block.cells`
         for (size_t k = 0; k < block.cells.size(); ++k) numbers[block.cells[k].cell] = k;
         std::unordered_set<string> encrypted; // files
-        for (const auto& [message, problem] : messages_) {
+        for (const auto& [message, problem, definitions] : messages_) {
             const Diag& d = *message;
             Check check;
             check.level = d.level == DiagLevel::Error ? Error : Note;
@@ -219,9 +270,14 @@ class Checker {
                 check.definition = in_.definition_of_[block.cells[first].cell];
                 check.path = block.cells[first].path;
                 if (line != nullptr) check.element = string(line->name()), set_line(check, *line);
-            } else if (problem != nullptr || !block.path.empty()) { // (of a model card; what is about no cell is a row of the whole netlist only)
-                check.definition = problem != nullptr ? place_of(problem->def) : kNowhere;
+            } else if (problem != nullptr) { // of a model card
+                check.definition = place_of(problem->def);
                 if (block.definitions.count(check.definition) == 0) continue;
+            } else {
+                const auto one = std::find_if(definitions.begin(), definitions.end(), [&](size_t at) { return block.definitions.count(at) != 0; });
+                if (one != definitions.end()) check.definition = *one;
+                else if (!block.is_all) continue;
+                else if (!definitions.empty()) check.unused = definitions.front();
             }
             const string &element = check.element, at = " in line " + std::to_string(d.loc.line);
             if (d.code == "encrypted_block") { // (a PDK can have hundreds)
@@ -246,7 +302,7 @@ class Checker {
             } else if (d.code == "syntax_error") {
                 check.title = "The text" + at + " cannot be read";
             } else {
-                check.title = title_of(check.more, element);
+                check.title = take_title(check.more, element);
                 if (check.title.empty()) check.title = "A problem" + at;
             }
             found.add(std::move(check));
@@ -280,13 +336,13 @@ class Checker {
         string text() const { return list_of(users, users.size()) + (count > users.size() ? " and " + std::to_string(count - users.size()) + " more" : "") + (count == 1 ? " uses it." : " use it."); }
     };
 
-    void pin_counts(size_t d) {
+    void pin_counts(size_t d, Found& found) const {
         for (const BlackBox& box : circuit_.cells[in_.definitions_[d].cell].black_boxes) {
             if (lack_of(box) != Lack::Pins) continue;
             Check check = check_of(d, *box.line, PinCount);
             check.title = check.element + " has " + counted(box.nodes.size(), "pin", "pins") + ", its cell has " + std::to_string(box.def->def->ports.size());
             check.more = "The cell is " + cell_of(box) + ". A simulator refuses such a line, so the block is drawn without its cell.";
-            add(std::move(check));
+            found.add(std::move(check));
         }
     }
 
@@ -336,7 +392,7 @@ class Checker {
     // A netlist for LVS has none, so then it is a remark on the netlist; when others are there, it is a mistake
     void missing_models(const Block& block, Found& found) const {
         if (!has_cards_ || has_encrypted_) {
-            if (without_model_.empty() || !block.path.empty()) return;
+            if (without_model_.empty() || !block.is_all) return;
             Check check;
             check.level = Note;
             check.kind = Models;
@@ -370,7 +426,7 @@ class Checker {
         for (const Definition& one : in_.definitions_) {
             const Cell& cell = circuit_.cells[one.cell];
             const size_t first = circuit_.shared_nodes.size() + cell.ports + cell.nodes.size();
-            for (size_t k = 0; one.is_used && k < cell.inner_nodes.size(); ++k) {
+            for (size_t k = 0; k < cell.inner_nodes.size(); ++k) {
                 const Net net = in_.home_of(one.cell, {}, static_cast<NodeId>(first + k));
                 from_above_.insert({in_.definition_of_[in_.id_of(in_.cell_at(one.cell, net.way))], net.node});
             }
@@ -378,8 +434,10 @@ class Checker {
     }
 
     // ---- the connections in one cell
-    void connections(size_t d) {
+    void connections(size_t d, Found& found) const {
         const Cell& cell = circuit_.cells[in_.definitions_[d].cell];
+        bulks(d, cell, found);
+        if (in_.is_extracted(cell)) return; // (each pin is alone on its net: the resistors between them are not in memory)
         const size_t first = circuit_.shared_nodes.size() + cell.ports;
         struct Use {
             std::array<std::uint8_t, kEnds> ends{}; // as Ends, up to 255
@@ -397,8 +455,13 @@ class Checker {
                 if (use.pins == 0) use.part = part, use.place = static_cast<std::uint16_t>(k);
                 if (use.pins < 2) ++use.pins;
                 Ends ends{};
-                if (kind.empty()) ends = in_.ends_[cell.calls[part - devices].cell].ports[k];
-                else ends[end_of(kind, k)] = 1;
+                if (kind.empty()) {
+                    const Navigator::CellEnds& inner = in_.ends_[cell.calls[part - devices].cell];
+                    ends = inner.ports[k];
+                    if (!inner.is_unread.empty() && inner.is_unread[k]) ends[Unknowns] = 1;
+                } else {
+                    ends[end_of(kind, k)] = 1;
+                }
                 for (size_t e = 0; e < kEnds; ++e) use.ends[e] = static_cast<std::uint8_t>(std::min<Count>(255, use.ends[e] + ends[e]));
             }
             ++part;
@@ -426,9 +489,8 @@ class Checker {
                 one_pin(check, cell, use.part, use.place, use.ends, devices, is_driven);
                 if (check.title.empty()) continue;
             }
-            add(std::move(check));
+            found.add(std::move(check));
         }
-        bulks(d, cell);
     }
 
     static const ElementLine& line_at(const Cell& cell, size_t part, size_t devices) {
@@ -477,7 +539,7 @@ class Checker {
 
     // An NMOS with its bulk on a power supply, a PMOS with its bulk on ground. (Not one that lies
     // between two supplies with its bulk at the lower one: `MN vdd3 vdd3 vdd2 vdd2`.)
-    void bulks(size_t d, const Cell& cell) {
+    void bulks(size_t d, const Cell& cell, Found& found) const {
         const size_t devices = device_count(cell);
         std::uint32_t part = 0;
         in_.devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view kind) {
@@ -485,7 +547,7 @@ class Checker {
             if (is_transistor(kind) && nodes.size() > kBulk && nodes[kDrain] != nodes[kBulk]) {
                 const string net = in_.net_name(cell, nodes[kBulk]);
                 const char rail = rail_in(net);
-                if (rail == (kind == "nmos" ? 'p' : 'n') && rail_in(in_.net_name(cell, nodes[kDrain])) != rail) wrong_bulk(d, line, net, "The bulk of " + string(line.name()), string(line.name()) + (kind == "nmos" ? " is an NMOS: its bulk belongs on the ground side." : " is a PMOS: its bulk belongs on the supply side."));
+                if (rail == (kind == "nmos" ? 'p' : 'n') && rail_in(in_.net_name(cell, nodes[kDrain])) != rail) found.add(wrong_bulk(d, line, net, "The bulk of " + string(line.name()), string(line.name()) + (kind == "nmos" ? " is an NMOS: its bulk belongs on the ground side." : " is a PMOS: its bulk belongs on the supply side.")));
             } else if (kind.empty()) {
                 const Cell& callee = circuit_.cells[cell.calls[at - devices].cell];
                 for (size_t k = 0; k < nodes.size(); ++k) {
@@ -494,14 +556,14 @@ class Checker {
                     const string net = in_.net_name(cell, nodes[k]);
                     const char rail = rail_in(net), wrong = type == 'n' ? 'p' : 'n';
                     if (rail != wrong || rail_in(in_.port_name(callee, k)) == wrong) continue;
-                    wrong_bulk(d, line, net, "The " + string(type == 'n' ? "NMOS" : "PMOS") + " bulks in " + string(line.name()), "They are on its pin " + string(in_.port_name(callee, k)) + ".");
+                    found.add(wrong_bulk(d, line, net, "The " + string(type == 'n' ? "NMOS" : "PMOS") + " bulks in " + string(line.name()), "They are on its pin " + string(in_.port_name(callee, k)) + "."));
                 }
             }
         });
     }
 
     // ---- the two sides of a differential pair that are not the same, and a current mirror with two lengths or models
-    void matching(size_t d) {
+    void matching(size_t d, Found& found) const {
         for (const Match& match : in_.matches_in(circuit_.cells[in_.definitions_[d].cell])) {
             const Branch& first = match.branches.front();
             std::vector<const Branch*> longer, others;
@@ -523,7 +585,7 @@ class Checker {
                 for (size_t k = 0; k < wrong.size() && k < 4; ++k) check.more += " " + name_of(*wrong[k]) + ": " + text_of_one(*wrong[k]) + ".";
                 if (wrong.size() > 4) check.more += " And " + std::to_string(wrong.size() - 4) + " more.";
                 set_line(check, *wrong.front()->lines.front());
-                add(std::move(check));
+                found.add(std::move(check));
             };
             add_one(longer, match.is_mirror ? "has two lengths" : "is not the same on both sides", size_text);
             add_one(others, "has two kinds of transistors", [](const Branch& one) { return one.model; });
@@ -673,7 +735,7 @@ class Checker {
         return text;
     }
 
-    void wrong_bulk(size_t d, const ElementLine& line, const string& net, const string& what, string more) {
+    static Check wrong_bulk(size_t d, const ElementLine& line, const string& net, const string& what, string more) {
         Check check;
         check.level = Warning;
         check.kind = WrongBulk;
@@ -683,7 +745,7 @@ class Checker {
         check.title = what + (what.back() == 's' || what.find(" bulks ") != string::npos ? " are on " : " is on ") + net;
         check.more = std::move(more);
         set_line(check, line);
-        add(std::move(check));
+        return check;
     }
 
     Navigator& in_;
@@ -691,7 +753,7 @@ class Checker {
     const bool has_encrypted_ = in_.session_.netlist().has_encrypted; // (it can hold what is missing)
     std::unordered_map<const SubcktDef*, size_t> places_; // of the definitions
     Found found_; // what each cell has by itself
-    std::vector<std::pair<const Diag*, const ElabProblem*>> messages_;
+    std::vector<Message> messages_;
     std::map<CellId, std::set<ModelId>> missing_; // the models that a cell uses and that are not there
     std::set<string> without_model_;              // their names, and those of the cells that stand for a device and are not there
     bool has_cards_ = false, has_all_files_ = true;
@@ -706,16 +768,22 @@ string Navigator::checks(string_view path) {
         if (ends_.empty()) make_ends();
         checker_ = std::make_shared<const Checker>(*this);
     }
-    Checker::Block block{path.empty() ? "" : starts.front().path, below(starts, true), {}};
+    Checker::Block block{path.empty(), path.empty() ? "" : starts.front().path, below(starts, true), {}};
     if (path.empty()) {
         for (size_t d = 0; d < definitions_.size(); ++d) if (const Definition& one = definitions_[d]; one.is_used) block.definitions.emplace(d, Below{one.cell, one.path, one.copies});
-        return checks_ = checker_->answer(block);
+        return checks_ = checker_->answer(block, nullptr, "");
     }
     for (const Below& one : block.cells) {
         const auto [place, is_new] = block.definitions.try_emplace(definition_of_[one.cell], one);
         if (!is_new) place->second.copies = add_counts(place->second.copies, one.copies);
     }
-    return checker_->answer(block);
+    Place at;
+    if (!find_place(path, at) || at.way.empty()) return checker_->answer(block, nullptr, "");
+    const string_view name = at.way.back()->name();
+    at.way.pop_back();
+    const Below one{id_of(cell_at(at.start, at.way)), at.path.substr(0, at.path.size() - std::min(at.path.size(), name.size() + 1)), 1};
+    const Checker::Block above{false, one.path, {one}, {{definition_of_[one.cell], one}}};
+    return checker_->answer(block, &above, name);
 }
 
 } // namespace view

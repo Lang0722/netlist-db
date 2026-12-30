@@ -203,7 +203,8 @@ test("very many checks, and long lines", { skip }, async (t) => {
   const deck = written(t, { "open.sp": `* open\n.subckt load a\n${Array.from({ length: 1500 }, (_, k) => `r${k} a n${k} 1k`).join("\r\n")}\n.ends\n.subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\nm2 y open 0 0 nch w=1u l=1u\n.ends\nx1 b load\nx2 b c gate\nv1 b 0 pwl(${Array.from({ length: 3000 }, (_, k) => `${k}n ${k % 2}`).join(" ")})\n.end\n` }), { say } = await open(t, deck);
   const all = await say("checks");
   assert.match(all, /^\d+ errors?, \d+ warnings?, 1,50\d notes:\n\(Only the first [\d,]+ are known here\.\)\n\([^)]*1,000 one end[^)]*Here are 1 to 80 of [\d,]+\.\)\n/);
-  assert.match(await say("checks", { path: "x2" }), /^0 errors, \d warnings?, \d notes? in x2 \(cell gate\) and all below it:\n\w+: [^]*The gate of m2 is open/);
+  // (the level above has more than the engine tells, and what is about x2 is not among the first ones)
+  assert.match(await say("checks", { path: "x2" }), /^On the line of x2 itself, in the level above:\nnote: The pin y of x2 is not used\.[^\n]*\n0 errors, 1 warning, 0 notes in x2 \(cell gate\) and all below it:\nwarning: The gate of m2 is open/);
   assert.match(await say("text", { path: "v1" }), /v1 b 0 pwl\(0n 0 1n 1[^\n]{1900,2100} … \([\d,]+ letters\)\n/);
   assert.match(await say("text", { path: "x1" }), /^open\.sp:2 to 401 of 1503 \(go on with first: 401\)\n {5}2\t\.subckt load a\n {5}3\tr0 a n0 1k\n/); // (without the other half of the end of a line)
 });

@@ -172,9 +172,11 @@ class Navigator {
     // ---- what is on the nets
     struct CellEnds {
         std::vector<Ends> ports;                    // on each port, in an instance of the cell
+        std::vector<bool> is_unread;                // the ports that go on in an extracted cell; empty: none
         std::unordered_map<std::size_t, Ends> globals; // on the nets of all levels
     };
     void make_ends(); // at the first question about a net
+    bool is_extracted(const Cell& cell) const; // its text is a DSPF: the parasitic resistors and capacitors are not in memory
     void read_global_comments();
     // Of an own node of a cell that the comment `*.GLOBAL` of a CDL file names; else kNoGlobal
     static constexpr std::size_t kNoGlobal = ~std::size_t{0};

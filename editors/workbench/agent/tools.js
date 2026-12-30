@@ -98,7 +98,7 @@ function toolsOf(circuit, folder) {
     });
     return all.length > 0 && `To match: ${all.slice(0, 40).join("; ")}${all.length > 40 ? `; and ${all.length - 40} more` : ""}`;
   }
-  const checkLine = (c) => `${c.level}: ${c.title}. ${c.more} [${[c.element ? join(c.path, c.element) : levelName(c.path), c.cell && `cell ${c.cell}`, c.copies > 1 && `${c.copies} copies`, c.line && place(c.file, c.line)].filter(Boolean).join(", ")}]`;
+  const checkLine = (c) => `${c.level}: ${[c.title, c.more].filter(Boolean).join(". ")} [${[c.element ? join(c.path, c.element) : (c.path !== undefined || !c.cell) && levelName(c.path), c.cell && `cell ${c.cell}${c.path === undefined ? ", which nothing uses" : ""}`, c.copies > 1 && `${c.copies} copies`, c.line && place(c.file, c.line)].filter(Boolean).join(", ")}]`;
 
   // ------------------------------------------------------------- the answers
 
@@ -157,7 +157,7 @@ function toolsOf(circuit, folder) {
       ports.length > 0 && `Ports in their order: ${ports.map(([name, above, way]) => `${name}${above && lower(above) !== lower(name) ? ` = ${above}` : ""}${brackets(way)}`).join(", ")}`, given.length > 0 && `Parameters: ${given.join(", ")}`,
       content && `It has ${count(one.count, "element")}, too many to list (with all below: ${content.rows.slice(0, 20).map((r) => `${whole(r.count)} ${r.model || r.kind}`).join(", ")}). Ask circuit_devices with a filter, circuit_net or circuit_find for a part of them.`,
       ...listOf(one, { ...one, checks: own }, first, content ? "Its blocks" : "Elements"),
-      ...(await checksAbove(one)), numberOf(checked) > own.length && `Checks ${one.path ? "in it and in all levels below" : "of the whole netlist"}: ${whole(numberOf(checked))} (circuit_checks${one.path ? " with this path" : ""})`,
+      ...checksOfLine(one, checked), numberOf(checked) > own.length && `Checks ${one.path ? "in it and in all levels below" : "of the whole netlist"}: ${whole(numberOf(checked))} (circuit_checks${one.path ? " with this path" : ""})`,
     ].filter(Boolean).join("\n"));
   }
 
@@ -271,16 +271,12 @@ function toolsOf(circuit, folder) {
 
   const found = ({ errors, warnings, notes }) => `${count(errors, "error")}, ${count(warnings, "warning")}, ${count(notes, "note")}`, numberOf = ({ errors, warnings, notes }) => errors + warnings + notes;
   // What is wrong with the pins of a block is found in the level above it, where its line is
-  async function checksAbove({ path: at, top }) {
-    const dot = at.lastIndexOf("."), above = at.slice(0, Math.max(dot, 0)), name = at.slice(dot + 1);
-    const rows = at && at !== top ? (await know("checks", above)).rows.filter((c) => c.path === above && lower(c.element || "") === lower(name)) : [];
-    return rows.length ? [`On the line of ${at} itself, in the level above:`, ...rows.slice(0, 20).map(checkLine)] : [];
-  }
+  const checksOfLine = ({ path: at }, { line = [] }) => (line.length ? [`On the line of ${at} itself, in the level above:`, ...line.slice(0, 20).map(checkLine)] : []);
   async function checks({ path: name, first = 1 } = {}) {
     const one = name === undefined ? undefined : await levelOf(name), all = await know("checks", one ? one.path : ""), { rows } = all, from = Math.max(1, first), kinds = new Map();
     const where = one ? ` in ${levelName(one.path)}${one.cell ? ` (cell ${one.cell})` : ""} and all below it` : "", some = fitting(rows.slice(from - 1, from - 1 + PAGE.checks).map(checkLine)), isPart = numberOf(all) > rows.length; // (of very many the engine tells the first ones)
     for (const { kind } of rows) kinds.set(kind, (kinds.get(kind) || 0) + 1);
-    return [...(one ? await checksAbove(one) : []), numberOf(all) ? `${found(all)}${where}:` : `The checks find nothing${where}.`,
+    return [...(one ? checksOfLine(one, all) : []), numberOf(all) ? `${found(all)}${where}:` : `The checks find nothing${where}.`,
       isPart && `(Only the first ${whole(rows.length)} are known here.)`,
       some.length < rows.length && `(${[...kinds].sort(([, a], [, b]) => b - a).map(([kind, n]) => `${whole(n)} ${kind.replace(/_/g, " ")}`).join(", ")}. Here are ${whole(from)} to ${whole(from - 1 + some.length)} of ${whole(rows.length)}.)`, ...some].filter(Boolean).join("\n");
   }
