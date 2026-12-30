@@ -57,7 +57,7 @@ In this folder, `editors/workbench/agent`:
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
 | `tools.js`, `about.js` | The tools for the circuit. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
 | `names.js`, `links.js` | What a name in an answer means, and where a click on it leads: into the drawing, to a file or a line of it, or to a picture. |
-| `results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
+| `../circuit/results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
 | `skills/` | The skills that come with the program: how a kind of work is done (step 3). |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
 | `harness/workbench.go` | A client for the socket of the window, to copy from. Its first comment lists the questions. |

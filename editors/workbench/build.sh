@@ -13,13 +13,22 @@
 # folders take too much space, delete WORK_DIR.
 set -euo pipefail
 # the tools for chip design set libraries, headers and programs of their own in the shell of their users: the build sees none of it
-[ -n "${WORKBENCH_BUILD:-}" ] || exec env -i WORKBENCH_BUILD=1 PATH="/usr/bin:/bin:$PATH" HOME="${HOME:-/}" TMPDIR="${TMPDIR:-/tmp}" LC_ALL=C bash "$0" "$@"
+# (SUDO_UID: with sudo, git takes a clone of the person who has called it for a safe one)
+[ -n "${WORKBENCH_BUILD:-}" ] || exec env -i WORKBENCH_BUILD=1 PATH="/usr/bin:/bin:$PATH" HOME="${HOME:-/}" TMPDIR="${TMPDIR:-/tmp}" ${SUDO_UID:+SUDO_UID="$SUDO_UID"} LC_ALL=C bash "$0" "$@"
 umask 022 # (what is made here can be read by all, and so can the package: its files can come from a clone that is private)
 stop() { echo "$*" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$repo/third_party/workbench
 mkdir -p "${1:-$here/out}"/{cache,latest}; work=$(cd "${1:-$here/out}" && pwd); export ZIG_GLOBAL_CACHE_DIR=$work/cache
 [ "$(uname -sm)" = "Linux x86_64" ] || stop "This builds only on Linux x86_64."
 for tool in tar gzip xz; do command -v $tool > /dev/null || stop "$tool is not installed."; done
+# git knows which files belong to the program: any other can be private, or be left there by an editor. Without git, as in an
+# archive of the source, it is all of them
+isClone=""
+if command -v git > /dev/null; then
+  if said=$(cd "$here"; git ls-files build.sh 2>&1); then [[ $said != *build.sh ]] || isClone=yes
+  elif [[ $said != *"not a git repository"* ]]; then stop "git has to tell which files belong to the program, and it does not read this clone. $said"; fi
+fi
+[ -n "$isClone" ] || echo "git does not know this folder: all files in the folders of the plugins go into the package."
 # one build at a time in this folder: the next one waits, and finds the work done. (1: another one has the lock. Some
 # shared disks have no locks at all)
 exec 9> "$work/lock"; flock -n 9 || [ $? != 1 ] || { echo "Another build works in $work. This one waits for it."; flock 9; }
@@ -34,14 +43,14 @@ step() {
   if [ ! -d "$to" ]; then new=$(mktemp -d "$work/unfinished.XXXXXX"); chmod 755 "$new"; "$@" "$new"; mv -T "$new" "$to"; fi
   ln -sfn "../${to##*/}" "$work/latest/$name"
 }
-# take FOLDER TO LEFT_OUT: copies the files there that git knows, but for those folders in it. Any other file can be
-# private, or be left there by an editor: it is named, and stays out. (Without git, which a build does not need, it is all)
+# known FOLDER...: the names of the files there that belong to the program, each with a zero byte behind it
+known() { for folder; do (cd "$folder"; if [ -n "$isClone" ]; then git ls-files -z; else find * -type f -print0; fi); done; }
+# take FOLDER TO LEFT_OUT: copies them, but for those folders in it, and names what it leaves there because git does not know it
 take() (
   mkdir -p "$2"; cd "$1"
-  { git ls-files -z 2> /dev/null | grep -az . || find * -type f -print0; } | while IFS= read -rd '' file; do
-    [[ $file =~ ^($3)/ || ! -e $file ]] || printf '%s\0' "$file"; done | tar --null --files-from=- -cf - | tar -xf - -C "$2"
-  git ls-files --others --exclude-standard 2> /dev/null | while read -r file; do
-    [[ $file =~ ^($3)/ ]] || echo "  not packed, because git does not know it: ${1#"$repo"/}/$file"; done || true
+  known . | while IFS= read -rd '' file; do [[ $file =~ ^($3)/ || ! -e $file ]] || printf '%s\0' "$file"; done | tar --null --files-from=- -cf - | tar -xf - -C "$2"
+  [ -z "$isClone" ] || git ls-files --others --exclude-standard | while read -r file; do
+    [[ $file =~ ^($3)/ ]] || echo "  not packed, because git does not know it: ${1#"$repo"/}/$file"; done
 )
 
 printf '\n== unpack the compilers, Node, Electron, the source of VS Code and the npm modules\n'
@@ -90,7 +99,7 @@ END
 from spice_result_parser.mcp_server import server
 print(json.dumps([tool.model_dump(exclude_none=True, by_alias=True) for tool in asyncio.run(server.list_tools())], indent=1))' > "$1/tools.json"
 }
-id=$(files third_party/spice_result_parser editors/workbench/build.sh); results=results-$id
+id=$(echo "$(files third_party/spice_result_parser editors/workbench/build.sh) $(known "$repo/third_party/spice_result_parser" | sum)" | sum); results=results-$id
 step results "$id" results
 
 printf '\n== VS Code, cut down to the file editor and the plugin system\n'
@@ -122,7 +131,7 @@ package() {
   "$node" "$here/make/glibc.js" "$app"
   tar -C "$1" --owner=0 --group=0 --mode=a+rX,go-w -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
 }
-id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/{build.sh,make/glibc.js})" | sum)
+id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/{build.sh,make/glibc.js}) $(known "$here"/{circuit,agent,picture-viewer} "$repo/editors/vscode" | sum)" | sum)
 step program "$id" package
 ln -f "$work/program-$id/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
 printf '\nTo start it: %s\n' "$work/latest/program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"
