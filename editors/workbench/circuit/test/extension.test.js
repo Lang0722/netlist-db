@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { Fault } = require("../bridge");
 const { windowOf, until, Document } = require("./window");
 const { Direct } = require("./desk");
 const { Cadence } = require("./cadence");
@@ -22,7 +23,7 @@ async function start(t, { files = { "ldo.sp": LDO }, first = Object.keys(files).
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(at(name), text);
   const w = windowOf(t, { ...more, folder: isFolder ? folder : undefined, settings: { "circuit.engine": tool, ...settings } });
-  if (bridge) Object.assign(require("../virtuoso").Virtuoso.prototype, { some: () => bridge.some(), all: () => bridge.some() });
+  if (bridge) Object.assign(require("../virtuoso").Virtuoso.prototype, { near: () => bridge.near() });
   await before(w, at);
   await w.start("circuit");
   if (first.length) await w.circuit.open(at(first[0]), first[1]);
@@ -982,6 +983,7 @@ test("a schematic from another library, or from a netlist that does not say from
   await until(() => silent.v.triggers.length, "that Virtuoso knows of us");
   silent.click(["I1", "I3"], "M1");
   await until(() => silent.shown()[0], "the drawing");
+  await until(() => silent.w.window.visibleTextEditors.length, "the text"); // (it comes last)
   assert.deepEqual([silent.shown(), silent.said()], [["xi1.xi3", { part: "mm1" }], []]);
 });
 
@@ -1153,7 +1155,7 @@ test("no window is there: Virtuoso starts the program, which opens the netlist t
 test("Virtuoso is connected before any netlist is open, with the bridge or with a line", async (t) => {
   const ENTRY = "Show in Circuit Workbench", { v, bridge } = virtuoso(nested(), "tb_chain"), { w, page, said } = await start(t, { files: {}, first: [], bridge }), hasBoth = () => [v.windows[0].bars.length, [...v.menus.read.values()].every(({ items }) => items.some((item) => item.text === ENTRY))];
   assert.equal((await page.gets("start")).isConnected, false);
-  Object.assign(bridge, { some: async () => { throw Object.assign(new Error(""), { kind: "off" }); } });
+  Object.assign(bridge, { near: async () => [[], new Fault("off", "")] });
   w.answers.push([/^Virtuoso is not connected.*Or without a bridge/, "Copy a Line for Virtuoso"]);
   page.tells("connect");
   await until(() => w.clipboard && said().length, "the line");
@@ -1162,7 +1164,7 @@ test("Virtuoso is connected before any netlist is open, with the bridge or with 
   v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
   assert.deepEqual(hasBoth(), [1, true]);
   // with the bridge the person is asked, once
-  delete bridge.some;
+  delete bridge.near;
   await w.run("circuit.connect");
   assert.deepEqual([w.boxes.at(-1).text, page.last("start").isConnected], ["Show schematics in Virtuoso?", false]);
   w.answers.push([/^Show schematics in Virtuoso/, "Connect"], [/^Connected: Virtuoso on this machine/, "Copy This Line"]);

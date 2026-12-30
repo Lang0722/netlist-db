@@ -584,7 +584,7 @@ const [WHERE, KEY, WHICH, NAME] = [/^Where Is the Model/, /^The Key for /, /^Whi
 
 test("a model is connected with the button on the page, and the conversation goes on with it", { skip }, async (t) => {
   const model = await serve(t, ["Hello."], ["And again."], ["There."]), server = new URL(model.url).host, { w, page, shows, says, isBusy, secrets } = await start(t, { settings: {} });
-  model.wants = "the right key";
+  model.wants = "the-right-key";
   const notice = await page.gets("notice", ({ text }) => text);
   assert.deepEqual([notice.text, notice.acts.map(([, act]) => act)], ["The agent does not know yet where its model is.", ["connect", "settings"]]);
   await shows("Circuit Agent", "does not know yet where its model is");
@@ -592,21 +592,21 @@ test("a model is connected with the button on the page, and the conversation goe
   await shows("does not know yet where its model is");
   await isBusy(false);
   const heard = [], begun = page.all("clear").length;
-  w.answers.push([WHERE, server], [KEY, ({ detail }) => (heard.push(detail), "a wrong key")], [KEY, ({ detail }) => (heard.push(detail), " the right key\n")], [WHICH, ({ rows }) => (heard.push(rows), rows[1])]);
+  w.answers.push([WHERE, server], [KEY, ({ detail }) => (heard.push(detail), "a-wrong-key")], [KEY, ({ detail }) => (heard.push(detail), " the-right-key\n")], [WHICH, ({ rows }) => (heard.push(rows), rows[1])]);
   page.tells("act", { act: "connect" });
   await until(() => w.boxes.some(({ text }) => text === `${MODELS[1]} at ${server} answers from now on.`), "the model");
   assert.deepEqual(heard, ["It is kept in the secret store of this computer. Leave this empty if the server wants none.", "The server does not accept the key: This is not the key.", MODELS]);
-  assert.deepEqual([secrets, w.settings["agent.baseUrl"], w.settings["agent.model"], page.last("notice").text], [{ [`key for ${server}`]: "the right key" }, `${model.url}/v1`, MODELS[1], undefined]);
+  assert.deepEqual([secrets, w.settings["agent.baseUrl"], w.settings["agent.model"], page.last("notice").text], [{ [`key for ${server}`]: "the-right-key" }, `${model.url}/v1`, MODELS[1], undefined]);
   await shows("› hello"); // (something was said in it, so it is the same one)
   says("hello again");
   await shows("Hello.");
   await isBusy(false);
-  assert.deepEqual([page.all("clear").length, model.asked[0].key, model.asked[0].model], [begun + 1, "the right key", MODELS[1]]);
+  assert.deepEqual([page.all("clear").length, model.asked[0].key, model.asked[0].model], [begun + 1, "the-right-key", MODELS[1]]);
   assert.match(JSON.stringify(model.asked[0].messages), /hello[^]*hello again/);
   // asked again, they can leave the key as it is; and the conversation goes on with the other model
   w.answers.push([WHERE, server], [KEY, ({ detail }) => (assert.match(detail, /^There is one already/), "")], [WHICH, MODELS[0]]);
   await w.run("agent.connect");
-  assert.deepEqual([w.answers, w.settings["agent.model"], secrets], [[], MODELS[0], { [`key for ${server}`]: "the right key" }]);
+  assert.deepEqual([w.answers, w.settings["agent.model"], secrets], [[], MODELS[0], { [`key for ${server}`]: "the-right-key" }]);
   await shows("Hello.");
   says("who is there?");
   await shows("And again.");

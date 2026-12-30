@@ -177,18 +177,37 @@ starts it. The menu of a right click beside all devices has the button as well.
 **How Virtuoso gets the button and the entry.** Circuit → "Connect to Virtuoso", which is on the
 first page of the program too, does it or says what is missing. From then on each Virtuoso gets
 both when this program sees it for the first time, and a line in its main window (the CIW) says
-so.
+so. The dot on the button "Virtuoso" is green when Virtuoso is there, and yellow when it does not
+answer, as while a dialog is open in it.
 
 This goes through [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite),
 version 1.1 or later (`virtuoso-bridge status` says which one it is). Type
 `virtuoso-bridge start`, on the machine of Virtuoso or on another computer that reaches it over
 ssh, and paste the line that it prints, `load("…")`, into the main window of Virtuoso. The
-program finds the bridge when it runs on the same machine as Virtuoso and for the same user. When
-Virtuoso is on another machine, as in a compute farm, start Circuit Workbench there as well, or
-let the bridge connect both over ssh (`VB_REMOTE_HOST`): then click into the window of this
-program after you have chosen the entry or the button there. The dot on the button "Virtuoso" is
-green when Virtuoso is there, and yellow when it does not answer, as while a dialog is open in
-it.
+program finds the bridge by itself when both run on the same machine and for the same user, and
+also when the bridge on this machine leads to Virtuoso on another one (`VB_REMOTE_HOST`).
+
+**Virtuoso on another machine.** Circuit → "Connect to Virtuoso on Another Machine..." asks where
+the bridge is: the IP address or the name of that machine, a colon, and the port, as in
+`10.1.2.3:65432`. Both stand in the main window of Virtuoso, in the menu RAMIC → "RAMIC
+Bridge...". Write `me@ws7:65432` if you have another user name there. The address is kept
+(`circuit.virtuosoAddress` in the settings), and the program connects to it each time it starts.
+It takes the way that works:
+
+| | |
+|---|---|
+| Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". What goes over the network then is signed, but not encrypted |
+| Over ssh | nothing has to be changed in Virtuoso, but `ssh ws7` has to work without a question: with a key, or over a connection that you have open already (`ControlMaster`) |
+
+The bridge takes only its own user. It knows you by a key, the file
+`~/.virtuoso-bridge/bridge_token` over there. The program finds it if both machines have the same
+home, and brings it if ssh works. If not, it asks for it once, and keeps it in the secret store of
+this computer. When it does not get there, it says why and what helps. If the files of the bridge
+name another machine than your address, as after a new start in a compute farm, one click goes to
+that one. A tunnel that you have made yourself works as well: `localhost:PORT`.
+
+A Virtuoso on another machine cannot call this program. So click into the window here after you
+have chosen the entry or the button there.
 
 The button and the entry work without the bridge, too: "Connect to Virtuoso" gives you a line for
 that. Paste it into the CIW, or put it at the end of your `.cdsinit`: then each Virtuoso has both
@@ -243,10 +262,10 @@ it is opened here. If one was changed before that, "Choose the netlist as Virtuo
 end of the list takes another file for the comparison. "Forget these changes …" is for a schematic
 that has them already.
 
-The way from here to a schematic is in use with a real Virtuoso. The way back, the button and the
-update have so far been tried with the programs of the bridge and with a stand-in for Virtuoso
-that runs the same SKILL, not with Virtuoso itself. Let the first update go into a copy of a
-cell.
+The way from here to a schematic is in use with a real Virtuoso. The way back, the button, the
+update and the address of another machine have so far been tried with the programs of the bridge,
+with a real ssh and with a stand-in for Virtuoso that runs the same SKILL, not with Virtuoso
+itself. Let the first update go into a copy of a cell.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
@@ -531,14 +550,21 @@ has some: a cell or a model that is missing can be in it.
 
 ## The way to Virtuoso and back
 
-For those who work on it. `jump.js` shows a schematic there, and `back.js` shows here what is
-selected there. What is selected is always written in the same way, one thing or many
-(`media/picked.js`), and all of the plugin and the page use that. In the menus of a right click,
-Virtuoso offers `CwbSend()` (`virtuoso.il`). It writes the schematic, the way on which the
-designer went down to it, and all that is selected into a file in the folder that this program
-has for its own data. All windows look at that file (`post.js`), and the one that suits best
-takes it away and answers. So this needs neither a port nor a program that listens, and it works
-without the bridge, too.
+For those who work on it. `bridge.js` has the protocol of the bridge, and finds those on this
+machine: by the files that the bridge keeps, and among the processes of the user. `far.js` goes to
+the one at an address, directly or through a tunnel of `ssh`. The end of that tunnel here is a
+socket in a folder that only this user can open. `connect.js` is what the person sees of all this:
+the dot on the button, the boxes that say what is wrong, and what they are asked for. The lines of
+SKILL that go there are in `virtuoso.js`.
+
+`jump.js` shows a schematic there, and `back.js` shows here what is selected there. What is
+selected is always written in the same way, one thing or many (`media/picked.js`), and all of the
+plugin and the page use that. In the menus of a right click, Virtuoso offers `CwbSend()`
+(`virtuoso.il`). It writes the schematic, the way on which the designer went down to it, and all
+that is selected into a file in the folder that this program has for its own data. All windows
+look at that file (`post.js`), and the one that suits best takes it away and answers. So this
+needs neither a port nor a program that listens, and it works without the bridge, too. A Virtuoso
+on another machine keeps it, and is asked for it when the person comes back to a window here.
 
 The button calls `CwbNetlist()`. It writes the netlist as a script of OCEAN does, with
 `simulator('hspiceD)`, `design(…)` and `createNetlist(…)`, in a folder of its own, so that

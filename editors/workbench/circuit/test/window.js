@@ -243,11 +243,12 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   // A box, a list or a dialog. The first of `answers` that fits is what the person does; without one it is closed
   const ask = (kind) => async (text, ...more) => {
     const isMore = (one) => one && typeof one === "object" && !Array.isArray(one), options = isMore(more[0]) ? more.shift() : isMore(text) ? text : {}, title = typeof text === "string" ? text : options.title || "", rows = Array.isArray(text) ? text : more;
-    const box = { kind, text: title, detail: options.detail || options.prompt, rows }, k = w.answers.findIndex(([is]) => is.test(title));
+    const box = { kind, text: title, detail: options.detail || options.prompt, value: options.value, rows }, k = w.answers.findIndex(([is]) => is.test(title));
     w.boxes.push(box);
     if (k < 0) return undefined;
-    const [[, answer]] = w.answers.splice(k, 1);
-    return typeof answer === "function" ? answer(box) : answer;
+    const [[, how]] = w.answers.splice(k, 1), answer = typeof how === "function" ? how(box) : how;
+    box.wrong = answer !== undefined && options.validateInput ? options.validateInput(answer) : undefined;
+    return box.wrong ? undefined : answer; // (the box does not take it)
   };
   const progress = [{ report() {} }, { isCancellationRequested: false, onCancellationRequested: () => new Disposable() }];
   const window = {

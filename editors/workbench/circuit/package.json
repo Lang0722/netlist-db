@@ -52,6 +52,7 @@
       { "command": "circuit.virtuoso", "title": "Show in Virtuoso", "category": "Circuit", "icon": "$(link-external)" },
       { "command": "circuit.fromVirtuoso", "title": "Show What Is Selected in Virtuoso", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.connect", "title": "Connect to Virtuoso", "category": "Circuit" },
+      { "command": "circuit.connectFar", "title": "Connect to Virtuoso on Another Machine...", "category": "Circuit" },
       { "command": "circuit.update", "title": "Update the Schematic in Virtuoso...", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.only", "title": "Draw Only What Is Selected, or All Again", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.fit", "title": "Fit the Drawing into the Window", "category": "Circuit", "enablement": "circuit.isOpen" },
@@ -95,6 +96,7 @@
         { "command": "circuit.fromVirtuoso", "group": "3_look@7", "when": "circuit.isOpen" },
         { "command": "circuit.update", "group": "3_look@8", "when": "circuit.isOpen" },
         { "command": "circuit.connect", "group": "3_look@9" },
+        { "command": "circuit.connectFar", "group": "3_look@10" },
         { "command": "circuit.only", "group": "4_view@1" },
         { "command": "circuit.fit", "group": "4_view@2" },
         { "command": "circuit.zoomIn", "group": "4_view@3" },
@@ -158,6 +160,14 @@
           "type": "boolean",
           "default": true,
           "description": "Show the start page in a window that has nothing open, and show a netlist of the command line as a circuit"
+        },
+        "circuit.virtuosoAddress": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "pattern": "^\\s*$|^\\s*([\\w.][\\w.-]*@)?\\w[\\w.-]*:\\d{1,5}\\s*$",
+          "patternErrorMessage": "The IP address or the name of a machine, a colon, and the port, as in 10.1.2.3:65432",
+          "markdownDescription": "Where the bridge in Virtuoso (virtuoso-bridge-lite) is, if Virtuoso runs on another machine: `10.1.2.3:65432`, or `me@ws7:65432` for a user with another name there. The command *Connect to Virtuoso on Another Machine...* asks for it, and says what is wrong if the bridge is not reached. Empty: Virtuoso runs on this machine"
         },
         "circuit.engine": { "type": "string", "scope": "machine", "default": "", "description": "The engine to run in place of the one that comes with the program" }
       }

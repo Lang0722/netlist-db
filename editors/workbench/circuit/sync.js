@@ -8,7 +8,7 @@ const { Plan, asked, connected } = require("./update");
 const { low, chainsOf, netsOf } = require("./names");
 
 const LARGE = 20000; // elements of a cell, or nets of it with another name (the engine tells no more of these)
-const isGone = ({ kind }) => /^(off|elsewhere|token)$/.test(kind); // (a fault: no Virtuoso answers)
+const isGone = ({ kind }) => /^(off|far|token)$/.test(kind); // (a fault: no Virtuoso answers)
 const idOf = ({ lib, cell, view }) => [lib, cell, view].join("/"), some = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 // Another name of the lines, or other values of the layout (ad, pd …): the kit works these out from the sizes
 const isLayout = (row) => row.is === "changed" && !row.of && !row.values && !row.pins;
