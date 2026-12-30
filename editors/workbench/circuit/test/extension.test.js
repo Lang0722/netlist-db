@@ -694,13 +694,19 @@ test("a testbench for the netlist that is open is only drawn while it is asked f
   assert.equal(circuit.state().deck, at("other.sp"));
 });
 
-test("a new circuit with cells of its own, built from the library of the netlist that is open, is no testbench for that", async (t) => {
+test("a new circuit that is built from the library of the netlist that is open is no testbench for that", async (t) => {
   const LIBRARY = ".subckt inv a y vdd vss\nmp y a vdd vdd pch w=2u l=0.1u\nmn y a vss vss nch w=1u l=0.1u\n.ends\n.model nch nmos\n.model pch pmos\n";
-  const { w, at } = await start(t, { files: { "chip.sp": "* chip\n.include 'cells.inc'\nx1 a b vdd 0 inv\nv1 vdd 0 1\n.end\n", "cells.inc": LIBRARY } }), text = "* ring\n.include 'cells.inc'\n.subckt ring out vdd\nx1 out n1 vdd 0 inv\nx2 n1 n2 vdd 0 inv\nx3 n2 out vdd 0 inv\n.ends\nxr out vdd ring\nv1 vdd 0 1\n.end\n";
-  await w.circuit.propose({ id: "n1", texts: () => ({ [at("ring.sp")]: text }), decide() {}, showText() {}, hideText() {} });
-  fs.writeFileSync(at("ring.sp"), text);
-  await w.circuit.openDraft(true);
-  assert.equal(w.circuit.state().deck, at("ring.sp"));
+  const { w, at } = await start(t, { files: { "chip.sp": "* chip\n.include 'cells.inc'\nx1 a b vdd 0 inv\nv1 vdd 0 1\n.end\n", "cells.inc": LIBRARY } }), RING = "x1 out n1 vdd 0 inv\nx2 n1 n2 vdd 0 inv\nx3 n2 out vdd 0 inv\n", CELL = `.subckt ring out vdd\n${RING}.ends\nxr out vdd ring\n`;
+  const opened = async (name, body) => { // what is open when it is there
+    const text = `* ${name}\n.include 'cells.inc'\n${body}v1 vdd 0 1\n.end\n`;
+    await w.circuit.open(at("chip.sp"));
+    await w.circuit.propose({ id: name, texts: () => ({ [at(name)]: text }), decide() {}, showText() {}, hideText() {} });
+    fs.writeFileSync(at(name), text);
+    await w.circuit.openDraft(true);
+    return path.basename(w.circuit.state().deck);
+  };
+  assert.deepEqual([await opened("ring.sp", CELL), await opened("flat.sp", RING), await opened("beside.sp", `${CELL}xb out buffered vdd 0 inv\n`)], ["ring.sp", "flat.sp", "beside.sp"]);
+  assert.equal(await opened("tb_inv.sp", "vin in 0 pulse 0 1 0 1n 1n 5n 10n\nxdut in out vdd 0 inv\nc1 out 0 1f\n"), "chip.sp"); // (and this is one)
 });
 
 // The lists and the page show what is proposed: so the text that is asked for there is the one that has it

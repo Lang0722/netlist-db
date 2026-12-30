@@ -57,18 +57,19 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     return { why: top.error || "there is nothing to draw in it" };
   }
   // A testbench for the netlist that is open includes this one, or uses a cell of it: from another file, or from one that is still to
-  // come, and perhaps inside of a cell of its own. (With this cell in its own text it is another version of the circuit. And one whose own
-  // cells are built from a library that both include is a new circuit)
+  // come, and perhaps inside of a cell of its own. (With this cell in its own text it is another version of the circuit. A cell of a library
+  // that both include counts only when it is all that is there: what is built from several of them is a new circuit)
   async function isBench(file, files, top, ask) {
     const lower = (name) => String(name).toLowerCase(), known = new Set(now.rows.filter((one) => !one.device).map(({ cell }) => lower(cell))), looked = new Set();
     async function uses({ path: at, elements = [] }, isTop) {
-      for (const [cell, e] of new Map(elements.filter((e) => e.kind === "instance" && !e.device).map((e) => [lower(e.cell || e.model), e]))) {
+      const blocks = elements.filter((e) => e.kind === "instance" && !e.device);
+      for (const [cell, e] of new Map(blocks.map((e) => [lower(e.cell || e.model), e]))) {
         const isKnown = known.has(cell);
         if (isKnown && !e.cell) return true;
         if (!e.cell || (!isKnown && looked.has(cell))) continue;
         looked.add(cell);
         const one = await ask("children", at ? `${at}.${e.name}` : e.name);
-        if (isKnown ? one.file !== file && (isTop || !now.files.has(one.file)) : one.file === file && (await uses(one))) return true;
+        if (isKnown ? one.file !== file && (!now.files.has(one.file) || (isTop && blocks.length === 1)) : one.file === file && (await uses(one))) return true;
       }
       return false;
     }
