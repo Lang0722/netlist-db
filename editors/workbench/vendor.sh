@@ -6,7 +6,7 @@
 #     editors/workbench/vendor.sh [WORK_DIR]        default: editors/workbench/out/vendor
 #
 # The archives come out the same each time, so git shows which ones are new. Deletes nothing: what it fetched stays in
-# WORK_DIR. Needs a network, git, curl, python3 and xz, and 5 GB of memory.
+# WORK_DIR. Needs a network, git, curl, python3 and xz, and 6 GB of memory.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$repo/third_party/workbench
 mkdir -p "${1:-$here/out/vendor}/get"; work=$(cd "${1:-$here/out/vendor}" && pwd); get=$work/get; new=$(mktemp -d "$work/run.XXXXXX")
@@ -94,6 +94,15 @@ get font.tgz 0ac9400abb4c39c470a165c23bb38c108fbdc377ee9164a806dbcdcf8e8ea8fa288
 mkdir "$new/font"; for style in 400Regular 400Regular_Italic 700Bold; do tar -xzf "$get/font.tgz" -C "$new/font" --strip-components=2 "package/$style/JetBrainsMono_$style.ttf"; done
 tar -xzOf "$get/font.tgz" package/LICENSE_FONT > "$new/font/JetBrainsMono.LICENSE"
 
+say "Python, for the parser of simulation results: compiled for glibc 2.17, and the last one that numpy has a version for there"
+PYTHON=3.13.18 STANDALONE=20261215 LICENSES=e71e6429170678ded6b7c5033cb9a71254df6260 # (that commit is of the same version)
+from=https://github.com/astral-sh/python-build-standalone
+get python.tgz ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7 $from/releases/download/$STANDALONE/cpython-$PYTHON%2B$STANDALONE-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+[ -d "$get/python.git" ] || git clone --quiet --bare --depth 1 --branch $STANDALONE $from "$get/python.git"
+mkdir -p "$new/python/licenses"; tar -xzf "$get/python.tgz" -C "$new/python" --strip-components=1
+git --git-dir="$get/python.git" archive $LICENSES LICENSE.{bzip2,cpython,expat,libffi,liblzma,libuuid,mpdecimal,openssl-3,zlib}.txt | tar -x -C "$new/python/licenses"
+"$new/python/bin/python3.13" -I -m pip install --quiet --disable-pip-version-check --cache-dir "$get/pip" --require-hashes --no-deps --only-binary=:all: --no-compile --requirement "$here/make/python.txt"
+
 say "pack, without what the build never reads"
 # out of Electron: its own example, and texts in 54 other languages; the editor is English
 pack electron "$new/electron" ! -path './resources/*' ! -name version \( ! -path './locales/*' -o -name en-US.pak \) &
@@ -111,5 +120,12 @@ pack modules "$new/modules" ! -path '*/.bin/*' ! -name '*.map' ! -name '*.flow' 
     -o -path './pkg/tool/*/asm' -o -path './pkg/tool/*/compile' -o -path './pkg/tool/*/link' -o -path './src/*' ! -path './src/cmd/*' ! -path '*/testdata/*' ! -name '*_test.go'
   pack vscode "$new/vscode" -true; pack xterm "$new/xterm" -true; pack font "$new/font" -true
 } &
+# out of Python: tests, what its developers need, windows, terminals, databases, and the kinds of pictures and fonts that
+# no plot of the parser uses. (The one file of the tests of numpy is for numpy.testing, and so for the tests of the parser.)
+lib=./lib/python3.13; unused=()
+for d in "$lib"/{config-,ensurepip/,idlelib/,pydoc_data/,tkinter/,turtle,curses/,sqlite3/,dbm/} "$lib"/lib-dynload/{_tkinter,_curses,readline,_sqlite3,_dbm}. "$lib"/lib-dynload/_curses_panel. \
+  "$lib"/site-packages/{pip,PIL/_avif.,PIL/_webp.,PIL/_imagingcms.,PIL/_imagingft.,PIL/_imagingtk.,pillow.libs/lib{avif,webp,sharpyuv,lcms2,freetype,harfbuzz,png16,brotli},matplotlib/mpl-data/sample_data/}; do unused+=(! -path "$d*"); done
+pack python "$new/python" \( -path ./bin/python3.13 -o -path "$lib/*" -o -path './licenses/*' \) "${unused[@]}" \
+  \( ! -path '*/tests/*' -o -path '*/numpy/_core/tests/_natype.py' \) ! -path '*/__pycache__/*' ! -path '*.dist-info/RECORD' &
 for job in $(jobs -p); do wait "$job"; done
 (cd "$parts"; sha256sum ./*.tar.xz | sed 's|\./||' > SHA256SUMS; ls -l ./*.tar.xz)
