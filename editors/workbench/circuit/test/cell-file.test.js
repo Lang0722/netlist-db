@@ -109,6 +109,19 @@ it("a cell that cannot stand alone is refused, with the cell that can", async (t
   assert.equal(await refused("", model + load + two, "xb"), undefined);
 });
 
+it("only what a cell really uses of the text around it is a reason to refuse it, and that is one also in a file for several cells", async (t) => {
+  const res = ".subckt res p q\nr1 p q 10\n.ends\n", around = (own, cell = "res") => `.subckt amp p q\n${own}x1 p q ${cell}\nr9 p q 'size(5)'\n.ends\nxa 1 0 amp\nv1 1 0 1\n`, size = ".param size(x)='x*2'\n";
+  // A word in a comment, a function of the top level with the same name, and one that only the cell around calls
+  for (const [top, of] of [["* its size (in um) is fixed\n", "xa.x1"], [".param size(x)='x*3'\n", "xa.x1"], ["", ["xa.x1", "xa"]]]) assert.equal((await written(t, top + res + around(size), {}, of)).error, undefined);
+  // It calls the function, in a file with models that is only included
+  const called = await written(t, `.include 'cells.inc'\n${around(size)}`, { "cells.inc": `.model rm r\n${res.replace("10", "'size(10)'")}` }, "xa.x1");
+  assert.equal(called.error, "the cell res uses the function size(), which is defined inside the cell amp: take that one");
+  // An instance in it is a cell that only the text around it defines: alone, and with that cell in the same file
+  const inner = `.subckt sub p q\nr1 p q 5k\n.ends\n`, leaf = ".subckt leaf p q\nx1 p q sub\n.ends\n", why = "the cell leaf uses the cell sub, which is defined inside the cell amp: take that one";
+  for (const of of ["xa.x1", ["xa", "xa.x1"]]) assert.equal((await written(t, inner.replace("5k", "1k") + leaf + around(size + inner, "leaf"), {}, of)).error, why);
+  assert.equal((await written(t, `.subckt load p q\nx1 p q leaf\n.ends\n${leaf.replace("q sub", "q load")}.subckt amp p q\n.subckt load p q\nr1 p q 5k\n.ends\nx1 p q leaf\n.ends\nxa 1 0 amp\nv1 1 0 1\n`, {}, "xa.x1")).error, why.replace("sub", "load")); // (alone it would call itself)
+});
+
 it("several cells go into one file: each once, with all that they need", async (t) => {
   const ask = await asker(t, { "input.ckt": DECK, "models.lib": CORNERS }), both = await write(ask, ["xi1", "xi0", "xi0.xb"]);
   assert.match(both.first, /: the cells mirror, ota, other of /);

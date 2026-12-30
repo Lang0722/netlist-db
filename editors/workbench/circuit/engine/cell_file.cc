@@ -90,7 +90,7 @@ public:
         out.begin_array();
         for (const Place& at : places) {
             Parameters parameters(of_.session_, of_.circuit_, at);
-            const string needed = needs_.from_around(at, parameters.path(), out_);
+            const string needed = needs_.from_around(at, parameters.path());
             if (!needed.empty()) return error_text("the cell " + string(at.cell->def->name()) + " uses " + needed + ": take that one");
             write_instance(out, at, parameters);
         }

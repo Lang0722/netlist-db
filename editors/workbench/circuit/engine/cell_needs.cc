@@ -1,10 +1,13 @@
 #include "cell_needs.h"
 
 #include <algorithm>
-#include <map>
+#include <deque>
 #include <unordered_map>
 
+#include "eval/expr.h"
+#include "hier/instance.h"
 #include "netlist/level_walk.h"
+#include "parse/value_faults.h"
 #include "text/chars.h"
 
 namespace view {
@@ -28,14 +31,31 @@ string_view cell_of(const ElementLine& line) {
 
 string inside(const string& what, string_view cell) { return what + ", which is defined inside the cell " + string(cell); }
 
-// Is this function called there? `text` in small letters
-bool calls(const string& text, const string& name) {
-    for (size_t at = text.find(name); at != string::npos; at = text.find(name, at + 1)) {
-        const size_t next = text.find_first_not_of(" \t", at + name.size());
-        const char before = at == 0 ? ' ' : text[at - 1];
-        if (!is_ascii_letter(before) && !is_ascii_digit(before) && before != '_' && next != string::npos && text[next] == '(') return true;
+void add_calls(const Expr& expr, std::set<string>& names) {
+    if (expr.kind == Expr::Kind::Call || expr.kind == Expr::Kind::Varied) names.insert(expr.name);
+    for (const Expr& part : expr.parts) add_calls(part, names);
+}
+// The functions that an instance of this cell calls, with these branches of its `.if` blocks
+std::set<string> calls_in(const SubcktDef& def, const std::vector<const Level*>& branches) {
+    std::set<string> names;
+    const auto read = [&](string_view text, bool can_vary) {
+        Expr tree;
+        EvalError error;
+        if (text.find('(') != string_view::npos && parse_expr(text, tree, error, can_vary)) add_calls(tree, names);
+    };
+    const auto value_in = [&](const SourceFile& file) { return [&](const Value& value) { if (value.is_expr()) read(text_of(file.text, value.text()), !value.quoted()); }; };
+    for (const KeyValue& one : def.def->params) value_in(*def.file)(one.value);
+    std::vector<const Level*> levels{&def.body};
+    levels.insert(levels.end(), branches.begin(), branches.end());
+    for (const Level* level : levels) {
+        for (const ElementLine& line : level->elements) for_each_value(*line.scope, line.record, value_in(*line.file));
+        for (const Item<KeyValue>& one : level->params) value_in(*one.file)(one->value);
+        for (const Item<ParamFunction>& one : level->functions) value_in(*one.file)(one->body);
+        for (const Item<Model>& card : level->models) for (const KeyValue& one : card->params) value_in(*card.file)(one.value);
+        for (const auto* voltages : {&level->initial_conditions, &level->nodesets}) for (const Item<NodeVoltage>& one : *voltages) value_in(*one.file)(one->value);
+        for (const IfBlock& block : level->blocks) for (const IfBranch& branch : block.branches) read(branch.condition, false);
     }
-    return false;
+    return names;
 }
 
 } // namespace
@@ -93,23 +113,26 @@ std::set<string> CellNeeds::missing(const std::unordered_set<string>& modules) c
     return names;
 }
 
-string CellNeeds::from_around(const Place& at, const InstancePath& path, const string& text) const {
-    std::unordered_map<const void*, string_view> cards; // of each model that is defined around it, the cell
-    std::map<string, string_view> functions;
+string CellNeeds::from_around(const Place& at, const InstancePath& path) const {
+    std::unordered_set<const SubcktDef*> around;
+    std::unordered_map<const void*, string_view> cards, functions; // that they define, by the place of the name in the text: the cell
     for (size_t k = 1; k + 1 < path.size(); ++k) {
         const string_view cell = path[k].def->name();
+        around.insert(path[k].def);
         for_each_branch(path[k].def->body, [&](const Level& level) {
             for (const Item<Model>& card : level.models) cards.emplace(&card, cell);
-            for (const Item<ParamFunction>& one : level.functions) functions.emplace(ascii_lower(one.text(one->name)), cell);
+            for (const Item<ParamFunction>& one : level.functions) functions.emplace(one.text(one->name).data(), cell);
         });
     }
+    if (around.empty()) return "";
     const Circuit& circuit = of_.circuit_;
+    const std::vector<Navigator::Below> cells = of_.below({{of_.id_of(*at.cell), at.path, 1}}, true);
     string found;
-    for (const Navigator::Below& one : of_.below({{of_.id_of(*at.cell), at.path, 1}}, true)) {
-        const Cell& cell = circuit.cells[one.cell];
-        const SubcktDef* outer = cell.def;
-        while (outer->parent != nullptr) outer = outer->parent;
-        if (!has(*outer->def)) return inside("the cell " + string(cell.def->name()), cell.def->parent->name());
+    for (const Navigator::Below& below : cells) {
+        const Cell& cell = circuit.cells[below.cell];
+        for (const SubcktDef* outer = cell.def->parent; outer != nullptr; outer = outer->parent) {
+            if (around.count(outer) != 0) return inside("the cell " + string(cell.def->name()), cell.def->parent->name());
+        }
         if (!cards.empty()) for_each_list(cell, [&](const auto& list) {
             for (const auto& device : list) {
                 if (device.model == kNoId || !found.empty()) continue;
@@ -119,8 +142,19 @@ string CellNeeds::from_around(const Place& at, const InstancePath& path, const s
         });
         if (!found.empty()) return found;
     }
-    const string lower = functions.empty() ? "" : ascii_lower(text);
-    for (const auto& [name, cell] : functions) if (calls(lower, name)) return inside("the function " + name + "()", cell);
+    if (functions.empty()) return "";
+    // Which function a name is, depends on the levels above
+    std::deque<LevelScope> levels; // of these cells, but for the first one
+    const auto scope_of = [&](size_t k) -> const ParamScope& { return k == 0 ? *path.back().scope : levels[k - 1].scope; };
+    for (size_t k = 0; k < cells.size(); ++k) {
+        const SubcktDef& def = *circuit.cells[cells[k].cell].def;
+        if (k != 0) levels.push_back(instance_scope(scope_of(cells[k].above), def, cells[k].call->line));
+        for (const string& name : calls_in(def, k == 0 ? *path.back().branches : levels.back().active.branches)) {
+            const Origin* written = scope_of(k).function_origin(name);
+            const auto place = written == nullptr ? functions.end() : functions.find(text_of(written->file->text, written->key).data());
+            if (place != functions.end()) return inside("the function " + name + "()", place->second);
+        }
+    }
     return "";
 }
 

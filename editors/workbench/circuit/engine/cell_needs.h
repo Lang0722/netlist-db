@@ -24,8 +24,8 @@ class CellNeeds {
     // The cells and models that are used and that nothing defines, by their names. `modules`: those in Verilog-A, in small letters
     std::set<std::string> missing(const std::unordered_set<std::string>& modules) const;
     // What this instance uses and only the text of a cell around it defines: `the model nch, which is defined inside the cell amp`.
-    // `path`: the levels that lead to it; `text`: the lines of all cells that are needed
-    std::string from_around(const Place& at, const spice::InstancePath& path, const std::string& text) const;
+    // `path`: the levels that lead to it
+    std::string from_around(const Place& at, const spice::InstancePath& path) const;
 
   private:
     void add_level(const spice::Level& level);
