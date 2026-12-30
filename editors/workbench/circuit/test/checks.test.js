@@ -330,6 +330,24 @@ v1 1 0 1
   assert.deepEqual((await said("xb1400")), { counts: [0, 2, 0], rows: 2, line: ["xb1400 out1400: The pin y of xb1400 is not used"] });
 });
 
+it("large levels are looked at once: the second answer is the first one, also after those of others", async (t) => {
+  const letters = [..."abcdef"], open = (cell) => Array.from({ length: 20001 }, (_, k) => `m${k} p ${cell}${k} 0 0 nch w=1u l=1u`).join("\n");
+  const ask = await asker(t, { "tb.sp": `* more large cells than are kept
+.model nch nmos level=1
+${letters.map((cell) => `.subckt big_${cell} p\n${open(cell)}\nx1 p lost_${cell} small\n.ends`).join("\n")}
+.subckt small a y
+r1 a y 1k
+r2 a open 1k
+.ends
+${letters.map((cell) => `x${cell} 1 big_${cell}`).join("\n")}
+v1 1 0 1
+.end
+` }), said = async () => { const all = []; for (const cell of letters) all.push(await ask("checks", `x${cell}`), await ask("checks", `x${cell}.x1`)); return all; };
+  const first = await said();
+  assert.deepEqual(first.map(({ warnings, line }) => [warnings, line.map(({ net }) => net)]), letters.flatMap((cell) => [[20001, []], [0, [`lost_${cell}`]]]));
+  assert.deepEqual(await said(), first);
+});
+
 // Its resistors and capacitors are not in memory, so each pin of a transistor seems to be alone on its net
 it("a netlist with parasitics (DSPF): the pins that they connect are not open", async (t) => {
   const extracted = `*|DSPF 1.0

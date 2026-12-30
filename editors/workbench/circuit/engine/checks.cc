@@ -59,6 +59,7 @@ class Checker {
     // `line`: what is wrong with the line of the block itself. The level `above` has it, so this block is that cell alone; null:
     // there is no such line
     string answer(const Block& block, const Block* above, string_view line) const {
+        if (large_.size() == kLarge) large_.clear();
         Found here;
         messages(block, here);
         missing_cells(block, here);
@@ -82,6 +83,7 @@ class Checker {
 
   private:
     static constexpr size_t kMost = 1000; // rows of a level
+    static constexpr size_t kLarge = 4;   // large cells whose rows are kept for the next question
     static constexpr size_t kNowhere = ~size_t{0};
     static constexpr const char* kLevels[] = {"error", "warning", "note"};
     enum Level : size_t { Error, Warning, Note };
@@ -120,14 +122,26 @@ class Checker {
     struct Rows { std::vector<const Check*> list; std::array<size_t, 3> counts{}; };
     Rows rows_of(const Block& block, Found& here) const {
         const auto is_known = [&](size_t d) { return block.is_all || (in_.definitions_[d].is_used && found_.is_cut.count(d) == 0); };
-        for (const auto& [d, at] : block.definitions) if (!is_known(d)) look_at(d, here);
+        const auto is_any = [](size_t) { return true; };
         Rows rows;
         const auto add = [&rows](const Found& found, const auto& is_wanted) {
             for (const auto& [d, some] : found.counts) for (size_t k = 0; k < 3 && is_wanted(d); ++k) rows.counts[k] += some[k];
             for (const Check& check : found.rows) if (is_wanted(check.definition)) rows.list.push_back(&check);
         };
         add(found_, [&](size_t d) { return block.is_all || (block.definitions.count(d) != 0 && is_known(d)); });
-        add(here, [](size_t) { return true; });
+        for (const auto& [d, at] : block.definitions) {
+            if (is_known(d)) continue;
+            // (a million devices take their time, and each question about a block in their level looks at them)
+            const Cell& cell = circuit_.cells[at.cell];
+            if (device_count(cell) + cell.calls.size() < 20 * kMost || (large_.size() == kLarge && large_.count(d) == 0)) {
+                look_at(d, here);
+                continue;
+            }
+            const auto [place, is_new] = large_.try_emplace(d);
+            if (is_new) look_at(d, place->second);
+            add(place->second, is_any);
+        }
+        add(here, is_any);
         std::stable_sort(rows.list.begin(), rows.list.end(), [](const Check* a, const Check* b) { return std::tie(a->level, a->kind) < std::tie(b->level, b->kind); });
         return rows;
     }
@@ -716,6 +730,7 @@ class Checker {
     const bool has_encrypted_ = in_.session_.netlist().has_encrypted; // (it can hold what is missing)
     std::unordered_map<const SubcktDef*, size_t> places_; // of the definitions
     Found found_; // what each cell has by itself
+    mutable std::map<size_t, Found> large_; // the same of a few that have more than that
     std::vector<Message> messages_;
     std::map<CellId, std::set<ModelId>> missing_; // the models that a cell uses and that are not there
     std::set<string> without_model_;              // their names, and those of the cells that stand for a device and are not there
