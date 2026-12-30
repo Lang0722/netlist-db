@@ -84,7 +84,9 @@ function whyOf({ kind, code = "", message }) {
 class Far {
   // `keyOf`: asks for the key that the user has given for a machine. `where`: as for `keysFor`
   constructor(text, { keyOf = async () => "", ...where } = {}) {
-    Object.assign(this, { text, keyOf, where, key: undefined, tunnel: undefined, trouble: undefined, last: undefined, rest: 0, patience: ANSWER, isClosed: false, ...addressIn(text) }); // `trouble`: why ssh did not get there. `rest`: until then it is left alone, and `last` is the answer
+    Object.assign(this, { text, keyOf, where, key: undefined, tunnel: undefined, patience: ANSWER, isClosed: false, ...addressIn(text) });
+    // `trouble`: why ssh did not get there. `rest`: until then it is left alone, and `last` is the answer. `wasOpen`: it was reached directly
+    Object.assign(this, { trouble: undefined, rest: 0, last: undefined, wasOpen: false });
     this.isHere = !this.wrong && isHere(this.host); // (perhaps the user has a tunnel of their own)
     this.direct = { host: this.isHere ? HERE : this.host, port: this.port, family: 4 }; // (the bridge knows no other addresses)
   }
@@ -104,12 +106,18 @@ class Far {
       this.leave(); // (the line can be dead, and the key a new one)
     }
     if (!isWanted && Date.now() < this.rest) return this.last;
+    this.rest = 0;
     const direct = await this.ask(this.direct);
     if (direct.bridge || this.isHere || /^(busy|other)$/.test(direct.why)) return direct;
+    const answer = await this.overSsh(direct, isWanted);
+    // (only the bridge opens that port to others: so it is not there any more)
+    return (this.last = answer.why === "closed" && direct.why === "closed" && this.wasOpen ? { why: "none" } : answer);
+  }
+  async overSsh(direct, isWanted) {
     const { tunnel, said, isUnreached } = await this.open(isWanted);
     if (!tunnel) {
-      this.rest = isUnreached || direct.why === "silent" ? Date.now() + REST : 0; // (it takes long to hear nothing)
-      return (this.last = direct.why === "key" || (isUnreached && direct.why !== "closed") ? direct : { why: "closed", said });
+      if (isUnreached || direct.why === "silent") this.rest = Date.now() + REST; // (it takes long to hear nothing)
+      return direct.why === "key" || (isUnreached && direct.why !== "closed") ? direct : { why: "closed", said };
     }
     if (direct.why !== "key") return this.askThrough(tunnel);
     const again = await this.ask(this.direct); // (now with the key that is there: perhaps no more was missing)
@@ -125,18 +133,20 @@ class Far {
     for (const key of keys.size ? keys : [crypto.randomBytes(32).toString("hex")]) { // (without a key we still learn whether it is a bridge)
       const bridge = new Bridge({ at, key, place: this.place, port: this.port, far: this.host }), fault = await bridge.hello(this.patience).then(() => undefined, (e) => e);
       why = fault && whyOf(fault);
-      if (!why) this.key = key;
+      if (!why) Object.assign(this, { key, wasOpen: this.wasOpen || at === this.direct });
       if (why !== "key") return why ? { why } : { bridge };
     }
     return { why };
   }
-  // (it says a moment later what was wrong)
   async askThrough(tunnel) {
     const answer = await this.ask(tunnel.at);
     if (answer.why !== "mute") return answer;
-    await new Promise((done) => setTimeout(done, 100));
+    await new Promise((done) => setTimeout(done, 100)); // (ssh says a moment later what was wrong)
     const [said] = /^.*(prohibited|local forwarding).*$/m.exec(tunnel.said) || [];
-    return said ? { why: "closed", said } : answer;
+    if (!said) return answer;
+    if (this.tunnel === tunnel) this.leave(); // (that machine takes none: only the direct way is left)
+    this.trouble = { said };
+    return { why: "closed", said };
   }
 
   // The tunnel: { tunnel }, or what ssh `said`. It stays as long as this address is used, also while there is no bridge: so one login is

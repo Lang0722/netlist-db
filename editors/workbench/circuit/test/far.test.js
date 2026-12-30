@@ -166,6 +166,27 @@ test("another machine: ssh does not get there", async (t) => {
   assert.deepEqual(await faultOf(new Far(`${THERE}:${last.port}`, { home }).find(true)), ["far", "closed", "there is no ssh on this machine"]);
 });
 
+test("another machine: it takes no tunnels, so its bridge is opened to others", async (t) => {
+  const key = newKey(), { port, close } = await bridgeOf(t, { key }), ssh = sshOf(t, { forbids: true, home: homeOf(t, key).home }), far = new Far(`${THERE}:${port}`, { home: homeOf(t, key).home }), closed = ["far", "closed", "channel 2: open failed: administratively prohibited: open failed"];
+  t.after(() => far.close());
+  assert.deepEqual([await faultOf(far.find(true)), await faultOf(far.find()), await faultOf(far.find()), ssh.starts().length], [closed, closed, closed, 1]); // (one login is enough to know it)
+  await close();
+  const { instance } = await bridgeOf(t, { key, port, host: THERE });
+  assert.deepEqual([(await far.find()).daemon.daemon_instance, ssh.starts().length], [instance, 1]);
+});
+
+test("another machine: its bridge took connections from others, and is not there any more", async (t) => {
+  const key = newKey(), { port, close } = await bridgeOf(t, { key, host: THERE }), ssh = sshOf(t, { says: "me@ws7: Permission denied (publickey)." }), { home } = homeOf(t, key), far = new Far(`${THERE}:${port}`, { home });
+  await far.find();
+  await close();
+  assert.deepEqual([await faultOf(far.find()), await faultOf(far.find(true)), ssh.starts().length], [["far", "none", ""], ["far", "none", ""], 2]);
+  // it is started again, and takes connections from its own machine alone: ssh leads there
+  const { instance } = await bridgeOf(t, { key, port });
+  ssh.change({ says: undefined, home });
+  t.after(() => far.close());
+  assert.equal((await far.find(true)).daemon.daemon_instance, instance);
+});
+
 test("another machine: the address is not right", async (t) => {
   const { home } = homeOf(t), ssh = sshOf(t, { says: "ssh: Could not resolve hostname no-machine.invalid: Name or service not known" }), at = (place) => faultOf(new Far(place, { home }).find(true));
   assert.deepEqual(await at("no-machine.invalid:65432"), ["far", "name", ""]);
@@ -193,6 +214,15 @@ test("another machine: it does not answer", async (t) => {
   assert.ok(far.rest > Date.now() + 50000 && far.rest < Date.now() + 61000);
   far.rest = 0;
   assert.deepEqual([await faultOf(far.find()), asked()], [silent, [2, 2]]);
+});
+
+test("another machine: it did not answer, and the user connects again", async (t) => {
+  const key = newKey(), there = await bridgeOf(t, { key, host: THERE }), ssh = sshOf(t, { says: "ssh: connect to host 127.0.0.2 port 22: Connection timed out" }), far = new Far(`${THERE}:${there.port}`, { home: homeOf(t, key).home }), silent = ["far", "silent", ""];
+  Object.assign(far, { patience: 200 });
+  there.wait = 400;
+  assert.deepEqual([await faultOf(far.find()), await faultOf(far.find()), ssh.starts().length], [silent, silent, 1]);
+  there.wait = 0;
+  assert.deepEqual([(await far.find(true)).own, (await far.find()).own], [there.instance, there.instance]); // (from then on it is there for everybody)
 });
 
 test("the address is that of this machine", async (t) => {
@@ -226,8 +256,8 @@ test("a Virtuoso here and one on another machine, at the same port", async (t) =
   assert.deepEqual([count(), ssh.starts()], [[1, 1], []]);
   // the one at the address is gone. What is wrong with it is said, and the one here works
   await there.close();
-  assert.deepEqual([await names(), ssh.starts().length], [[["here"], ["far", "closed", THERE]], 1]);
-  assert.deepEqual([await names(true), ssh.starts().length], [[["here"], ["far", "closed", THERE]], 1]); // (nobody has to wait for ssh while there is another one)
+  assert.deepEqual([await names(), ssh.starts().length], [[["here"], ["far", "none", THERE]], 1]);
+  assert.deepEqual([await names(true), ssh.starts().length], [[["here"], ["far", "none", THERE]], 1]); // (nobody has to wait for ssh while there is another one)
   await here.close();
   assert.deepEqual([(await names(true))[0], ssh.starts().length], [[], 2]);
 });
