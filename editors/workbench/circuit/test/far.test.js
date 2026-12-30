@@ -20,14 +20,22 @@ async function serverOf(t, answer, host = HERE) {
   t.after(() => server.close());
   return server.address().port;
 }
-// Another way to a port here, as a tunnel is one. `close` ends it. `cuts(all)`: how much it lets through of an answer
-async function wayOf(t, port, cuts = (all) => all) {
+// Another way to a port here, as a tunnel is one. `close` ends it. `cuts(all)`: how much it lets through of an answer. With `steps` it is a slow
+// one: the answer comes in so many parts, 100 ms after each other
+async function wayOf(t, port, cuts = (all) => all, steps = 1) {
   const server = net.createServer({ allowHalfOpen: true }, (near) => {
     const far = net.connect({ host: HERE, port, allowHalfOpen: true }), parts = [];
     for (const one of [near, far]) one.on("error", () => { near.destroy(); far.destroy(); });
     near.pipe(far);
     far.on("data", (part) => parts.push(part));
-    far.on("end", () => near.end(cuts(Buffer.concat(parts))));
+    far.on("end", async () => {
+      const all = cuts(Buffer.concat(parts)), size = Math.ceil(all.length / steps);
+      for (let k = 1; k < steps; k++) {
+        near.write(all.subarray((k - 1) * size, k * size));
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      near.end(all.subarray((steps - 1) * size));
+    });
   });
   await new Promise((done) => server.listen(0, HERE, done));
   t.after(() => server.close());
@@ -70,6 +78,7 @@ test("the bridge: another user, no bridge, nobody, and nobody who answers", asyn
   assert.deepEqual(await hello(await serverOf(t, (socket) => socket.end("SSH-2.0-OpenSSH_7.4\r\n"))), ["token", "SH-2.0-OpenSSH_7.4\r\n"]);
   assert.deepEqual(await hello(await serverOf(t, (socket) => socket.end())), ["line", "it closed the line"]);
   assert.deepEqual(await hello(await serverOf(t, () => {}), 100), ["slow", "no answer"]);
+  assert.deepEqual(await hello(await serverOf(t, (socket) => socket.write("\x02ab")), 100), ["slow", "no answer"]); // (it begins, and then nothing comes any more)
   const gone = await bridgeOf(t);
   await gone.close();
   assert.equal((await hello(gone.port))[0], "off");
@@ -77,6 +86,11 @@ test("the bridge: another user, no bridge, nobody, and nobody who answers", asyn
   const { kind, code, isLost } = await new Bridge({ at: {}, connect: () => new net.Socket(), door: 50, key: newKey() }).hello().catch((e) => e);
   assert.deepEqual([kind, code, isLost], ["line", "ETIMEDOUT", false]);
   assert.throws(() => Fault.of(new TypeError("a fault of this program")), TypeError); // (nobody takes that for one of the connection)
+});
+
+test("the bridge: a large answer takes its time on a slow line: as long as it comes, it is waited for", async (t) => {
+  const { key, port, instance } = await bridgeOf(t), way = await wayOf(t, port, undefined, 9), bridge = new Bridge({ at: { host: HERE, port: way.port }, key, patience: 500 });
+  assert.equal((await bridge.hello()).daemon_instance, instance);
 });
 
 test("the bridge: the line breaks in the middle of an answer", async (t) => {

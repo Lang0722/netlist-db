@@ -28,6 +28,7 @@ class Bridge {
   // take until that is open, and `patience`: until it answers a greeting
   constructor({ at, key, connect = () => net.connect({ ...at, allowHalfOpen: true }), patience = 1500, ...more }) { Object.assign(this, more, { at, connect, patience, heard: 0, sign: (...parts) => { const mac = crypto.createHmac("sha256", key); for (const part of parts) mac.update(`${Buffer.byteLength(part)}:`).update(part); return mac.digest("hex"); } }); }
 
+  // `time`: for so many milliseconds it can be silent. A large answer on a slow line takes longer: as long as it comes, it is waited for
   exchange(request, nonce, time) {
     return new Promise((done, fail) => {
       let isLost = false;
@@ -38,7 +39,10 @@ class Bridge {
         isLost = true;
         socket.end(JSON.stringify(request));
       });
-      socket.on("data", (part) => parts.push(part));
+      socket.on("data", (part) => {
+        parts.push(part);
+        timer.refresh();
+      });
       socket.on("error", (e) => stop(e.code === "ECONNREFUSED" ? "off" : "line", e.message, { code: e.code }));
       socket.on("end", () => {
         const all = Buffer.concat(parts), mark = all.subarray(0, 1), body = all.subarray(65), said = all.toString("utf8", 1, 300);
