@@ -9,7 +9,7 @@ const { promisify } = require("util");
 const { START, stampOf, startOf } = require("./files");
 
 const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir } = fs.promises;
-const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist; how many are kept
+const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist: of a larger one only the time is kept; how many are kept
 const MADE = /^\*+[ \t]*(?:Generated|Netlisted) on[ \t]*:[ \t]*(.*\d)\s*$/im, SAYS = /^[ \t]*(?:\*|\$|\/\/)+[ \t]*(?:design[ \t]+)?library[ \t]*name[ \t]*:/im;
 const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashOf = (text) => crypto.createHash("sha1").update(text).digest("hex");
 
@@ -93,7 +93,7 @@ class Base {
 
   // What is known of a file of the netlist: { made: when Virtuoso wrote it, seen: when it was seen here first, isSure: it was as
   // Virtuoso wrote it then, isSame: it is so now }. `isUnknown`: it does not say when Virtuoso wrote it, so nobody knows what was
-  // changed since then. `stamp`: which state of the file this is. Undefined: Virtuoso has not written it
+  // changed since then. `stamp`: which state of the file this is. Undefined: Virtuoso has not written it, or it is too large
   of(file) { return this.inTurn(() => this.look(file)); }
   // Its text, as Virtuoso wrote it, and with these statements in it: a list of what `pick` has given, the oldest first
   text(file, put = []) { return this.inTurn(async () => put.reduce((text, picked) => withStatements(text, picked) ?? text, (await this.load(file)).text)); }
@@ -101,7 +101,7 @@ class Base {
   // for a netlist with this text
   async wrote(file, now) {
     const kept = await this.load(file).catch(() => undefined);
-    return kept && kept.made === madeIn(now) ? kept.text : undefined;
+    return kept && kept.made === madeIn(now) && !kept.isLarge ? kept.text : undefined;
   }
   // The right text from now on: that of another file, or the one that the netlist has now
   take(file, text, isSure) {
@@ -114,8 +114,8 @@ class Base {
   // Virtuoso wrote it, in seconds, as the clock of its machine says
   written(file, time) {
     return this.inTurn(async () => {
-      const [{ size }, made] = [await stat(file), madeIn(await startOf(file))];
-      if (made && size <= LARGE) await this.store(file, { made, seen: Date.now(), isSure: true, time }, await latin(file));
+      const isLarge = (await stat(file)).size > LARGE, made = madeIn(await startOf(file));
+      if (made) await this.store(file, { made, seen: Date.now(), isSure: true, time, isLarge }, isLarge ? "" : await latin(file));
     });
   }
   // When Virtuoso wrote it, in seconds; undefined: it does not say so. The text says it as the machine where Virtuoso runs does, which can
@@ -150,15 +150,19 @@ class Base {
   }
   async told(file) {
     const { size, mtimeMs } = await stat(file), start = await startOf(file), made = madeIn(start);
-    if (size > LARGE || !(made || SAYS.test(start))) return undefined;
-    let [now, kept] = [await latin(file), await this.load(file).catch(() => undefined)];
-    if (!kept || kept.made !== made) {
+    if (!(made || SAYS.test(start))) return undefined;
+    let kept = await this.load(file).catch(() => undefined), now;
+    if (kept && kept.made !== made) kept = undefined;
+    const { time } = kept || {};
+    if (size > LARGE) return time && { time };
+    now = await latin(file);
+    if (!kept || kept.isLarge) {
       if (!made) return { isUnknown: true };
       const isNew = Math.abs(Date.now() - mtimeMs) < 600000; // (the clocks of two computers are not the same)
       for (let last, k = 0; isNew && k < 60 && last !== now; k++) { [last] = [now, await new Promise((done) => setTimeout(done, this.rest))]; now = await latin(file); }
-      kept = await this.store(file, { made, seen: Date.now(), isSure: Math.abs(mtimeMs - Date.parse(made)) < 120000 + size / 100 }, now);
+      kept = await this.store(file, { made, seen: Date.now(), isSure: Math.abs(mtimeMs - Date.parse(made)) < 120000 + size / 100, time }, now);
     }
-    return { made, seen: kept.seen, isSure: kept.isSure, time: kept.time, isSame: kept.text === now };
+    return { made, seen: kept.seen, isSure: kept.isSure, time, isSame: kept.text === now };
   }
   async load(file) {
     const all = (await readFile(this.place(file)).then(unpack)).toString("latin1"), end = all.indexOf("\n");

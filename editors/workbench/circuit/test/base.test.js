@@ -157,6 +157,22 @@ test("a netlist that this program has written as Virtuoso gave it", async (t) =>
   assert.equal(await base.writtenAt(file), undefined);
 });
 
+test("a netlist that is too large to be kept: when Virtuoso wrote it is known", async (t) => {
+  const { file, kept, write, base, is } = await start(t), now = Math.floor(Date.now() / 1000), written = () => base.writtenAt(file);
+  const large = (text) => { write(text, now * 1000); fs.truncateSync(file, 64 * 2 ** 20 + 1); fs.utimesSync(file, now, now); };
+  large(WAS);
+  await base.written(file, now - 5);
+  const { made, isUnknown, time } = await base.of(file);
+  assert.deepEqual([made, isUnknown, time, await written(), await base.wrote(file, WAS)], [undefined, undefined, now - 5, now - 5, undefined]);
+  assert.ok(fs.statSync(path.join(kept, fs.readdirSync(kept)[0])).size < 1000);
+  // it was made smaller: from now on it is compared with what it is
+  write(WAS, now * 1000);
+  assert.deepEqual([await is(), await base.text(file) === WAS, await written()], [["10:12:45", false, true], true, now - 5]);
+  // another one, which is not from the button
+  large(change(WAS, ["10:12:45", "10:20:00"]));
+  assert.deepEqual([await base.of(file), await written()], [undefined, Date.parse("Mar  3 10:20:00 2025") / 1000]);
+});
+
 test("a netlist that was changed before it was seen", async (t) => {
   const { file, write, base, is } = await start(t);
   write(WAS, Date.parse("Mar  5 09:00:00 2025"));
