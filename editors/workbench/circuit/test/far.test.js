@@ -237,20 +237,47 @@ test("another machine: the line to it is dead, and several ask", async (t) => {
 
 // The user can have a line of ssh open that all go over. That one goes on when we end, and would keep our end of it
 test("another machine: a line of the user that is open is told when ours ends", async (t) => {
-  const key = newKey(), { port } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home }), far = new Far(`me@${THERE}:${port}`, { home: homeOf(t).home });
+  const key = newKey(), line = "/home/me/my line", { port } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home, line }), far = new Far(`me@${THERE}:${port}`, { home: homeOf(t).home });
   const { path: end } = (await far.find(true)).at;
   far.close();
   await until(() => ssh.told().length, "that it is told");
-  assert.deepEqual(ssh.told(), [["-O", "cancel", "-L", `${end}:${HERE}:${port}`, "-l", "me", THERE]]);
-  // it can have our end already while ours is still coming
-  const next = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), looking = faultOf(next.find(true));
+  assert.deepEqual(ssh.told(), [["-F", "/dev/null", "-S", line, "-O", "cancel", "-L", `${end}:${HERE}:${port}`, "-l", "me", THERE]]); // (with the settings of the user, the tunnels that these name would end as well)
+  // it can have our end already while ours is still coming. It is told as soon as ours has ended, which can still ask for one until then
+  const next = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), looking = faultOf(next.find(true)), pause = () => new Promise((done) => setTimeout(done, 300));
   await until(() => next.tunnel, "that ssh is started");
-  assert.equal(next.tunnel.is, "coming");
+  const { child, is } = next.tunnel;
+  assert.equal(is, "coming");
+  child.kill("SIGSTOP");
   next.close();
-  await looking;
+  await Promise.all([looking, pause()]);
+  assert.equal(ssh.told().length, 1);
+  child.kill("SIGCONT");
   await until(() => ssh.told().length > 1, "that it is told");
-  await new Promise((done) => setTimeout(done, 200));
-  assert.equal(ssh.told().length, 2); // (and once)
+  // there is none
+  ssh.change({ line: undefined });
+  const last = new Far(`${THERE}:${port}`, { home: homeOf(t).home });
+  await last.find(true);
+  last.close();
+  await pause();
+  assert.equal(ssh.told().length, 2); // (and the others were told once)
+});
+
+// (one that goes over such a line and is ended from outside can take the line with it: that of CentOS 7 does)
+test("another machine: ssh ends by itself, and is ended when it hangs", async (t) => {
+  const key = newKey(), { port } = await bridgeOf(t, { key });
+  sshOf(t, { home: homeOf(t, key).home });
+  const endOf = async (hangs) => {
+    const far = new Far(`${THERE}:${port}`, { home: homeOf(t).home }), { child } = (await far.find(true), far.tunnel);
+    if (hangs) child.kill("SIGSTOP");
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    far.close();
+    t.mock.timers.tick(hangs ? 2000 : 1999);
+    t.mock.timers.reset();
+    if (hangs) child.kill("SIGCONT");
+    await until(() => child.exitCode !== null || child.signalCode, "the end of ssh");
+    return child.signalCode || child.exitCode;
+  };
+  assert.deepEqual([await endOf(false), await endOf(true)], [0, "SIGTERM"]);
 });
 
 test("another machine: ssh gets there, but makes no tunnel", async (t) => {

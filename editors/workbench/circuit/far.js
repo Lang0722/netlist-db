@@ -14,7 +14,8 @@ const os = require("os");
 const path = require("path");
 const { Bridge, Fault, HERE, isHere, keyIn, keysFor } = require("./bridge");
 
-const ANSWER = 4000, DOOR = 1500, LOGIN = 25000; // milliseconds: for an answer, until a connection is open (a firewall says nothing), and for ssh
+const ANSWER = 4000, DOOR = 1500; // milliseconds: for an answer, and until a connection is open (a firewall says nothing)
+const LOGIN = 25000, END = 2000; // for ssh to get there, and to end
 const REST = 60000, QUIET = 30000, LOGINS = 3; // until somebody asks again unasked: a machine that was not there, and one without a bridge; so many logins in the time of the first
 
 // `{ user, host, port }`, or why it is no address: { wrong }
@@ -40,6 +41,13 @@ function newFolder() {
   return fs.mkdtempSync(path.join([process.env.XDG_RUNTIME_DIR || "", os.tmpdir()].find(isGood) || "/tmp", "cwb-"));
 }
 
+// The user can have a line to that machine open that our ssh goes over. That line keeps our end for as long as it is open, unless it is
+// told to give it up: when our ssh has ended, which can still ask for it until then. Of the settings of the user this needs the place of
+// that line. With all of them, the tunnels that they name would end as well
+const FORGET = `ours=$1; shift; line=$(ssh -G "$@" | sed -n "s/^controlpath //p"); [ -n "$line" ] || exit
+n=0; while [ $n -lt 30 ] && kill -0 $ours 2>/dev/null; do sleep 0.1; n=$((n + 1)); done
+exec ssh -F /dev/null -S "$line" -O cancel "$@"`;
+
 // To a port that is open on the other machine alone. It also brings the key that is there
 class Tunnel {
   constructor({ user, host, port }) {
@@ -53,15 +61,15 @@ class Tunnel {
     const mark = crypto.randomBytes(8).toString("hex"), there = `exec /bin/sh -c 'echo ${mark}; cat ~/.virtuoso-bridge/bridge_token; echo ${mark}; exec cat >/dev/null'`;
     const where = ["-L", `${this.at.path}:${HERE}:${port}`, ...(user ? ["-l", user] : []), host];
     this.child = spawn("ssh", ["-T", "-x", "-a", ...options, ...where, there], { env });
-    // (the line that the user has open keeps our end of it for as long as it is open, until it is told)
-    this.forget = () => spawn("ssh", ["-O", "cancel", ...where], { env, stdio: "ignore", detached: true }).on("error", () => {}).unref();
+    this.forget = () => spawn("/bin/sh", ["-c", FORGET, "sh", String(this.child.pid), ...where], { env, stdio: "ignore", detached: true }).on("error", () => {}).unref();
     // `is`: "coming", "there" or "over"; `said`: what ssh says of errors, and `greeted`: until it was there, with how that machine greets
     // everybody; `open`: so many questions are on their way
     Object.assign(this, { is: "coming", key: "", said: "", greeted: "", open: 0, isLeft: false });
     let out = "";
     // Until it is there. Or why it is not, and `isUnreached`: ssh has not even come to that machine
     this.ready = new Promise((done, fail) => {
-      const end = (why, isUnreached) => { clearTimeout(timer); this.close(); fail(Object.assign(new Error(why), { isUnreached })); }, timer = setTimeout(() => end("no answer", true), LOGIN);
+      const end = (why, isUnreached) => { clearTimeout(timer); fail(Object.assign(new Error(why), { isUnreached })); this.close(); }, timer = setTimeout(() => end("no answer", true), LOGIN);
+      this.giveUp = () => fail(new Error("it has ended"));
       this.child.stdout.on("data", (part) => {
         const [, key, isAll] = (out += part).split(mark);
         if (isAll === undefined || this.is !== "coming") return;
@@ -89,12 +97,16 @@ class Tunnel {
     this.isLeft = true;
     if (!this.open) this.close();
   }
+  // ssh ends by itself, as it has nothing to read any more, and nobody waits for that. It is ended only when it hangs: an old one, as that of
+  // CentOS 7, goes over a line of the user and can take that line with it when it is ended from outside
   close() {
-    if (this.is !== "over") this.forget();
-    this.is = "over";
-    this.child.stdin.end();
-    this.child.kill();
     fs.rmSync(this.folder, { recursive: true, force: true });
+    if (this.is === "over") return;
+    this.is = "over";
+    this.giveUp();
+    this.child.stdin.end();
+    setTimeout(() => this.child.kill(), END).unref();
+    if (this.child.pid) this.forget();
   }
 }
 

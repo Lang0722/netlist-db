@@ -1,11 +1,15 @@
 // The stand-in for ssh (bridge.js, `sshOf`): the machine to which it leads is this one, with another home. As the real one it first
 // opens the end of the tunnel, and then runs the command over there. It ends when that does. With `-O` it only tells a line that is open
-// already something: that is written down apart (`told`), as it is no login.
+// already something: that is written down apart (`told`), as it is no login. With `-G` it says what the settings are.
 const { spawn } = require("child_process");
 const fs = require("fs");
 const net = require("net");
 
-const { home, log, told, says, forbids, greets, lacks } = JSON.parse(fs.readFileSync(process.env.CWB_SSH, "utf8")), words = process.argv.slice(2), isTold = words[0] === "-O";
+const { home, log, told, says, forbids, greets, lacks, line } = JSON.parse(fs.readFileSync(process.env.CWB_SSH, "utf8")), words = process.argv.slice(2), isTold = words.includes("-O");
+if (words[0] === "-G") {
+  console.log(["user me", ...(line ? [`controlpath ${line}`] : []), "port 22"].join("\n"));
+  process.exit(0);
+}
 fs.appendFileSync(isTold ? told : log, `${JSON.stringify(words)}\n`);
 if (isTold) process.exit(0);
 if (process.env.LD_LIBRARY_PATH || process.env.LD_PRELOAD) {
