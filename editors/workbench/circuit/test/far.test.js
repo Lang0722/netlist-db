@@ -500,7 +500,7 @@ test("a schematic is looked for in each Virtuoso, and nobody says too early that
 });
 
 test("the way breaks while a netlist comes, or before it is known what became of a change", async (t) => {
-  const key = newKey(), { home } = homeOf(t, key), sheet = { lib: "l", cell: "c", view: "schematic" }, breaks = [], there = await bridgeOf(t, { key, ask(line) { if (breaks.length && line.includes(breaks[0])) { breaks.shift(); far.tunnel.child.kill("SIGKILL"); } return line.includes("CwbPart") ? `(("text" "${line.match(/ (\d+)\)/)[1]}"))` : '(("state" "changed"))'; } });
+  const key = newKey(), { home } = homeOf(t, key), sheet = { lib: "l", cell: "c", view: "schematic" }, breaks = [], there = await bridgeOf(t, { key, ask(line) { if (breaks.length && line.includes(breaks[0])) { breaks.shift(); far.tunnel.child.kill("SIGKILL"); } return line.includes("CwbPart") ? `(("text" "${line.match(/" (\d+) \d+\)/)[1]}"))` : '(("state" "changed"))'; } });
   const ssh = sshOf(t, { home }), far = new Far(`${THERE}:${there.port}`, { home: homeOf(t).home }), virtuoso = new Virtuoso(path.join(__dirname, "../virtuoso.il"), { env: { VB_REMOTE_SCRATCH_ROOT: home }, home: homeOf(t).home, user: "me" }), count = (name) => there.lines.filter((line) => line.includes(name)).length;
   t.after(() => far.close());
   Object.assign(virtuoso, { given: far, searched: Infinity }); // (whoever runs this test can have a bridge among their processes)

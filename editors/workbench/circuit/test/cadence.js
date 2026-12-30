@@ -37,8 +37,8 @@ class Cadence extends Skill {
     Object.assign(this, { menus: undefined, triggers: [], timers: [], told: [], boxes: [] }); // (the menus of a right click are there once a schematic is)
     // Questions that hold all of it, and the answers to the next ones; where `~` is; the lines that were given to a shell; ADE, when it is
     // open: { lib, cell, vars }; the session of OCEAN; the design variables that are stored with a cell, { "library/cell": [[name, value]] };
-    // by how many hours the time of its machine is ahead of ours
-    Object.assign(this, { zone: 0, questions: [], answers: [], home: os.homedir(), started: [], ade: undefined, ocean: undefined, simulators: ["spectre", "hspiceD"], variables: {}, env: new Map([["asimenv.startup projectDir", "~/simulation"]]) });
+    // by how many hours the time of its machine is ahead of ours; how many seconds went by here alone (`pass`)
+    Object.assign(this, { zone: 0, passed: 0, questions: [], answers: [], home: os.homedir(), started: [], ade: undefined, ocean: undefined, simulators: ["spectre", "hspiceD"], variables: {}, env: new Map([["asimenv.startup projectDir", "~/simulation"]]) });
     libraries.basic ||= Object.fromEntries(Object.values(PIN).map((name) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] } } }]));
     for (const [lib, cells] of Object.entries(libraries)) for (const [cell, one] of Object.entries(cells)) for (const [view, what] of Object.entries(one)) {
       if (view === "form" || view === "rules") continue;
@@ -104,6 +104,7 @@ class Cadence extends Skill {
   }
   // `seconds` go by
   pass(seconds) {
+    this.passed += seconds;
     const due = this.timers.filter((one) => (one.time -= seconds * 10) <= 0);
     this.timers = this.timers.filter((one) => !due.includes(one));
     for (const { text } of due) this.ask(text);
@@ -317,7 +318,8 @@ const functionsOf = (v) => {
     // (what is written is in the file when it is closed)
     outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch (_) { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
     system: [["text"], (line) => { v.started.push(line); return 0; }],
-    getCurrentTime: [[], () => { const [, month, day, year, time] = String(new Date()).split(" "); return `${month} ${day} ${time} ${year}`; }],
+    getCurrentTime: [[], () => { const [, month, day, year, time] = String(new Date(Date.now() + v.passed * 1000)).split(" "); return `${month} ${day} ${time} ${year}`; }],
+    compareTime: [["text", "text"], (one, other) => (Date.parse(one) - Date.parse(other)) / 1000],
     load: [["text"], (name) => { v.ask(fs.readFileSync(name, "utf8")); return true; }],
     fprintf: [["port", "text", "any*"], (port, text, ...all) => { port.text += say("fprintf", text, all); return true; }],
     printf: [["text", "any*"], (text, ...all) => { v.told.push(say("printf", text, all)); return true; }],

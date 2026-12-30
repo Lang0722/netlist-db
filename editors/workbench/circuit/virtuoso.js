@@ -224,7 +224,9 @@ class Virtuoso {
     if (wish) this.call(bridge, `CwbTaken(${wish.count})`).catch(() => {}); // (when it does not hear of this, it gives it once more)
     return wish;
   }
-  part(bridge, file, from) { return this.to(bridge, `CwbPart(${quoted(file)} ${from})`, 60, true); }
+  // The bridge gives up an answer that is not out of its hands after 5 s. Through a tunnel of ssh a large one is, whatever the line does. Without
+  // that it has to be through by then
+  part(bridge, file, from) { return this.to(bridge, `CwbPart(${quoted(file)} ${from} ${bridge.at.path ? 1000000 : 200000})`, 60, true); }
   // For somebody who has no bridge: to paste into the main window of Virtuoso
   line(from, parts, nets) { return `load(${quoted(this.file)}) ${entryLine(this.post, this.start)} ${jumpLine(from, parts, nets)}`; }
   // The entry and the button alone. This one can also stand in the file .cdsinit, which Virtuoso runs when it starts: an error in it, as

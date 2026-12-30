@@ -21,7 +21,7 @@ function start() {
 
 test("the names that it uses are its own", () => {
   assert.deepEqual([...skill.matchAll(/^procedure\((\w+)/gm)].map(([, name]) => name).filter((name) => !/^Cwb[A-Z]/.test(name)), []);
-  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion"]); // (functions that the stand-in does not know, and variables that are not local)
+  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbFarAt", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion"]); // (functions that the stand-in does not know, and variables that are not local)
 });
 
 test("a schematic that is open for reading is changed, looked at, changed again and saved", () => {
@@ -171,6 +171,7 @@ test("a jump to devices and to a net that goes everywhere: all are selected, and
   assert.ok(net[1][0] < alone[1][0] && net[1][2] > alone[1][2], "the net alone is seen as a whole");
 });
 
+const NONE = 'No answer. Open the netlist that has this schematic there, and try again. The button "HSPICE Netlist" in the toolbar writes one.';
 test("somebody takes the file away, or nobody does", (t) => {
   const { v, post, enter, open, isThere } = startBack(t);
   enter();
@@ -185,7 +186,7 @@ test("somebody takes the file away, or nobody does", (t) => {
   v.pass(3); // (that the first one was not taken does not matter any more)
   assert.deepEqual([v.boxes, isThere()], [[], true]);
   v.pass(3);
-  assert.deepEqual([v.boxes, isThere()], [['No answer. Open the netlist that has this schematic there, and try again. The button "HSPICE Netlist" in the toolbar writes one.'], false]);
+  assert.deepEqual([v.boxes, isThere()], [[NONE], false]);
   // one of two programs is not there any more
   enter(path.join(path.dirname(post), "other"));
   v.rightClick("M9", ENTRY);
@@ -213,14 +214,23 @@ test("a program on another machine comes to ask", (t) => {
   const next = ask("CwbTake()");
   assert.deepEqual([next.count, { ...next, count: one.count, asked: one.asked }], [one.count + 1, one]);
   assert.deepEqual([v.ask(`CwbTaken(${next.count})`), v.ask("CwbTake()")], ["nil", "nil"]);
-  v.rightClick("M9", ENTRY);
   v.pass(301);
-  assert.deepEqual([v.ask("CwbTake()"), v.boxes], ["nil", []]); // (nobody came for five minutes)
+  assert.deepEqual(v.boxes, []);
+  // nobody comes for five minutes
+  v.rightClick("M9", ENTRY);
+  v.pass(299);
+  assert.deepEqual([v.boxes, v.asked.at(-1).startsWith("CwbOver")], [[], false]);
+  v.pass(2);
+  assert.deepEqual([v.boxes, v.ask("CwbTake()")], [[NONE], "nil"]);
+  // it can come the next time
+  v.rightClick("M8", ENTRY);
+  v.pass(200);
+  assert.deepEqual([ask("CwbTake()").insts, v.boxes.length], [["m8"], 1]);
 });
 
 // (the line in .cdsinit tells each Virtuoso of the program on its own machine)
 test("Virtuoso knows a program on its own machine, and one on another machine", (t) => {
-  const { v, ask, enter, open, post, isThere, wish } = startBack(t), START = "start it", HINT = "Circuit Workbench: click into its window now.\n", click = () => { v.told = []; v.rightClick("M9", ENTRY); return v.told.at(-1); };
+  const { v, ask, enter, open, post, isThere, wish } = startBack(t), START = "start it", HINT = "Circuit Workbench: click into its window now.\n", click = () => { v.told = []; v.rightClick("M9", ENTRY); return v.told.at(-1); }, take = () => v.ask(`CwbTaken(${ask("CwbTake()").count})`);
   enter(post, START);
   open("strongarm");
   enter("");
@@ -230,11 +240,13 @@ test("Virtuoso knows a program on its own machine, and one on another machine", 
   assert.deepEqual([isThere(), v.boxes, ask("CwbTake()").insts], [false, [], ["m9"]]);
   v.pass(200);
   assert.deepEqual(ask("CwbTake()").insts, ["m9"]);
-  v.pass(100);
-  assert.deepEqual([v.ask("CwbTake()"), v.boxes], ["nil", []]);
+  take();
   v.press(BUTTON);
   v.pass(6);
   assert.deepEqual([v.started, v.boxes, ask("CwbTake()").netlist.endsWith("/input.ckt")], [[], [], true]);
+  take();
+  v.pass(301);
+  assert.deepEqual([v.boxes, v.timers], [[], []]);
   // who comes first has it, and the other one nothing
   click();
   const { count, asked, ...what } = ask("CwbTake()");
@@ -246,6 +258,25 @@ test("Virtuoso knows a program on its own machine, and one on another machine", 
   assert.equal(v.ask("CwbTake()"), "nil");
   v.pass(301);
   assert.deepEqual([v.boxes, v.timers], [[], []]);
+  // it does not come in the five minutes: so nobody is there. The next time one is started here at once
+  v.press(BUTTON);
+  v.pass(301);
+  assert.deepEqual([v.started, v.boxes], [[], [`No answer. Is the program open? The netlist is ${v.told.at(-1).match(/\S+input\.ckt/)}`]]);
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started.splice(0), isThere(), v.boxes.splice(0).length], [[START], true, 1]);
+  fs.rmSync(post);
+  // it is here again, and then not for hours
+  v.ask("CwbTake()");
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started, isThere()], [[], false]);
+  take();
+  v.pass(3601);
+  v.press(BUTTON);
+  v.pass(6);
+  assert.deepEqual([v.started.splice(0), isThere(), v.boxes], [[START], true, []]);
+  fs.rmSync(post);
   // the one on this machine was here last: all is as if it was alone
   enter(post, START);
   assert.equal(click(), undefined);
@@ -452,9 +483,10 @@ test("a program on another machine gets the netlist in parts", (t) => {
   const { netlist } = ask("CwbTake()"), text = `${fs.readFileSync(netlist, "utf8")}* a "quoted" \\ word\n${"r1 a b 1k\n".repeat(5000)}${`r1 a b 1k $ ${"x".repeat(988)}\n`.repeat(2500)}.end`, parts = [];
   assert.equal(isThere(), false);
   fs.writeFileSync(netlist, text);
-  for (let next = 0; next !== null; ) { const part = ask(`CwbPart("${netlist}" ${next})`); parts.push(part.text); next = part.next; }
+  for (let next = 0; next !== null; ) { const part = ask(`CwbPart("${netlist}" ${next} 1000000)`); parts.push(part.text); next = part.next; }
   assert.deepEqual([parts.join("") === text, parts.length, parts.at(-1)], [true, 4, ""]);
-  assert.equal(ask(`CwbPart("${netlist}" 0)`).time, Math.floor(fs.statSync(netlist).mtimeMs / 1000));
+  const { text: few, next, time } = ask(`CwbPart("${netlist}" 0 1000)`);
+  assert.deepEqual([few.length >= 1000 && few.length < 1100 && text.startsWith(few), next, time], [true, few.length, Math.floor(fs.statSync(netlist).mtimeMs / 1000)]);
 });
 
 // ------------------------------------------------------------------- a change

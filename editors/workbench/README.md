@@ -585,8 +585,13 @@ nothing of ADE changes. Then it writes the same file as `CwbSend()`, with the pl
 netlist in it. hspiceD calls each netlist `input.ckt` and writes over the one before: so
 `button.js` opens a copy with the name of the cell, and sees to it that no change of the person
 is lost. When nobody has taken the file after 5 seconds, Virtuoso runs the line that starts this
-program, in the way in which it ran last (`starter.js`), and waits a minute more. From a Virtuoso
-on another machine the netlist comes in parts through the bridge, unless both have the same disk.
+program, in the way in which it ran last (`starter.js`), and waits a minute more. If one on
+another machine was here last, within this hour, it has five minutes instead, and nothing is
+started. Whoever has asked for something is told when nobody came for it.
+
+From a Virtuoso on another machine the netlist comes in parts through the bridge, unless both
+have the same disk. The bridge gives an answer up that has not left it after 5 seconds. ssh takes
+a megabyte at once, however slow the line is; on the direct way a part has 200 kB.
 
 ## How a change gets into Virtuoso
 
