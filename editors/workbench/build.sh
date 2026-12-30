@@ -20,6 +20,10 @@ here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$rep
 mkdir -p "${1:-$here/out}"/{cache,latest}; work=$(cd "${1:-$here/out}" && pwd); export ZIG_GLOBAL_CACHE_DIR=$work/cache
 [ "$(uname -sm)" = "Linux x86_64" ] || stop "This builds only on Linux x86_64."
 for tool in tar gzip xz; do command -v $tool > /dev/null || stop "$tool is not installed."; done
+# one build at a time in this folder: the next one waits, and finds the work done. (1: another one has the lock. Some
+# shared disks have no locks at all)
+exec 9> "$work/lock"; flock -n 9 || [ $? != 1 ] || { echo "Another build works in $work. This one waits for it."; flock 9; }
+. "$here/make/jobs.sh"
 
 sum() { sha256sum | cut -c1-12; }
 # files PATH...: a checksum of the files there, with their names, and of the archives
@@ -27,15 +31,24 @@ files() { (cd "$repo"; find third_party/workbench/SHA256SUMS "$@" -type f ! -pat
 # step NAME CHECKSUM COMMAND...: the folder NAME-CHECKSUM, made by the command, which gets an empty folder to fill
 step() {
   local name=$1 to=$work/$1-$2 new; shift 2
-  if [ ! -d "$to" ]; then new=$(mktemp -d "$work/unfinished.XXXXXX"); chmod 755 "$new"; "$@" "$new"; mv "$new" "$to"; fi
+  if [ ! -d "$to" ]; then new=$(mktemp -d "$work/unfinished.XXXXXX"); chmod 755 "$new"; "$@" "$new"; mv -T "$new" "$to"; fi
   ln -sfn "../${to##*/}" "$work/latest/$name"
 }
+# take FOLDER TO LEFT_OUT: copies the files there that git knows, but for those folders in it. Any other file can be
+# private, or be left there by an editor: it is named, and stays out. (Without git, which a build does not need, it is all)
+take() (
+  mkdir -p "$2"; cd "$1"
+  { git ls-files -z 2> /dev/null | grep -az . || find * -type f -print0; } | while IFS= read -rd '' file; do
+    [[ $file =~ ^($3)/ || ! -e $file ]] || printf '%s\0' "$file"; done | tar --null --files-from=- -cf - | tar -xf - -C "$2"
+  git ls-files --others --exclude-standard 2> /dev/null | while read -r file; do
+    [[ $file =~ ^($3)/ ]] || echo "  not packed, because git does not know it: ${1#"$repo"/}/$file"; done || true
+)
 
 printf '\n== unpack the compilers, Node, Electron, the source of VS Code and the npm modules\n'
 (cd "$parts"; sha256sum --check --quiet SHA256SUMS) || stop "The files in third_party/workbench are not complete."
 unpack() { tar --warning=no-timestamp -xJf "$parts/$1" -C "$2"; } # (all files in there are of 1970)
-while read -r checksum file; do name=${file%%.*}; declare "$name=$work/$name-${checksum:0:12}"; step "$name" "${checksum:0:12}" unpack "$file" & done < "$parts/SHA256SUMS"
-for job in $(jobs -p); do wait "$job"; done
+while read -r checksum file; do name=${file%%.*}; declare "$name=$work/$name-${checksum:0:12}"; also step "$name" "${checksum:0:12}" unpack "$file"; done < "$parts/SHA256SUMS"
+all
 zig=$zig/zig headers=$node node=$node/bin/node
 
 printf '\n== engine and language server\n'
@@ -57,7 +70,7 @@ step agent "$id" agent
 printf '\n== the parser of simulation results, with a Python of its own\n'
 results() {
   local own=$1/python/lib/python3.13 parser=$repo/third_party/spice_result_parser
-  cp -r "$python" "$1/python"; cp -r "$parser/src/spice_result_parser" "$own/site-packages"; cp "$parser"/LICENSE* "$own/site-packages/spice_result_parser"
+  cp -r "$python" "$1/python"; take "$parser/src/spice_result_parser" "$own/site-packages/spice_result_parser" ""; cp "$parser"/LICENSE* "$own/site-packages/spice_result_parser"
   # what Python compiles comes with it, for a program folder that cannot be written; without dates, which copies change.
   # (-B: this Python itself writes none of what it loads for that. Those would have dates, and the path of this folder)
   "$1/python/bin/python3.13" -I -B -m compileall -q -j 0 -s "$1/python" --invalidation-mode unchecked-hash "$own"
@@ -65,8 +78,11 @@ results() {
 #!/bin/sh
 # The parser of simulation results as an MCP server on stdio. Its Python sees none of another one that the person has.
 # matplotlib keeps a list of fonts, in a folder of its own: the style that the person has set is for other plots.
+unset MATPLOTLIBRC
 export OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg MPLCONFIGDIR="${XDG_CACHE_HOME:-$HOME/.cache}/circuit-agent/matplotlib"
-exec "$(dirname "$(readlink -f "$0")")/python/bin/python3.13" -I -X utf8 -m spice_result_parser.mcp_server
+# LD_LIBRARY_PATH names the libraries of design tools, and some are too old for numpy. The loader takes the empty path in
+# its place; the variable itself stays as it is, for WaveView.
+exec /lib64/ld-linux-x86-64.so.2 --library-path "" "$(dirname "$(readlink -f "$0")")/python/bin/python3.13" -I -X utf8 -m spice_result_parser.mcp_server
 END
   chmod +x "$1/srp-mcp"
   # what its tools are, from the server itself: so the agent knows them before it needs one, and it is clear that the server starts
@@ -84,7 +100,7 @@ editor() {
   "$here/make/compile.sh" modules "$zig" "$headers" "$1/source"
   "$node" --max-old-space-size=8192 "$here/make/editor.js" "$1/source" "$electron" "$1/program"
 }
-id=$(files third_party/workbench/x11 editors/workbench/cut/cut.patch editors/workbench/make); editor=editor-$id
+id=$(echo "$(files third_party/workbench/x11 editors/workbench/cut/cut.patch editors/workbench/make/{compile.sh,jobs.sh,editor.js,patch.js}) $(declare -f editor)" | sum); editor=editor-$id
 step editor "$id" editor
 
 printf '\n== the four plugins\n'
@@ -95,9 +111,10 @@ commit=$(cd "$repo"; git diff --quiet HEAD 2> /dev/null && git rev-parse HEAD) |
 package() {
   local app=$1/circuit-workbench plugins=$1/circuit-workbench/resources/app/extensions
   cp -al "$work/$editor/program" "$app" # as links: the files of the editor are there once
-  tar -C "$here" -cf - --exclude=circuit/engine --exclude=circuit/test circuit picture-viewer | tar -xf - -C "$plugins"; cp -r "$modules/circuit" "$plugins"
-  mkdir "$plugins/circuit-agent"; tar -C "$here/agent" -cf - --exclude=./harness --exclude=./test . | tar -xf - -C "$plugins/circuit-agent"; cp "$xterm"/* "$font"/* "$plugins/circuit-agent/media"
-  mkdir "$plugins/hspice-netlist"; tar -C "$repo/editors/vscode" -cf - --exclude=./node_modules --exclude=./server . | tar -xf - -C "$plugins/hspice-netlist"; cp -r "$modules/hspice-netlist" "$plugins"
+  take "$here/circuit" "$plugins/circuit" "engine|test"; cp -r "$modules/circuit" "$plugins"
+  take "$here/picture-viewer" "$plugins/picture-viewer" ""
+  take "$here/agent" "$plugins/circuit-agent" "harness|test"; cp "$xterm"/* "$font"/* "$plugins/circuit-agent/media"
+  take "$repo/editors/vscode" "$plugins/hspice-netlist" "node_modules|server"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
   mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"; cp -al "$work/$results" "$plugins/circuit-agent/bin/results"
   sed -i "s/@@COMMIT@@/$commit/; s/@@DATE@@/$(date -u +%FT%TZ)/" "$app/resources/app/product.json"
@@ -105,7 +122,7 @@ package() {
   "$node" "$here/make/glibc.js" "$app"
   tar -C "$1" --owner=0 --group=0 --mode=a+rX,go-w -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
 }
-id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/build.sh)" | sum)
+id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/{build.sh,make/glibc.js})" | sum)
 step program "$id" package
 ln -f "$work/program-$id/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
 printf '\nTo start it: %s\n' "$work/latest/program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"

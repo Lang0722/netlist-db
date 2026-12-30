@@ -10,6 +10,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); parts=$repo/third_party/workbench
 mkdir -p "${1:-$here/out/vendor}/get"; work=$(cd "${1:-$here/out/vendor}" && pwd); get=$work/get; new=$(mktemp -d "$work/run.XXXXXX")
+. "$here/make/jobs.sh"
 say() { printf '\n== %s\n' "$*"; }
 # get FILE CHECKSUM URL: a download, unless it is there; the length of the checksum tells its kind
 get() {
@@ -54,8 +55,8 @@ unzip go.zip "$new/go"
 
 say "VS Code, without the files of cut/removed.txt"
 VSCODE=1.89.1 COMMIT=dc96b837cf6bb4af9cd736aa3af08cf8279f7685
-[ -d "$get/vscode.git" ] || git clone --quiet --bare --depth 1 --branch $VSCODE https://github.com/microsoft/vscode "$get/vscode.git"
-mkdir "$new/vscode"; git --git-dir="$get/vscode.git" archive $COMMIT | tar -x -C "$new/vscode" --anchored --no-wildcards --exclude-from="$here/cut/removed.txt"
+[ -d "$get/vscode-$VSCODE.git" ] || git clone --quiet --bare --depth 1 --branch $VSCODE https://github.com/microsoft/vscode "$get/vscode-$VSCODE.git"
+mkdir "$new/vscode"; git --git-dir="$get/vscode-$VSCODE.git" archive $COMMIT | tar -x -C "$new/vscode" --anchored --no-wildcards --exclude-from="$here/cut/removed.txt"
 
 say "npm modules, as the lock files name them"
 get yarn.tgz a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e https://registry.npmjs.org/yarn/-/yarn-1.22.22.tgz
@@ -98,34 +99,35 @@ say "Python, for the parser of simulation results: compiled for glibc 2.17, and 
 PYTHON=3.13.18 STANDALONE=20261215 LICENSES=e71e6429170678ded6b7c5033cb9a71254df6260 # (that commit is of the same version)
 from=https://github.com/astral-sh/python-build-standalone
 get python.tgz ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7 $from/releases/download/$STANDALONE/cpython-$PYTHON%2B$STANDALONE-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
-[ -d "$get/python.git" ] || git clone --quiet --bare --depth 1 --branch $STANDALONE $from "$get/python.git"
+[ -d "$get/python-$STANDALONE.git" ] || git clone --quiet --bare --depth 1 --branch $STANDALONE $from "$get/python-$STANDALONE.git"
 mkdir -p "$new/python/licenses"; tar -xzf "$get/python.tgz" -C "$new/python" --strip-components=1
-git --git-dir="$get/python.git" archive $LICENSES LICENSE.{bzip2,cpython,expat,libffi,liblzma,libuuid,mpdecimal,openssl-3,zlib}.txt | tar -x -C "$new/python/licenses"
+git --git-dir="$get/python-$STANDALONE.git" archive $LICENSES LICENSE.{bzip2,cpython,expat,libffi,liblzma,libuuid,mpdecimal,openssl-3,zlib}.txt | tar -x -C "$new/python/licenses"
 "$new/python/bin/python3.13" -I -m pip install --quiet --disable-pip-version-check --cache-dir "$get/pip" --require-hashes --no-deps --only-binary=:all: --no-compile --requirement "$here/make/python.txt"
 
 say "pack, without what the build never reads"
 # out of Electron: its own example, and texts in 54 other languages; the editor is English
-pack electron "$new/electron" ! -path './resources/*' ! -name version \( ! -path './locales/*' -o -name en-US.pak \) &
+also pack electron "$new/electron" ! -path './resources/*' ! -name version \( ! -path './locales/*' -o -name en-US.pak \)
 # out of zig: other systems and processors
 targets=(-false); for d in c.zig ssp.zig compiler_rt.zig compiler_rt/\* include/\* libcxx/\* libcxxabi/\* libunwind/\* std/\* libc/glibc/\* libc/include/{any-linux-any,generic-glibc,x86-linux-any,x86-linux-gnu,x86_64-linux-gnu}/\*; do targets+=(-o -path "./lib/$d"); done
 others=(); for d in arm riscv hvx_ hexagon_ altivec vecintrin s390intrin wasm_simd128; do others+=(! -path "./lib/include/$d*"); done
-pack zig "$new/zig/ziglang" -path ./LICENSE -o -path ./zig -o \( "${targets[@]}" \) "${others[@]}" &
+also pack zig "$new/zig/ziglang" -path ./LICENSE -o -path ./zig -o \( "${targets[@]}" \) "${others[@]}"
 # out of the modules: what only their developers need, and programs for other systems
-pack modules "$new/modules" ! -path '*/.bin/*' ! -name '*.map' ! -name '*.flow' ! -name 'sqlite-autoconf-*' ! -path './hspice-netlist/package.json' \
-  ! -path '*/@vscode/windows-process-tree/build/*' ! -path '*/@parcel/watcher/prebuilds/*' ! -path '*/typescript/bin/*' \( ! -path '*/typescript/lib/*' -o -name 'lib*.d.ts' -o -name 'typescript.*' \) &
-{
+also pack modules "$new/modules" ! -path '*/.bin/*' ! -name '*.map' ! -name '*.flow' ! -name 'sqlite-autoconf-*' ! -path './hspice-netlist/package.json' \
+  ! -path '*/@vscode/windows-process-tree/build/*' ! -path '*/@parcel/watcher/prebuilds/*' ! -path '*/typescript/bin/*' \( ! -path '*/typescript/lib/*' -o -name 'lib*.d.ts' -o -name 'typescript.*' \)
+small() { # one after the other
   pack node "$new/node/nodejs_wheel" -path ./LICENSE -o -path ./bin/node -o -path './include/node/*' ! -path './include/node/openssl/*'
   # out of Go: its own source, tests, and the tools that a build does not run
   pack go "$new/go/golang.org/toolchain@v0.0.1-go$GO.linux-amd64" -path ./LICENSE -o -path ./PATENTS -o -path ./VERSION -o -path ./go.env -o -path ./bin/go -o -path './pkg/include/*' \
     -o -path './pkg/tool/*/asm' -o -path './pkg/tool/*/compile' -o -path './pkg/tool/*/link' -o -path './src/*' ! -path './src/cmd/*' ! -path '*/testdata/*' ! -name '*_test.go'
   pack vscode "$new/vscode" -true; pack xterm "$new/xterm" -true; pack font "$new/font" -true
-} &
+}
+also small
 # out of Python: tests, what its developers need, windows, terminals, databases, and the kinds of pictures and fonts that
 # no plot of the parser uses. (The one file of the tests of numpy is for numpy.testing, and so for the tests of the parser.)
 lib=./lib/python3.13; unused=()
 for d in "$lib"/{config-,ensurepip/,idlelib/,pydoc_data/,tkinter/,turtle,curses/,sqlite3/,dbm/} "$lib"/lib-dynload/{_tkinter,_curses,readline,_sqlite3,_dbm}. "$lib"/lib-dynload/_curses_panel. \
   "$lib"/site-packages/{pip,PIL/_avif.,PIL/_webp.,PIL/_imagingcms.,PIL/_imagingft.,PIL/_imagingtk.,pillow.libs/lib{avif,webp,sharpyuv,lcms2,freetype,harfbuzz,png16,brotli},matplotlib/mpl-data/sample_data/}; do unused+=(! -path "$d*"); done
-pack python "$new/python" \( -path ./bin/python3.13 -o -path "$lib/*" -o -path './licenses/*' \) "${unused[@]}" \
-  \( ! -path '*/tests/*' -o -path '*/numpy/_core/tests/_natype.py' \) ! -path '*/__pycache__/*' ! -path '*.dist-info/RECORD' &
-for job in $(jobs -p); do wait "$job"; done
+also pack python "$new/python" \( -path ./bin/python3.13 -o -path "$lib/*" -o -path './licenses/*' \) "${unused[@]}" \
+  \( ! -path '*/tests/*' -o -path '*/numpy/_core/tests/_natype.py' \) ! -path '*/__pycache__/*' ! -path '*.dist-info/RECORD'
+all
 (cd "$parts"; sha256sum ./*.tar.xz | sed 's|\./||' > SHA256SUMS; ls -l ./*.tar.xz)

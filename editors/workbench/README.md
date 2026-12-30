@@ -43,6 +43,8 @@ The first build takes some minutes, the next one does only what has changed: aft
 change in `circuit/` or `agent/` it takes seconds. What earlier builds made stays in
 `out/`; delete that folder when it gets too large. When the repository is on a network
 drive, let the build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
+Of the plugins, the package has the files that git knows, so a new one counts after
+`git add`. Any other file could be private: the build names it, and leaves it out.
 
 ## Install
 
