@@ -51,16 +51,17 @@ function Canvas(tell) {
   const isIn = ([x0, y0, x1, y1], [a, b, c, d]) => x0 >= a && y0 >= b && x1 <= c && y1 <= d, isPartlyIn = ([x0, y0, x1, y1], [a, b, c, d]) => x1 > a && y1 > b && x0 < c && y0 < d;
   const around = (rooms) => rooms.reduce(([a, b, c, d], [x, y, u, v]) => [Math.min(a, x, u), Math.min(b, y, v), Math.max(c, x, u), Math.max(d, y, v)], [Infinity, Infinity, -Infinity, -Infinity]);
 
-  // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
-  // the selected part, or the upper left corner. `fit` asks for all of it.
+  // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it: the selected part, or the upper
+  // left corner, or if that is empty the part that is nearest to it (a designer can begin anywhere). `fit` asks for all of it.
   function look() {
     const w = sheet.clientWidth, height = sheet.clientHeight - TOP, [wide, high] = roomOf(w, sheet.clientHeight);
     if (!world || !wide || !high || isMoved) return apply();
     const k = Math.min(1.7, wide / size.width, high / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
-      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a), size), chosen = partsWith("selected");
-      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: TOP + 20 - Math.max(size.y, first.y - 120) * 0.75 };
+      const k = 0.75, corner = [size.x, size.y, size.x + (w - 20) / k, size.y + (height - 20) / k], isEmpty = drawing.parts.length && !drawing.parts.some((p) => isPartlyIn(Symbols.roomOf(p), corner)), chosen = partsWith("selected");
+      const first = isEmpty ? drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)) : size;
+      view = { k, x: 20 - Math.max(size.x, first.x - 250) * k, y: TOP + 20 - Math.max(size.y, first.y - 120) * k };
       if (chosen.length) bringIn(around(chosen.map(Symbols.roomOf)), chosen.length > 1);
     } else view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
     apply();

@@ -589,6 +589,14 @@ A resistor, capacitor, diode or bipolar transistor of a PDK is told by the name 
 Encrypted text is skipped, and the netlist around it is read. Under "Checks", a note names each file that
 has some: a cell or a model that is missing can be in it.
 
+For those who work on it: how a large drawing stays fast. A browser needs seconds for a hundred
+thousand lines and texts. So of a drawing with many texts the page has only what is in the window or
+near it (`media/pieces.js`). When it is so small that nobody can read its texts, the lines of all that
+stands side by side are a few long paths (`media/sketch.js`), and what is selected, followed or under
+the mouse lies over them. `media/symbols.js` and `media/copied.js` tell of each thing where it stands,
+which nets it shows, and how it looks: two things with the same look have the same lines.
+`media/canvas.js` works with that, and never asks the browser about a thing, as it may not be there.
+
 ## The way to Virtuoso and back
 
 For those who work on it. `bridge.js` has the protocol of the bridge, and finds those on this
@@ -718,9 +726,11 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - A level with some hundred elements is larger than the window: it opens at a part of it, in a
   size that can be read, and `F` shows all of it. To choose the places of 1,000 elements takes up to
   1.5 s (of 1,000 equal cells 0.5 s), of 3,000 about 3 s, and of 10,000 about 4 to 10 s; the window
-  goes on to answer meanwhile. As it is in Virtuoso, each of these is there in less than 1 s. Of a
-  level with more than 10,000 only parts are drawn. The search, the checks, the table of devices and
-  the agent work with a level of any size, and the list on the left has its first 100,000 blocks.
+  goes on to answer meanwhile. As it is in Virtuoso, each of these is drawn in less than 1 s. (How long
+  Virtuoso needs to tell what is in such a large one was not measured.) Once a level is there, it moves
+  and zooms without a delay, also with all of it in view. Of a level with more than 10,000 only parts
+  are drawn. The search, the checks, the table of devices and the agent work with a level of any size,
+  and the list on the left has its first 100,000 blocks.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
 - A netlist above 450 MB is drawn, and a click in the drawing goes to its line. But no plugin gets
