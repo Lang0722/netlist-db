@@ -20,11 +20,8 @@ const elk = { layout: async (graph) => {
   const children = graph.children.map((one) => { const at = { ...one, x, y: 20 }; x += one.width + 200; return at; });
   return { ...graph, children, edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: x + 200, height: 60 + Math.max(...children.map((one) => one.height)) };
 } };
-// (and here in rows of 20)
-const inRows = { layout: async (graph) => {
-  const wide = Math.max(...graph.children.map((one) => one.width)) + 40, high = Math.max(...graph.children.map((one) => one.height)) + 40;
-  return { ...graph, children: graph.children.map((one, k) => ({ ...one, x: 20 + (k % 20) * wide, y: 20 + Math.floor(k / 20) * high })), edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: 40 + 20 * wide, height: 40 + Math.ceil(graph.children.length / 20) * high };
-} };
+// (no wire leads from one part to another one: there is nothing to do for elk)
+const none = { layout: () => assert.fail("elk is asked") };
 const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
 
 // ------------------------------------------------------------------- transistors
@@ -127,9 +124,9 @@ const many = (count, one) => ({ path: "x1", cell: "many", count, ports: [["a", "
 
 test("very many devices on one wire take no time", async () => {
   const mirror = many(300, (k) => ({ name: `m${k}`, kind: "mosfet", polarity: "n", pins: [["d", `i${k}`], ["g", "a"], ["s", "vss"], ["b", "vss"]], params: { w: 1e-6, l: 1e-6 } }));
-  const [drawing, steps] = await stepsOf(() => Schematic.layout(mirror, inRows)), wire = drawing.sheet.nets.find(({ net }) => net === "a");
+  const [drawing, steps] = await stepsOf(() => Schematic.layout(mirror, none)), wire = drawing.sheet.nets.find(({ net }) => net === "a");
   assert.deepEqual([drawing.wrong, drawing.parts.length, wire.pins.length, wire.pins.every((k) => wire.tree.has(k))], [[], 300, 300, true]);
-  assert.ok(steps < 1e6, `${(steps / 1e6).toFixed(1)} million steps`); // (when each pin was looked for from the whole wire anew: 27 million, and 20 s with 1,000 of them)
+  assert.ok(steps < 1e6, `${(steps / 1e6).toFixed(1)} million steps`); // (when each pin was looked for from the whole wire anew: 27 million, and 320 million with 1,000 of them)
 });
 
 test("a wire with very many pins goes the cheapest way to each", () => {
@@ -166,6 +163,64 @@ it("copies of a cell have the same drawing", async (t) => {
   assert.equal(key(one), key(other));
   assert.notEqual(key(one), key(big));
   assert.notEqual(key(one), key(one, true));
+});
+
+// ------------------------------------------------------------------- arrays
+
+const mos = (name, d, g, s, more) => ({ name, kind: "mosfet", polarity: "n", pins: [["d", d], ["g", g], ["s", s], ["b", "vss"]], params: { w: 1e-6, l: 1e-7 }, ...more });
+// Where the devices stand, in the order in which one reads: row by row
+const rowsOf = ({ parts }, name) => {
+  const rows = new Map();
+  for (const p of parts.filter((p) => name.test(p.name)).sort((a, b) => a.y - b.y || a.x - b.x)) rows.set(p.y, [...(rows.get(p.y) || []), p]);
+  return [...rows.values()];
+};
+
+test("the cells of an array look alike, stand in even columns, and in the order of their names", async () => {
+  // 60 cells of a current DAC: the upper two can be drawn either way round. (In another order in the netlist)
+  const cell = (k) => [mos(`mc${k}`, `x${k}`, "vb", "vss"), mos(`mk${k}`, `t${k}`, "vc", `x${k}`), mos(`ma${k}`, "outp", `d${k}`, `t${k}`), mos(`mb${k}`, "outn", `db${k}`, `t${k}`)];
+  const elements = Array.from({ length: 60 }, (_, k) => cell((k * 7) % 60)).flat(), ports = [["vb", "vb", "in"], ["vc", "vc", "in"], ["outp", "outp", "out"], ["outn", "outn", "out"], ["vss", "vss", "supply"]];
+  const drawing = await Schematic.layout({ path: "x", cell: "dac", count: elements.length, ports, elements }, none), at = new Map(drawing.parts.map((p) => [p.name, p]));
+  assert.deepEqual([drawing.wrong, drawing.parts.length], [[], 240]);
+  const rows = rowsOf(drawing, /^mc/), columns = new Set(rows.flat().map((p) => p.x));
+  assert.deepEqual(rows.flat().map((p) => p.name), Array.from({ length: 60 }, (_, k) => `mc${k}`));
+  assert.ok(rows.length > 3 && columns.size === rows[0].length, `${rows.length} rows, ${columns.size} columns`);
+  const looks = new Set(Array.from({ length: 60 }, (_, k) => JSON.stringify(["mk", "ma", "mb"].map((name) => { const p = at.get(name + k), o = at.get("mc" + k); return [p.x - o.x > 0, p.y - o.y, p.flip]; }))));
+  assert.equal(looks.size, 1);
+  // each pin of the cell is at one of them, and the others have the name of its net
+  assert.deepEqual(drawing.ports.map(({ net }) => net).sort(), ["outn", "outp", "vb", "vc"]);
+});
+
+test("the current of a mirror comes in where its gate and its drain are together", async () => {
+  const elements = [...Array.from({ length: 90 }, (_, k) => mos(`m${k + 1}`, `i${k + 1}`, "ib", "vss")), mos("mref", "ib", "ib", "vss")], ports = [["ib", "ib", "in"], ["vss", "vss", "supply"]];
+  const drawing = await Schematic.layout({ path: "x", cell: "mirror", count: elements.length, ports, elements }, none), ref = drawing.parts.find((p) => p.name === "mref"), [pin] = drawing.ports;
+  assert.deepEqual([drawing.wrong, drawing.ports.length, pin.net], [[], 1, "ib"]);
+  assert.ok(Math.abs(pin.x - ref.x) + Math.abs(pin.y - ref.y) < 150, `the pin is at ${pin.x} ${pin.y}, and the device at ${ref.x} ${ref.y}`);
+  assert.ok(drawing.parts.every((p) => p === ref || p.y > ref.y)); // (it is above the others)
+  assert.deepEqual(rowsOf(drawing, /^m\d/).flat().map((p) => p.name), elements.slice(0, 90).map((e) => e.name));
+});
+
+test("what no wire joins fills the window: the highest first, small ones below each other beside it, and arrays at the end", () => {
+  const boxes = [{ id: "n0", x: 20, y: 20, width: 200, height: 400 }, { id: "n1", x: 320, y: 120, width: 100, height: 60 }], wire = { startPoint: { x: 220, y: 60 }, bendPoints: [{ x: 270, y: 60 }, { x: 270, y: 150 }], endPoint: { x: 320, y: 150 } };
+  const made = { width: 440, height: 440, children: structuredClone(boxes), edges: [{ sources: ["n0 a"], targets: ["n1 a"], sections: [wire] }] };
+  // six small ones, no two alike, and an array of 24 cells of which one is wider, for the pins of the cell: its device is not where it is in the others
+  const names = new Map([["n0", "x"], ["n1", "y"]]), loose = [];
+  for (let k = 0; k < 6; k++) { names.set("n" + (k + 2), "s" + k); loose.push({ id: "n" + (k + 2), x: 0, y: 0, width: 100 + 10 * k, height: 60 }); }
+  for (let k = 0; k < 24; k++) { const name = "c" + ((k * 5) % 24); names.set("n" + (k + 8), name); loose.push({ id: "n" + (k + 8), x: 0, y: 0, width: name === "c0" ? 130 : 100, height: 80 }); }
+  Schematic.pack(made, loose, (id) => { const name = names.get(id), isCell = name[0] === "c"; return { array: isCell ? 9 : +id.slice(1), name, x: name === "c0" ? 50 : 20, y: 10 }; });
+  const at = new Map(made.children.map((one) => [names.get(one.id), one])), all = [...at.values()], cells = Array.from({ length: 24 }, (_, k) => at.get("c" + k)), small = [0, 1, 2, 3, 4, 5].map((k) => at.get("s" + k));
+  assert.equal(all.length, 32);
+  // the parts of what ELK has made stay together, with the wire between them
+  const [dx, dy] = [at.get("x").x - 20, at.get("x").y - 20];
+  assert.deepEqual([dx, dy, at.get("y").x - 320, at.get("y").y - 120, wire], [0, 0, 0, 0, { startPoint: { x: 220, y: 60 }, bendPoints: [{ x: 270, y: 60 }, { x: 270, y: 150 }], endPoint: { x: 320, y: 150 } }]);
+  // nothing is nearer to another one than 4 steps of the grid, or outside
+  for (const [k, a] of all.entries()) {
+    assert.ok(a.x >= 20 && a.y >= 20 && a.x + a.width <= made.width - 20 && a.y + a.height <= made.height - 20);
+    for (const b of all.slice(k + 1)) assert.ok(b.x >= a.x + a.width + 40 || a.x >= b.x + b.width + 40 || b.y >= a.y + a.height + 40 || a.y >= b.y + b.height + 40, `${names.get(a.id)} and ${names.get(b.id)}`);
+  }
+  assert.ok(small.every((one) => one.x > 420 && one.y + one.height <= 420) && new Set(small.map((one) => one.x)).size < 4); // (beside the high one)
+  const devices = cells.map((one, k) => [one.x + (k ? 20 : 50), one.y + 10]), rows = new Set(devices.map(([, y]) => y)), columns = new Set(devices.map(([x]) => x));
+  assert.ok(cells.every((one) => one.y > 420) && rows.size > 1 && rows.size * columns.size < 24 + columns.size, `${rows.size} rows, ${columns.size} columns`);
+  assert.deepEqual([...devices].sort((a, b) => a[1] - b[1] || a[0] - b[0]), devices);
 });
 
 // ------------------------------------------------------------------- the threads

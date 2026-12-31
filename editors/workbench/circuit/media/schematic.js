@@ -492,7 +492,7 @@ function toBlocks(elements, parts, ctx) {
     if (way === "in") reads.add(net);
     if (way === "supply") feeds.set(net, (feeds.get(net) || 0) + 1);
   }
-  return elements.map((e) => {
+  const blocks = elements.map((e) => {
     const west = [], east = [], rails = [];
     e.pins.forEach(([pin, net, way], at) => {
       const isRail = isSupply(net) || (way === "supply" && (feeds.get(net) > 4 || !(drives.has(net) || reads.has(net))));
@@ -520,6 +520,11 @@ function toBlocks(elements, parts, ctx) {
     spread(p);
     return p;
   });
+  // (those of one cell are equally wide, though their names are not)
+  const cells = new Map();
+  for (const p of blocks) if (p.e.cell) { if (!cells.has(p.e.cell)) cells.set(p.e.cell, []); cells.get(p.e.cell).push(p); }
+  for (const all of cells.values()) for (const list of alike(all, (p) => [p.width * G])) { const most = Math.max(...list.map((p) => p.width)); for (const p of list) p.width = most; }
+  return blocks;
 }
 const spread = (p) => { for (const list of [p.west, p.east]) list.forEach((q, k) => { q.y = p.head + 2 * k; q.isEast = list === p.east; }); };
 
@@ -811,15 +816,19 @@ function toRows(groups, isApart) {
   return rows;
 }
 
+// One drawing can be for many cells that are equal but for their names (`piecesOf`). While it is made, a text has the room of the
+// longest one of theirs: `longest` has the width of that one, for the size 10
+let longest = new Map();
+const widthOf = (text, size) => Math.max(style.measure(text, size), ((longest.get(text) || 0) * size) / 10);
 const voltWidth = (net, { hasPoint, buses }) => (hasPoint && !buses.has(net) ? style.measure(VOLTS, 10) : 0);
-const pinWidth = (net) => Math.ceil((style.measure(net, 12) + 26) / G); // (the voltage of a pin of the cell is beside it)
-const flagWidth = (net, isPort, ctx) => (isPort ? pinWidth(net) + Math.ceil(voltWidth(net, ctx) / G) : Math.ceil((style.measure(net, 10) + voltWidth(net, ctx) + 4) / G));
-const textWidth = (p, ctx) => Math.ceil(Math.max(Math.max(...roomOf(p).map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10), p.dir === "v" && hasLead(p) ? 15 + leadWidth(p, ctx) : 0) / G);
+const pinWidth = (net) => Math.ceil((widthOf(net, 12) + 26) / G); // (the voltage of a pin of the cell is beside it)
+const flagWidth = (net, isPort, ctx) => (isPort ? pinWidth(net) + Math.ceil(voltWidth(net, ctx) / G) : Math.ceil((widthOf(net, 10) + voltWidth(net, ctx) + 4) / G));
+const textWidth = (p, ctx) => Math.ceil(Math.max(Math.max(...roomOf(p).map((text, k) => widthOf(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10), p.dir === "v" && hasLead(p) ? 15 + leadWidth(p, ctx) : 0) / G);
 // The body of a MOS transistor is opposite to its gate. Where it is on the net of the source, or of the drain, a line in the symbol
 // leads to that one: `tieOf` tells to which end. Else it has a lead of its own, and the name of its net there
 const tieOf = (p) => (p.body === undefined ? undefined : [p.sourceAt, "a", "b"].find((end) => p[end] === p.body) || "");
 const hasLead = (p) => tieOf(p) === "";
-const leadWidth = (p, ctx) => (ctx.isBare(p.body) ? 5 : style.measure(p.body, 10)); // (the sign of the only ground needs no name)
+const leadWidth = (p, ctx) => (ctx.isBare(p.body) ? 5 : widthOf(p.body, 10)); // (the sign of the only ground needs no name)
 const leadHalf = (p, ctx) => Math.max(1, Math.ceil((leadWidth(p, ctx) / 2 + 1) / G)); // of one that lies
 
 // Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards
@@ -1277,7 +1286,7 @@ const CLOSED = 1, HOR = 2, VER = 4, UNDER = 8;
 // one step before it and with its name on the outer side. `box` is what it fills, from the pin.
 function railOf(net, out, ctx) {
   const isGround = ctx.isGround(net), isShort = ctx.isBare(net);
-  const up = out === 3 || (out !== 1 && !isGround), shift = out & 1 ? 0 : DX[out], width = style.measure(net, 10) + voltWidth(net, ctx);
+  const up = out === 3 || (out !== 1 && !isGround), shift = out & 1 ? 0 : DX[out], width = widthOf(net, 10) + voltWidth(net, ctx);
   const wide = Math.ceil(width / G), half = Math.max(1, Math.ceil(width / 2 / G));
   const [l, r] = isShort ? [1, 1] : isGround ? [1, 2 + wide] : shift && wide > 2 ? [1, wide - 1] : [half, half], isLeft = shift < 0;
   return { up, shift, isGround, isShort, anchor: isGround || r > l ? (isLeft ? "end" : "start") : "middle", box: [shift - (isLeft ? r : l), up ? -2 : 1, shift + (isLeft ? l : r), up ? -1 : 2] };
@@ -1305,7 +1314,7 @@ function geometry(p, ctx) { // (`p` as it stands: with its `flip` and `turn`)
     pins = [{ net: p.a, pin: "a", x: a, y: 0, out: a ? 0 : 2 }, { net: p.b, pin: "b", x: b, y: 0, out: b ? 0 : 2 }];
     if (p.gate === undefined) {
       boxes.push([1, -1, 5, 1]);
-      room.forEach((text, k) => { const half = Math.ceil((style.measure(text, k ? 10 : 11.6) / 2 + 1) / G); if (text) boxes.push([3 - half, k ? k + 1 : -2, 3 + half, k ? k + 1 : -2]); });
+      room.forEach((text, k) => { const half = Math.ceil((widthOf(text, k ? 10 : 11.6) / 2 + 1) / G); if (text) boxes.push([3 - half, k ? k + 1 : -2, 3 + half, k ? k + 1 : -2]); });
     } else {
       const g = p.flip ? 1 : -1;
       pins.push({ net: p.gate, pin: "g", x: 3, y: 5 * g, out: g > 0 ? 1 : 3, isGate: true });
@@ -1605,12 +1614,13 @@ class Sheet {
     n.isLost = false;
     if (!end && !isPort && !named.has(n.net) && !cut.has(n.net) && pieces.length < 2 && n.pins.length > 1) return true;
     const middle = (tree) => { let x = 0; for (const k of tree.keys()) x += k % W; return x / tree.size; };
-    const order = pieces.length < 2 ? pieces : [...pieces].sort((a, b) => (end ? b.size - a.size : way === "out" ? middle(b) - middle(a) : middle(a) - middle(b)));
+    const into = n.into && (n.into.one.y + n.into.y) * W + n.into.one.x + n.into.x, isNear = ([k]) => Math.abs((k % W) - (into % W)) + Math.abs(((k / W) | 0) - ((into / W) | 0)) < 12;
+    const order = pieces.length < 2 ? pieces : [...pieces].sort((a, b) => b.has(into) - a.has(into) || (end ? b.size - a.size : way === "out" ? middle(b) - middle(a) : middle(a) - middle(b)));
     const flags = order.flatMap((tree, i) => (i ? ["label"] : end ? (order.length > 1 ? [end, "label"] : [end]) : [isPort ? "port" : "label"]).map((type) => [tree, type])); // (one piece has the end; when there are more, all have the name)
     for (const [i, [tree, type]] of flags.entries()) {
       const left = most - this.measure(n) + 3 * (flags.length - i - 1); // (what makes a place for a name worse, up to 12, is not in `measure`)
       if (left < -2) return false;
-      if (this.flag(n, tree, type, way, left + 21)) continue;
+      if ((type === "port" && tree.has(into) && this.flag(n, new Map([...tree].filter(isNear)), type, way, left + 21)) || this.flag(n, tree, type, way, left + 21)) continue;
       n.isLost = true;
       if (this.measure(n) >= most) return false;
     }
@@ -2014,11 +2024,12 @@ function toDrawing(sheet) {
 
 // A level with many parts is a board: each group of devices and each block is a small sheet of
 // its own. ELK puts these into layers along the signals and draws the wires between them. All
-// sizes that it gets are on the grid, so all that it returns is on the grid too.
+// sizes that it gets are on the grid, so all that it returns is on the grid too. What no wire joins
+// is put beside each other here (`pack`): there can be thousands of it.
 const BOARD = {
-  "elk.algorithm": "layered", "elk.direction": "RIGHT", "elk.edgeRouting": "ORTHOGONAL", "elk.padding": "[top=20,left=20,bottom=20,right=20]", "elk.aspectRatio": "1.7",
+  "elk.algorithm": "layered", "elk.direction": "RIGHT", "elk.edgeRouting": "ORTHOGONAL", "elk.padding": "[top=20,left=20,bottom=20,right=20]",
   "elk.spacing.nodeNode": "40", "elk.layered.spacing.nodeNodeBetweenLayers": "40", "elk.spacing.edgeNode": "20", "elk.layered.spacing.edgeNodeBetweenLayers": "20",
-  "elk.spacing.edgeEdge": "10", "elk.layered.spacing.edgeEdgeBetweenLayers": "10", "elk.spacing.componentComponent": "40",
+  "elk.spacing.edgeEdge": "10", "elk.layered.spacing.edgeEdgeBetweenLayers": "10",
 };
 
 // A block with a stub of wire, a name, or a pin of the cell at each of its pins
@@ -2034,6 +2045,85 @@ function drawBlock(p, ctx) {
   const straight = sheet.empty();
   for (const n of straight.nets) straight.name(n, straight.connect(n, Infinity, 0));
   return straight;
+}
+
+// A list in parts whose members are almost equally wide: `widths` of a member are those of its texts, in px, in the same order for all
+function alike(list, widths) {
+  let most = 30, at, middle;
+  widths(list[0]).forEach((_, k) => {
+    let low = Infinity, high = 0;
+    for (const one of list) { const wide = widths(one)[k]; if (wide < low) low = wide; if (wide > high) high = wide; }
+    if (high - low > most) { most = high - low; at = k; middle = (low + high) / 2; }
+  });
+  return at === undefined ? [list] : [false, true].flatMap((isMore) => alike(list.filter((one) => widths(one)[at] > middle === isMore), widths));
+}
+
+// What a drawing of a group depends on, beside the ways in which its nets end: how it is made (`kind`), and the widths of its texts
+const byName = new Intl.Collator("en", { numeric: true }).compare;
+function looksOf({ parts }, ctx) {
+  const at = new Map(), sizes = new Map(), number = (map, key) => { if (!map.has(key)) map.set(key, map.size); return map.get(key); };
+  const pin = (net) => (net === undefined ? -1 : number(at, net)), side = (list) => list.map((q) => [q.pin, q.text, q.y, pin(q.net)]);
+  const how = parts.map((p) => p.dir === "x" ? [p.e.cell, p.width, p.height, side(p.west), side(p.east)]
+    : [p.kind, p.e.kind, p.polarity, p.dir, p.sourceAt, p.first, !!p.e.isControlled, p.value, p.lines.map((text) => !!text), number(sizes, p.size), pin(p.a), pin(p.b), pin(p.gate), pin(p.body)]);
+  const nets = [...at.keys()], texts = [...parts.flatMap((p) => (p.dir === "x" ? [] : p.lines)), ...nets];
+  return { kind: JSON.stringify([how, nets.map((net) => [ctx.rail(net), ctx.isBare(net), ctx.named.has(net), ctx.buses.has(net)])]), nets, texts, widths: texts.map((text) => style.measure(text, 10)) };
+}
+
+// The drawing of one group for another one that is made alike
+function renamed({ g, nets, sheet: { width, height, parts, flags, nets: all } }, one) {
+  const net = new Map(nets.map((net, k) => [net, one.nets[k]])), own = new Map(g.parts.map((p, k) => [p, one.g.parts[k]]));
+  return { width, height, ctx: { ends: one.ends }, flags: flags.map((f) => ({ ...f, net: net.get(f.net) })), nets: all.map((n) => ({ ...n, net: net.get(n.net) })),
+    parts: parts.map(({ p, x, y, state, shape: { pins, boxes } }) => ({ p: own.get(p), x, y, state, shape: { boxes, pins: pins.map((q) => ({ ...q, net: net.get(q.net) })) } })) };
+}
+
+// What no wire joins stands in rows, so that all of it fills a window well: the parts of what ELK `made`, and the pieces that no wire
+// leads to (`loose`). The highest are first, and beside one there can be several below each other. What there are many of, as the
+// cells of an array, comes last: each array in rows of its own, in the order of the names, and its first devices in even columns.
+// `about` a piece tells its `array`, its name, and where its first device is
+function pack(made, loose, about) {
+  const GAP = 40, EDGE = 20, MANY = 10, { find, join } = union(), nodeOf = (end) => end.slice(0, end.indexOf(" ")), all = new Map(), kinds = new Map();
+  const partOf = (id) => { const root = find(id); if (!all.has(root)) all.set(root, { nodes: [], points: [] }); return all.get(root); };
+  for (const { sources, targets } of made.edges) join(nodeOf(sources[0]), nodeOf(targets[0]));
+  for (const node of [...made.children, ...loose]) partOf(node.id).nodes.push(node);
+  for (const { sources, sections = [] } of made.edges) for (const { startPoint, bendPoints = [], endPoint } of sections) partOf(nodeOf(sources[0])).points.push(startPoint, ...bendPoints, endPoint);
+  const parts = [...all.values()].map(({ nodes, points }) => {
+    const corners = [...points, ...nodes, ...nodes.map((n) => ({ x: n.x + n.width, y: n.y + n.height }))], xs = corners.map((p) => p.x), ys = corners.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys);
+    const [first] = nodes, { array, name, ...at } = about(first.id), kind = nodes.map((n) => [n.id[0] === "n" && about(n.id).array, n.x - first.x, n.y - first.y]).join();
+    if (!kinds.has(kind)) kinds.set(kind, []);
+    const one = { nodes, points, x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y, array, kind, name, at: [first.x + at.x - x, first.y + at.y - y] };
+    kinds.get(kind).push(one);
+    return one;
+  });
+  const isMany = ({ kind }) => kinds.get(kind).length > MANY;
+  for (const list of kinds.values()) if (isMany(list[0])) { // (one of them can have the pins of the cell: so all get the same room at each side)
+    const [left, top, right, low] = [(one) => one.at[0], (one) => one.at[1], (one) => one.width - one.at[0], (one) => one.height - one.at[1]].map((side) => Math.max(...list.map(side)));
+    for (const one of list) { one.x -= left - one.at[0]; one.y -= top - one.at[1]; one.width = left + right; one.height = top + low; }
+  }
+  parts.sort((a, b) => isMany(a) - isMany(b) || (isMany(a) ? 0 : b.height - a.height) || a.array - b.array || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : byName(a.name, b.name)));
+  const put = (wide) => {
+    let x = 0, y = 0, high = 0, w = 0, h = 0, most = 0, before; // (x, y and high: of the row; w and h: of the column that is begun)
+    for (const one of parts) {
+      const isNew = one.kind !== before && isMany(one);
+      if (h && !isNew && h + GAP + one.height <= high && x + one.width <= wide) h += GAP;
+      else {
+        if (w) x += w + GAP;
+        w = h = 0;
+        if (x && (isNew || x + one.width > wide)) { x = 0; y += high + GAP; high = 0; }
+      }
+      one.to = [x, y + h];
+      w = Math.max(w, one.width); h += one.height; high = Math.max(high, h); most = Math.max(most, x + w); before = one.kind;
+    }
+    return { width: most + 2 * EDGE, height: y + high + 2 * EDGE };
+  };
+  const most = parts.reduce((sum, one) => sum + one.width + GAP, 0);
+  let least = Infinity, best;
+  for (let wide = Math.max(...parts.map((one) => one.width)); ; wide *= 1.1) {
+    const { width, height } = put(wide), size = Math.max(width, 1.7 * height) + (width + height) / 100;
+    if (size < least) { least = size; best = wide; }
+    if (wide > most) break;
+  }
+  Object.assign(made, put(best), { children: parts.flatMap((one) => one.nodes) });
+  for (const { nodes, points, x, y, to } of parts) for (const one of [...nodes, ...points]) { one.x += to[0] + EDGE - x; one.y += to[1] + EDGE - y; }
 }
 
 async function drawBoard(parts, ctx, elk) {
@@ -2055,17 +2145,20 @@ async function drawBoard(parts, ctx, elk) {
     for (const tree of trees) join(tree, trees[0]);
     size.set(find(trees[0]), sum);
   }
-  // The one group at which the pin of the cell stands, when its net is not a wire
-  const home = new Map();
+  // The one group at which the pin of the cell stands, when its net is not a wire: that which drives an output, or reads an input, but
+  // the current of a mirror comes in where its gate and its drain are together
+  const home = new Map(), isInto = (net) => ([{ parts }]) => parts.some((p) => p.gate === net && (p.a === net || p.b === net));
   for (const net of ctx.ports.keys()) {
-    const on = nets.get(net);
-    if (on) home.set(net, [...on].sort((a, b) => (ctx.ports.get(net) === "out" ? b[1] - a[1] : a[1] - b[1]))[0][0]);
+    const on = nets.get(net), isOut = ctx.ports.get(net) === "out";
+    if (on) home.set(net, ((!isOut && [...on].find(isInto(net))) || [...on].sort((a, b) => (isOut ? b[1] - a[1] : a[1] - b[1]))[0])[0]);
   }
+  for (const g of groups) for (const p of g.parts) eachPin(p, (net) => { if (ctx.named.has(net) && !home.has(net)) home.set(net, g); });
 
   const cells = new Map();
   for (const g of groups) if (g.isBlock) cells.set(g.parts[0].e.cell, (cells.get(g.parts[0].e.cell) || 0) + 1);
   const isAlone = (g) => g.isBlock && cells.get(g.parts[0].e.cell) === 1; // it may have its pins in any order
-  const drawn = new Map();
+  // The pieces, each with its drawing. Cells that are equal but for their names look alike: there is one drawing for them all
+  const looks = new Map(), drawn = new Map();
   const pieceOf = (g) => {
     const ends = new Map(), ports = new Map(), mine = new Set(), own = new Map(); // net → at a block, on which side
     for (const p of g.parts) eachPin(p, (net, q, pin) => { if (!ctx.isSupply(net)) own.set(net, pin.isEast || own.get(net)); });
@@ -2073,30 +2166,48 @@ async function drawBoard(parts, ctx, elk) {
       const on = nets.get(net), isWire = on && on.size > 1 && !cut.has(net);
       if (isWire) ends.set(net, (g.isBlock ? own.get(net) : on.get(g) > 0) ? "east" : "west");
       else {
-        if (ctx.ports.has(net) && (!on || home.get(net) === g)) ports.set(net, ctx.ports.get(net));
+        if (ctx.ports.has(net) && home.get(net) === g) ports.set(net, ctx.ports.get(net));
         if (on && on.size > 1) mine.add(net);
       }
     }
-    const key = [...own.keys()].map((net) => ends.get(net) || (ports.has(net) ? "port" : mine.has(net) ? "name" : "")).join();
-    const was = drawn.get(g);
-    if (was && was.key === key) return was;
-    const own2 = Object.assign(Object.create(ctx), { ends, ports, cut: mine });
-    const one = { g, key, sheet: g.isBlock ? drawBlock(g.parts[0], own2) : drawSheet(g.parts, own2) };
-    drawn.set(g, one);
-    return one;
+    if (!looks.has(g)) looks.set(g, looksOf(g, ctx));
+    const look = looks.get(g);
+    return { g, ends, ports, cut: mine, ...look, how: look.nets.map((net) => ends.get(net) || (ports.has(net) ? "port " + ports.get(net) : mine.has(net) ? "name" : "")).join() };
+  };
+  const piecesOf = () => {
+    const pieces = groups.map(pieceOf), kinds = new Map();
+    for (const one of pieces) { if (!kinds.has(one.kind)) kinds.set(one.kind, []); kinds.get(one.kind).push(one); }
+    let array = 0;
+    for (const all of kinds.values()) for (const list of alike(all, (one) => one.widths)) {
+      const most = list[0].widths.map((_, k) => list.reduce((wide, one) => Math.max(wide, one.widths[k]), 0));
+      array++;
+      for (const one of list) {
+        const { g, ends, ports, cut, texts, kind, how } = one, key = [kind, how, most].join();
+        if (!drawn.has(key)) {
+          const own = Object.assign(Object.create(ctx), { ends, ports, cut });
+          longest = new Map();
+          texts.forEach((text, k) => longest.set(text, Math.max(longest.get(text) || 0, most[k])));
+          try { drawn.set(key, { ...one, sheet: g.isBlock ? drawBlock(g.parts[0], own) : drawSheet(g.parts, own) }); } finally { longest = new Map(); }
+        }
+        Object.assign(one, { array, sheet: renamed(drawn.get(key), one) });
+      }
+    }
+    return pieces;
   };
 
   let sheet;
   for (let turn = 0, isFirst = !isLarge && groups.some(isAlone); ; turn++) {
-    let pieces = groups.map(pieceOf);
+    let pieces = piecesOf();
     for (;;) { // a wire that finds no way out of its piece is a name
       const lost = pieces.flatMap(({ sheet }) => sheet.nets.filter((n) => n.isLost && sheet.ctx.ends.has(n.net)).map((n) => n.net));
       if (!lost.length) break;
       for (const net of lost) cut.add(net);
-      pieces = groups.map(pieceOf);
+      pieces = piecesOf();
     }
-    const children = pieces.map(({ g, sheet }, k) => {
+    const loose = []; // what no wire leads to
+    const children = pieces.flatMap(({ g, ends: own, sheet }, k) => {
       const ends = sheet.flags.filter((f) => !f.box), width = (sheet.width - 3) * G, height = (sheet.height - 3) * G;
+      if (!own.size) return loose.push({ id: "n" + k, x: 0, y: 0, width, height }), [];
       return { id: "n" + k, width, height, layoutOptions: { "elk.portConstraints": isFirst && isAlone(g) ? "FIXED_SIDE" : "FIXED_POS", "elk.spacing.portPort": "20" },
         ports: ends.map((f) => ({ id: `n${k} ${f.net}`, x: f.type === "west" ? 0 : width, y: (f.y - 1) * G, width: 0, height: 0, layoutOptions: { "elk.port.side": f.type.toUpperCase() } })) };
     });
@@ -2113,7 +2224,7 @@ async function drawBoard(parts, ctx, elk) {
       for (const to of list.slice(1)) edges.push({ id: "e" + edges.length, net, sources: [list[0]], targets: [to], layoutOptions: { "elk.edge.thickness": "0" } });
     }
     const fast = { "elk.layered.nodePlacement.strategy": edges.length > 100 ? "BRANDES_KOEPF" : "NETWORK_SIMPLEX", ...(isLarge && { "elk.layered.thoroughness": "2" }) };
-    const made = await elk.layout({ id: "board", layoutOptions: { ...BOARD, ...fast }, children, edges: edges.map(({ net, ...e }) => e) });
+    const made = children.length ? await elk.layout({ id: "board", layoutOptions: { ...BOARD, ...fast }, children, edges: edges.map(({ net, ...e }) => e) }) : { width: 0, height: 0, children, edges };
     if (isFirst) {
       isFirst = false;
       for (const node of made.children) {
@@ -2126,11 +2237,15 @@ async function drawBoard(parts, ctx, elk) {
           list.sort((a, b) => keys.get(a) - keys.get(b));
         }
         spread(p);
-        drawn.delete(g);
+        looks.delete(g);
       }
       turn--;
       continue;
     }
+    pack(made, loose, (id) => {
+      const { g, sheet, array } = pieces[+id.slice(1)], { x, y } = sheet.parts.find(({ p }) => p === g.parts[0]);
+      return { array, name: g.parts[0].name, x: (x - 1) * G, y: (y - 1) * G };
+    });
     sheet = merge(pieces, pins, made, edges, ctx, cut);
     // The longest wires, and those with the most crossings, are names; without them the others get shorter
     const worth = (n) => (sheet.crossings(n) > MOST_CROSSINGS * (isLarge ? 1 : 1.5) ? 1000 : 0) + (sheet.measure(n) - (n.pieces - 1) * FARTHEST) / (nets.get(n.net).size - 1);
@@ -2148,14 +2263,17 @@ async function drawBoard(parts, ctx, elk) {
 
 // The pieces at the places that ELK gave them, and its wires, as one sheet
 function merge(pieces, pins, made, edges, ctx, cut) {
-  const parts = [], flags = [], trees = new Map(), W = Math.round(made.width / G) + 1, H = Math.round(made.height / G) + 1;
+  const parts = [], flags = [], trees = new Map(), least = new Map(), W = Math.round(made.width / G) + 1, H = Math.round(made.height / G) + 1;
   const add = (net, k, bits) => { if (!trees.has(net)) trees.set(net, new Map()); const tree = trees.get(net); tree.set(k, (tree.get(k) || 0) | bits); };
   const node = new Map(made.children.map((c) => [c.id, [Math.round(c.x / G), Math.round(c.y / G)]]));
   pieces.forEach(({ sheet }, i) => {
     const [x, y] = node.get("n" + i), dx = x - 1, dy = y - 1;
     for (const one of sheet.parts) parts.push({ ...one, x: one.x + dx, y: one.y + dy });
     for (const f of sheet.flags) if (f.box) flags.push({ ...f, x: f.x + dx, y: f.y + dy, box: flagBox(f.type, f.wide, f.x + dx, f.y + dy, f.d) });
-    for (const n of sheet.nets) for (const [k, bits] of n.tree) add(n.net, (((k / sheet.width) | 0) + dy) * W + (k % sheet.width) + dx, bits);
+    for (const n of sheet.nets) {
+      least.set(n.net, n.least);
+      for (const [k, bits] of n.tree) add(n.net, (((k / sheet.width) | 0) + dy) * W + (k % sheet.width) + dx, bits);
+    }
   });
   pins.forEach(({ net, way, isEast, wide }, i) => {
     const [x, y] = node.get("p" + i), d = isEast ? 0 : 2, at = isEast ? x : x + wide;
@@ -2174,6 +2292,11 @@ function merge(pieces, pins, made, edges, ctx, cut) {
   for (const n of sheet.nets) {
     n.isCut = cut.has(n.net);
     n.isBetween = between.has(n.net);
+    if (!n.isCut && !n.isBetween && !ctx.named.has(n.net)) n.least = least.get(n.net); // (all of it is in one piece)
+  }
+  for (const one of parts) if (one.p.gate !== undefined && ctx.ports.has(one.p.gate) && ctx.ports.get(one.p.gate) !== "out") {
+    const { p, shape: { pins } } = one, pin = pins.find((q) => !q.isGate && q.net === p.gate), n = sheet.netOf(p.gate);
+    if (pin && !n.into) n.into = { one, x: pin.x, y: pin.y }; // (the current of a mirror comes in where its gate and its drain are together)
   }
   for (const f of flags) sheet.addFlags(sheet.netOf(f.net), [f]);
   for (const n of sheet.nets) Object.assign(n, prune(trees.get(n.net) || new Map(), [...n.pins, ...n.flags.map((f) => f.y * W + f.x)], W));
@@ -2282,6 +2405,6 @@ async function layout(level, elk, hasPoint = false) {
   return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
-return { MOST, layout, onlyOf, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
+return { MOST, layout, onlyOf, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;
