@@ -2,22 +2,33 @@
 // are a step of the grid.
 const { sym } = require("./skill");
 
-const across = { body: [[-20, -60], [20, 0]], pins: { PLUS: [0, 0], MINUS: [0, -60] }, texts: [[[24, -50], [90, -10]]] };
-const mos = (up, down) => ({ body: [[0, -40], [40, 40]], pins: { [up]: [40, 40], G: [0, 0], [down]: [40, -40], B: [40, 0] }, texts: [[[44, -30], [110, 30]]] });
+// How symbols are drawn: with lines, with texts for the name and the values of a device, and with one at each pin for its net or its voltage
+const line = (...points) => ["device", "line", points], name = (at, how) => ["annotate", "label", "cdsName()", at, { purpose: "drawing7", ...how }], values = (at, n, step = 12) => Array.from({ length: n }, (_, k) => ["annotate", "label", `cdsParam(${k + 1})`, [at[0], at[1] - k * step]]), term = (pin, at, how) => ["annotate", "label", `cdsTerm("${pin}")`, at, { purpose: "drawing8", ...how }];
+const across = (...shapes) => ({ body: [[-20, -60], [20, 0]], pins: { PLUS: [0, 0], MINUS: [0, -60] }, texts: [[[24, -50], [90, -10]]], shapes: [...shapes, name([26, -20]), ...values([26, -34], 2), term("PLUS", [4, -6]), term("MINUS", [4, -60])] });
+const zigzag = across(line([0, 0], [0, -12], [8, -15], [-8, -21], [8, -27], [-8, -33], [8, -39], [-8, -45], [0, -48], [0, -60]));
+const plates = across(line([0, 0], [0, -26]), line([-14, -26], [14, -26]), ["device", "arc", [[-20, -72], [20, -32]], 0.7, 2.44], line([0, -32], [0, -60]));
+const coil = across(line([0, 0], [0, -10]), ...[-20, -30, -40, -50].map((y) => ["device", "arc", [[-5, y], [5, y + 10]], -Math.PI / 2, Math.PI / 2]), line([0, -50], [0, -60]));
+const round = across(line([0, 0], [0, -14]), ["device", "ellipse", [[-16, -46], [16, -14]]], line([0, -46], [0, -60]), line([-4, -22], [4, -22]), line([0, -18], [0, -26]), line([-4, -38], [4, -38]));
+const mos = (up, down, isP = up === "S") => ({
+  body: [[0, -40], [40, 40]], pins: { [up]: [40, 40], G: [0, 0], [down]: [40, -40], B: [40, 0] }, texts: [[[44, -30], [110, 30]]],
+  shapes: [line([0, 0], [isP ? 8 : 14, 0]), ...(isP ? [["device", "ellipse", [[8, -3], [14, 3]]]] : []), line([14, -16], [14, 16]), line([20, -20], [20, 20]), line([20, 16], [40, 16], [40, 40]), line([20, -16], [40, -16], [40, -40]), line([20, 0], [40, 0]),
+    ["device", "polygon", isP ? [[22, 16], [30, 20], [30, 12]] : [[38, -16], [30, -12], [30, -20]]], name([46, 14]), ...values([46, 0], 3), term(up, [36, 30], { justify: "lowerRight" }), term("G", [-2, 3], { justify: "lowerRight" }), term(down, [36, -38], { justify: "lowerRight" }), term("B", [44, 1])],
+});
 // The form of a transistor: `w` is the width of all fingers, and `fw` follows from it, as in many kits
 const nmos = (model, more = {}) => ({
   form: [{ name: "model", value: model, locked: true }, { name: "l", value: "30n", callback: "techLength()" }, { name: "w", value: "200n", callback: "techWidth()" }, { name: "fw", value: "200n", callback: "techFinger()" }, { name: "fingers", value: "1", callback: "techWidth()" }, { name: "m", value: "1" }, { name: "ad", value: "0", locked: true }, { name: "hidden", value: null, type: "boolean" }],
-  rules: { hspiceD: { propMapping: { nf: "fingers" }, termOrder: ["D", "G", "S", "B"] } }, ...more,
+  rules: { hspiceD: { propMapping: { nf: "fingers" }, termOrder: ["D", "G", "S", "B"] } }, labels: "-model w l", ...more,
 });
-const passive = (name, value) => ({ symbol: across, form: [{ name, value, units: "u" }, { name: "m", value: "1" }, { name: "model", value: "" }], rules: { hspiceD: { termOrder: ["PLUS", "MINUS"] } } });
-const source = (...names) => ({ symbol: across, form: names.map((name) => ({ name, value: "" })), rules: { hspiceD: { termOrder: ["PLUS", "MINUS"] } } });
+const passive = (name, value, symbol) => ({ symbol, form: [{ name, value, units: "u" }, { name: "m", value: "1" }, { name: "model", value: "" }], rules: { hspiceD: { termOrder: ["PLUS", "MINUS"] } }, labels: name });
+const source = (...names) => ({ symbol: round, form: names.map((name) => ({ name, value: "" })), rules: { hspiceD: { termOrder: ["PLUS", "MINUS"] } }, labels: names[0] });
 
 const kit = () => ({
   tech: { nch: { symbol: mos("D", "S"), ...nmos("nch") }, pch: { symbol: mos("S", "D"), ...nmos("pch") }, pch_lvt: { symbol: mos("S", "D"), ...nmos("pch_lvt") } },
   analogLib: {
-    cap: passive("c", "1p"), res: passive("r", "1K"), ind: passive("l", "1n"),
+    cap: passive("c", "1p", plates), res: passive("r", "1K", zigzag), ind: passive("l", "1n", coil),
     vdc: source("vdc", "acm", "acp"), idc: source("idc", "acm", "acp"), vpulse: source("vdc", "acm", "acp", "v1", "v2", "per", "td", "tr", "tf", "pw"), vsin: source("vdc", "acm", "acp", "sinedc", "va", "freq", "td", "theta", "sinephase"), vpwl: source("vdc", "tvpairs", ...[1, 2, 3, 4].flatMap((k) => [`t${k}`, `v${k}`])),
-    gnd: { symbol: { body: [[-10, -20], [10, 0]], pins: { "gnd!": [0, 0] } } }, vdd: { symbol: { body: [[-10, 0], [10, 20]], pins: { "vdd!": [0, 0] } } },
+    gnd: { symbol: { body: [[-10, -20], [10, 0]], pins: { "gnd!": [0, 0] }, shapes: [line([0, 0], [0, -10]), ["device", "polygon", [[-10, -10], [10, -10], [0, -20]]]] } },
+    vdd: { symbol: { body: [[-10, 0], [10, 20]], pins: { "vdd!": [0, 0] }, shapes: [line([0, 0], [0, 12]), line([-10, 12], [10, 12]), ["annotate", "label", "vdd!", [0, 15], { justify: "lowerCenter" }]] } },
   },
 });
 
@@ -26,6 +37,7 @@ const inv = {
   ports: { A: ["input", [80, 140]], Y: ["output", [320, 140]] },
   wires: [[[80, 140], [120, 140]], [[160, 200], [120, 200], [120, 80], [160, 80]], [[200, 160], [200, 120]], [[200, 140], [320, 140]], [[200, 240], [200, 280]], [[200, 40], [200, 0]], [[200, 200], [240, 200], [240, 260], [200, 260]], [[200, 80], [240, 80], [240, 20], [200, 20]]],
   dots: [[120, 140], [200, 140], [200, 260], [200, 20]],
+  notes: [["pin", "textDisplay", "A", [64, 140], { justify: "centerRight" }], ["pin", "textDisplay", "Y", [336, 140], { justify: "centerLeft" }], ["text", "label", "The output stage.\nBoth are of minimum length", [80, 340], { height: 0.125 }], ["text", "line", [[80, 330], [320, 330]]], ["text", "textDisplay", "hidden", [0, 0], { isVisible: null }]],
 };
 
 const strongarm = {
@@ -77,8 +89,9 @@ const tb_comp = {
 // Where the first model of a library is: the netlist says it in its comments
 const samples = () => ({
   comp_lib: {
-    inv: { schematic: inv, symbol: { body: [[0, -30], [80, 30]], pins: { A: [0, 0], Y: [80, 0] } } },
-    strongarm: { schematic: strongarm, symbol: { body: [[0, -60], [120, 60]], pins: { CLK: [0, 40], INN: [0, 0], INP: [0, -40], OUTN: [120, 20], OUTP: [120, -20] } } },
+    inv: { schematic: inv, symbol: { body: [[0, -30], [80, 30]], pins: { A: [0, 0], Y: [80, 0] }, shapes: [line([0, 0], [16, 0]), ["device", "polygon", [[16, -24], [16, 24], [56, 0]]], ["device", "ellipse", [[56, -4], [64, 4]]], line([64, 0], [80, 0]), ["annotate", "label", "[@instanceName]", [40, 26], { justify: "lowerCenter" }], ["annotate", "label", "[@partName]", [40, -28], { justify: "upperCenter" }]] } },
+    strongarm: { schematic: strongarm, symbol: { body: [[0, -60], [120, 60]], pins: { CLK: [0, 40], INN: [0, 0], INP: [0, -40], OUTN: [120, 20], OUTP: [120, -20] }, shapes: [["device", "rect", [[0, -60], [120, 60]]], ["annotate", "label", "[@instanceName]", [60, 64], { justify: "lowerCenter" }], ["device", "label", "[@cellName]", [60, 0], { justify: "centerCenter" }],
+      ...Object.entries({ CLK: [6, 40], INN: [6, 0], INP: [6, -40] }).map(([pin, at]) => ["pin", "label", pin, at, { purpose: "label", justify: "centerLeft" }]), ...Object.entries({ OUTN: [114, 20], OUTP: [114, -20] }).map(([pin, at]) => ["pin", "label", pin, at, { purpose: "label", justify: "centerRight" }])] } },
     tb_comp: { schematic: tb_comp },
   },
   ...kit(),

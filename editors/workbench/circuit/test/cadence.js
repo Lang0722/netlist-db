@@ -24,12 +24,26 @@ const copy = (one) => JSON.parse(JSON.stringify(one));
 
 const HALF = 4, square = ([x, y]) => [[x - HALF, y - HALF], [x + HALF, y + HALF]]; // (a pin)
 const PIN = { input: "ipin", output: "opin", inputOutput: "iopin" };
+const ARROW = { ipin: [[-10, 4], [-4, 4], [0, 0], [-4, -4], [-10, -4]], opin: [[0, 4], [6, 4], [10, 0], [6, -4], [0, -4]], iopin: [[-10, 0], [-5, 4], [5, 4], [10, 0], [5, -4], [-5, -4]] };
+const NO_VIEW = /^(form|rules|labels)$/; // (what else is told of a cell)
+// What is drawn in a symbol, or beside the circuit: [layer, type, ...]. Of a line or a polygon the points, of a path also its width, of a
+// rect or an ellipse the box, of an arc the box of the whole ellipse and the two angles, of a text { the text, its place, how }
+function drawn([layerName, objType, what, at, how]) {
+  const base = { objType, layerName, purpose: "drawing", pin: null };
+  if (/^(line|polygon|path)$/.test(objType)) return { ...base, points: what.map(out), bBox: outBox(boxOf(what)), ...(objType === "path" ? { width: real(at / UNIT) } : {}) };
+  if (/^(rect|ellipse)$/.test(objType)) return { ...base, bBox: outBox(what) };
+  if (objType === "arc") return { ...base, ellipseBBox: outBox(what), startAngle: real(at), stopAngle: real(how), bBox: outBox([what[0], what[0]]) }; // (its own box is only that of the part which is drawn)
+  const { height = 0.0625, ...more } = how || {}, text = { ...base, xy: out(at), justify: "lowerLeft", orient: "R0", height: real(height), bBox: outBox([at, at]) };
+  if (objType === "label") return { ...text, theLabel: what, labelType: /^\w+\(.*\)$/.test(what) ? "ILLabel" : /\[@/.test(what) ? "NLPLabel" : "normalLabel", ...more };
+  if (objType === "textDisplay") return { ...text, purpose: "label", text: what, isVisible: true, ...more };
+  throw new Error(`the stand-in cannot draw a ${objType}`);
+}
 
 class Cadence extends Skill {
-  // { library: { cell: { form, rules, VIEW: … } } }. A symbol: { body: box, pins: { name: place } }; a schematic: { parts: { name:
-  // [library, cell, place, orientation, values, properties] }, wires: [points], labels: [[text, place, number of its wire]], ports: { name:
-  // [direction, place] }, dots: [place] }. Places are in units of the database. Of some things it is not known what Virtuoso does,
-  // so all ways can be tried: does a label go with its wire (`labelsFollow`), is a net on all of I1<0:1> told as <*2>net, does a menu
+  // { library: { cell: { form, rules, labels, VIEW: … } } }. A symbol: { body: box, pins: { name: place }, shapes: [as for `drawn`] }; a
+  // schematic: { parts: { name: [library, cell, place, orientation, values, properties] }, wires: [points], labels: [[text, place, number of
+  // its wire]], ports: { name: [direction, place] }, dots: [place], notes: [as for `drawn`] }. `labels`: which parameters stand beside a
+  // device, as its form has that. Places are in units of the database. Of some things it is not known what Virtuoso does, so all ways can be tried: does a label go with its wire (`labelsFollow`), is a net on all of I1<0:1> told as <*2>net, does a menu
   // tell the names of its entries (`menusTell`: as "items", as "names" alone, or as "nothing"), and is the way down told from its end?
   constructor(libraries, { labelsFollow = true, isRepeated = true, menusTell = "items", isUpward = false } = {}) {
     super();
@@ -39,9 +53,9 @@ class Cadence extends Skill {
     // open: { lib, cell, vars }; the session of OCEAN; the design variables that are stored with a cell, { "library/cell": [[name, value]] };
     // by how many hours the time of its machine is ahead of ours; how many seconds went by here alone (`pass`)
     Object.assign(this, { zone: 0, passed: 0, questions: [], answers: [], home: os.homedir(), started: [], ade: undefined, ocean: undefined, simulators: ["spectre", "hspiceD"], variables: {}, env: new Map([["asimenv.startup projectDir", "~/simulation"]]) });
-    libraries.basic ||= Object.fromEntries(Object.values(PIN).map((name) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] } } }]));
+    libraries.basic ||= Object.fromEntries(Object.entries(ARROW).map(([name, points]) => [name, { symbol: { body: [[-10, -10], [10, 10]], pins: { PIN: [0, 0] }, shapes: [["pin", "polygon", points]] } }]));
     for (const [lib, cells] of Object.entries(libraries)) for (const [cell, one] of Object.entries(cells)) for (const [view, what] of Object.entries(one)) {
-      if (view === "form" || view === "rules") continue;
+      if (NO_VIEW.test(view)) continue;
       this.files.set(this.path(lib, cell, view), { type: what.pins ? "schematicSymbol" : what.parts ? "schematic" : "text", what: copy(what), time: this.clock, isReadOnly: false, lock: "" });
     }
     Object.assign(this.functions, functionsOf(this));
@@ -135,9 +149,9 @@ class Cadence extends Skill {
     if (type === "schematicSymbol") {
       cv.what = what;
       cv.box = () => boxOf([...what.body, ...(what.texts || []).flat(), ...Object.values(what.pins).flatMap((at) => square(at))]);
+      const pins = Object.entries(what.pins).map(([name, at]) => { const pin = new Thing("db", { name }), fig = new Thing("db", { ...drawn(["pin", "rect", square(at)]), master: null, pin }); return { fig, thing: new Thing("db", { name, numBits: 1, pins: () => [new Thing("db", { figs: () => [fig] })] }) }; });
       Object.assign(facts, {
-        terminals: list(Object.entries(what.pins).map(([name, at]) => { const one = new Thing("db", { name, numBits: 1, pins: () => [new Thing("db", { figs: () => [new Thing("db", { objType: "rect", master: null, bBox: outBox(square(at)) })] })] }); return one; })),
-        shapes: [new Thing("db", { objType: "rect", layerName: "instance", purpose: "drawing", bBox: outBox(what.body) }), new Thing("db", { objType: "rect", layerName: "pin", purpose: "drawing", bBox: outBox(what.body) })],
+        terminals: list(pins.map(({ thing }) => thing)), shapes: [...pins.map(({ fig }) => fig), new Thing("db", drawn(["instance", "rect", what.body])), ...(what.shapes || []).map((one) => new Thing("db", drawn(one)))],
       });
       return cv;
     }
@@ -157,7 +171,7 @@ class Cadence extends Skill {
     for (const [name, k] of Object.entries(what.nets || {})) wires[k].net = this.net(cv, name, []);
     for (const [text, at, k, more = {}] of what.labels || []) this.label(cv, k === undefined ? null : wires[k], { text, at, justify: "lowerLeft", orient: "R0", height: 0.0625, ...more });
     for (const at of what.dots || []) this.shape(cv, { kind: "dot", at }, { objType: "ellipse", purpose: "drawing", bBox: outBox([[at[0] - 2, at[1] - 2], [at[0] + 2, at[1] + 2]]) });
-    for (const at of what.texts || []) this.shape(cv, { kind: "text" }, { objType: "label", layerName: "text", purpose: "drawing", theLabel: "a note", xy: out(at), bBox: outBox([at, at]) });
+    for (const note of what.notes || []) this.shape(cv, { kind: "note", note }, drawn(note));
     this.check(cv);
     cv.isEdited = false;
     return cv;
@@ -169,7 +183,7 @@ class Cadence extends Skill {
     inst.box = () => { const [[x1, y1], [x2, y2]] = inst.master.box(); return boxOf([[x1, y1], [x1, y2], [x2, y1], [x2, y2]].map((one) => put(inst.at, inst.orient, one))); };
     inst.thing = new Thing("db", {
       objType: "inst", cellView: () => cv.thing, pin: () => (inst.pin ? inst.pin.thing : null), name: () => inst.name, libName: () => inst.lib, cellName: () => inst.cell, viewName: () => inst.view, purpose: inst.purpose || "drawing", xy: () => out(inst.at), orient: () => inst.orient, transform: () => [out(inst.at), inst.orient], numInst: () => (/<(\d+):(\d+)>$/.exec(inst.name) || [0, 0, 0]).slice(1).reduce((a, b) => Math.abs(a - b)) + 1,
-      bBox: () => outBox(inst.box()), master: () => inst.master.thing, net: null, prop: () => list(Object.entries(inst.props || {}).map(([name, value]) => new Thing("db", { name, value }))),
+      bBox: () => outBox(inst.box()), master: () => inst.master.thing, net: null, prop: () => list(Object.entries({ ...inst.values, ...inst.props }).map(([name, value]) => new Thing("db", { name, value }))),
       instTerms: () => list([...inst.terms].map(([name, net]) => { const n = inst.thing.facts.numInst(); return new Thing("db", { name, net: () => (this.isRepeated && n > 1 && !/[<,]/.test(net.name) ? new Thing("db", { objType: "net", name: `<*${n}>${net.name}`, numBits: n }) : net.thing) }); })),
     }, {
       name: (name) => { this.edit(cv, "inst~>name"); if (cv.insts.some((one) => one !== inst && one.name === name)) throw new SkillError("inst~>name", "another instance has this name", name); inst.name = name; },
@@ -199,7 +213,7 @@ class Cadence extends Skill {
     if (file.isReadOnly || cv.mode === "r") return false;
     file.what = copy({
       parts: Object.fromEntries(cv.insts.filter(({ purpose }) => !purpose).map((one) => [one.name, [one.lib, one.cell, one.at, one.orient, one.values, one.props]])), ports: Object.fromEntries(cv.pins.map(({ name, thing, inst }) => [name, [thing.facts.direction, inst.at]])),
-      wires: wires.map(({ points }) => points), nets: Object.fromEntries(wires.flatMap(({ net }, k) => (net && /^net\d+$/.test(net.name) ? [[net.name, k]] : []))), dots: cv.shapes.filter(({ kind }) => kind === "dot").map(({ at }) => at),
+      wires: wires.map(({ points }) => points), nets: Object.fromEntries(wires.flatMap(({ net }, k) => (net && /^net\d+$/.test(net.name) ? [[net.name, k]] : []))), dots: cv.shapes.filter(({ kind }) => kind === "dot").map(({ at }) => at), notes: cv.shapes.filter(({ kind }) => kind === "note").map(({ note }) => note),
       labels: cv.shapes.filter(({ kind }) => kind === "label").map(({ text, at, wire, thing: { facts } }) => [text, at, wires.includes(wire) ? wires.indexOf(wire) : undefined, { justify: facts.justify, orient: facts.orient, height: facts.height.value }]),
     });
     file.time = ++this.clock;
@@ -256,19 +270,19 @@ class Cadence extends Skill {
 
   // ------------------------------------------------------------------- forms
   form(lib, cell) {
-    const { form, rules = {} } = (this.libraries[lib] || {})[cell] || {}, key = `${lib}/${cell}`;
+    const { form, rules = {}, labels } = (this.libraries[lib] || {})[cell] || {}, key = `${lib}/${cell}`;
     if (!form) return null;
-    if (!this.forms.has(key)) this.forms.set(key, this.cdf(form, rules, (one) => one.value));
+    if (!this.forms.has(key)) this.forms.set(key, this.cdf(form, rules, (one) => one.value, labels));
     return this.forms.get(key);
   }
-  cdf(form, rules, valueOf) {
+  cdf(form, rules, valueOf, labels = null) {
     const all = form.map((one) => {
       const param = { ...one, now: valueOf(one) };
       param.thing = new Thing("cdfParam", { name: one.name, value: () => param.now, defValue: one.value, paramType: one.type || "string", callback: one.callback || null, editable: one.locked ? "nil" : null, units: one.units || null }, { value: (value) => { param.now = value; } });
       return param;
     });
     const plist = (map) => [null, ...Object.entries(map).flatMap(([name, value]) => [sym(name), value])];
-    const thing = new Thing("cdf", { parameters: list(all.map((one) => one.thing)), simInfo: plist(Object.fromEntries(Object.entries(rules).map(([name, { propMapping = {}, termOrder = [] }]) => [name, plist({ propMapping: plist(Object.fromEntries(Object.entries(propMapping).map(([a, b]) => [a, sym(b)]))), termOrder: list(termOrder.map((one) => (Array.isArray(one) ? list(one.map(sym)) : sym(one)))) })]))) });
+    const thing = new Thing("cdf", { parameters: list(all.map((one) => one.thing)), paramLabelSet: labels, simInfo: plist(Object.fromEntries(Object.entries(rules).map(([name, { propMapping = {}, termOrder = [] }]) => [name, plist({ propMapping: plist(Object.fromEntries(Object.entries(propMapping).map(([a, b]) => [a, sym(b)]))), termOrder: list(termOrder.map((one) => (Array.isArray(one) ? list(one.map(sym)) : sym(one)))) })]))) });
     thing.facts = new Proxy(thing.facts, { has: () => true, get: (facts, name) => (name in facts ? facts[name] : (all.find((one) => one.name === name) || { thing: null }).thing) }); // (a form gives its parameters by name, and nil for others)
     return Object.assign(thing, { all });
   }
@@ -295,7 +309,7 @@ const functionsOf = (v) => {
     // ---- libraries
     ddGetObj: [["text|dd", "text?", "text?", "text?"], (lib, cell, view, file) => {
       lib = libOf(lib);
-      const cells = v.libraries[lib], views = cells && cell && cells[cell], all = views && Object.keys(views).filter((name) => name !== "form" && name !== "rules");
+      const cells = v.libraries[lib], views = cells && cell && cells[cell], all = views && Object.keys(views).filter((name) => !NO_VIEW.test(name));
       if (!cells || (cell && !views) || (view && !all.includes(view))) return null;
       const one = (name) => new Thing("dd", { name });
       if (file) return new Thing("dd", { readPath: v.path(lib, cell, view), lib, cell, view });
