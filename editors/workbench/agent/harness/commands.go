@@ -77,7 +77,12 @@ type runs struct {
 
 func newRuns(a *agent, t *talk) *runs {
 	r := &runs{voice: voice{a, t, t.id}}
-	r.all = unifiedexec.New(unifiedexec.Config{Shell: "bash", Cwd: t.choice.Cwd, Env: cleanEnv(), Events: r})
+	// Without a terminal, ssh and git ask for a password in a window of the
+	// desktop, and nobody knows from where it comes. (CentOS 7 names a program
+	// for it to everybody; without a name, ssh has one of its own.) Now they
+	// fail at once and say why. What the person types is run as they have it.
+	env := append(cleanEnv(), "SSH_ASKPASS=/bin/false")
+	r.all = unifiedexec.New(unifiedexec.Config{Shell: "bash", Cwd: t.choice.Cwd, Env: env, Events: r})
 	return r
 }
 

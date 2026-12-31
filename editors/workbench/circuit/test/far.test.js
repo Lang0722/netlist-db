@@ -210,6 +210,31 @@ test("another machine: ssh starts without the libraries that this program was st
   assert.equal((await far.find(true)).own, instance);
 });
 
+test("another machine: a window of the system asks for the password of a key only when the user waits", async (t) => {
+  const key = newKey(), { port, instance } = await bridgeOf(t, { key }), ssh = sshOf(t, { home: homeOf(t, key).home, isLocked: true }), { home } = homeOf(t), keyring = fs.mkdtempSync(path.join(os.tmpdir(), "keyring-")), was = Object.entries({ SSH_AUTH_SOCK: undefined, SSH_ASKPASS: undefined, ...process.env }).filter(([name]) => /^SSH_A/.test(name)), all = [];
+  t.after(() => {
+    for (const far of all) far.close();
+    for (const [name, value] of was) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    fs.rmSync(keyring, { recursive: true });
+  });
+  const next = () => { const far = new Far(`${THERE}:${port}`, { home }); all.push(far); return far; }, denied = ["far", "closed", "me@there: Permission denied (publickey)."];
+  Object.assign(process.env, { SSH_AUTH_SOCK: path.join(keyring, "ssh"), SSH_ASKPASS: "/usr/libexec/openssh/gnome-ssh-askpass" }); // (as on CentOS 7)
+  // at the start of the program nobody waits, and nothing asks for the password of the key. Then the user connects
+  const far = next();
+  assert.deepEqual([await faultOf(far.find()), await faultOf(far.find()), (await far.find(true)).own], [denied, denied, instance]);
+  assert.deepEqual(ssh.asks(), [["/bin/false", ".ssh"], ["/bin/false", "ssh"]]);
+  // the user connects while the program looks
+  const other = next();
+  assert.deepEqual(await Promise.all([faultOf(other.find()), other.find(true).then(({ own }) => own)]), [denied, instance]);
+  // the key is open
+  ssh.change({ isLocked: false });
+  assert.equal((await next().find()).own, instance);
+  // an agent of the user that is not that of the desktop is the same for both
+  process.env.SSH_AUTH_SOCK = path.join(keyring, "agent.77");
+  assert.equal((await next().find()).own, instance);
+  assert.deepEqual(ssh.asks().slice(2), [["/bin/false", ".ssh"], ["/bin/false", "ssh"], ["/bin/false", ".ssh"], ["/bin/false", "agent.77"]]);
+});
+
 test("another machine: its bridge has too many at its door: no login is needed for that", async (t) => {
   const key = newKey(), { port } = await bridgeOf(t, { key, host: THERE, busy: 1000 }), ssh = sshOf(t), far = new Far(`${THERE}:${port}`, { home: homeOf(t, key).home });
   t.after(() => far.close());

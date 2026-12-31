@@ -54,8 +54,8 @@ async function bridgeOf(t, { key = newKey(), ask = () => "t", host = HERE, port 
 // this; `line`: the settings of the user have this place for a line that all share. The answer: the words of each login (`starts`), and of
 // what was `told` to such a line; and `change` of what was given
 function sshOf(t, { home = os.tmpdir(), ...like } = {}) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-")), [log, told, how] = ["log", "told", "how"].map((name) => path.join(folder, name)), { PATH, CWB_SSH } = process.env;
-  const change = (more) => fs.writeFileSync(how, JSON.stringify({ home, log, told, ...like, ...more })), linesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-")), [log, told, asks, how] = ["log", "told", "asks", "how"].map((name) => path.join(folder, name)), { PATH, CWB_SSH } = process.env;
+  const change = (more) => fs.writeFileSync(how, JSON.stringify({ home, log, told, asks, ...like, ...more })), linesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
   fs.writeFileSync(path.join(folder, "ssh"), `#!/bin/sh\nexec "${process.execPath}" "${path.join(__dirname, "ssh.js")}" "$@"\n`, { mode: 0o755 });
   change();
   Object.assign(process.env, { PATH: `${folder}:${PATH}`, CWB_SSH: how });
@@ -64,7 +64,7 @@ function sshOf(t, { home = os.tmpdir(), ...like } = {}) {
     if (CWB_SSH === undefined) delete process.env.CWB_SSH;
     fs.rmSync(folder, { recursive: true, force: true });
   });
-  return { change, starts: () => linesOf(log), told: () => linesOf(told) };
+  return { change, starts: () => linesOf(log), told: () => linesOf(told), asks: () => linesOf(asks) };
 }
 
 module.exports = { HERE, THERE, newKey, homeOf, bridgeOf, sshOf };

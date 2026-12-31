@@ -41,6 +41,11 @@ function newFolder() {
   return fs.mkdtempSync(path.join([process.env.XDG_RUNTIME_DIR || "", os.tmpdir()].find(isGood) || "/tmp", "cwb-"));
 }
 
+// The agent for ssh that asks nobody. That of GNOME, `.../keyring/ssh`, asks in a window of its own for the password of a key that is locked,
+// whatever ssh is told. Behind it is one that has only the keys that are open already. (It is not there before the first of them, and not
+// at all before GNOME 3.28: then ssh goes without an agent. A key without a password needs none)
+const openKeys = (agent) => agent.replace(/(\/(?:keyring|gcr)[^/]*\/)ssh$/, "$1.ssh");
+
 // How our ssh ends. A shell sees to it, as this program can be gone before that. ssh ends by itself when it has nothing to read any more.
 // It is ended only when it hangs for five seconds: an old one, as that of CentOS 7, goes over a line of the user and can take that line
 // with it when it is ended from outside.
@@ -54,8 +59,11 @@ line=$(ssh -G "$@" | sed -n "s/^controlpath //p"); [ -z "$line" ] || exec ssh -F
 
 // To a port that is open on the other machine alone. It also brings the key that is there
 class Tunnel {
-  constructor({ user, host, port }) {
-    const { LD_LIBRARY_PATH: _, LD_PRELOAD: __, ...env } = process.env; // (with the libraries of Cadence, ssh does not start)
+  // `isWanted`: the user waits for it. Unasked, nothing may ask for a password: the program looks for the bridge at each start
+  constructor({ user, host, port }, isWanted) {
+    const { LD_LIBRARY_PATH: _, LD_PRELOAD: __, SSH_AUTH_SOCK: agent = "", ...rest } = process.env, keys = isWanted ? agent : openKeys(agent); // (with the libraries of Cadence, ssh does not start)
+    // (`BatchMode` is for our ssh alone. The one that it starts for a machine on the way would ask in a window)
+    const env = { ...rest, ...(keys && { SSH_AUTH_SOCK: keys }), SSH_ASKPASS: "/bin/false" };
     this.folder = newFolder();
     this.at = { path: path.join(this.folder, "bridge") };
     // (with `ControlPath` in the settings of the user it goes over a line to that machine that is open already. Where a login needs a
@@ -67,8 +75,8 @@ class Tunnel {
     this.child = spawn("ssh", ["-T", "-x", "-a", ...options, ...where, there], { env });
     this.finish = () => spawn("/bin/sh", ["-c", FINISH, "sh", String(this.child.pid), ...where], { env, stdio: "ignore", detached: true }).on("error", () => {}).unref();
     // `is`: "coming", "there" or "over"; `said`: what ssh says of errors, and `greeted`: until it was there, with how that machine greets
-    // everybody; `open`: so many questions are on their way
-    Object.assign(this, { is: "coming", key: "", said: "", greeted: "", open: 0, isLeft: false });
+    // everybody; `open`: so many questions are on their way; `isShort`: with all keys it can get further
+    Object.assign(this, { is: "coming", key: "", said: "", greeted: "", open: 0, isLeft: false, isShort: keys !== agent });
     let out = "";
     // Until it is there. Or why it is not, and `isUnreached`: ssh has not even come to that machine
     this.ready = new Promise((done, fail) => {
@@ -232,11 +240,11 @@ class Far {
       if (this.isClosed || (!isWanted && this.trouble && Date.now() < this.trouble.until)) return { ...this.trouble, isShort: true };
       if (!isWanted && this.logins.length >= LOGINS) return { said: "it has ended", isShort: true };
       this.logins.push(Date.now());
-      this.tunnel = new Tunnel(this);
+      this.tunnel = new Tunnel(this, isWanted);
     }
     const { tunnel } = this;
     this.trouble = await tunnel.ready.then(() => undefined, ({ message: said, isUnreached }) => ({ said, isUnreached, until: isUnreached ? Date.now() + REST : Infinity }));
-    return this.trouble || { tunnel };
+    return this.trouble ? { ...this.trouble, isShort: tunnel.isShort } : { tunnel };
   }
   leave() {
     if (this.tunnel) this.tunnel.leave();

@@ -230,7 +230,7 @@ It takes the way that works:
 | | |
 |---|---|
 | Directly | At first the bridge takes connections only from its own machine. To change that, switch off "Local connect only (127.0.0.1)" in the same window of Virtuoso and press "Apply changes". Look at the port again then: it can be another one. What goes over the network then is signed, but not encrypted |
-| Over ssh | nothing has to be changed in Virtuoso, but `ssh ws7` has to work without a question: with a key, or over a connection that you have open already (`ControlMaster`) |
+| Over ssh | nothing has to be changed in Virtuoso, but `ssh ws7` has to work without a question: with a key, or over a connection that you have open already (`ControlMaster`). A key with a password that GNOME Keyring has not opened yet waits until you click: the start of the program asks for none |
 
 The bridge takes only its own user. It knows you by a key, the file
 `~/.virtuoso-bridge/bridge_token` over there. The program finds it if both machines have the same
@@ -460,7 +460,9 @@ back, and the name of the testbench in the answer leads to its text.
 the text you can undo it like your own typing, and what you have not saved stays unsaved. The
 agent also asks before each command that it runs, a simulation for example, and before it reads
 a file that is neither in the folder nor open here. `/approvals`, or the setting `agent.approval`,
-lets it only look, or change the files in the folder without a question.
+lets it only look, or change the files in the folder without a question. A command of the agent
+that needs the password of a server, as `git` and `ssh` do, fails and says so: no window of the
+system asks for it.
 
 **The first time.** The agent has to know where its model is. "Connect a model" on its page, or
 "Connect a Model..." in the menu of the page, asks for the address of the server, for example

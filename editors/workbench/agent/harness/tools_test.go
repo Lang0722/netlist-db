@@ -428,7 +428,7 @@ func TestDifference(t *testing.T) {
 func TestCommands(t *testing.T) {
 	t.Parallel()
 	p := newPage(t, func(set *settings) { write(t, filepath.Join(set.Cwd, "ldo.sp"), "* ldo\n") },
-		replied{parts: []part{uses("t1", "exec_command", `{"cmd":"cat ldo.sp","reason":"To see it."}`), uses("t2", "exec_command", `{"cmd":"cat ldo.sp ldo.sp"}`), uses("t3", "exec_command", `{"cmd":"cat ldo.sp; echo $OPENAI_API_KEY-"}`)}},
+		replied{parts: []part{uses("t1", "exec_command", `{"cmd":"cat ldo.sp","reason":"To see it."}`), uses("t2", "exec_command", `{"cmd":"cat ldo.sp ldo.sp"}`), uses("t3", "exec_command", `{"cmd":"cat ldo.sp; echo $OPENAI_API_KEY-$SSH_ASKPASS"}`)}},
 		replied{parts: []part{uses("t4", "exec_command", `{"cmd":"read x; echo got $x; read y","tty":true,"yield_time_ms":250}`)}},
 	)
 	p.says("Run")
@@ -438,13 +438,13 @@ func TestCommands(t *testing.T) {
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApprovedForPrefix, Prefix: q.ProposedPrefix})
 	q = next[protocol.ExecApprovalRequest](p) // for the third: it is more than one command
-	if q.Command[2] != "cat ldo.sp; echo $OPENAI_API_KEY-" || q.ProposedPrefix != nil {
+	if q.Command[2] != "cat ldo.sp; echo $OPENAI_API_KEY-$SSH_ASKPASS" || q.ProposedPrefix != nil {
 		t.Errorf("asked: %+v", q)
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
 	q = next[protocol.ExecApprovalRequest](p)
-	if end := all[protocol.ExecCommandEnd](p); len(end) != 1 || end[0].AggregatedOutput != "* ldo\n-\n" {
-		t.Errorf("the command has the key: %+v", end)
+	if end := all[protocol.ExecCommandEnd](p); len(end) != 1 || end[0].AggregatedOutput != "* ldo\n-/bin/false\n" {
+		t.Errorf("the command has the key, or can ask for a password in a window: %+v", end)
 	}
 	p.do(protocol.ExecApproval{CallID: q.CallID, Decision: protocol.DecisionApproved})
 	begin := next[protocol.ExecCommandBegin](p)
