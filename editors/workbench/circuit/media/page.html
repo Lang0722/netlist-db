@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}' 'unsafe-eval';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}' 'unsafe-eval'; worker-src blob:; connect-src {{source}};">
 <script nonce="{{nonce}}">
 const api = acquireVsCodeApi();
 api.postMessage({ type: "here" });
@@ -32,8 +32,8 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <div id="menu" role="menu" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <div id="help" role="dialog" aria-label="Help" hidden></div>
-<script src="{{media}}/elk.bundled.js"></script>
 <script src="{{media}}/schematic.js"></script>
+<script src="{{media}}/drawings.js"></script>
 <script src="{{media}}/words.js"></script>
 <script src="{{media}}/picked.js"></script>
 <script src="{{media}}/only.js"></script>

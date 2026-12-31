@@ -9,7 +9,7 @@ function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
   const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#compared`)
-  let drawing, world, nodes, runs, size, symbols = new Map(); // `runs`: the wires by the place on the sheet; `symbols`: the parts by their names
+  let drawing, world, nodes, runs, size, symbols = new Map(), parts = new Map(); // `runs`: the wires by the place on the sheet; `symbols`: the nodes of the `parts`, both by their names
   let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
   const roomOf = (width, height) => [Math.max(width - 2 * MARGIN, width / 2), Math.max(height - TOP - 2 * MARGIN, height / 2)]; // without the margins, which get smaller in a very low pane
@@ -36,7 +36,43 @@ function Canvas(tell) {
     world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
     const thick = (2 ** (Math.max(0, Math.round(2 * Math.log2(0.5 / view.k))) / 2)).toFixed(2); // (else the lines of a small drawing vanish)
     if (world.style.getPropertyValue("--thick") !== thick) world.style.setProperty("--thick", thick);
+    showTexts();
     tell.zoomed(view.k);
+  }
+
+  // A browser lays out all texts anew with each step of the zoom, and with thousands of them this takes longer than all else. So a
+  // drawing with many has only those that can be read and are in the window, or near it
+  const MANY = 600, PIECE = 400, AROUND = 300, LEGIBLE = 4.5; // texts; px of the drawing; px of the screen
+  let texts, there = new Set(), middles; // the nodes with texts, by the pieces of the drawing; those that are there; and the middle of each node
+  function sortTexts(places) {
+    [texts, there, middles] = [undefined, new Set(), undefined];
+    if (places.length * 2.5 < MANY || world.getElementsByTagName("text").length < MANY) return;
+    [texts, middles] = [new Map(), new Map()];
+    for (const [node, x, y] of places) {
+      const key = `${Math.floor(x / PIECE)} ${Math.floor(y / PIECE)}`;
+      if (!texts.has(key)) texts.set(key, []);
+      texts.get(key).push(node);
+      middles.set(node, [x, y]);
+      node.classList.add("bare");
+    }
+  }
+  function showTexts() {
+    if (!texts) return;
+    const next = new Set(), pieceAt = (v) => Math.floor(v / PIECE);
+    if (10 * view.k * devicePixelRatio >= LEGIBLE) {
+      const [x0, y0] = [-view.x / view.k - AROUND, -view.y / view.k - AROUND], [x1, y1] = [(sheet.clientWidth - view.x) / view.k + AROUND, (sheet.clientHeight - view.y) / view.k + AROUND];
+      for (let x = pieceAt(x0); x <= pieceAt(x1); x++) for (let y = pieceAt(y0); y <= pieceAt(y1); y++) if (texts.has(`${x} ${y}`)) next.add(`${x} ${y}`);
+    }
+    for (const key of there) if (!next.has(key)) for (const node of texts.get(key)) node.classList.add("bare");
+    for (const key of next) if (!there.has(key)) for (const node of texts.get(key)) node.classList.remove("bare");
+    there = next;
+  }
+  // Where a node is on the screen, also when its text is not there
+  function rectOf(node) {
+    const away = texts && !node.classList.contains("part") && node.closest(".bare");
+    if (!away) return node.getBoundingClientRect();
+    const [x, y] = middles.get(away), s = sheet.getBoundingClientRect(), [left, top] = [s.left + view.x + (x - 20) * view.k, s.top + view.y + (y - 10) * view.k];
+    return { left, top, right: left + 40 * view.k, bottom: top + 20 * view.k };
   }
 
   // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
@@ -59,7 +95,7 @@ function Canvas(tell) {
 
   // What holds all of these, on the screen
   function frameOf(all) {
-    const rects = all.map((node) => node.getBoundingClientRect()), end = (side, best) => rects.reduce((most, r) => best(most, r[side]), rects[0][side]);
+    const rects = all.map(rectOf), end = (side, best) => rects.reduce((most, r) => best(most, r[side]), rects[0][side]);
     return { left: end("left", Math.min), right: end("right", Math.max), top: end("top", Math.min), bottom: end("bottom", Math.max) };
   }
   // Moves what is out of the window, a rectangle on the screen, to the middle. `isWhole`: all of it has to be seen, so what is
@@ -116,13 +152,16 @@ function Canvas(tell) {
     leave(way);
     drawing = next;
     world = larger = undefined;
-    [nodes, runs, shown, symbols] = [new Map(), new Map(), {}, new Map()];
+    [nodes, runs, shown, symbols, parts, texts] = [new Map(), new Map(), {}, new Map(), new Map(), undefined];
     sheet.replaceChildren();
     if (!drawing) return;
-    ({ world, nodes } = Symbols.draw(drawing, point));
+    const made = Symbols.draw(drawing, point);
+    ({ world, nodes } = made);
+    sortTexts(made.places);
     sheet.append(world);
     for (const node of world.querySelectorAll(".part")) symbols.set(node.dataset.name, node);
-    size = world.getBBox();
+    for (const p of drawing.parts) parts.set(p.name, p);
+    size = texts ? Symbols.boxOf(drawing, Schematic.style.measure) : world.getBBox();
     for (const wire of drawing.wires) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
     ({ view, isMoved, isAll } = was || { view, isMoved: false, isAll: false });
   }
@@ -153,7 +192,7 @@ function Canvas(tell) {
   // What is not seen of it (picked.js) in the frame `s` on the screen: all its parts, if one of them is not wholly there; or
   // when it has no parts the first piece of each net of which nothing is there
   function unseen(what, s) {
-    const parts = partsOf(what), isIn = (r) => r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom, isSeen = (n) => { const r = n.getBoundingClientRect(); return r.right > s.left && r.left < s.right && r.bottom > s.top && r.top < s.bottom; };
+    const parts = partsOf(what), isIn = (r) => r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom, isSeen = (n) => { const r = rectOf(n); return r.right > s.left && r.left < s.right && r.bottom > s.top && r.top < s.bottom; };
     return parts.length ? (isIn(frameOf(parts)) ? [] : parts) : netsOf(what).filter((net) => !nodes.get(net).some(isSeen)).map((net) => nodes.get(net)[0]);
   }
   // Shows the place of it, large enough to read it if `isClose`
@@ -167,7 +206,7 @@ function Canvas(tell) {
 
   // Where a mark can stand without covering a name
   function placeOf({ part, net }) {
-    const p = part !== undefined && drawing.parts.find((one) => one.name === part);
+    const p = part !== undefined && parts.get(part);
     if (p) {
       const f = p.flip ? -1 : 1;
       const [x, y] = p.kind === "block" ? [p.width, 0] : p.dir === "v" ? [p.kind === "mosfet" || p.kind === "bjt" ? -38 * f : -20, 13] : p.kind === "mosfet" ? [14, 34 * f] : [0, -13];
@@ -211,12 +250,12 @@ function Canvas(tell) {
   }
 
   // `parts`: `{ part, is }`, those that are different from another version of the netlist
-  function compare(parts, way) {
-    if (!isNew("halos", parts, way)) return;
+  function compare(changed, way) {
+    if (!isNew("halos", changed, way)) return;
     for (const n of sheet.querySelectorAll(".marked")) n.classList.remove("marked");
     const halos = make("g", { id: "halos" }), done = new Set();
-    for (const { part, is } of parts) {
-      const p = !done.has(part) && drawing.parts.find((one) => one.name === part);
+    for (const { part, is } of changed) {
+      const p = !done.has(part) && parts.get(part);
       if (p) {
         const halo = Symbols.halo(p, is);
         halo.dataset.on = part;

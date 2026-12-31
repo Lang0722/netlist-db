@@ -1,0 +1,136 @@
+// The drawing of a level (../media/schematic.js), and the threads that make it (../media/drawings.js). Some of it needs the engine:
+//   CIRCUIT_ENGINE=…/circuit-engine node --test
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const vm = require("vm");
+const Schematic = require("../media/schematic");
+const { load } = require("../picture");
+const { it, asker } = require("./asker");
+
+const bits = (name, count) => Array.from({ length: count }, (_, k) => `${name}_${k}`);
+// A line with very many names, as a netlister writes it
+function lines(...words) {
+  const all = [""];
+  for (const word of words.flat()) { if (all.at(-1).length + word.length > 78) all.push("+"); all[all.length - 1] += (all.at(-1) ? " " : "") + word; }
+  return all.join("\n") + "\n";
+}
+// (blocks alone stand beside each other here. In the program elk finds their places)
+const elk = { layout: async (graph) => {
+  let x = 20;
+  const children = graph.children.map((one) => { const at = { ...one, x, y: 20 }; x += one.width + 200; return at; });
+  return { ...graph, children, edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: x + 200, height: 60 + Math.max(...children.map((one) => one.height)) };
+} };
+const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
+
+// ------------------------------------------------------------------------- buses
+
+const RAM = [bits("d", 64), bits("q", 64), bits("a", 10), "ck", "we", "vdd", "vss"].flat();
+const CHIP = `* a memory and what drives it\n${lines(".subckt ram", RAM)}.ends\n${lines(".subckt regs", bits("i", 64), bits("o", 64), "ck", "vdd", "vss")}.ends\n`
+  + `.subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=30n\nm2 y a vdd vdd pch w=2u l=30n\n.ends\n`
+  + lines(".subckt chip", bits("d", 64), bits("a", 10), "ck", "we", "vdd", "vss") + lines("xram", bits("d", 64), bits("q", 64), bits("a", 10), "ck", "we", "vdd", "vss", "ram") + lines("xregs", bits("q", 64), bits("r", 64), "ck", "vdd", "vss", "regs")
+  + `xinv_0 r_0 r_1 vdd vss inv\n.ends\n${lines("xchip", bits("d", 64), bits("a", 10), "ck", "we", "vdd", "0", "chip")}v1 vdd 0 1\n.end\n`;
+
+it("the bits of a bus are one pin, also as hspiceD writes them", async (t) => {
+  const ask = await asker(t, { "chip.sp": CHIP }), level = await ask("children", "xchip"), drawing = await Schematic.layout(level, elk);
+  assert.deepEqual(drawing.wrong, []);
+  assert.deepEqual(pinsOf(drawing, "xram"), ["a_<0:9>=a_<0:9>", "ck=ck", "d_<0:63>=d_<0:63>", "q_<0:63>=q_<0:63>", "we=we"]);
+  assert.deepEqual(pinsOf(drawing, "xregs"), ["ck=ck", "i_<0:63>=q_<0:63>", "o_<0:63>=r_<0:63>"]);
+  assert.deepEqual([...drawing.buses.keys()].sort(), ["a_<0:9>", "d_<0:63>", "q_<0:63>", "r_<0:63>"]);
+  assert.deepEqual([drawing.buses.get("d_<0:63>").length, drawing.buses.get("a_<0:9>")], [64, bits("a", 10)]);
+  assert.deepEqual(drawing.ports.map(({ net }) => net).sort(), ["a_<0:9>", "ck", "d_<0:63>", "we"]);
+  assert.deepEqual(pinsOf(drawing, "xinv_0"), ["a=r_0", "y=r_1"]); // (a single bit of a bus keeps its name)
+});
+
+it("names that only end with a number are no bus", async (t) => {
+  const text = `* some stages\n${lines(".subckt stage", bits("in", 4), bits("out", 4), "vdd", "vss")}.ends\n`
+    + lines("x1", bits("a", 4), bits("b", 4), "vdd", "0", "stage") + lines("x2", bits("b", 4), "c_0", "c_1", "d_0", "d_1", "vdd", "0", "stage") + "r1 b_2 0 1k\nr2 c_0 0 1k\nv1 vdd 0 1\n.end\n";
+  const ask = await asker(t, { "stage.sp": text }), drawing = await Schematic.layout(await ask("children", ""), elk);
+  assert.deepEqual([drawing.wrong, drawing.buses.size, pinsOf(drawing, "x1").length], [[], 0, 8]);
+  // eight and more that all go to the same places are one
+  const wide = `* two stages\n${lines(".subckt stage", bits("in", 8), bits("out", 8), "vdd", "vss")}.ends\n` + lines("x1", bits("a", 8), bits("b", 8), "vdd", "0", "stage") + lines("x2", bits("b", 8), bits("c", 8), "vdd", "0", "stage") + "r1 c_3 0 1k\nv1 vdd 0 1\n.end\n";
+  const again = await asker(t, { "wide.sp": wide }), both = await Schematic.layout(await again("children", ""), elk);
+  assert.deepEqual([both.wrong, pinsOf(both, "x1"), pinsOf(both, "x2")], [[], ["in_<0:7>=a_<0:7>", "out_<0:7>=b_<0:7>"], ["in_<0:7>=b_<0:7>", ...bits("out", 8).map((pin, k) => `${pin}=c_${k}`)]]);
+});
+
+it("blocks with very many pins take no time", async (t) => {
+  const words = (letter) => Array.from({ length: 250 }, (_, k) => `${letter}${"abcdefghij"[k % 10]}${(k * 7919) % 1000}${"klmnopqrst"[(k / 10) % 10 | 0]}`), pins = [...words("x"), ...words("y")]; // (nothing that could be a bus)
+  const text = `* large blocks\n${lines(".subckt big", pins, "vdd", "vss")}.ends\n` + Array.from({ length: 30 }, (_, n) => lines(`x${n}`, pins.map((pin, k) => (k % 25 ? `n${n}_${pin}` : pin)), "vdd", "0", "big")).join("") + "v1 vdd 0 1\n.end\n";
+  const ask = await asker(t, { "large.sp": text }), level = await ask("children", ""), began = performance.now(), drawing = await Schematic.layout(level, elk), took = performance.now() - began;
+  assert.deepEqual([drawing.wrong, drawing.parts.length], [[], 31]);
+  assert.ok(took < 5000, `${Math.round(took)} ms`); // (each of the 15,000 names was looked for in the list of all: 20 s)
+});
+
+it("copies of a cell have the same drawing", async (t) => {
+  const ask = await asker(t, { "chip.sp": CHIP.replace("xinv_0 r_0 r_1 vdd vss inv\n", "xinv_0 r_0 r_1 vdd vss inv\nxinv_1 r_2 r_3 vdd vss inv\nxbig r_4 r_5 vdd vss inv2\n").replace(".subckt inv ", ".subckt inv2 a y vdd vss\nm1 y a vss vss nch w=9u l=30n\n.ends\n.subckt inv ") });
+  const [one, other, big] = await Promise.all(["xinv_0", "xinv_1", "xbig"].map((name) => ask("children", `xchip.${name}`))), key = (level, hasPoint = false) => Schematic.keyOf(level, hasPoint);
+  assert.equal(key(one), key(other));
+  assert.notEqual(key(one), key(big));
+  assert.notEqual(key(one), key(one, true));
+});
+
+// ------------------------------------------------------------------- the threads
+
+const level = (name, count = 2) => ({ path: name, cell: name, count, ports: [["a", "a", "in"], ["y", "y", "out"], ["vss", "0", "supply"]], elements: Array.from({ length: count }, (_, k) => ({ name: `${name}${k}`, kind: "mosfet", polarity: "n", pins: [["d", k ? `n${k}` : "y"], ["g", "a"], ["s", k < count - 1 ? `n${k + 1}` : "vss"], ["b", "vss"]], params: { w: 1e-6, l: 3e-8 } })) });
+// The page's module with threads that work here. `isRefused`: VS Code starts none. `log`: what each of them got, and `turn` lets the next one answer
+function threads({ isRefused } = {}) {
+  const log = [], texts = new Map(), waiting = [];
+  class Worker {
+    constructor(url) {
+      const own = { number: log.length, levels: [] };
+      log.push(own);
+      if (isRefused) return void setImmediate(() => this.onerror({ message: "refused", preventDefault() {} }));
+      const self = { postMessage: (data) => (data.isReady ? setImmediate(() => this.onmessage({ data })) : waiting.push(() => this.onmessage({ data: structuredClone(data) }))) };
+      vm.runInNewContext(texts.get(url), { self, structuredClone, performance });
+      this.postMessage = (data) => { if (data.level) own.levels.push(data.level.path); setImmediate(() => self.onmessage({ data: structuredClone(data) })); };
+    }
+    terminate() {}
+  }
+  const document = { querySelector: () => ({ src: "https://file/media/schematic.js" }), head: { append: (node) => setImmediate(node.onload) } };
+  const fetch = async (url) => ({ text: async () => (url.endsWith("/schematic.js") ? require("fs").readFileSync(require.resolve("../media/schematic.js"), "utf8") : "module.exports = class { layout() { throw new Error('elk is not here'); } };") });
+  const Drawings = load("drawings.js", "Drawings", {
+    document, fetch, Worker, Schematic, h: (_, props) => props, ELK: class { layout(graph) { return elk.layout(graph); } }, Blob: class { constructor(all) { this.text = all.join(""); } }, URL: { createObjectURL: ({ text }) => (texts.set("blob:1", text), "blob:1") },
+  });
+  const turn = async () => { for (let k = 0; !waiting.length; k++) { assert.ok(k < 2000, "no thread answers"); await new Promise((done) => setTimeout(done, 1)); } waiting.shift()(); await new Promise(setImmediate); };
+  Drawings.start(() => ({ a: 1 }));
+  return { Drawings, log, turn };
+}
+
+test("a drawing is made in a thread, once", async () => {
+  const { Drawings, log, turn } = threads(), one = Drawings.of(level("m")), same = Drawings.of(level("m"));
+  await turn();
+  const drawing = await one;
+  assert.deepEqual([drawing.parts.map((p) => p.name), drawing.wrong, drawing.sheet, await same === drawing, Drawings.isAlone()], [["m0", "m1"], [], undefined, true, false]);
+  assert.equal(await Drawings.of(level("m")), drawing); // (now it is kept)
+  assert.deepEqual(log.map(({ levels }) => levels), [["m"]]);
+  const plain = await Schematic.layout(level("m"));
+  assert.deepEqual([drawing.wires, drawing.ports.map(({ net }) => net), drawing.rails], [plain.wires, plain.ports.map(({ net }) => net), plain.rails]);
+});
+
+test("what the user asks for comes before what is made ahead", async () => {
+  const { Drawings, log, turn } = threads(), done = [], follow = (name, promise) => promise.then(() => done.push(name));
+  follow("next1", Drawings.ahead(level("next1")));
+  follow("next2", Drawings.ahead(level("next2")));
+  follow("asked", Drawings.of(level("asked")));
+  await turn(); await turn();
+  assert.deepEqual([done.sort(), log.length], [["asked", "next1"], 2]);
+  assert.deepEqual([...log[0].levels, ...log[1].levels].sort(), ["asked", "next1", "next2"]);
+  // what waits, and is asked for now, is not made twice
+  const now = Drawings.of(level("next2"));
+  await turn();
+  assert.equal((await now).parts[0].name, "next20");
+  assert.equal(log.flatMap(({ levels }) => levels).length, 3);
+});
+
+test("a level that cannot be drawn does not stop the others", async () => {
+  const { Drawings, turn } = threads(), broken = Drawings.of({ ...level("m", 1), elements: [{ name: "x", kind: "mosfet" }] }).catch((e) => e), good = Drawings.of(level("n"));
+  await turn(); await turn();
+  assert.match(String((await broken).message), /not iterable|undefined/);
+  assert.equal((await good).parts.length, 2);
+});
+
+test("where no thread starts, the page draws alone", async () => {
+  const { Drawings, log } = threads({ isRefused: true }), all = await Promise.all([Drawings.of(level("m")), Drawings.of(level("n", 3)), Drawings.ahead(level("k"))]);
+  assert.deepEqual([Drawings.isAlone(), all.map((one) => one && one.parts.length), log.flatMap(({ levels }) => levels)], [true, [2, 3, undefined], []]);
+  assert.equal(await Drawings.ahead(level("l")), undefined);
+  assert.equal((await Drawings.of(level("l"))).parts.length, 2);
+});

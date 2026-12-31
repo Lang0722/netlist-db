@@ -98,46 +98,62 @@ function twoTerminal(g, p) {
   else linesOf(p).forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, classOf(p, k), "middle")));
 }
 
-// `on(net, node)`: the node lights up with the net
-function block(g, { e, lines, width, height, rails, pins, count, value }, on) {
+// `on(net, node)`: the node lights up with the net. `apart(node, x, y)`: of a very high block the texts that are neighbours, in a
+// group with its middle there
+const HIGH = 600;
+function block(g, { e, lines, width, height, rails, pins, count, value }, on, apart) {
+  const groups = new Map(), groupAt = (x, y) => {
+    if (!apart || height <= HIGH) return g;
+    const k = Math.floor((2 * y) / HIGH), key = `${x} ${k}`;
+    if (!groups.has(key)) {
+      groups.set(key, make("g"));
+      g.append(groups.get(key));
+      apart(groups.get(key), x, ((k + 0.5) * HIGH) / 2);
+    }
+    return groups.get(key);
+  };
   if (count) g.append(make("rect", { x: 5, y: -5, width, height, rx: 3, class: "box back" }));
   g.append(make("rect", { width, height, rx: 3, class: "box" }));
-  lines.forEach((text, k) => g.append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
-  if (value) g.append(label(width / 2, [17, 30, 42, 53][lines.length], value, "value", "middle"));
-  for (const [pin, x, y, net, text] of pins) g.append(on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
+  lines.forEach((text, k) => groupAt(width / 2, 0).append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
+  if (value) groupAt(width / 2, 0).append(label(width / 2, [17, 30, 42, 53][lines.length], value, "value", "middle"));
+  for (const [pin, x, y, net, text] of pins) groupAt(x, y).append(on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
   rails.forEach((text, k) => { // `VDD=vddio  VSS`
     const row = label(width / 2, height - 6 - 11 * (rails.length - 1 - k), "", "rail", "middle");
     text.split("  ").forEach((one, n) => {
       const pin = e.pins.find(([name], at) => ((e.texts || {})[at] ?? name) === one.split("=")[0]), word = make("tspan", {}, one);
       row.append(n ? "\u00a0\u00a0" : "", pin ? on(pin[1], word) : word);
     });
-    g.append(row);
+    groupAt(width / 2, height - 1).append(row);
   });
 }
 
 const DRAW = { mosfet: transistor, bjt: bipolar, block };
-function symbol(p, on) {
+function symbol(p, on, apart) {
   const g = make("g", { class: "part" + (p.kind === "mosfet" ? " mos" : p.kind === "block" ? " block" : ""), "data-name": p.name, transform: `translate(${p.x},${p.y})`, "data-pins": JSON.stringify(p.pins) });
   if (p.kind === "block") g.setAttribute("data-cell", p.e.cell || "");
   else g.append(make("rect", { ...p.hit, class: "hit" }));
-  (p.e.isControlled ? controlled : DRAW[p.kind] || twoTerminal)(g, p, on);
+  (p.e.isControlled ? controlled : DRAW[p.kind] || twoTerminal)(g, p, on, apart);
   return g;
 }
 
-// The whole drawing, and all that lights up with each net. `point`: the texts of an operating point (Schematic.pointOf)
+// The whole drawing, and all that lights up with each net. `point`: the texts of an operating point (Schematic.pointOf). `places`: the
+// nodes that have texts, `[node, x, y]` with about their middle, so that those can be left out which nobody sees
 function draw(drawing, point) {
-  const nodes = new Map();
+  const nodes = new Map(), places = [], at = (node, x, y) => { places.push([node, x, y]); return node; };
   const on = (net, node) => { if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
   const onNet = (net, node) => { node.setAttribute("data-net", net); return on(net, node); };
   const voltOf = (net) => (point && point.volts.get(net)) || "", wires = make("g"), parts = make("g"), names = make("g");
   for (const w of drawing.wires) wires.append(onNet(w.net, line(w.d, w.isBus)));
   for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
-  for (const p of drawing.parts) parts.append(symbol(point ? { ...p, value: point.values.get(p.name) } : p, on));
-  for (const s of drawing.supplies) names.append(on(s.net, supply(s, voltOf(s.net))));
-  for (const p of drawing.ports) names.append(on(p.net, port(p, voltOf(p.net))));
-  for (const l of drawing.labels) names.append(onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)));
-  for (const { text, x, y } of drawing.notes) names.append(label(x, y, text, "size"));
-  return { world: make("g", { id: "world" }, parts, wires, names), nodes };
+  for (const p of drawing.parts) {
+    const node = symbol(point ? { ...p, value: point.values.get(p.name) } : p, on, (group, x, y) => at(group, p.x + x, p.y + y)), isBlock = p.kind === "block";
+    parts.append(isBlock && p.height > HIGH ? node : at(node, p.x + (isBlock ? p.width / 2 : 30), p.y + (isBlock ? p.height / 2 : 30)));
+  }
+  for (const s of drawing.supplies) names.append(at(on(s.net, supply(s, voltOf(s.net))), s.x, s.y));
+  for (const p of drawing.ports) names.append(at(on(p.net, port(p, voltOf(p.net))), p.x, p.y));
+  for (const l of drawing.labels) names.append(at(onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)), l.x, l.y));
+  for (const { text, x, y } of drawing.notes) names.append(at(label(x, y, text, "size"), x, y));
+  return { world: make("g", { id: "world" }, parts, wires, names), nodes, places };
 }
 
 // The room that a drawing takes, for a place without a browser that measures it. `measure(text, size)`: the width of a text

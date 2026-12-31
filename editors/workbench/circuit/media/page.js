@@ -2,7 +2,7 @@
 //
 // The plugin (extension.js) sends what is open: { type: "level" | "start" | "reading" | "select" | "do" | "answer" }. The
 // page asks it for a level (`go`), and the engine for all else (`ask`). `api` is the way to it (page.html).
-const elk = new ELK();
+//
 // What is open: deck, level, drawing, `only` if it shows not all of the level (only.js), checks, followed, `changes` if the netlist
 // is compared with another version, and `result` if the operating point of a simulation is shown: what the engine says of its
 // listing (engine/results.h), with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the
@@ -34,6 +34,10 @@ Schematic.style.measure = (text, size) => {
   }
   return sum * size;
 };
+Drawings.start(() => { // (the threads have no fonts. For any other letter they take a usual width)
+  const letters = [[32, 126], [160, 255], [913, 969]].flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, k) => String.fromCharCode(from + k)));
+  return Object.fromEntries([...letters, ..."…–−×"].map((c) => [c, Schematic.style.measure(c, 1)]));
+});
 
 const questions = new Map();
 let asked = 0;
@@ -312,22 +316,6 @@ function keepPlace() {
   if (trail.k >= 0) trail.list[trail.k] = { ...trail.list[trail.k], was: canvas.state(), selection: chosen(), only: onlyNow() };
 }
 
-// The last drawings, by all that they were made from: the way back is immediate. With an operating point there is room for its
-// values, whatever they are: so another point has the same drawing
-const made = new Map();
-async function drawingOf(level) {
-  const hasPoint = Boolean(level.volts), key = Schematic.keyOf(level, hasPoint);
-  let one = made.get(key);
-  if (!one) {
-    one = await Schematic.layout(structuredClone(level), elk, hasPoint);
-    if (one) delete one.sheet; // the router's grid
-  }
-  made.delete(key);
-  made.set(key, one);
-  if (made.size > 24) made.delete(made.keys().next().value);
-  return one;
-}
-
 // How one comes to a level from the one that was open, for the eye (Motion.glide)
 function wayTo(level, draft, changes) {
   const own = openLevel(), first = (outer, inner) => (inner.path.startsWith(outer.path ? `${outer.path}.` : "") ? inner.path.slice(outer.path && outer.path.length + 1).split(".")[0] : undefined);
@@ -411,6 +399,22 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   showBar();
   document.body.dataset.drawn = level.path || "top";
   if (want && want.isBefore) await showVersion(true, want.what, true);
+  lookAhead(level);
+}
+// Where the user may go next is drawn meanwhile: the level above, and those of the cells in this one that take the longest
+let aheadTimer;
+function lookAhead(level) {
+  clearTimeout(aheadTimer);
+  const isOver = () => at.level !== level || at.now || document.hidden;
+  aheadTimer = setTimeout(async () => {
+    const cells = new Map(level.elements.filter((e) => e.cell && Schematic.kindOf(e) === "block" && e.parts > 5 && e.parts < 3000).map((e) => [e.cell, e])), { path } = level;
+    const inside = [...cells.values()].sort((a, b) => b.parts - a.parts).slice(0, 8).map((e) => join(path, e.name)), above = isTop() ? [] : [path.slice(0, Math.max(0, path.lastIndexOf(".")))];
+    for (const next of [...above, ...inside]) {
+      if (isOver()) return;
+      const one = await ask("children", next);
+      if (!one.error && !Only.isLarge(one)) await Drawings.ahead(one);
+    }
+  }, 300);
 }
 // Draws the open level. `was`: the view, as `canvas.state()` said, or a function of the drawing. `way`: how one comes here from
 // the last drawing. false: another level was opened meanwhile
@@ -421,15 +425,13 @@ async function draw(was, way) {
   const { nets = [] } = only ? await around(only.names) : {}, shown = only ? Schematic.onlyOf(level, only.names, nets) : level;
   if (isOver()) return false;
   at.ends = new Map(nets.map((one) => [one.net, one])); // (where the nets of a part lead to)
-  if (shown.elements.reduce((sum, e) => sum + (e.pins || []).length, 0) > 300 && !Only.isLarge(shown)) { // (this takes a while, and nothing moves meanwhile)
-    say(`Drawing ${Words.whole(shown.count)} elements …`);
-    await new Promise((done) => setTimeout(done, 30));
-    if (isOver()) return false;
-  }
-  const start = performance.now();
+  const start = performance.now(), late = setTimeout(() => say(`Drawing ${Words.whole(shown.count)} elements …`), 200);
+  $("sheet").classList.add("is-old"); // (until the new drawing is there: what is seen does not belong to this level)
   let fault; // (then the drawing of another level must not stay)
-  const drawing = await drawingOf(shown).catch((e) => void (fault = e));
+  const drawing = await Drawings.of(shown).catch((e) => void (fault = e));
+  clearTimeout(late);
   if (isOver()) return false;
+  $("sheet").classList.remove("is-old");
   document.body.dataset.took = (performance.now() - start).toFixed(1);
   at.drawing = drawing;
   canvas.show(drawing, typeof was === "function" ? was(drawing) : was, valuesHere(), way);
@@ -829,7 +831,7 @@ function showTip(what, e) {
 async function insideOf(name) {
   const e = at.level.elements.find((one) => partOf(one.name) === name);
   if (!e || !e.cell || Schematic.kindOf(e) !== "block" || e.parts > 80) return undefined;
-  const level = await askHere("children", join(at.level.path, e.name)), drawing = !level.error && (await drawingOf({ ...level, volts: undefined }).catch(() => undefined));
+  const level = await askHere("children", join(at.level.path, e.name)), drawing = !level.error && (await Drawings.of({ ...level, volts: undefined }).catch(() => undefined));
   if (!drawing) return undefined;
   const box = Symbols.boxOf(drawing, Schematic.style.measure), k = Math.min(1, 400 / box.width, 240 / box.height), { world } = Symbols.draw(drawing);
   if (k < 0.3) return undefined;
@@ -861,7 +863,7 @@ function pointWords(kind, e) {
   return [line("Current", "Id", "Ic", "Current", "Region"), line("Bulk", "Bulk current"), line("Voltage", "Voltage"), line("Gate", "Vgs", "Vth"), line("Drain", "Vds", "Vdsat"), line("Margin", "Margin"), line("Base", "Vbe"), line("Collector", "Vce"), line("gm", "gm"), line("gm / Id", "gm / Id"), line("Power", "Power"), line("Delivers", "Delivers")].filter(([, text]) => text);
 }
 // What a block takes from each supply, `[net, current]`: nothing if it is not drawn
-const supplies = (e) => (at.drawing && e.op ? Schematic.supplyOf(e, at.drawing.isFeed) : []);
+const supplies = (e) => (at.drawing && e.op ? Schematic.supplyOf(e, Schematic.suppliesOf(at.drawing)) : []);
 
 function openMenu(items, x, y) {
   $("menu").replaceChildren(...items.filter(Boolean).map((item) => (item === "-" ? h("hr") : typeof item === "string" ? h("p.hint", {}, item) : h("button", { role: "menuitem", disabled: !item[1], onclick: () => { closeMenu(); item[1](); } }, h("span", {}, item[0]), item[2] && h("kbd", {}, item[2])))));

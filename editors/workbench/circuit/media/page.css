@@ -84,8 +84,10 @@ main { flex: 1; min-height: 0; display: flex; }
 #sheet { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; cursor: default; }
 .behind { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #sheet.is-near { cursor: pointer; }
+#sheet.is-old { pointer-events: none; opacity: 0.35; transition: opacity 0.2s 0.2s; } /* another level is being drawn */
 #sheet.is-moving { cursor: grabbing; }
 .part { cursor: pointer; }
+.bare text, text.bare { display: none; } /* (nobody could read it, or it is out of the window) */
 .part:hover .hit { fill: var(--vscode-list-hoverBackground); }
 .part.near .hit { fill: color-mix(in srgb, var(--lit) 20%, transparent); }
 .part.near .box { stroke: var(--lit); fill: color-mix(in srgb, var(--lit) 14%, var(--box)); }
