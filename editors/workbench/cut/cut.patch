@@ -1945,7 +1945,7 @@ index f03de33f..a209d09e 100644
  ];
  
 diff --git a/src/main.js b/src/main.js
-index 90de17b2..7749e64a 100644
+index 90de17b2..7a979aa5 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -29,4 +29,16 @@ const product = require('../product.json');
@@ -1965,6 +1965,18 @@ index 90de17b2..7749e64a 100644
 +
  // Enable portable support
  const portable = bootstrapNode.configurePortable(product);
+@@ -286,4 +298,11 @@ function configureCommandlineSwitchesSync(cliArgs) {
+ 	});
+ 
++	// Not the wallet of the desktop (GNOME Keyring, KDE Wallet): one that is locked, or not made yet, asks for a password in
++	// a window of its own, and this program stands still until then. So what plugins keep secret is in our own folder, which
++	// only its user can open (main.ts), unless the command line or argv.json names a wallet
++	if (process.platform === 'linux' && !app.commandLine.hasSwitch('password-store')) {
++		app.commandLine.appendSwitch('password-store', 'basic');
++	}
++
+ 	// Following features are disabled from the runtime:
+ 	// `CalculateNativeWinOcclusion` - Disable native window occlusion tracker (https://groups.google.com/a/chromium.org/g/embedder-dev/c/ZF3uHHyWLKw/m/VDN2hDXMAAAJ)
 diff --git a/src/tsconfig.json b/src/tsconfig.json
 index 1e0c8b14..d619df07 100644
 --- a/src/tsconfig.json
@@ -2242,7 +2254,7 @@ index 4417e6b5..5a75c0c9 100644
 -	}
  }
 diff --git a/src/vs/code/electron-main/main.ts b/src/vs/code/electron-main/main.ts
-index 8548fa7c..ffd3577c 100644
+index 8548fa7c..a0acecd5 100644
 --- a/src/vs/code/electron-main/main.ts
 +++ b/src/vs/code/electron-main/main.ts
 @@ -4,5 +4,4 @@
@@ -2251,7 +2263,17 @@ index 8548fa7c..ffd3577c 100644
 -import 'vs/platform/update/common/update.config.contribution';
  
  import { app, dialog } from 'electron';
-@@ -385,4 +384,7 @@ class CodeMain {
+@@ -258,5 +257,8 @@ class CodeMain {
+ 				environmentMainService.localHistoryHome.with({ scheme: Schemas.file }).fsPath,
+ 				environmentMainService.backupHome
+-			].map(path => path ? FSPromises.mkdir(path, { recursive: true }) : undefined)),
++			].map(path => path ? FSPromises.mkdir(path, { recursive: true }) : undefined))
++				// What plugins keep secret is in there (main.js): only the user can open it, also when the folder around it is
++				// one of their own choice. (Not every disk knows such rights)
++				.then(() => FSPromises.chmod(userDataProfilesMainService.defaultProfile.globalStorageHome.with({ scheme: Schemas.file }).fsPath, 0o700).catch(() => undefined)),
+ 
+ 			// State service
+@@ -385,4 +387,7 @@ class CodeMain {
  			// Send environment over...
  			logService.trace('Sending env to running instance...');
 +			if (!process.env['VSCODE_PID']) {
@@ -3517,6 +3539,18 @@ index 7e96549a..109e7da5 100644
 -
  	private createMenuItem(label: string, commandId: string | string[], enabled?: boolean, checked?: boolean): MenuItem;
  	private createMenuItem(label: string, click: () => void, enabled?: boolean, checked?: boolean): MenuItem;
+diff --git a/src/vs/platform/secrets/common/secrets.ts b/src/vs/platform/secrets/common/secrets.ts
+index 7bba894a..5f3f33a3 100644
+--- a/src/vs/platform/secrets/common/secrets.ts
++++ b/src/vs/platform/secrets/common/secrets.ts
+@@ -84,6 +84,5 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
+ 				return result;
+ 			} catch (e) {
+-				this._logService.error(e);
+-				this.delete(key);
++				this._logService.error(e); // (it stays until there is a new one: the wallet that opens it can be named again, in argv.json)
+ 				return undefined;
+ 			}
 diff --git a/src/vs/platform/window/common/window.ts b/src/vs/platform/window/common/window.ts
 index 2b991c2b..cf4b1004 100644
 --- a/src/vs/platform/window/common/window.ts
