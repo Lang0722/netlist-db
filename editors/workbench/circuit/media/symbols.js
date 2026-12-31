@@ -173,7 +173,7 @@ function draw(drawing, point) {
   for (const p of drawing.ports) names.append(at(on(p.net, port(p, voltOf(p.net))), p.x, p.y));
   for (const l of drawing.labels) names.append(at(onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)), l.x, l.y));
   for (const { text, x, y } of drawing.notes) names.append(at(label(x, y, text, "size"), x, y));
-  return { world: make("g", { id: "world" }, parts, wires, names), nodes, places };
+  return { world: make("g", { id: "world" }, parts, wires, names), nodes, places, parts };
 }
 
 // The room that a drawing takes, for a place without a browser that measures it. `measure(text, size)`: the width of a text

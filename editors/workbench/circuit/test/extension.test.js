@@ -1326,6 +1326,31 @@ test("a copy from a Virtuoso that takes its time, from another library, and of w
   assert.deepEqual([(await ask("")).why[0], (await ask("x1")).why], ["The netlist does not say which schematic this is", ["The netlist does not say from which library inv is", "There is a cell inv in comp_lib."]]);
 });
 
+test("all schematics in one file, as they are in Virtuoso", async (t) => {
+  const { bridge, text: deck } = virtuoso(), { w, page, at, said } = await start(t, { files: { netlist: deck.replace("mm8 outp clk", "mm8 outn clk") }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } });
+  const save = async () => { w.answers.push([/^Save the/, () => w.vscode.Uri.file(at("all.html"))]); await w.run("circuit.document"); return fs.readFileSync(at("all.html"), "utf8"); };
+  const titles = (text) => [...text.matchAll(/<h2>([^<]*)<small>([^<]*)<\/small>.*?<\/h2>(?:<p class="faint">([^<]*))?/g)].map((found) => [found[1], found[2].split(" · ").pop(), found[3]]), basis = (text) => /<p class="faint">([^<]*)/.exec(text)[1];
+  await until(() => page.last("light"), "that Virtuoso is there");
+  const text = await save();
+  assert.deepEqual([titles(text), copiesOf(bridge).sort()], [[["Top level", "as comp_lib/tb_comp in Virtuoso", undefined], ["strongarm", "as comp_lib/strongarm in Virtuoso", "The schematic and the netlist are not the same: 1 pin on another net · The schematic is newer"], ["inv", "as comp_lib/inv in Virtuoso", undefined]], ["inv", "strongarm", "tb_comp"]]);
+  assert.match(basis(text), /^Each one is drawn as in Virtuoso/);
+  assert.deepEqual([text.match(/<svg /g).length, text.includes("Both are of minimum length"), /<a href="#c2"><g class="part block"/.test(text)], [3, true, true]);
+  assert.equal(said().at(-1), `The 3 schematics are saved: ${at("all.html")}`);
+  // they are kept, so the next one needs no Virtuoso. In the own way it does not ask for them
+  await save();
+  page.tells("look", { look: { isCopied: false } });
+  assert.deepEqual([basis(await save()), copiesOf(bridge).length], ["Drawn from the netlist: the places of the devices are not those of the original schematic.", 3]);
+});
+
+test("a file with all schematics when Virtuoso does not answer any more", async (t) => {
+  const { bridge, text: deck } = virtuoso(), { w, page, at } = await start(t, { files: { netlist: deck }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } });
+  await until(() => page.last("light"), "that Virtuoso is there");
+  bridge.fault = "slow"; // (it has copied the first one, and nobody has heard of it)
+  w.answers.push([/^Save the/, () => w.vscode.Uri.file(at("all.html"))]);
+  await w.run("circuit.document");
+  assert.deepEqual([copiesOf(bridge).length, fs.readFileSync(at("all.html"), "utf8").includes("in Virtuoso"), w.boxes.filter(({ kind }) => kind === "showWarningMessage")], [1, false, []]); // (it is not asked for each of the others)
+});
+
 test("the list for Virtuoso: forgotten, taken back, and compared with another netlist", async (t) => {
   const { bridge, text } = virtuoso(), wide = text.replace("nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 m=2"), { w, page, at } = await start(t, { files: { netlist: wide, was: text, "notes.sp": "* no schematic\nR1 a 0 1\n" }, first: [], bridge, state: { circuit: { virtuoso: true, virtuosoUpdate: true } } });
   const is = (one, what) => until(() => { const { ahead } = page.last("ahead") || {}; return ahead && !ahead.now && !ahead.atWork && one(ahead) && ahead; }, what), ask = (what, more) => page.tells("ahead", { do: what, ...more });

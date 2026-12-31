@@ -207,7 +207,7 @@ function draw(drawing, point) {
   if (point) for (const one of voltsOf(drawing)) if (voltOf(one.net)) names.append(at(onNet(one.net, words(voltOf(one.net), one, "net volt")), one.x, one.y));
   // where the netlist has another net than the schematic at a pin: the one of the netlist, as that is what is simulated
   for (const { net, here, x, y, isLeft } of drawing.wrongs) names.append(at(onNet(net, make("g", { class: "other", transform: `translate(${x},${y})` }, make("circle", { r: 5 }), words(net, { x: isLeft ? -8 : 8, y: 0, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false }, "net"), make("title", {}, `In the netlist this pin is on ${net}. In the schematic it is on ${here}`))), x, y));
-  return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), nodes, places };
+  return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), nodes, places, parts };
 }
 // Where the voltage of a net stands that has no name in the schematic: where Virtuoso shows it at a pin, or at the longest piece of its wire
 function voltsOf({ parts, wires, labels, ports, supplies, buses }) {
@@ -219,6 +219,10 @@ function voltsOf({ parts, wires, labels, ports, supplies, buses }) {
   }
   return all;
 }
+
+// Can a level be shown so, with what is different from another version of the netlist? Virtuoso has only one of two versions: not both, if devices
+// or connections are other ones. `change`: as the engine tells it
+const isFor = (change) => !change || !change.rows.some((r) => r.is === "new" || r.is === "gone" || r.pins);
 
 // What one has to know of a copy, and of its differences to the netlist, what matters most first: `[in a few words, in full]`, or
 // `[in a few words, [[each of them, the element that it is about]]]`. `copy`: what drawn.js gives, with what copying.js knows besides
@@ -263,5 +267,5 @@ const css = `
 .copied .near.port path:not(.pins) { stroke: var(--lit); }
 `;
 
-return { drawingOf, draw, doubtsOf, css };
+return { drawingOf, draw, isFor, doubtsOf, css };
 })();

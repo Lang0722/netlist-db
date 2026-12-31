@@ -146,7 +146,7 @@ function activate(context) {
   const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
   const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });
-  const saving = savingOf({ now, view }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back });
+  const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
   // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there

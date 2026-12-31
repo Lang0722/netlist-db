@@ -18,7 +18,7 @@ const NOT_YET = "It is not copied from Virtuoso yet";
 function copyingOf({ context, now, view, library, connection }) {
   const { virtuoso } = connection, copies = new Copies(path.join(context.globalStorageUri.fsPath, "schematics"), virtuoso.version);
   const seen = new Map(), faults = new Map(); // of a schematic, by `idOf`: when Virtuoso was asked for it the last time, and why it could not be copied then: [what it is, what to do]
-  let isThere = false; // a Virtuoso that can be asked
+  let isThere = false, lost = 0; // a Virtuoso that can be asked; when one did not answer the last time
 
   // -------------------------------------------------------------------- it is copied
 
@@ -65,6 +65,7 @@ function copyingOf({ context, now, view, library, connection }) {
     } catch (e) {
       if (!e.kind) throw e;
       faults.set(id, connection.faultOf(e));
+      lost = Date.now();
       if (isAsked) { view.report(""); connection.tellFault(e); }
     } finally {
       clearTimeout(waiting);
@@ -110,12 +111,29 @@ function copyingOf({ context, now, view, library, connection }) {
     from = await library.schematicOf(level); // (they can have chosen another library)
     const copy = await copies.of(idOf(from));
     if (!copy) return { why: faults.get(idOf(from)) || [NOT_YET, !connection.isAllowed() ? "You have not allowed this program to speak to Virtuoso." : isThere ? "" : "Virtuoso is not connected now."] };
-    const drawn = drawnFrom(copy, level), written = await library.writtenAt(file);
-    return { copy: { ...drawn, number: copy.number, isNewer: copy.saved > written + 60, said: from.said, fault: faults.get(idOf(from)) }, isLooking, isStill };
+    return { copy: await fitted(copy, from, level, file), isLooking, isStill };
   }
+  // The copy as the drawing of a level, with what is known of it besides. `file`: that of the netlist which has the cell
+  const fitted = async (copy, from, level, file) => ({ ...drawnFrom(copy, level), number: copy.number, isNewer: copy.saved > (await library.writtenAt(file)) + 60, said: from.said, fault: faults.get(idOf(from)) });
   async function answer({ id, ...question }) {
     const is = await answerFor(question).catch((e) => ({ why: ["This program has a fault", e.message] }));
     view.tell({ type: "answer", id, answer: is });
+  }
+
+  // For a file with all schematics: `reader()(level)` tells how that level is drawn there; undefined, if nobody knows it. What was never copied
+  // is copied now, one after the other, as long as Virtuoso answers
+  function reader() {
+    const start = Date.now(), deck = now.deck;
+    let last = Promise.resolve();
+    const read = async (level) => {
+      const from = await library.schematicOf({ file: deck, ...level });
+      if (!from) return undefined;
+      const file = level.file || deck, known = () => copies.of(idOf(from));
+      if (!(await known()) && isThere && lost < start && connection.isAllowed()) await fetch({ from, file, name: level.cell || path.basename(deck) });
+      const copy = await known(), drawn = copy && (await fitted(copy, from, level, file));
+      return drawn && drawn.parts.some(({ is }) => is === "part") ? drawn : undefined;
+    };
+    return (level) => (last = last.then(() => read(level)).catch(() => undefined));
   }
 
   // -------------------------------------------------------------------- it can be different by now
@@ -130,7 +148,7 @@ function copyingOf({ context, now, view, library, connection }) {
   context.subscriptions.push(vscode.window.onDidChangeWindowState(({ focused }) => focused && lookAgain()));
 
   return {
-    answer,
+    answer, reader,
     // `all`: those that have answered just now (connect.js)
     enter(all) {
       const was = isThere;

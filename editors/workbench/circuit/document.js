@@ -113,31 +113,36 @@ function differencesOf(changes, change, isTop) {
 const countOf = (n, copies, Words) => [n ? `${Words.short(n)} MOS` : "", copies > 1 ? `×${Words.short(copies)}` : ""].filter(Boolean).join(" ");
 
 // `path`: the level to start with; `netlist`: `{ name, time }`; `changes`: what is different from another version; `point`: the
-// operating point that is shown, `{ words, beside }`. `pens`: each draws one level at a time
-async function make(ask, { path, netlist, changes, point }, tell, pens) {
-  const { Words, Symbols } = toolsOf(), found = await levelsOf(ask, path), levels = found.slice(0, MOST), places = new Map(levels.map((one, k) => [one.definition, `c${k + 1}`])), parts = [], marks = [];
-  let next = 0, count = 0;
+// operating point that is shown, `{ words, beside }`; `copyOf(level)`: how the designer has drawn it (drawn.js), if that is wanted
+// and known. `pens`: each draws one level at a time
+async function make(ask, { path, netlist, changes, point, copyOf }, tell, pens) {
+  const { Words, Symbols, Copied } = toolsOf(), found = await levelsOf(ask, path), levels = found.slice(0, MOST), places = new Map(levels.map((one, k) => [one.definition, `c${k + 1}`])), parts = [], marks = [];
+  let next = 0, count = 0, copies = 0;
   const titleOf = (one) => one.cell || "Top level", isNewHere = (one) => changes && changes.new.some((c) => c.definition === one.definition);
   async function write(k, draw) {
     const one = levels[k], level = await ask("children", one.path), isTop = !one.path && !one.cell, change = changes && changes.cells.find((c) => c.definition === one.definition), isNew = isNewHere(one), size = level.count;
     const to = (e) => isBlock(e) && places.get(e.definition), links = new Map(level.elements.filter(to).map((e) => [e.name, `#${to(e)}`])), halos = (change ? change.rows : []).filter((r) => isMark(r) && r.is !== "gone").map((r) => ({ part: r.element, is: r.is }));
-    const differences = differencesOf(changes, change, isTop), lists = [differences, isTop ? simulationOf(await ask("simulation")) : "", partsOf(level, to)].join(""), sheet = size > LARGE ? undefined : await draw({ level, links, halos, beside: point && point.beside });
+    const differences = differencesOf(changes, change, isTop), lists = [differences, isTop ? simulationOf(await ask("simulation")) : "", partsOf(level, to)].join("");
+    const copy = copyOf && size <= LARGE && Copied.isFor(change) ? await copyOf(level) : undefined, own = { level, links, halos, beside: point && point.beside }, there = copy && (await draw({ ...own, copy })), sheet = size > LARGE ? undefined : there || (await draw(own));
+    if (there) copies++;
+    const doubts = there ? Copied.doubtsOf(copy).map(([title]) => title) : [];
     const example = one.copies > 1 ? (level.volts ? `the values are those of ${one.path}` : level.defaults || level.passed ? `the sizes are those of ${one.path}` : `for example as ${one.path}`) : one.copies ? `as ${one.path}` : "";
-    const said = [one.mosfets && Words.some(one.mosfets, "transistor"), one.cell && one.path !== one.cell && [Words.used(one.copies), example].filter(Boolean).join(", "), isNew && `not in ${changes.name}`].filter(Boolean).join(" · ");
+    const said = [one.mosfets && Words.some(one.mosfets, "transistor"), one.cell && one.path !== one.cell && [Words.used(one.copies), example].filter(Boolean).join(", "), isNew && `not in ${changes.name}`, there && `as ${copy.lib}/${copy.cell} in Virtuoso`].filter(Boolean).join(" · ");
     const isWide = sheet && sheet.width > WIDE, isLarge = isWide || (sheet && sheet.height > HIGH), none = size > LARGE ? `${Words.whole(size)} elements: too many for one drawing.` : size ? "It could not be drawn." : "There is nothing in it.";
     marks[k] = isNew ? "new" : change || differences ? "changed" : "";
-    parts[k] = `<section id="c${k + 1}"${isLarge ? ' class="large"' : ""}>${isWide ? `<input type="checkbox" id="z${k + 1}" hidden>` : ""}<h2>${safe(titleOf(one))}<small>${safe(said)}</small>${isWide ? `<label for="z${k + 1}">Larger / smaller</label>` : ""}<a class="up" href="#list">All schematics</a></h2>
+    parts[k] = `<section id="c${k + 1}"${isLarge ? ' class="large"' : ""}>${isWide ? `<input type="checkbox" id="z${k + 1}" hidden>` : ""}<h2>${safe(titleOf(one))}<small>${safe(said)}</small>${isWide ? `<label for="z${k + 1}">Larger / smaller</label>` : ""}<a class="up" href="#list">All schematics</a></h2>${doubts.length ? `<p class="faint">The schematic and the netlist are not the same: ${safe(doubts.join(" · "))}</p>` : ""}
 <div class="sheet"><div class="figure">${sheet ? sheet.svg : `<p class="faint">${none}</p>`}</div>${lists ? `<div>${lists}</div>` : ""}</div></section>`;
     tell(++count, levels.length);
   }
   await Promise.all(pens.map(async (draw) => { while (next < levels.length) await write(next++, draw); }));
   const title = path && levels.length ? titleOf(levels[0]) : netlist.name, total = levels.reduce((most, one) => Math.max(most, one.mosfets), 0);
   const about = [`Netlist ${netlist.name} of ${netlist.time.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, ${netlist.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`, Words.some(levels.length, "schematic"), total && Words.some(total, "transistor"), changes && `compared with ${changes.name}: what is different is marked`, point && `with the operating point of ${point.words}`].filter(Boolean).join(" · ");
+  const basis = !copies ? "Drawn from the netlist: the places of the devices are not those of the original schematic." : `${copies < parts.length ? `${Words.whole(copies)} of these are` : "Each one is"} drawn as in Virtuoso, with the connections and the values of the netlist.${copies < parts.length ? " The program has chosen the places of the devices in the others." : ""}`;
   const row = (one, k) => `<a href="#c${k + 1}"><span style="padding-left: ${Math.min(8, one.depth) * 14}px">${marks[k] ? `<span class="sign ${marks[k]}">${SIGNS[marks[k]]}</span>` : ""}${safe(titleOf(one))}</span><small>${countOf(one.mosfets, one.copies, Words)}</small></a>`;
   const text = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${safe(title)}: schematics</title><style>${STYLE}
-svg { ${Symbols.print} font-family: system-ui, sans-serif; } ${Symbols.css}</style></head><body>
-<h1>${safe(title)}</h1><p>${safe(about)}</p><p class="faint">Drawn from the netlist: the places of the devices are not those of the original schematic.${found.length > levels.length ? ` These are the first ${Words.whole(levels.length)} of ${Words.whole(found.length)} cells.` : ""}</p>
+svg { ${Symbols.print} font-family: system-ui, sans-serif; } ${Symbols.css}${copies ? Copied.css : ""}</style></head><body>
+<h1>${safe(title)}</h1><p>${safe(about)}</p><p class="faint">${basis}${found.length > levels.length ? ` These are the first ${Words.whole(levels.length)} of ${Words.whole(found.length)} cells.` : ""}</p>
 <nav id="list">${levels.map(row).join("\n")}</nav>
 ${parts.join("\n")}
 </body></html>
@@ -159,6 +164,6 @@ async function documentOf(engine, what, tell, stop) {
   }
 }
 
-if (!isMainThread && workerData === "pen") parentPort.on("message", async ({ level, links, halos, beside }) => parentPort.postMessage(await sheetOf(level, (name) => links.get(name), halos, beside).catch(() => undefined)));
+if (!isMainThread && workerData === "pen") parentPort.on("message", async ({ level, links, halos, beside, copy }) => parentPort.postMessage(await sheetOf(level, (name) => links.get(name), halos, beside, copy).catch(() => undefined)));
 
 module.exports = { documentOf };
