@@ -1999,7 +1999,7 @@ function toDrawing(sheet) {
       }
       if (ARMS[bits] + sheet.isPin[k] > 2) dots.push({ net: n.net, x: x * G, y: y * G });
     }
-    if (runs.length) wires.push({ net: n.net, isBus: /[<[]\d+[:…]\d+[>\]]/.test(n.net), runs, d: runs.map(([x, y, u, v]) => `M${x * G} ${y * G}` + (y === v ? `H${u * G}` : `V${v * G}`)).join("") });
+    if (runs.length) wires.push({ net: n.net, isBus: /[<[]\d+[:…]\d+[>\]]/.test(n.net), pieces: runs.map((run) => run.map((v) => v * G)), d: runs.map(([x, y, u, v]) => `M${x * G} ${y * G}` + (y === v ? `H${u * G}` : `V${v * G}`)).join("") });
   }
   for (const f of sheet.flags) {
     const [x, y] = [f.x * G, f.y * G];

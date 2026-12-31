@@ -87,12 +87,13 @@ main { flex: 1; min-height: 0; display: flex; }
 #sheet.is-old { pointer-events: none; opacity: 0.35; transition: opacity 0.2s 0.2s; } /* another level is being drawn */
 #sheet.is-moving { cursor: grabbing; }
 .part { cursor: pointer; }
-.bare text, text.bare { display: none; } /* (nobody could read it, or it is out of the window) */
-.part:hover .hit { fill: var(--vscode-list-hoverBackground); }
+.sketch { pointer-events: none; }
+.sketch .near.wire, .sketch .near .wire, .sketch .near.port path { stroke-width: calc(2px * var(--thick, 1)); } /* (it lies over the line of the wire, and hides it) */
+.part:hover .hit, .part.over .hit { fill: var(--vscode-list-hoverBackground); } /* (`over`: the same from afar, where it has no node) */
 .part.near .hit { fill: color-mix(in srgb, var(--lit) 20%, transparent); }
 .part.near .box { stroke: var(--lit); fill: color-mix(in srgb, var(--lit) 14%, var(--box)); }
 .part.selected .hit { fill: var(--picked); }
-.part.marked:hover .hit, .part.marked.selected .hit { fill: transparent; } /* (its ground says that it is new, gone or changed) */
+.part.marked:hover .hit, .part.marked.over .hit, .part.marked.selected .hit { fill: transparent; } /* (its ground says that it is new, gone or changed) */
 .part.marked.selected .hit { stroke: var(--vscode-focusBorder); stroke-width: 2px; }
 .part.mate .hit { fill: var(--picked); fill-opacity: 0.25; stroke: var(--vscode-focusBorder); stroke-width: 1px; stroke-dasharray: 4 3; }
 .selected .box { stroke-width: calc(2.6px * var(--thick, 1)); fill: var(--picked); }

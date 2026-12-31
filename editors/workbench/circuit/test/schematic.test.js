@@ -6,6 +6,7 @@ const vm = require("vm");
 const Schematic = require("../media/schematic");
 const { load, toolsOf } = require("../picture");
 const { it, asker } = require("./asker");
+const { shown, elk } = require("./shown");
 
 const bits = (name, count) => Array.from({ length: count }, (_, k) => `${name}_${k}`);
 // A line with very many names, as a netlister writes it
@@ -14,12 +15,6 @@ function lines(...words) {
   for (const word of words.flat()) { if (all.at(-1).length + word.length > 78) all.push("+"); all[all.length - 1] += (all.at(-1) ? " " : "") + word; }
   return all.join("\n") + "\n";
 }
-// (blocks alone stand beside each other here. In the program elk finds their places)
-const elk = { layout: async (graph) => {
-  let x = 20;
-  const children = graph.children.map((one) => { const at = { ...one, x, y: 20 }; x += one.width + 200; return at; });
-  return { ...graph, children, edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: x + 200, height: 60 + Math.max(...children.map((one) => one.height)) };
-} };
 // (no wire leads from one part to another one: there is nothing to do for elk)
 const none = { layout: () => assert.fail("elk is asked") };
 const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
@@ -70,7 +65,7 @@ it("a MOS transistor has its body as the fourth terminal", async (t) => {
 });
 
 it("the symbol of a transistor shows its body, and what is on that net lights up with it", async (t) => {
-  const ask = await asker(t, { "bodies.sp": BODIES }), { Symbols } = toolsOf(), drawing = await Schematic.layout(await ask("children", "x1"), elk), { nodes, world } = Symbols.draw(drawing), text = String(world);
+  const ask = await asker(t, { "bodies.sp": BODIES }), { Symbols } = toolsOf(), drawing = await Schematic.layout(await ask("children", "x1"), elk), { nodes, world } = shown(Symbols, drawing), text = String(world);
   assert.deepEqual([...nodes.get("vpb")].map(String), ['<g class="body feed"><path d="M-13 30L10 30" class="wire"></path><text x="13" y="33.5" class="net" text-anchor="start">vpb</text></g>']);
   assert.match(text, /class="wire sign"/);
   assert.match(text, /M-13 30H0V18"/); // (mp2: up to its source)

@@ -6,6 +6,7 @@ const { placed } = require("../copies");
 const { drawnFrom } = require("../drawn");
 const { toolsOf } = require("../picture");
 const { copier, large, tool } = require("./desk");
+const { shown } = require("./shown");
 
 const { Copied, Schematic } = toolsOf(), needsTool = { skip: !tool && "CIRCUIT_ENGINE is not set" };
 const WAYS = ["R0", "R90", "R180", "R270", "MX", "MY", "MXR90", "MYR90"], near = (a, b, far = 0.02) => Math.abs(a - b) <= far;
@@ -84,9 +85,9 @@ test("the devices, wires and pins of a schematic meet where they do in Virtuoso"
     }
     for (const dot of drawing.dots) assert.ok(isOn(dot.net, dot.x, dot.y), `${cell}: the dot on ${dot.net}`);
     // all that has a net is found by its name
-    const { nodes, places } = Copied.draw(drawing);
+    const { nodes, things } = shown(Copied, drawing);
     assert.ok([...drawing.wires, ...drawing.labels, ...drawing.ports, ...drawing.supplies].every(({ net }) => net && nodes.get(net).length), cell);
-    assert.ok(places.length >= drawing.parts.length + drawing.supplies.length + drawing.ports.length && places.every(([, x, y]) => isIn(x, y)), cell);
+    assert.ok(things.length >= drawing.parts.length + drawing.supplies.length + drawing.ports.length && things.every(({ rooms, at }) => (at ? [at] : rooms.flatMap(([x, y, u, v]) => [[x, y], [u, v]])).every(([x, y]) => isIn(x, y))), cell);
   }
 });
 
@@ -106,7 +107,7 @@ test("a part of the drawing is what it is in the netlist", needsTool, async (t) 
 });
 
 test("what the designer has written and drawn beside it", needsTool, async (t) => {
-  const { drawn, levelOf } = await copier(t), copy = await drawn("xi1<0>", "inv"), level = await levelOf("xi1<0>"), drawing = Copied.drawingOf(copy, level), { world, nodes } = Copied.draw(drawing), [note] = nodesOf(world, "note");
+  const { drawn, levelOf } = await copier(t), copy = await drawn("xi1<0>", "inv"), level = await levelOf("xi1<0>"), drawing = Copied.drawingOf(copy, level), { world, nodes } = shown(Copied, drawing), [note] = nodesOf(world, "note");
   assert.deepEqual([drawing.notes.map(({ text }) => text), textOf(note), drawing.figures.map((one) => one.class), [...nodes.keys()].sort()], [["The output stage.\nBoth are of minimum length"], "The output stage.Both are of minimum length", ["wire of-text"], ["0", "a", "vdd!", "y"]]);
   const { notes: [own], box } = drawing;
   assert.ok(own.x >= box.x && own.y >= box.y && box.width > Schematic.style.measure("Both are of minimum length", own.size));
@@ -120,7 +121,7 @@ test("what the designer has written and drawn beside it", needsTool, async (t) =
 
 test("wires: those of a net are one, wide ones are wide, and one that nobody knows is only drawn", () => {
   const wires = [[[[0, 0], [100, 0], [100, 50]], "a", false], [[[100, 50], [140, 90]], "a", false], [[[0, 20], [60, 20]], "d<0:1>", true], [[[0, 40], [60, 40]], null, false], [[[5, 5], [5, 5]], "b", false]];
-  const drawing = Copied.drawingOf({ ...copyOf({}), parts: [], wires, dots: [[[[97, 47], [103, 53]], "a"]], buses: { "d<0:1>": ["d<0>", "d<1>"] } }, LEVEL), { world, nodes } = Copied.draw(drawing);
+  const drawing = Copied.drawingOf({ ...copyOf({}), parts: [], wires, dots: [[[[97, 47], [103, 53]], "a"]], buses: { "d<0:1>": ["d<0>", "d<1>"] } }, LEVEL), { world, nodes } = shown(Copied, drawing);
   assert.deepEqual(drawing.wires, [
     { net: "a", isBus: false, d: "M0 0H100V-50M100 -50L140 -90", pieces: [[0, 0, 100, 0], [100, 0, 100, -50], [100, -50, 140, -90]] },
     { net: "d<0:1>", isBus: true, d: "M0 -20H60", pieces: [[0, -20, 60, -20]] },
@@ -131,10 +132,10 @@ test("wires: those of a net are one, wide ones are wide, and one that nobody kno
 
 test("where the netlist and the schematic are not the same", needsTool, async (t) => {
   const { drawn, levelOf } = await copier(t, { changed: [["w=600e-9", "w=800e-9"], ["mm8 outp clk", "mm8 outn clk"], ["\nmm9 ", "\nmm19 "]] });
-  const copy = await drawn("xi0", "strongarm"), drawing = Copied.drawingOf(copy, await levelOf("xi0")), { world, nodes } = Copied.draw(drawing), about = { isNewer: true, isEdited: false, isCurrent: true };
+  const copy = await drawn("xi0", "strongarm"), drawing = Copied.drawingOf(copy, await levelOf("xi0")), { world, nodes } = shown(Copied, drawing), about = { isNewer: true, isEdited: false, isCurrent: true };
   // at the pin stands the net of the netlist, as that is what is simulated. The device that it does not have is dim
   const [other] = nodesOf(world, "other"), [{ x, y, net, here }] = drawing.wrongs, eighth = drawing.parts.find((one) => one.name === "mm8"), [, u, v] = eighth.pins.find(([pin]) => pin === "D");
-  assert.deepEqual([net, here, x, y, nodes.get("outn").includes(other), textOf(other)], ["outn", "outp", eighth.x + u, eighth.y + v, true, "outnIn the netlist this pin is on outn. In the schematic it is on outp"]);
+  assert.deepEqual([net, here, x, y, nodes.get("outn").includes(other), nodesOf(other, "ring").length, textOf(other)], ["outn", "outp", eighth.x + u, eighth.y + v, true, 1, "outnIn the netlist this pin is on outn. In the schematic it is on outp"]);
   assert.deepEqual([drawing.marks.map((one) => [one.label, one.isApart]), nodesOf(world, "apart").map((node) => textOf(node.inside.at(-1))), drawing.parts.length], [[["M9", true]], ["M9 is in the schematic, but not in this netlist"], 8]);
   assert.deepEqual(Copied.doubtsOf({ ...copy, ...about }), [
     ["1 pin on another net", [["mm8, pin d: on outn in the netlist, on outp in the schematic", "mm8"]]],
@@ -168,8 +169,8 @@ test("the operating point in a copied schematic", needsTool, async (t) => {
 });
 
 test("a copied schematic with thousands of devices and a block with thousands of pins", () => {
-  const { copy, level } = large(100), drawn = drawnFrom(copy, level), start = performance.now(), drawing = Copied.drawingOf(drawn, { ...LEVEL, ...level }), { nodes, places } = Copied.draw(drawing), took = performance.now() - start;
+  const { copy, level } = large(100), drawn = drawnFrom(copy, level), start = performance.now(), drawing = Copied.drawingOf(drawn, { ...LEVEL, ...level }), { nodes, things } = shown(Copied, drawing), took = performance.now() - start;
   assert.deepEqual([drawing.parts.length, drawing.wires.length, nodes.get("n7").length, drawing.parts.at(-1).pins.length], [4001, 2000, 2, 2000]);
-  assert.ok(places.length >= 6000 && took < 1500, `it took ${took.toFixed()} ms`);
+  assert.ok(things.length >= 8000 && took < 1500, `it took ${took.toFixed()} ms`);
   assert.equal(new Set(drawing.parts.map(({ look }) => look)).size, 2); // (each symbol is worked out once)
 });

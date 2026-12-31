@@ -3,7 +3,7 @@
 // of Virtuoso, with their figures and their texts, and all stands where the designer has put it.
 const Copied = (() => {
 const UNIT = 160, STEP = 1.25; // px of the drawing for one unit of the schematic: a step of its grid is 10 px then, as in the other drawings; the lines of a text, in its size
-const SMALL = 16, HIGH = 600, LARGE = 20; // px: a closed figure that is not larger is filled, as an arrow; the texts of a larger symbol are sorted by their places; a larger text can be read from afar
+const SMALL = 16, HIGH = 600, NEXT = HIGH / 2, LARGE = 20; // px: a closed figure that is not larger is filled, as an arrow; the texts of a larger symbol are things of their own, in groups of this size; a larger text can be read from afar
 
 // How a symbol is turned: first that, then it goes to its place. Here y goes up
 const TURN = { R0: (x, y) => [x, y], R90: (x, y) => [-y, x], R180: (x, y) => [-x, -y], R270: (x, y) => [y, -x], MX: (x, y) => [x, -y], MY: (x, y) => [-x, y], MXR90: (x, y) => [y, x], MYR90: (x, y) => [-y, -x] };
@@ -91,7 +91,7 @@ const unknownOf = ({ box, cell }) => { const [[x0, y0], [x1, y1]] = box, at = [(
 // `copy`: what drawn.js gives. `level`: the level of the netlist that it is, with all of its elements
 function drawingOf(copy, level) {
   const { symbols, buses, differences } = copy, scale = UNIT / copy.unit, at = ([x, y]) => [round(x * scale), round(-y * scale)], looks = new Map(), elements = new Map(level.elements.map((e) => [e.name, e])), drawnAs = new Map();
-  const look = (symbol, orient) => { const key = `${symbol} ${orient}`; if (!looks.has(key)) looks.set(key, lookOf(symbols[symbol], orient, scale)); return looks.get(key); };
+  const look = (symbol, orient) => { const key = `${symbol} ${orient}`; if (!looks.has(key)) looks.set(key, { ...lookOf(symbols[symbol], orient, scale), key }); return looks.get(key); };
   const placed = (own, [x, y]) => ({ look: own, x: round(x + own.x), y: round(y + own.y), width: own.width, height: own.height });
 
   const parts = [], supplies = [], marks = [], wrong = [], byNumber = copy.parts.map((one) => {
@@ -160,54 +160,56 @@ function boxOf({ parts, supplies, ports, marks, wires, labels, notes, figures },
 }
 
 const SAYS = { name: "name", value: "size", text: "cell", pin: "pin" }; // the classes of the texts of a symbol
+const isNet = (net) => net !== null && net !== undefined;
 // The same as `draw` in symbols.js
-function draw(drawing, point) {
-  const nodes = new Map(), places = [], at = (node, x, y) => { places.push([node, x, y]); return node; }, placed = (node, { x, y, size }) => (size > LARGE ? node : at(node, x, y));
-  const on = (net, node) => { if (net !== null && net !== undefined) if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
-  const onNet = (net, node) => { if (net !== null && net !== undefined) node.setAttribute("data-net", net); return on(net, node); };
+const atOnce = (group, rooms, make) => group.append(make());
+function draw(drawing, point, put = atOnce, on = (net, node) => node) {
+  const lights = (net, node) => (isNet(net) ? on(net, node) : node), onNet = (net, node) => { if (isNet(net)) node.setAttribute("data-net", net); return lights(net, node); };
+  const near = ({ x, y }) => [[x - 15, y - 15, x + 15, y + 15]], roomFor = ({ x, y, width, height }) => [[x, y, x + width, y + height]], of = (one, look, ...nets) => ({ nets: nets.filter(isNet), at: [one.x, one.y], look });
+  const lookFor = (cls, { look }) => look.key && `${cls} ${look.key}`; // (one that Virtuoso did not know has a look of its own)
   const voltOf = (net) => (point && point.volts.get(net)) || "", [back, parts, wires, names] = Array.from({ length: 4 }, () => make("g"));
   const path = ({ d, class: cls, width }) => make("path", { d, class: cls, style: width ? `stroke-width: ${width}px` : undefined });
   const withVolt = (node, net) => { const volt = voltOf(net); if (volt) node.append(make("tspan", { class: "volt" }, `\u00a0${volt}`)); return node; };
-  // (the browser gets the texts of a very large symbol only where they are seen: canvas.js)
+  const write = (text) => { const node = words(text.text, text, text.class || SAYS[text.is] || "size"); return text.net === undefined ? node : lights(text.net, node); };
   function symbol(one, cls, attributes, texts) {
     const g = make("g", { class: cls, transform: `translate(${one.x},${one.y})`, ...attributes }), { look, width, height } = one, isHigh = Math.max(width, height) > HIGH, groups = new Map();
-    const groupAt = (x, y) => {
-      if (!isHigh) return g;
-      const [u, v] = [x, y].map((n) => Math.floor((2 * n) / HIGH)), key = `${u} ${v}`;
-      if (!groups.has(key)) { groups.set(key, make("g")); g.append(at(groups.get(key), one.x + ((u + 0.5) * HIGH) / 2, one.y + ((v + 0.5) * HIGH) / 2)); }
-      return groups.get(key);
-    };
     g.append(make("rect", { width, height, class: "hit" }), ...look.figures.map(path));
     if (look.pins.length) g.append(make("path", { d: look.pins.map(([, x, y]) => `M${x - 2} ${y - 2}h4v4h-4Z`).join(""), class: "pins" }));
-    for (const text of texts) if (text.text) { const node = words(text.text, text, text.class || SAYS[text.is] || "size"); groupAt(text.x, text.y).append(text.net === undefined ? node : on(text.net, node)); }
-    return isHigh ? g : at(g, one.x + width / 2, one.y + height / 2);
+    for (const text of texts) {
+      if (!text.text) continue;
+      if (!isHigh) { g.append(write(text)); continue; }
+      const key = [text.x, text.y].map((v) => Math.floor(v / NEXT)).join(" ");
+      groups.set(key, [...(groups.get(key) || []), text]);
+    }
+    for (const [key, all] of groups) { const [x, y] = key.split(" ").map((k) => k * NEXT); put(g, roomFor({ x: one.x + x, y: one.y + y, width: NEXT, height: NEXT }), () => make("g", {}, ...all.map(write)), { look: "text" }); }
+    return g;
   }
 
   for (const one of drawing.figures) back.append(path(one));
-  for (const one of drawing.notes) back.append(placed(words(one.text, one, "note"), one));
-  for (const one of drawing.marks) {
+  for (const one of drawing.notes) put(back, [roomOf(one.text, one, Schematic.style.measure)], () => words(one.text, one, "note"), { look: "text", isLarge: one.size > LARGE });
+  for (const one of drawing.marks) put(back, roomFor(one), () => {
     const node = symbol(one, one.isApart ? "apart" : "mark", {}, one.texts);
     if (one.isApart) node.append(make("title", {}, `${one.label} is in the schematic, but not in this netlist${one.isIgnored ? ": the netlister leaves it out" : ""}`));
-    back.append(node);
-  }
+    return node;
+  }, of(one, lookFor(one.isApart ? "apart" : "mark", one)));
   for (const p of drawing.parts) {
-    const value = point && point.values.get(p.name), texts = value ? [...p.texts, { ...p.look.valueAt, text: value, class: "value", net: undefined }] : p.texts;
-    parts.append(symbol(p, p.kind === "block" ? "part block" : "part", { "data-name": p.name, ...(p.kind === "block" && { "data-cell": p.e.cell || "" }) }, texts));
+    const value = point && point.values.get(p.name), texts = value ? [...p.texts, { ...p.look.valueAt, text: value, class: "value", net: undefined }] : p.texts, cls = p.kind === "block" ? "part block" : "part";
+    put(parts, roomFor(p), () => symbol(p, cls, { "data-name": p.name, ...(p.kind === "block" && { "data-cell": p.e.cell || "" }) }, texts), { part: p.name, ...of(p, lookFor(cls, p), ...texts.filter(({ text }) => text).map(({ net }) => net)) });
   }
-  for (const w of drawing.wires) wires.append(onNet(w.net, make("path", { d: w.d, class: w.isBus ? "wire bus" : "wire" })));
-  for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
+  for (const w of drawing.wires) put(wires, w.pieces, () => onNet(w.net, make("path", { d: w.d, class: w.isBus ? "wire bus" : "wire" })), { nets: [w.net].filter(isNet) });
+  for (const d of drawing.dots) put(wires, near(d), () => onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })), of(d, "dot", d.net));
   const beside = (volt, one) => ({ is: "volt", text: volt, class: "volt", x: one.width + 3, y: one.height / 2, size: 10, anchor: "start", row: "center", isUp: false });
-  for (const s of drawing.supplies) { const volt = voltOf(s.net); names.append(onNet(s.net, symbol(s, "supply", {}, volt && volt !== "0V" ? [...s.texts, beside(volt, s)] : s.texts))); }
-  for (const p of drawing.ports) {
+  for (const s of drawing.supplies) put(names, roomFor(s), () => { const volt = voltOf(s.net); return onNet(s.net, symbol(s, "supply", {}, volt && volt !== "0V" ? [...s.texts, beside(volt, s)] : s.texts)); }, of(s, lookFor("supply", s), s.net));
+  for (const p of drawing.ports) put(names, roomFor(p), () => {
     const node = symbol(p, "port", {}, []);
     node.append(withVolt(words(p.says.text, p.says, "name"), p.net));
-    names.append(onNet(p.net, node));
-  }
-  for (const l of drawing.labels) names.append(placed(onNet(l.net, withVolt(words(l.text, l, "net"), l.net)), l));
-  if (point) for (const one of voltsOf(drawing)) if (voltOf(one.net)) names.append(at(onNet(one.net, words(voltOf(one.net), one, "net volt")), one.x, one.y));
+    return onNet(p.net, node);
+  }, of(p, lookFor("port", p), p.net));
+  for (const l of drawing.labels) put(names, near(l), () => onNet(l.net, withVolt(words(l.text, l, "net"), l.net)), { ...of(l, "text", l.net), isLarge: l.size > LARGE });
+  if (point) for (const one of voltsOf(drawing)) if (voltOf(one.net)) put(names, near(one), () => onNet(one.net, words(voltOf(one.net), one, "net volt")), of(one, "text", one.net));
   // where the netlist has another net than the schematic at a pin: the one of the netlist, as that is what is simulated
-  for (const { net, here, x, y, isLeft } of drawing.wrongs) names.append(at(onNet(net, make("g", { class: "other", transform: `translate(${x},${y})` }, make("circle", { r: 5 }), words(net, { x: isLeft ? -8 : 8, y: 0, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false }, "net"), make("title", {}, `In the netlist this pin is on ${net}. In the schematic it is on ${here}`))), x, y));
-  return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), nodes, places, parts };
+  for (const { net, here, x, y, isLeft } of drawing.wrongs) put(names, near({ x, y }), () => onNet(net, make("g", { class: "other", transform: `translate(${x},${y})` }, make("circle", { r: 5, class: "ring" }), words(net, { x: isLeft ? -8 : 8, y: 0, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false }, "net"), make("title", {}, `In the netlist this pin is on ${net}. In the schematic it is on ${here}`))), of({ x, y }, "other", net));
+  return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), parts };
 }
 // Where the voltage of a net stands that has no name in the schematic: where Virtuoso shows it at a pin, or at the longest piece of its wire
 function voltsOf({ parts, wires, labels, ports, supplies, buses }) {
@@ -259,9 +261,9 @@ const css = `
 .copied .mark .wire, .copied .mark .box { stroke: var(--text); stroke-opacity: 0.6; }
 .copied .apart { opacity: 0.45; }
 .copied .apart .wire, .copied .apart .box { stroke: var(--text); stroke-dasharray: 4 3; }
-.copied .other circle { fill: none; stroke: #e2a400; stroke-width: calc(2px * var(--thick, 1)); }
+.copied .other .ring { fill: none; stroke: #e2a400; stroke-width: calc(2px * var(--thick, 1)); }
 .copied .other .net { fill: #e2a400; font-weight: 600; }
-.copied .hot.other circle { stroke: var(--lit); }
+.copied .hot.other .ring { stroke: var(--lit); }
 .copied .hot.port path:not(.pins) { stroke: var(--lit); }
 .copied .hot.port text:not(.volt), .copied .hot.supply text:not(.volt) { fill: var(--lit); }
 .copied .near.port path:not(.pins) { stroke: var(--lit); }

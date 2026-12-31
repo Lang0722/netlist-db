@@ -118,62 +118,67 @@ function twoTerminal(g, p) {
   else linesOf(p).forEach((text, k) => text && g.append(label(30, k ? 13 + 10 * k : -14, text, classOf(p, k), "middle")));
 }
 
-// `on(net, node)`: the node lights up with the net. `apart(node, x, y)`: of a very high block the texts that are neighbours, in a
-// group with its middle there
-const HIGH = 600;
-function block(g, { e, lines, width, height, rails, pins, count, value }, on, apart) {
-  const groups = new Map(), groupAt = (x, y) => {
-    if (!apart || height <= HIGH) return g;
-    const k = Math.floor((2 * y) / HIGH), key = `${x} ${k}`;
-    if (!groups.has(key)) {
-      groups.set(key, make("g"));
-      g.append(groups.get(key));
-      apart(groups.get(key), x, ((k + 0.5) * HIGH) / 2);
-    }
-    return groups.get(key);
+// The nets of the supplies that a block has at its foot, `VDD=vddio  VSS`: for each row `[a word, its net]`
+const railsOf = ({ e, rails }) => rails.map((text) => text.split("  ").map((one) => [one, (e.pins.find(([name], at) => ((e.texts || {})[at] ?? name) === one.split("=")[0]) || [])[1]]));
+
+// `put` and `on` as in `draw`. The texts of a very high block are things of their own, in groups of those that are neighbours
+const HIGH = 600, NEXT = HIGH / 2;
+function block(g, p, on, put) {
+  const { lines, width, height, pins, count, value } = p, groups = new Map(), write = (x, y, make) => {
+    const key = height > HIGH ? `${x} ${Math.floor(y / NEXT)}` : "";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(make);
   };
   if (count) g.append(make("rect", { x: 5, y: -5, width, height, rx: 3, class: "box back" }));
   g.append(make("rect", { width, height, rx: 3, class: "box" }));
-  lines.forEach((text, k) => groupAt(width / 2, 0).append(label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
-  if (value) groupAt(width / 2, 0).append(label(width / 2, [17, 30, 42, 53][lines.length], value, "value", "middle"));
-  for (const [pin, x, y, net, text] of pins) groupAt(x, y).append(on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
-  rails.forEach((text, k) => { // `VDD=vddio  VSS`
-    const row = label(width / 2, height - 6 - 11 * (rails.length - 1 - k), "", "rail", "middle");
-    text.split("  ").forEach((one, n) => {
-      const pin = e.pins.find(([name], at) => ((e.texts || {})[at] ?? name) === one.split("=")[0]), word = make("tspan", {}, one);
-      row.append(n ? "\u00a0\u00a0" : "", pin ? on(pin[1], word) : word);
-    });
-    groupAt(width / 2, height - 1).append(row);
-  });
+  lines.forEach((text, k) => write(width / 2, 0, () => label(width / 2, [17, 30, 42][k], text, ["name", "cell", "size"][k], "middle")));
+  if (value) write(width / 2, 0, () => label(width / 2, [17, 30, 42, 53][lines.length], value, "value", "middle"));
+  for (const [pin, x, y, net, text] of pins) write(x, y, () => on(net, label(x ? x - 7 : 7, y + 4, text || pin, "pin", x ? "end" : "start")));
+  railsOf(p).forEach((words, k) => write(width / 2, height - 1, () => {
+    const row = label(width / 2, height - 6 - 11 * (p.rails.length - 1 - k), "", "rail", "middle");
+    words.forEach(([text, net], n) => { const word = make("tspan", {}, text); row.append(n ? "\u00a0\u00a0" : "", net === undefined ? word : on(net, word)); });
+    return row;
+  }));
+  for (const [key, all] of groups) {
+    if (!key) { g.append(...all.map((one) => one())); continue; }
+    const [x, k] = key.split(" ").map(Number);
+    put(g, [[p.x + x, p.y + k * NEXT, p.x + x, p.y + (k + 1) * NEXT]], () => make("g", {}, ...all.map((one) => one())), { look: "text" });
+  }
 }
 
 const DRAW = { mosfet: transistor, bjt: bipolar, block };
-function symbol(p, on, apart) {
+function symbol(p, on, put) {
   const g = make("g", { class: "part" + (p.kind === "mosfet" ? " mos" : p.kind === "block" ? " block" : ""), "data-name": p.name, transform: `translate(${p.x},${p.y})`, "data-pins": JSON.stringify(p.pins) });
   if (p.kind === "block") g.setAttribute("data-cell", p.e.cell || "");
   else g.append(make("rect", { ...p.hit, class: "hit" }));
-  (p.e.isControlled ? controlled : DRAW[p.kind] || twoTerminal)(g, p, on, apart);
+  (p.e.isControlled ? controlled : DRAW[p.kind] || twoTerminal)(g, p, on, put);
   return g;
 }
 
-// The whole drawing, and all that lights up with each net. `point`: the texts of an operating point (Schematic.pointOf). `places`: the
-// nodes that have texts, `[node, x, y]` with about their middle, so that those can be left out which nobody sees
-function draw(drawing, point) {
-  const nodes = new Map(), places = [], at = (node, x, y) => { places.push([node, x, y]); return node; };
-  const on = (net, node) => { if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
-  const onNet = (net, node) => { node.setAttribute("data-net", net); return on(net, node); };
-  const voltOf = (net) => (point && point.volts.get(net)) || "", wires = make("g"), parts = make("g"), names = make("g");
-  for (const w of drawing.wires) wires.append(onNet(w.net, line(w.d, w.isBus)));
-  for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
-  for (const p of drawing.parts) {
-    const node = symbol(point ? { ...p, value: point.values.get(p.name) } : p, on, (group, x, y) => at(group, p.x + x, p.y + y)), isBlock = p.kind === "block";
-    parts.append(isBlock && p.height > HIGH ? node : at(node, p.x + (isBlock ? p.width / 2 : 30), p.y + (isBlock ? p.height / 2 : 30)));
-  }
-  for (const s of drawing.supplies) names.append(at(on(s.net, supply(s, voltOf(s.net))), s.x, s.y));
-  for (const p of drawing.ports) names.append(at(on(p.net, port(p, voltOf(p.net))), p.x, p.y));
-  for (const l of drawing.labels) names.append(at(onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)), l.x, l.y));
-  for (const { text, x, y } of drawing.notes) names.append(at(label(x, y, text, "size"), x, y));
-  return { world: make("g", { id: "world" }, parts, wires, names), nodes, places, parts };
+// The nets that a symbol itself shows: at the pins of a block, or at the lead of a body
+const netsOf = (p) => (p.kind === "block" ? [...p.pins.map(([, , , net]) => net), ...railsOf(p).flat().map(([, net]) => net)] : p.body && p.body.tie === "" ? [p.body.net] : []).filter((net) => net);
+
+// Two parts of which this is the same differ only in their texts, and in the room that these take
+const lookOf = ({ kind, polarity, dir, flip, sourceAt, first, turn, e, width, height, count, body }) => ["part", kind, polarity, dir, flip, sourceAt, first, turn, e.isControlled, width, height, Boolean(count), body && [body.tie, body.net === "", body.isSupply, body.isBare]].join();
+// Where a part stands: [x0, y0, x1, y1]
+const roomOf = ({ kind, x, y, width, height, hit }) => (kind === "block" ? [x, y, x + width, y + height] : [x + hit.x, y + hit.y, x + hit.x + hit.width, y + hit.y + hit.height]);
+
+// A drawing: the group with all of it, and in that the one of the parts. `point`: the texts of an operating point (Schematic.pointOf).
+// `on(net, node)`: this node lights up with the net; it is given back. `put(group, rooms, make, whose)`: a thing that stands in these rooms,
+// each [x, y, u, v], two of its corners. `whose`: `{ part, nets }`, what it shows; `at`, its place; and `look`: two things with the same have the
+// same lines there, "text" has none. The page makes those of a large drawing when one comes there (canvas.js), or only their lines (sketch.js)
+const atOnce = (group, rooms, make) => group.append(make());
+function draw(drawing, point, put = atOnce, on = (net, node) => node) {
+  const onNet = (net, node) => { node.setAttribute("data-net", net); return on(net, node); }, near = ({ x, y }, far) => [[x - far, y - far, x + far, y + far]];
+  const voltOf = (net) => (point && point.volts.get(net)) || "", [parts, wires, names] = [make("g"), make("g"), make("g")];
+  for (const w of drawing.wires) put(wires, w.pieces, () => onNet(w.net, line(w.d, w.isBus)), { nets: [w.net] });
+  for (const d of drawing.dots) put(wires, near(d, 3), () => onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })), { nets: [d.net], at: [d.x, d.y], look: "dot" });
+  for (const p of drawing.parts) put(parts, [roomOf(p)], () => symbol(point ? { ...p, value: point.values.get(p.name) } : p, on, put), { part: p.name, nets: netsOf(p), at: [p.x, p.y], look: lookOf(p) });
+  for (const s of drawing.supplies) put(names, [[s.x + s.shift - 11, s.y, s.x + s.shift + 11, s.y + (s.up ? -14 : 14)]], () => on(s.net, supply(s, voltOf(s.net))), { nets: [s.net], at: [s.x, s.y], look: ["supply", s.isGround, s.up, s.shift].join() });
+  for (const p of drawing.ports) put(names, [[p.x, p.y - 9, p.x + p.width * p.side, p.y + 9]], () => on(p.net, port(p, voltOf(p.net))), { nets: [p.net] });
+  for (const l of drawing.labels) put(names, near(l, 15), () => onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)), { nets: [l.net], look: "text" });
+  for (const { text, x, y } of drawing.notes) put(names, near({ x, y }, 15), () => label(x, y, text, "size"), { look: "text" });
+  return { world: make("g", { id: "world" }, parts, wires, names), parts };
 }
 
 // The room that a drawing takes, for a place without a browser that measures it. `measure(text, size)`: the width of a text
@@ -181,7 +186,7 @@ function boxOf(drawing, measure) {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const add = (x, y) => { box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); };
   const text = (x, y, words, size, anchor, more = 0) => { const w = measure(words, size) + more, from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size); add(from + w, y + 3); };
-  for (const w of drawing.wires) for (const [, x, y, way, to] of w.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)) { add(+x, +y); add(way === "H" ? +to : +x, way === "V" ? +to : +y); }
+  for (const { pieces } of drawing.wires) for (const [x, y, u, v] of pieces) { add(x, y); add(u, v); }
   for (const p of drawing.parts) {
     if (p.kind === "block") { add(p.x, p.y - (p.count ? 5 : 0)); add(p.x + p.width + (p.count ? 5 : 0), p.y + p.height); continue; }
     add(p.x + p.hit.x, p.y + p.hit.y); add(p.x + p.hit.x + p.hit.width, p.y + p.hit.y + p.hit.height);
@@ -258,5 +263,5 @@ text.volt, tspan.volt, text.value { font-size: 10px; fill: var(--volt); }
 `;
 const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00; --volt: #7a1fa2;";
 
-return { draw, boxOf, badge, halo, sample, css, print };
+return { draw, roomOf, boxOf, badge, halo, sample, css, print };
 })();

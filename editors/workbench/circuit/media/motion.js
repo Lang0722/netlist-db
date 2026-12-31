@@ -3,7 +3,7 @@
 // only its picture moves: nothing has to wait for it, and the mouse ends it.
 const Motion = (() => {
   const TIME = 300, SHORT = 160, LONG = 1400, EASE = "cubic-bezier(0.3, 0, 0.1, 1)"; // ms
-  let moving = [], behind; // the animations that run; the sheet of what is gone
+  let moving = [], behind, after; // the animations that run; the sheet of what is gone; what is to be done when it is over
   // A drawing with more parts than this is there at once: it would not move, but jump some times. It gets less when two movements
   // in a row were slow (a busy machine, a remote screen), and more when they are fast
   let most = 400, slow = 0;
@@ -12,11 +12,12 @@ const Motion = (() => {
   const run = (node, frames, duration = TIME, more = {}) => void moving.push(node.animate(frames, { duration, easing: EASE, ...more }));
   const fadeIn = (node, time = TIME) => run(node, [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], time);
   function end() {
-    const all = moving;
+    const all = moving, act = after;
     moving = [];
     for (const one of all) one.cancel();
     if (behind) behind.remove();
-    behind = undefined;
+    behind = after = undefined;
+    if (act) act();
   }
 
   const css = ({ x, y, k }) => `translate(${x}px, ${y}px) scale(${k})`, moved = ([x, y]) => `translate(${x}px, ${y}px)`;
@@ -31,7 +32,7 @@ const Motion = (() => {
     const now = { world, view, marks: [...world.querySelectorAll(".halo, .badge")] };
     if (!moving.length) return now;
     const at = (node) => { const { a, e, f } = new DOMMatrix(getComputedStyle(node).transform); return { x: e, y: f, k: a }; };
-    now.places = new Map([...world.querySelectorAll(".part")].filter((node) => node.getAnimations().length).map((node) => { const { x, y } = at(node); return [node.dataset.name, [x, y]]; }));
+    now.places = new Map([...world.querySelectorAll(".part[data-name]")].filter((node) => node.getAnimations().length).map((node) => { const { x, y } = at(node); return [node.dataset.name, [x, y]]; }));
     if (world.getAnimations().length) now.view = at(world);
     end();
     return now;
@@ -49,8 +50,8 @@ const Motion = (() => {
 
   // What is in both leaves the old drawing, so that only the rest of that fades away. The answer: how far each part comes
   function parts(was, now, nameIn) {
-    const others = new Map([...now.world.querySelectorAll(".part")].map((node) => [node.dataset.name, node])), shifts = new Map(), isOther = was.world !== now.world;
-    for (const old of was.world.querySelectorAll(".part")) {
+    const others = new Map([...now.world.querySelectorAll(".part[data-name]")].map((node) => [node.dataset.name, node])), shifts = new Map(), isOther = was.world !== now.world;
+    for (const old of was.world.querySelectorAll(".part[data-name]")) {
       const own = old.dataset.name, name = isOther ? now.drawing.drawnAs.get(nameIn(own)) || nameIn(own) : own, node = others.get(name);
       if (!node) continue;
       const from = (was.places && was.places.get(own)) || placeOf(old), to = placeOf(node);
@@ -78,7 +79,7 @@ const Motion = (() => {
   // Supplies, pins, names and dots: when a net has as many as before, each of them glides to the one that has its turn
   function names(was, now) {
     const byPlace = (a, b) => { const [x, y] = less(placeOf(a), placeOf(b)); return x || y; };
-    for (const kind of [".supply", ".port", "text.net[data-net]", ".dot"]) {
+    for (const kind of [".supply[data-net]", ".port[data-net]", "text.net[data-net]", ".dot[data-net]"]) {
       const old = groupsOf(was.world.querySelectorAll(kind));
       for (const [net, nodes] of groupsOf(now.world.querySelectorAll(kind))) {
         const left = (old.get(net) || []).sort(byPlace), isPaired = left.length === nodes.length;
@@ -121,13 +122,15 @@ const Motion = (() => {
 
   // ---------------------------------------------------------------------- all of it
 
+  // Does each part of a drawing glide on its own? (That is twice the work)
+  const isEachOf = ({ parts }, way = {}) => way.nameIn !== undefined && 2 * parts.length <= most;
   // Glides from `was`, which `seen` has told, to `now`. Both have `{ world, drawing, size, view }`. `way`: `{ nameIn }` for
   // another version of the same level, `{ into }` a block of the old drawing, `{ outOf }` one of the new drawing, or nothing: it is
-  // another place. `isDone`: the marks that are gone stay for a moment
-  function glide(sheet, was, now, way = {}) {
+  // another place. `isDone`: the marks that are gone stay for a moment. `act()` is called when it is over, whatever has ended it
+  function glide(sheet, was, now, way = {}, act) {
     end();
-    const isOther = was.world !== now.world, isMoved = JSON.stringify(was.view) !== JSON.stringify(now.view), count = Math.max(was.drawing.parts.length, now.drawing.parts.length), isEach = isOther && way.nameIn !== undefined && 2 * count <= most; // (one by one is twice the work)
-    if (count > most) return;
+    const isOther = was.world !== now.world, isMoved = JSON.stringify(was.view) !== JSON.stringify(now.view), count = Math.max(was.drawing.parts.length, now.drawing.parts.length), isEach = isOther && isEachOf(was.drawing, way) && isEachOf(now.drawing, way);
+    if (count > most) return act && act();
     const [outer, inner, box] = way.into !== undefined ? [was, now, boxOf(was.drawing, way.into)] : way.outOf !== undefined ? [now, was, boxOf(now.drawing, way.outOf)] : [], rest = isOther ? was.world : make("g");
     if (isOther && box) through(outer, inner, box, outer === was, sheet);
     else if (isOther && !isEach) {
@@ -145,7 +148,8 @@ const Motion = (() => {
       rest.setAttribute("transform", `translate(${now.view.x},${now.view.y}) scale(${now.view.k})`);
       rest.style.setProperty("--thick", now.world.style.getPropertyValue("--thick"));
     }
-    if (!moving.length) return;
+    after = act;
+    if (!moving.length) return end();
     rest.removeAttribute("id");
     rest.style.opacity = 0; // (when its own animation is over, and another one is not)
     behind = make("svg", { class: "behind", "aria-hidden": "true" }, rest);
@@ -168,5 +172,5 @@ const Motion = (() => {
     }, () => {}); // (it was ended before)
   }
 
-  return { isWanted, isMoving: () => moving.length > 0, most: () => most, seen, glide, end };
+  return { isWanted, isMoving: () => moving.length > 0, isEach: isEachOf, most: () => most, seen, glide, end };
 })();
