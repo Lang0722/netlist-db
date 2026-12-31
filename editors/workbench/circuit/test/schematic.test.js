@@ -20,6 +20,11 @@ const elk = { layout: async (graph) => {
   const children = graph.children.map((one) => { const at = { ...one, x, y: 20 }; x += one.width + 200; return at; });
   return { ...graph, children, edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: x + 200, height: 60 + Math.max(...children.map((one) => one.height)) };
 } };
+// (and here in rows of 20)
+const inRows = { layout: async (graph) => {
+  const wide = Math.max(...graph.children.map((one) => one.width)) + 40, high = Math.max(...graph.children.map((one) => one.height)) + 40;
+  return { ...graph, children: graph.children.map((one, k) => ({ ...one, x: 20 + (k % 20) * wide, y: 20 + Math.floor(k / 20) * high })), edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: 40 + 20 * wide, height: 40 + Math.ceil(graph.children.length / 20) * high };
+} };
 const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
 
 // ------------------------------------------------------------------- transistors
@@ -114,6 +119,45 @@ it("blocks with very many pins take no time", async (t) => {
   const ask = await asker(t, { "large.sp": text }), level = await ask("children", ""), began = performance.now(), drawing = await Schematic.layout(level, elk), took = performance.now() - began;
   assert.deepEqual([drawing.wrong, drawing.parts.length], [[], 31]);
   assert.ok(took < 5000, `${Math.round(took)} ms`); // (each of the 15,000 names was looked for in the list of all: 20 s)
+});
+
+// (counted in steps of the search, so that it does not depend on the computer)
+const stepsOf = async (act) => { const before = Schematic.desk.steps, is = await act(); return [is, Schematic.desk.steps - before]; };
+const many = (count, one) => ({ path: "x1", cell: "many", count, ports: [["a", "a", "in"], ["vss", "vss", "supply"]], elements: Array.from({ length: count }, (_, k) => one(k)) });
+
+test("very many devices on one wire take no time", async () => {
+  const mirror = many(300, (k) => ({ name: `m${k}`, kind: "mosfet", polarity: "n", pins: [["d", `i${k}`], ["g", "a"], ["s", "vss"], ["b", "vss"]], params: { w: 1e-6, l: 1e-6 } }));
+  const [drawing, steps] = await stepsOf(() => Schematic.layout(mirror, inRows)), wire = drawing.sheet.nets.find(({ net }) => net === "a");
+  assert.deepEqual([drawing.wrong, drawing.parts.length, wire.pins.length, wire.pins.every((k) => wire.tree.has(k))], [[], 300, 300, true]);
+  assert.ok(steps < 1e6, `${(steps / 1e6).toFixed(1)} million steps`); // (when each pin was looked for from the whole wire anew: 27 million, and 20 s with 1,000 of them)
+});
+
+test("a wire with very many pins goes the cheapest way to each", () => {
+  // 150 pins on boxes that lie anywhere, and in each other's way
+  const { Sheet, desk } = Schematic, W = 150, H = 100, parts = [], used = new Set();
+  for (let k = 1; parts.length < 150; k++) {
+    const x = 3 + ((k * 7919) % (W - 10)), y = 3 + ((k * 104729) % (H - 8)), at = [Math.floor(x / 6), Math.floor(y / 4)].join();
+    if (used.has(at)) continue;
+    used.add(at);
+    parts.push({ p: {}, x: 6 * Math.floor(x / 6) + 3, y: 4 * Math.floor(y / 4) + 1, shape: { boxes: [[0, 0, 2, 1]], pins: [{ net: "a", x: k % 2 ? 3 : -1, y: k % 2, isGate: true }] } });
+  }
+  const sheet = new Sheet(W, H, parts, { named: new Set() }), own = sheet.search, [n] = sheet.nets, found = [];
+  // what a way costs: its steps, bends, and the branch at which it begins
+  const costOf = ({ path, start }, tree) => path.length + path.slice(1).filter((s, i) => (s & 3) !== (path[i] & 3)).length * 5 + (tree.get(start) ? 1 : 0);
+  sheet.search = function (id, tree, limit, goals, place, edge, wave) {
+    const kept = { ...desk };
+    Object.assign(desk, { dist: new Int16Array(0), heads: new Int32Array(0), held: new Int32Array(1 << 14), next: new Int32Array(1 << 14) });
+    const other = own.call(this, id, tree, limit, goals); // a new one from the whole wire
+    Object.assign(desk, kept);
+    const way = own.call(this, id, tree, limit, goals, place, edge, wave);
+    found.push([Boolean(wave), way && costOf(way, tree), other && costOf(other, tree)]);
+    return way;
+  };
+  const pieces = sheet.connect(n);
+  assert.deepEqual([parts.length, pieces.length, n.pins.every((k) => n.tree.has(k)), found.length, found.filter(([isWave]) => isWave).length], [150, 1, true, 149, 140]);
+  assert.deepEqual(found.filter(([, cost, other]) => cost !== other), []);
+  assert.ok(new Set(found.map(([, cost]) => cost)).size > 5);
+  assert.ok(desk.dist.every((cost) => cost === 32767)); // (and nothing of it is left for the next wire)
 });
 
 it("copies of a cell have the same drawing", async (t) => {

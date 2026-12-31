@@ -1261,6 +1261,7 @@ const ARMS = Array.from({ length: 16 }, (_, bits) => [1, 2, 4, 8].filter((bit) =
 const STEP = 1, BEND = 5, CROSS = 14, SIDEWAYS = 4, TEE = 1, FARTHEST = 130; // a wire that costs more becomes two names
 const COSTS = ARMS.map((count) => [0, 0, BEND, TEE, 4 * TEE][count]); // of an end, a corner, a branch, by its directions
 const FAR = 32767, SEARCHABLE = 4e6; // nodes of a sheet on which the router searches
+const AIMED = 9; // to so few pins the way to each is measured: to more, the search spreads until it meets one
 
 // What a search needs, for all sheets; `steps` counts the work, so that a limit of it always ends at the same place. A state is a
 // node and the direction it was reached in, `4 * node + direction`. `dist` is what the way to it costs, or `~cost` when nothing
@@ -1414,18 +1415,20 @@ class Sheet {
   }
 
   // The cheapest way from one of `starts` (node → bits), if it costs no more than `limit`: to one of the `goals`, which are pins, or
-  // without them to a place that `place` accepts: it returns what that costs in addition, or -1. What leads to the goals comes
-  // first: a way costs at least the steps and bends to the nearest one. (Nearly all the time of a drawing goes into this loop, so
-  // it calls nothing and leaves no garbage.)
-  search(id, starts, limit, goals, place) {
+  // without them to a place that `place` accepts: it returns what that costs in addition, or -1. (`edge`: all those places are in this
+  // column, and a way comes there from the inside of the sheet.) What leads to the goals comes first: a way costs at least the steps and
+  // bends to the nearest one. (Nearly all the time of a drawing goes into this loop, so it calls nothing and leaves no garbage.)
+  // `wave`: the many pins of a net are joined one after the other, and each search goes on where the last one stood. `nodes` have come to
+  // the net since then: from there, some ways are shorter now. `size`: how much is held. At the end it has to be put away (`calm`)
+  search(id, starts, limit, goals, place, edge = -1, wave) {
     const { width: W, busy, hor, ver, under, out, goal } = this, N = W * this.height, steps = [1, W, -1, -W];
     if (N > SEARCHABLE) return undefined;
     if (desk.dist.length < N * 4) { desk.dist = new Int16Array(N * 5).fill(FAR); desk.from = new Uint8Array(N * 5); }
     if (desk.heads.length <= limit) desk.heads = new Int32Array(2 * limit + 1);
-    const { dist, from, heads, go } = desk, count = !goals || goals.length > 9 ? 0 : goals.length, gx = [], gy = [], nodes = [...starts.keys()];
+    const { dist, from, heads, go } = desk, isNew = !wave || !wave.size, count = !goals || wave ? 0 : goals.length, gx = [], gy = [], nodes = isNew ? [...starts.keys()] : wave.nodes;
     for (let i = 0; i < count; i++) { gx.push(goals[i] % W); gy.push((goals[i] / W) | 0); }
-    let { held, next } = desk, size = 0, touched = 0, whole = 0, found = -1;
-    heads.fill(-1, 0, limit + 1);
+    let { held, next } = desk, size = isNew ? 0 : wave.size, touched = 0, whole = 0, found = -1;
+    if (isNew) heads.fill(-1, 0, limit + 1);
     for (let turn = 0; ; turn++) {
       let k, before; // the node to go on from, and what a step costs from there in each direction (`go`, 0: there is none)
       if (turn < nodes.length) {
@@ -1439,7 +1442,7 @@ class Sheet {
         if (whole > limit) break;
         const top = heads[whole], s = held[top];
         heads[whole] = next[top];
-        if (s < 0) { found = ~s; break; }
+        if (s < 0) { if (wave && !goal[~s >> 2]) continue; found = ~s; break; } // (else that pin is joined already)
         const cost = dist[s];
         if (cost < 0) continue; // (it has been there on a cheaper way)
         dist[s] = ~cost;
@@ -1469,7 +1472,7 @@ class Sheet {
           else { if ((what & HOR && hor[m] !== id) || (what & UNDER && under[m] !== id)) continue; if (what & VER && ver[m] !== id) cost += CROSS; }
         }
         const s = m * 4 + d, was = dist[s];
-        if (cost > limit || was <= cost) continue;
+        if (cost > limit || (was <= cost && (was >= 0 || !wave || ~was <= cost))) continue; // (from the later nodes of a wave there can be a cheaper way to where it was)
         let all = cost;
         if (count) {
           const x = x0 + DX[d], y = y0 + DY[d];
@@ -1482,6 +1485,10 @@ class Sheet {
             if (far + bends * BEND < least) least = far + bends * BEND;
           }
           all += least;
+          if (all > limit) continue;
+        } else if (edge >= 0) {
+          const x = m % W;
+          if (x !== edge) all += x > edge ? x - edge + (d === 2 ? 0 : d ? BEND : 2 * BEND) : edge - x + (d === 0 ? 0 : d === 2 ? 2 * BEND : BEND);
           if (all > limit) continue;
         }
         if (was === FAR) touched++;
@@ -1496,9 +1503,11 @@ class Sheet {
       const path = []; // the states from its end to its start
       for (let s = found; ; ) { path.push(s); const k = (s >> 2) - steps[s & 3], before = from[s]; if (before === START) { way = { path, start: k, end: found >> 2, dir: found & 3 }; break; } s = k * 4 + before; }
     }
-    for (let i = 0; i < size; i++) if (held[i] >= 0) dist[held[i]] = FAR;
+    if (wave) Object.assign(wave, { size, nodes: way ? [way.start, ...way.path.map((s) => s >> 2)] : [] });
+    else Sheet.calm(size);
     return way;
   }
+  static calm(size) { const { dist, held } = desk; for (let i = 0; i < size; i++) if (held[i] >= 0) dist[held[i]] = FAR; } // (the desk is empty again)
 
   static draw(tree, { path, start }) {
     const add = (k, bit) => tree.set(k, (tree.get(k) || 0) | bit);
@@ -1513,17 +1522,26 @@ class Sheet {
     let rest = uniq(n.pins), cost = 0; // of the pieces
     while (rest.length) {
       const tree = new Map([[rest.shift(), 0]]);
-      let own = 0;
+      let own = 0, limit = Infinity, wave = { size: 0 };
+      for (const k of rest) goal[k] = 1;
       while (rest.length) {
-        const limit = Math.min(farthest, most + 2 * SIDEWAYS, most - cost - own + 12 + 3 * rest.length);
-        for (const k of rest) goal[k] = 1;
-        const way = limit > 0 ? this.search(n.id, tree, limit, rest) : undefined;
-        for (const k of rest) goal[k] = 0;
+        if (wave && rest.length <= AIMED) { Sheet.calm(wave.size); wave = undefined; } // (straight to the last ones)
+        limit = Math.min(limit, farthest, most + 2 * SIDEWAYS, most - cost - own + 12 + 3 * rest.length);
+        const way = limit > 0 ? this.search(n.id, tree, limit, rest, undefined, -1, wave) : undefined;
         if (!way) break;
-        Sheet.draw(tree, way);
-        if (most < Infinity) own = this.costOf(n, tree);
+        if (wave) { // (a large net is not counted anew for each pin, but only where it is another one now)
+          const nodes = uniq(wave.nodes), costOf = () => this.costOf(n, nodes.map((k) => [k, tree.get(k) || 0])), was = costOf();
+          Sheet.draw(tree, way);
+          own += costOf() - was;
+        } else {
+          Sheet.draw(tree, way);
+          if (most < Infinity) own = this.costOf(n, tree);
+        }
+        goal[way.end] = 0;
         rest = rest.filter((k) => k !== way.end);
       }
+      for (const k of rest) goal[k] = 0;
+      if (wave) Sheet.calm(wave.size);
       pieces.push(tree);
       cost += own + (rest.length ? FARTHEST : 0);
       if (cost - 3 * rest.length - 3 >= most) return undefined;
@@ -1550,7 +1568,7 @@ class Sheet {
       const [x0, y0, x1, y1] = flagBox(type, wide, end % W, (end / W) | 0, dir);
       return path.some((s) => { const k = s >> 2; return k % W >= x0 && k % W <= x1 && k >= y0 * W && k < (y1 + 1) * W; });
     };
-    const not = new Set(), most = Math.min(limit, isEnd ? 3 * W : FARTHEST), find = () => this.search(n.id, tree, most, undefined, not.size ? (k, d) => (not.has(k * 4 + d) ? -1 : accept(k, d)) : accept);
+    const not = new Set(), most = Math.min(limit, isEnd ? 3 * W : FARTHEST), edge = !isEnd ? -1 : type === "west" ? 1 : W - 2, find = () => this.search(n.id, tree, most, undefined, not.size ? (k, d) => (not.has(k * 4 + d) ? -1 : accept(k, d)) : accept, edge);
     const first = find();
     let found = first;
     while (!isEnd && found && isUnder(found) && not.size < 12) { not.add(found.end * 4 + found.dir); found = find(); }
@@ -1605,8 +1623,9 @@ class Sheet {
     return count;
   }
 
-  // What a net costs as it is drawn: length, corners, branches, crossings, and what the names stand for
-  measure(n) { return (n.pieces - 1) * FARTHEST + (n.isLost ? 1000 : 0) + this.costOf(n, n.tree); }
+  // What a net costs as it is drawn: length, corners, branches, crossings, and what the names stand for. (Without a name that it needs
+  // the drawing would be wrong: no better way of the others is worth that)
+  measure(n) { return (n.pieces - 1) * FARTHEST + (n.isLost ? 1e6 : 0) + this.costOf(n, n.tree); }
   costOf({ id }, tree) {
     const { hor, ver } = this;
     let cost = 0;
@@ -1782,30 +1801,27 @@ class Sheet {
 
 // ------------------------------------------------------------ 4. a drawing
 
-// Parts in rows and columns. What crosses more than some wires is a name at each of its pins, and the others
-// are arranged once more. When that has taken a second, the next ones get their names where they are.
+// Parts in rows and columns. What crosses more than some wires is a name at each of its pins, and the others find their ways
+// again without it. Fewer wires hold the parts together then: so all are arranged once more, and the better one of the two is taken.
 // (All budgets are in steps of the search: about ten million of them take a second.)
 const MOST_CROSSINGS = 4;
 function drawSheet(parts, ctx) {
   ctx = Object.assign(Object.create(ctx), { cut: new Set(ctx.cut) });
   const start = desk.steps;
-  for (;;) {
-    const sheet = finish(arranged(parts, ctx), 6e5);
+  let best;
+  for (let turn = 1; ; turn++) {
+    const sheet = arranged(parts, ctx), count = ctx.cut.size;
     const most = () => sheet.nets.filter((n) => !n.isCut && sheet.crossings(n) > MOST_CROSSINGS).sort((a, b) => sheet.crossings(b) - sheet.crossings(a));
+    if (!sheet.isTight) sheet.shrink(); // (first: on a smaller sheet each search has less to look at)
+    finish(sheet, 6e5);
     let bad = most();
     if (!bad.length && !sheet.isDone) { finish(sheet, 1e6); bad = most(); }
-    const isLong = desk.steps > start + 1e7, isCut = bad.length > 0;
-    while (bad.length) {
-      for (const n of bad.slice(0, Math.ceil(bad.length / 2))) {
-        ctx.cut.add(n.net);
-        n.isCut = true;
-        if (isLong) sheet.route(n);
-      }
-      if (!isLong) break;
+    for (; bad.length; bad = most()) {
+      for (const n of bad.slice(0, Math.ceil(bad.length / 2))) { ctx.cut.add(n.net); n.isCut = true; sheet.route(n); }
       finish(sheet, 3e5);
-      bad = most();
     }
-    if (!isCut || (isLong && !sheet.isTight) || desk.steps > start + 4e7) return sheet;
+    if (!best || score(sheet) < score(best)) best = sheet;
+    if (ctx.cut.size === count || (turn > 1 && !best.isTight) || desk.steps > start + 4e7) return best; // (more turns only where a name has no place)
   }
 }
 
@@ -2233,7 +2249,7 @@ function check(sheet) {
 }
 
 const FEW = 60; // devices that a sheet can hold
-const MOST = 10000; // elements of one drawing: so many take 15 s, and nobody can read them
+const MOST = 10000; // elements of one drawing: so many take 10 s, and nobody can read them
 // `hasPoint`: with room for the voltages and currents of an operating point (`pointOf`). But for `sheet`, the router's grid, the
 // answer is all data: it can come from another thread
 async function layout(level, elk, hasPoint = false) {
@@ -2256,8 +2272,9 @@ async function layout(level, elk, hasPoint = false) {
   for (const [net, count] of all) if (!ctx.isSupply(net) && count > 12) (ends.get(net) > 12 ? ctx.named : ctx.cut).add(net);
   let sheet;
   if (devices.length <= FEW && others.length <= 12) sheet = drawSheet(parts, ctx);
-  // (with many nets a board is slow, and no better. But it has room for each name: a sheet can be too full for one)
-  if (!sheet || sheet.isTight || (sheet.nets.length < 250 && (others.length > 1 || sheet.width > 180))) {
+  // (with many nets a board is slow, and no better. For devices alone it is only better where a long row of them has few wires. But it
+  // has room for each name: a sheet can be too full for one)
+  if (!sheet || sheet.isTight || (sheet.nets.length < 250 && (others.length > 1 || (sheet.width > 180 && score(sheet) > 1.6 * sheet.total())))) {
     const board = await drawBoard(parts, ctx, elk);
     if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * score(sheet)) sheet = board; // (devices read better in rows)
   }
