@@ -96,13 +96,13 @@ function Ahead({ section, list, link }, tell) {
   // `ahead`: what ../sync.js tells; undefined: Virtuoso has not written the netlist
   function content(ahead) {
     if (!ahead) return [h("p", {}, "This netlist does not say which schematics it was written from, so there is nothing to update in Virtuoso."), h("p.hint", {}, "The netlister of Virtuoso writes that into a netlist, in the lines ** Library name, ** Cell name and ** View name.")];
-    const { sheets, new: added, globals, count, made, seen, isSure, isUnknown, unsaved } = ahead, commands = commandRows(ahead), when = (time) => new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const { sheets, new: added, globals, count, made, seen, isSure, isUnknown, unsaved } = ahead, commands = commandRows(ahead);
     return [next(ahead), sheets.map((sheet) => schematic(sheet, unsaved.length > 1)),
       added.length > 0 && section("New cells", added.length, h("p.hint", {}, "By hand: draw a schematic and a symbol for them in Virtuoso first."), h("div.chips", {}, added.slice(0, 200).map((one) => link(one.cell, () => tell.go(one.path))))),
       globals.length > 0 && section("Nets of all levels", globals.length, h("p.hint", {}, "By hand: in Virtuoso, such a net has a name with ! at its end."), globalRows(globals)),
       commands.length > 0 && section("Simulation and parameters", commands.length, h("p.hint", {}, "These come from ADE, not from a schematic: set them there."), commands),
       sheets.length > 0 && h("p.hint", {}, "Only the circuit goes into the schematic. Where things are in the drawing here does not."),
-      (made || isUnknown) && h("div.basis", {}, made && h("p.hint", {}, `Compared with the netlist as Virtuoso wrote it on ${made}.${isSure ? "" : ` It was opened here first on ${when(seen)}. What had been changed in it before that is not known.`}`),
+      (made || isUnknown) && h("div.basis", {}, made && h("p.hint", {}, `Compared with the netlist as Virtuoso wrote it on ${made}.${isSure ? "" : ` It was opened here first on ${Words.when(seen)}. What had been changed in it before that is not known.`}`),
         h("p", {}, link(["Choose the netlist as Virtuoso wrote it …"], () => tell.ahead("base"), "A copy that nobody has changed"), (sheets.length > 0 || count > 0) && [" · ", link(["Forget these changes …"], () => tell.ahead("forget"), "The netlist is right as it is now, and the schematic too")]))];
   }
   return { line, content, reset() { left.clear(); folded.clear(); } };

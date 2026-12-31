@@ -85,8 +85,9 @@ function copyingOf({ context, now, view, library, connection }) {
 
   // -------------------------------------------------------------------- the page asks for it
 
-  // The answer for the level `at` of what is in front, or, `isBefore`, of the version that it is compared with: `{ copy }`, how it is drawn;
-  // `{ waits }`, it is being copied, and the page hears when that is done; `{ why: [what it is, what to do] }`. `isAsked`: the person has just
+  // The answer for the level `at` of what is in front, or, `isBefore`, of the version that it is compared with: `{ copy, isLooking, isStill }`,
+  // how it is drawn, whether Virtuoso is being asked if that is so now, and whether it has said just now that it is; `{ waits }`, it is being
+  // copied; or `{ why: [what it is, what to do] }`. What Virtuoso says later the page hears as well, also that nothing is new (`isStill`). `isAsked`: the person has just
   // said that they want it. Otherwise nobody is asked anything. `isOther`: that of another library than the one they have chosen
   async function answerFor({ path: at, isBefore, isAsked, isOther }) {
     const { shown } = now, isOpen = !isBefore && shown.level && shown.level.path === at;
@@ -101,15 +102,16 @@ function copyingOf({ context, now, view, library, connection }) {
     if (isOther) from = await library.schematicOf(level);
     const kept = await copies.of(idOf(from)), mayAsk = isAsked ? await connection.allow() : connection.isAllowed() && isThere, isOld = isAsked || Date.now() - (seen.get(idOf(from)) || 0) > SAME;
     const coming = mayAsk && isOld ? fetch({ from, file, name, isAsked }) : undefined;
+    let isLooking = coming !== undefined, isStill = false;
     if (coming && (kept || (await Promise.race([coming.then(() => false), new Promise((done) => setTimeout(done, SOON, true))])))) {
-      coming.then((isNew) => (isNew || !kept) && view.tell({ type: "copied", at }));
+      coming.then((isNew) => { [isLooking, isStill] = [false, !isNew && !!kept]; view.tell({ type: "copied", at, isStill }); });
       if (!kept) return { waits: true };
-    }
+    } else isLooking = false;
     from = await library.schematicOf(level); // (they can have chosen another library)
     const copy = await copies.of(idOf(from));
     if (!copy) return { why: faults.get(idOf(from)) || [NOT_YET, !connection.isAllowed() ? "You have not allowed this program to speak to Virtuoso." : isThere ? "" : "Virtuoso is not connected now."] };
     const drawn = drawnFrom(copy, level), written = await library.writtenAt(file);
-    return { copy: { ...drawn, number: copy.number, isNewer: copy.saved > written + 60, said: from.said, fault: faults.get(idOf(from)) } };
+    return { copy: { ...drawn, number: copy.number, isNewer: copy.saved > written + 60, said: from.said, fault: faults.get(idOf(from)) }, isLooking, isStill };
   }
   async function answer({ id, ...question }) {
     const is = await answerFor(question).catch((e) => ({ why: ["This program has a fault", e.message] }));

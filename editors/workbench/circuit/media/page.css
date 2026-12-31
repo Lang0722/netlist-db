@@ -48,7 +48,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .field input::placeholder { color: var(--vscode-input-placeholderForeground); }
 .field input::-webkit-search-cancel-button { display: none; }
 .tight1 :is(#do-text, #do-pictures, #do-fit, #do-up) .word { display: none; }
-.tight2 :is(#do-open, #do-point, #do-virtuoso) .word { display: none; }
+.tight2 :is(#do-open, #do-point, #do-virtuoso, #do-copied) .word { display: none; }
 .tight3 :is(.word, #zoom, .gap) { display: none; }
 .tight3 .tool { padding: 0 5px; }
 #bar.tight4 { flex-wrap: wrap; }
@@ -71,9 +71,9 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 #point select { min-width: 0; max-width: 300px; color: var(--vscode-dropdown-foreground, inherit); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--line)); border-radius: 4px; }
 #point label { margin-left: 12px; opacity: 0.8; }
 #point .power { opacity: 0.8; }
-#point .doubt { display: flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; min-width: 0; overflow: hidden; }
-#point .doubt:hover { background: var(--vscode-toolbar-hoverBackground); }
-#point .doubt .icon { color: var(--warning); }
+.doubt { display: flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; min-width: 0; overflow: hidden; }
+.doubt:hover { background: var(--vscode-toolbar-hoverBackground); }
+.doubt .icon { color: var(--warning); }
 .volt { color: var(--volt); font-variant-numeric: tabular-nums; }
 @media (max-width: 1080px) { #point .power { display: none; } }
 @media (max-width: 760px) { #point label, #point b { display: none; } }
@@ -106,15 +106,20 @@ main { flex: 1; min-height: 0; display: flex; }
 #followed > .icon { color: var(--lit); }
 #followed .away { opacity: 0.75; }
 #corner { position: absolute; right: 10px; top: 10px; max-width: calc(100% - 20px); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
-#only, #compared, #ahead { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; min-height: 22px; border-radius: 14px; background: var(--vscode-editorWidget-background); border: 1px solid var(--line); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
+#only, #copied, #compared, #ahead { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; min-height: 22px; border-radius: 14px; background: var(--vscode-editorWidget-background); border: 1px solid var(--line); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
 #only { border-color: var(--vscode-focusBorder); }
 #only > .icon { color: var(--vscode-focusBorder); }
+#copied > .icon { color: var(--vscode-charts-green); flex: none; }
+#copied > .icon.warning { color: var(--warning); }
+#copied .words { text-align: left; max-width: 420px; }
+#copied .words small { display: block; opacity: 0.8; }
+#copied button.words:hover { text-decoration: underline; }
 #compared .versions { display: flex; gap: 2px; }
 #compared .choice { padding: 1px 10px; }
 #compared.is-draft, #ahead { flex-wrap: wrap; justify-content: flex-end; }
 #compared.is-draft { border-color: var(--agent); }
 #compared.is-draft > .icon { color: var(--agent); }
-#compared .wheel, #ahead .wheel { width: 12px; height: 12px; }
+#copied .wheel, #compared .wheel, #ahead .wheel { width: 12px; height: 12px; flex: none; }
 #ahead { animation: come 0.35s ease-out; }
 #ahead > .icon { color: var(--vscode-charts-green); }
 #compared > .icon + *, #ahead > .icon + * { max-width: calc(100% - 28px); text-align: left; }
@@ -293,6 +298,7 @@ button.change:hover { background: var(--vscode-list-hoverBackground); }
 #tip .value span { display: inline-block; min-width: 76px; opacity: 0.72; padding-right: 8px; }
 #tip .pins { opacity: 0.85; }
 #tip .value.volt span { opacity: 1; }
+#tip .other { color: var(--warning); }
 #tip .inside { display: block; margin: 8px auto 2px; }
 
 /* the start, and the help */

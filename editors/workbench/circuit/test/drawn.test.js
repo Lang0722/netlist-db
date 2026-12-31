@@ -3,26 +3,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { Engine } = require("../client");
-const { Copies, contentOf, lookOf, placed } = require("../copies");
+const { Copies, lookOf, placed } = require("../copies");
 const { drawnFrom, textIn, Values } = require("../drawn");
-const { Direct, tool } = require("./desk");
-const { Cadence } = require("./cadence");
-const { samples, calls } = require("./library");
-const { netlist } = require("./netlister");
+const { copier, large, tool } = require("./desk");
 
-// The stand-in for Virtuoso with the comparator (library.js), and its netlist after somebody has `changed` it: [[a text of it, what takes its
-// place]]. `drawn(at, cell)`: the level `at` as the schematic of that cell has it
-async function desk(t, { changed = [] } = {}) {
-  const v = calls(new Cadence(samples())), folder = fs.mkdtempSync(path.join(os.tmpdir(), "drawn-")), file = path.join(folder, "netlist"), client = new Direct(v), copies = new Copies(path.join(folder, "copies"), client.version);
-  fs.writeFileSync(file, changed.reduce((text, [from, to]) => { assert.ok(text.includes(from), `not in the netlist: ${from}`); return text.replace(from, to); }, netlist(v, "comp_lib", "tb_comp")));
-  const engine = new Engine(tool, file, () => {}, []);
-  t.after(async () => { engine.dispose(); await copies.last; fs.rmSync(folder, { recursive: true, force: true }); });
-  const copy = async (cell) => { const from = { lib: "comp_lib", cell, view: "schematic" }; return copies.keep(cell, from, await client.copy(from, undefined, "hspiceD")); };
-  return { v, client, copies, folder, copy, drawn: async (at, cell) => drawnFrom(await copy(cell), await engine.ask("children", at)) };
-}
 const byLabel = ({ parts }) => new Map(parts.map((one) => [one.label, one])), pinsOf = ({ symbols }, { symbol, nets }) => Object.fromEntries(symbols[symbol].pins.map(([pin], k) => [pin, nets[k]]));
 
 test("how a symbol is turned before it goes to its place", () => {
@@ -32,7 +17,7 @@ test("how a symbol is turned before it goes to its place", () => {
 });
 
 test("a schematic is what the netlist says of it: devices, blocks in arrays, buses and supplies", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
-  const { drawn } = await desk(t), top = await drawn("", "tb_comp"), all = byLabel(top), several = all.get("I1<0:1>");
+  const { drawn } = await copier(t), top = await drawn("", "tb_comp"), all = byLabel(top), several = all.get("I1<0:1>");
   assert.deepEqual([top.lib, top.cell, top.unit, top.isEdited, top.differences], ["comp_lib", "tb_comp", 160, false, { missing: [], extra: [], values: [], wrong: [] }]);
   assert.deepEqual([several.is, several.name, several.elements, several.count, pinsOf(top, several)], ["part", "xi1<0>", ["xi1<0>", "xi1<1>"], 2, { A: "net10,net11", Y: "q<0:1>" }]);
   assert.deepEqual([top.buses, top.labels.filter(([text]) => /^q/.test(text)).map(([text, , , , , net]) => [text, net])], [{ "net10,net11": ["net10", "net11"], "q<0:1>": ["q<0>", "q<1>"] }, [["q<0:1>", "q<0:1>"], ["q<0>", "q<0>"], ["q<1>", "q<1>"]]]);
@@ -51,7 +36,7 @@ test("a schematic is what the netlist says of it: devices, blocks in arrays, bus
 });
 
 test("what the netlist has in another way than the schematic", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
-  const { drawn, v } = await desk(t, { changed: [["w=600e-9", "w=800e-9"], ["mm8 outp clk", "mm8 outn clk"], ["\nmm9 ", "\nmm19 "]] });
+  const { drawn, v } = await copier(t, { changed: [["w=600e-9", "w=800e-9"], ["mm8 outp clk", "mm8 outn clk"], ["\nmm9 ", "\nmm19 "]] });
   const inner = await drawn("xi0", "strongarm"), wrong = inner.parts.findIndex(({ label }) => label === "M8"), gone = byLabel(inner).get("M9");
   assert.deepEqual(inner.differences, { missing: ["mm19"], extra: ["M9"], values: [], wrong: [{ part: wrong, at: 2, name: "mm8", pin: "d", net: "outn", here: "outp" }] });
   assert.deepEqual([gone.is, gone.elements, gone.values[1], pinsOf(inner, gone).G], ["apart", undefined, "w=1u", "clk"]); // (its values are those of the schematic)
@@ -79,7 +64,7 @@ test("a value of the netlist takes the place of one of the schematic only where 
 });
 
 test("copies are kept for the next time, by the version that has made them", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
-  const { client, copies, copy, folder } = await desk(t), first = await copy("inv"), at = path.join(folder, "copies"), from = (version) => new Copies(at, version).of("inv");
+  const { client, copies, copy, folder } = await copier(t), first = await copy("inv"), at = path.join(folder, "copies"), from = (version) => new Copies(at, version).of("inv");
   assert.equal((await copy("inv")).number, first.number); // (nothing in it is different)
   await copies.last;
   const [file, ...others] = fs.readdirSync(at), next = await from(client.version);
@@ -89,18 +74,6 @@ test("copies are kept for the next time, by the version that has made them", { s
   assert.equal(await from(client.version), undefined);
 });
 
-// A schematic that nobody draws by hand: `rows` × 40 transistors and a block with 2000 pins
-function large(rows) {
-  const box = [[0, -40], [40, 40]], pins = [["D", box], ["G", box], ["S", box], ["B", box]], width = 2000, records = [["symbol", "tech", "nch", "symbol", box, box, [["w"]], [["w", "w"]]], ...pins.map((one) => ["pin", ...one]), ["shape", "device", "drawing", "line", [[0, 0], [14, 0]]], ["shape", "annotate", "drawing", "label", "cdsParam(1)", [46, 0], "lowerLeft", "R0", 0.0625, "ILLabel"]];
-  records.push(["symbol", "lib", "digital", "symbol", [[0, 0], [400, width * 10]], undefined, [], []], ...Array.from({ length: width }, (_, k) => ["pin", `D<${k}>`, [[-2, k * 10 - 2], [2, k * 10 + 2]]]));
-  const elements = [], add = (k, x, y, nets) => { records.push(["device", `M${k}`, 0, [x, y], "R0", 1, null, nets, [["w", "1u"]]]); elements.push({ name: `mm${k}`, kind: "mosfet", model: "nch", pins: ["d", "g", "s", "b"].map((pin, n) => [pin, nets[n]]), params: { w: "1e-06" }, given: { w: "1e-06" } }); };
-  for (let k = 0; k < rows * 40; k++) add(k, (k % 40) * 160, Math.floor(k / 40) * 160, [`n${k}`, `n${k + 1}`, `n${k + 2}`, "vss"]);
-  const nets = Array.from({ length: width }, (_, k) => `n${k}`);
-  records.push(["device", "I0", 1, [8000, 0], "R0", 1, null, nets, []]);
-  elements.push({ name: "xi0", kind: "instance", cell: "digital", model: "digital", pins: nets.map((net, k) => [`d<${k}>`, net]), params: {}, given: {} });
-  nets.forEach((net, k) => records.push(["wire", [[7900, k * 10], [8000, k * 10]], net, false], ["label", net, [7904, k * 10 + 7], "lowerLeft", "R0", 0.0625, k]));
-  return { copy: { lib: "l", cell: "c", view: "schematic", content: contentOf({ unit: 160, records }) }, level: { path: "", ports: [], elements, count: elements.length } };
-}
 test("a schematic with thousands of devices and a block with thousands of pins", () => {
   const { copy, level } = large(100), start = performance.now(), drawn = drawnFrom(copy, level), took = performance.now() - start;
   assert.deepEqual([drawn.parts.length, drawn.parts.filter(({ is }) => is === "part").length, drawn.differences], [4001, 4001, { missing: [], extra: [], values: [], wrong: [] }]);

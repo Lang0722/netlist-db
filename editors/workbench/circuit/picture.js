@@ -33,7 +33,7 @@ let tools, elk;
 function toolsOf() {
   if (tools) return tools;
   const make = (tag, attributes = {}, ...inside) => new Shape(tag, attributes, inside), Schematic = require("./media/schematic.js"), Words = require("./media/words.js");
-  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
+  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Copied: load("copied.js", "Copied", { make, Schematic, Words }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
 }
 
 const COLOURS = { // as the page has them in the two usual themes

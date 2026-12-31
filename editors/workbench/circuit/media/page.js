@@ -15,12 +15,14 @@
 // before: `{ id, isNew: the file is a new one, isDone: it is accepted }`
 //
 // `ahead`: what was changed in the netlist and is not in the schematics in Virtuoso yet, as ../sync.js tells it.
+//
+// `copied`: what the plugin says of the schematic in Virtuoso of this level (../copying.js), if it is to be drawn as it is there.
 const NOTHING = { selection: undefined, net: undefined, around: undefined, group: [] }; // is selected
 const at = { ...NOTHING };
 // As the user likes it; the plugin keeps it. `isTextClosed`: the user has closed the text, so it does not come by itself any more
-let look = { side: 300, isSide: true, isText: false, isTextClosed: false, table: 260, isTable: false, beside: "current" };
+let look = { side: 300, isSide: true, isText: false, isTextClosed: false, table: 260, isTable: false, beside: "current", isCopied: false };
 
-document.head.append(h("style", {}, Symbols.css));
+document.head.append(h("style", {}, Symbols.css, Copied.css));
 // The texts get the room that they need in the font of this machine
 const pen = document.createElement("canvas").getContext("2d"), widths = new Map();
 Schematic.style.measure = (text, size) => {
@@ -193,7 +195,7 @@ async function pickSoon(what, isClose, isAlone) {
   awaited = what;
   await bring(what);
   if (isOver()) return;
-  const one = here(what), parts = Picked.partsOf(one), nets = Picked.netsOf(one).flatMap(bitsOf), only = (isAlone && (await Only.alone(at.only, parts, nets, around))) || (await Only.roomFor(level, at.only, parts, nets, around));
+  const one = here(what), parts = Picked.partsOf(one), nets = Picked.netsOf(one).flatMap(bitsOf), only = (isAlone && (await Only.alone(at.only, parts, nets, around))) || (at.only || isTooLarge() ? await Only.roomFor(level, at.only, parts, nets, around) : undefined);
   if (isOver()) return;
   if (only !== at.only) await showOnly(only, one, isClose);
   else if (one) pick(one, isClose);
@@ -361,7 +363,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
-  Object.assign(at, { level, deck, file, version, extra, result, from, draft, drawing: undefined, only: next.only, content: undefined, now: undefined, ...NOTHING });
+  Object.assign(at, { level, deck, file, version, extra, result, from, draft, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
   if (changes !== undefined) at.changes = changes || undefined;
   if (checks) at.checks = checks;
   known.clear();
@@ -373,10 +375,11 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   showPoint();
   const only = await bring(next.what, next.only);
   if (at.level !== level) return;
-  const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(only, parts, nets, around) : undefined, room = own || (await Only.roomFor(level, only, parts, nets, around));
+  const said = Only.isLarge(level) && !only && !isAlone && mayCopy() ? await askCopy() : undefined; // (what the designer has drawn needs no part: all of it was on one sheet)
+  const asked = here(next.what), parts = Picked.partsOf(asked), nets = Picked.netsOf(asked), own = isAlone ? await Only.alone(only, parts, nets, around) : undefined, room = own || (said && said.copy ? undefined : await Only.roomFor(level, only, parts, nets, around));
   if (at.level !== level) return;
   at.only = own || room === only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
-  if (!(await draw(next.was, way))) return;
+  if (!(await draw(next.was, way, said))) return;
   pick(here(next.what), next.isClose, here(inView)); // (only the drawing knows the buses)
   showFollowed();
   showMarks();
@@ -405,6 +408,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
 let aheadTimer;
 function lookAhead(level) {
   clearTimeout(aheadTimer);
+  if (at.drawing && at.drawing.isCopied) return; // (then those are copied too)
   const isOver = () => at.level !== level || at.now || document.hidden;
   aheadTimer = setTimeout(async () => {
     const cells = new Map(level.elements.filter((e) => e.cell && Schematic.kindOf(e) === "block" && e.parts > 5 && e.parts < 3000).map((e) => [e.cell, e])), { path } = level;
@@ -417,8 +421,8 @@ function lookAhead(level) {
   }, 300);
 }
 // Draws the open level. `was`: the view, as `canvas.state()` said, or a function of the drawing. `way`: how one comes here from
-// the last drawing. false: another level was opened meanwhile
-async function draw(was, way) {
+// the last drawing. `said`: what `askCopy` has answered already. false: another level was opened meanwhile
+async function draw(was, way, said) {
   const { level, only: asked } = at, only = await bring(undefined, asked), isOver = () => at.level !== level || at.only !== only;
   if (at.level !== level || at.only !== asked) return false;
   at.only = only;
@@ -428,7 +432,9 @@ async function draw(was, way) {
   const start = performance.now(), late = setTimeout(() => say(`Drawing ${Words.whole(shown.count)} elements …`), 200);
   $("sheet").classList.add("is-old"); // (until the new drawing is there: what is seen does not belong to this level)
   let fault; // (then the drawing of another level must not stay)
-  const drawing = await Drawings.of(shown).catch((e) => void (fault = e));
+  const copied = mayCopy() ? said || (await askCopy()) : undefined;
+  if (!isOver() && !only) at.copied = copied;
+  const drawing = (!isOver() && !only && copyOf(level)) || (await Drawings.of(shown).catch((e) => void (fault = e)));
   clearTimeout(late);
   if (isOver()) return false;
   $("sheet").classList.remove("is-old");
@@ -437,6 +443,7 @@ async function draw(was, way) {
   canvas.show(drawing, typeof was === "function" ? was(drawing) : was, valuesHere(), way);
   readBuses();
   showPart();
+  showCopied();
   showMessage(fault);
   canvas.look();
   return true;
@@ -475,7 +482,7 @@ async function showChosen() {
   if (!next) say(nets.length ? `Too many elements are on ${Words.names(nets, 3)} to draw them alone.` : "First select what you want to see alone: one after the other with Ctrl+click, or with a box: Shift and drag.");
   else if (next !== only) await showOnly(next);
 }
-const toggleOnly = () => (at.only && !Only.isLarge(at.level) ? showOnly() : showChosen());
+const toggleOnly = () => (at.only && !isTooLarge() ? showOnly() : showChosen());
 // Draws more of the level: what else is on these nets, or on all that lead out of the part
 async function grow(nets) {
   const { level, only, drawing } = at, supplies = new Set(drawing ? drawing.supplies.flatMap(({ net }) => bitsOf(net)) : []), more = await Only.grown(only, nets, (net) => supplies.has(net), around);
@@ -486,10 +493,90 @@ async function grow(nets) {
 const leaveOut = () => at.only && at.group.length && showOnly(Only.without(at.only, at.group), null);
 const isOpenEnd = (net) => at.drawing !== undefined && at.drawing.ports.some((one) => one.net === net && one.isOpen);
 function showPart() {
-  const { only, level } = at, isLarge = Only.isLarge(level);
+  const { only, level } = at, isLarge = isTooLarge();
   $("only").hidden = !only;
   if (only) $("only").replaceChildren(icon("part"), h("span", {}, h("b", {}, `Only ${Words.whole(only.names.length)}`), ` of ${Words.some(level.count, "element")}`), h("button.link", { title: "Draw what is connected to these as well, but not all that is on a supply. A double-click on a dashed pin draws only what is on that one", onclick: () => grow() }, "Add neighbours"),
     h("button.answer.second", { title: isLarge ? "Take all of these out, to begin with something else" : "Draw the whole schematic again (O)", onclick: () => (isLarge ? showOnly(undefined, null) : showOnly()) }, isLarge ? "Clear" : "Show all"));
+}
+
+// ----------------------------------------------------- as the designer has drawn it
+
+// The schematic in Virtuoso in place of the own drawing (copied.js). It is of the whole level, as it is there now. So a part of a level, and
+// two versions that are compared, this program draws in its own way
+const isRebuilt = () => { const change = changeHere(); return change !== undefined && change.rows.some((r) => r.is === "new" || r.is === "gone" || r.pins); };
+const mayCopy = () => look.isCopied && !at.only && !isRebuilt();
+// The answer: `{ copy, isLooking, isStill }`, how it is drawn, whether Virtuoso is still being asked if that is so now, and whether it has just said
+// that it is; `{ waits }`, it is being copied; or `{ why: [what it is, what to do] }`
+const askCopy = (more) => new Promise((done) => {
+  questions.set(++asked, done);
+  api.postMessage({ type: "schematic", id: asked, path: at.level.path, isBefore: at.now !== undefined, ...more });
+});
+// There is no drawing of the whole level: it is too large for the own way, and is not copied
+const isTooLarge = () => Only.isLarge(at.level) && !(look.isCopied && at.copied && at.copied.copy);
+// The drawing of the copy; undefined: there is none
+function copyOf(level) {
+  const { copy } = at.copied || {}, not = (...why) => void (at.copied = { why, copy: undefined });
+  if (!copy) return undefined;
+  if (copy.parts.length > Schematic.MOST) return not("This schematic is too large for one drawing", `It has ${Words.some(copy.parts.length, "symbol")}.`);
+  if (level.elements.length && !copy.parts.some(({ is }) => is === "part")) return not(`${copy.lib}/${copy.cell} in Virtuoso is another circuit`, "None of its devices is in this netlist.");
+  try { return Copied.drawingOf(copy, level); } catch (e) { return not("This schematic is not drawn, by a fault of this program", e.message); }
+}
+// Draws the open level anew if there is something else to show now. All that is selected stays so. `more`: `isAsked`, `isOther`, as in ../copying.js
+const STILL = "It is still the same in Virtuoso.";
+let turns = 0;
+async function redraw(more = {}) {
+  const { level } = at, turn = ++turns, isOver = () => at.level !== level || turn !== turns, numberOf = (one) => one && one.copy && one.copy.number;
+  if (!level) return;
+  if (more.isAsked && mayCopy() && !(at.drawing && at.drawing.isCopied)) { at.copied = { waits: true }; showCopied(); }
+  const said = mayCopy() ? await askCopy(more) : undefined;
+  if (said && said.copy) said.isLooking = said.isLooking && more.isAsked;
+  const isStill = more.isAsked && said && said.isStill && at.drawing && at.drawing.isCopied;
+  const draws = async () => {
+    if (isOver()) return;
+    if (at.drawing && numberOf(at.drawing) === numberOf(said)) {
+      if (!at.only) at.copied = said;
+      if (isStill) say(STILL);
+      return showCopied();
+    }
+    const { selection } = at, parts = Picked.isGroup(selection) ? at.group : Picked.partsOf(selection), bits = Picked.netsOf(selection).map(bitsOf);
+    if (Only.isLarge(level) && !at.only && !(said && said.copy)) at.only = await Only.roomFor(level, undefined, parts, bits.flat(), around);
+    if (isOver() || !(await draw((next) => canvas.stateFor(next, (name) => name), { nameIn: (name) => name }, said))) return;
+    const busOf = (nets) => (nets.length === 1 ? nets : (([bus]) => (bus ? [bus[0]] : nets))([...at.drawing.buses].filter(([, all]) => all.length === nets.length && nets.every(Picked.among(all)))));
+    pick(here(Picked.of(parts, at.drawing ? bits.flatMap(busOf) : bits.flat())));
+    showFollowed();
+    showMarks();
+    showBar();
+  };
+  return (showing = showing.then(draws, draws));
+}
+// The one click: as it is in Virtuoso, or in the own way again
+async function turnCopied() {
+  setLook({ isCopied: !look.isCopied });
+  if (look.isCopied && at.only) await showOnly();
+  return redraw({ isAsked: look.isCopied });
+}
+// What is drawn, in the corner: which schematic it is and what is different in it, or why it is not there
+function showCopied() {
+  const { copied, draft, drawing, level } = at, box = $("copied"), { copy, waits, why, isLooking } = copied || {}, isOn = drawing !== undefined && drawing.isCopied;
+  const close = h("button.plain", { title: "Draw it in this program's own way (C)", "aria-label": "Draw it in this program's own way", onclick: COMMANDS.copied }, icon("close")), words = (text, more = "") => h("span.words", { title: more }, text, more.length < 170 && h("small", {}, more)); // (how to connect to Virtuoso is long, and was said already)
+  let line;
+  if (!look.isCopied || !level || at.only) line = undefined;
+  else if (isRebuilt()) line = [icon("note"), words(draft ? "The schematic in Virtuoso does not have this change" : "Virtuoso has only one of these two versions")];
+  else if (waits) line = [h("span.wheel"), words("Copying it from Virtuoso …")];
+  else if (why && !(draft && !draft.isDone)) line = [icon("warning", "warning"), words(...why), h("button.answer.second", { onclick: () => redraw({ isAsked: true }) }, "Try again")];
+  else if (isOn && copy) {
+    const doubts = Copied.doubtsOf(copy), open = (e) => openMenu(copyMenu(copy, doubts), ...below(e.currentTarget));
+    line = [isLooking ? h("span.wheel", { title: "Looking whether it is still the same there" }) : icon("away"), h("button.words", { title: "What is known of it, and what one can do", onclick: open }, "As in Virtuoso: ", h("b", {}, `${copy.lib}/${copy.cell}`)),
+      doubts.length > 0 && h("button.doubt", { title: "What this means", onclick: open }, icon("warning"), doubts[0][0], doubts.length > 1 && ` and ${doubts.length - 1} more`)].filter(Boolean);
+  }
+  box.hidden = !line;
+  if (line) box.replaceChildren(...line, close);
+}
+function copyMenu(copy, doubts) {
+  const { lib, cell, view, saved, seen, isEdited, said } = copy, MOST = 12, rows = (all) => [...all.slice(0, MOST).map(([text, name]) => [text, () => pickSoon({ part: name }, true).then(() => tellText())]), all.length > MOST && `… and ${Words.whole(all.length - MOST)} more`];
+  return [`Schematic ${cell} of the library ${lib}${view && view !== "schematic" ? `, view ${view}` : ""}${said && said !== lib ? `, which this netlist calls ${said}` : ""}. ${isEdited ? "It has changes that are not saved there yet" : `It was saved there on ${Words.when(saved * 1000)}`}, and was looked at on ${Words.when(seen)}.`,
+    ...doubts.flatMap(([title, all]) => ["-", ...(typeof all === "string" ? [`${title}. ${all}`] : [`${title}:`, ...rows(all)])]), "-",
+    ["Copy it again", () => redraw({ isAsked: true })], said !== undefined && said !== lib && ["Take the one of another library …", () => redraw({ isAsked: true, isOther: true })], !at.now && ["Show it in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Draw it in this program's own way", COMMANDS.copied, "C"]];
 }
 
 function showMarks() {
@@ -656,7 +743,7 @@ const COMMANDS = {
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || at.selection.net !== undefined) follow(); pick(); }, // (first the selection, then the net that is followed)
-  virtuoso: () => toVirtuoso(), update: () => openSide("ahead"), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => openSide("ahead"), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with all that is selected here, or that of another level
 function toVirtuoso(path) {
@@ -695,7 +782,7 @@ function makeBar() {
     button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
     h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), h("span.space"),
     button("zoomOut", "minus", "", "Smaller", "−"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+"), button("fit", "fit", "Fit", "Fit the drawing into the window", "F"), gap(),
-    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
+    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V"), button("copied", "copied", "As in Virtuoso", "Copy the schematic from Virtuoso: draw it here as the designer has drawn it there, with its places, wires, symbols and texts", "C"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
 }
 function showBar() {
   if (!$("do-back")) return;
@@ -708,6 +795,7 @@ function showBar() {
   const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: `Virtuoso ${where ? `${where} ` : ""}is not connected` }[is];
   $("do-virtuoso").dataset.light = is || "";
   $("do-virtuoso").title = `Show the schematic in Virtuoso, with all that is selected here (V)${words ? `\n${words}` : ""}`;
+  press("copied", look.isCopied);
   press("devices", look.isTable);
   press("point", at.result !== undefined);
   press("properties", isShown("properties"));
@@ -801,6 +889,7 @@ function hint() {
   if (Picked.isGroup(selection)) return say(`${chosenWords()} selected · ${only ? "" : "O: draw only these · "}${at.now ? "" : "V: show them in Virtuoso · "}Ctrl+click: one more, or one less · Esc: clear`);
   if (selection && selection.net !== undefined) return say("The net stays lit in every level that you open · click a connection on the right to go there · Esc: stop following");
   const e = selection && elementOf(selection.part);
+  if (e && at.drawing && at.drawing.isCopied && !canvas.hasPart(partOf(e.name))) return say(`${e.name} is not in the schematic in Virtuoso, only in this netlist · C: the drawing of this program, which has it`);
   if (e && e.cell && Schematic.kindOf(e) === "block") return say(`Double-click or E: go into ${e.name} · Ctrl+click: select another one too · right click: more`);
   if (e) return say("Click one of its connections to follow the net · Ctrl+click: select another one too · right click: more");
   if (only) return say("A dashed pin leads to what is not drawn: double-click it to draw that too · drag to move, wheel to zoom");
@@ -838,6 +927,12 @@ async function insideOf(name) {
   world.removeAttribute("id");
   return make("svg", { class: "inside", width: Math.ceil(box.width * k), height: Math.ceil(box.height * k), viewBox: `${box.x} ${box.y} ${box.width} ${box.height}` }, world);
 }
+// What the schematic in Virtuoso has of an element that is copied from there, if that is not what the netlist has
+function thereOf(p) {
+  if (!at.drawing.isCopied) return [];
+  const { wrong, values } = at.drawing.copy.differences, all = [...values.filter(({ name }) => name === p.name).map(({ field, here }) => `${field} ${here}`), ...wrong.filter(({ name }) => name === p.name).map(({ pin, here }) => `pin ${pin} on ${here}`)];
+  return [p.count > 1 && h("p", {}, `${p.label} in the schematic, ${p.name} and ${Words.whole(p.count - 1)} more in the netlist`), all.length > 0 && h("p.other", {}, `In the schematic: ${all.join(", ")}`)].filter(Boolean);
+}
 function tipOf(what) {
   if (what.check !== undefined) { const c = marks[what.check]; return c && [h("b", {}, c.title), h("p", {}, c.more)]; }
   if (what.net !== undefined) {
@@ -850,10 +945,10 @@ function tipOf(what) {
   if (!p) return undefined;
   const e = p.e, raw = at.level.elements.find((one) => one.name === p.name) || e, kind = Schematic.kindOf(raw), { main } = Words.values(kind, raw);
   const values = raw.op ? pointWords(kind, raw) : [], point = values.map(([words, text]) => h("p.value.volt", {}, h("span", {}, words), text));
-  if (kind === "block") return [h("b", {}, e.name), h("p", {}, e.cell ? `cell ${e.cell}, ${Words.some(e.mosfets || 0, "transistor")}` : `the netlist does not have its cell ${e.model || ""}`), ...point, e.cell && at.level.elements.length > 0 && h("p.hint", {}, "Double-click: go in")].filter(Boolean);
-  const more = at.level.elements.filter((one) => partOf(one.name) === p.name).length - 1;
+  if (kind === "block") return [h("b", {}, e.name), h("p", {}, e.cell ? `cell ${e.cell}, ${Words.some(e.mosfets || 0, "transistor")}` : `the netlist does not have its cell ${e.model || ""}`), ...thereOf(p), ...point, e.cell && at.level.elements.length > 0 && h("p.hint", {}, "Double-click: go in")].filter(Boolean);
+  const more = at.drawing.isCopied ? 0 : at.level.elements.filter((one) => partOf(one.name) === p.name).length - 1;
   return [h("b", {}, p.name), h("p", {}, Words.start(Words.kind(kind)), raw.model || raw.cell ? ` · ${raw.model || raw.cell}` : ""), ...main.slice(0, 9).map(([words, text]) => h("p.value", {}, h("span", {}, words), text)), main.length > 9 && h("p.hint", {}, "… Click: all of its values"), ...point,
-    h("p.pins", {}, raw.pins.map(([pin, net]) => `${Words.pin(kind, pin)} ${net}`).join(" · ")), more > 0 && h("p", {}, `drawn together with ${Words.some(more, "equal device")}`)].filter(Boolean);
+    h("p.pins", {}, raw.pins.map(([pin, net]) => `${Words.pin(kind, pin)} ${net}`).join(" · ")), ...thereOf(p), more > 0 && h("p", {}, `drawn together with ${Words.some(more, "equal device")}`)].filter(Boolean);
 }
 
 // An element at the operating point, in a few lines: `[words, text]`
@@ -879,8 +974,8 @@ function showMenu(what, x, y) {
   if (!at.level) return;
   $("tip").hidden = true;
   if (what && !isChosen(what)) pick(what);
-  const { selection, only } = at, isAll = !only && !Only.isLarge(at.level), all = only && !Only.isLarge(at.level) && ["Show the whole schematic", () => showOnly(), "O"], alone = ["Show only what is selected", selection && (() => showChosen()), isAll && "O"];
-  const sheet = [["Fit the drawing into the window", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], all || (isAll && alone), "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], ["Update the schematic in Virtuoso …", COMMANDS.update], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
+  const { selection, only } = at, isAll = !only && !isTooLarge(), all = only && !isTooLarge() && ["Show the whole schematic", () => showOnly(), "O"], alone = ["Show only what is selected", selection && (() => showChosen()), isAll && "O"];
+  const sheet = [["Fit the drawing into the window", COMMANDS.fit, "F"], ["Go up one level", !isTop() && COMMANDS.up, "B"], all || (isAll && alone), "-", ["Show this schematic in Virtuoso", () => { pick(); toVirtuoso(); }, "V"], ["Show here what is selected in Virtuoso", () => api.postMessage({ type: "fromVirtuoso" })], [look.isCopied ? "Draw it in this program's own way" : "Copy it from Virtuoso, as it is drawn there", COMMANDS.copied, "C"], ["Update the schematic in Virtuoso …", COMMANDS.update], "-", ["Copy the picture", at.drawing && COMMANDS.copyPicture], ["Save the picture …", at.drawing && COMMANDS.picture]], more = offered();
   if (!what || !selection) return openMenu([...sheet, more.length > 0 && "-", ...more], x, y);
   const text = !at.now && ["Show in the netlist", showInText], virtuoso = !at.now && ["Show in Virtuoso", COMMANDS.virtuoso, "V"], out = only && at.group.length > 0 && ["Leave out of this drawing", leaveOut, "Del"];
   if (Picked.isGroup(selection)) return openMenu([alone, ["Properties", () => openSide("properties"), "Q"], text, virtuoso, ...more, "-", [at.group.length ? "Copy their paths" : "Copy their full names", () => copyChosen(), "Ctrl+C"], "-", out, all, ["Clear the selection", COMMANDS.clear, "Esc"]], x, y);
@@ -919,13 +1014,13 @@ const copyChosen = () => copy(chosenText(), copiedWords());
 
 // The drawing as a file: dark on white, as a document needs it, with the net that is followed
 function pictureOf() {
-  const { level, deck, only } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.cell || "top level", only && `only ${Words.whole(only.names.length)} of ${Words.some(level.count, "element")}`, at.now && !at.draft ? at.changes.name : deck, changeHere() && !at.now && (at.draft ? "with a change that is proposed" : `compared with ${at.changes.name}`), level.volts && `operating point of ${at.result.name}, ${Words.points(at.result.points)[at.result.open]}`].filter(Boolean).join(" · ");
+  const { level, deck, only } = at, world = canvas.world().cloneNode(true), b = canvas.world().getBBox(), title = [level.path && level.path !== level.top ? `${level.cell} · ${level.path}` : level.cell || "top level", only && `only ${Words.whole(only.names.length)} of ${Words.some(level.count, "element")}`, at.now && !at.draft ? at.changes.name : deck, at.drawing.isCopied && `as ${at.drawing.copy.lib}/${at.drawing.copy.cell} in Virtuoso`, changeHere() && !at.now && (at.draft ? "with a change that is proposed" : `compared with ${at.changes.name}`), level.volts && `operating point of ${at.result.name}, ${Words.points(at.result.points)[at.result.open]}`].filter(Boolean).join(" · ");
   for (const n of world.querySelectorAll("#marks, .hit")) n.remove();
   for (const n of world.querySelectorAll(".selected, .near")) n.classList.remove("selected", "near");
   world.setAttribute("transform", `translate(${20 - b.x},${44 - b.y})`);
   world.removeAttribute("style");
   const width = Math.ceil(Math.max(b.width + 40, Schematic.style.measure(title, 13) + 40)), height = Math.ceil(b.height + 64), font = getComputedStyle(document.body).fontFamily;
-  const svg = make("svg", { xmlns: "http://www.w3.org/2000/svg", width, height, viewBox: `0 0 ${width} ${height}` }, make("style", {}, `svg { ${Symbols.print} font-family: ${font}; } ${Symbols.css}`),
+  const svg = make("svg", { xmlns: "http://www.w3.org/2000/svg", width, height, viewBox: `0 0 ${width} ${height}` }, make("style", {}, `svg { ${Symbols.print} font-family: ${font}; } ${Symbols.css}${at.drawing.isCopied ? Copied.css : ""}`),
     make("rect", { width, height, fill: "#ffffff" }), make("text", { x: 20, y: 24, style: "font-size: 13px; font-weight: 600" }, title), world);
   return { text: new XMLSerializer().serializeToString(svg), width, height, name: `${(level.cell || deck).replace(/[^\w.-]+/g, "_")}` };
 }
@@ -973,7 +1068,7 @@ function showStart(message) {
     Object.assign(trail, { list: [], k: -1 });
     canvas.show();
     $("view").classList.remove("is-draft");
-    $("compared").hidden = $("followed").hidden = $("only").hidden = true;
+    $("compared").hidden = $("followed").hidden = $("only").hidden = $("copied").hidden = true;
     $("crumbs").replaceChildren();
     showBar();
   }
@@ -1032,7 +1127,7 @@ window.addEventListener("keydown", (e) => {
     showMenu(at.selection, (r.left + r.right) / 2, (r.top + r.bottom) / 2);
     return e.preventDefault();
   }
-  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help", v: "virtuoso", o: "only", delete: "leaveOut" }[lower(e.key)];
+  const command = { e: "into", b: "up", backspace: "up", f: "fit", q: "properties", "+": "zoomIn", "=": "zoomIn", "-": "zoomOut", "?": "help", v: "virtuoso", c: "copied", o: "only", delete: "leaveOut" }[lower(e.key)];
   if (command) {
     COMMANDS[command]();
     e.preventDefault();
@@ -1073,7 +1168,7 @@ $("grip").addEventListener("mousedown", (e) => {
 });
 
 // What a command shows and hides
-const IS_SHOWN = { checks: () => isShown("checks"), properties: () => isShown("properties"), devices: () => look.isTable, text: () => look.isText };
+const IS_SHOWN = { copied: () => look.isCopied, checks: () => isShown("checks"), properties: () => isShown("properties"), devices: () => look.isTable, text: () => look.isText };
 let showing = Promise.resolve(); // it ends when the last level is drawn
 const TAKE = {
   level: (m) => (showing = showLevel(m)), start: showStart, reading: showReading,
@@ -1089,6 +1184,7 @@ const TAKE = {
     if (at.level) {
       showMarks();
       canvas.look();
+      if (look.isCopied) redraw();
     }
     if (!isNew) return panel.update(at);
     openSide("changes");
@@ -1119,6 +1215,13 @@ const TAKE = {
   offers: (m) => (offers = m.offers),
   light: (m) => { at.light = m.light; showBar(); },
   ahead: (m) => { at.ahead = m.ahead; showAhead(); panel.update(at); },
+  copied({ at: path, isStill }) { // Virtuoso has told how the schematic is drawn, or that it is still as it was, or why it does not
+    if (!at.level || !isSame(path, at.level.path)) return;
+    if (!isStill) return redraw();
+    if (at.copied && at.copied.isLooking) say(STILL);
+    if (at.copied) at.copied.isLooking = false;
+    showCopied();
+  },
 };
 window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.type](data));
 makeBar();

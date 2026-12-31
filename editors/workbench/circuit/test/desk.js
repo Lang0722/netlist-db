@@ -10,11 +10,14 @@ const { Origins } = require("../origin");
 const { Bridge, Fault } = require("../bridge");
 const { Sync } = require("../sync");
 const { Virtuoso } = require("../virtuoso");
+const { Copies, contentOf } = require("../copies");
+const { drawnFrom } = require("../drawn");
 const { Cadence } = require("./cadence");
 const { samples, calls } = require("./library");
 const { netlist, read, differences } = require("./netlister");
 
 const tool = process.env.CIRCUIT_ENGINE, STAMP = "Mar  3 10:12:45 2025";
+const withText = (text, from, to) => { if (!text.includes(from)) throw new Error(`not in the netlist: ${from}`); return text.replace(from, to); };
 
 // The bridge is left out: the lines go to the stand-in. `fault`: what the next one ends with: its kind, or [kind, why]. With "off" and
 // "far" nobody is there then, and no other way leads there. `more`: other stand-ins, which the designer has open as well
@@ -61,7 +64,7 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
     },
     // [[a text of it, what takes its place]]
     async change(...all) {
-      write(all.reduce((one, [from, to]) => { if (!one.includes(from)) throw new Error(`not in the netlist: ${from}`); return one.replace(from, to); }, inTest(fs.readFileSync(file, "utf8"))));
+      write(all.reduce((one, [from, to]) => withText(one, from, to), inTest(fs.readFileSync(file, "utf8"))));
       return own.read();
     },
     view: () => sync.view(),
@@ -79,4 +82,28 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
   return own;
 }
 
-module.exports = { desk, tool, Direct };
+// The schematics of the comparator as they are copied from there, and its netlist after somebody has `changed` it: [[a text of it, what takes its
+// place]]. `drawn(at, cell)`: the level `at` as the schematic of that cell has it
+async function copier(t, { changed = [] } = {}) {
+  const v = calls(new Cadence(samples())), folder = fs.mkdtempSync(path.join(os.tmpdir(), "copies-")), file = path.join(folder, "netlist"), client = new Direct(v), copies = new Copies(path.join(folder, "copies"), client.version);
+  fs.writeFileSync(file, changed.reduce((text, [from, to]) => withText(text, from, to), netlist(v, "comp_lib", "tb_comp")));
+  const engine = new Engine(tool, file, () => {}, []);
+  t.after(async () => { engine.dispose(); await copies.last; fs.rmSync(folder, { recursive: true, force: true }); });
+  const copy = async (cell) => { const from = { lib: "comp_lib", cell, view: "schematic" }; return copies.keep(cell, from, await client.copy(from, undefined, "hspiceD")); };
+  const levelOf = (at) => engine.ask("children", at);
+  return { v, client, copies, folder, copy, levelOf, drawn: async (at, cell) => drawnFrom(await copy(cell), await levelOf(at)) };
+}
+// A schematic that nobody draws by hand: `rows` × 40 transistors and a block with 2000 pins
+function large(rows) {
+  const box = [[0, -40], [40, 40]], pins = [["D", box], ["G", box], ["S", box], ["B", box]], width = 2000, records = [["symbol", "tech", "nch", "symbol", box, box, [["w"]], [["w", "w"]]], ...pins.map((one) => ["pin", ...one]), ["shape", "device", "drawing", "line", [[0, 0], [14, 0]]], ["shape", "annotate", "drawing", "label", "cdsParam(1)", [46, 0], "lowerLeft", "R0", 0.0625, "ILLabel"]];
+  records.push(["symbol", "lib", "digital", "symbol", [[0, 0], [400, width * 10]], undefined, [], []], ...Array.from({ length: width }, (_, k) => ["pin", `D<${k}>`, [[-2, k * 10 - 2], [2, k * 10 + 2]]]));
+  const elements = [], add = (k, x, y, nets) => { records.push(["device", `M${k}`, 0, [x, y], "R0", 1, null, nets, [["w", "1u"]]]); elements.push({ name: `mm${k}`, kind: "mosfet", model: "nch", pins: ["d", "g", "s", "b"].map((pin, n) => [pin, nets[n]]), params: { w: "1e-06" }, given: { w: "1e-06" } }); };
+  for (let k = 0; k < rows * 40; k++) add(k, (k % 40) * 160, Math.floor(k / 40) * 160, [`n${k}`, `n${k + 1}`, `n${k + 2}`, "vss"]);
+  const nets = Array.from({ length: width }, (_, k) => `n${k}`);
+  records.push(["device", "I0", 1, [8000, 0], "R0", 1, null, nets, []]);
+  elements.push({ name: "xi0", kind: "instance", cell: "digital", model: "digital", pins: nets.map((net, k) => [`d<${k}>`, net]), params: {}, given: {} });
+  nets.forEach((net, k) => records.push(["wire", [[7900, k * 10], [8000, k * 10]], net, false], ["label", net, [7904, k * 10 + 7], "lowerLeft", "R0", 0.0625, k]));
+  return { copy: { lib: "l", cell: "c", view: "schematic", content: contentOf({ unit: 160, records }) }, level: { path: "", ports: [], elements, count: elements.length } };
+}
+
+module.exports = { desk, copier, large, tool, Direct };

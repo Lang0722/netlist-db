@@ -5,7 +5,7 @@ const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { wordAt } = require("./text");
 
-const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "update", "picture", "pictureSvg", "copyPicture", "help"];
+const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "copied", "update", "picture", "pictureSvg", "copyPicture", "help"];
 
 function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back }) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),

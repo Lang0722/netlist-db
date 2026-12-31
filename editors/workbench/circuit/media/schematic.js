@@ -391,6 +391,11 @@ const isFeed = (rail, net, way) => rail(net) === "p" || (way === "supply" && rai
 // The same of a drawing. (A block can also use a global net that is at no pin of the level: the name tells what that is)
 const suppliesOf = ({ rails }) => (net) => rails.get(net) || ["n", "p"].find((type) => NAMES[type].isPlain.test(net)) || "";
 const portsOf = (level) => new Map(level.ports.map(([name, , way]) => [name, way]));
+// The supplies of a level, for a drawing that was not made here: a Map as in `rails`
+function railsOf(level) {
+  const all = level.elements.map((e) => withTexts(withPolarity(e))), tell = supplies(all, portsOf(level));
+  return new Map(uniq([...level.ports.map(([name]) => name), ...all.flatMap((e) => e.pins.map((pin) => pin[1]))]).map((net) => [net, tell(net)]).filter(([, type]) => type));
+}
 
 // The level as if it had only these of its elements, to draw them alone. `nets` are those on them, as the engine tells them (its
 // question `around`). A net that leads to other elements gets a pin, `open` has their names. Each pin points as these elements need
@@ -2260,6 +2265,6 @@ async function layout(level, elk, hasPoint = false) {
   return Object.assign(toDrawing(sheet), { drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
-return { MOST, layout, onlyOf, pointOf, keyOf, suppliesOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
+return { MOST, layout, onlyOf, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;

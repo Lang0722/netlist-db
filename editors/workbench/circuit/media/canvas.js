@@ -83,7 +83,7 @@ function Canvas(tell) {
     const k = Math.min(1.7, wide / size.width, high / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
-      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), chosen = [...sheet.querySelectorAll(".selected")];
+      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a), size), chosen = [...sheet.querySelectorAll(".selected")];
       view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: TOP + 20 - Math.max(size.y, first.y - 120) * 0.75 };
       apply();
       if (chosen.length) bringIn(frameOf(chosen), chosen.length > 1);
@@ -129,24 +129,27 @@ function Canvas(tell) {
   const cellsOf = (x0, y0, x1, y1, f) => {
     for (let x = Math.floor(x0 / STEP); x <= Math.floor(x1 / STEP); x++) for (let y = Math.floor(y0 / STEP); y <= Math.floor(y1 / STEP); y++) f(`${x} ${y}`);
   };
-  const runsOf = (wire) => [...wire.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)].map(([, x, y, way, to]) => {
-    const [u, v] = way === "H" ? [+to, +y] : [+x, +to];
-    return { x0: Math.min(x, u), y0: Math.min(y, v), x1: Math.max(x, u), y1: Math.max(y, v), net: wire.net };
-  });
+  const runsOf = (wire) => (wire.pieces || [...wire.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)].map(([, x, y, way, to]) => (way === "H" ? [+x, +y, +to, +y] : [+x, +y, +x, +to])))
+    .map(([x, y, u, v]) => ({ x0: Math.min(x, u), y0: Math.min(y, v), x1: Math.max(x, u), y1: Math.max(y, v), net: wire.net, slope: x === u || y === v ? 0 : (v - y) / (u - x) })); // (a designer can draw one that is slanted)
+  function farFrom({ x0, y0, x1, y1, slope }, x, y) {
+    if (!slope) return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    const [w, h, from] = [x1 - x0, Math.abs(y1 - y0) * Math.sign(slope), slope > 0 ? y0 : y1], t = Math.min(1, Math.max(0, ((x - x0) * w + (y - from) * h) / (w * w + h * h)));
+    return Math.hypot(x - x0 - t * w, y - from - t * h);
+  }
 
   // The net of the wire that is nearest to a point, not farther than `reach`
   function wireAt(x, y, reach) {
     let best, least = reach;
     cellsOf(x - reach, y - reach, x + reach, y + reach, (key) => {
       for (const r of runs.get(key) || []) {
-        const far = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1));
+        const far = farFrom(r, x, y);
         if (far < least) [best, least] = [r.net, far];
       }
     });
     return best;
   }
 
-  // `was`: what `state()` said when this level was left, or undefined. `point`: the texts of an operating point. `way`: as in
+  // `was`: what `state()` said when this level was left, or undefined. It counts only for the same style of drawing. `point`: the texts of an operating point. `way`: as in
   // `leave`
   function show(next, was, point, way) {
     leave(way);
@@ -155,25 +158,27 @@ function Canvas(tell) {
     [nodes, runs, shown, symbols, parts, texts] = [new Map(), new Map(), {}, new Map(), new Map(), undefined];
     sheet.replaceChildren();
     if (!drawing) return;
-    const made = Symbols.draw(drawing, point);
+    const made = (drawing.isCopied ? Copied : Symbols).draw(drawing, point);
     ({ world, nodes } = made);
     sortTexts(made.places);
     sheet.append(world);
     for (const node of world.querySelectorAll(".part")) symbols.set(node.dataset.name, node);
     for (const p of drawing.parts) parts.set(p.name, p);
-    size = texts ? Symbols.boxOf(drawing, Schematic.style.measure) : world.getBBox();
-    for (const wire of drawing.wires) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
-    ({ view, isMoved, isAll } = was || { view, isMoved: false, isAll: false });
+    size = drawing.box || (texts ? Symbols.boxOf(drawing, Schematic.style.measure) : world.getBBox());
+    for (const wire of drawing.wires) if (wire.net !== null) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
+    ({ view, isMoved, isAll } = was && was.style === styleOf(drawing) ? was : { view, isMoved: false, isAll: false });
   }
-  const state = () => ({ view, isMoved, isAll });
+  // (in a drawing that is copied, and in each copy, all stands somewhere else than in the own one)
+  const styleOf = (one) => one && one.copy && one.copy.number, state = () => ({ view, isMoved, isAll, style: styleOf(drawing) });
   // The same view of another version of the drawing: what is in the middle, or the part that is selected, stays where it is.
   // `nameIn` tells the name that a part has in that version
   function stateFor(next, nameIn) {
-    if (!isMoved || !drawing || !next) return state();
+    const style = styleOf(next);
+    if (!isMoved || !drawing || !next) return { ...state(), style };
     const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), part = sheet.querySelector(".selected");
     const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(next.drawnAs.get(nameIn(p.name)) || nameIn(p.name))]).filter(([, other]) => other);
     const [p, other] = same.find(([one]) => part && one.name === part.dataset.name) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];
-    return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll };
+    return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll, style };
   }
 
   function light(cls, nets, parts = []) {
@@ -209,7 +214,7 @@ function Canvas(tell) {
     const p = part !== undefined && parts.get(part);
     if (p) {
       const f = p.flip ? -1 : 1;
-      const [x, y] = p.kind === "block" ? [p.width, 0] : p.dir === "v" ? [p.kind === "mosfet" || p.kind === "bjt" ? -38 * f : -20, 13] : p.kind === "mosfet" ? [14, 34 * f] : [0, -13];
+      const [x, y] = p.width !== undefined ? [p.width, 0] : p.dir === "v" ? [p.kind === "mosfet" || p.kind === "bjt" ? -38 * f : -20, 13] : p.kind === "mosfet" ? [14, 34 * f] : [0, -13];
       return [p.x + x, p.y + y];
     }
     const wire = drawing.wires.find((w) => w.net === net), name = drawing.labels.find((l) => l.net === net);
@@ -380,5 +385,5 @@ function Canvas(tell) {
     room = { width: s.width, height: s.height };
   }).observe(sheet);
 
-  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
+  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), hasPart: (name) => symbols.has(name), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
 }

@@ -1,0 +1,267 @@
+// The schematic as the designer has drawn it in Virtuoso. drawn.js tells what is in it, and what of it is what in the netlist. Here that
+// becomes a drawing like those of schematic.js, so the page selects, follows, marks and moves in it as in any other. But the symbols are those
+// of Virtuoso, with their figures and their texts, and all stands where the designer has put it.
+const Copied = (() => {
+const UNIT = 160, STEP = 1.25; // px of the drawing for one unit of the schematic: a step of its grid is 10 px then, as in the other drawings; the lines of a text, in its size
+const SMALL = 16, HIGH = 600, LARGE = 20; // px: a closed figure that is not larger is filled, as an arrow; the texts of a larger symbol are sorted by their places; a larger text can be read from afar
+
+// How a symbol is turned: first that, then it goes to its place. Here y goes up
+const TURN = { R0: (x, y) => [x, y], R90: (x, y) => [-y, x], R180: (x, y) => [-x, -y], R270: (x, y) => [y, -x], MX: (x, y) => [x, -y], MY: (x, y) => [-x, y], MXR90: (x, y) => [y, x], MYR90: (x, y) => [-y, -x] };
+const round = (x) => Math.round(x * 100) / 100 + 0, sidesOf = (points) => { const [xs, ys] = [0, 1].map((k) => points.map((point) => point[k])); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+
+// ------------------------------------------------------------------ figures and texts
+
+const lineOf = (points) => points.reduce((d, [x, y], k) => { const [u, v] = points[k - 1] || []; return d + (!k ? `M${x} ${y}` : x === u && y === v ? "" : y === v ? `H${x}` : x === u ? `V${y}` : `L${x} ${y}`); }, "");
+const cornersOf = ([[x0, y0], [x1, y1]]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// (its angles go against the clock from the right, in a circle or in an ellipse)
+function arcOf([[x0, y0], [x1, y1]], start, stop, point, isMirrored) {
+  const [cx, cy, rx, ry] = [(x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2];
+  const onIt = (angle) => { const far = 1 / Math.hypot(Math.cos(angle) / rx, Math.sin(angle) / ry); return point([cx + far * Math.cos(angle), cy + far * Math.sin(angle)]); };
+  const [[a, b], [c, d]] = [onIt(start), onIt(stop)], [u, v] = [point([cx + rx, cy]), point([cx, cy + ry])], [mx, my] = point([cx, cy]), wide = (((stop - start) / Math.PI) % 2 + 2) % 2;
+  return `M${a} ${b}A${round(Math.max(Math.abs(u[0] - mx), Math.abs(v[0] - mx)))} ${round(Math.max(Math.abs(u[1] - my), Math.abs(v[1] - my)))} 0 ${wide > 1 ? 1 : 0} ${isMirrored ? 1 : 0} ${c} ${d}`;
+}
+function ellipseOf(box, point) {
+  const [x0, y0, x1, y1] = sidesOf(box.map(point)), [rx, ry] = [round((x1 - x0) / 2), round((y1 - y0) / 2)];
+  return `M${x0} ${round(y0 + ry)}a${rx} ${ry} 0 1 0 ${round(2 * rx)} 0a${rx} ${ry} 0 1 0 ${round(-2 * rx)} 0Z`;
+}
+// What is drawn with lines, as few paths: `{ d, class, width }`. `point`: where a point of it is in the drawing. `isMirrored`: left and right are not as they were
+const COLOURS = { wire: " of-wire", pin: " of-pin", annotate: " of-text", text: " of-text", border: " of-text" };
+function figuresOf(shapes, point, isMirrored) {
+  const all = new Map(), add = (cls, d, width) => { const key = `${cls} ${width || ""}`; if (all.has(key)) all.get(key).d += d; else all.set(key, { d, class: cls, width }); };
+  const closed = (points, d, colour) => { const [x0, y0, x1, y1] = sidesOf(points), isSmall = Math.max(x1 - x0, y1 - y0) <= SMALL; add((isSmall ? "arrow" : "box") + colour, d); };
+  for (const [layer, , type, what, ...more] of shapes) {
+    const colour = COLOURS[layer] || "";
+    if (type === "line" || type === "path" || type === "polygon") {
+      const points = what.map(point), [[x, y]] = points, [u, v] = points[points.length - 1], isClosed = type === "polygon" || (type === "line" && points.length > 3 && x === u && y === v), width = type === "path" ? round(more[0] * UNIT) : 0;
+      if (isClosed) closed(points, `${lineOf(points)}Z`, colour);
+      else if (points.length > 1) add(`wire${colour}`, lineOf(points), width > 1.5 ? width : undefined);
+    } else if (type === "rect") { const points = cornersOf(what).map(point); closed(points, `${lineOf(points)}Z`, colour);
+    } else if (type === "ellipse" || type === "donut") add(`wire${colour}`, ellipseOf(what, point));
+    else if (type === "arc" && what[0][0] !== what[1][0] && what[0][1] !== what[1][1]) add(`wire${colour}`, arcOf(what, ...more, point, isMirrored));
+  }
+  return [...all.values()].sort((a, b) => b.class.startsWith("box") - a.class.startsWith("box")); // (first what lies behind)
+}
+
+// How a text lies. Virtuoso turns it with its symbol, but it always reads from the left to the right, or upwards: one that would stand on its
+// head changes sides instead. `row`: what of it is at its place
+function laid({ at, justify, orient, height }, point, turn = TURN.R0) {
+  const own = TURN[orient] || TURN.R0, way = turn(...own(1, 0)), over = turn(...own(0, 1)), isUp = way[0] === 0, isBack = way[0] + way[1] < 0, isUnder = isUp ? over[0] > 0 : over[1] < 0;
+  const [, high, side] = /^(lower|center|upper)(Left|Center|Right)$/.exec(justify) || ["", "lower", "Left"], size = round((height || 0.0625) * UNIT), [x, y] = point(at);
+  return { x, y, size, isUp, anchor: side === "Center" ? "middle" : (side === "Left") !== isBack ? "start" : "end", row: high === "center" ? high : (high === "lower") !== isUnder ? "lower" : "upper" };
+}
+// Where its first line stands, from its place
+const shiftOf = ({ size, row }, count) => (row === "lower" ? -0.2 * size - (count - 1) * STEP * size : row === "center" ? 0.35 * size - ((count - 1) * STEP * size) / 2 : 0.8 * size);
+function words(text, one, cls) {
+  const { x, y, size, anchor, isUp } = one, lines = String(text).split("\n").map((line) => line.replace(/^ | {2,}/g, (all) => "\u00a0".repeat(all.length))), shift = round(shiftOf(one, lines.length)), [left, base] = isUp ? [0, shift] : [x, round(y + shift)];
+  const node = make("text", { x: left, y: base, ...(isUp && { transform: `translate(${x},${y}) rotate(-90)` }), class: cls, "text-anchor": anchor === "start" ? undefined : anchor, style: size === 10 ? undefined : `font-size: ${size}px` }, lines[0]);
+  lines.slice(1).forEach((line, k) => line && node.append(make("tspan", { x: left, y: round(base + (k + 1) * STEP * size) }, line)));
+  return node;
+}
+// The room of a text: [x0, y0, x1, y1]
+function roomOf(text, one, measure) {
+  const { x, y, size, anchor, isUp } = one, lines = String(text).split("\n"), wide = Math.max(...lines.map((line) => measure(line, size))), top = shiftOf(one, lines.length) - 0.8 * size, high = ((lines.length - 1) * STEP + 1) * size, from = anchor === "start" ? 0 : anchor === "end" ? -wide : -wide / 2;
+  return isUp ? [x + top, y - from - wide, x + top + high, y - from] : [x + from, y + top, x + from + wide, y + top + high];
+}
+
+// --------------------------------------------------------------------- the symbols
+
+// A symbol of the schematic, turned: with its upper left corner at 0, 0. `x`, `y`: where that is from the place of its device
+function lookOf({ box, body, shapes, pins, texts }, orient, scale) {
+  const turn = TURN[orient] || TURN.R0, all = (points) => points.map(([x, y]) => { const [a, b] = turn(x, y); return [round(a * scale), round(-b * scale)]; }), [x, y, right, bottom] = sidesOf(all(cornersOf(body || box)));
+  const point = (one) => { const [[a, b]] = all([one]); return [round(a - x), round(b - y)]; }, isMirrored = /^M/.test(orient), figures = figuresOf(shapes, point, isMirrored);
+  const own = { x, y, width: round(right - x), height: round(bottom - y), figures, texts: texts.map((one) => ({ ...one, ...laid(one, point, turn) })), pins: pins.map(([name, first]) => { const [a, b, c, d] = first ? sidesOf(first.map(point)) : [0, 0, 0, 0]; return [name, round((a + c) / 2), round((b + d) / 2)]; }) };
+  if (!figures.length) own.figures = [{ d: `M0 0H${own.width}V${own.height}H0Z`, class: "box" }];
+  own.valueAt = freeIn(own, shapes.flatMap(([, , type, what]) => { const isOpen = type === "line" || type === "path", all = (isOpen || type === "polygon" ? what : cornersOf(what)).map(point); return all.map((one, k) => sidesOf([one, all[k + 1] || (isOpen ? one : all[0])])); }));
+  return own;
+}
+// Where there is room for what the operating point says of it: below its last text, above its first one, or below all of it. Neither a line of
+// the symbol nor another text should be there. `lines`: the room of each
+const VALUE = "supply 250uA", TEXT = "w=1.25u"; // (the texts of its devices are not known here, and are about so long)
+function freeIn({ width, height, texts }, lines) {
+  const { measure } = Schematic.style, own = texts.filter((one) => !one.isUp && (one.is === "name" || one.is === "value")).sort((a, b) => a.y - b.y), rooms = [...lines, ...texts.map((one) => roomOf(one.text || TEXT, one, measure))];
+  const beyond = (one, k) => one && { ...one, y: round(one.y + k * STEP * one.size) }, isFree = (one) => { const [x, y, u, v] = roomOf(VALUE, one, measure); return !rooms.some(([a, b, c, d]) => a < u - 1 && c > x + 1 && b < v - 1 && d > y + 1); };
+  const all = [beyond(own[own.length - 1], 1), beyond(own[0], -1), { x: width / 2, y: height + 3, size: 10, anchor: "middle", row: "upper", isUp: false }].filter(Boolean);
+  return all.find(isFree) || all[0];
+}
+// A device of which Virtuoso has no symbol: only its room and its name are known
+const unknownOf = ({ box, cell }) => { const [[x0, y0], [x1, y1]] = box, at = [(x0 + x1) / 2, (y0 + y1) / 2]; return { box, body: box, pins: [], shapes: [["device", "drawing", "rect", box]], texts: [{ is: "name", at, justify: "lowerCenter" }, { is: "text", text: cell, at, justify: "upperCenter" }] }; };
+
+// ---------------------------------------------------------------------- the drawing
+
+// `copy`: what drawn.js gives. `level`: the level of the netlist that it is, with all of its elements
+function drawingOf(copy, level) {
+  const { symbols, buses, differences } = copy, scale = UNIT / copy.unit, at = ([x, y]) => [round(x * scale), round(-y * scale)], looks = new Map(), elements = new Map(level.elements.map((e) => [e.name, e])), drawnAs = new Map();
+  const look = (symbol, orient) => { const key = `${symbol} ${orient}`; if (!looks.has(key)) looks.set(key, lookOf(symbols[symbol], orient, scale)); return looks.get(key); };
+  const placed = (own, [x, y]) => ({ look: own, x: round(x + own.x), y: round(y + own.y), width: own.width, height: own.height });
+
+  const parts = [], supplies = [], marks = [], wrong = [], byNumber = copy.parts.map((one) => {
+    const own = one.symbol === undefined ? lookOf(unknownOf(one), "R0", scale) : look(one.symbol, one.orient), place = placed(own, one.symbol === undefined ? [0, 0] : at(one.at));
+    let k = 0;
+    const said = own.texts.map((text) => { const what = text.is === "value" ? one.values[k++] : text.is === "name" ? one.label : text.is === "term" ? "" : text.text; return { ...text, text: what || "", net: text.is === "pin" || text.is === "term" ? one.nets[text.pin] : null }; });
+    const [first] = one.is === "part" ? one.elements : [], element = first !== undefined && elements.get(first), all = { ...place, label: one.label, texts: said };
+    if (element) {
+      const several = one.elements.length, e = several > 1 ? { ...element, name: one.label, mosfets: (element.mosfets || 0) * several, pins: own.pins.map(([pin], n) => [pin, one.nets[n] ?? "", (element.pins[n] || [])[2]]) } : element;
+      one.elements.slice(1).forEach((name) => drawnAs.set(name, first));
+      parts.push(Object.assign(all, { name: first, e, kind: Schematic.isDevice(element) ? element.kind : "block", polarity: element.polarity, count: several > 1 ? several : undefined, hit: { x: -3, y: -3, width: own.width + 6, height: own.height + 6 }, pins: own.pins.map(([pin, x, y], n) => [pin, x, y, one.nets[n], pin]) }));
+    } else if (one.is === "supply" && one.nets.some((net) => net !== null)) supplies.push(Object.assign(all, { net: one.nets.find((net) => net !== null) }));
+    else marks.push(Object.assign(all, { isApart: one.is === "apart", isIgnored: !!one.isIgnored }));
+    return all;
+  });
+  for (const { part, at: pin, net, here } of differences.wrong) { const one = byNumber[part], [, x, y] = one.look.pins[pin]; wrong.push({ net, here, x: round(one.x + x), y: round(one.y + y), isLeft: x < one.width / 2 }); }
+
+  // ---- the wires: all of a net are one, and one that nobody knows has no name
+  const wires = new Map();
+  for (const [points, net, isWide] of copy.wires) {
+    const key = `${isWide} ${net}`, all = points.map(at), d = lineOf(all);
+    if (!wires.has(key)) wires.set(key, { net, isBus: !!isWide, d: "", pieces: [] });
+    const one = wires.get(key);
+    if (!/[HVL]/.test(d)) continue;
+    one.d += d;
+    all.slice(1).forEach(([u, v], k) => { const [x, y] = all[k]; if (x !== u || y !== v) one.pieces.push([x, y, u, v]); });
+  }
+  const dots = copy.dots.map(([box, net]) => { const [a, b, c, d] = sidesOf(box.map(at)); return { net, x: round((a + c) / 2), y: round((b + d) / 2) }; });
+  const labels = copy.labels.map(([text, place, justify, orient, height, net]) => ({ text, net, ...laid({ at: place, justify, orient, height }, at) }));
+
+  // ---- the pins of the cell. Their names are texts beside them
+  const isText = ([, , type]) => type === "label" || type === "textDisplay", sayings = copy.notes.filter(([shape]) => isText(shape)).map(([[, , , text, place, justify, orient, height], net]) => ({ text, net, ...laid({ at: place, justify, orient, height }, at) }));
+  const ports = copy.ports.flatMap(({ name, net, figures, boxes }) => (figures.length ? figures.map(([symbol, place, orient]) => placed(look(symbol, orient), at(place))) : boxes.map((box) => { const [x, y, right, bottom] = sidesOf(box.map(at)), [width, height] = [right - x, bottom - y]; return { x, y, width, height, look: { figures: [{ d: `M0 0H${width}V${height}H0Z`, class: "arrow" }], texts: [], pins: [] } }; })).map((place) => ({ ...place, name, net })));
+  for (const one of sayings) {
+    const own = one.net === null ? [] : ports.filter((port) => port.name === one.text && !port.says), far = (port) => Math.hypot(port.x + port.width / 2 - one.x, port.y + port.height / 2 - one.y), near = own.length && own.reduce((a, b) => (far(b) < far(a) ? b : a));
+    if (near) near.says = { ...one, x: round(one.x - near.x), y: round(one.y - near.y) };
+    one.isPort = !!near;
+  }
+  for (const port of ports) port.says ||= { text: port.name, x: port.width / 2, y: -2, size: 10, anchor: "middle", row: "lower", isUp: false };
+
+  const rails = Schematic.railsOf(level);
+  for (const [name, nets] of Object.entries(buses)) { const [one, ...more] = new Set(nets.map((net) => rails.get(net) || "")); if (one && !more.length) rails.set(name, one); }
+  const drawing = {
+    isCopied: true, copy, parts, supplies, ports, marks, wrongs: wrong, wires: [...wires.values()].filter(({ d }) => d), dots, labels, notes: sayings.filter(({ isPort }) => !isPort), figures: figuresOf(copy.notes.filter(([shape]) => !isText(shape)).map(([shape]) => shape), at, false),
+    drawnAs, buses: new Map(Object.entries(buses)), rails, voltage: 0, wrong: [],
+  };
+  drawing.box = boxOf(drawing, Schematic.style.measure);
+  return drawing;
+}
+
+// The room that it takes. A frame around all of it is not counted: one looks at what is in it
+function boxOf({ parts, supplies, ports, marks, wires, labels, notes, figures }, measure) {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = ([a, b, c, d]) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); }, moved = ([a, b, c, d], { x, y }) => [a + x, b + y, c + x, d + y];
+  const symbol = (one, all) => { add([one.x, one.y, one.x + one.width, one.y + one.height]); for (const text of all) if (text.text) add(moved(roomOf(text.text, text, measure), one)); };
+  for (const one of [...parts, ...supplies]) symbol(one, one.texts);
+  for (const one of ports) symbol(one, [one.says]);
+  for (const { pieces } of wires) for (const [x, y, u, v] of pieces) add([Math.min(x, u), Math.min(y, v), Math.max(x, u), Math.max(y, v)]);
+  for (const one of labels) add(roomOf(one.text, one, measure));
+  const isAround = (one) => x0 <= x1 && one.x <= x0 && one.y <= y0 && one.x + one.width >= x1 && one.y + one.height >= y1;
+  for (const one of marks) if (!isAround(one)) symbol(one, one.texts);
+  for (const one of notes) add(roomOf(one.text, one, measure));
+  for (const { d } of figures) add(sidesOf([...d.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)].map(([, , x, y]) => [+x, +y])));
+  if (x0 > x1) [x0, y0, x1, y1] = [0, 0, 0, 0];
+  return { x: x0 - 8, y: y0 - 8, width: x1 - x0 + 16, height: y1 - y0 + 16 };
+}
+
+const SAYS = { name: "name", value: "size", text: "cell", pin: "pin" }; // the classes of the texts of a symbol
+// The same as `draw` in symbols.js
+function draw(drawing, point) {
+  const nodes = new Map(), places = [], at = (node, x, y) => { places.push([node, x, y]); return node; }, placed = (node, { x, y, size }) => (size > LARGE ? node : at(node, x, y));
+  const on = (net, node) => { if (net !== null && net !== undefined) if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]); return node; };
+  const onNet = (net, node) => { if (net !== null && net !== undefined) node.setAttribute("data-net", net); return on(net, node); };
+  const voltOf = (net) => (point && point.volts.get(net)) || "", [back, parts, wires, names] = Array.from({ length: 4 }, () => make("g"));
+  const path = ({ d, class: cls, width }) => make("path", { d, class: cls, style: width ? `stroke-width: ${width}px` : undefined });
+  const withVolt = (node, net) => { const volt = voltOf(net); if (volt) node.append(make("tspan", { class: "volt" }, `\u00a0${volt}`)); return node; };
+  // (the browser gets the texts of a very large symbol only where they are seen: canvas.js)
+  function symbol(one, cls, attributes, texts) {
+    const g = make("g", { class: cls, transform: `translate(${one.x},${one.y})`, ...attributes }), { look, width, height } = one, isHigh = Math.max(width, height) > HIGH, groups = new Map();
+    const groupAt = (x, y) => {
+      if (!isHigh) return g;
+      const [u, v] = [x, y].map((n) => Math.floor((2 * n) / HIGH)), key = `${u} ${v}`;
+      if (!groups.has(key)) { groups.set(key, make("g")); g.append(at(groups.get(key), one.x + ((u + 0.5) * HIGH) / 2, one.y + ((v + 0.5) * HIGH) / 2)); }
+      return groups.get(key);
+    };
+    g.append(make("rect", { width, height, class: "hit" }), ...look.figures.map(path));
+    if (look.pins.length) g.append(make("path", { d: look.pins.map(([, x, y]) => `M${x - 2} ${y - 2}h4v4h-4Z`).join(""), class: "pins" }));
+    for (const text of texts) if (text.text) { const node = words(text.text, text, text.class || SAYS[text.is] || "size"); groupAt(text.x, text.y).append(text.net === undefined ? node : on(text.net, node)); }
+    return isHigh ? g : at(g, one.x + width / 2, one.y + height / 2);
+  }
+
+  for (const one of drawing.figures) back.append(path(one));
+  for (const one of drawing.notes) back.append(placed(words(one.text, one, "note"), one));
+  for (const one of drawing.marks) {
+    const node = symbol(one, one.isApart ? "apart" : "mark", {}, one.texts);
+    if (one.isApart) node.append(make("title", {}, `${one.label} is in the schematic, but not in this netlist${one.isIgnored ? ": the netlister leaves it out" : ""}`));
+    back.append(node);
+  }
+  for (const p of drawing.parts) {
+    const value = point && point.values.get(p.name), texts = value ? [...p.texts, { ...p.look.valueAt, text: value, class: "value", net: undefined }] : p.texts;
+    parts.append(symbol(p, p.kind === "block" ? "part block" : "part", { "data-name": p.name, ...(p.kind === "block" && { "data-cell": p.e.cell || "" }) }, texts));
+  }
+  for (const w of drawing.wires) wires.append(onNet(w.net, make("path", { d: w.d, class: w.isBus ? "wire bus" : "wire" })));
+  for (const d of drawing.dots) wires.append(onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })));
+  const beside = (volt, one) => ({ is: "volt", text: volt, class: "volt", x: one.width + 3, y: one.height / 2, size: 10, anchor: "start", row: "center", isUp: false });
+  for (const s of drawing.supplies) { const volt = voltOf(s.net); names.append(onNet(s.net, symbol(s, "supply", {}, volt && volt !== "0V" ? [...s.texts, beside(volt, s)] : s.texts))); }
+  for (const p of drawing.ports) {
+    const node = symbol(p, "port", {}, []);
+    node.append(withVolt(words(p.says.text, p.says, "name"), p.net));
+    names.append(onNet(p.net, node));
+  }
+  for (const l of drawing.labels) names.append(placed(onNet(l.net, withVolt(words(l.text, l, "net"), l.net)), l));
+  if (point) for (const one of voltsOf(drawing)) if (voltOf(one.net)) names.append(at(onNet(one.net, words(voltOf(one.net), one, "net volt")), one.x, one.y));
+  // where the netlist has another net than the schematic at a pin: the one of the netlist, as that is what is simulated
+  for (const { net, here, x, y, isLeft } of drawing.wrongs) names.append(at(onNet(net, make("g", { class: "other", transform: `translate(${x},${y})` }, make("circle", { r: 5 }), words(net, { x: isLeft ? -8 : 8, y: 0, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false }, "net"), make("title", {}, `In the netlist this pin is on ${net}. In the schematic it is on ${here}`))), x, y));
+  return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), nodes, places };
+}
+// Where the voltage of a net stands that has no name in the schematic: where Virtuoso shows it at a pin, or at the longest piece of its wire
+function voltsOf({ parts, wires, labels, ports, supplies, buses }) {
+  const done = new Set([...labels, ...ports, ...supplies].flatMap(({ net }) => [net, ...(buses.get(net) || [])])), all = [], add = (net, one) => { if (net === null || net === "" || done.has(net) || buses.has(net)) return; done.add(net); all.push({ ...one, net }); };
+  for (const p of parts) for (const text of p.texts) if (text.is === "term") add(text.net, { x: p.x + text.x, y: p.y + text.y, size: text.size, anchor: text.anchor, row: text.row, isUp: text.isUp });
+  for (const { net, pieces } of wires) {
+    const far = ([x, y, u, v]) => Math.hypot(u - x, v - y), [x, y, u, v] = pieces.reduce((a, b) => (far(b) > far(a) ? b : a)), isUp = x === u;
+    add(net, isUp ? { x: x + 3, y: (y + v) / 2, size: 10, anchor: "start", row: "center", isUp: false } : { x: (x + u) / 2, y: (y + v) / 2 - 1, size: 10, anchor: "middle", row: "lower", isUp: false });
+  }
+  return all;
+}
+
+// What one has to know of a copy, and of its differences to the netlist, what matters most first: `[in a few words, in full]`, or
+// `[in a few words, [[each of them, the element that it is about]]]`. `copy`: what drawn.js gives, with what copying.js knows besides
+function doubtsOf({ differences: { missing, extra, wrong, values }, isNewer, isEdited, isCurrent, fault }) {
+  const { some } = Words, all = [];
+  if (wrong.length) all.push([`${some(wrong.length, "pin")} on another net`, wrong.map(({ name, pin, net, here }) => [`${name}, pin ${pin}: on ${net} in the netlist, on ${here} in the schematic`, name])]);
+  if (missing.length) all.push([`${some(missing.length, "element")} only in the netlist`, missing.map((name) => [name, name])]);
+  if (extra.length) all.push([`${some(extra.length, "element")} only in the schematic`, `${Words.names(extra, 12)} ${extra.length > 1 ? "are" : "is"} dim in the drawing.`]);
+  if (values.length) all.push([`${some(values.length, "value")} not as in the schematic`, values.map(({ name, field, here, now }) => [`${name}: ${field} is ${now} in the netlist, and is drawn so. In the schematic it is ${here}`, name])]);
+  if (all.length && isNewer) all.push(["The schematic is newer", "It was saved after this netlist was written: that can be why. Write the netlist again, so that both are the same."]);
+  if (!isCurrent && !isEdited) all.push(["It was not checked", "It was changed in Virtuoso after the last “Check and Save”, so a wire can be on another net than it says."]);
+  if (fault) all.push(["It can be another one by now", `Virtuoso was asked whether it is still the same. ${fault[0]}.`]);
+  return all;
+}
+
+// What is not in the other drawings (symbols.js), which have the same names for the rest
+const css = `
+.copied text { font-size: 10px; }
+.copied .cell, .copied .size, .copied .pin { opacity: 0.85; }
+.copied .part .pins, .copied .apart .pins { fill: var(--pin); opacity: 0.45; }
+.copied .supply .pins, .copied .port .pins, .copied .mark .pins { fill: none; }
+.copied .supply text:not(.volt), .copied .supply .arrow { fill: var(--supply); }
+.copied .supply .box { stroke: var(--supply); }
+.copied .port path:not(.pins) { stroke: var(--pin); fill: none; }
+.copied .port .arrow { fill: var(--pin); fill-opacity: 0.25; }
+.copied .port text:not(.volt) { font-size: 10px; font-weight: 600; }
+.copied .of-wire { stroke: var(--wire); }
+.copied .of-pin { stroke: var(--pin); }
+.copied .of-text { stroke: var(--text); stroke-opacity: 0.6; }
+.copied .box.of-text, .copied .mark .box { fill: none; }
+.copied .arrow.of-text { fill: var(--text); fill-opacity: 0.6; }
+.copied .note { opacity: 0.85; }
+.copied .mark { opacity: 0.7; }
+.copied .mark .wire, .copied .mark .box { stroke: var(--text); stroke-opacity: 0.6; }
+.copied .apart { opacity: 0.45; }
+.copied .apart .wire, .copied .apart .box { stroke: var(--text); stroke-dasharray: 4 3; }
+.copied .other circle { fill: none; stroke: #e2a400; stroke-width: calc(2px * var(--thick, 1)); }
+.copied .other .net { fill: #e2a400; font-weight: 600; }
+.copied .hot.other circle { stroke: var(--lit); }
+.copied .hot.port path:not(.pins) { stroke: var(--lit); }
+.copied .hot.port text:not(.volt), .copied .hot.supply text:not(.volt) { fill: var(--lit); }
+.copied .near.port path:not(.pins) { stroke: var(--lit); }
+`;
+
+return { drawingOf, draw, doubtsOf, css };
+})();
