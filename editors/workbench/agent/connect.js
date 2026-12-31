@@ -11,7 +11,7 @@ async function connect(setup) {
     if (!address || !address.trim()) return undefined;
 
     const server = serverOf(address), had = await setup.keyFor(server);
-    let key, found, why = had ? "There is one already. Leave this empty to keep it." : "It is kept in the secret store of this computer. Leave this empty if the server wants none.";
+    let key, found, why = had ? "There is one already. Leave this empty to keep it." : "It is kept in a folder that only you can open. Leave this empty if the server wants none.";
     do {
       key = await ask(`The Key for ${server}`, why, { password: true, validateInput: (text) => (/\s/.test(text.trim()) ? "A key has no spaces" : undefined) });
       if (key === undefined) return undefined;

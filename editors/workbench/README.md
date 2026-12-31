@@ -234,10 +234,10 @@ It takes the way that works:
 
 The bridge takes only its own user. It knows you by a key, the file
 `~/.virtuoso-bridge/bridge_token` over there. The program finds it if both machines have the same
-home, and brings it if ssh works. If not, it asks for it once, and keeps it in the secret store of
-this computer. When it does not get there, it says why and what helps. If the files of the bridge
-name another machine than your address, as after a new start in a compute farm, one click goes to
-that one. A tunnel that you have made yourself works as well: `localhost:PORT`.
+home, and brings it if ssh works. If not, it asks for it once, and [keeps it](#where-keys-are-kept).
+When it does not get there, it says why and what helps. If the files of the bridge name another
+machine than your address, as after a new start in a compute farm, one click goes to that one. A
+tunnel that you have made yourself works as well: `localhost:PORT`.
 
 When the line to that machine breaks, the program opens another one. A change of a schematic that
 was on its way then is not made twice: the list "Update Virtuoso" looks at the schematic again,
@@ -465,9 +465,8 @@ lets it only look, or change the files in the folder without a question.
 **The first time.** The agent has to know where its model is. "Connect a model" on its page, or
 "Connect a Model..." in the menu of the page, asks for the address of the server, for example
 `http://server:8000/v1`, and for the key if the server wants one. Then you choose among the
-models that it has. The key goes into the secret store of the computer, and to no other server
-than this one. (Without a keyring on the desktop, a box asks whether it may be kept in a weaker
-way.) Or start the program with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.
+models that it has. The program [keeps the key](#where-keys-are-kept), and gives it to no other
+server than this one. Or start the program with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.
 
 Any server will do that speaks the API that OpenAI began ("chat completions"), as vLLM, SGLang,
 Ollama and most gateways do. The model has to be one that can use tools, and some servers want to
@@ -672,6 +671,18 @@ netlist had.
 cd editors/workbench/circuit                       # after a first build
 CIRCUIT_ENGINE=$(realpath ../out/latest)/engine/circuit-engine node --test test/*.test.js
 ```
+
+## Where keys are kept
+
+The key for the model of the agent, and that of a bridge on another machine, are in the folder of
+this program, `~/.config/Circuit Workbench`. Only you can open it, as with the keys for ssh. They are
+not in the wallet of the desktop (KDE Wallet, GNOME Keyring), where VS Code has them: a wallet that is
+locked, or not made yet, asks for a password in a window of the system, and the program stands still
+until you have answered.
+
+If you want them there all the same: `F1`, "Preferences: Configure Runtime Arguments" opens a file.
+Write `"password-store": "gnome-libsecret"` into it, or `"kwallet5"`, or for KDE 4 `"kwallet"`, and
+start the program again.
 
 ## The version of VS Code
 

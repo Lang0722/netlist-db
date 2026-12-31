@@ -656,7 +656,7 @@ test("a model is connected with the button on the page, and the conversation goe
   w.answers.push([WHERE, server], [KEY, ({ detail }) => (heard.push(detail), "a-wrong-key")], [KEY, ({ detail }) => (heard.push(detail), " the-right-key\n")], [WHICH, ({ rows }) => (heard.push(rows), rows[1])]);
   page.tells("act", { act: "connect" });
   await until(() => w.boxes.some(({ text }) => text === `${MODELS[1]} at ${server} answers from now on.`), "the model");
-  assert.deepEqual(heard, ["It is kept in the secret store of this computer. Leave this empty if the server wants none.", "The server does not accept the key: This is not the key.", MODELS]);
+  assert.deepEqual(heard, ["It is kept in a folder that only you can open. Leave this empty if the server wants none.", "The server does not accept the key: This is not the key.", MODELS]);
   assert.deepEqual([secrets, w.settings["agent.baseUrl"], w.settings["agent.model"], page.last("notice").text], [{ [`key for ${server}`]: "the-right-key" }, `${model.url}/v1`, MODELS[1], undefined]);
   await shows("› hello"); // (something was said in it, so it is the same one)
   says("hello again");
