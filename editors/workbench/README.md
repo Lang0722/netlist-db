@@ -533,7 +533,7 @@ read in the window.
 | a diamond | a controlled source (E, F, G, H) with its gain. One that the difference of two nets controls is a block |
 | `XI0<3:0>`, a wide wire | the instances of an array, a bus. The bits are in the order of the instances: `y<0:3>` at `XI0<3:0>` is a reversed bus, and with `y<3…0>` some are missing or in another order |
 | a block with "no elements" | the cell itself, when the netlist has only its pins (a black box) |
-| `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
+| a line opposite to the gate | the body (bulk) of a transistor, with the name of its net or the sign of ground. Where it is on the net of the source, or of the drain, the line leads to that one. Without a line, the netlist has only three pins |
 
 A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`), and foundries hide
 what is behind it: the text between `.protect` and `.unprotect`, or `.prot` and `.unprot`, can be

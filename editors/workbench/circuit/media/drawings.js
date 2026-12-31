@@ -35,19 +35,20 @@ const Drawings = (() => {
     URL.createObjectURL(new Blob(["const ELK = (() => { const document = {}, module = { exports: {} }, exports = module.exports;\n", elk, "\nreturn module.exports; })();\n", schematic, `\n(${work})();`], { type: "text/javascript" }))));
   function begin() {
     const one = { job: undefined, worker: undefined };
+    let late;
     threads.push(one);
     one.isReady = readSource().then((url) => new Promise((done, fail) => {
-      const late = setTimeout(() => fail(new Error("it does not start")), 20000);
+      late = setTimeout(() => fail(new Error("it does not start")), 20000);
       one.worker = new Worker(url);
       one.worker.onerror = (e) => { e.preventDefault(); fail(new Error(e.message)); stop(); };
       one.worker.onmessage = ({ data }) => {
-        if (data.isReady) { clearTimeout(late); one.worker.postMessage({ widths: widthsNow() }); return done(); }
+        if (data.isReady) { one.worker.postMessage({ widths: widthsNow() }); return done(); }
         const { job } = one;
         one.job = undefined;
         if (job) data.fault === undefined ? finish(job, data.drawing) : job.fail(new Error(data.fault));
         run();
       };
-    }));
+    })).finally(() => clearTimeout(late));
     one.isReady.catch(stop);
     return one;
   }

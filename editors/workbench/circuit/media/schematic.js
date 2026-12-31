@@ -442,41 +442,32 @@ function prepare(level, hasPoint) {
 
 // ------------------------------------------- 1. the direction of each device
 
-// What is said of the bulks. As usual, a transistor without a text has its bulk on the supply where its
-// source is, or else on the only supply of its kind on this sheet; any other one has the text `bulk x`. If
-// that would be many texts, one line tells the bulk of all (`VPW` of a standard cell).
-function tellBulks(elements, { isGround, isPower, isSupply, notes }) {
-  const drawn = { n: new Set(), p: new Set() }, common = {}, all = [];
-  for (const e of elements) e.pins.forEach(([, net], k) => { if ((k < 3 || !isDevice(e)) && isSupply(net)) drawn[isGround(net) ? "n" : "p"].add(net); });
-  for (const type of ["n", "p"]) {
-    const mos = elements.filter((e) => e.kind === "mosfet" && e.polarity === type && e.pins[3]), count = new Map();
-    for (const e of mos) count.set(e.pins[3][1], (count.get(e.pins[3][1]) || 0) + 1);
-    const [most, times] = [...count].sort((x, y) => y[1] - x[1])[0] || [], only = drawn[type].size === 1 ? [...drawn[type]][0] : undefined;
-    const isRail = type === "n" ? isGround : isPower, usual = (e) => [e.pins[2][1], e.pins[0][1]].find(isRail) || only;
-    const isOne = mos.filter((e) => usual(e) !== e.pins[3][1]).length > mos.length - times + 1;
-    if (isOne) all.push(`${type === "n" ? "NMOS" : "PMOS"} ${most}`);
-    common[type] = isOne ? () => most : usual;
-  }
-  if (all.length) notes.push("bulk, where nothing else is said: " + all.join(", "));
-  const ground = drawn.n.size === 1 ? [...drawn.n][0] : undefined;
-  return (e, bulk) => bulk === undefined || bulk === (e.kind === "mosfet" ? common[e.polarity](e) : ground);
+// The substrate of a bipolar transistor or a resistor is only named where it is not on the one ground of this sheet
+function substrateOf(elements, { isGround }) {
+  const drawn = new Set();
+  for (const e of elements) e.pins.forEach(([, net], k) => { if ((k < 3 || !isDevice(e)) && isGround(net)) drawn.add(net); });
+  return drawn.size === 1 ? [...drawn][0] : undefined;
 }
 
 // `value`: the text whose room is kept for the one of the operating point, below the others
 const withValue = (part, { hasPoint }, value) => (hasPoint && value ? Object.assign(part, { value, lines: part.lines.filter(Boolean) }) : part);
 const roomOf = (p) => (p.value ? [...p.lines, p.value] : p.lines);
 
-// Devices get `ends` (the nets that the current flows between) and `gate`
+// Devices get `ends` (the nets that the current flows between) and `gate`, and a MOS transistor its `body`, if the netlist has it
 function toParts(elements, ctx) {
-  const isPlain = tellBulks(elements, ctx);
+  const ground = substrateOf(elements, ctx);
   return elements.map((e) => {
     const nets = e.pins.map((p) => p[1]), three = isThree(e);
     const part = { e, name: nameOf(e), kind: e.kind, polarity: e.polarity, ends: endsOf(e), gate: three ? nets[1] : undefined };
     part.size = [...[...SIZE, "r", "c", "gain"].map((name) => valueOf(e, name)), timesOf(e)].join();
     part.lines = [e.label || e.name, ...(SOURCE.test(e.kind) ? sourceText(e) : [sizeOf(e)])];
-    const [bulk, ...rest] = nets.slice(three ? 3 : 2), more = three ? rest.filter((net) => !ctx.isSupply(net)) : rest, isShown = more.length || !isPlain(e, bulk); // (the wells around a transistor are on supplies)
-    if (!e.isControlled) { if (isShown) part.lines.push("bulk " + [bulk, ...more].join(" ")); }
-    else if (isShown && bulk !== "0") part.lines.push(`v(${part.gate},${bulk})`);
+    const [bulk, ...rest] = nets.slice(three ? 3 : 2), more = three ? rest.filter((net) => !ctx.isSupply(net)) : rest; // (the wells around a transistor are on supplies)
+    if (e.kind === "mosfet" && three) {
+      part.body = bulk;
+      if (more.length) part.lines.push("well " + more.join(" "));
+    } else if (more.length || (bulk !== undefined && bulk !== ground)) {
+      if (!e.isControlled) part.lines.push("bulk " + [bulk, ...more].join(" ")); else if (bulk !== "0") part.lines.push(`v(${part.gate},${bulk})`);
+    }
     return withValue(part, ctx, HAS_CURRENT.test(e.kind) || (e.kind === "isource" && valueOf(e, "dc") === undefined) ? (e.kind === "mosfet" || e.kind === "bjt" ? AT_MOS : CURRENT) : "");
   });
 }
@@ -818,7 +809,13 @@ function toRows(groups, isApart) {
 const voltWidth = (net, { hasPoint, buses }) => (hasPoint && !buses.has(net) ? style.measure(VOLTS, 10) : 0);
 const pinWidth = (net) => Math.ceil((style.measure(net, 12) + 26) / G); // (the voltage of a pin of the cell is beside it)
 const flagWidth = (net, isPort, ctx) => (isPort ? pinWidth(net) + Math.ceil(voltWidth(net, ctx) / G) : Math.ceil((style.measure(net, 10) + voltWidth(net, ctx) + 4) / G));
-const textWidth = (p) => Math.ceil((Math.max(...roomOf(p).map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10)) / G);
+const textWidth = (p, ctx) => Math.ceil(Math.max(Math.max(...roomOf(p).map((text, k) => style.measure(text, k ? 10 : 11.6))) + (p.e.isControlled ? 19 : 10), p.dir === "v" && hasLead(p) ? 15 + leadWidth(p, ctx) : 0) / G);
+// The body of a MOS transistor is opposite to its gate. Where it is on the net of the source, or of the drain, a line in the symbol
+// leads to that one: `tieOf` tells to which end. Else it has a lead of its own, and the name of its net there
+const tieOf = (p) => (p.body === undefined ? undefined : [p.sourceAt, "a", "b"].find((end) => p[end] === p.body) || "");
+const hasLead = (p) => tieOf(p) === "";
+const leadWidth = (p, ctx) => (ctx.isBare(p.body) ? 5 : style.measure(p.body, 10)); // (the sign of the only ground needs no name)
+const leadHalf = (p, ctx) => Math.max(1, Math.ceil((leadWidth(p, ctx) / 2 + 1) / G)); // of one that lies
 
 // Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards
 function mirrors(g, isApart) {
@@ -1055,14 +1052,14 @@ function arrange(groups, rows, ctx) {
     const stand = (row, at, net, out) => { const box = rail(net, out); if (box) grow(row, -box[0] - at, box[2] + at); };
     for (const [low, high] of c.extra) for (let r = low; r < high; r++) grow(r, 1, 1);
     for (const p of c.parts) {
-      const text = p.dir === "x" ? 0 : textWidth(p) + 1;
+      const text = p.dir === "x" ? 0 : textWidth(p, ctx) + 1;
       if (p.dir === "x") {
         const [l, r] = (p.flip ? [p.east, p.west] : [p.west, p.east]).map((list) => Math.max(2 + Math.min(4, list.length >> 1), ...list.map((q) => roomFor(q.net))));
         for (let row = p.row; row < p.row + p.span; row++) grow(row, l, p.width + r);
       } else if (p.dir === "h") {
         const [l, r] = (c.turn ? [p.b, p.a] : [p.a, p.b]).map((net) => (rail(net, 2) ? 1 - rail(net, 2)[0] : Math.max(2, roomFor(net, c.parts.length))));
         if (p.gate !== undefined) stand(p.row, 3, p.gate, p.flip ? 1 : 3);
-        const over = p.gate === undefined ? Math.max(1, Math.ceil(text / 2) - 2) : 0; // of the text in the middle
+        const over = p.gate === undefined ? Math.max(1, Math.ceil(text / 2) - 2) : hasLead(p) ? leadHalf(p, ctx) - 3 : 0; // of the text in the middle
         grow(p.row, Math.max(l, over), 6 + Math.max(r, over, p.gate === undefined ? 0 : text - 2));
       } else {
         stand(p.row, 0, p.a, 3); stand(p.row, 0, p.b, 1);
@@ -1287,11 +1284,11 @@ function geometry(p, ctx) { // (`p` as it stands: with its `flip` and `turn`)
     const pins = [...p.west, ...p.east].map((q) => ({ net: q.net, pin: q.pin, text: q.text, x: q.isEast !== !!p.flip ? p.width : 0, y: q.y, out: q.isEast !== !!p.flip ? 0 : 2 }));
     return { pins, boxes: [[0, 0, p.width, p.height]] };
   }
-  const wide = textWidth(p), boxes = [], room = roomOf(p), rows = p.value ? room.length : p.lines[2] ? 3 : p.lines[1] || p.gate !== undefined ? 2 : 1;
+  const wide = textWidth(p, ctx), boxes = [], room = roomOf(p), rows = p.value ? room.length : p.lines[2] ? 3 : p.lines[1] || p.gate !== undefined ? 2 : 1;
   let pins;
   if (p.dir === "v") {
     pins = [{ net: p.a, pin: "a", x: 0, y: 0, out: 3 }, { net: p.b, pin: "b", x: 0, y: 6, out: 1 }];
-    const [first, last] = rows > 3 ? [1, 5] : [2, rows + 2];
+    const [first, last] = rows > 3 || hasLead(p) ? [1, 5] : [2, rows + 2];
     if (p.gate === undefined) boxes.push([-1, 1, 1, 5], [2, first, 1 + wide, last]);
     else {
       pins.push({ net: p.gate, pin: "g", x: -5 * f, y: 3, out: f > 0 ? 2 : 0, isGate: true });
@@ -1308,6 +1305,7 @@ function geometry(p, ctx) { // (`p` as it stands: with its `flip` and `turn`)
       pins.push({ net: p.gate, pin: "g", x: 3, y: 5 * g, out: g > 0 ? 1 : 3, isGate: true });
       boxes.push(box(0, g, 6, 3 * g), [1, 0, 5, 0], box(1, 3 * g, 3 + wide, (rows > 2 ? 5 : 4) * g));
       if (p.value && wide > 3) boxes.push(box(7, 2 * g, 3 + wide, 2 * g)); // (what stands there would touch the value)
+      if (hasLead(p)) boxes.push(box(3 - leadHalf(p, ctx), -g, 3 + leadHalf(p, ctx), -2 * g));
     }
   }
   for (const pin of pins) if (ctx.isSupply(pin.net)) {
@@ -1900,7 +1898,7 @@ function lay(lines, bars, rows, ctx, air, margin, at) {
 // The names of the nets that have none yet, over one of their wires. The voltage is behind the name, or there is only the
 // voltage (`isBare`): between two devices in series, and where both do not fit
 function nameNets(sheet) {
-  const { width: W, height: H, ctx } = sheet, names = [], shown = new Set(sheet.flags.filter((f) => f.box).map((f) => f.net));
+  const { width: W, height: H, ctx } = sheet, names = [], shown = new Set(sheet.flags.filter((f) => f.box).map((f) => f.net)), bodies = new Set(sheet.parts.filter(({ p }) => hasLead(p)).map(({ p }) => p.body));
   const edges = { 0: new Uint8Array(W), [H - 1]: new Uint8Array(W) }; // (nothing else can be there, but a voltage)
   const isFree = (box) => (ctx.hasPoint && edges[box[1]] ? box[0] > 0 && box[2] < W - 1 && !edges[box[1]].subarray(box[0], box[2] + 1).includes(1) : sheet.isFree(box));
   const along = (n, wide) => { // over a level wire; when there are voltages, also under it
@@ -1931,10 +1929,11 @@ function nameNets(sheet) {
     }
     return best;
   };
-  for (const n of sheet.nets) {
+  const isAtBody = (n) => bodies.has(n.net); // (its name stands there: so it has to be found at the wire too)
+  for (const n of [...sheet.nets.filter(isAtBody), ...sheet.nets.filter((n) => !isAtBody(n))]) {
     if (shown.has(n.net) || n.pins.length < 2) continue;
-    const isInSeries = n.pins.length === 2 && n.pins.every((k) => sheet.out[k] & 1 && sheet.out[k] > 0), volts = voltWidth(n.net, ctx);
-    let place = !isInSeries && along(n, Math.ceil((style.measure(n.net, 10) + volts + 4) / G));
+    const isInSeries = n.pins.length === 2 && n.pins.every((k) => sheet.out[k] & 1 && sheet.out[k] > 0), volts = voltWidth(n.net, ctx), wide = Math.ceil((style.measure(n.net, 10) + volts + 4) / G);
+    let place = ((!isInSeries || isAtBody(n)) && along(n, wide)) || (isAtBody(n) && beside(n, wide));
     const isBare = !place;
     if (isBare && volts) place = beside(n, Math.ceil((volts + 2) / G)) || along(n, Math.ceil((volts + 2) / G));
     if (!place) continue;
@@ -1943,6 +1942,15 @@ function nameNets(sheet) {
     names.push({ net: n.net, x: place.x * G, y: place.y * G, anchor: place.anchor || "start", isBare });
   }
   return names;
+}
+
+// The body of a transistor, as it is drawn, and its pin
+function bodyOf(p, { pins, flip }, ctx) {
+  const tie = tieOf(p), source = pins["ab".indexOf(tie)], [x, y] = tie ? source.slice(1, 3) : p.dir === "v" ? [flip ? -G : G, 3 * G] : [3 * G, flip ? -G : G];
+  pins.push(["b", x, y, p.body]);
+  // (a pin of the cell that only bodies are on, `VPB` of a standard cell, is one of its supplies)
+  ctx.used ||= new Set(ctx.elements.flatMap((e) => e.pins.filter((_, k) => e.kind !== "mosfet" || k !== 3)).map((pin) => pin[1]));
+  return { net: p.body, tie, isSupply: ctx.isSupply(p.body) || (ctx.ports.has(p.body) && !ctx.used.has(p.body)), isBare: ctx.isBare(p.body) };
 }
 
 // The sheet as shapes, in px
@@ -1973,6 +1981,7 @@ function toDrawing(sheet) {
     const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G);
     const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, lines: p.lines, hasValue: !!p.value, x: x * G, y: y * G,
       hit: { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
+    if (p.body !== undefined) one.body = bodyOf(p, one, sheet.ctx);
     return p.dir === "x" ? Object.assign(one, { width: p.width * G, height: p.height * G, rails: p.rails, count: p.e.count }) : one;
   });
   const { notes } = sheet.ctx, height = (sheet.height + 1.5 * notes.length) * G;

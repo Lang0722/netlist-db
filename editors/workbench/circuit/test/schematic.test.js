@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("vm");
 const Schematic = require("../media/schematic");
-const { load } = require("../picture");
+const { load, toolsOf } = require("../picture");
 const { it, asker } = require("./asker");
 
 const bits = (name, count) => Array.from({ length: count }, (_, k) => `${name}_${k}`);
@@ -21,6 +21,62 @@ const elk = { layout: async (graph) => {
   return { ...graph, children, edges: graph.edges.map((one) => ({ ...one, sections: [] })), width: x + 200, height: 60 + Math.max(...children.map((one) => one.height)) };
 } };
 const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
+
+// ------------------------------------------------------------------- transistors
+
+const BODIES = `* bodies
+.subckt nand2 a b y vdd vss vpb
+mp1 y a vdd vpb pch w=2u l=30n
+mp2 y b vdd vdd pch w=2u l=30n
+mn1 y a n1 vss nch w=1u l=30n
+mn2 n1 b vss vss nch w=1u l=30n
+.ends
+.subckt sw a y en enb vdd vss
+mn a en y well nch w=1u l=30n
+mp a enb y vdd pch w=2u l=30n
+rw well vss 10k
+rx well q 10k
+ry q vss 10k
+.ends
+.subckt three d g s
+m1 d g s nch w=1u l=30n
+.ends
+x1 a b y vdd 0 vdd nand2
+x2 y z a b vdd 0 sw
+x3 z a 0 three
+v1 vdd 0 1
+.end
+`;
+const bodyOf = ({ parts }, name) => { const { body, pins } = parts.find((p) => p.name === name); return body && [body.net, body.tie, body.isSupply, body.isBare, ...pins.at(-1)]; };
+
+it("a MOS transistor has its body as the fourth terminal", async (t) => {
+  const ask = await asker(t, { "bodies.sp": BODIES }), nand = await Schematic.layout(await ask("children", "x1"), elk);
+  assert.deepEqual([nand.wrong, nand.notes], [[], []]);
+  // on the net of the source: a line in the symbol leads there. PMOS has it above, and NMOS below
+  assert.deepEqual([bodyOf(nand, "mp2"), bodyOf(nand, "mn2")], [["vdd", "a", true, false, "b", 0, 0, "vdd"], ["vss", "b", true, true, "b", 0, 60, "vss"]]);
+  // else it has a lead opposite to the gate, to the sign of the only ground or to a name. (A pin of the cell for bodies alone is a supply)
+  assert.deepEqual(bodyOf(nand, "mn1"), ["vss", "", true, true, "b", 10, 30, "vss"]);
+  assert.deepEqual(bodyOf(nand, "mp1"), ["vpb", "", true, false, "b", 10, 30, "vpb"]);
+  // one that lies between two signals has it below, or above
+  const sw = await Schematic.layout(await ask("children", "x2"), elk);
+  assert.deepEqual([sw.wrong, sw.parts.filter((p) => p.dir === "h" && p.body).map((p) => p.name).sort()], [[], ["mn", "mp"]]);
+  assert.deepEqual(["mn", "mp"].map((name) => bodyOf(sw, name).slice(0, 2)), [["well", ""], ["vdd", ""]]);
+  for (const name of ["mn", "mp"]) { const p = sw.parts.find((one) => one.name === name); assert.deepEqual(p.pins.at(-1).slice(1, 3), [30, p.flip ? -10 : 10]); }
+  assert.ok(sw.labels.some(({ net, isBare }) => net === "well" && !isBare)); // (what is only named there has its name at the wire too)
+  // the netlist gives three pins: so there is none
+  assert.equal(bodyOf(await Schematic.layout(await ask("children", "x3"), elk), "m1"), undefined);
+});
+
+it("the symbol of a transistor shows its body, and what is on that net lights up with it", async (t) => {
+  const ask = await asker(t, { "bodies.sp": BODIES }), { Symbols } = toolsOf(), drawing = await Schematic.layout(await ask("children", "x1"), elk), { nodes, world } = Symbols.draw(drawing), text = String(world);
+  assert.deepEqual([...nodes.get("vpb")].map(String), ['<g class="body feed"><path d="M-13 30L10 30" class="wire"></path><text x="13" y="33.5" class="net" text-anchor="start">vpb</text></g>']);
+  assert.match(text, /class="wire sign"/);
+  assert.match(text, /M-13 30H0V18"/); // (mp2: up to its source)
+  for (const kind of ["nmos", "pmos", "tied"]) assert.match(String(Symbols.sample(kind)), kind === "tied" ? /M-13 30H0V42/ : /M-13 30L10 30/);
+  for (const kind of ["nmos", "pmos", "tied", "npn", "resistor", "block", "supply", "ground", "pin", "bus"]) assert.doesNotMatch(String(Symbols.sample(kind)), /undefined|NaN/, kind);
+  // nothing is under the text beside it
+  for (const p of drawing.parts) if (p.body && !p.body.tie) assert.ok(p.hit.width > 60, p.name);
+});
 
 // ------------------------------------------------------------------------- buses
 

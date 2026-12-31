@@ -41,21 +41,41 @@ const linesOf = ({ lines, value }) => (value ? [...lines, value] : lines), class
 const texts = (g, p, x, y, step, anchor) => linesOf(p).forEach((text, k) => text && g.append(label(x, y + k * step, text, classOf(p, k), anchor)));
 const beside = (g, p, x, anchor) => (p.hasValue && p.lines.length > 2 ? texts(g, p, x, 17, 12, anchor) : texts(g, p, x, 27, 13, anchor)); // of an upright one
 
-// A transistor: its gate is on the left, or `flip`ped on the right; one that lies has it above, or below
-function transistor(g, p) {
-  const isP = p.polarity === "p", f = p.flip ? -1 : 1;
+// The lead of its body and the name of the net there, or the sign of ground. They light up with the net
+function bodyLead({ body, dir, flip }, on) {
+  const f = flip ? -1 : 1, { net, isSupply, isBare } = body, lies = dir === "h", s = -f; // (one that lies has its body below, or above)
+  const g = make("g", { class: isSupply ? "body feed" : "body" }), at = (x, y) => (lies ? `${30 + y} ${-s * x}` : `${f * x} ${30 + y}`);
+  const bar = (x, half) => `M${at(x, -half)}L${at(x, half)}`;
+  g.append(line(`M${at(-13, 0)}L${at(isBare ? 8.5 : 10, 0)}`));
+  if (isBare) g.append(make("path", { d: bar(9, 5) + bar(12, 3) + bar(15, 1), class: "wire sign" }));
+  else if (net) g.append(lies ? label(30, s < 0 ? 19.5 : -13, net, "net", "middle") : label(13 * f, 33.5, net, "net", flip ? "end" : "start"));
+  if (!net) return g;
+  g.setAttribute("data-net", net);
+  return on(net, g);
+}
+
+// A transistor: its gate is on the left, or `flip`ped on the right; one that lies has it above, or below. Its body is opposite to the
+// gate: tied to the source or the drain (`tie`: to which end), or with a lead of its own
+function transistor(g, p, on) {
+  const isP = p.polarity === "p", f = p.flip ? -1 : 1, { tie } = p.body || {};
   if (p.dir === "v") {
     const y = p.sourceAt === "a" ? 18 : 42;
     g.append(line(`M${-50 * f} 30H${(isP ? -27.7 : -19) * f}M${-19 * f} 16V44M${-13 * f} 13V47M${-13 * f} 18H0V0M${-13 * f} 42H0V60`));
     if (isP) g.append(make("circle", { cx: -23.5 * f, cy: 30, r: 4.2, class: "wire" }));
     g.append(isP ? triangle(-13 * f, y, -f, 0) : triangle(-1 * f, y, f, 0));
-    beside(g, p, 8 * f, p.flip ? "end" : "start");
+    if (tie) g.append(line(`M${-13 * f} 30H0V${tie === "a" ? 18 : 42}`));
+    if (tie !== "") return beside(g, p, 8 * f, p.flip ? "end" : "start");
+    g.append(bodyLead(p, on));
+    const isFull = p.hasValue || p.lines.length > 2, at = (k) => (k === 0 ? 20.5 : isFull ? 34 + 10.5 * k : 46); // (the name of its net is between them)
+    linesOf(p).forEach((text, k) => text && g.append(label(8 * f, at(k), text, classOf(p, k), p.flip ? "end" : "start")));
     return;
   }
   const s = p.flip ? 1 : -1, x = (p.sourceAt === "a") === !p.turn ? 18 : 42;
   g.append(line(`M30 ${50 * s}V${(isP ? 27.7 : 19) * s}M16 ${19 * s}H44M13 ${13 * s}H47M0 0H18V${13 * s}M60 0H42V${13 * s}`));
   if (isP) g.append(make("circle", { cx: 30, cy: 23.5 * s, r: 4.2, class: "wire" }));
   g.append(isP ? triangle(x, 13 * s, 0, s) : triangle(x, 1 * s, 0, -s));
+  if (tie) g.append(line(`M30 ${13 * s}V0H${(tie === "a") === !p.turn ? 18 : 42}`));
+  else if (tie === "") g.append(bodyLead(p, on));
   const rows = p.lines.length + (p.hasValue ? 1 : 0);
   if (p.hasValue && rows > 2) texts(g, p, 37, p.flip ? 33 : -45.5, p.flip ? 10.5 : 11);
   else texts(g, p, 37, p.flip ? 33.5 : rows > 2 && p.lines[2] ? -45.5 : -35.5, 10);
@@ -189,7 +209,8 @@ function halo(p, is) {
 function sample(kind) {
   const none = { lines: [], pins: [], rails: [], x: 0, y: 0, hit: {}, e: { pins: [] }, name: "", dir: "v", sourceAt: "b", first: "a" }, svg = (box, node) => make("svg", { viewBox: box, class: "sample" }, node);
   const draws = {
-    nmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "n" })), pmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "p", sourceAt: "a" })),
+    nmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "n", body: { tie: "" } })), pmos: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "p", sourceAt: "a", body: { tie: "" } })),
+    tied: () => svg("-54 -2 66 64", symbol({ ...none, kind: "mosfet", polarity: "n", body: { tie: "b" } })),
     npn: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "n" })), pnp: () => svg("-54 -2 66 64", symbol({ ...none, kind: "bjt", polarity: "p", sourceAt: "a" })),
     block: () => svg("-3 -3 66 46", symbol({ ...none, kind: "block", width: 60, height: 40 }, (_, node) => node)),
     supply: () => svg("-15 -14 30 20", supply({ x: 0, y: 5, net: "", up: true, shift: 0, anchor: "middle" })), ground: () => svg("-13 -3 26 20", supply({ x: 0, y: 0, net: "", shift: 0, isGround: true, isShort: true, anchor: "start" })),
@@ -215,9 +236,9 @@ text { fill: var(--text); font-size: 11px; }
 .rail { font-size: 9px; }
 text.volt, tspan.volt, text.value { font-size: 10px; fill: var(--volt); }
 .net { fill: var(--wire); }
-.rail, .supply .net { fill: var(--supply); }
+.rail, .supply .net, .feed .net { fill: var(--supply); }
 .supply .net .volt { fill: var(--volt); }
-.supply .wire, .sample .supply .wire { stroke: var(--supply); }
+.supply .wire, .sample .supply .wire, .feed .wire.sign { stroke: var(--supply); }
 .port path { fill: none; stroke: var(--pin); stroke-width: calc(1.4px * var(--thick, 1)); }
 .port text:not(.volt) { font-size: 12px; font-weight: 600; }
 .port.open path { stroke: var(--wire); stroke-dasharray: 4 3; }
