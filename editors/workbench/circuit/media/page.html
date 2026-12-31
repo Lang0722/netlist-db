@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}' 'unsafe-eval';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}' 'unsafe-eval'; worker-src blob:; connect-src {{source}};">
 <script nonce="{{nonce}}">
 const api = acquireVsCodeApi();
 api.postMessage({ type: "here" });
@@ -18,7 +18,7 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
   <section id="view">
     <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
     <div id="followed" hidden></div>
-    <div id="corner"><div id="only" hidden></div><div id="compared" hidden></div><div id="ahead" hidden></div></div>
+    <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="compared" hidden></div><div id="ahead" hidden></div></div>
     <div id="message" hidden></div>
     <div id="box" hidden></div>
   </section>
@@ -32,13 +32,16 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <div id="menu" role="menu" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <div id="help" role="dialog" aria-label="Help" hidden></div>
-<script src="{{media}}/elk.bundled.js"></script>
 <script src="{{media}}/schematic.js"></script>
+<script src="{{media}}/drawings.js"></script>
 <script src="{{media}}/words.js"></script>
 <script src="{{media}}/picked.js"></script>
 <script src="{{media}}/only.js"></script>
 <script src="{{media}}/dom.js"></script>
 <script src="{{media}}/symbols.js"></script>
+<script src="{{media}}/copied.js"></script>
+<script src="{{media}}/pieces.js"></script>
+<script src="{{media}}/sketch.js"></script>
 <script src="{{media}}/motion.js"></script>
 <script src="{{media}}/canvas.js"></script>
 <script src="{{media}}/changes.js"></script>

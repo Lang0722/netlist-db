@@ -1,0 +1,286 @@
+// The drawing of a level (../media/schematic.js), and the threads that make it (../media/drawings.js). Some of it needs the engine:
+//   CIRCUIT_ENGINE=…/circuit-engine node --test
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const vm = require("vm");
+const Schematic = require("../media/schematic");
+const { load, toolsOf } = require("../picture");
+const { it, asker } = require("./asker");
+const { shown, elk } = require("./shown");
+
+const bits = (name, count) => Array.from({ length: count }, (_, k) => `${name}_${k}`);
+// A line with very many names, as a netlister writes it
+function lines(...words) {
+  const all = [""];
+  for (const word of words.flat()) { if (all.at(-1).length + word.length > 78) all.push("+"); all[all.length - 1] += (all.at(-1) ? " " : "") + word; }
+  return all.join("\n") + "\n";
+}
+// (no wire leads from one part to another one: there is nothing to do for elk)
+const none = { layout: () => assert.fail("elk is asked") };
+const pinsOf = ({ parts }, name) => parts.find((p) => p.name === name).pins.map(([pin, , , net]) => `${pin}=${net}`).sort();
+
+// ------------------------------------------------------------------- transistors
+
+const BODIES = `* bodies
+.subckt nand2 a b y vdd vss vpb
+mp1 y a vdd vpb pch w=2u l=30n
+mp2 y b vdd vdd pch w=2u l=30n
+mn1 y a n1 vss nch w=1u l=30n
+mn2 n1 b vss vss nch w=1u l=30n
+.ends
+.subckt sw a y en enb vdd vss
+mn a en y well nch w=1u l=30n
+mp a enb y vdd pch w=2u l=30n
+rw well vss 10k
+rx well q 10k
+ry q vss 10k
+.ends
+.subckt three d g s
+m1 d g s nch w=1u l=30n
+.ends
+x1 a b y vdd 0 vdd nand2
+x2 y z a b vdd 0 sw
+x3 z a 0 three
+v1 vdd 0 1
+.end
+`;
+const bodyOf = ({ parts }, name) => { const { body, pins } = parts.find((p) => p.name === name); return body && [body.net, body.tie, body.isSupply, body.isBare, ...pins.at(-1)]; };
+
+it("a MOS transistor has its body as the fourth terminal", async (t) => {
+  const ask = await asker(t, { "bodies.sp": BODIES }), nand = await Schematic.layout(await ask("children", "x1"), elk);
+  assert.deepEqual([nand.wrong, nand.notes], [[], []]);
+  // on the net of the source: a line in the symbol leads there. PMOS has it above, and NMOS below
+  assert.deepEqual([bodyOf(nand, "mp2"), bodyOf(nand, "mn2")], [["vdd", "a", true, false, "b", 0, 0, "vdd"], ["vss", "b", true, true, "b", 0, 60, "vss"]]);
+  // else it has a lead opposite to the gate, to the sign of the only ground or to a name. (A pin of the cell for bodies alone is a supply)
+  assert.deepEqual(bodyOf(nand, "mn1"), ["vss", "", true, true, "b", 10, 30, "vss"]);
+  assert.deepEqual(bodyOf(nand, "mp1"), ["vpb", "", true, false, "b", 10, 30, "vpb"]);
+  // one that lies between two signals has it below, or above
+  const sw = await Schematic.layout(await ask("children", "x2"), elk);
+  assert.deepEqual([sw.wrong, sw.parts.filter((p) => p.dir === "h" && p.body).map((p) => p.name).sort()], [[], ["mn", "mp"]]);
+  assert.deepEqual(["mn", "mp"].map((name) => bodyOf(sw, name).slice(0, 2)), [["well", ""], ["vdd", ""]]);
+  for (const name of ["mn", "mp"]) { const p = sw.parts.find((one) => one.name === name); assert.deepEqual(p.pins.at(-1).slice(1, 3), [30, p.flip ? -10 : 10]); }
+  assert.ok(sw.labels.some(({ net, isBare }) => net === "well" && !isBare)); // (what is only named there has its name at the wire too)
+  // the netlist gives three pins: so there is none
+  assert.equal(bodyOf(await Schematic.layout(await ask("children", "x3"), elk), "m1"), undefined);
+});
+
+it("the symbol of a transistor shows its body, and what is on that net lights up with it", async (t) => {
+  const ask = await asker(t, { "bodies.sp": BODIES }), { Symbols } = toolsOf(), drawing = await Schematic.layout(await ask("children", "x1"), elk), { nodes, world } = shown(Symbols, drawing), text = String(world);
+  assert.deepEqual([...nodes.get("vpb")].map(String), ['<g class="body feed"><path d="M-13 30L10 30" class="wire"></path><text x="13" y="33.5" class="net" text-anchor="start">vpb</text></g>']);
+  assert.match(text, /class="wire sign"/);
+  assert.match(text, /M-13 30H0V18"/); // (mp2: up to its source)
+  for (const kind of ["nmos", "pmos", "tied"]) assert.match(String(Symbols.sample(kind)), kind === "tied" ? /M-13 30H0V42/ : /M-13 30L10 30/);
+  for (const kind of ["nmos", "pmos", "tied", "npn", "resistor", "block", "supply", "ground", "pin", "bus"]) assert.doesNotMatch(String(Symbols.sample(kind)), /undefined|NaN/, kind);
+  // nothing is under the text beside it
+  for (const p of drawing.parts) if (p.body && !p.body.tie) assert.ok(p.hit.width > 60, p.name);
+});
+
+// ------------------------------------------------------------------------- buses
+
+const RAM = [bits("d", 64), bits("q", 64), bits("a", 10), "ck", "we", "vdd", "vss"].flat();
+const CHIP = `* a memory and what drives it\n${lines(".subckt ram", RAM)}.ends\n${lines(".subckt regs", bits("i", 64), bits("o", 64), "ck", "vdd", "vss")}.ends\n`
+  + `.subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=30n\nm2 y a vdd vdd pch w=2u l=30n\n.ends\n`
+  + lines(".subckt chip", bits("d", 64), bits("a", 10), "ck", "we", "vdd", "vss") + lines("xram", bits("d", 64), bits("q", 64), bits("a", 10), "ck", "we", "vdd", "vss", "ram") + lines("xregs", bits("q", 64), bits("r", 64), "ck", "vdd", "vss", "regs")
+  + `xinv_0 r_0 r_1 vdd vss inv\n.ends\n${lines("xchip", bits("d", 64), bits("a", 10), "ck", "we", "vdd", "0", "chip")}v1 vdd 0 1\n.end\n`;
+
+it("the bits of a bus are one pin, also as hspiceD writes them", async (t) => {
+  const ask = await asker(t, { "chip.sp": CHIP }), level = await ask("children", "xchip"), drawing = await Schematic.layout(level, elk);
+  assert.deepEqual(drawing.wrong, []);
+  assert.deepEqual(pinsOf(drawing, "xram"), ["a_<0:9>=a_<0:9>", "ck=ck", "d_<0:63>=d_<0:63>", "q_<0:63>=q_<0:63>", "we=we"]);
+  assert.deepEqual(pinsOf(drawing, "xregs"), ["ck=ck", "i_<0:63>=q_<0:63>", "o_<0:63>=r_<0:63>"]);
+  assert.deepEqual([...drawing.buses.keys()].sort(), ["a_<0:9>", "d_<0:63>", "q_<0:63>", "r_<0:63>"]);
+  assert.deepEqual([drawing.buses.get("d_<0:63>").length, drawing.buses.get("a_<0:9>")], [64, bits("a", 10)]);
+  assert.deepEqual(drawing.ports.map(({ net }) => net).sort(), ["a_<0:9>", "ck", "d_<0:63>", "we"]);
+  assert.deepEqual(pinsOf(drawing, "xinv_0"), ["a=r_0", "y=r_1"]); // (a single bit of a bus keeps its name)
+});
+
+it("names that only end with a number are no bus", async (t) => {
+  const text = `* some stages\n${lines(".subckt stage", bits("in", 4), bits("out", 4), "vdd", "vss")}.ends\n`
+    + lines("x1", bits("a", 4), bits("b", 4), "vdd", "0", "stage") + lines("x2", bits("b", 4), "c_0", "c_1", "d_0", "d_1", "vdd", "0", "stage") + "r1 b_2 0 1k\nr2 c_0 0 1k\nv1 vdd 0 1\n.end\n";
+  const ask = await asker(t, { "stage.sp": text }), drawing = await Schematic.layout(await ask("children", ""), elk);
+  assert.deepEqual([drawing.wrong, drawing.buses.size, pinsOf(drawing, "x1").length], [[], 0, 8]);
+  // eight and more that all go to the same places are one
+  const wide = `* two stages\n${lines(".subckt stage", bits("in", 8), bits("out", 8), "vdd", "vss")}.ends\n` + lines("x1", bits("a", 8), bits("b", 8), "vdd", "0", "stage") + lines("x2", bits("b", 8), bits("c", 8), "vdd", "0", "stage") + "r1 c_3 0 1k\nv1 vdd 0 1\n.end\n";
+  const again = await asker(t, { "wide.sp": wide }), both = await Schematic.layout(await again("children", ""), elk);
+  assert.deepEqual([both.wrong, pinsOf(both, "x1"), pinsOf(both, "x2")], [[], ["in_<0:7>=a_<0:7>", "out_<0:7>=b_<0:7>"], ["in_<0:7>=b_<0:7>", ...bits("out", 8).map((pin, k) => `${pin}=c_${k}`)]]);
+});
+
+it("blocks with very many pins take no time", async (t) => {
+  const words = (letter) => Array.from({ length: 250 }, (_, k) => `${letter}${"abcdefghij"[k % 10]}${(k * 7919) % 1000}${"klmnopqrst"[(k / 10) % 10 | 0]}`), pins = [...words("x"), ...words("y")]; // (nothing that could be a bus)
+  const text = `* large blocks\n${lines(".subckt big", pins, "vdd", "vss")}.ends\n` + Array.from({ length: 30 }, (_, n) => lines(`x${n}`, pins.map((pin, k) => (k % 25 ? `n${n}_${pin}` : pin)), "vdd", "0", "big")).join("") + "v1 vdd 0 1\n.end\n";
+  const ask = await asker(t, { "large.sp": text }), level = await ask("children", ""), began = performance.now(), drawing = await Schematic.layout(level, elk), took = performance.now() - began;
+  assert.deepEqual([drawing.wrong, drawing.parts.length], [[], 31]);
+  assert.ok(took < 5000, `${Math.round(took)} ms`); // (each of the 15,000 names was looked for in the list of all: 20 s)
+});
+
+// (counted in steps of the search, so that it does not depend on the computer)
+const stepsOf = async (act) => { const before = Schematic.desk.steps, is = await act(); return [is, Schematic.desk.steps - before]; };
+const many = (count, one) => ({ path: "x1", cell: "many", count, ports: [["a", "a", "in"], ["vss", "vss", "supply"]], elements: Array.from({ length: count }, (_, k) => one(k)) });
+
+test("very many devices on one wire take no time", async () => {
+  const mirror = many(300, (k) => ({ name: `m${k}`, kind: "mosfet", polarity: "n", pins: [["d", `i${k}`], ["g", "a"], ["s", "vss"], ["b", "vss"]], params: { w: 1e-6, l: 1e-6 } }));
+  const [drawing, steps] = await stepsOf(() => Schematic.layout(mirror, none)), wire = drawing.sheet.nets.find(({ net }) => net === "a");
+  assert.deepEqual([drawing.wrong, drawing.parts.length, wire.pins.length, wire.pins.every((k) => wire.tree.has(k))], [[], 300, 300, true]);
+  assert.ok(steps < 1e6, `${(steps / 1e6).toFixed(1)} million steps`); // (when each pin was looked for from the whole wire anew: 27 million, and 320 million with 1,000 of them)
+});
+
+test("a wire with very many pins goes the cheapest way to each", () => {
+  // 150 pins on boxes that lie anywhere, and in each other's way
+  const { Sheet, desk } = Schematic, W = 150, H = 100, parts = [], used = new Set();
+  for (let k = 1; parts.length < 150; k++) {
+    const x = 3 + ((k * 7919) % (W - 10)), y = 3 + ((k * 104729) % (H - 8)), at = [Math.floor(x / 6), Math.floor(y / 4)].join();
+    if (used.has(at)) continue;
+    used.add(at);
+    parts.push({ p: {}, x: 6 * Math.floor(x / 6) + 3, y: 4 * Math.floor(y / 4) + 1, shape: { boxes: [[0, 0, 2, 1]], pins: [{ net: "a", x: k % 2 ? 3 : -1, y: k % 2, isGate: true }] } });
+  }
+  const sheet = new Sheet(W, H, parts, { named: new Set() }), own = sheet.search, [n] = sheet.nets, found = [];
+  // what a way costs: its steps, bends, and the branch at which it begins
+  const costOf = ({ path, start }, tree) => path.length + path.slice(1).filter((s, i) => (s & 3) !== (path[i] & 3)).length * 5 + (tree.get(start) ? 1 : 0);
+  sheet.search = function (id, tree, limit, goals, place, edge, wave) {
+    const kept = { ...desk };
+    Object.assign(desk, { dist: new Int16Array(0), heads: new Int32Array(0), held: new Int32Array(1 << 14), next: new Int32Array(1 << 14) });
+    const other = own.call(this, id, tree, limit, goals); // a new one from the whole wire
+    Object.assign(desk, kept);
+    const way = own.call(this, id, tree, limit, goals, place, edge, wave);
+    found.push([Boolean(wave), way && costOf(way, tree), other && costOf(other, tree)]);
+    return way;
+  };
+  const pieces = sheet.connect(n);
+  assert.deepEqual([parts.length, pieces.length, n.pins.every((k) => n.tree.has(k)), found.length, found.filter(([isWave]) => isWave).length], [150, 1, true, 149, 140]);
+  assert.deepEqual(found.filter(([, cost, other]) => cost !== other), []);
+  assert.ok(new Set(found.map(([, cost]) => cost)).size > 5);
+  assert.ok(desk.dist.every((cost) => cost === 32767)); // (and nothing of it is left for the next wire)
+});
+
+it("copies of a cell have the same drawing", async (t) => {
+  const ask = await asker(t, { "chip.sp": CHIP.replace("xinv_0 r_0 r_1 vdd vss inv\n", "xinv_0 r_0 r_1 vdd vss inv\nxinv_1 r_2 r_3 vdd vss inv\nxbig r_4 r_5 vdd vss inv2\n").replace(".subckt inv ", ".subckt inv2 a y vdd vss\nm1 y a vss vss nch w=9u l=30n\n.ends\n.subckt inv ") });
+  const [one, other, big] = await Promise.all(["xinv_0", "xinv_1", "xbig"].map((name) => ask("children", `xchip.${name}`))), key = (level, hasPoint = false) => Schematic.keyOf(level, hasPoint);
+  assert.equal(key(one), key(other));
+  assert.notEqual(key(one), key(big));
+  assert.notEqual(key(one), key(one, true));
+});
+
+// ------------------------------------------------------------------- arrays
+
+const mos = (name, d, g, s, more) => ({ name, kind: "mosfet", polarity: "n", pins: [["d", d], ["g", g], ["s", s], ["b", "vss"]], params: { w: 1e-6, l: 1e-7 }, ...more });
+// Where the devices stand, in the order in which one reads: row by row
+const rowsOf = ({ parts }, name) => {
+  const rows = new Map();
+  for (const p of parts.filter((p) => name.test(p.name)).sort((a, b) => a.y - b.y || a.x - b.x)) rows.set(p.y, [...(rows.get(p.y) || []), p]);
+  return [...rows.values()];
+};
+
+test("the cells of an array look alike, stand in even columns, and in the order of their names", async () => {
+  // 60 cells of a current DAC: the upper two can be drawn either way round. (In another order in the netlist)
+  const cell = (k) => [mos(`mc${k}`, `x${k}`, "vb", "vss"), mos(`mk${k}`, `t${k}`, "vc", `x${k}`), mos(`ma${k}`, "outp", `d${k}`, `t${k}`), mos(`mb${k}`, "outn", `db${k}`, `t${k}`)];
+  const elements = Array.from({ length: 60 }, (_, k) => cell((k * 7) % 60)).flat(), ports = [["vb", "vb", "in"], ["vc", "vc", "in"], ["outp", "outp", "out"], ["outn", "outn", "out"], ["vss", "vss", "supply"]];
+  const drawing = await Schematic.layout({ path: "x", cell: "dac", count: elements.length, ports, elements }, none), at = new Map(drawing.parts.map((p) => [p.name, p]));
+  assert.deepEqual([drawing.wrong, drawing.parts.length], [[], 240]);
+  const rows = rowsOf(drawing, /^mc/), columns = new Set(rows.flat().map((p) => p.x));
+  assert.deepEqual(rows.flat().map((p) => p.name), Array.from({ length: 60 }, (_, k) => `mc${k}`));
+  assert.ok(rows.length > 3 && columns.size === rows[0].length, `${rows.length} rows, ${columns.size} columns`);
+  const looks = new Set(Array.from({ length: 60 }, (_, k) => JSON.stringify(["mk", "ma", "mb"].map((name) => { const p = at.get(name + k), o = at.get("mc" + k); return [p.x - o.x > 0, p.y - o.y, p.flip]; }))));
+  assert.equal(looks.size, 1);
+  // each pin of the cell is at one of them, and the others have the name of its net
+  assert.deepEqual(drawing.ports.map(({ net }) => net).sort(), ["outn", "outp", "vb", "vc"]);
+});
+
+test("the current of a mirror comes in where its gate and its drain are together", async () => {
+  const elements = [...Array.from({ length: 90 }, (_, k) => mos(`m${k + 1}`, `i${k + 1}`, "ib", "vss")), mos("mref", "ib", "ib", "vss")], ports = [["ib", "ib", "in"], ["vss", "vss", "supply"]];
+  const drawing = await Schematic.layout({ path: "x", cell: "mirror", count: elements.length, ports, elements }, none), ref = drawing.parts.find((p) => p.name === "mref"), [pin] = drawing.ports;
+  assert.deepEqual([drawing.wrong, drawing.ports.length, pin.net], [[], 1, "ib"]);
+  assert.ok(Math.abs(pin.x - ref.x) + Math.abs(pin.y - ref.y) < 150, `the pin is at ${pin.x} ${pin.y}, and the device at ${ref.x} ${ref.y}`);
+  assert.ok(drawing.parts.every((p) => p === ref || p.y > ref.y)); // (it is above the others)
+  assert.deepEqual(rowsOf(drawing, /^m\d/).flat().map((p) => p.name), elements.slice(0, 90).map((e) => e.name));
+});
+
+test("what no wire joins fills the window: the highest first, small ones below each other beside it, and arrays at the end", () => {
+  const boxes = [{ id: "n0", x: 20, y: 20, width: 200, height: 400 }, { id: "n1", x: 320, y: 120, width: 100, height: 60 }], wire = { startPoint: { x: 220, y: 60 }, bendPoints: [{ x: 270, y: 60 }, { x: 270, y: 150 }], endPoint: { x: 320, y: 150 } };
+  const made = { width: 440, height: 440, children: structuredClone(boxes), edges: [{ sources: ["n0 a"], targets: ["n1 a"], sections: [wire] }] };
+  // six small ones, no two alike, and an array of 24 cells of which one is wider, for the pins of the cell: its device is not where it is in the others
+  const names = new Map([["n0", "x"], ["n1", "y"]]), loose = [];
+  for (let k = 0; k < 6; k++) { names.set("n" + (k + 2), "s" + k); loose.push({ id: "n" + (k + 2), x: 0, y: 0, width: 100 + 10 * k, height: 60 }); }
+  for (let k = 0; k < 24; k++) { const name = "c" + ((k * 5) % 24); names.set("n" + (k + 8), name); loose.push({ id: "n" + (k + 8), x: 0, y: 0, width: name === "c0" ? 130 : 100, height: 80 }); }
+  Schematic.pack(made, loose, (id) => { const name = names.get(id), isCell = name[0] === "c"; return { array: isCell ? 9 : +id.slice(1), name, x: name === "c0" ? 50 : 20, y: 10 }; });
+  const at = new Map(made.children.map((one) => [names.get(one.id), one])), all = [...at.values()], cells = Array.from({ length: 24 }, (_, k) => at.get("c" + k)), small = [0, 1, 2, 3, 4, 5].map((k) => at.get("s" + k));
+  assert.equal(all.length, 32);
+  // the parts of what ELK has made stay together, with the wire between them
+  const [dx, dy] = [at.get("x").x - 20, at.get("x").y - 20];
+  assert.deepEqual([dx, dy, at.get("y").x - 320, at.get("y").y - 120, wire], [0, 0, 0, 0, { startPoint: { x: 220, y: 60 }, bendPoints: [{ x: 270, y: 60 }, { x: 270, y: 150 }], endPoint: { x: 320, y: 150 } }]);
+  // nothing is nearer to another one than 4 steps of the grid, or outside
+  for (const [k, a] of all.entries()) {
+    assert.ok(a.x >= 20 && a.y >= 20 && a.x + a.width <= made.width - 20 && a.y + a.height <= made.height - 20);
+    for (const b of all.slice(k + 1)) assert.ok(b.x >= a.x + a.width + 40 || a.x >= b.x + b.width + 40 || b.y >= a.y + a.height + 40 || a.y >= b.y + b.height + 40, `${names.get(a.id)} and ${names.get(b.id)}`);
+  }
+  assert.ok(small.every((one) => one.x > 420 && one.y + one.height <= 420) && new Set(small.map((one) => one.x)).size < 4); // (beside the high one)
+  const devices = cells.map((one, k) => [one.x + (k ? 20 : 50), one.y + 10]), rows = new Set(devices.map(([, y]) => y)), columns = new Set(devices.map(([x]) => x));
+  assert.ok(cells.every((one) => one.y > 420) && rows.size > 1 && rows.size * columns.size < 24 + columns.size, `${rows.size} rows, ${columns.size} columns`);
+  assert.deepEqual([...devices].sort((a, b) => a[1] - b[1] || a[0] - b[0]), devices);
+});
+
+// ------------------------------------------------------------------- the threads
+
+const level = (name, count = 2) => ({ path: name, cell: name, count, ports: [["a", "a", "in"], ["y", "y", "out"], ["vss", "0", "supply"]], elements: Array.from({ length: count }, (_, k) => ({ name: `${name}${k}`, kind: "mosfet", polarity: "n", pins: [["d", k ? `n${k}` : "y"], ["g", "a"], ["s", k < count - 1 ? `n${k + 1}` : "vss"], ["b", "vss"]], params: { w: 1e-6, l: 3e-8 } })) });
+// The page's module with threads that work here. `isRefused`: VS Code starts none. `log`: what each of them got, and `turn` lets the next one answer
+function threads({ isRefused } = {}) {
+  const log = [], texts = new Map(), waiting = [];
+  class Worker {
+    constructor(url) {
+      const own = { number: log.length, levels: [] };
+      log.push(own);
+      if (isRefused) return void setImmediate(() => this.onerror({ message: "refused", preventDefault() {} }));
+      const self = { postMessage: (data) => (data.isReady ? setImmediate(() => this.onmessage({ data })) : waiting.push(() => this.onmessage({ data: structuredClone(data) }))) };
+      vm.runInNewContext(texts.get(url), { self, structuredClone, performance });
+      this.postMessage = (data) => { if (data.level) own.levels.push(data.level.path); setImmediate(() => self.onmessage({ data: structuredClone(data) })); };
+    }
+    terminate() {}
+  }
+  const document = { querySelector: () => ({ src: "https://file/media/schematic.js" }), head: { append: (node) => setImmediate(node.onload) } };
+  const fetch = async (url) => ({ text: async () => (url.endsWith("/schematic.js") ? require("fs").readFileSync(require.resolve("../media/schematic.js"), "utf8") : "module.exports = class { layout() { throw new Error('elk is not here'); } };") });
+  const Drawings = load("drawings.js", "Drawings", {
+    document, fetch, Worker, Schematic, h: (_, props) => props, ELK: class { layout(graph) { return elk.layout(graph); } }, Blob: class { constructor(all) { this.text = all.join(""); } }, URL: { createObjectURL: ({ text }) => (texts.set("blob:1", text), "blob:1") },
+  });
+  const turn = async () => { for (let k = 0; !waiting.length; k++) { assert.ok(k < 2000, "no thread answers"); await new Promise((done) => setTimeout(done, 1)); } waiting.shift()(); await new Promise(setImmediate); };
+  Drawings.start(() => ({ a: 1 }));
+  return { Drawings, log, turn };
+}
+
+test("a drawing is made in a thread, once", async () => {
+  const { Drawings, log, turn } = threads(), one = Drawings.of(level("m")), same = Drawings.of(level("m"));
+  await turn();
+  const drawing = await one;
+  assert.deepEqual([drawing.parts.map((p) => p.name), drawing.wrong, drawing.sheet, await same === drawing, Drawings.isAlone()], [["m0", "m1"], [], undefined, true, false]);
+  assert.equal(await Drawings.of(level("m")), drawing); // (now it is kept)
+  assert.deepEqual(log.map(({ levels }) => levels), [["m"]]);
+  const plain = await Schematic.layout(level("m"));
+  assert.deepEqual([drawing.wires, drawing.ports.map(({ net }) => net), drawing.rails], [plain.wires, plain.ports.map(({ net }) => net), plain.rails]);
+});
+
+test("what the user asks for comes before what is made ahead", async () => {
+  const { Drawings, log, turn } = threads(), done = [], follow = (name, promise) => promise.then(() => done.push(name));
+  follow("next1", Drawings.ahead(level("next1")));
+  follow("next2", Drawings.ahead(level("next2")));
+  follow("asked", Drawings.of(level("asked")));
+  await turn(); await turn();
+  assert.deepEqual([done.sort(), log.length], [["asked", "next1"], 2]);
+  assert.deepEqual([...log[0].levels, ...log[1].levels].sort(), ["asked", "next1", "next2"]);
+  // what waits, and is asked for now, is not made twice
+  const now = Drawings.of(level("next2"));
+  await turn();
+  assert.equal((await now).parts[0].name, "next20");
+  assert.equal(log.flatMap(({ levels }) => levels).length, 3);
+});
+
+test("a level that cannot be drawn does not stop the others", async () => {
+  const { Drawings, turn } = threads(), broken = Drawings.of({ ...level("m", 1), elements: [{ name: "x", kind: "mosfet" }] }).catch((e) => e), good = Drawings.of(level("n"));
+  await turn(); await turn();
+  assert.match(String((await broken).message), /not iterable|undefined/);
+  assert.equal((await good).parts.length, 2);
+});
+
+test("where no thread starts, the page draws alone", async () => {
+  const { Drawings, log } = threads({ isRefused: true }), all = await Promise.all([Drawings.of(level("m")), Drawings.of(level("n", 3)), Drawings.ahead(level("k"))]);
+  assert.deepEqual([Drawings.isAlone(), all.map((one) => one && one.parts.length), log.flatMap(({ levels }) => levels)], [true, [2, 3, undefined], []]);
+  assert.equal(await Drawings.ahead(level("l")), undefined);
+  assert.equal((await Drawings.of(level("l"))).parts.length, 2);
+});

@@ -299,7 +299,7 @@ const own = (key) => (typeof key === "string" ? `"${key}` : Array.isArray(key) ?
 const BASE = {
   ...Object.fromEntries(["a", "d", "aa", "ad", "da", "dd", "aad", "ada", "add", "daa", "dad", "dda", "ddd", "aada", "adad", "aadd", "addd"].map((path) => [`c${path}r`, down(path)])),
   list: [["any*"], (...all) => list(all)], cons: [["any", "list"], (one, all) => [one, ...items(all)]], append: [["list", "list*"], (...all) => list(all.flatMap(items))], reverse: [["list"], (all) => list([...items(all)].reverse())],
-  length: [["list"], (all) => items(all).length], nth: [["whole", "list"], (k, all) => (k < items(all).length && k >= 0 ? all[k] : null)],
+  length: [["list"], (all) => items(all).length], nthcdr: [["whole", "list"], (k, all) => list(items(all).slice(k))], nth: [["whole", "list"], (k, all) => (k < items(all).length && k >= 0 ? all[k] : null)],
   member: [["any", "list"], (one, all) => { const k = items(all).findIndex((two) => isEqual(one, two)); return k < 0 ? null : all.slice(k); }],
   assoc: [["any", "list"], (key, all) => items(all).find((one) => isEqual(one[0], key)) || null],
   memq: [["any", "list"], (one, all) => { const k = items(all).indexOf(one); return k < 0 ? null : all.slice(k); }],

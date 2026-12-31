@@ -257,6 +257,7 @@ const names = (all, most = 2) => { const told = all.length > most ? [...all.slic
 const used = (n) => (n === 0 ? "not used" : n === 1 ? "used once" : `used ${whole(n)} times`); // of a cell
 const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n / 1e6, 3) + " M" : n >= 1e4 ? digits(n / 1e3, 3) + " k" : whole(n));
 const start = (text) => text[0].toUpperCase() + text.slice(1);
+const when = (time) => new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); // `time` in milliseconds
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
 // What a list of kinds has: "2 NMOS transistors, 1 resistor"
@@ -265,6 +266,6 @@ function kinds(all) {
   for (const name of all) counts.set(kind(name), (counts.get(kind(name)) || 0) + 1);
   return [...counts].map(([words, n]) => some(n, words, /[s)]$/.test(words) ? words : undefined)).join(", ");
 }
-return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start };
+return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when };
 })();
 if (typeof module !== "undefined") module.exports = Words;

@@ -7,6 +7,7 @@ const path = require("path");
 const { Fault } = require("../bridge");
 const { valueOf, written } = require("../virtuoso");
 const { Cadence } = require("./cadence");
+const { Direct } = require("./desk");
 const { samples, nested, calls } = require("./library");
 const { SkillError } = require("./skill");
 
@@ -21,7 +22,7 @@ function start() {
 
 test("the names that it uses are its own", () => {
   assert.deepEqual([...skill.matchAll(/^procedure\((\w+)/gm)].map(([, name]) => name).filter((name) => !/^Cwb[A-Z]/.test(name)), []);
-  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion"]); // (functions that the stand-in does not know, and variables that are not local)
+  assert.deepEqual([...new Cadence(samples()).unknown(skill)], ["CwbVersion", "CwbPosts", "CwbBars", "CwbItem", "CwbNote", "CwbNetlistItem", "CwbToolbar", "CwbNetlistAction", "CwbQuestion", "CwbCopied"]); // (functions that the stand-in does not know, and variables that are not local)
 });
 
 test("a schematic that is open for reading is changed, looked at, changed again and saved", () => {
@@ -59,6 +60,92 @@ test("a schematic that somebody has open, or that nobody may write, is not touch
   file.lock = "";
   file.isReadOnly = true;
   assert.equal(change('("drop" "M8")').state, "locked");
+});
+
+// ------------------------------------------------------------------- a copy of a schematic
+
+const of = (records, kind) => records.filter(([is]) => is === kind);
+const copyOf = (ask, cell = "tb_comp", known = "nil", size = 1000000) => ask(`CwbCopy("comp_lib" "${cell}" "schematic" ${known} 'hspiceD ${size})`);
+// What belongs to a symbol: its own record, and the pins and figures after it
+const symbolOf = (records, cell) => { const at = records.findIndex(([kind, , name]) => kind === "symbol" && name === cell), next = records.findIndex(([kind], k) => k > at && !/^(pin|shape)$/.test(kind)); return records.slice(at, next); };
+
+test("a copy: how each cell is drawn, where the devices are, the wires and all texts", () => {
+  const { v, ask } = start(), { state, unit, edited, current, saved, files, trouble, count, next, records } = copyOf(ask, "inv");
+  assert.deepEqual([state, unit, edited, current, saved, trouble, next, count], ["copied", 160, null, true, 1741000000, null, null, records.length]);
+  assert.deepEqual(files.map(([lib, cell, view]) => `${lib}/${cell}/${view}`), ["comp_lib/inv/schematic", "tech/pch/symbol", "tech/nch/symbol", "analogLib/vdd/symbol", "analogLib/gnd/symbol", "basic/ipin/symbol", "basic/opin/symbol"]);
+  // a cell in places of its own: its box and its body, what stands for cdsParam(1) and so on, and the rules of the netlister
+  const [symbol, ...rest] = symbolOf(records, "nch"), figure = (type, purpose = "drawing") => of(rest, "shape").filter((one) => one[3] === type && one[2] === purpose);
+  assert.deepEqual(symbol, ["symbol", "tech", "nch", "symbol", [[-4, -44], [110, 44]], [[0, -40], [40, 40]], [["model", true, "nch"], ["w", null, "200n"], ["l", null, "30n"]], [[null, { word: "nf" }, { word: "fingers" }], ["D", "G", "S", "B"].map((word) => ({ word }))]]);
+  assert.deepEqual(of(rest, "pin"), [["pin", "D", [[36, 36], [44, 44]]], ["pin", "G", [[-4, -4], [4, 4]]], ["pin", "S", [[36, -44], [44, -36]]], ["pin", "B", [[36, -4], [44, 4]]]]);
+  assert.deepEqual([figure("line").length, figure("polygon"), rest.filter(([, layer]) => layer === "instance" || layer === "pin")], [6, [["shape", "device", "drawing", "polygon", [[38, -16], [30, -12], [30, -20]]]], []]); // (its pins, and the box that selects it, are no figures)
+  assert.deepEqual([figure("label", "drawing7"), figure("label").map((one) => one[4]), figure("label", "drawing8").map((one) => one[4])], [[["shape", "annotate", "drawing7", "label", "cdsName()", [46, 14], "lowerLeft", "R0", 0.0625, "ILLabel"]], ["cdsParam(1)", "cdsParam(2)", "cdsParam(3)"], ['cdsTerm("D")', 'cdsTerm("G")', 'cdsTerm("S")', 'cdsTerm("B")']]);
+  // the schematic. A device has a net for each pin of its symbol, and those of its values that the texts of the symbol ask for
+  assert.deepEqual(of(records, "device"), [["device", "M1", 0, [160, 200], "R0", 1, null, ["vdd!", "A", "Y", "vdd!"], [["w", "600n"]]], ["device", "M0", 1, [160, 80], "R0", 1, null, ["Y", "A", "gnd!", "gnd!"], [["w", "300n"]]], ["device", "VDD", 2, [200, 280], "R0", 1, null, ["vdd!"], null], ["device", "GND", 3, [200, 0], "R0", 1, null, ["gnd!"], null]]);
+  assert.deepEqual(of(records, "port"), [["port", "A", "A", 1, [[[76, 136], [84, 144]]], [4, [80, 140], "R0"]], ["port", "Y", "Y", 1, [[[316, 136], [324, 144]]], [5, [320, 140], "R0"]]]);
+  assert.deepEqual([of(records, "wire").length, of(records, "wire")[1], of(records, "dot").length], [8, ["wire", [[160, 200], [120, 200], [120, 80], [160, 80]], "A", null], 4]);
+  assert.deepEqual(of(records, "note"), [["note", "pin", "label", "textDisplay", "A", [64, 140], "centerRight", "R0", 0.0625], ["note", "pin", "label", "textDisplay", "Y", [336, 140], "centerLeft", "R0", 0.0625], ["note", "text", "drawing", "label", "The output stage.\nBoth are of minimum length", [80, 340], "lowerLeft", "R0", 0.125, "normalLabel"], ["note", "text", "drawing", "line", [[80, 330], [320, 330]]]]); // (a text that is hidden there is not told)
+  // names of wires belong to their wires, an array is one device, and the other kinds of figures
+  const all = copyOf(ask).records;
+  assert.deepEqual([of(all, "label")[6], of(all, "wire")[6], of(all, "device")[1]], [["label", "q<0:1>", [404, 7], "lowerLeft", "R0", 0.0625, 6], ["wire", [[400, 0], [460, 0]], "q<0:1>", null], ["device", "I1<0:1>", 1, [320, 0], "R0", 2, null, ["net10,net11", "q<0:1>"], null]]);
+  assert.deepEqual([symbolOf(all, "cap").find((one) => one[3] === "arc"), symbolOf(all, "vdc").find((one) => one[3] === "ellipse"), symbolOf(all, "strongarm").find((one) => one[3] === "rect")], [["shape", "device", "drawing", "arc", [[-20, -72], [20, -32]], 0.7, 2.44], ["shape", "device", "drawing", "ellipse", [[-16, -46], [16, -14]]], ["shape", "device", "drawing", "rect", [[0, -60], [120, 60]]]]);
+  // it was only read: no window came, it is not in memory any more, and its file is as it was
+  assert.deepEqual([v.windows.length, v.held("comp_lib", "inv", "schematic"), v.held("comp_lib", "tb_comp", "schematic"), v.boxes], [0, undefined, undefined, []]);
+});
+
+test("a long copy comes in parts, and the last two of them can still be asked for", () => {
+  const { v, ask } = start(), whole = copyOf(ask).records, more = (number, from, size = 2000) => { const text = v.ask(`CwbMore(${number} ${from} ${size})`); return text === "nil" ? undefined : Object.fromEntries(valueOf(text)); };
+  const one = copyOf(ask, "tb_comp", "nil", 500), all = [...one.records];
+  let parts = 1;
+  for (let { next } = one; next; parts++) { const some = more(one.number, next); all.push(...some.records); ({ next } = some); }
+  assert.ok(parts > 3 && one.records.length < 20, `${parts} parts`);
+  assert.deepEqual(all, whole);
+  // (one that is told at once takes no place)
+  const second = copyOf(ask, "inv", "nil", 500);
+  copyOf(ask);
+  assert.deepEqual([second.number - one.number, more(one.number, 100) !== undefined, more(second.number, 70).records.length], [1, true, 8]);
+  copyOf(ask, "tb_comp", "nil", 500);
+  assert.deepEqual([more(one.number, 100), more(second.number, 70) !== undefined], [undefined, true]);
+});
+
+test("a long copy over the bridge: its parts are put together, and what Virtuoso has forgotten meanwhile is copied anew", async () => {
+  // (a schematic with so many devices that it does not go into one answer)
+  const all = samples(), { tb_comp } = all.comp_lib, { schematic } = tb_comp, from = { lib: "comp_lib", cell: "tb_comp", view: "schematic" };
+  schematic.parts = { ...schematic.parts, ...Object.fromEntries(Array.from({ length: 4000 }, (_, k) => [`R${k}`, ["analogLib", "res", [2000 + 200 * (k % 60), -200 * Math.floor(k / 60)], "R0", { r: `${k}` }]])) };
+  const v = calls(new Cadence(all)), virtuoso = new Direct(v), { state, count, records, files } = await virtuoso.copy(from, undefined, "hspiceD"), asked = virtuoso.lines.filter((line) => /CwbMore\(\d+ \d+ 200000\)/.test(line)).length;
+  assert.deepEqual([state, records.length, of(records, "device").filter(([, name]) => /^R\d/.test(name)).length], ["copied", count, 4000]);
+  assert.ok(asked > 0 && v.held("comp_lib", "tb_comp", "schematic") === undefined, `${asked} more parts`);
+  assert.deepEqual((await virtuoso.copy(from, files, "hspiceD")), { state: "same", records: [] });
+  // somebody else copies two others while its parts come
+  const { to } = virtuoso;
+  let turns = 0;
+  virtuoso.to = function (bridge, line, ...more) { if (turns++ === 0) for (let k = 0; k < 2; k++) v.ask(`CwbCopy("comp_lib" "inv" "schematic" nil 'hspiceD 500)`); return to.call(this, bridge, line, ...more); };
+  virtuoso.lines.length = 0;
+  assert.deepEqual((await virtuoso.copy(from, undefined, "hspiceD")).records, records);
+  assert.equal(virtuoso.lines.filter((line) => line.includes("CwbCopy(")).length, 2);
+});
+
+test("a copy is told again only when one of its files is another one", () => {
+  const { v, ask, change } = start(), known = (files) => written(files), first = copyOf(ask, "strongarm").files, again = (files = first) => copyOf(ask, "strongarm", `'${known(files)}`);
+  assert.deepEqual(again(), { state: "same" });
+  assert.equal(v.held("comp_lib", "strongarm", "schematic"), undefined);
+  v.file("tech", "nch", "symbol").time += 5; // (somebody has drawn this symbol anew)
+  const second = again();
+  assert.deepEqual([second.state, second.files.find(([, cell]) => cell === "nch")[3], again(second.files).state], ["copied", 1741000005, "same"]);
+  // while there are changes that are not saved, it is told each time, as it is now
+  change('("drop" "M8")');
+  const now = again(second.files);
+  assert.deepEqual([now.state, now.edited, now.files[0], of(now.records, "device").some(([, name]) => name === "M8")], ["copied", true, ["comp_lib", "strongarm", "schematic", null], false]);
+  assert.equal(again(now.files).state, "copied");
+});
+
+test("a copy of what is not there, and of a device whose symbol cannot be found", () => {
+  const { v, ask, own } = start(), absent = (lib, cell, view) => { const { state, what, views } = ask(`CwbCopy("${lib}" "${cell}" "${view}" nil 'hspiceD 1000)`); return [state, what, views]; };
+  assert.deepEqual([absent("other_lib", "inv", "schematic"), absent("comp_lib", "nothing", "schematic"), absent("comp_lib", "inv", "schematic_old"), absent("comp_lib", "inv", "symbol")], [["absent", "library", null], ["absent", "cell", null], ["absent", "view", ["schematic", "symbol"]], ["absent", "schematicSymbol", ["schematic", "symbol"]]]);
+  v.ask(`CwbJump(${HERE} nil nil)`);
+  own().insts.find(({ name }) => name === "M7").thing.facts.master = null;
+  const { state, records } = copyOf(ask, "strongarm");
+  assert.deepEqual([state, of(records, "lost"), of(records, "device").length], ["copied", [["lost", "M7", "tech", "nch", "symbol", [380, 0], "R0", 1, null, [[376, -44], [490, 44]], [["D", "net1"], ["G", "CLK"], ["S", "gnd!"], ["B", "gnd!"]]]], 10]);
+  assert.equal(own().mode, "r"); // (the one that is open stays open)
 });
 
 // ------------------------------------------------------------------- the way back

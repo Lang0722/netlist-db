@@ -1,7 +1,7 @@
 // The way to a schematic in Virtuoso, and back: the lines of SKILL for it, which go there through the bridge (bridge.js), and what comes
-// back. The functions that they call are in virtuoso.il: they open a schematic for reading, select in it and zoom to it. `enter` puts an
-// entry into its menus and a button into its toolbar, for the way back. Three of them do more, and each of these is asked for by the user:
-// `change` leaves a schematic changed and not saved, `keep` checks and saves it, `back` takes the change back.
+// back. The functions that they call are in virtuoso.il: they open a schematic for reading, select in it and zoom to it, or copy how it is
+// drawn (`copy`). `enter` puts an entry into its menus and a button into its toolbar, for the way back. Three of them do more, and each of
+// these is asked for by the user: `change` leaves a schematic changed and not saved, `keep` checks and saves it, `back` takes the change back.
 const fs = require("fs");
 const { Bridge, Fault, known, running } = require("./bridge");
 
@@ -54,6 +54,9 @@ const entryLine = (post, start) => `CwbEnter(${quoted(post)} ${quoted(start)})`;
 const QUIET = 5000; // milliseconds: so long nothing was heard from a Virtuoso, and the line to it can be dead
 
 const nameIn = ({ lib, cell, view }) => [lib, cell, view].map(quoted).join(" ");
+// The letters of an answer that comes in parts. The bridge gives up one that is not out of its hands after 5 s. Through a tunnel of ssh a
+// large one is, whatever the line does. Without that it has to be through by then
+const LETTERS = 200000, sizeFor = ({ isNear }) => (isNear ? 1000000 : LETTERS);
 // What comes of it, or nothing if that takes longer
 function within(time, promise) {
   let timer;
@@ -167,6 +170,24 @@ class Virtuoso {
     throw here && here.kind === "off" && home.far ? new Fault("far", "", { why: "tunnel", on: home.far, port: home.port }) : new Fault("off", "");
   }
 
+  // How a schematic is drawn, as CwbCopy tells it: { state, records, files … }. `known`: the `files` of the copy that is here already; while
+  // they are as they were, the state is "same" and nothing else is told. `sim`: the netlister that wrote the netlist. A large one comes in
+  // parts, of which Virtuoso keeps only those of the last two copies: when they are gone, it is copied anew
+  async copy(from, known, sim) {
+    for (let turn = 0; turn < 3; turn++) {
+      const { is, bridge } = await this.first(`CwbCopy(${nameIn(from)} ${inLines(known || [])} '${sim} ${LETTERS})`, 90), all = [is.records || []];
+      let { next } = is;
+      while (next) {
+        const more = await this.to(bridge, `CwbMore(${is.number} ${next} ${sizeFor(bridge)})`, 60, true);
+        if (!more) break;
+        all.push(more.records || []);
+        ({ next } = more);
+      }
+      if (!next) return { ...is, records: all.flat() };
+    }
+    throw new Fault("busy", "");
+  }
+
   // ---- a schematic is changed: always in the Virtuoso in which it was read
 
   // The schematic as it is. `parts`: [[a word of the netlist, its cell or model]], whose forms are asked for as well; `sim`: the netlister that
@@ -224,9 +245,7 @@ class Virtuoso {
     if (wish) this.call(bridge, `CwbTaken(${wish.count})`).catch(() => {}); // (when it does not hear of this, it gives it once more)
     return wish;
   }
-  // The bridge gives up an answer that is not out of its hands after 5 s. Through a tunnel of ssh a large one is, whatever the line does. Without
-  // that it has to be through by then
-  part(bridge, file, from) { return this.to(bridge, `CwbPart(${quoted(file)} ${from} ${bridge.isNear ? 1000000 : 200000})`, 60, true); }
+  part(bridge, file, from) { return this.to(bridge, `CwbPart(${quoted(file)} ${from} ${sizeFor(bridge)})`, 60, true); }
   // For somebody who has no bridge: to paste into the main window of Virtuoso
   line(from, parts, nets) { return `load(${quoted(this.file)}) ${entryLine(this.post, this.start)} ${jumpLine(from, parts, nets)}`; }
   // The entry and the button alone. This one can also stand in the file .cdsinit, which Virtuoso runs when it starts: an error in it, as

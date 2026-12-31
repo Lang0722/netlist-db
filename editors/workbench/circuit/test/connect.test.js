@@ -311,7 +311,13 @@ test("both machines have the same home, but not all their disks", async (t) => {
   await w.circuit.open(path.join(own.home, "netlist"));
   v.home = disk;
   fs.mkdirSync(unseen);
-  v.ask = function (line) { fs.renameSync(unseen, disk); try { return ask.call(this, line); } finally { fs.renameSync(disk, unseen); } }; // (only Virtuoso sees that one)
+  // (only Virtuoso sees that one, so it is there while Virtuoso answers. But not for CwbTake and CwbTaken, which do not need it: right after
+  // them this program looks for the netlist on its own disks, and could find it in that moment)
+  v.ask = function (line) {
+    if (/ CwbTaken?\(/.test(line)) return ask.call(this, line);
+    fs.renameSync(unseen, disk);
+    try { return ask.call(this, line); } finally { fs.renameSync(disk, unseen); }
+  };
   v.ask(`${fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8")} CwbEnter("${post}" "")`);
   await run("connect", [CONNECTED, undefined]);
   await until(() => ask.call(v, "CwbPosts").startsWith('(""'), "that Virtuoso knows of us");

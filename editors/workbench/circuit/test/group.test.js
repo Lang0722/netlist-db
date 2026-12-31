@@ -96,7 +96,7 @@ it("a drawing of some elements alone: the nets to the others are open pins", asy
 
 // How an element stands: the nets at its upper and at its lower end. One that lies between its nets has no such order
 function endsIn({ parts, drawnAs }, name) {
-  const { dir, pins } = parts.find((one) => one.name === (drawnAs.get(name) || name)), ends = pins.filter(([pin]) => pin !== "g").sort((p, q) => p[2] - q[2]).map(([, , , net]) => net);
+  const { dir, pins } = parts.find((one) => one.name === (drawnAs.get(name) || name)), ends = pins.filter(([pin]) => pin !== "g" && pin !== "b").sort((p, q) => p[2] - q[2]).map(([, , , net]) => net);
   return dir === "v" ? ends.join(" over ") : `lies between ${ends.sort().join(" and ")}`;
 }
 const STANDING = `* a NAND, two in parallel of which one has its drain and source the other way round, a switch, a follower, a divider

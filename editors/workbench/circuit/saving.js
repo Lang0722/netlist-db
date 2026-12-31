@@ -7,7 +7,7 @@ const Words = require("./media/words");
 
 const KINDS = { svg: ["SVG picture", "picture"], png: ["PNG picture", "picture"], csv: ["Table for a spreadsheet", "table"] };
 
-function savingOf({ now, view }) {
+function savingOf({ now, view, copying }) {
   let folder; // of the last one
   async function save({ name, text, data }) {
     const ending = name.split(".").pop(), [kind, what] = KINDS[ending];
@@ -32,7 +32,7 @@ function savingOf({ now, view }) {
     const made = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Drawing", cancellable: true }, (progress, token) => {
       let last = 0;
       const count = (done, all) => { progress.report({ message: `${Words.whole(done)} of ${Words.some(all, "schematic")}`, increment: ((done - last) / all) * 100 }); last = done; };
-      return documentOf(ask, { path: picked.at, netlist, changes: differences, point }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === now.engine ? e.message : "the netlist was read again" }));
+      return documentOf(ask, { path: picked.at, netlist, changes: differences, point, copyOf: view.look.isCopied ? copying.reader() : undefined }, count, (end) => token.onCancellationRequested(end)).catch((e) => ({ why: asked === now.engine ? e.message : "the netlist was read again" }));
     });
     if (!made || !made.count) return view.tell({ type: "say", text: made && !made.why ? "There is no schematic in it." : `The schematics were not saved${made ? `: ${made.why}` : "."}` });
     await vscode.workspace.fs.writeFile(uri, Buffer.from(made.text));

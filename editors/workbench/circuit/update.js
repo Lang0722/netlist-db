@@ -25,6 +25,12 @@ const valuesOf = ({ given }, form) => Object.entries(given).flatMap(([name, valu
   return isWhole ? values.filter(([, , one]) => one !== "").map(([word, usual, one]) => [word, one, usual]) : [[name, value, undefined, "its form cannot hold this waveform"]];
 });
 const only = (all) => (all.length === 1 ? all[0] : undefined);
+// The things by their names; undefined for a name that several have. (A cell can have thousands of pins)
+function single(all, nameOf) {
+  const found = new Map();
+  for (const one of all) { const name = nameOf(one); found.set(name, found.has(name) ? undefined : one); }
+  return found;
+}
 // The pins of a transistor, whatever its symbol calls them
 const PINS = { d: /^d(rain)?$/i, g: /^g(ate)?$/i, s: /^s(ource)?$/i, b: /^(b|bulk|body|sub)$/i };
 // Drain and source, or the ends of a resistor, can change places, and it is the same circuit (for the engine, too): the place of the
@@ -44,7 +50,7 @@ function otherEnd({ kind: line, device: kind = line, pins }, k) {
 // devices to look at after it, wanted: { "lib/name/view": [lib, name, view] } }
 class Plan {
   constructor({ cell, level, look, origins = {}, symbols = {}, skip = [] }) {
-    Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), ...netsOf(cell, level) });
+    Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), numbers: new Map(), ...netsOf(cell, level) });
     this.forms = new Map((look.forms || []).map(([name, form]) => [name, new Form(form)]));
     // (an entry like progn(bn), for a bulk that is no pin, is a list)
     this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => (Array.isArray(one) ? [""] : spread(one.word || one)))]));
@@ -106,9 +112,16 @@ class Plan {
     const all = [...new Set([...this.members.of(name), ...this.members.of(cut(name))])].filter((part) => !part.isIgnored);
     return all.find((part) => low(part.cell) === low(model || cell)) || all[0];
   }
+  // Which one of I1<0:1> has this name in the netlist
+  numberOf(part, name) {
+    if (part.count === 1) return 0;
+    if (!this.numbers.has(part)) this.numbers.set(part, new Map(spread(part.name).map((one, k) => [plain(one), k]).reverse()));
+    const all = this.numbers.get(part);
+    return all.get(plain(name)) ?? all.get(plain(cut(name))) ?? 0;
+  }
   // The single pins of a device with their nets. q<0:1> on a,b is q<0> on a and q<1> on b. `name`: which one of I1<0:1> it is
   bits(part, name) {
-    const which = Math.max(0, part.count > 1 ? spread(part.name).findIndex((one) => [plain(name), plain(cut(name))].includes(plain(one))) : 0);
+    const which = this.numberOf(part, name);
     return part.pins.flatMap((pin) => {
       const names = spread(pin.name), nets = pin.net === null ? [null] : spread(pin.net);
       return names.map((one, k) => ({ name: one, pin, net: nets[(which * names.length + k) % nets.length] }));
@@ -118,8 +131,8 @@ class Plan {
   // order in which they are written. One that has the name of a pin is no other one, and the order of a cell can be from a time when
   // it had more pins or less
   pinsOf({ cell, pins }, bits, order = []) {
-    const named = pins.map(([name]) => only(bits.filter((one) => plain(one.name) === plain(name)))), free = bits.filter((one) => !named.includes(one)), isOld = cell && order.length !== pins.length;
-    return pins.map(([name], k) => named[k] || (PINS[name] && only(free.filter((one) => PINS[name].test(one.name)))) || (isOld ? undefined : only(free.filter((one) => one.name === order[k]))));
+    const byName = single(bits, (one) => plain(one.name)), named = pins.map(([name]) => byName.get(plain(name))), taken = new Set(named), free = bits.filter((one) => !taken.has(one)), isOld = cell && order.length !== pins.length, byWord = single(free, (one) => one.name);
+    return pins.map(([name], k) => named[k] || (PINS[name] && only(free.filter((one) => PINS[name].test(one.name)))) || (isOld ? undefined : byWord.get(order[k])));
   }
   orderOf(part) { return this.orders.get(`${part.lib}/${part.cell}`); }
   // The nets of the schematic on which each pin of a changed element can be: as the netlist has it now, and as it had it before
@@ -314,20 +327,32 @@ class Plan {
     return { left, ...(differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" }) };
   }
 
-  check() {
-    const pins = [], ends = new Map(), missing = [], nets = new Map(), is = new Map(), taken = new Map();
+  // What of the schematic each element and each net of the netlist is: { pairs: [{ element, part, here: for each pin of the element the
+  // one of the schematic, { name, pin, net } }], missing: the names of the elements that it does not have, is: Map(net of the netlist:
+  // net of the schematic), taken: Map(the other way), wrong: the pins that are on another net there, [{ pair, k }] }
+  match() {
+    const pairs = [], missing = [], nets = new Map(), is = new Map(), taken = new Map();
     for (const element of this.level.elements) {
       const part = this.partOf(element);
-      if (!part) { missing.push(element.name); continue; }
-      const here = this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)), all = element.pins.map(([pin, net], k) => here[k] && { name: element.name, pin, net, here: here[k].net });
-      all.forEach((one, k) => { if (one) { pins.push(one); ends.set(one, all[otherEnd(element, k)]); } });
+      if (part) pairs.push({ element, part, here: this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)) });
+      else missing.push(element.name);
     }
-    for (const { net, here } of pins) { if (!nets.has(net)) nets.set(net, new Map()); nets.get(net).set(here, (nets.get(net).get(here) || 0) + 1); }
+    for (const { element, here } of pairs) element.pins.forEach(([, net], k) => {
+      if (!here[k]) return;
+      if (!nets.has(net)) nets.set(net, new Map());
+      nets.get(net).set(here[k].net, (nets.get(net).get(here[k].net) || 0) + 1);
+    });
     // the net with its name, or the one that most of its pins have; names that are the same count more than others
-    const best = [...nets].map(([net, all]) => { const [same] = this.nets.of(net === "0" ? "gnd!" : this.before.get(low(net)) || net), isSure = all.has(same) && !isMade(same), [here, n] = isSure ? [same, Infinity] : [...all].sort((a, b) => b[1] - a[1] || (b[0] === same) - (a[0] === same))[0]; return [net, here, n]; }).sort((a, b) => b[2] - a[2]);
-    for (const [net, here] of best) { is.set(net, here); if (here !== null && !taken.has(here)) taken.set(here, net); }
-    const isRight = (net, here) => here !== null && is.get(net) === here && taken.get(here) === net, isTurned = (one, other) => other !== undefined && isRight(one.net, other.here) && isRight(other.net, one.here);
-    return { devices: this.level.elements.length - missing.length, wrong: pins.filter((one) => !isRight(one.net, one.here) && !isTurned(one, ends.get(one))), missing };
+    const best = [...nets].map(([net, all]) => { const [same] = this.nets.of(net === "0" ? "gnd!" : this.before.get(low(net)) || net), isSure = all.has(same) && !isMade(same), [there, n] = isSure ? [same, Infinity] : [...all].sort((a, b) => b[1] - a[1] || (b[0] === same) - (a[0] === same))[0]; return [net, there, n]; }).sort((a, b) => b[2] - a[2]);
+    for (const [net, there] of best) { is.set(net, there); if (there !== null && !taken.has(there)) taken.set(there, net); }
+    const isRight = (net, { net: there }) => there !== null && is.get(net) === there && taken.get(there) === net;
+    const isTurned = ({ pins }, here, k, end) => here[end] !== undefined && isRight(pins[k][1], here[end]) && isRight(pins[end][1], here[k]);
+    const wrong = pairs.flatMap((pair) => { const { element, here } = pair; return here.flatMap((one, k) => (!one || isRight(element.pins[k][1], one) || isTurned(element, here, k, otherEnd(element, k)) ? [] : [{ pair, k }])); });
+    return { pairs, missing, is, taken, wrong };
+  }
+  check() {
+    const { pairs, missing, wrong } = this.match();
+    return { devices: pairs.length, wrong: wrong.map(({ pair: { element, here }, k }) => ({ name: element.name, pin: element.pins[k][0], net: element.pins[k][1], here: here[k].net })), missing };
   }
 }
 

@@ -44,7 +44,7 @@ function Panel(tell) {
   const voltOf = (net) => (at.level.volts || {})[net] ?? (at.net && at.net.asked === net ? at.net.volts : undefined), sumHint = () => at.level.sum_of !== undefined && h("p.hint", {}, `The currents are the sum of ${Words.whole(at.level.sum_of)} instances that are alike.`);
   // What a block takes: `{ supplies: [[net, current]], sum }`; NaN: something in it is not known
   function supplyOf(e) {
-    const supplies = at.drawing && e.op && e.op.into ? Schematic.supplyOf(e, at.drawing.isFeed) : [];
+    const supplies = at.drawing && e.op && e.op.into ? Schematic.supplyOf(e, Schematic.suppliesOf(at.drawing)) : [];
     return { supplies, sum: supplies.length ? supplies.reduce((sum, [, x]) => sum + x, 0) : NaN };
   }
   // The current of an element in a list, as it stands in the drawing: that of a source has a sign

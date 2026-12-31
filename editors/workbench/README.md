@@ -1,17 +1,18 @@
 # Circuit Workbench
 
 A program for circuit designers: it shows an HSPICE, SPICE or CDL netlist as a
-schematic, follows a net through all levels, finds things by name and points at
-mistakes. Beside the drawing is an agent: point at a block or at the whole circuit
-and ask what it does. It also completes or changes the netlist, and you see each
-change before it is made. Underneath is VS Code, cut down to the file editor and the
+schematic, in a drawing of its own or as the designer has drawn it in Virtuoso,
+follows a net through all levels, finds things by name and points at mistakes.
+Beside the drawing is an agent: point at a block or at the whole circuit and ask
+what it does. It also completes or changes the netlist, and you see each change
+before it is made. Underneath is VS Code, cut down to the file editor and the
 plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name
 is only a working title.
 
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to copy how it is drawn, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
 | `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
 | `picture-viewer/` | a small plugin that shows a picture in a tab, such as a plot that the agent has made. VS Code's own can also play sound and video, and is out |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
@@ -108,6 +109,7 @@ what can be done with it. `?` explains the symbols and the keys.
 | `Ctrl+C` | copy the paths of what is selected, one in each line |
 | `Q` | show or hide the panel on the right |
 | `V` | show what is selected in Virtuoso, see below |
+| `C` | draw the schematic as it is in Virtuoso, and in this program's own way again, see below |
 | `Esc` | clear the selection, then the net |
 
 The drawing glides from one state to the next, into a block and out of it, to what you looked
@@ -123,9 +125,10 @@ leads to the rest: a double click on it draws what is there, too, "Add neighbour
 all of these pins, and `Del` takes out what is selected. `O` once more, or `Alt+Left`, goes back
 to the whole. `Ctrl+F9` asks the [agent](#the-agent) how the part works.
 
-A level with more than 10,000 elements is not drawn as a whole. What you select in it is drawn:
-from the search, the table of devices, the text, or from Virtuoso. So you begin with one device
-and add its neighbours.
+A level with more than 10,000 elements is not drawn as a whole, unless you want it as it is in
+Virtuoso, and it has no more than 10,000 symbols there. What you select in it is drawn: from the
+search, the table of devices, the text, or from Virtuoso. So you begin with one device and add its
+neighbours.
 
 **From the text to the schematic.** Open a netlist as a text and put the cursor anywhere in a
 subcircuit: `F9` shows its schematic, with the device of the line selected. On the line of a
@@ -159,6 +162,34 @@ windows are open, the one that you used last answers if its netlist has that sch
 otherwise another one that has it. If a right click does not select the symbol in your version of
 Virtuoso, click on it first. The other way to ask is a right click on the empty drawing here:
 "Show here what is selected in Virtuoso".
+
+**The schematic as the designer has drawn it.** A netlist does not say where things stand, so this
+program chooses the places itself. One click on "As in Virtuoso", or `C`, copies the schematic from
+there instead: each symbol with its own lines and texts, turned and mirrored as it is, each wire on
+its way, the pins, the names of the wires, and what the designer has written and drawn beside them.
+It stays like this for each level that you open, until you press `C` again. All else works as in the
+other drawing: select, follow a net, go into a block, the checks, the comparison, the operating
+point, the pictures. Virtuoso only reads for this. No window opens there, and nothing is selected or
+changed.
+
+The connections and the values are still those of the netlist, as that is what is simulated. The
+line in the corner of the drawing says which schematic it is, and whether something is not the same
+in the two. A click on it lists that, and leads to each place:
+
+| | |
+|---|---|
+| a pin on another net | has a yellow ring, and the net of the netlist beside it |
+| another value | that of the netlist is drawn, and the tip at the device has the one of the schematic |
+| an element that only the schematic has | is dim and dashed. It can be one that the netlister leaves out |
+| an element that only the netlist has | has no place in this drawing. Press `C` to see it in the other one |
+
+A copy is kept on this computer. So the schematic is there at once the next time, without Virtuoso
+as well, and also a level with thousands of devices takes less than a second. When you open a level,
+or come back to this window, Virtuoso is asked whether the schematic is still the same. If it is
+not, you see the new one. This program goes on to draw in its own way what Virtuoso does not have: a
+part of a level (`O`), and a version with other devices or connections than the one there. Virtuoso
+has to be connected for a new copy, see below; the first time, the program asks before it sends
+anything.
 
 **The netlist, with a button in Virtuoso.** The window of a schematic there has the button
 "HSPICE Netlist" in its toolbar. hspiceD writes the netlist of the design in that window, and it
@@ -268,10 +299,10 @@ it is opened here. If one was changed before that, "Choose the netlist as Virtuo
 end of the list takes another file for the comparison. "Forget these changes …" is for a schematic
 that has them already.
 
-The way from here to a schematic is in use with a real Virtuoso. The way back, the button, the
-update and the address of another machine have so far been tried with the programs of the bridge,
-with a real ssh and with a stand-in for Virtuoso that runs the same SKILL, not with Virtuoso
-itself. Let the first update go into a copy of a cell.
+The way from here to a schematic is in use with a real Virtuoso. The way back, the copy of a
+schematic, the button, the update and the address of another machine have so far been tried with the
+programs of the bridge, with a real ssh and with a stand-in for Virtuoso that runs the same SKILL,
+not with Virtuoso itself. Let the first update go into a copy of a cell.
 
 **Follow a net.** Click a wire. The panel lists every device pin on that net in all
 levels: drains, sources and supplies first, then gates, resistors and capacitors, bulks.
@@ -345,7 +376,8 @@ saves it as PNG or SVG, dark on white. "All schematics in one file" makes a page
 with each cell of a block or of the whole netlist: its schematic, the sizes of its devices,
 the operating point if it is shown, and what is different when two versions are compared. It
 needs nothing else: any browser shows it, prints it and makes a PDF of it, and a click on a
-block goes to its schematic.
+block goes to its schematic. With "As in Virtuoso" on, the schematics in it are drawn as they are
+there, too. What was never copied is copied for it, if Virtuoso answers.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
 largest top cell, and the list on the left starts with all the cells that no other cell
@@ -503,8 +535,9 @@ for the server (`agent/test/model.js`) gives the answers of the test. Where `hsp
 
 ## The schematic
 
-A netlist says what is connected, not where it stands. So the drawing is made anew
-for each level: it is not the one that the designer drew. What it promises:
+A netlist says what is connected, not where it stands. So this program makes a drawing
+of its own for each level. (The one that the designer drew is there with "As in Virtuoso",
+see [above](#use).) What its own drawing promises:
 
 - Wires of two nets never lie on each other, and they meet only where they cross
   straight. Without a dot, a crossing is no connection.
@@ -522,7 +555,9 @@ left to the right, the halves of a differential pair are mirrored, and switches 
 coupling capacitors lie between their nets. In a test bench the sources stand on the
 left of what they drive, and the loads on the right of what drives them. What would be
 a long strip goes on in a second or third line, like a text, so that it can still be
-read in the window.
+read in the window. Of a level with many parts the largest is at the top left. The
+cells of an array come after the rest: each is drawn the same way, and they stand in
+even columns, in the order of their names.
 
 | Symbol | |
 |---|---|
@@ -531,9 +566,9 @@ read in the window.
 | `MM0 +3`, `×4` | four equal transistors in parallel |
 | `pulse 0…1.8`, `ac 1` | what a source does; the panel has all of its numbers in words |
 | a diamond | a controlled source (E, F, G, H) with its gain. One that the difference of two nets controls is a block |
-| `XI0<3:0>`, a wide wire | the instances of an array, a bus. The bits are in the order of the instances: `y<0:3>` at `XI0<3:0>` is a reversed bus, and with `y<3…0>` some are missing or in another order |
+| `XI0<3:0>`, a wide wire | the instances of an array, a bus. The bits are in the order of the instances: `y<0:3>` at `XI0<3:0>` is a reversed bus, and with `y<3…0>` some are missing or in another order. hspiceD writes the bit `d<0>` as `d_0`: where a block has very many pins, or where eight and more nets go to the same places, these are one pin and one wire as well, `d_<0:63>` |
 | a block with "no elements" | the cell itself, when the netlist has only its pins (a black box) |
-| `bulk VPB` | a bulk that is not on the usual supply. When most are not, one line at the bottom says so |
+| a line opposite to the gate | the body (bulk) of a transistor, with the name of its net or the sign of ground. Where it is on the net of the source, or of the drain, the line leads to that one. Without a line, the netlist has only three pins |
 
 A device of a PDK is often an X line (`XM1 d g s b nch_mac w=1u l=28n`), and foundries hide
 what is behind it: the text between `.protect` and `.unprotect`, or `.prot` and `.unprot`, can be
@@ -553,6 +588,14 @@ told from a block:
 A resistor, capacitor, diode or bipolar transistor of a PDK is told by the name of its cell.
 Encrypted text is skipped, and the netlist around it is read. Under "Checks", a note names each file that
 has some: a cell or a model that is missing can be in it.
+
+For those who work on it: how a large drawing stays fast. A browser needs seconds for a hundred
+thousand lines and texts. So of a drawing with many texts the page has only what is in the window or
+near it (`media/pieces.js`). When it is so small that nobody can read its texts, the lines of all that
+stands side by side are a few long paths (`media/sketch.js`), and what is selected, followed or under
+the mouse lies over them. `media/symbols.js` and `media/copied.js` tell of each thing where it stands,
+which nets it shows, and how it looks: two things with the same look have the same lines.
+`media/canvas.js` works with that, and never asks the browser about a thing, as it may not be there.
 
 ## The way to Virtuoso and back
 
@@ -593,6 +636,20 @@ nobody came for it.
 From a Virtuoso on another machine the netlist comes in parts through the bridge, unless both
 have the same disk. The bridge gives an answer up that has not left it after 5 seconds. ssh takes
 a megabyte at once, however slow the line is; on the direct way a part has 200 kB.
+
+`CwbCopy()` tells how a schematic is drawn. It opens it for reading, without a window, and gives
+back a record for each device, pin, wire, name and note, and for each symbol, once, with its figures
+and texts. It is told from which files the copy that is here already was made. If none of them has
+changed since, the answer is "same", and nothing is read: so one can ask often. A long answer comes
+in parts, too (`CwbMore()`).
+
+| In `circuit/` | |
+|---|---|
+| `copying.js` | asks for the schematic of the level that is open, and says when it is asked for again |
+| `library.js` | from which schematic a cell of the netlist is, also when its library has another name here |
+| `copies.js` | keeps the copies in the folder that this program has for its own data: the last 400, packed, and only this user can read them |
+| `drawn.js` | finds out which device, wire and text of a copy is what in the netlist, and what is not the same |
+| `media/copied.js` | makes a drawing of that, of the same kind as those of `media/schematic.js`. So the page does all with it that it does with those |
 
 ## How a change gets into Virtuoso
 
@@ -667,9 +724,13 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - `engine/` is a prototype: its questions (a net through all levels, find, the checks)
   belong into the library, next to the other queries.
 - A level with some hundred elements is larger than the window: it opens at a part of it, in a
-  size that can be read, and `F` shows all of it. 4,000 elements take about 5 s; of a level with
-  more than 10,000 only parts are drawn. The search, the checks, the table of devices and the agent
-  work with a level of any size, and the list on the left has its first 100,000 blocks.
+  size that can be read, and `F` shows all of it. To choose the places of 1,000 elements takes up to
+  1.5 s (of 1,000 equal cells 0.5 s), of 3,000 about 3 s, and of 10,000 about 4 to 10 s; the window
+  goes on to answer meanwhile. As it is in Virtuoso, each of these is drawn in less than 1 s. (How long
+  Virtuoso needs to tell what is in such a large one was not measured.) Once a level is there, it moves
+  and zooms without a delay, also with all of it in view. Of a level with more than 10,000 only parts
+  are drawn. The search, the checks, the table of devices and the agent work with a level of any size,
+  and the list on the left has its first 100,000 blocks.
 - Of a net, the first 60 connections of each kind are listed, and of the checks the
   first 1,000 errors, 1,000 warnings and 1,000 notes. The numbers beside them count all.
 - A netlist above 450 MB is drawn, and a click in the drawing goes to its line. But no plugin gets
@@ -685,8 +746,12 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   of a cell, is not looked at. A session of OCEAN that you have set up by hand in the CIW is
   replaced by the one that writes the netlist. Its simulator is chosen again afterwards, the rest
   is not.
-- The update of a schematic, the button and the entry in the menus of Virtuoso were tried with a
-  stand-in for Virtuoso that was written after the documentation of SKILL and the examples of the
+- The copy of a schematic has the places, figures and texts of Virtuoso, but the colours are those
+  of this program. A schematic that is drawn on several sheets is not put together. The names, the
+  values and the nets that a symbol shows (`cdsName()`, `cdsParam(1)`, `cdsTerm("D")`, `[@w]`) are
+  there. A text for which a kit has a function of its own is left out.
+- The copy and the update of a schematic, the button and the entry in the menus of Virtuoso were tried
+  with a stand-in for Virtuoso that was written after the documentation of SKILL and the examples of the
   bridge. Where that leaves something open, the program takes both ways: what becomes of a name
   when its wire is deleted, what the net of an iterated device is called, and what a menu tells
   of its entries. A kit can have forms that it does not know; then the list says "By hand", and

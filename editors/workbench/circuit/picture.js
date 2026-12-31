@@ -33,7 +33,7 @@ let tools, elk;
 function toolsOf() {
   if (tools) return tools;
   const make = (tag, attributes = {}, ...inside) => new Shape(tag, attributes, inside), Schematic = require("./media/schematic.js"), Words = require("./media/words.js");
-  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
+  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Copied: load("copied.js", "Copied", { make, Schematic, Words }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
 }
 
 const COLOURS = { // as the page has them in the two usual themes
@@ -54,11 +54,12 @@ async function pictureOf(level, { width, height, isDark }) {
 }
 
 // The same for a page that has the style of symbols.js. `linkOf(name)`: where a click on the part goes; `marks`: `{ part, is }`,
-// what is different from another version; `beside`: which value of an operating point stands at the transistors
-async function sheetOf(level, linkOf, marks = [], beside) {
-  const { Schematic, Symbols, elk, make } = toolsOf(), hasPoint = Boolean(level.volts), drawing = await Schematic.layout(structuredClone(level), elk, hasPoint);
+// what is different from another version; `beside`: which value of an operating point stands at the transistors; `copy`: how the
+// designer has drawn it (drawn.js), if it is to be drawn so
+async function sheetOf(level, linkOf, marks = [], beside, copy) {
+  const tools = toolsOf(), { Schematic, Symbols, Copied, make } = tools, hasPoint = Boolean(level.volts), drawing = copy ? Copied.drawingOf(copy, level) : await Schematic.layout(structuredClone(level), tools.elk, hasPoint);
   if (!drawing || !drawing.parts.length) return undefined;
-  const { world } = Symbols.draw(drawing, hasPoint ? Schematic.pointOf(level, drawing, beside) : undefined), [parts] = world.inside, box = Symbols.boxOf(drawing, Schematic.style.measure), done = new Set(), halos = make("g");
+  const { world, parts } = (copy ? Copied : Symbols).draw(drawing, hasPoint ? Schematic.pointOf(level, drawing, beside) : undefined), box = drawing.box || Symbols.boxOf(drawing, Schematic.style.measure), done = new Set(), halos = make("g");
   parts.inside = parts.inside.map((part) => { const to = linkOf(part.attributes.get("data-name")); return to ? make("a", { href: to }, part) : part; });
   for (const { part: name, is } of marks) {
     const part = drawing.drawnAs.get(name) || name, p = !done.has(part) && drawing.parts.find((one) => one.name === part);

@@ -1,19 +1,14 @@
 // From the drawing to the schematic in Virtuoso. The way back is in back.js, the connection in connect.js, and what goes to Virtuoso in
 // virtuoso.js.
-const vscode = require("vscode");
-const fs = require("fs");
 const path = require("path");
 const { warn, tellError } = require("./boxes");
+const { missingIn } = require("./library");
 const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { errorIn } = require("./virtuoso");
 
-const missingIn = ({ lib, cell, view = "schematic" }, name, { what, views }) => (!lib ? `The netlist does not say from which library ${name} is, and Virtuoso has no schematic of that name. Is it a cell of the PDK?`
-  : what === "library" ? `This Virtuoso does not know the library ${lib}, and no other one has a cell ${cell}. Was it started in another folder?`
-    : what === "cell" ? `The library ${lib} has no cell ${cell}.` : `The cell ${cell} in ${lib} has no view ${view}.${views ? ` It has: ${views.join(", ")}.` : ""}`);
-
-// `base`: the netlists as Virtuoso wrote them (base.js); `origins`: which schematic a cell of the netlist is from (origin.js)
-function jumpOf({ now, view, base, origins, connection }) {
+// `library`: which schematic a cell of the netlist is from (library.js)
+function jumpOf({ now, view, library, connection }) {
   const { virtuoso } = connection, { report } = view;
 
   // Shows the schematic of the level `at` (without it: of the open one), with `what` selected, devices and nets (media/picked.js). Virtuoso
@@ -37,9 +32,9 @@ function jumpOf({ now, view, base, origins, connection }) {
     const asked = now.engine, shown = at === now.level.path ? now.level : await asked.ask("children", at), { elements } = await asked.ask("around", at, 0, ...Picked.partsOf(what));
     if (asked !== now.engine) return jump({ deck: of, at, what }); // (it was read again meanwhile)
     if (!elements) return; // (it does not have this level any more)
-    const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck), said = await origins.at(file, shown.line).catch(() => undefined);
-    if (!said && !shown.line) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
-    let from = said || { cell: shown.cell };
+    const file = shown.file || now.deck, name = shown.cell || path.basename(now.deck);
+    let from = await library.schematicOf(shown);
+    if (!from) return void warn("The netlist does not say which schematic its top level is. The netlister of Virtuoso writes that above it, in the lines ** Library name, ** Cell name and ** View name.");
     const chosen = elements.map((e) => ({ name: e.name, of: e.cell || e.model })), nets = Picked.netsOf(what), other = []; // what is not as the netlist says
     if (!(await connection.allow())) return;
     const ask = (more) => {
@@ -56,11 +51,11 @@ function jumpOf({ now, view, base, origins, connection }) {
       }
       if (answer.state === "absent" && answer.libs) {
         report("");
-        const lib = await whichLibrary(from, answer);
+        const lib = await library.choose(from, answer);
         if (!lib) return;
         answer = await ask({ lib });
       }
-      if (answer.state === "shown") return tellShown(from, answer, other, await writtenAt(file));
+      if (answer.state === "shown") return tellShown(from, answer, other, await library.writtenAt(file));
       if (answer.state === "failed") return report(`Virtuoso did not open ${from.cell}. Its main window says why.`);
       report("");
       warn(`${missingIn(from, name, answer)}${answer.unreached ? ` ${connection.faultOf(answer.unreached)[0]}, so that one was not asked.` : ""}`);
@@ -70,18 +65,6 @@ function jumpOf({ now, view, base, origins, connection }) {
     } finally {
       connection.showLight();
     }
-  }
-  // The same cell in other libraries: the netlist can come from a colleague, whose libraries have other names
-  async function whichLibrary({ lib, cell }, { libs, what }) {
-    const title = !lib ? `The netlist does not say from which library ${cell} is` : what === "library" ? `This Virtuoso does not know the library ${lib}` : `The library ${lib} does not have it`;
-    const picked = await vscode.window.showQuickPick(libs.map((label) => ({ label, description: `has a cell ${cell}` })), { title, placeHolder: "Show the one of another library?" });
-    return picked && picked.label;
-  }
-  // When what the netlist says of a cell was written, in seconds. `file`: the one that has the cell. When that does not say it, the
-  // netlist to which it belongs can
-  async function writtenAt(file) {
-    const [own, whole, { mtimeMs }] = await Promise.all([base.writtenAt(file), base.writtenAt(now.deck), fs.promises.stat(file).catch(() => ({ mtimeMs: Infinity }))]);
-    return own ?? Math.min(mtimeMs / 1000, whole ?? Infinity);
   }
   function tellShown({ lib, cell }, { found, several, missing, kept, trouble, edited, saved }, other, written) {
     const names = [...new Set((found || []).map(([, name]) => name))];

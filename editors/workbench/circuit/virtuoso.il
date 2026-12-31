@@ -7,7 +7,7 @@
 ; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 11
+unless(boundp('CwbVersion) && CwbVersion == 12
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -1141,6 +1141,281 @@ procedure(CwbSymbols(wanted sim)
         CwbSymbol(car(one) cadr(one) caddr(one) sim))))
 )
 
+; ---------------------------------------------------------------- a copy of a schematic
+
+; How a schematic looks: where each device is and how its cell is drawn, the
+; wires, the pins and all texts. It is only read for that. A copy is a list of
+; records, because an answer can only be so long, and they stand in this order:
+;   ("symbol" lib cell view box body words rules)
+;       a cell as its symbol shows it, in places of its own. The next ones
+;       belong to it. The first symbol is number 0. WORDS is what cdsParam(1),
+;       cdsParam(2) ... stand for: (parameter, only its value?, usual value).
+;       RULES are those of the netlister: (names of parameters, order of pins)
+;   ("pin" name box ...)
+;   ("shape" layer purpose type ...)            as CwbFigure tells it
+;   ("port" name net number boxes (symbol place orientation) ...)
+;       a pin of the schematic itself, and how its figures are drawn
+;   ("device" name symbol place orientation number action nets values)
+;       NETS has one for each pin of its symbol, and VALUES (parameter value)
+;       of those that the texts of the symbol ask for
+;   ("lost" name lib cell view place orientation number action box nets)
+;       a device whose symbol cannot be found. NETS has (pin net)
+;   ("wire" points net wide)
+;   ("label" text place justification orientation height wire)
+;       WIRE is the number of its wire, counted from 0
+;   ("dot" box)
+;   ("note" layer purpose type ...)             what is no part of the circuit
+
+; A figure, so that it can be drawn again: (layer purpose type ...), or nil for
+; one that nobody sees. The angles of an arc are in radians, counterclockwise.
+procedure(CwbFigure(shape)
+    let((type more)
+        type = shape~>objType
+        more = cond(
+            (member(type '("line" "polygon"))
+                list(mapcar('CwbAt shape~>points)))
+            (type == "path"
+                list(mapcar('CwbAt shape~>points) shape~>width))
+            (member(type '("rect" "ellipse" "donut"))
+                list(CwbCorners(shape~>bBox)))
+            (type == "arc"
+                list(CwbCorners(shape~>ellipseBBox)
+                    shape~>startAngle shape~>stopAngle))
+            (type == "label"
+                list(shape~>theLabel CwbAt(shape~>xy) shape~>justify
+                    shape~>orient shape~>height shape~>labelType))
+            (type == "textDisplay"
+                when(shape~>isVisible && stringp(shape~>text)
+                    list(shape~>text CwbAt(shape~>xy) shape~>justify
+                        shape~>orient shape~>height))))
+        when(more append(list(shape~>layerName shape~>purpose type) more)))
+)
+
+; What cdsParam(1), cdsParam(2) ... stand for in the texts of a cell. Its form
+; has that as a line of words, "-model w l": with a minus it is the value alone.
+procedure(CwbLabelSet(cell)
+    let((set)
+        set = when(cell cell~>paramLabelSet)
+        when(stringp(set)
+            foreach(mapcar word parseString(set)
+                let((name)
+                    name = car(parseString(word "-"))
+                    list(name substring(word 1 1) == "-"
+                        when(name get(cell name)~>defValue))))))
+)
+
+; The parameters that a text like "w=[@w:%:200n]" asks for.
+procedure(CwbAsked(text)
+    foreach(mapcar piece setof(one parseString(text "[")
+            substring(one 1 1) == "@")
+        car(parseString(strcat(piece " ") "@:]|")))
+)
+
+; A cell: the parameters that its texts ask for, and then its records.
+procedure(CwbLook(master sim)
+    let((cell rules words names figure figures)
+        cell = CwbTry('CwbCell list(master~>libName master~>cellName))
+        rules = CwbRules(cell sim)
+        words = CwbTry('CwbLabelSet list(cell))
+        names = mapcar('car words)
+        foreach(shape master~>shapes
+            unless(shape~>pin || shape~>layerName == "instance"
+                figure = CwbTry('CwbFigure list(shape))
+                when(figure
+                    figures = cons(cons("shape" figure) figures)
+                    when(caddr(figure) == "label" && nth(3 figure)
+                            && index(nth(3 figure) "[@")
+                        names = append(CwbAsked(nth(3 figure)) names)))))
+        cons(names
+            cons(list("symbol" master~>libName master~>cellName master~>viewName
+                    CwbCorners(master~>bBox) CwbCorners(CwbBody(master))
+                    words list(rules~>propMapping rules~>termOrder))
+                append(
+                    foreach(mapcar pin CwbPins(master nil nil)
+                        append(list("pin" car(pin)) cddr(pin)))
+                    reverse(figures)))))
+)
+
+; A pin of the schematic. NUMBERS has the number of each symbol.
+procedure(CwbEntry(term numbers)
+    let((port figures)
+        port = CwbPort(term)
+        foreach(pin term~>pins
+            foreach(fig pin~>figs
+                when(fig~>master && numbers[fig~>master]
+                    figures = cons(list(numbers[fig~>master] CwbAt(fig~>xy)
+                        fig~>orient) figures))))
+        append(list("port" car(port) cadr(port) caddr(port) cdddr(port))
+            figures))
+)
+
+; A device where it stands. ASKED are the parameters whose values are told.
+procedure(CwbPlaced(inst number asked)
+    let((nets action values name)
+        nets = makeTable("CwbNets" nil)
+        foreach(term inst~>instTerms nets[term~>name] = term~>net~>name)
+        foreach(one inst~>prop
+            name = one~>name
+            when(name == "nlAction" action = one~>value)
+            when(one~>value && member(name asked)
+                values = cons(list(name if(stringp(one~>value) one~>value
+                    sprintf(nil "%L" one~>value))) values)))
+        if(number
+            list("device" inst~>name number CwbAt(inst~>xy) inst~>orient
+                or(inst~>numInst 1) action
+                foreach(mapcar term inst~>master~>terminals nets[term~>name])
+                values)
+            list("lost" inst~>name inst~>libName inst~>cellName inst~>viewName
+                CwbAt(inst~>xy) inst~>orient or(inst~>numInst 1) action
+                when(inst~>bBox CwbCorners(inst~>bBox))
+                foreach(mapcar term inst~>instTerms
+                    list(term~>name term~>net~>name)))))
+)
+
+procedure(CwbIsWire(shape)
+    shape~>layerName == "wire" && member(shape~>objType '("line" "path"))
+)
+; What a schematic has beside its wires. NUMBERS has the number of each wire.
+procedure(CwbBeside(shape numbers)
+    let((figure)
+        cond(
+            (shape~>layerName == "wire" && shape~>objType == "label"
+                list("label" shape~>theLabel CwbAt(shape~>xy) shape~>justify
+                    shape~>orient shape~>height
+                    when(shape~>parent numbers[shape~>parent])))
+            (shape~>layerName == "wire" && shape~>objType != "textDisplay"
+                list("dot" CwbCorners(shape~>bBox)))
+            (t
+                figure = CwbFigure(shape)
+                when(figure cons("note" figure)))))
+)
+
+; All records of a schematic.
+procedure(CwbRecords(cv sim)
+    let((numbers asked records master look one (symbols 0) (wires 0))
+        numbers = makeTable("CwbNumbers" nil)
+        asked = makeTable("CwbAsked" nil)
+        foreach(inst cv~>instances
+            master = inst~>master
+            when(master && !numbers[master]
+                numbers[master] = symbols
+                symbols = symbols + 1
+                look = CwbLook(master sim)
+                asked[master] = car(look)
+                foreach(record cdr(look) records = cons(record records))))
+        foreach(term cv~>terminals
+            records = cons(CwbEntry(term numbers) records))
+        foreach(inst CwbParts(cv)
+            master = inst~>master
+            records = cons(CwbPlaced(inst when(master numbers[master])
+                when(master asked[master])) records))
+        foreach(shape cv~>shapes
+            when(CwbIsWire(shape)
+                numbers[shape] = wires
+                wires = wires + 1
+                records = cons(list("wire" mapcar('CwbAt shape~>points)
+                    shape~>net~>name if(shape~>objType == "path" t nil))
+                    records)))
+        foreach(shape cv~>shapes
+            unless(CwbIsWire(shape)
+                one = CwbTry('CwbBeside list(shape numbers))
+                when(one records = cons(one records))))
+        reverse(records))
+)
+
+; The files that a copy is made from: (lib cell view, when it was saved) of the
+; schematic and of each symbol. No time stands at one that is changed and not
+; saved, as that copy does not last.
+procedure(CwbFiles(cv)
+    let((seen key is files)
+        seen = makeTable("CwbSeen" nil)
+        foreach(one cons(cv cv~>instances)
+            key = strcat(one~>libName "/" one~>cellName "/" one~>viewName)
+            unless(seen[key]
+                seen[key] = t
+                is = if(one == cv cv one~>master)
+                files = cons(list(one~>libName one~>cellName one~>viewName
+                    unless(is~>modifiedButNotSaved CwbSaved(one~>libName
+                        one~>cellName one~>viewName))) files)))
+        reverse(files))
+)
+; Are these files still the same?
+procedure(CwbIsSame(files)
+    files && !setof(one files
+        nth(3 one) != CwbSaved(car(one) cadr(one) caddr(one))
+            || CwbHeld(car(one) cadr(one) caddr(one))~>modifiedButNotSaved)
+)
+
+; The copies that are too long for one answer, until somebody has come for the
+; rest: the last two, as (number records). They stay when a newer version of the
+; definitions is loaded.
+unless(boundp('CwbCopied)
+    CwbCopied = nil
+    CwbCopies = 0)
+
+; The records of a copy from number FROM on, about SIZE letters of them, and
+; where the next ones begin.
+procedure(CwbSlice(records from size)
+    let((rest some (have 0))
+        rest = nthcdr(from records)
+        while(rest && have < size
+            some = cons(car(rest) some)
+            have = have + strlen(sprintf(nil "%L" car(rest)))
+            from = from + 1
+            rest = cdr(rest))
+        list(
+            list("records" reverse(some))
+            list("next" when(rest from))))
+)
+
+; A copy of a schematic. No window is opened. KNOWN are the files of the copy
+; that somebody has already: if they are the same, nothing is read, and the
+; state is "same".
+;   sim     as in CwbRead
+;   size    of an answer: CwbMore has the rest
+procedure(CwbCopy(lib cell view known sim size)
+    let((kind held is cv records some)
+        kind = CwbKind(lib cell view)
+        held = CwbHeld(lib cell view)
+        is = kind == "schematic" && CwbIsSame(known)
+        cv = when(kind == "schematic" && !is
+            or(held dbOpenCellViewByType(lib cell view nil "r")))
+        cond(
+            (kind != "schematic" CwbAbsent(kind lib cell view))
+            (is list(list("state" "same")))
+            (!cv list(list("state" "failed")))
+            (t
+                unwindProtect(
+                    progn(
+                        CwbTrouble = nil
+                        CwbUnit = float(or(cv~>DBUPerUU 160))
+                        records = CwbRecords(cv sim)
+                        some = CwbSlice(records 0 size)
+                        when(cadr(assoc("next" some))
+                            CwbCopies = CwbCopies + 1
+                            CwbCopied = cons(list(CwbCopies records)
+                                when(CwbCopied list(car(CwbCopied)))))
+                        append(
+                            list(
+                                list("state" "copied")
+                                list("unit" CwbUnit)
+                                list("edited" if(cv~>modifiedButNotSaved t nil))
+                                list("current" CwbIsChecked(cv))
+                                list("saved" CwbSaved(lib cell view))
+                                list("files" CwbFiles(cv))
+                                list("trouble" CwbTrouble)
+                                list("number" CwbCopies)
+                                list("count" length(records)))
+                            some))
+                    unless(held dbClose(cv))))))
+)
+; More of a copy. nil: it is not there any more.
+procedure(CwbMore(number from size)
+    let((copy)
+        copy = assoc(number CwbCopied)
+        when(copy CwbSlice(cadr(copy) from size)))
+)
+
 ; ---------------------------------------------------------------- a change
 
 ; Set parameters of a device as its form does: ((name value) ...). The PDK looks
@@ -1417,5 +1692,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 11
+CwbVersion = 12
 ))

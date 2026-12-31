@@ -9,21 +9,25 @@ function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
   const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#compared`)
-  let drawing, world, nodes, runs, size, symbols = new Map(); // `runs`: the wires by the place on the sheet; `symbols`: the parts by their names
+  let drawing, world, runs, size, parts = new Map(); // `runs`: the wires by the place on the sheet; `parts`: by their names
   let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
   const roomOf = (width, height) => [Math.max(width - 2 * MARGIN, width / 2), Math.max(height - TOP - 2 * MARGIN, height / 2)]; // without the margins, which get smaller in a very low pane
 
   // All that is new until the next picture glides there from what this one shows. `way`: how the two drawings belong together
   // (Motion.glide)
-  let left;
+  let left, near; // `near`: what the mouse was on
   function leave(way) {
     if (!left) {
       left = world && Motion.isWanted() ? { ...Motion.seen(world, view), drawing, size } : {};
+      if (left.world && Motion.isEach(drawing, way)) spread([seenIn(sheetSize(), view, AROUND)]);
       requestAnimationFrame(() => {
-        const was = left;
+        const was = left, now = { world, view, drawing, size }, rooms = () => passed(was.view, view); // (what it passes has to be there)
         left = undefined;
-        if (was.world && world) Motion.glide(sheet, was, { world, view, drawing, size }, was.way);
+        if (!was.world || !world) return;
+        if (was.world !== world && Motion.isEach(was.drawing, was.way) && Motion.isEach(drawing, was.way)) spread(rooms());
+        else if (pieces && drawing.parts.length <= Motion.most()) (isFar ? sketches : pieces).show(rooms());
+        Motion.glide(sheet, was, now, was.way, () => { if (world === now.world) refill(); });
       });
     }
     if (way) left.way = way;
@@ -36,40 +40,40 @@ function Canvas(tell) {
     world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
     const thick = (2 ** (Math.max(0, Math.round(2 * Math.log2(0.5 / view.k))) / 2)).toFixed(2); // (else the lines of a small drawing vanish)
     if (world.style.getPropertyValue("--thick") !== thick) world.style.setProperty("--thick", thick);
+    fill();
+    if (!world.isConnected) sheet.append(world); // (with all that is seen, and at its place: so the browser has to work it out only once)
     tell.zoomed(view.k);
   }
+  const sheetSize = () => ({ width: sheet.clientWidth, height: sheet.clientHeight });
+  const passed = (a, b) => Array.from({ length: 9 }, (_, n) => { const [x, y, k] = ["x", "y", "k"].map((key) => a[key] + ((b[key] - a[key]) * n) / 8); return seenIn(sheetSize(), { x, y, k }, AROUND); });
+  // What of the drawing a window of this size shows, and what is around that: a room, [x0, y0, x1, y1]
+  const seenIn = ({ width, height }, { x, y, k } = view, more = 0) => [-x / k - more, -y / k - more, (width - x) / k + more, (height - y) / k + more];
+  const isIn = ([x0, y0, x1, y1], [a, b, c, d]) => x0 >= a && y0 >= b && x1 <= c && y1 <= d, isPartlyIn = ([x0, y0, x1, y1], [a, b, c, d]) => x1 > a && y1 > b && x0 < c && y0 < d;
+  const around = (rooms) => rooms.reduce(([a, b, c, d], [x, y, u, v]) => [Math.min(a, x, u), Math.min(b, y, v), Math.max(c, x, u), Math.max(d, y, v)], [Infinity, Infinity, -Infinity, -Infinity]);
 
-  // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it:
-  // the selected part, or the upper left corner. `fit` asks for all of it.
+  // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it: the selected part, or the upper
+  // left corner, or if that is empty the part that is nearest to it (a designer can begin anywhere). `fit` asks for all of it.
   function look() {
     const w = sheet.clientWidth, height = sheet.clientHeight - TOP, [wide, high] = roomOf(w, sheet.clientHeight);
     if (!world || !wide || !high || isMoved) return apply();
     const k = Math.min(1.7, wide / size.width, high / size.height);
     isLarge = k < 0.25;
     if (isLarge && !isAll) {
-      const first = drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)), chosen = [...sheet.querySelectorAll(".selected")];
-      view = { k: 0.75, x: 20 - Math.max(size.x, first.x - 250) * 0.75, y: TOP + 20 - Math.max(size.y, first.y - 120) * 0.75 };
-      apply();
-      if (chosen.length) bringIn(frameOf(chosen), chosen.length > 1);
-    } else {
-      view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
-      apply();
-    }
+      const k = 0.75, corner = [size.x, size.y, size.x + (w - 20) / k, size.y + (height - 20) / k], isEmpty = drawing.parts.length && !drawing.parts.some((p) => isPartlyIn(Symbols.roomOf(p), corner)), chosen = partsWith("selected");
+      const first = isEmpty ? drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)) : size;
+      view = { k, x: 20 - Math.max(size.x, first.x - 250) * k, y: TOP + 20 - Math.max(size.y, first.y - 120) * k };
+      if (chosen.length) bringIn(around(chosen.map(Symbols.roomOf)), chosen.length > 1);
+    } else view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
+    apply();
   }
 
-  // What holds all of these, on the screen
-  function frameOf(all) {
-    const rects = all.map((node) => node.getBoundingClientRect()), end = (side, best) => rects.reduce((most, r) => best(most, r[side]), rects[0][side]);
-    return { left: end("left", Math.min), right: end("right", Math.max), top: end("top", Math.min), bottom: end("bottom", Math.max) };
-  }
-  // Moves what is out of the window, a rectangle on the screen, to the middle. `isWhole`: all of it has to be seen, so what is
-  // larger than the window gets smaller
-  function bringIn(r, isWhole) {
-    const s = sheet.getBoundingClientRect(), [wide, high] = roomOf(s.width, s.height);
-    if (r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom) return;
-    const k = isWhole ? Math.max(LEAST, view.k * Math.min(1, wide / (r.right - r.left), high / (r.bottom - r.top))) : view.k;
-    const x = ((r.left + r.right) / 2 - s.left - view.x) / view.k, y = ((r.top + r.bottom) / 2 - s.top - view.y) / view.k;
-    view = { k, x: s.width / 2 - x * k, y: (s.height + TOP) / 2 - y * k };
+  // Moves a room of the drawing that is not wholly in the window to the middle. `isWhole`: all of it has to be seen, so what is larger than the
+  // window gets smaller
+  function bringIn([x0, y0, x1, y1], isWhole) {
+    const { width, height } = sheet.getBoundingClientRect(), [wide, high] = roomOf(width, height);
+    if (isIn([x0, y0, x1, y1], seenIn({ width, height }))) return;
+    const k = isWhole ? Math.max(LEAST, Math.min(view.k, wide / (x1 - x0), high / (y1 - y0))) : view.k;
+    view = { k, x: (width - (x0 + x1) * k) / 2, y: (height + TOP - (y0 + y1) * k) / 2 };
     isMoved = true;
     apply();
   }
@@ -93,84 +97,208 @@ function Canvas(tell) {
   const cellsOf = (x0, y0, x1, y1, f) => {
     for (let x = Math.floor(x0 / STEP); x <= Math.floor(x1 / STEP); x++) for (let y = Math.floor(y0 / STEP); y <= Math.floor(y1 / STEP); y++) f(`${x} ${y}`);
   };
-  const runsOf = (wire) => [...wire.d.matchAll(/M([-\d.]+) ([-\d.]+)([HV])([-\d.]+)/g)].map(([, x, y, way, to]) => {
-    const [u, v] = way === "H" ? [+to, +y] : [+x, +to];
-    return { x0: Math.min(x, u), y0: Math.min(y, v), x1: Math.max(x, u), y1: Math.max(y, v), net: wire.net };
-  });
+  const runsOf = (wire) => wire.pieces.map(([x, y, u, v]) => ({ x0: Math.min(x, u), y0: Math.min(y, v), x1: Math.max(x, u), y1: Math.max(y, v), net: wire.net, slope: x === u || y === v ? 0 : (v - y) / (u - x) })); // (a designer can draw one that is slanted)
+  function farFrom({ x0, y0, x1, y1, slope }, x, y) {
+    if (!slope) return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    const [w, h, from] = [x1 - x0, Math.abs(y1 - y0) * Math.sign(slope), slope > 0 ? y0 : y1], t = Math.min(1, Math.max(0, ((x - x0) * w + (y - from) * h) / (w * w + h * h)));
+    return Math.hypot(x - x0 - t * w, y - from - t * h);
+  }
 
   // The net of the wire that is nearest to a point, not farther than `reach`
   function wireAt(x, y, reach) {
     let best, least = reach;
     cellsOf(x - reach, y - reach, x + reach, y + reach, (key) => {
       for (const r of runs.get(key) || []) {
-        const far = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1));
+        const far = farFrom(r, x, y);
         if (far < least) [best, least] = [r.net, far];
       }
     });
     return best;
   }
 
-  // `was`: what `state()` said when this level was left, or undefined. `point`: the texts of an operating point. `way`: as in
+  // Not everything of a drawing with many texts is there: near enough to read them all that is in the window or around it (pieces.js), and from
+  // afar the lines of all (sketch.js)
+  const MANY = 600, AROUND = 300, LEGIBLE = 4.5, SHARP = 1.5; // texts; px of the drawing; px of the screen, for a text of 10; a screen that is finer than this shows no more to the eye
+  const textsOf = ({ kind, lines, pins, texts }) => (texts ? texts.length : lines.length + (kind === "block" ? pins.length : 0));
+  let things, pieces, isFar; // `things`: all that `draw` puts there, `{ group, make, rooms, part, nets, at, look }`; `pieces`: undefined if all of it is there always
+  let nets, nodes, symbols; // all nets that are drawn; and of what is made the nodes of each net, and the one of each part
+  let lit; // for each class that something has for a while, `{ nets, parts }`: what is made later gets it, too
+
+  const on = (net, node) => {
+    if (nodes.has(net)) nodes.get(net).push(node); else nodes.set(net, [node]);
+    for (const [cls, { nets }] of lit) if (nets.has(net)) node.classList.add(cls);
+    return node;
+  };
+  function nodeOf(one) {
+    if (one.node) return one.node;
+    const { part } = one, node = (one.node = one.make());
+    if (part === undefined) return node;
+    symbols.set(part, node);
+    for (const [cls, { parts }] of lit) if (parts.has(part)) node.classList.add(cls);
+    return node;
+  }
+  function put(group, rooms, make, { nets: own = [], ...more }) {
+    const one = { group, rooms, make, nets: own, ...more };
+    for (const net of own) nets.add(net);
+    things.push(one);
+    if (pieces && !one.isLarge) pieces.add(one); else group.append(nodeOf(one));
+  }
+  // What has to be there now
+  function fill() {
+    if (!pieces) return;
+    const was = isFar, room = seenIn(sheetSize(), view, AROUND);
+    isFar = 10 * view.k * Math.min(devicePixelRatio, SHARP) < LEGIBLE;
+    pieces.show(isFar ? [] : [room]);
+    if (isFar) sketches ||= sketch();
+    if (sketches) sketches.show(isFar ? [room] : []);
+    if (was === isFar) return;
+    near = null; // (what is under the mouse has to be found anew, also when that is nothing)
+    light("over", []);
+    shine();
+  }
+  // For a while all of these rooms has its nodes, or with none given all that there is, also from afar: so each part can glide on its own. Then only
+  // that is there again what has to be
+  function spread(rooms) {
+    if (!pieces) return;
+    if (sketches) sketches.show([]);
+    for (const node of glow) node.remove();
+    if (rooms) pieces.show(rooms); else pieces.showAll();
+  }
+  const refill = () => { isFar = undefined; fill(); };
+
+  const WIDE = 2000; // px of the drawing: so far the lines go together
+  let sketches, looks, glow; // the lines of all, by such squares; those of the things that look alike; and the nodes with what is lit
+  function linesOf(one) {
+    const work = () => Sketch.linesOf(nodeOf(one), one.at), key = one.look && `${one.look} ${one.nets.length > 0}`;
+    if (!key) return (one.lines ||= work());
+    if (!looks.has(key)) looks.set(key, work());
+    return looks.get(key);
+  }
+  const drawn = (group, all) => { const node = make("g", { class: "sketch" }, ...Sketch.pathsOf(all)); group.prepend(node); return node; };
+  function sketch() {
+    const squares = new Map(), broken = brokenNow(), all = new Pieces(WIDE, (one) => { if (one.node) one.group.prepend(one.node); else one.node = drawn(one.group, one.things.map((thing) => [linesOf(thing).filter((line) => !line.isGround), thing.at || [0, 0]])); }, ({ node }) => node.remove());
+    for (const one of things) {
+      if (one.look === "text" || isLit("broken", one.part)) continue; // (the lines of that one are not whole: they come with what is lit)
+      const key = one.rooms[0].slice(0, 2).map((v) => Math.floor(v / WIDE)).join(" ");
+      if (!squares.has(one.group)) squares.set(one.group, new Map());
+      if (!squares.get(one.group).has(key)) squares.get(one.group).set(key, []);
+      squares.get(one.group).get(key).push(one);
+    }
+    for (const [group, own] of squares) for (const things of own.values()) all.add({ group, things, rooms: [around(things.flatMap(({ rooms }) => rooms))] });
+    return Object.assign(all, { broken });
+  }
+  // From afar the lines of what is lit lie over the others. They are made once after each event, whatever it lights
+  const isLit = (cls, part) => lit.has(cls) && lit.get(cls).parts.has(part), brokenNow = () => [...(lit.has("broken") ? lit.get("broken").parts : [])].join("|");
+  let isAsked = false;
+  function shine() {
+    isAsked = false;
+    for (const node of glow) node.remove();
+    glow = [];
+    if (!isFar) return;
+    const classes = [...lit].filter(([, { nets, parts }]) => nets.size || parts.size), groups = new Map();
+    if (classes.length) for (const one of things) {
+      const own = classes.filter(([, { parts }]) => parts.has(one.part)).map(([cls]) => cls), ofNet = classes.filter(([, { nets }]) => one.nets.some((net) => nets.has(net))).map(([cls]) => cls);
+      if (!ofNet.length && own.every((cls) => cls === "marked")) continue; // (what is different has a ground of its own)
+      const [x, y, u, v] = one.rooms[0], place = one.at || [0, 0];
+      for (const line of linesOf(one)) {
+        if (!own.length && line.level === undefined) continue;
+        const now = { ...line, key: undefined, classes: line.classes.map((cls, k) => [cls, ...(k ? [] : own), ...(k === line.level ? ofNet : [])].join(" ")), ...(line.isGround && { steps: `h${u - x}v${v - y}h${x - u}z` }) };
+        if (!groups.has(one.group)) groups.set(one.group, []);
+        groups.get(one.group).push([[now], line.isGround ? [x, y] : place]);
+      }
+    }
+    for (const [group, all] of groups) { const node = drawn(group, all); group.append(node); glow.push(node); }
+  }
+
+  // `was`: what `state()` said when this level was left, or undefined. It counts only for the same style of drawing. `point`: the texts of an operating point. `way`: as in
   // `leave`
   function show(next, was, point, way) {
     leave(way);
     drawing = next;
-    world = larger = undefined;
-    [nodes, runs, shown, symbols] = [new Map(), new Map(), {}, new Map()];
+    world = larger = pieces = sketches = isFar = undefined;
+    [runs, parts, nets, nodes, symbols, looks, lit, shown, things, glow] = [new Map(), new Map(), new Set(), new Map(), new Map(), new Map(), new Map(), {}, [], []];
     sheet.replaceChildren();
     if (!drawing) return;
-    ({ world, nodes } = Symbols.draw(drawing, point));
-    sheet.append(world);
-    for (const node of world.querySelectorAll(".part")) symbols.set(node.dataset.name, node);
-    size = world.getBBox();
-    for (const wire of drawing.wires) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
-    ({ view, isMoved, isAll } = was || { view, isMoved: false, isAll: false });
+    const { supplies, ports, labels } = drawing, count = drawing.parts.reduce((sum, p) => sum + textsOf(p), supplies.length + ports.length + labels.length);
+    if (count >= MANY) pieces = new Pieces(400, (one) => one.group.append(nodeOf(one)), ({ node }) => node.remove());
+    ({ world } = (drawing.isCopied ? Copied : Symbols).draw(drawing, point, put, on));
+    if (!pieces) sheet.append(world);
+    size = drawing.box || (pieces ? Symbols.boxOf(drawing, Schematic.style.measure) : world.getBBox());
+    for (const p of drawing.parts) parts.set(p.name, p);
+    for (const wire of drawing.wires) if (wire.net !== null) for (const r of runsOf(wire)) cellsOf(r.x0, r.y0, r.x1, r.y1, (key) => { if (!runs.has(key)) runs.set(key, []); runs.get(key).push(r); });
+    ({ view, isMoved, isAll } = was && was.style === styleOf(drawing) ? was : { view, isMoved: false, isAll: false });
   }
-  const state = () => ({ view, isMoved, isAll });
+  // All of it, for a picture: a copy of the world, and the room that it takes
+  function whole() {
+    if (!pieces) return { copy: world.cloneNode(true), room: world.getBBox() };
+    spread();
+    const copy = world.cloneNode(true);
+    refill();
+    return { copy, room: size };
+  }
+  // (in a drawing that is copied, and in each copy, all stands somewhere else than in the own one)
+  const styleOf = (one) => one && one.copy && one.copy.number, state = () => ({ view, isMoved, isAll, style: styleOf(drawing) });
   // The same view of another version of the drawing: what is in the middle, or the part that is selected, stays where it is.
   // `nameIn` tells the name that a part has in that version
   function stateFor(next, nameIn) {
-    if (!isMoved || !drawing || !next) return state();
-    const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), part = sheet.querySelector(".selected");
+    const style = styleOf(next);
+    if (!isMoved || !drawing || !next) return { ...state(), style };
+    const x = (sheet.clientWidth / 2 - view.x) / view.k, y = (sheet.clientHeight / 2 - view.y) / view.k, far = (p) => Math.hypot(p.x - x, p.y - y), chosen = partsWith("selected");
     const others = new Map(next.parts.map((p) => [p.name, p])), same = drawing.parts.map((p) => [p, others.get(next.drawnAs.get(nameIn(p.name)) || nameIn(p.name))]).filter(([, other]) => other);
-    const [p, other] = same.find(([one]) => part && one.name === part.dataset.name) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];
-    return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll };
+    const [p, other] = same.find(([one]) => chosen.includes(one)) || same.reduce((a, b) => (a && far(a[0]) <= far(b[0]) ? a : b), undefined) || [];
+    return p && { view: { k: view.k, x: view.x + (p.x - other.x) * view.k, y: view.y + (p.y - other.y) * view.k }, isMoved, isAll, style };
   }
 
+  // All of these nets and parts have the class, and nothing else
   function light(cls, nets, parts = []) {
-    for (const n of sheet.querySelectorAll("." + cls)) n.classList.remove(cls);
-    for (const net of nets) for (const n of (nodes && nodes.get(net)) || []) n.classList.add(cls);
-    for (const part of parts) if (symbols.has(part)) symbols.get(part).classList.add(cls);
+    const each = (f) => { const all = lit.get(cls); for (const net of all.nets) for (const node of nodes.get(net) || []) f(node); for (const part of all.parts) if (symbols.has(part)) f(symbols.get(part)); };
+    if (!lit) return; // (there was no drawing yet)
+    if (lit.has(cls)) each((node) => node.classList.remove(cls));
+    lit.set(cls, { nets: new Set(nets), parts: new Set(parts) });
+    each((node) => node.classList.add(cls));
+    if (cls === "broken" && sketches && sketches.broken !== brokenNow()) { sketches.show([]); sketches = undefined; fill(); }
+    if (isFar && !isAsked) queueMicrotask(() => isAsked && shine());
+    isAsked ||= isFar;
   }
+  const partsWith = (cls) => (lit && lit.has(cls) ? [...lit.get(cls).parts].map((name) => parts.get(name)).filter(Boolean) : []);
   // `parts`: the names of those that are selected. `mates`: others that belong to them
   function select(parts = [], mates = []) {
-    for (const n of sheet.querySelectorAll(".selected, .mate")) n.classList.remove("selected", "mate");
-    for (const name of parts) if (symbols.has(name)) symbols.get(name).classList.add("selected");
-    for (const name of mates) if (symbols.has(name) && !symbols.get(name).classList.contains("selected")) symbols.get(name).classList.add("mate");
+    light("selected", [], parts);
+    light("mate", [], [...mates].filter(((isPart) => (name) => !isPart(name))(Picked.among(parts))));
   }
 
-  const partsOf = (what) => Picked.partsOf(what).filter((name) => symbols.has(name)).map((name) => symbols.get(name)), netsOf = (what) => Picked.netsOf(what).filter((net) => nodes && nodes.has(net));
-  // What is not seen of it (picked.js) in the frame `s` on the screen: all its parts, if one of them is not wholly there; or
-  // when it has no parts the first piece of each net of which nothing is there
-  function unseen(what, s) {
-    const parts = partsOf(what), isIn = (r) => r.left >= s.left && r.right <= s.right && r.top >= s.top && r.bottom <= s.bottom, isSeen = (n) => { const r = n.getBoundingClientRect(); return r.right > s.left && r.left < s.right && r.bottom > s.top && r.top < s.bottom; };
-    return parts.length ? (isIn(frameOf(parts)) ? [] : parts) : netsOf(what).filter((net) => !nodes.get(net).some(isSeen)).map((net) => nodes.get(net)[0]);
+  const partsOf = (what) => Picked.partsOf(what).map((name) => parts.get(name)).filter(Boolean), netsOf = (what) => Picked.netsOf(what).filter((net) => nets && nets.has(net));
+  // Where a net is: the runs of its wire, and its pins, names and supplies
+  function roomsOf(net) {
+    const isIt = (one) => one.net === net, spot = (x, y) => [x - 5, y - 5, x + 5, y + 5], { wires, supplies, ports, labels } = drawing;
+    return [wires.filter(isIt).flatMap((wire) => wire.pieces.map((run) => around([run]))), [...drawing.parts.flatMap((p) => p.pins.filter((pin) => pin[3] === net).map(([, x, y]) => spot(p.x + x, p.y + y))), ...[...supplies, ...ports, ...labels].filter(isIt).map(({ x, y }) => spot(x, y))]];
+  }
+  // What a window of this size does not show of it (picked.js), as rooms: all its parts, if one of them is not wholly there; or when it has
+  // no parts, the wire of each net of which nothing is there (of a single one that is longer than the window its start), or the first of its pins
+  function unseen(what, size) {
+    const seen = seenIn(size), all = partsOf(what).map(Symbols.roomOf), names = all.length ? [] : netsOf(what);
+    if (all.length) return isIn(around(all), seen) ? [] : all;
+    return names.flatMap((net) => {
+      const [wire, spots] = roomsOf(net), [[x, y] = []] = wire, [x0, y0, x1, y1] = around(wire);
+      if ([...wire, ...spots].some((room) => isPartlyIn(room, seen))) return [];
+      return [!wire.length ? spots[0] : names.length === 1 && (x1 - x0 > seen[2] - seen[0] || y1 - y0 > seen[3] - seen[1]) ? [x, y, x, y] : [x0, y0, x1, y1]];
+    });
   }
   // Shows the place of it, large enough to read it if `isClose`
   function reveal(what, isClose) {
     if (!partsOf(what).length && !netsOf(what).length) return;
     leave();
     if (isClose && view.k < READABLE) zoomTo(0.9);
-    const s = sheet.getBoundingClientRect(), away = unseen(what, s), r = away.length > 0 && frameOf(away), isLong = r && !partsOf(what).length && (r.right - r.left > s.width || r.bottom - r.top > s.height);
-    if (r) bringIn(isLong && away.length === 1 ? { left: r.left, right: r.left, top: r.top, bottom: r.top } : r, away.length > 1); // (of a long wire its start)
+    const away = unseen(what, sheet.getBoundingClientRect());
+    if (away.length) bringIn(around(away), away.length > 1);
   }
 
   // Where a mark can stand without covering a name
   function placeOf({ part, net }) {
-    const p = part !== undefined && drawing.parts.find((one) => one.name === part);
+    const p = part !== undefined && parts.get(part);
     if (p) {
       const f = p.flip ? -1 : 1;
-      const [x, y] = p.kind === "block" ? [p.width, 0] : p.dir === "v" ? [p.kind === "mosfet" || p.kind === "bjt" ? -38 * f : -20, 13] : p.kind === "mosfet" ? [14, 34 * f] : [0, -13];
+      const [x, y] = p.width !== undefined ? [p.width, 0] : p.dir === "v" ? [p.kind === "mosfet" || p.kind === "bjt" ? -38 * f : -20, 13] : p.kind === "mosfet" ? [14, 34 * f] : [0, -13];
       return [p.x + x, p.y + y];
     }
     const wire = drawing.wires.find((w) => w.net === net), name = drawing.labels.find((l) => l.net === net);
@@ -188,18 +316,17 @@ function Canvas(tell) {
     if (!world || shown[id] === now) return false;
     shown[id] = now;
     if (left || !Motion.isMoving()) leave(way);
-    for (const n of sheet.querySelectorAll(`#${id}`)) n.remove();
+    for (const n of world.querySelectorAll(`#${id}`)) n.remove();
     return true;
   }
 
   // `checks`: `{ level, part, net, isBroken }`, those that matter most first
   function mark(checks) {
     if (!isNew("marks", checks)) return;
-    for (const n of sheet.querySelectorAll(".broken")) n.classList.remove("broken");
+    light("broken", [], checks.filter((check) => check.isBroken).map((check) => check.part));
     const marks = make("g", { id: "marks" }), taken = new Set();
     checks.forEach((check, k) => {
-      const place = taken.size < 1000 && placeOf(check), part = check.isBroken && symbols.get(check.part);
-      if (part) part.classList.add("broken");
+      const place = taken.size < 1000 && placeOf(check);
       if (!place || taken.has(String(place))) return;
       taken.add(String(place));
       const badge = Symbols.badge(check.level);
@@ -211,17 +338,16 @@ function Canvas(tell) {
   }
 
   // `parts`: `{ part, is }`, those that are different from another version of the netlist
-  function compare(parts, way) {
-    if (!isNew("halos", parts, way)) return;
-    for (const n of sheet.querySelectorAll(".marked")) n.classList.remove("marked");
+  function compare(changed, way) {
+    if (!isNew("halos", changed, way)) return;
+    light("marked", [], changed.map(({ part }) => part));
     const halos = make("g", { id: "halos" }), done = new Set();
-    for (const { part, is } of parts) {
-      const p = !done.has(part) && drawing.parts.find((one) => one.name === part);
+    for (const { part, is } of changed) {
+      const p = !done.has(part) && parts.get(part);
       if (p) {
         const halo = Symbols.halo(p, is);
         halo.dataset.on = part;
         halos.append(halo);
-        symbols.get(part).classList.add("marked");
       }
       done.add(part);
     }
@@ -231,14 +357,20 @@ function Canvas(tell) {
   // ------------------------------------------------------------ the mouse
 
   const spot = (e) => { const s = sheet.getBoundingClientRect(); return [e.clientX - s.left, e.clientY - s.top]; };
+  function whatIs(node) {
+    const { check, net, name } = node.dataset;
+    return check !== undefined ? { check: +check } : net !== undefined ? { net, isPin: node.classList.contains("port"), isOpen: node.classList.contains("open") } : { part: name };
+  }
+  const byWire = (place, far) => { const net = wireAt(...place, Math.min(60, far / view.k)); return net === undefined ? undefined : { net }; }; // `far`: px of the screen
+  // From afar nothing has a node. What lies above the rest counts first: pins and supplies, then wires, then parts
+  function fromAfar(place) {
+    const all = pieces.at(...place), sign = all.find((one) => one.part === undefined && one.nets.length && one.look !== "text"), below = all.find((one) => one.part !== undefined);
+    return sign ? whatIs(nodeOf(sign)) : byWire(place, 1) || (below && { part: below.part });
+  }
   function targetOf(e) {
     if (!world) return undefined;
-    const node = e.target.closest("[data-check], [data-net], .part"), of = node && node.dataset;
-    if (node && of.check !== undefined) return { check: +of.check };
-    if (node && of.net !== undefined) return { net: of.net, isPin: node.classList.contains("port"), isOpen: node.classList.contains("open") };
-    if (node) return { part: of.name };
-    const [x, y] = spot(e), net = wireAt((x - view.x) / view.k, (y - view.y) / view.k, Math.min(60, 7 / view.k));
-    return net === undefined ? undefined : { net };
+    const [x, y] = spot(e), place = [(x - view.x) / view.k, (y - view.y) / view.k], node = e.target.closest("[data-check], [data-net], .part");
+    return (node && whatIs(node)) || (isFar && fromAfar(place)) || byWire(place, 7);
   }
 
   // The parts that are wholly in a box between two corners on the sheet. (Not the texts beside them: nobody draws a box around
@@ -307,7 +439,6 @@ function Canvas(tell) {
     Motion.end();
     zoomTo(view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), ...spot(e));
   }, { passive: false });
-  let near; // what the mouse was on
   sheet.addEventListener("mousemove", (e) => {
     if (e.buttons) return;
     const what = targetOf(e), key = JSON.stringify(what);
@@ -315,6 +446,7 @@ function Canvas(tell) {
     near = key;
     sheet.classList.toggle("is-near", what !== undefined);
     light("near", what && what.net !== undefined ? [what.net] : []);
+    light("over", [], isFar && what && what.part !== undefined ? [what.part] : []);
     tell.hover(what, e);
   });
   sheet.addEventListener("mouseleave", () => {
@@ -334,12 +466,12 @@ function Canvas(tell) {
       leave();
       [{ view, isMoved, isAll }, larger] = [larger.state, undefined];
     }
-    const was = state(), isSeen = larger || !unseen(what, { left: s.left, top: s.top, right: s.left + room.width, bottom: s.top + room.height }).length;
+    const was = state(), isSeen = larger || !unseen(what, room).length;
     look();
     if (isMoved && isSeen && unseen(what, s).length) reveal(what);
     if (isMoved && view !== was.view) larger = { room, state: was, ...larger, view };
     room = { width: s.width, height: s.height };
   }).observe(sheet);
 
-  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nodes !== undefined && nodes.has(net), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, world: () => world, drawing: () => drawing };
+  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nets !== undefined && nets.has(net), hasPart: (name) => parts.has(name), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, whole };
 }
