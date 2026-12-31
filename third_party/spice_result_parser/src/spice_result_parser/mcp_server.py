@@ -697,10 +697,10 @@ def extract(
 
     JSON outputs hold list_traces' fields for the data: x, x_range, points, sweeps,
     truncated, traces, ranges (at most 100, then a "note").
-    summary: also sweep_values, sweep_indices and stats: per trace and sweep count,
-    min, max, mean (NaN skipped), first, last; with downsample or tolerance, x/y points
-    chosen alike and their max_error, or for a series too dense for them an envelope and
-    too_dense (zoom: an xrange that it fits), named in "note". NaN and inf: null.
+    summary: also sweep_values, sweep_indices, stats: per trace and sweep count, min,
+    max, mean over x (as .measure avg; NaN skipped), first, last; with downsample or
+    tolerance, x/y points chosen alike and their max_error, or, if too dense, an envelope
+    and too_dense (zoom: an xrange it fits), named in "note". NaN and inf: null.
     csv, npz, png: the file is written; the result adds output, dest (absolute),
     engine, sweep_indices (with sweeps), png size [w, h]. AC: plot magnitude, phase
     apart.

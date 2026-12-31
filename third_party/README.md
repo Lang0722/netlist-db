@@ -3,7 +3,7 @@
 | Folder | What | Version | Source |
 | --- | --- | --- | --- |
 | `googletest/` | GoogleTest, the framework of the C++ tests | 1.17.0 | https://github.com/google/googletest, tag `v1.17.0` |
-| `spice_result_parser/` | SPICEResultParser, which reads the result files of HSPICE and other simulators. The agent of the Circuit Workbench uses it as a server of tools (MCP) | commit `c53253c4`; GPL 3.0, and MIT for what is left of its origin | https://github.com/Lang0722/SPICEResultParser, branch `feature/low-memory-reader`. It belongs to the owner of this repository |
+| `spice_result_parser/` | SPICEResultParser, which reads the result files of HSPICE and other simulators. The agent of the Circuit Workbench uses it as a server of tools (MCP) | commit `152a165f`; GPL 3.0, and MIT for what is left of its origin | https://github.com/Lang0722/SPICEResultParser. It belongs to the owner of this repository |
 | `workbench/` | What the Circuit Workbench is made of: VS Code, Electron, Node, Python, two compilers, npm modules | in [its README](workbench/README.md) | in its README |
 
 Only what the build uses is kept. Of GoogleTest that is the top
