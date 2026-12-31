@@ -332,13 +332,36 @@ def range_of(arrays) -> Tuple:
     return np.fmin.reduce(np.array([b[0] for b in bounds])), np.fmax.reduce(np.array([b[1] for b in bounds]))
 
 
-def _nan_mean(a: np.ndarray) -> float:
-    """Mean of the values that are not NaN, accumulated in float64; NaN when there are none."""
-    mean = a.mean(dtype=np.float64)
-    if math.isnan(mean):
+_MEAN_PART = 1 << 16            # points that _mean_over_x copies to float64 at a time
+
+
+def _mean_over_x(x: np.ndarray, a: np.ndarray) -> float:
+    """The average of a over x, as .measure avg gives it: the area under the straight lines
+    between the points, divided by the length of x below those lines. The mean of the
+    samples is not that: a simulator takes many small steps at an edge and few large ones
+    elsewhere, so the edges would count far too much.
+
+    No line leads from or to a NaN. The step back where x starts over (a nested sweep
+    written flat) is no line either. When x has no length (one point, or the same x in
+    every point), it is the mean of the values; NaN when there are none."""
+    area = length = 0.0
+    with np.errstate(invalid="ignore"):         # infinities: the mean is then infinite or NaN
+        for i in range(0, a.size - 1, _MEAN_PART):
+            part = slice(i, i + _MEAN_PART + 1)
+            xs, ys = np.asarray(x[part], dtype=np.float64), np.asarray(a[part], dtype=np.float64)
+            steps = np.abs(np.diff(xs))         # x can go down
+            steps[xs[1:] == x[0]] = 0.0         # and start over
+            areas = steps * (ys[1:] + ys[:-1]) / 2
+            total = areas.sum()
+            if math.isnan(total):
+                known = ~np.isnan(areas)
+                steps, total = steps[known], areas[known].sum()
+            area += total
+            length += steps.sum()
+        if length > 0:
+            return area / length
         kept = a[~np.isnan(a)]                  # not np.nanmean: it warns on an empty slice
-        mean = kept.mean(dtype=np.float64) if kept.size else math.nan
-    return mean
+        return kept.mean(dtype=np.float64) if kept.size else math.nan
 
 
 def overview(ts: TraceSet) -> dict:
@@ -443,6 +466,8 @@ def summarize(ts: TraceSet, downsample: Optional[int] = None, tolerance: Optiona
     The statistics cover every point in ts. A TraceSet already decimated (extract with
     output="arrays" and downsample) gives statistics of the decimated points.
     min, max and mean skip NaN values; they are null only when a trace holds nothing else.
+    mean is the average over x from the first point to the last, as .measure avg gives it
+    (_mean_over_x), not the mean of the samples.
 
     Points are x and y lists of real samples, chosen per trace and sweep by
     reduce.breakpoints: straight lines between them stay within tolerance (default
@@ -488,7 +513,7 @@ def summarize(ts: TraceSet, downsample: Optional[int] = None, tolerance: Optiona
             entry = {"count": int(a.size)}
             if a.size:
                 lo, hi = nan_min_max(a)
-                entry.update(min=_json_float(lo), max=_json_float(hi), mean=_json_float(_nan_mean(a)),
+                entry.update(min=_json_float(lo), max=_json_float(hi), mean=_json_float(_mean_over_x(x[i], a)),
                              first=_json_float(a[0]), last=_json_float(a[-1]))
                 if with_points:
                     swung = reduce.swings(x_criteria[i], criteria[i],

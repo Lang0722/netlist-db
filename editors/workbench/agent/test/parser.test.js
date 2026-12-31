@@ -5,19 +5,15 @@ const { spawn } = require("child_process"), readline = require("readline"), fs =
 
 const RAW = `Title: * step\nPlotname: Transient Analysis\nFlags: real\nNo. Variables: 2\nNo. Points: 3\nVariables:\n\t0\ttime\ttime\n\t1\tv(out)\tvoltage\nValues:\n 0\t0\n\t0\n 1\t1e-9\n\t1\n 2\t2e-9\n\t1\n`;
 
-test("the parser: libraries and a style that the person has for other programs do not count", { skip: !process.env.SRP_MCP && "SRP_MCP is not set" }, async (t) => {
+const skip = !process.env.SRP_MCP && "SRP_MCP is not set";
+
+// It runs, with step.raw in a folder of its own. prepare(at) puts more there, and gives variables for the program
+async function start(t, prepare = () => ({})) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "parser-")), at = (name) => path.join(folder, name);
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   fs.writeFileSync(at("step.raw"), RAW);
-  // the shell of a design tool: its libraries are too old for numpy. (These are none at all: who takes one cannot start)
-  fs.mkdirSync(at("tool"));
-  for (const name of ["libgcc_s.so.1", "libstdc++.so.6"]) fs.writeFileSync(at(`tool/${name}`), "");
-  fs.writeFileSync(at("own.mplstyle"), "text.usetex: True\nfigure.facecolor: black\n");
-  // WaveView, which gets that shell as it is: it needs those libraries
-  fs.writeFileSync(at("wv"), `#!/bin/sh\necho "$LD_LIBRARY_PATH" > '${at("seen")}'\nexit 1\n`, { mode: 0o755 });
-  const env = { ...process.env, LD_LIBRARY_PATH: at("tool"), MATPLOTLIBRC: at("own.mplstyle"), SRP_WAVEVIEW: at("wv") };
 
-  const child = spawn(process.env.SRP_MCP, { env, stdio: ["pipe", "pipe", "pipe"] }), waiting = new Map();
+  const child = spawn(process.env.SRP_MCP, { env: { ...process.env, ...prepare(at) }, stdio: ["pipe", "pipe", "pipe"] }), waiting = new Map();
   t.after(() => child.kill());
   let said = "", count = 0;
   child.stderr.on("data", (text) => { said += text; });
@@ -31,8 +27,27 @@ test("the parser: libraries and a style that the person has for other programs d
 
   await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
   send({ method: "notifications/initialized" });
+  return { at, extract };
+}
+
+test("the parser: libraries and a style that the person has for other programs do not count", { skip }, async (t) => {
+  const { at, extract } = await start(t, (at) => {
+    // the shell of a design tool: its libraries are too old for numpy. (These are none at all: who takes one cannot start)
+    fs.mkdirSync(at("tool"));
+    for (const name of ["libgcc_s.so.1", "libstdc++.so.6"]) fs.writeFileSync(at(`tool/${name}`), "");
+    fs.writeFileSync(at("own.mplstyle"), "text.usetex: True\nfigure.facecolor: black\n");
+    // WaveView, which gets that shell as it is: it needs those libraries
+    fs.writeFileSync(at("wv"), `#!/bin/sh\necho "$LD_LIBRARY_PATH" > '${at("seen")}'\nexit 1\n`, { mode: 0o755 });
+    return { LD_LIBRARY_PATH: at("tool"), MATPLOTLIBRC: at("own.mplstyle"), SRP_WAVEVIEW: at("wv") };
+  });
   const [isError, text] = await extract({ output: "png", dest: at("step.png") });
   assert.deepEqual([isError, fs.existsSync(at("step.png")) && fs.readFileSync(at("step.png")).subarray(1, 4).toString()], [false, "PNG"], text);
   assert.equal((await extract({ engine: "waveview" }))[0], true); // (this one reads nothing)
   assert.equal(fs.readFileSync(at("seen"), "utf8").trim(), at("tool"));
+});
+
+test("the parser: a mean is the average over time, as harness/prompts/results.md tells the agent", { skip }, async (t) => {
+  const { extract } = await start(t), [isError, text] = await extract({ output: "summary" });
+  assert.equal(isError, false, text);
+  assert.equal(JSON.parse(text).stats.v_out[0].mean, 0.75); // (0, 1 and 1 V: the mean of the points is 0.67)
 });

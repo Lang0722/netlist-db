@@ -4,5 +4,5 @@ The tools `mcp__spice__…` read what a simulator has written: waveforms (`.tr0`
 
 - A result shows the netlist as it was then. If the netlist is newer, say so, or simulate again.
 - The nets have the names of the simulator, in small letters and with dots: `v(xldo.gate)`, `i(vdd)`, `i1(xldo.m1)`. A trace that was not saved is not there: a `.probe` in the next run brings it.
-- `mean` in a summary is the mean of the points, and at an edge a simulator takes many of them: of a supply current it can be wrong by ten times. An average over time comes from the simulator, `.measure tran i_avg avg i(vvdd) from=… to=…`.
+- The `mean` of a summary (`output` "summary") is the average over time, or over what is swept, as `.measure` gives it with `avg`. With `xrange` it goes from the first to the last point inside the window, and `x_range` names the two. If they are far from the ends of the window, let the simulator measure it: `.measure tran i_avg avg i(vvdd) from=… to=…`.
 - For yourself take text, with the traces and the part of the time that the question needs: of a signal that swings, a few periods (`xrange`). For the person make a picture (`output` "png") where a curve shows more than a number: they see it beside the schematic at once.
