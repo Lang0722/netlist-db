@@ -107,7 +107,7 @@ function connectOf({ context, view, recent, seen }) {
     if (isAllowed()) return true;
     const one = found || (await virtuoso.all(true))[0];
     if (!one) return true; // (who asks it then says how to connect it)
-    const detail = `Found: Virtuoso ${placeOf(one)}.\n\nCircuit Workbench opens schematics in it for reading, selects devices and nets, and zooms to them. In Virtuoso, a right click on a symbol gets the entry "Show in Circuit Workbench", and the toolbar of a schematic the button "HSPICE Netlist", which writes the netlist and opens it here. A schematic is changed only when you choose that, and you are asked before the first time.`;
+    const detail = `Found: Virtuoso ${placeOf(one)}.\n\nCircuit Workbench opens schematics in it for reading, copies how they are drawn, selects devices and nets, and zooms to them. In Virtuoso, a right click on a symbol gets the entry "Show in Circuit Workbench", and the toolbar of a schematic the button "HSPICE Netlist", which writes the netlist and opens it here. A schematic is changed only when you choose that, and you are asked before the first time.`;
     const isWanted = await vscode.window.showInformationMessage("Show schematics in Virtuoso?", { modal: true, detail }, "Connect");
     if (isWanted) await context.globalState.update("virtuoso", true).then(recent.send);
     return isWanted;

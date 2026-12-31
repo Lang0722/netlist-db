@@ -99,4 +99,4 @@ class Form {
 // A change of a field for CwbChange: (name old new)
 const pair = ({ name, type, value }, to) => [name, type === "float" && typeof value === "number" ? { float: value } : value, to];
 
-module.exports = { Form, pair, inForm, isOne, isSame, written, waveOf };
+module.exports = { USUAL, Form, pair, inForm, isOne, isSame, written, waveOf };

@@ -64,7 +64,7 @@ test("a schematic that somebody has open, or that nobody may write, is not touch
 
 // ------------------------------------------------------------------- a copy of a schematic
 
-const INV = `"comp_lib" "inv" "schematic"`, of = (records, kind) => records.filter(([is]) => is === kind);
+const of = (records, kind) => records.filter(([is]) => is === kind);
 const copyOf = (ask, cell = "tb_comp", known = "nil", size = 1000000) => ask(`CwbCopy("comp_lib" "${cell}" "schematic" ${known} 'hspiceD ${size})`);
 // What belongs to a symbol: its own record, and the pins and figures after it
 const symbolOf = (records, cell) => { const at = records.findIndex(([kind, , name]) => kind === "symbol" && name === cell), next = records.findIndex(([kind], k) => k > at && !/^(pin|shape)$/.test(kind)); return records.slice(at, next); };

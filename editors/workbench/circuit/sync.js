@@ -293,4 +293,4 @@ async function simOf(file) {
   return /^\*+\s*auCdl\b/im.test(start.toString("latin1")) ? "auCdl" : "hspiceD";
 }
 
-module.exports = { Sync };
+module.exports = { Sync, simOf };

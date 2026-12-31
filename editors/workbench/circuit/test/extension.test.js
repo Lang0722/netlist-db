@@ -1259,6 +1259,73 @@ test("Virtuoso has another library, or does not have the cell", async (t) => {
   assert.equal(w.boxes.at(-1).text, "This Virtuoso does not know the library my_lib, and no other one has a cell buf4. Was it started in another folder?");
 });
 
+// The page asks for the schematics as they are drawn in Virtuoso: `ask(path, more)` gives the answer
+function copyIn(page) {
+  let id = 1000;
+  return async (at, more) => { const own = ++id; page.tells("schematic", { id: own, path: at, ...more }); return (await until(() => page.says.find((one) => one.type === "answer" && one.id === own), "the answer")).answer; };
+}
+const copiesOf = (bridge) => bridge.lines.map((line) => (/^if\(.*CwbCopy\("[^"]*" "([^"]*)" "[^"]*" (nil|')/.exec(line) || []).slice(1)).filter((one) => one.length).map(([cell, known]) => (known === "nil" ? cell : `${cell}?`)); // ("cell?": is it still the same)
+
+test("a schematic is copied from Virtuoso, kept, and copied again when it is another one", async (t) => {
+  const { v, bridge, text: deck } = virtuoso(), { w, page, said } = await start(t, { files: { netlist: deck }, bridge }), ask = copyIn(page), told = () => page.all("copied").map(({ at }) => at);
+  page.tells("look", { look: { isCopied: true } });
+  // nobody is asked anything before the person has said that they want it, and it goes no further without a yes
+  assert.deepEqual([await ask(""), w.boxes, bridge.lines], [{ why: ["It is not copied from Virtuoso yet", "You have not allowed this program to speak to Virtuoso."] }, [], []]);
+  assert.deepEqual([(await ask("", { isAsked: true })).why[1], w.boxes.map(({ text }) => text), copiesOf(bridge)], ["You have not allowed this program to speak to Virtuoso.", ["Show schematics in Virtuoso?"], []]);
+  w.answers.push([/^Show schematics in Virtuoso/, "Connect"]);
+  const { copy: top } = await ask("", { isAsked: true });
+  assert.deepEqual([top.lib, top.cell, top.view, top.isNewer, top.fault, top.parts.filter(({ label }) => /^I/.test(label)).map(({ label, elements }) => [label, ...elements])], ["comp_lib", "tb_comp", "schematic", true, undefined, [["I0", "xi0"], ["I1<0:1>", "xi1<0>", "xi1<1>"]]]);
+  assert.deepEqual([said().at(-1), v.windows.length], ["Copying the schematic tb_comp from Virtuoso …", 0]); // (it is not opened in a window there)
+  // the level below it: nobody has to ask for that any more. It is there the second time without Virtuoso
+  const { copy: inner } = await ask("xi0");
+  assert.deepEqual([inner.cell, inner.parts.find(({ name }) => name === "mm7").label, copiesOf(bridge)], ["strongarm", "M7", ["tb_comp", "strongarm"]]);
+  assert.equal((await ask("xi0")).copy.number, inner.number);
+  assert.deepEqual(copiesOf(bridge), ["tb_comp", "strongarm"]);
+  bridge.fault = "off";
+  assert.equal((await ask("xi0", { isAsked: true })).copy.number, inner.number);
+  await until(() => told().length, "the page hears of it");
+  assert.deepEqual([(await ask("xi0")).copy.fault[0], w.boxes.at(-1).text.split(".")[0]], ["Virtuoso is not connected", "Virtuoso is not connected"]);
+  // it is the same as before, and then it is another one
+  await ask("xi0", { isAsked: true });
+  await until(() => told().length === 2, "the page hears that it is not wrong any more");
+  assert.deepEqual([(await ask("xi0")).copy.fault, (await ask("xi0")).copy.number, copiesOf(bridge).at(-1)], [undefined, inner.number, "strongarm?"]);
+  v.ask('let((cv) cv = dbOpenCellViewByType("comp_lib" "strongarm" "schematic" nil "a") car(setof(i cv~>instances i~>name == "M7"))~>name = "M70")');
+  await ask("xi0", { isAsked: true });
+  await until(() => told().length === 3, "the page hears of the change");
+  const { copy: next } = await ask("xi0");
+  assert.deepEqual([next.isEdited, next.number === inner.number, next.differences.extra, next.differences.missing], [true, false, ["M70"], ["mm7"]]);
+  await ask("xi0", { isAsked: true });
+  await pause(50);
+  assert.deepEqual([told().length, (await ask("xi0")).copy.number], [3, next.number]); // (one that is not saved is copied each time, and it was the same)
+});
+
+test("a copy from a Virtuoso that takes its time, from another library, and of what it cannot have", async (t) => {
+  const { v, bridge, text } = virtuoso(), other = text.replace(/comp_lib/g, "my_lib").replace("** Cell name: inv", "** Cell name: buf4"), near = bridge.near.bind(bridge);
+  let held; // (what the bridge has got, and Virtuoso has not answered yet)
+  bridge.near = async () => { const [all, fault] = await near(); for (const one of all) { const { run } = one; one.run = async (line) => { if (held && /CwbCopy/.test(line)) await held.now; return run(line); }; } return [all, fault]; };
+  const hold = () => { held = {}; held.now = new Promise((done) => { held.end = () => { held = undefined; done(); }; }); return held; };
+  const { w, page, at } = await start(t, { files: { netlist: other, "bare.sp": "* t\nx1 a b inv\n.subckt inv a y\nm1 y a 0 0 nch\n.ends\n" }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } }), ask = copyIn(page), told = () => page.all("copied").map((one) => one.at);
+  await until(() => page.last("light"), "that Virtuoso is there");
+  // it does not know this library, and nobody is asked for another one before they want the copy
+  assert.deepEqual([(await ask("xi0")).why, w.boxes.filter(({ kind }) => kind === "showQuickPick")], [["This Virtuoso does not know the library my_lib", "There is a cell strongarm in comp_lib."], []]);
+  const one = hold();
+  assert.deepEqual([await ask("xi0", { isAsked: true }), told()], [{ waits: true }, []]);
+  w.answers.push([/^This Virtuoso does not know the library my_lib/, ({ rows }) => rows[0]]);
+  one.end();
+  await until(() => told().length, "the page hears that it is there");
+  const { copy } = await ask("xi0");
+  assert.deepEqual([copy.lib, copy.said, copy.cell, told()], ["comp_lib", "my_lib", "strongarm", ["xi0"]]);
+  // the one that was chosen counts for the others, too, and for the way to Virtuoso. It can be chosen again
+  assert.equal((await ask("")).copy.lib, "comp_lib");
+  page.tells("virtuoso", { at: "xi0" });
+  await until(() => v.windows.length, "the schematic in Virtuoso");
+  assert.equal((await ask("xi0", { isAsked: true, isOther: true })).why[1], "There is a cell strongarm in comp_lib.");
+  assert.match((await ask("xi1<0>", { isAsked: true })).why[0], /^This Virtuoso does not know the library my_lib, and no other one has a cell buf4/);
+  // a netlist that nobody has written in Virtuoso, and one without the names of its schematics
+  await w.circuit.open(at("bare.sp"));
+  assert.deepEqual([(await ask("")).why[0], (await ask("x1")).why], ["The netlist does not say which schematic this is", ["The netlist does not say from which library inv is", "There is a cell inv in comp_lib."]]);
+});
+
 test("the list for Virtuoso: forgotten, taken back, and compared with another netlist", async (t) => {
   const { bridge, text } = virtuoso(), wide = text.replace("nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 m=2"), { w, page, at } = await start(t, { files: { netlist: wide, was: text, "notes.sp": "* no schematic\nR1 a 0 1\n" }, first: [], bridge, state: { circuit: { virtuoso: true, virtuosoUpdate: true } } });
   const is = (one, what) => until(() => { const { ahead } = page.last("ahead") || {}; return ahead && !ahead.now && !ahead.atWork && one(ahead) && ahead; }, what), ask = (what, more) => page.tells("ahead", { do: what, ...more });

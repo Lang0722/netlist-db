@@ -44,8 +44,8 @@ function piece(points, from, to) {
 }
 
 class Sheet {
-  // As CwbRead has written it
-  constructor({ unit = 160, parts, wires, labels, dots, ports }) {
+  // As CwbRead has written it. `isFixed`: nobody changes it
+  constructor({ unit = 160, parts, wires, labels, dots, ports, isFixed }) {
     this.step = Math.max(1, Math.round(unit / 16)); // (the grid of wires)
     this.parts = (parts || []).map(([name, lib, cell, view, at, orient, count, box, body, pins, action]) => partOf({ name, lib, cell, view, at, orient, count, box, body: body || box, isIgnored: action === "ignore" }, pins));
     this.ports = (ports || []).map(([name, net, count, ...boxes]) => pinOf({ name, net, count, boxes, isPort: true }));
@@ -54,7 +54,7 @@ class Sheet {
     this.labels = (labels || []).map(([text, at, justify, orient, height, k]) => ({ text, at, justify, orient, height, wire: this.wires[k] || this.under(text, at) }));
     this.steps = [];
     this.known = undefined;
-    this.unclear = this.faults(); // the nets of which this file does not see why they are connected as Virtuoso says
+    this.unclear = isFixed ? new Set() : this.faults(); // the nets of which this file does not see why they are connected as Virtuoso says
   }
   // The wire of a label that does not say it
   under(text, at) {
