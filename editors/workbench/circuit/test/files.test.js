@@ -43,7 +43,7 @@ test("a netlist that is written for a while is read once, and when it is complet
 
 test("of very many files those near the netlist are looked at", () => {
   const far = Array.from({ length: 250 }, (_, k) => `/cad/models/m${k}.inc`), near = ["/home/me/blocks/amp.sp", "/home/me/sim/a/parts.inc", "/home/me/sim/tb.sp", "/home/me/sim/b.inc"];
-  assert.deepEqual(nearFirst("/home/me/sim/tb.sp", [...far, ...near]), ["/home/me/sim/tb.sp", "/home/me/sim/a/parts.inc", "/home/me/sim/b.inc", "/home/me/blocks/amp.sp", ...far]);
+  assert.deepEqual(nearFirst("/home/me/sim/tb.sp", [...far, ...near]), ["/home/me/sim/tb.sp", "/home/me/sim/b.inc", "/home/me/sim/a/parts.inc", "/home/me/blocks/amp.sp", ...far]);
 });
 
 test("a file that is gone is waited for", async (t) => {

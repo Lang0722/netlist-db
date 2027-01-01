@@ -51,7 +51,10 @@ const stampsOf = async (files) => new Map(await Promise.all(files.map(async (fil
 
 // The files of a netlist, those first that are near it: whoever changes it is at work there, and the models of a process are far away
 function nearFirst(deck, files) {
-  const folder = path.dirname(deck), away = new Map([...files].map((file) => [file, file === deck ? -2 : path.relative(folder, file).split(path.sep).lastIndexOf("..")]));
+  const folder = path.dirname(deck), away = new Map([...files].map((file) => {
+    const steps = path.relative(folder, file).split(path.sep), up = steps.lastIndexOf("..") + 1;
+    return [file, file === deck ? 0 : 1000 * up + steps.length]; // (those below its own folder come before any other)
+  }));
   return [...away.keys()].sort((a, b) => away.get(a) - away.get(b));
 }
 
