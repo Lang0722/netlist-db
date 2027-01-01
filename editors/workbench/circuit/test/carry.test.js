@@ -114,6 +114,10 @@ it("what has no place in the new netlist is told", async (t) => {
   const { is: isNext, left: others } = await carried(t, [["l=30e-9 w=4e-6 m=2", "l=30e-9 w=8e-6 m=2"], ["v2 b gnd! DC=450e-3\n", "v2 b gnd! DC=450e-3\nc9 c gnd! 1e-15\n"]], [[WAS.slice(WAS.indexOf(".subckt"), WAS.indexOf("** End")), ""], ["xi0 a b c amp\nc0 c gnd! 5e-15\n", "r0 a b 1000\n"]]);
   isNext();
   assert.deepEqual(others, ["c9 is new: its net c is gone in the new netlist", "amp: the new netlist does not have this cell"]);
+  // a pin that was put on a net which is gone: it would be open there
+  const { is: isThere, count: none, left: open } = await carried(t, [["mm0 out inn net1", "mm0 out clk net1"]], [["mm7 net1 clk gnd!", "mm7 net1 inp gnd!"], ["vclk clk gnd! DC=1\n", ""]]);
+  isThere();
+  assert.deepEqual([none, open], [0, ["amp mm0 Gate inn → clk: its net clk is gone in the new netlist"]]);
 });
 
 it("the pins and parameters of a cell", async (t) => {
