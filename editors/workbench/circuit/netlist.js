@@ -80,7 +80,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
       if (!isQuick) drawing.tellChanges();
       return history.after(next);
     }
-    await lists.arrange(view.elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
+    if (view.elsewhere < Infinity) await lists.arrange(view.elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was. What is shown for somebody leaves the window as it is)
     const to = typeof at === "function" ? await at() : { at };
     await drawing.go((to && to.at) || now.home || "", { isFirst: true, ...(to && { what: to.what, isFromText: typeof at === "function" }) });
     ahead.find(next, stamp);

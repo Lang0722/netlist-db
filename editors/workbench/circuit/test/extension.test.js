@@ -447,13 +447,14 @@ test("the text of a cell from the lists, and a netlist from the list of files", 
   assert.deepEqual([w.circuit.state().deck, w.circuitContext.globalState.values.recent], [at("other.sp"), [at("other.sp"), at("ldo.sp")]]);
 });
 
-test("while the person types in the page of another plugin, the keyboard stays there", async (t) => {
-  const { w, page, at } = await start(t);
+test("while the person types in the page of another plugin, the keyboard stays there, and the list on the left stays closed", async (t) => {
+  const { w, page, at } = await start(t), list = w.views["circuit.hierarchy"];
   w.circuit.leaveKeys(Infinity);
   t.after(() => w.circuit.leaveKeys(0));
   const reveals = page.reveals;
+  Object.assign(list, { visible: false, shown: undefined }); // (the person has closed it)
   await w.circuit.open(at("ldo.sp"), "XOSC");
-  assert.deepEqual([page.last("level").level.path, page.reveals - reveals, w.done.filter((name) => name === "workbench.view.extension.circuit").length], ["XOSC", 2, 1]); // (it is shown, but without the keyboard)
+  assert.deepEqual([page.last("level").level.path, page.reveals - reveals, w.done.filter((name) => name === "workbench.view.extension.circuit").length, list.shown], ["XOSC", 2, 1, undefined]); // (it is shown, but without the keyboard)
 });
 
 test("above each cell in the text, and over its name", async (t) => {
