@@ -8366,6 +8366,13 @@ index ff0aeec2..55071918 100644
 +				'default': 'auto',
  				'scope': ConfigurationScope.APPLICATION,
  				'markdownDescription': localize('window.customTitleBarVisibility', "Adjust when the custom title bar should be shown. The custom title bar can be hidden when in full screen mode with `windowed`. The custom title bar can only be hidden in none full screen mode with `never` when `#window.titleBarStyle#` is set to `native`."),
+@@ -251,5 +251,5 @@ import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL } from 'vs/platform/window/electron-sand
+ 				'type': 'string',
+ 				'enum': ['native', 'custom'],
+-				'default': 'native',
++				'default': 'custom',
+ 				'scope': ConfigurationScope.APPLICATION,
+ 				'description': localize('dialogStyle', "Adjust the appearance of dialog windows.")
 diff --git a/src/vs/workbench/electron-sandbox/parts/titlebar/menubarControl.ts b/src/vs/workbench/electron-sandbox/parts/titlebar/menubarControl.ts
 index 8d1611b5..bd3b96c6 100644
 --- a/src/vs/workbench/electron-sandbox/parts/titlebar/menubarControl.ts
