@@ -38,6 +38,10 @@ function whyNot(text, isEmpty) {
   return SPECTRE.test(text) ? ["it is a Spectre netlist", EXPORT] : VERILOG.test(text) ? ["it is Verilog", EXPORT] : undefined;
 }
 
+// Whether a text that somebody has just written, or is to write, is a netlist to draw. One that is not called so has to begin like one: a script or a report
+// can have a netlist in it
+const isNewNetlist = (file, text) => (isCalledNetlist(file) || (/^\s*(\*|\.[a-z])/i.test(text) && COMMAND.test(text))) && !whyNot(text);
+
 // ------------------------------------------------------------------------------- when it changes
 
 // Which state of a file this is; and those of some files, `file => stamp`, undefined for one that is not there
@@ -131,4 +135,4 @@ async function replaceAll(texts) {
   }
 }
 
-module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace, replaceAll };
+module.exports = { ENDINGS, START, short, startOf, isCalledNetlist, isListing, isNetlist, isNewNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace, replaceAll };

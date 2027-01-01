@@ -10,7 +10,8 @@ function start(over = { texts: {} }) {
     command(about) { log.push(about); return (isTold) => log.push(`end ${about.text || "edit"}${isTold ? ", told" : ""}`); },
     turn({ turn }) { log.push("turn"); assert.ok(!isNaN(Date.parse(turn))); return async () => { log.push("over"); if (over instanceof Error) throw over; return over; }; },
   };
-  return { log, turns: turnsOf({ circuit: { history }, files: { fullOf: (name) => path.resolve("/w", name) } }) };
+  const openNew = async (files) => void log.push(`new ${files}`), view = { keepKeys: (act) => { log.push("the keyboard stays"); return act(); } };
+  return { log, turns: turnsOf({ circuit: { history, openNew }, files: { fullOf: (name) => path.resolve("/w", name) }, view }) };
 }
 const shell = (cmd, more = {}) => ({ type: "exec_command_begin", call_id: cmd, command: ["bash", "-c", cmd], ...more }), ended = (cmd) => ({ type: "exec_command_end", call_id: cmd });
 
@@ -69,4 +70,31 @@ test("the end of a turn that nobody knows, or that the circuit plugin cannot tel
   const { turns } = start(new Error("the history is gone"));
   turns.begin();
   assert.equal(await turns.end(), undefined);
+});
+
+test("what is new is shown at the end, unless the person was asked about it or the netlist that is open has changed, too", async () => {
+  const over = { texts: {} }, { log, turns } = start(over), ends = async () => { await turns.end(); await new Promise(setImmediate); return log.splice(0).filter((one) => /^(new|the keyboard)/.test(one)); };
+  const writes = (changes, more = { auto_approved: true }) => { turns.hear({ type: "patch_apply_begin", call_id: "p", changes, ...more }); turns.hear({ type: "patch_apply_end", call_id: "p", success: true }); }, add = { type: "add", content: "" }, update = { type: "update", unified_diff: "" };
+  turns.begin();
+  writes({ "opamp.sp": add });
+  writes({ "opamp.sp": update, "old.sp": update });
+  writes({ "/w/tb.sp": add });
+  assert.deepEqual(await ends(), ["the keyboard stays", "new /w/opamp.sp,/w/tb.sp"]);
+  turns.begin();
+  writes({ "seen.sp": add }, {});
+  assert.deepEqual(await ends(), []);
+  turns.begin();
+  writes({ "try.sp": add });
+  over.texts = { "/w/ldo.sp": update };
+  assert.deepEqual(await ends(), []);
+  over.texts = {};
+  turns.begin();
+  assert.deepEqual(await ends(), []); // (that was for the question before)
+  // the agent is at work again before it can be shown
+  turns.begin();
+  writes({ "late.sp": add });
+  const first = turns.end();
+  turns.begin();
+  await first;
+  assert.deepEqual(await ends(), ["the keyboard stays", "new /w/late.sp"]);
 });

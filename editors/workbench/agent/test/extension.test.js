@@ -670,6 +670,36 @@ test("while it changes files there is one line for each, and when it is done all
   assert.equal(text().split("In the circuit").length, 2);
 });
 
+test("a new netlist that it may write without a question is opened when it is done, with the way back", { skip }, async (t) => {
+  const RC = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", write = (path, text, reason) => ({ name: "write_file", input: { path, text, ...(reason && { reason }) } });
+  const model = await serve(t, [write("rc.sp", RC, "A filter of first order")], [edit("1k", "2k", "Half the bandwidth", "rc.sp")], ["The filter is there."],
+    [write("tb.sp", "* its testbench\n.include 'rc.sp'\nRL out 0 1Meg\n"), write("sizes.py", `NETLIST = """\n${RC}"""\n`)], ["The testbench is there."],
+    [edit("1p", "2p", "Half of it again", "rc.sp"), write("try.sp", RC)], ["It is tried."]);
+  const { w, drawing, at, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url, "agent.approval": "edit" } }), asked = "Write a filter of first order", now = () => path.basename(w.circuit.state().deck), seen = drawing.all("level").length;
+  await shows("Circuit Agent");
+  says(asked);
+  await shows("• Added rc.sp (+6 -0): A filter of first order", "• Edited rc.sp (+1 -1): Half the bandwidth", "The filter is there.");
+  await until(() => now() === "rc.sp", "the new netlist");
+  // nothing of it was drawn on the way, and all of it is new: so nothing is marked in it. Its history has the steps
+  const [level, ...more] = drawing.all("level").slice(seen);
+  assert.deepEqual([level.deck, level.level.elements[0].params.r, more, (await drawing.gets("from")).from, w.circuit.state().changes], ["rc.sp", 2000, [], "ldo.sp", undefined]);
+  assert.deepEqual((await until(async () => { const all = await kept(w); return all.length === 2 && all; }, "its history")).map(([by, title, asked]) => [by, title, asked]), [["agent", "Half the bandwidth", asked], ["agent", "A filter of first order", asked]]);
+  // a testbench for it, and a script, are no other circuit
+  says("Now a testbench");
+  await shows("The testbench is there.");
+  await isBusy(false);
+  await pause(300);
+  assert.deepEqual([now(), drawing.all("level").length, fs.existsSync(at("tb.sp"))], ["rc.sp", seen + 1, true]);
+  // it has changed this one, and written another one to try something: this one is what the person wants to see
+  says("Slower");
+  await shows("It is tried.", "In the circuit:", "C1 C 1 → 2 pF");
+  const { since } = await drawing.gets("changes", ({ since }) => since && !since.isWork);
+  await pause(300);
+  assert.deepEqual([now(), since.steps.length, fs.existsSync(at("try.sp"))], ["rc.sp", 1, true]);
+  drawing.tells("goBack");
+  await until(() => now() === "ldo.sp", "the netlist that was open before");
+});
+
 test("the question about a change says what it does in the circuit, and at the end it is shown with what a command has changed", { skip }, async (t) => {
   const model = await serve(t, [run("sed -i s/120k/90k/ ldo.sp", "Both resistors smaller")], [READ], [edit(MPASS, MPASS.replace("50u", "60u").replace("m=16", "m=20"), "A wider pass device")], ["Done."]);
   const { w, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), asked = "Make it stronger";

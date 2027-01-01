@@ -233,7 +233,8 @@ function activate(context) {
       const why = await proposals.propose(by), { by: shown, changes } = now.draft || {};
       return why ? { why } : { words: changes && shown === by ? Words.summary(changes) : [] };
     },
-    endProposal: proposals.end, openDraft: proposals.openDraft,
+    // (`openNew(files)`: the same for new netlists that were written without a question. Nothing of them was drawn until now)
+    endProposal: proposals.end, openDraft: proposals.openDraft, openNew: proposals.openNew,
     // Lights up a level, or `{ part }` or `{ net }` in it, while the mouse is on its name in another page; nothing: that is over
     glance: (at, what) => view.tell({ type: "glance", at, what }),
     // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for

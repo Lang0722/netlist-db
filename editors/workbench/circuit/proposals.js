@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { Engine } = require("./client");
 const { homeOf, draftOf } = require("./drawing");
-const { COMMAND, isCalledNetlist, whyNot, withTexts } = require("./files");
+const { isNewNetlist, startOf, withTexts } = require("./files");
 
 const isNothing = (all) => all && [all.cells, all.new, all.gone, all.params].every((one) => !one.length); // (the drawing has nothing of the commands)
 
@@ -19,7 +19,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   async function propose(by) {
     const asked = now.engine, texts = (await by.texts()) || {}, names = Object.keys(texts), [name] = names;
     if (!names.length) return "it does not fit the text";
-    const next = names.some((one) => now.files.has(one)) ? await asChange(texts) : names.length === 1 && !fs.existsSync(name) && (isCalledNetlist(name) || COMMAND.test(texts[name])) && !whyNot(texts[name]) ? await asNew(name, texts) : { why: "it is not in the netlist that is open" };
+    const next = names.some((one) => now.files.has(one)) ? await asChange(texts) : names.length === 1 && !fs.existsSync(name) && isNewNetlist(name, texts[name]) ? await asNew(name, texts) : { why: "it is not in the netlist that is open" };
     if (next.why) return next.why;
     if (asked !== now.engine) { // (it was read again meanwhile)
       if (next.engine) next.engine.dispose();
@@ -61,7 +61,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => { const one = new Engine(tool, file, () => {}, [], all); await one.ask("cells"); return one; }), ask = (...question) => own.ask(...question);
     const [checks, cells, top, files] = await Promise.all([ask("checks"), ask("cells"), ask("children", ""), ask("files")]);
-    if (!top.error && top.count) return { isNew: true, isBench: await isBench(file, files, top, ask), engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
+    if (!top.error && top.count) return { isNew: true, isBench: await isBench(file, files, top, ask), includes: files, engine: own, checks, cells, ask, deck: file, home: homeOf(top) };
     own.dispose();
     return { why: top.error || "there is nothing to draw in it" };
   }
@@ -128,15 +128,33 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
     if (one.isBench) return endProposal(one.id);
     clearTimeout(one.timer);
     if (!isIdle) return void view.tell({ type: "draft", draft: draftOf(Object.assign(one, { isDone: true, isSaved: true })) });
+    await goOn(one.deck, one.level.path);
+  }
+  // New netlists that somebody has written without a question, in this order, and is done now. So nothing of them was drawn yet. The last one that is a
+  // circuit of its own (see `openDraft`), and no part of another one, is opened
+  async function openNew(files) {
+    const { engine } = now, all = [];
+    if (files.some((file) => now.files.has(file))) return; // (it is open, or it is a part of what is open)
+    for (const file of files.slice(-20)) {
+      const text = await startOf(file).catch(() => undefined), one = text !== undefined && isNewNetlist(file, text) ? await asNew(file, {}) : {}; // (it can be gone by now)
+      if (!one.engine) continue;
+      one.engine.dispose();
+      all.push(one);
+    }
+    const one = all.findLast(({ deck, isBench }) => !isBench && !all.some(({ deck: other, includes }) => other !== deck && includes.includes(deck)));
+    if (one && engine === now.engine && !now.coming && !now.draft) await goOn(one.deck); // (else the person has opened something just now)
+  }
+  // Opens it, with the way back to the netlist that is open until then
+  async function goOn(file, at) {
     const from = now.level && { file: now.deck, at: now.level.path };
-    await openNetlist(one.deck, one.level.path);
-    if (now.deck !== one.deck || !from) return;
+    await openNetlist(file, at);
+    if (now.deck !== file || !from) return;
     now.before = from;
     view.tell({ type: "from", from: path.basename(from.file) });
   }
 
   context.subscriptions.push({ dispose: () => now.draft && now.draft.engine && now.draft.engine.dispose() });
-  return { propose, put, again: proposeAgain, end: endProposal, leave: leaveDraft, openDraft };
+  return { propose, put, again: proposeAgain, end: endProposal, leave: leaveDraft, openDraft, openNew };
 }
 
 module.exports = { proposalsOf };

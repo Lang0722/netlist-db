@@ -1,11 +1,12 @@
-// Files that another program writes anew, and a new text for a file, or for several (../files.js, `watcher`, `replace` and `replaceAll`):
+// Files that another program writes anew, a new text for a file, or for several, and which texts are netlists (../files.js, `watcher`, `replace`, `replaceAll`
+// and `isNewNetlist`):
 //   node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { isLocked, replace, replaceAll, watcher } = require("../files");
+const { isLocked, isNewNetlist, replace, replaceAll, watcher } = require("../files");
 
 const REST = 250, pause = (time) => new Promise((done) => setTimeout(done, time));
 
@@ -101,4 +102,11 @@ test("several files get their new texts, or none of them", async (t) => {
   assert.deepEqual([textOf("tb.sp"), fs.readdirSync(at("parts")), fs.readdirSync(folder).sort()], ["* was\n", [], ["bias.inc", "parts", "tb.sp"]]);
   await replaceAll(texts);
   assert.deepEqual([textOf("tb.sp"), textOf("parts/amp.inc")], ["* now\n", "* new\n"]);
+});
+
+test("a new text is a netlist if it is called one, or begins like one: a script and a report can have one in them", () => {
+  const AMP = ".subckt amp in out vss\nm1 out in vss vss nch w=1u l=0.1u\n.ends\n";
+  const is = { "amp.sp": "An amplifier\nr1 a b 1k\n", netlist: AMP, "amp.inc": `\n* amp\n${AMP}`, "amp.txt": AMP };
+  const isNot = { "sizes.py": `import os\nNETLIST = """\n${AMP}"""\n`, "run.sh": `#!/bin/sh\ncat > amp.sp <<END\n${AMP}END\n`, "report.md": `# The amplifier\n\n\`\`\`spice\n${AMP}\`\`\`\n`, "notes.txt": "* meet at noon\n", "input.scs": "simulator lang=spectre\nr1 (a b) resistor r=1k\n", "amp.sp": "\x1f\x8b\x08" };
+  assert.deepEqual([is, isNot].map((all) => Object.entries(all).filter(([name, text]) => isNewNetlist(`/w/${name}`, text)).map(([name]) => name)), [Object.keys(is), []]);
 });

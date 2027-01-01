@@ -34,8 +34,8 @@ const { viewOf } = require("./view");
 
 async function activate(context) {
   const { exports: circuit } = vscode.extensions.getExtension("netlist-db.circuit");
-  const files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files }), proposed = proposedOf({ circuit, files, texts }), turns = turnsOf({ circuit, files });
-  const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
+  const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files });
+  const proposed = proposedOf({ circuit, files, texts, view }), turns = turnsOf({ circuit, files, view }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
   const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, turns, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
   const conversation = conversationOf({ files, names, proposed, setup, turns, view, isServed }), links = linksOf({ circuit, files, names, view });
 

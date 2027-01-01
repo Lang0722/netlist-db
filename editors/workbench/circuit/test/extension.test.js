@@ -676,6 +676,36 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
   await page.gets("level", (m) => m.deck === "ldo.sp" && !m.draft && m.level.path === "" && page.says.indexOf(m) > page.says.findLastIndex((one) => one.draft && one.draft.id === "n2"));
 });
 
+test("a new netlist that nobody was asked about is opened when whoever has written it is done", async (t) => {
+  const FILTER = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", BENCH = "* a testbench\n.include 'ldo.sp'\nrload vcore 0 1k\n.end\n", SCRIPT = `import os\nNETLIST = """\n${FILTER}"""\n`;
+  const { w, page, at } = await start(t), { circuit } = w, seen = page.all("level").length, now = () => path.basename(circuit.state().deck);
+  const written = (all) => { for (const [name, text] of Object.entries(all)) fs.writeFileSync(at(name), text); return circuit.openNew([...Object.keys(all), "gone.sp"].map(at)); };
+  // a testbench for the one that is open, and a script that has a netlist in it
+  await written({ "tb.sp": BENCH, "sizes.py": SCRIPT });
+  assert.deepEqual([now(), page.all("level").length], ["ldo.sp", seen]);
+  assert.match((await circuit.propose({ id: "n1", texts: () => ({ [at("more.py")]: SCRIPT }), decide() {}, showText() {}, hideText() {} })).why, /not in the netlist/);
+  // the last one that is a circuit of its own, with the way back
+  await written({ "rc.sp": FILTER, "rc2.sp": FILTER.replace("1k", "2k"), "tb.sp": BENCH });
+  assert.deepEqual([now(), page.last("from").from, page.last("level").level.elements[0].params.r, page.all("level").length], ["rc2.sp", "ldo.sp", 2000, seen + 1]);
+  await circuit.openNew([at("rc.sp"), at("rc2.sp")]); // (it is open)
+  assert.deepEqual([now(), page.all("level").length], ["rc2.sp", seen + 1]);
+  page.tells("goBack");
+  await until(() => now() === "ldo.sp", "the netlist that was open before");
+  // one that has the others in it, in whatever order they were written
+  await written({ "top.sp": "* top\n.include 'amp.sp'\nx1 a b 0 amp\nr1 b 0 1k\n.end\n", "amp.sp": "* amp\n.subckt amp in out vss\nm1 out in vss vss nch w=1u l=0.1u\n.ends\n" });
+  assert.equal(now(), "top.sp");
+  await circuit.open(at("ldo.sp"));
+  // the person opens another one just then
+  await Promise.all([circuit.openNew([at("rc2.sp")]), circuit.open(at("rc.sp"))]);
+  assert.equal(now(), "rc.sp");
+});
+
+test("a new netlist is opened where none was open", async (t) => {
+  const { w, page, at } = await start(t, { first: [], files: { "amp.sp": "* amp\n.subckt amp in out vss\nm1 out in vss vss nch w=1u l=0.1u\n.ends\n" } });
+  await w.circuit.openNew([at("amp.sp")]);
+  assert.deepEqual([path.basename(w.circuit.state().deck), page.last("level").from, page.all("from")], ["amp.sp", undefined, []]);
+});
+
 test("a testbench for the netlist that is open is only drawn while it is asked for", async (t) => {
   const { w, page, at } = await start(t), { circuit } = w, own = LDO.slice(LDO.search(/^\.subckt ldo /im)), version = own.slice(0, own.search(/^\.ends/im) + 5);
   fs.mkdirSync(at("verify"));

@@ -5,7 +5,7 @@ const LATEST = 1500; // ms that the text waits for the drawing
 const FEW = 6; // lines of what is different: the terminal has little room for a question
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function proposedOf({ circuit, files: { fullOf }, texts }) {
+function proposedOf({ circuit, files: { fullOf }, texts, view }) {
   const answers = new Map(); // the changes that were asked about in this turn, by the ids of the questions: undefined, or whether it is wanted
 
   // The new texts, `{ file: text }`; undefined: they do not fit what is in the files now
@@ -45,7 +45,7 @@ function proposedOf({ circuit, files: { fullOf }, texts }) {
       const ids = [...answers.keys()];
       answers.clear();
       texts.end();
-      await circuit.openDraft(true);
+      await (ids.length ? view.keepKeys(() => circuit.openDraft(true)) : circuit.openDraft(true)); // (the person can be writing the next message)
       for (const id of ids) circuit.endProposal(id);
     },
   };

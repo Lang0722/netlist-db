@@ -531,9 +531,13 @@ terminal, or with "Apply" and "Don't apply" above the drawing. Where the operati
 its values stay those of the last simulation, and a line says so. What is changed is the netlist;
 "Update Virtuoso …" brings it into the schematic there, see [above](#use).
 
-A new netlist is drawn in the same way before it is saved, and opened when the agent is done. A
-testbench for what you have open is only drawn while you are asked for it: then your own netlist is
-back, and the name of the testbench in the answer leads to its text.
+A new netlist is drawn in the same way before it is saved, and opened when the agent is done. If
+the agent need not ask, you see it at the end, too: with all that it has changed in it on the way,
+in one go. The name of your own netlist, above the drawing on the left, leads back to that.
+
+Your own netlist stays open when the new one is a testbench for it: that is only drawn while you are
+asked for it, and its name in the answer leads to its text. It also stays when the agent, without
+asking, has changed it as well as written a new one: then you see what is different in it.
 
 | | |
 |---|---|
