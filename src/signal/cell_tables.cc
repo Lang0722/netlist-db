@@ -29,34 +29,42 @@ bool is_read_only(const Uses& uses, char type) {
     return uses.all_gates() > 0 && uses.sources[t] == 0 && uses.bodies[t] == 0;
 }
 
-// Joins the nodes of a small cell that its resistors join. Two ports stay apart: what is between
-// them is a resistor of the cell.
+// Joins the nodes of a small cell that its resistors join. Two ends stay apart, which are the ports
+// and the shared nodes: what is between two ports is a resistor of the cell.
 class Joined {
   public:
-    Joined(size_t nodes, size_t first_port, size_t ports) : above_(nodes), port_(nodes, kNoId) {
+    // The shared nodes come first, and then the ports.
+    Joined(size_t nodes, size_t shared, size_t ports)
+        : above_(nodes), shared_(static_cast<NodeId>(shared)),
+          ends_(static_cast<NodeId>(shared + ports)) {
         std::iota(above_.begin(), above_.end(), 0u);
-        for (size_t k = 0; k < ports; ++k) port_[first_port + k] = static_cast<NodeId>(k);
     }
 
+    // The end that `node` leads to, or another node that stands for the joined ones
     NodeId find(NodeId node) {
         while (above_[node] != node) node = above_[node] = above_[above_[node]];
         return node;
     }
-    // The port that `node` leads to, or kNoId
-    NodeId port(NodeId node) { return port_[find(node)]; }
-    // False when two ports meet
+    // The port that `node` leads to, by its place among the ports; or kNoId
+    NodeId port(NodeId node) {
+        node = find(node);
+        return node >= shared_ && node < ends_ ? node - shared_ : kNoId;
+    }
+    bool is_shared(NodeId node) { return find(node) < shared_; }
+    // False when two ends meet
     bool join(NodeId a, NodeId b) {
         a = find(a), b = find(b);
         if (a == b) return true;
-        if (port_[a] != kNoId && port_[b] != kNoId) return false;
-        if (port_[a] == kNoId) std::swap(a, b);
+        if (a < ends_ && b < ends_) return false;
+        if (b < ends_) std::swap(a, b);
         above_[b] = a;
         return true;
     }
 
   private:
     std::vector<NodeId> above_;
-    std::vector<NodeId> port_; // by the node that stands for the joined ones
+    NodeId shared_ = 0;
+    NodeId ends_ = 0;
 };
 
 // The two ports that the devices of one kind in a wrapper lead to
@@ -206,12 +214,14 @@ DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) co
     TwoPorts resistor, capacitor, diode, channel;
     NodeId gate = kNoId, body = kNoId;
     char type = 0;
-    bool is_one = true;
+    bool is_one = true, has_pull = false;
     for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
         // (a source of 0 V in a terminal measures its current)
         if (kind.does != Does::Join && kind.does != Does::Hold) return;
-        if (joined.join(nodes[kind.first], nodes[kind.second])) return;
-        resistor.add(joined.port(nodes[kind.first]), joined.port(nodes[kind.second]), kind);
+        const NodeId first = nodes[kind.first], second = nodes[kind.second];
+        if (joined.join(first, second)) return;
+        has_pull = has_pull || joined.is_shared(first) || joined.is_shared(second);
+        resistor.add(joined.port(first), joined.port(second), kind);
     });
     for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
         const auto port_at = [&](std::uint8_t place) {
@@ -258,7 +268,8 @@ DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) co
         std::any_of(table.kinds.begin(), table.kinds.end(), [](const DeviceKind& k) {
             return k.does == Does::Hold || k.does == Does::Feed || k.does == Does::Follow;
         });
-    if (has_source) return cell_kind;
+    // (also two resistors from the ports to the ground)
+    if (has_source || has_pull) return cell_kind;
     if (resistor.count > 0) {
         if (!resistor.is_one) return cell_kind;
         two(Does::Join, resistor);

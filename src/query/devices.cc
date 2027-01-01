@@ -106,19 +106,7 @@ bool read_kind(string_view text, string& kind, QueryError& error) {
 
 // What the list leaves out, and what is not sure in it
 std::vector<string> caveats_of(const Session& session) {
-    std::vector<string> caveats;
-    const Circuit& circuit = session.circuit();
-    if (circuit.errors + circuit.warnings > 0) {
-        string counts;
-        if (circuit.errors > 0) counts = counted(circuit.errors, "error", "errors");
-        if (circuit.warnings > 0) {
-            counts += (counts.empty() ? "" : " and ") +
-                      counted(circuit.warnings, "warning", "warnings");
-        }
-        caveats.push_back("the circuit has " + counts +
-                          " (query `diagnostics`): a value that cannot be computed is not in "
-                          "`params`");
-    }
+    std::vector<string> caveats = value_caveats(session.circuit());
     const bool has_dspf = session.with_dspf([](dspf::DspfFiles& files) {
         return !files.included().empty() || !files.back_annotated().empty();
     });

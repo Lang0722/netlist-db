@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "elab/circuit_names.h"
+#include "query/device_row.h"
 #include "query/patterns.h"
 #include "query/show.h"
 #include "query/signals.h"
@@ -359,7 +360,7 @@ class Lines {
     std::unordered_map<string, size_t> kinds_; // of the rows that can become one
 };
 
-// The ports of the instance, with the nets outside
+// The ports of the instance, with the nets outside as the lines there name them
 std::vector<PinGroup> ports_of(SignalQuestion& q, Place at) {
     Signals& signals = q.signals();
     const CellId id = q.flat().cell_id(at);
@@ -368,8 +369,8 @@ std::vector<PinGroup> ports_of(SignalQuestion& q, Place at) {
     Groups groups;
     for (size_t k = 0; k < ports.size(); ++k) {
         const string name = name_key(ports[k].name);
-        const bool has_net = ports[k].node != kNoId;
-        groups.add(roles[k], name, has_net ? q.name_of(q.flat().net(at, ports[k].node)) : name);
+        const NodeId node = ports[k].node; // (none of a root that is a subckt: nothing is on it)
+        groups.add(roles[k], name, node != kNoId ? q.outer_name(at, node) : name);
     }
     return groups.take();
 }
@@ -411,6 +412,7 @@ bool level_info(const Session& session, string_view path, const Page& page, Leve
         answer.nets = own_nets(q, at);
         answer.ports = ports_of(q, at);
         answer.caveats = signals.caveats();
+        append(answer.caveats, value_caveats(signals.circuit()));
         return Lines(q, at).page(page, answer, error);
     });
 }

@@ -327,3 +327,132 @@ def test_resolve_model(tmp_path):
     assert exact["card"]["scope"] == "" and exact["selection"]["by"] == "exact"
     first = exact["params"]["items"][0]
     assert (first["name"], first["value"]) == ("level", 1.0)
+
+
+SIGNALS = pathlib.Path(__file__).resolve().parents[2] / "tests" / "decks" / "signals.sp"
+
+
+def every_item(ask, field):
+    """The items of all the pages, three on each"""
+    items, cursor = [], None
+    while True:
+        page = ask(limit=3, cursor=cursor)[field]
+        items += page["items"]
+        cursor = page["next_cursor"]
+        if cursor is None:
+            assert len(items) == page["total"]
+            return items
+
+
+def test_trace_signal():
+    net = netlist_db.load(SIGNALS)
+    back = net.trace_signal("", "out[2]")
+    assert (back["net"], back["direction"], back["all_steps"]) == ("out[2]", "back", 10)
+    first = back["steps"]["items"][0]
+    assert first == {
+        "step": 1,
+        "net": "out[2]",
+        "by": "xram.xs2",
+        "cell": "inv",
+        "pin": "y",
+        "inverts": True,
+        "from": {"a": "xram.blb[2]"},
+    }
+    last = back["steps"]["items"][-1]
+    assert (last["net"], last["register"]) == ("wl[{i}]", True)
+    assert (last["for"], last["count"]) == ("i=0..3", 4)
+    assert [end["end"] for end in back["ends"]] == ["register", "source"]
+    assert net.trace_signal("xram", "blb[2]", depth=1)["all_steps"] == 5
+    everything = net.trace_signal("", "out[2]", registers="through", limit=10**9)
+    assert everything["all_steps"] == 31
+    ask = lambda **page: net.trace_signal("", "out[2]", registers="through", **page)
+    assert every_item(ask, "steps") == everything["steps"]["items"]
+
+    forward = net.trace_signal("", "ck", "forward")
+    assert forward["direction"] == "forward"
+    assert {row["net"] for row in forward["steps"]["items"]} >= {"w[{i}]", "wl[{i}]"}
+    path = net.trace_signal("", "ck", to="wl[3]")
+    assert (path["direction"], path["to"], path["found"]) == ("path", "wl[3]", True)
+    assert [row["net"] for row in path["steps"]["items"]] == ["xl1.ckb", "xl1.cki", "wl[3]"]
+    assert net.trace_signal("", "vref", to="wl[3]")["found"] is False
+
+
+def test_what_is_on_a_net():
+    net = netlist_db.load(SIGNALS)
+    vdd = net.net_summary("", "vdd")
+    assert (vdd["supply"], vdd["pins"], vdd["level"]) == ("power", 263, "")
+    assert vdd["devices"][0] == {
+        "kind": "mosfet",
+        "model": "pch",
+        "pin": "b",
+        "count": 147,
+        "first": "xl0.xb1.mp",
+    }
+    assert sum(part["pins"] * part.get("count", 1) for part in vdd["parts"]["items"]) == 263
+    ask = lambda **page: net.net_summary("", "vdd", **page)
+    assert every_item(ask, "parts") == vdd["parts"]["items"]
+    assert "outside" not in vdd and net.net_summary("xl0", "vdd")["outside"] == 179
+
+    on = net.devices(nets=["d=vreg", "s=vdd"])
+    assert on["nets"] == ["vreg", "vdd"]
+    (device,) = on["devices"]["items"]
+    assert (device["path"], device["pins"]) == ("xldo.mpass", ["d", "s"])
+    assert net.devices(nets="g=ck") == net.devices(nets=("g=ck",))
+    assert net.devices(nets=[]) == net.devices()
+    assert "nets" not in net.devices() and "pins" not in net.devices()["devices"]["items"][0]
+    ask = lambda **page: net.devices("xl1", nets=["ck"], **page)
+    assert [d["path"] for d in every_item(ask, "devices")] == ["xl1.xb1.mn", "xl1.xb1.mp"]
+
+
+def test_level_info():
+    net = netlist_db.load(SIGNALS)
+    lane = net.level_info("xl1")
+    assert (lane["path"], lane["cell"], lane["nets"]) == ("xl1", "lane", 6)
+    assert lane["kinds"][0] == {"cell": "ff", "count": 4, "transistors": 20}
+    assert lane["ports"] == {
+        "in": {"d[{0..3}]": "w[{0..3}]", "ck": "ck", "en": "en"},
+        "out": {"q[{0..3}]": "wl[{0..3}]"},
+    }
+    assert lane["lines"]["items"][0] == {
+        "name": "xf{i}",
+        "cell": "ff",
+        "in": {"d": "n[{i}]", "ck": "cki"},
+        "out": {"q": "q[{i}]"},
+        "for": "i=0..3",
+        "count": 4,
+    }
+    top = net.level_info()
+    assert (top["path"], top["all_lines"]) == ("", 16)
+    assert every_item(net.level_info, "lines") == top["lines"]["items"]
+    vck = next(row for row in top["lines"]["items"] if row["name"] == "vck")
+    assert vck["pins"] == {"1": "ck", "2": "0"}
+    assert vck["params"] == {"dc": 0, "pulse": "0 1.8 1e-9 5e-11 5e-11 5e-9 1e-8"}
+
+
+def test_what_the_new_questions_refuse():
+    net = netlist_db.load(SIGNALS)
+    for bad, kind in (
+        (net.trace_signal("", "nosuch"), "not_found"),
+        (net.trace_signal("", "ck", to="nosuch"), "not_found"),
+        (net.trace_signal("", "ck", "sideways"), "bad_argument"),
+        (net.trace_signal("", "ck", registers="maybe"), "bad_argument"),
+        (net.trace_signal("", "ck", depth=-1), "bad_argument"),
+        (net.trace_signal("", "vdd", "forward"), "bad_argument"),
+        (net.net_summary("xz", "ck"), "not_found"),
+        (net.net_summary("", "ck", cursor="x"), "bad_argument"),
+        (net.level_info("vdd"), "bad_argument"),
+        (net.level_info(limit=-1), "bad_argument"),
+        (net.devices(nets=["nosuch"]), "not_found"),
+        (net.devices(nets=["g="]), "bad_argument"),
+    ):
+        assert bad["error"]["kind"] == kind, bad
+    for ask in (
+        lambda: net.trace_signal("", None),
+        lambda: net.trace_signal("", "ck", depth="2"),
+        lambda: net.trace_signal("", "ck", to=5),
+        lambda: net.net_summary("", 5),
+        lambda: net.level_info(None),
+        lambda: net.devices(nets=5),
+    ):
+        with pytest.raises(TypeError):
+            ask()

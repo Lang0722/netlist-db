@@ -96,6 +96,8 @@ class SignalQuestion {
     std::string path_of(signal::Place at) const;
     // That of a node as a line of the instance names it, and not from the root
     std::string local_name(signal::Place at, NodeId node);
+    // The full name of what the node, a port, is outside of the instance, as the lines name it there
+    std::string outer_name(signal::Place at, NodeId node);
     // `x1.xinv.a` of an instance, `x1.m3.g` of a device
     std::string name_of(const signal::PinAt& pin) const;
     // Of the line of a pin: `x1.m3`, and alone `m3`

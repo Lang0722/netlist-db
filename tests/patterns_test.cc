@@ -3,114 +3,28 @@
 #include "query/patterns.h"
 
 #include <algorithm>
-#include <map>
 #include <random>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "unfold.h"
+
 namespace {
 
 using namespace spice::query;
 using std::string;
-using Values = std::map<char, long>;
-
-// `8*i+j-1`, `31-i:02`
-string value_of(const string& expression, const Values& values) {
-    const size_t colon = expression.find(':');
-    const size_t width = colon == string::npos ? 0 : std::stoul(expression.substr(colon + 1));
-    long sum = 0, sign = 1, factor = 1;
-    for (size_t k = 0; k < std::min(colon, expression.size());) {
-        const char c = expression[k];
-        if (c == '+' || c == '-') {
-            sign = c == '-' ? -1 : 1, factor = 1;
-            ++k;
-        } else if (c == '*') {
-            ++k;
-        } else if (c >= '0' && c <= '9') {
-            size_t used = 0;
-            const long number = std::stol(expression.substr(k), &used);
-            k += used;
-            if (k < expression.size() && expression[k] == '*') {
-                factor = number;
-            } else {
-                sum += sign * number;
-            }
-        } else {
-            sum += sign * factor * values.at(c);
-            ++k;
-        }
-    }
-    string text = std::to_string(sum);
-    while (text.size() < width) text.insert(0, "0");
-    return text;
-}
-
-string written_out(const string& text, const Values& values) {
-    string out;
-    for (size_t k = 0; k < text.size();) {
-        if (text[k] != '{') {
-            out.push_back(text[k++]);
-            continue;
-        }
-        const size_t end = text.find('}', k);
-        out += value_of(text.substr(k + 1, end - k - 1), values);
-        k = end + 1;
-    }
-    return out;
-}
-
-// The parts of `text` between the separators
-std::vector<string> split(const string& text, const string& separator) {
-    std::vector<string> parts;
-    for (size_t k = 0;;) {
-        const size_t end = text.find(separator, k);
-        parts.push_back(text.substr(k, end - k));
-        if (end == string::npos) return parts;
-        k = end + separator.size();
-    }
-}
-
-// The numbers of `0..3,7,9..15..2`
-std::vector<long> numbers_of(const string& list) {
-    std::vector<long> numbers;
-    for (const string& piece : split(list, ",")) {
-        const std::vector<string> ends = split(piece, "..");
-        const long first = std::stol(ends[0]);
-        const long last = ends.size() > 1 ? std::stol(ends[1]) : first;
-        const long by = ends.size() > 2 ? std::stol(ends[2]) : 1;
-        for (long v = first; by > 0 ? v <= last : v >= last; v += by) numbers.push_back(v);
-    }
-    return numbers;
-}
-
-// Every setting of `i=0..9, j=0..39`
-std::vector<Values> settings_of(const string& range) {
-    std::vector<Values> all = {{}};
-    if (range.empty()) return all;
-    for (const string& variable : split(range, ", ")) {
-        std::vector<Values> next;
-        for (const Values& values : all) {
-            for (const long v : numbers_of(variable.substr(2))) {
-                next.push_back(values);
-                next.back()[variable[0]] = v;
-            }
-        }
-        all = std::move(next);
-    }
-    return all;
-}
 
 std::vector<std::vector<string>> written_out(const std::vector<Pattern>& patterns) {
     std::vector<std::vector<string>> rows;
     for (const Pattern& pattern : patterns) {
-        const std::vector<Values> settings = settings_of(pattern.range);
+        const std::vector<unfold::Values> settings = unfold::settings_of(pattern.range);
         EXPECT_EQ(settings.size(), pattern.count);
-        for (const Values& values : settings) {
+        for (const unfold::Values& values : settings) {
             rows.emplace_back();
             for (const string& text : pattern.texts) {
-                rows.back().push_back(written_out(text, values));
+                rows.back().push_back(unfold::name_of(text, values));
             }
         }
     }
@@ -295,6 +209,48 @@ TEST(Patterns, PinsOfTwoBusesCanTakeTurns) {
     EXPECT_EQ(pair_patterns(pairs), (std::vector<NamePair>{{"bl{0..3}", "b3_{0..3}"},
                                                            {"blb{0..3}", "bb3_{3..0}"},
                                                            {"en", "en3"}}));
+}
+
+// A bus of which some pins are on other nets, or on none of their own
+TEST(Patterns, PinsOfAPartOfABus) {
+    std::vector<NamePair> pairs;
+    for (long k = 0; k < 16; ++k) {
+        pairs.emplace_back("d[" + num(k) + "]", k < 6 || k == 9 ? "0" : "n" + num(k + 4));
+    }
+    EXPECT_EQ(pair_patterns(pairs), (std::vector<NamePair>{{"d[{0..5,9}]", "0"},
+                                                           {"d[{6..8,10..15}]",
+                                                            "n{10..12,14..19}"}}));
+}
+
+// Random pins of a few buses on nets of a few others
+TEST(Patterns, WrittenOutTheyAreTheSamePins) {
+    std::mt19937 random(11);
+    const auto below = [&random](unsigned n) { return static_cast<long>(random() % n); };
+    for (int round = 0; round < 300; ++round) {
+        std::vector<NamePair> pairs;
+        for (long bus = 0; bus <= below(4); ++bus) {
+            const long first = below(20), sign = below(2) * 2 - 1, width = 1 + below(40);
+            const long tied = below(12);
+            for (long k = 0; k < width; ++k) {
+                const string name = string(1, static_cast<char>('a' + bus)) + "[" + num(k) + "]";
+                const long net = sign > 0 ? first + k : first + width - k;
+                pairs.emplace_back(name, below(12) == tied ? "vss" : "n<" + num(net) + ">");
+            }
+        }
+        if (below(3) == 0) std::shuffle(pairs.begin(), pairs.end(), random);
+        std::vector<NamePair> found;
+        for (const auto& [pin, net] : pair_patterns(pairs)) {
+            const std::vector<string> pins = unfold::names_of(pin, {});
+            const std::vector<string> nets = unfold::names_of(net, {});
+            ASSERT_TRUE(nets.size() == 1 || nets.size() == pins.size()) << pin << " " << net;
+            for (size_t k = 0; k < pins.size(); ++k) {
+                found.emplace_back(pins[k], nets[nets.size() == 1 ? 0 : k]);
+            }
+        }
+        std::sort(pairs.begin(), pairs.end());
+        std::sort(found.begin(), found.end());
+        EXPECT_EQ(found, pairs);
+    }
 }
 
 TEST(Patterns, ARangeInARowCanMoveWithIt) {

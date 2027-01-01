@@ -191,6 +191,20 @@ string place_of(const SignalQuestion& q, const SignalEnd& end) {
     return is_pin ? q.name_of(end.pin) : q.name_of(end.net);
 }
 
+// Why an X line of the subckt makes no instance
+string why_unknown(const Circuit& circuit, const string& subckt) {
+    const auto is_missing = [&](const ElabProblem& problem) {
+        if (problem.kind != ElabProblem::Kind::MissingSubckt || problem.line == nullptr) return false;
+        const ElementLine& line = *problem.line;
+        return equals_ignore_case(line.text(line.subckt_call().subckt), subckt);
+    };
+    const bool is_any = std::any_of(circuit.problems.begin(), circuit.problems.end(), is_missing);
+    return (is_any ? "the deck has no subckt " + ticked(subckt)
+                   : "a line that calls " + ticked(subckt) +
+                         " makes no instance (query `diagnostics`)") +
+           ", so nothing tells what it does to its pins";
+}
+
 void add_ends(SignalQuestion& q, const std::vector<SignalEnd>& ends, SignalTraceInfo& answer) {
     std::map<SignalEnd::Kind, std::vector<string>> names; // (the kinds are in the order to show)
     Capped unknown("subckt");
@@ -204,8 +218,7 @@ void add_ends(SignalQuestion& q, const std::vector<SignalEnd>& ends, SignalTrace
         const string subckt = q.model_of(end.pin);
         if (std::find(subckts.begin(), subckts.end(), subckt) != subckts.end()) continue;
         subckts.push_back(subckt);
-        unknown.add("the deck has no subckt " + ticked(subckt) +
-                    ", so nothing tells what it does to its pins");
+        unknown.add(why_unknown(q.signals().circuit(), subckt));
     }
     for (const auto& [kind, all] : names) {
         SignalEnds made;

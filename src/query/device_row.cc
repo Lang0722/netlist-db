@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "elab/circuit_names.h"
 #include "elab/element_values.h"
@@ -123,6 +124,18 @@ DeviceRow device_row(const Circuit& circuit, const Instance& at, std::size_t num
     with_device(*at.cell, number,
                 [&](const auto& device) { row = row_of(circuit, at, device); });
     return row;
+}
+
+std::vector<string> value_caveats(const Circuit& circuit) {
+    if (circuit.errors + circuit.warnings == 0) return {};
+    string counts;
+    if (circuit.errors > 0) counts = counted(circuit.errors, "error", "errors");
+    if (circuit.warnings > 0) {
+        counts += (counts.empty() ? "" : " and ") +
+                  counted(circuit.warnings, "warning", "warnings");
+    }
+    return {"the circuit has " + counts +
+            " (query `diagnostics`): a value that cannot be computed is not in `params`"};
 }
 
 } // namespace spice::query

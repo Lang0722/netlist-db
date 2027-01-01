@@ -171,8 +171,9 @@ void Signals::find_caveats() {
         if (hides && problem.count > 0) hidden += problem.lines;
     }
     if (hidden > 0) {
-        caveats_.push_back("the circuit is without " + counted(hidden, "line", "lines") +
-                           " that have an error (query `diagnostics`): a signal can go on there");
+        caveats_.push_back("the circuit is without " +
+                           counted(hidden, "line that has an error", "lines that have an error") +
+                           " (query `diagnostics`): a signal can go on there");
     }
     add_named_kinds();
     add_wires();
@@ -376,6 +377,19 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     if (signals_.tables().wires(id).has_pieces) node = signals_.tables().net_of(id, node);
     const string_view block = signals_.dspf_net(flat_.cell_id(at), node);
     return name_key(block.empty() ? node_name(circuit, cell, node) : block);
+}
+
+string SignalQuestion::outer_name(Place at, NodeId node) {
+    const signal::CellTables& tables = signals_.tables();
+    const size_t shared = tables.shared();
+    for (;;) {
+        if (tables.wires(flat_.cell_id(at)).has_pieces) node = tables.net_of(flat_.cell_id(at), node);
+        if (at == 0 || node < shared || node >= shared + flat_.cell(at).ports) break;
+        const Place above = flat_.above(at);
+        node = flat_.cell(above).calls[flat_.call(at)].nodes[node - shared];
+        at = above;
+    }
+    return node < shared ? local_name(at, node) : with_path(path_of(at), local_name(at, node));
 }
 
 bool SignalQuestion::is_of_cell(const PinAt& pin) const {

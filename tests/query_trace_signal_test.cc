@@ -169,6 +169,24 @@ TEST(QueryTraceSignal, WhatCannotBeTraced) {
     EXPECT_EQ(message("", "ck", way_to("xl0.ck")), "the two names are of one net");
 }
 
+// What the answer is about, where that is not all of the deck
+TEST(QueryTraceSignal, WhatIsNotInTheAnswer) {
+    TempFolder folder;
+    const Net alter = load_lines(folder, "alter", "x1 a b inv\nva a 0 1\n.alter\nva a 0 0\n");
+    EXPECT_EQ(back(alter, "", "b").caveats,
+              (Texts{"the answer is for the first run: the deck has 1 `.alter` block"}));
+    // (an X line with too many nodes is none of the subckt, and it can drive each net)
+    const Net wrong = load_lines(folder, "wrong", "x1 a b inv\nva a 0 1\nx2 a b c d inv\n");
+    EXPECT_EQ(ends(back(wrong, "", "b")), (Texts{"source 1: va", "unknown 2: x2.n1, x2.n2"}));
+    EXPECT_EQ(back(wrong, "", "b").caveats,
+              (Texts{"a line that calls `inv` makes no instance (query `diagnostics`), so nothing "
+                     "tells what it does to its pins",
+                     "the circuit is without 1 line that has an error (query `diagnostics`): a "
+                     "signal can go on there"}));
+    const Net cells = load_text(folder, "cells", string("* cells alone\n") + kCells);
+    EXPECT_EQ(ends(back(cells, "", "vdd")), (Texts{"source 1: vdd"}));
+}
+
 TEST(QueryTraceSignal, PagesOfTheRows) {
     const Net chip = load_chip();
     const Texts all = steps(chip.trace_signal("", "out[2]", through(), all_page()).get());
