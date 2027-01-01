@@ -453,7 +453,7 @@ function prepare(level, hasPoint) {
   const grounds = uniq(elements.flatMap((e) => e.pins.map((pin) => pin[1]))).filter((net) => /^(0|v?gnd|vss)!?$/i.test(net) && rail(net) === "n");
   const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)); // the name of a bus → its nets in the netlist
   const lifted = hasPoint ? liftedOf(level.volts) : [], isPower = (net) => rail(net) === "p", isGround = (net) => rail(net) === "n", isBare = (net) => grounds.length === 1 && net === grounds[0] && !lifted.includes(net);
-  return { elements, ports, drawnAs, buses: several, isPower, isGround, isSupply, rail, isBare, named: new Set(), cut: new Set(), notes: [], hasPoint, isFed: (level.globals || []).some(isPower), open: new Set(level.open), isPart: level.open !== undefined, stands: new Map((level.stands || []).map(([name, ...how]) => [name, how])) };
+  return { elements, ports, drawnAs, buses: several, bits: new Set([...several.values()].flat()), isPower, isGround, isSupply, rail, isBare, named: new Set(), cut: new Set(), notes: [], hasPoint, isFed: (level.globals || []).some(isPower), open: new Set(level.open), isPart: level.open !== undefined, stands: new Map((level.stands || []).map(([name, ...how]) => [name, how])) };
 }
 
 // ------------------------------------------- 1. the direction of each device
@@ -1987,14 +1987,15 @@ function nameNets(sheet) {
   const { width: W, height: H, ctx } = sheet, names = [], shown = new Set(sheet.flags.filter((f) => f.box).map((f) => f.net)), bodies = new Set(sheet.parts.filter(({ p }) => hasLead(p)).map(({ p }) => p.body));
   const edges = { 0: new Uint8Array(W), [H - 1]: new Uint8Array(W) }; // (nothing else can be there, but a voltage)
   const isFree = (box) => (ctx.hasPoint && edges[box[1]] ? box[0] > 0 && box[2] < W - 1 && !edges[box[1]].subarray(box[0], box[2] + 1).includes(1) : sheet.isFree(box));
-  const along = (n, wide) => { // over a level wire; when there are voltages, also under it
+  const isElsewhere = (n) => bodies.has(n.net) || ctx.bits.has(n.net); // (its name stands at a body, or a bus has it: so it has to be found at the wire too)
+  const along = (n, wide) => { // over a level wire; when there are voltages, or the name has to be there, also under it
     let best;
     for (const [k, bits] of n.tree) {
       if (!(bits & 1)) continue;
       const x = k % W, y = (k / W) | 0, first = x + (bits & 8 ? 1 : 0);
       let end = x;
       for (let m = k; n.tree.get(m) & 1; m++) end++;
-      for (const side of ctx.hasPoint ? [-1, 1] : [-1]) {
+      for (const side of ctx.hasPoint || ctx.bits.has(n.net) ? [-1, 1] : [-1]) {
         const score = Math.min(end - x, wide + 2) - 3 * Math.max(0, x + wide - end) - (side > 0 ? 2 : 0), box = [first, y + side, x + wide, y + side]; // it may be longer than the wire
         if (end - x < 2 || (best && score <= best.score) || !isFree(box) || (x + wide > end && !sheet.isFree([end + 1, y, x + wide, y])) || (side > 0 && !sheet.isClear(box, n.id))) continue;
         best = { score, x: x + (bits & 8 ? 0.6 : 0.2), y: y + (side < 0 ? -0.35 : 1.15), box };
@@ -2015,11 +2016,10 @@ function nameNets(sheet) {
     }
     return best;
   };
-  const isAtBody = (n) => bodies.has(n.net); // (its name stands there: so it has to be found at the wire too)
-  for (const n of [...sheet.nets.filter(isAtBody), ...sheet.nets.filter((n) => !isAtBody(n))]) {
+  for (const n of [...sheet.nets.filter(isElsewhere), ...sheet.nets.filter((n) => !isElsewhere(n))]) {
     if (shown.has(n.net) || n.pins.length < 2) continue;
     const isInSeries = n.pins.length === 2 && n.pins.every((k) => sheet.out[k] & 1 && sheet.out[k] > 0), volts = voltWidth(n.net, ctx), wide = Math.ceil((style.measure(n.net, 10) + volts + 4) / G);
-    let place = ((!isInSeries || isAtBody(n)) && along(n, wide)) || (isAtBody(n) && beside(n, wide));
+    let place = ((!isInSeries || isElsewhere(n)) && along(n, wide)) || (isElsewhere(n) && beside(n, wide));
     const isBare = !place;
     if (isBare && volts) place = beside(n, Math.ceil((volts + 2) / G)) || along(n, Math.ceil((volts + 2) / G));
     if (!place) continue;
@@ -2064,9 +2064,9 @@ function toDrawing(sheet) {
   const parts = sheet.parts.map(({ p, line, x, y, shape, state }) => {
     for (const pin of shape.pins) if (pin.rail) supplies.push({ ...pin.rail, net: pin.net, x: (x + pin.x) * G, y: (y + pin.y) * G, shift: pin.rail.shift * G });
     const pinName = (q) => p.dir === "x" ? q.pin : p.kind === "mosfet" ? (q.isGate ? "g" : "channel") : p.gate === undefined ? "two" : p.e.pins[q.isGate ? 1 : q.pin === p.sourceAt ? 2 : 0][0];
-    const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G);
+    const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G), top = p.dir === "h" ? 8 : 4; // (the name of a level one is at the top)
     const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, ...(line && { line }), lines: p.lines, hasValue: !!p.value, x: x * G, y: y * G,
-      hit: { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
+      hit: { x: x0 - 4, y: y0 - top, width: x1 - x0 + 8, height: y1 - y0 + top + 4 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
     if (p.body !== undefined) one.body = bodyOf(p, one, sheet.ctx);
     return p.dir === "x" ? Object.assign(one, { width: p.width * G, height: p.height * G, rails: p.rails, count: p.e.count }) : one;
   });
@@ -2460,9 +2460,10 @@ function prune(tree, ends, W) {
 // ---------------------------------------------------------- 6. the check, and all of it
 
 // What a finished sheet says, read from its wires and names alone, against the netlist. A drawing must
-// never lie: so each one is checked, and the nets that it would show wrong are named. (None is known.)
-function check(sheet) {
-  const { width: W } = sheet, steps = [1, W, -1, -W], wrong = new Set(), row = new Map(), column = new Map();
+// never lie: so each one is checked, and the nets that it would show wrong are named. (Known is only a bit of a bus between two
+// gates so close to each other that its name has no room: `labels` are those of the drawing)
+function check(sheet, labels) {
+  const { width: W } = sheet, steps = [1, W, -1, -W], wrong = new Set(), row = new Map(), column = new Map(), told = new Set(labels.map(({ net }) => net));
   const take = (map, k, net) => { const other = map.get(k); if (other !== undefined && other !== net) wrong.add(net).add(other); map.set(k, net); };
   const pins = new Map(sheet.nets.map((n) => [n.net, []])), named = new Map(sheet.nets.map((n) => [n.net, new Set()]));
   for (const f of sheet.flags) if (f.box) named.get(f.net).add(f.y * W + f.x);
@@ -2490,7 +2491,7 @@ function check(sheet) {
       pieces++;
       if (!isNamed) bare++;
     }
-    if ((pieces > 1 && bare) || (sheet.ctx.ports.has(n.net) && !names.size)) wrong.add(n.net);
+    if ((pieces > 1 && bare) || (sheet.ctx.ports.has(n.net) && !names.size) || (sheet.ctx.bits.has(n.net) && !names.size && !told.has(n.net))) wrong.add(n.net);
   }
   return [...wrong];
 }
@@ -2540,7 +2541,8 @@ async function drawLevel(level, elk, hasPoint, like) {
     if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * asThere * score(sheet)) [sheet, isBoard] = [board, true]; // (devices read better in rows)
   }
   const rails = new Map([...ends.keys(), ...all.keys(), ...used].map((net) => [net, ctx.rail(net)]).filter(([, type]) => type)); // (the nets of a bus too)
-  return Object.assign(toDrawing(sheet), { isBoard, wired: sheet.wired, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
+  const drawing = toDrawing(sheet);
+  return Object.assign(drawing, { isBoard, wired: sheet.wired, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet, drawing.labels), sheet });
 }
 
 return { MOST, layout, placesOf, onlyOf, symbolsOf, vector, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };

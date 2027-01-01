@@ -107,6 +107,14 @@ it("names that only end with a number are no bus", async (t) => {
   assert.deepEqual([both.wrong, pinsOf(both, "x1"), pinsOf(both, "x2")], [[], ["in_<0:7>=a_<0:7>", "out_<0:7>=b_<0:7>"], ["in_<0:7>=b_<0:7>", ...bits("out", 8).map((pin, k) => `${pin}=c_${k}`)]]);
 });
 
+it("a wire that is one bit of a bus says which, or nobody could see where it goes", async (t) => {
+  const text = `* a register and its loads\n.subckt reg d<0> d<1> q<0> q<1> vdd vss\nm0 q<0> d<0> vss vss nch w=1u l=30n\nm1 q<1> d<1> vdd vdd pch w=1u l=30n\n.ends\n`
+    + "x1 a<0> a<1> b<0> b<1> vdd 0 reg\nr1 b<0> 0 1k\nc1 b<0> 0 1p\nr2 b<1> y 1k\nc2 y 0 1p\nv1 vdd 0 1\n.end\n";
+  const ask = await asker(t, { "reg.sp": text }), drawing = await Schematic.layout(await ask("children", ""), elk), names = drawing.labels.map(({ net }) => net);
+  assert.deepEqual([pinsOf(drawing, "x1"), drawing.wrong], [["d<0:1>=a<0:1>", "q<0:1>=b<0:1>"], []]);
+  assert.ok(names.includes("b<0>") && names.includes("b<1>") && !names.includes("y"), String(names)); // (between two devices in series nobody has to know it)
+});
+
 it("blocks with very many pins take no time", async (t) => {
   const words = (letter) => Array.from({ length: 250 }, (_, k) => `${letter}${"abcdefghij"[k % 10]}${(k * 7919) % 1000}${"klmnopqrst"[(k / 10) % 10 | 0]}`), pins = [...words("x"), ...words("y")]; // (nothing that could be a bus)
   const text = `* large blocks\n${lines(".subckt big", pins, "vdd", "vss")}.ends\n` + Array.from({ length: 30 }, (_, n) => lines(`x${n}`, pins.map((pin, k) => (k % 25 ? `n${n}_${pin}` : pin)), "vdd", "0", "big")).join("") + "v1 vdd 0 1\n.end\n";
